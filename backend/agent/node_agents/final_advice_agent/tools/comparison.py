@@ -1,0 +1,154 @@
+"""필요할 때만 비교 기준을 정렬한다. 금융 재계산·검색·최적 전략 결정은 하지 않는다."""
+from __future__ import annotations
+from collections import defaultdict
+from .result_resolver import number, obj, rows, text
+
+# 같은 원본 계산의 기간, 시작 자산/목표 등 동일 비교 기준을 검증한다.
+# 복잡한 계약 변경의 새로운 해지 손실/금융 계산은 반드시 Fund에 위임한다.
+_RULES = {
+    'project_future_assets': ('horizon_months', ('total_assets_krw','available_assets_krw','total_debt_krw'),
+        {'projected_net_worth_krw','projected_total_assets_krw','projected_total_debt_krw','ending_cash_krw','total_product_interest_krw','total_loan_interest_krw','total_cash_support_krw','total_expense_offset_krw'}),
+    'calculate_deposit_maturity': ('term_months', ('principal_krw',), {'gross_maturity_krw','net_maturity_krw','gross_interest_krw','net_interest_krw'}),
+    'calculate_savings_maturity': ('term_months', ('monthly_contribution_krw','contribution_timing'), {'gross_maturity_krw','net_maturity_krw','gross_interest_krw','net_interest_krw'}),
+    'calculate_goal_amount': ('months', ('target_amount_krw','initial_goal_assets_krw'), {'projected_goal_amount_krw','funding_gap_krw','achievement_pct','required_monthly_contribution_krw'}),
+    'solve_savings_goal': ('term_months', ('target_amount_krw','initial_goal_assets_krw'), {'projected_goal_amount_krw','funding_gap_krw','achievement_pct','required_monthly_contribution_krw'}),
+}
+
+
+def _public_ref(item):
+    return item['payload']
+
+
+def _decimal_value(d):
+    # Preserve exact decimal subtraction; no floating-point re-calculation.
+    return int(d) if d == d.to_integral_value() else format(d, 'f')
+
+
+def _eq_value(v):
+    n=number(v)
+    return n if n is not None else v if isinstance(v,str) else None
+
+
+def _compatible_metrics(group, resolved):
+    items = [resolved.items[key] for key in group]
+    payloads = [x['payload'] for x in items]
+    tool = items[0]['internal']['tool']
+    period_key, base_fields, allowed = _RULES[tool]
+    if payloads[0]['name'] not in allowed: return False
+    for field in ('name','unit','value_kind','amount_basis','as_of'):
+        vals=[m.get(field) for m in payloads]
+        if len(set(vals))!=1: return False
+    if not text(payloads[0].get('as_of')) or payloads[0]['value_kind']!='assumed': return False
+    if any(p.get('feasible') is False for p in payloads): return False
+    # A common declared horizon must actually match the calculation input, not just a scenario label.
+    expected=[s.get('horizon_months') for s in resolved.scenarios]
+    if not expected or any(type(x) is not int or x<=0 for x in expected) or len(set(expected))!=1: return False
+    inputs=[i['internal']['inputs'] for i in items]
+    if any(number(x.get(period_key))!=number(expected[0]) for x in inputs): return False
+    for field in base_fields:
+        values=[_eq_value(x.get(field)) for x in inputs]
+        if any(v is None for v in values) or len(set(values))!=1: return False
+    # Even when no saved baseline_ref exists, compare same-turn explicit starting inputs only.
+    # Net/gross mixing is disallowed; projections must have an explicit tax basis.
+    if tool=='project_future_assets' and (payloads[0].get('amount_basis') not in ('gross','net') or any(p.get('feasible') is not True for p in payloads)): return False
+    if tool=='solve_savings_goal' and payloads[0].get('amount_basis') not in ('gross','net'): return False
+    return True
+
+
+def _scenario_comparison(resolved):
+    scenario_ids=[s['id'] for s in resolved.scenarios]
+    by_metric=defaultdict(lambda:defaultdict(list))
+    for key,item in resolved.items.items():
+        p=item['payload']; tool=item['internal'].get('tool')
+        if item['kind']=='M' and tool in _RULES and p.get('scenario_id') in scenario_ids and p.get('name') in _RULES[tool][2]:
+            by_metric[(tool,p['name'])][p['scenario_id']].append(key)
+    result={'kind':'scenario','status':'not_comparable','columns':resolved.scenarios,'rows':[],
+            'baseline_ref':resolved.baseline_ref,'warnings':[]}
+    if any(resolved.blocked) or resolved.omissions:
+        # Don't publish a winner on incomplete multi-branch execution.
+        result['warnings'].append('일부 실행 또는 원본 참조가 누락되어 전체 시나리오 비교를 확정할 수 없습니다.')
+        return result
+    for (tool,name),mapping in sorted(by_metric.items()):
+        if any(len(mapping[sid])!=1 for sid in scenario_ids): continue
+        group=[mapping[sid][0] for sid in scenario_ids]
+        if not _compatible_metrics(group,resolved): continue
+        metrics=[resolved.items[k]['payload'] for k in group]
+        base=number(metrics[0]['value'])
+        row={'name':name,'tool':tool,'unit':metrics[0]['unit'],'as_of':metrics[0]['as_of'],
+             'horizon_months':resolved.scenarios[0]['horizon_months'],'value_kind':metrics[0]['value_kind'],
+             'amount_basis':metrics[0].get('amount_basis'),
+             'cells':[{'scenario_id':sid,'metric':m} for sid,m in zip(scenario_ids,metrics)],'differences':[]}
+        for sid,m in zip(scenario_ids[1:],metrics[1:]):
+            row['differences'].append({'from_scenario_id':scenario_ids[0],'to_scenario_id':sid,
+                'value':_decimal_value(number(m['value'])-base),'unit':'percentage_point' if m['unit']=='%' else m['unit'],
+                'source_metrics':[metrics[0],m]})
+        result['rows'].append(row)
+    if result['rows']:
+        result['status']='comparable_metrics'
+        result['warnings'].append('표에 있는 동일 기준 지표만 비교합니다. 전체 전략 우열을 자동 확정하지 않습니다.')
+    else:
+        result['warnings'].append('같은 기준일·기간·시작값·금액 기준의 고유한 계산 결과가 없어 정량 비교를 보류합니다.')
+    return result
+
+
+def _rate_signature(item):
+    p=item['payload']; opt=obj(item['internal'].get('option'))
+    name=p['name']; basis=p.get('rate_basis'); term=obj(opt.get('term_months'))
+    if name not in ('base_rate','max_rate','min_rate','average_rate') or not text(basis) or not text(p.get('as_of')) or number(term.get('value')) is None or term.get('unit')!='month':
+        return None
+    # Don't declare two loans with different rate/repayment types, or savings with different
+    # saving/interest conventions, numerically interchangeable. Unknown convention stays side-by-side.
+    return (p['as_of'],p['unit'],basis,number(term['value']),opt.get('rate_type_code') or opt.get('rate_type'),
+            opt.get('saving_type_code') or opt.get('saving_type'),opt.get('repayment_type_code') or opt.get('repayment_type'))
+
+
+def _candidate_comparison(resolved):
+    groups=defaultdict(list)
+    for key,item in resolved.items.items():
+        if item['kind']!='C': continue
+        c=item['context']; groups[(c['scenario_id'],c['agent'],c['category'])].append(key)
+    output={'kind':'candidate','status':'not_comparable','groups':[], 'warnings':[]}
+    for (scenario_id,agent,category),keys in groups.items():
+        if len(keys)<2: continue
+        # Within same strategy only; policies and commercial products are never ranked together.
+        table={'scenario_id':scenario_id,'agent':agent,'category':category,'columns':[], 'rows':[]}
+        for key in keys:
+            item=resolved.items[key]; c=item['context']
+            table['columns'].append({'candidate_ref':item['payload'],'name':c['name'],'eligibility_status':c['eligibility']['status'],
+                                     'availability':c['availability'],'as_of':c['as_of']})
+        names=defaultdict(dict)
+        for mid,item in resolved.items.items():
+            ck=item['internal'].get('candidate_key')
+            if item['kind']=='M' and ck in keys:
+                names[item['payload']['name']].setdefault(ck,[]).append(mid)
+        # Only unambiguous per-candidate values are presented in the same row.
+        for name, mapping in sorted(names.items()):
+            if name not in ('base_rate','max_rate','min_rate','average_rate','term_months'): continue
+            cells=[]; signatures=[]
+            for key in keys:
+                ids=mapping.get(key,[]); metric=resolved.items[ids[0]] if len(ids)==1 else None
+                cells.append({'candidate_ref':resolved.items[key]['payload'],'metric':metric['payload'] if metric else None})
+                signatures.append(_rate_signature(metric) if metric else None)
+            comparable=False
+            if name!='term_months' and all(s is not None for s in signatures) and len(set(signatures))==1:
+                sig=signatures[0]
+                expected={'base_rate':'advertised_base_rate','max_rate':'advertised_max_rate'} if category!='loan' else {'min_rate':'advertised_range','max_rate':'advertised_range','average_rate':'average_new_loans'}
+                # For a missing calculation convention, display only. A rate is not an expected return.
+                comparable=(sig[2]==expected.get(name) and sig[4] is not None and (category!='savings' or sig[5] is not None) and (category!='loan' or sig[6] is not None))
+            table['rows'].append({'name':name,'cells':cells,'status':'same_rate_basis' if comparable else 'side_by_side_only'})
+        output['groups'].append(table)
+    if output['groups']:
+        output['status']='side_by_side'
+        output['warnings'].append('후보별 공시 조건과 자격을 나란히 표시합니다. 최고금리를 실제 적용금리로 보거나 서로 다른 정책 혜택을 합산하지 않습니다.')
+    else:
+        output['warnings'].append('같은 유형과 시나리오에 비교 가능한 후보가 충분하지 않습니다.')
+    return output
+
+
+def compare_if_needed(resolved):
+    if len(resolved.scenarios)>1:
+        return _scenario_comparison(resolved)
+    intent=resolved.intent
+    if intent.get('analysis_mode')=='candidate_compare' or intent.get('operation')=='compare':
+        return _candidate_comparison(resolved)
+    return None

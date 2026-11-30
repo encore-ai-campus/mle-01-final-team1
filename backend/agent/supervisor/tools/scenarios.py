@@ -11,6 +11,7 @@ from ..contracts import MAX_SCENARIOS, SupervisorContractError
 
 _ALLOWED_ACTIONS = ("keep", "terminate", "subscribe")
 from .profile_fields import validate_overlay
+from .liability_scenarios import LIABILITY_ACTION_SCHEMA, normalize_liability_actions, verify_liability_actions
 
 # Fixed schema keys are shared by the API schema and the Python validator.
 ASSUMPTION_PROPERTIES = {
@@ -35,6 +36,9 @@ ACTION_PROPERTIES = {
 }
 ASSUMPTION_PROPERTIES["holding_actions"] = {"type": "array", "items": {"type": "object", "properties": ACTION_PROPERTIES,
                                             "required": ["action"], "additionalProperties": False}}
+
+
+ASSUMPTION_PROPERTIES["liability_actions"] = LIABILITY_ACTION_SCHEMA
 
 
 def assumption_json_schema() -> dict[str, Any]:
@@ -160,6 +164,8 @@ def prepare_scenarios(args: dict[str, Any]) -> dict[str, Any]:
         normalized_assumptions = deepcopy(assumptions)
         if actions:
             normalized_assumptions["holding_actions"] = normalized_actions
+        if "liability_actions" in assumptions:
+            normalized_assumptions["liability_actions"] = normalize_liability_actions(assumptions["liability_actions"], baseline)
         output.append({
             "id": sid,
             "label": label,
@@ -207,4 +213,5 @@ def prepare_verified_scenarios(args: dict[str, Any], state: dict[str, Any]) -> d
                 branch_verified = any(spec["id"] == branch["id"] and any(isinstance(x, dict) and x.get("holding_ref") == a.get("holding_ref") and x.get("action") == a["action"] for x in spec.get("holding_actions", [])) for spec in ready_specs)
                 if a.get("holding_ref") not in refs and not branch_verified:
                     raise SupervisorContractError("holding_ref not present in verified baseline")
+        verify_liability_actions(result["scenario_state"], confirmed, existing, state)
     return result

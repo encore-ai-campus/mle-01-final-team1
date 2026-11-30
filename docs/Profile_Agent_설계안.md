@@ -1,52 +1,36 @@
-# Profile Agent 설계안
+# Profile Agent 설계안 — v4 연동 개정안
 
-**작성 기준:** 2026-11-24  
-**상태:** 설계 초안 — 구현 및 테스트 미완료  
-**연동 대상:** Supervisor v6
+> 작성 기준 2026-11-30 · main `ec0d0c8` 기준 현재 구현 확인 및 다음 개발 계약. 새 기능은 아직 구현되지 않았다.
+> 프로필 상세 정본: [Profile State](./Profile_State_설계안.md). 팀원 작업 세부: [Profile Agent 변경요청서](./Profile_Agent_변경요청서.md).
 
 ## 1. 목적
 
-Profile Agent는 사용자 발화와 기존 프로필을 바탕으로 필요한 금융·기본 정보를 확인하고, 누락 정보 및 프로필 변경 후보를 추출한다.
-
-Profile Agent는 실제 프로필 변경을 직접 확정하지 않는다. 처리 결과를 `ProfileResult`로 반환하고, Supervisor가 저장 의도·승인·MainState 반영을 관리한다.
+사용자 발화와 인증된 기존 프로필에서 필요한 사실, 누락 상태, 실제 저장 변경 후보를 준비한다. 보유상품·부채·정책 수혜 이력을 기존 금융 프로필의 선택 필드로 활용하며, 검색 에이전트나 Fund에게는 작업에 필요한 일부 데이터만 제공한다. 실제 금융 거래·정책 신청을 수행하지 않는다.
 
 ## 2. 책임 범위
 
-### Profile Agent 담당
-
-- 사용자 발화의 정보·의도 추출
-- 기본·금융 프로필 정보 확인
-- 필요한 누락 정보 식별
-- 실제 저장 변경 후보 생성
-- 실제 정보와 가상 시뮬레이션 정보 구분
-- 필요 시 계약 스냅샷 참조 반환
-
-### Supervisor 담당
-
-- Profile Agent 호출 여부 결정
-- 변경 후보의 실제 저장 필요성 판단
-- `basic_profile_changes` 및 `financial_profile_changes` 구성
-- `pending_input` 구성
-- 가상 시나리오 최종 확정
-- 승인된 저장 절차 조율
+| 담당 | 책임 |
+|---|---|
+| Profile Agent / 서비스 | 조회(인증 포트), 검증, 발화 추출, 실제/가상 구분, 변경 후보, 필요 계약 스냅샷 및 사실 제공 |
+| Supervisor | 호출 여부·필요 필드 판단, 승인 대기, 질문, 가상 분기 및 작업 계획 확정 |
+| Dispatcher | 기존 프로필/일회성 입력/가상 가정 병합, 목적별 Field Set 투영, 필요한 계약 ID 선택 |
+| 저장 서비스 | 인증·승인·버전·change_id 검사, 실제 영속 변경, 재조회 |
+| Product / Policy / Fund | 공개 상품·정책 조사 및 관련 계산. Profile은 직접 호출하지 않음 |
 
 ## 3. 입출력 계약
 
 ### 3.1 입력
 
-기존 논의의 임시 인터페이스:
+`agent/supervisor/contracts.py`와 `tools/ports.py`의 ProfileRequest를 유지한다. 실제 조회와 임시 정보 준비를 구분한다.
 
-```python
-class ProfileRequest(TypedDict):
-    instruction: str
-    is_temporary: bool
-```
+| operation | 입력 및 제약 |
+|---|---|
+| `inspect` | `instruction`, `is_temporary=true`, `fields`(canonical 정규 경로 목록); 서버 인증 읽기 포트. 직접 변경 후보 금지 |
+| `prepare` | `instruction`, `is_temporary`, `required_fields?`, `change_requested?`; `current_profile`은 서버가 주입. DB 임의 조회·저장 금지 |
 
-실제 Supervisor v6 연동 시 입력 구조를 확인한다.
+계약 비교에서 필요한 `baseline_ref`를 확보하는 스냅샷 및 상세 사실 API는 인증 서비스에 연결한다. 자세한 제안 시그니처는 변경요청서 §3. LLM이 인증 사용자 ID를 지정할 수 없다.
 
 ### 3.2 출력
-
-팀 협의로 확정된 `ProfileResult` 계약:
 
 ```python
 from typing import Any, NotRequired, TypedDict
@@ -57,120 +41,82 @@ class ProfileResult(TypedDict):
     changes: NotRequired[list[dict[str, Any]]]
     baseline_ref: NotRequired[str]
     field_status: NotRequired[dict[str, str]]
+    branch_specs: NotRequired[list[dict[str, Any]]]
+    missing_inputs: NotRequired[list[str]]
+    extracted_info: NotRequired[list[dict[str, Any]]]
+    ambiguities: NotRequired[list[dict[str, Any]]]
 ```
 
-- `profile`: 조회 또는 처리한 프로필 결과
-- `missing_info`: 현재 요청에서 확인되지 않은 필드 목록
-- `changes`: 실제 저장 변경 후보
-- `baseline_ref`: 필요한 경우 실제 계약 스냅샷 참조
-- `field_status`: 선택적 필드별 상태 정보
-
-`changes`는 `list[dict]` 형식이다.
+`profile`은 조회한 정규 nested profile 또는 prepare의 추출 delta. `missing_info`는 정규화된 누락 경로이며, 미로딩·미확인·실패·권한 거부·모호함은 기존 `field_status` 규칙으로 구분한다. `changes`는 실제 저장 변경 후보(승인 상태는 서버 소유), `baseline_ref`는 서버가 발급한 동일 기준 계약 스냅샷 참조. `branch_specs`는 검증된 준비 정보가 필요한 경우에만 사용하며 최종 시나리오가 아니다. 소득 추출 메타데이터는 기존 계약 유지. `verified_read/verified_fields`는 Supervisor의 읽기 검증 단계가 생성하는 내부 표시이며 Profile이 임의로 사실을 확정하지 않는다.
 
 ## 4. 내부 처리 설계
 
 ### 4.1 Resolver
 
-사용자 발화를 다음 세 종류로 구분한다.
-
 | 유형 | 예시 | 처리 |
 |---|---|---|
-| 일회성 상담 정보 | 세후 월급 300만 원으로 계산해 줘 | 이번 상담에만 활용 |
-| 실제 저장 요청 | 월급을 350만 원으로 저장해 줘 | 변경 후보 반환 |
-| 가상 시뮬레이션 | 내년 월급이 350만 원이라면? | 임시 프로필로만 처리 |
+| 일회성 상담 정보 | 세후 월급 300만 원으로 계산 | 이번 상담에만 |
+| 실제 저장 요청 | 실제 가입한 적금 금리 3%를 등록 | 대상과 기존 목록 확인, 변경 후보 |
+| 가상 시뮬레이션 | 내년에 월급이 350만 원이면 / 적금을 해지한다면 | 임시 가정만, 저장 후보 없음 |
+| 특정 계약/정책 수혜 조회 | 내가 가입한 적금 / 받고 있는 지원금 | 인증 조회 및 동일 기준 스냅샷 |
 
-분류값과 내부 구현 방식은 개발 시 구체화한다.
+기존 소득 추출·목표 처리 보존. 명확한 숫자/ID/상태 검증은 Python; 모호한 발화 해석은 Supervisor의 기존 판단을 사용. 새 LLM 호출을 프로필 필드마다 실행하지 않는다. 상품명만으로 특정 개인 계약을 추정하지 않는다.
 
-### 4.2 Missing Info Checker
+### 4.2 Missing Info Checker / 조회
 
-현재 요청에 필요한 정보 중 확인되지 않은 필드를 식별한다.
+이미 조회한 성공·실패는 같은 요청에서 재사용하고 필요한 값만 일괄 조회한다. 일반 정보 안내에는 개인정보 불필요. `null`과 `0`, 미로딩 키와 빈 목록 구분. 목록은 저장된 상세 레코드만 나타내므로 전체 자산/부채 0으로 해석하지 않는다. 진행을 막는 경우에만 Supervisor가 추가 질문을 결정한다.
 
-원칙:
-
-1. 이미 확인한 정보를 불필요하게 다시 요청하지 않는다.
-2. `null`을 `0`으로 간주하지 않는다.
-3. 일반적인 정보 안내에는 불필요한 개인정보를 요구하지 않는다.
-4. 누락 정보를 실제로 질문할지는 Supervisor가 결정한다.
+현재 `ProfileDBService.get_profile_fields`의 인증 UUID와 PostgreSQL 읽기 방식을 유지한다. `holdings`, `liabilities`, `policy_benefits` 및 신규 레코드 필드를 허용 목록과 DB에 일치시킨다. 실제 DB 컬럼/물리 구조는 확인 후 변경. 계약 유지/해지/상환 시 동일 기준일·버전 `baseline_ref`를 발급/검증하며, 이미 State에 로드된 레코드에도 유효한 참조가 필요하다. 개인 계약 사실과 공개 Neo4j 상품 금리/정책 최대 혜택을 구분한다.
 
 ### 4.3 Change Builder
-
-실제 저장 변경 후보를 다음 구조로 반환한다.
 
 ```json
 {
   "profile": {},
   "missing_info": [],
-  "changes": [
-    {
-      "change_id": "change_001",
-      "domain": "financial",
-      "field": "monthly_net_income_krw",
-      "value": 3500000
-    }
-  ]
+  "changes": [{
+    "change_id": "change_001",
+    "domain": "financial",
+    "field": "monthly_net_income_krw",
+    "value": 3500000
+  }]
 }
 ```
 
-`domain`은 `basic` 또는 `financial`이다.
-
-Supervisor는 `domain`에 따라 변경 후보를 `basic_profile_changes` 또는 `financial_profile_changes`로 분류한다.
-
-변경 후보 반환은 DB 저장 성공을 의미하지 않는다.
+기존 `domain=basic/financial` 및 `*_profile_changes` 채널 유지. 보유상품/부채/수혜 목록은 명시 등록·수정 요청에 한해 기존 전체 목록을 확인하고 안정 ID로 병합한 `value`만 제안. 다른 레코드/속성 무손실. 부분 로딩 상태에서는 전체 목록 저장을 금지한다. 실제 쓰기는 승인 및 버전 검사 후 별도 저장 서비스가 처리한다. 가상 `holding_actions`/`liability_actions`는 저장 변경 후보가 아니다.
 
 ## 5. 데이터 안전 규칙
 
-- 명시적인 저장 의사나 승인 없이 실제 DB를 변경하지 않는다.
-- 가상 시뮬레이션 값은 실제 프로필 변경 후보와 구분한다.
-- 기존 금융 목표는 추가 요청으로 인해 삭제되거나 덮어써지지 않아야 한다.
-- 저장된 목표는 `goal_id`를 기준으로 식별한다.
-- 저장 계약과 금융상품 원본의 참조를 혼동하지 않는다.
-- 사용자별 프로필 조회는 인증된 사용자 범위로 제한한다.
-- 실제 저장 단계에서는 `change_id`, 프로필 버전, 사용자 권한을 검증한다.
+- 인증된 사용자만 자신의 계약·수혜를 조회. 동일한 실제 baseline과 출처를 비교 분기에서 재사용한다.
+- 조회된 실제 개인 계약금리는 신규 카탈로그 금리로 덮어쓰지 않는다. 미확인 ID/특약/수혜 상태는 생성하지 않는다.
+- 사용자 진술과 확인된 계약자료 구분. 승인 대기·실제 등록·가상 행동을 혼동하지 않는다.
+- 목표는 `goal_id`, 계약은 `holding_id`, 부채는 `liability_id`, 수혜는 `enrollment_id`로 식별. 카탈로그 ID와 별개.
+- 실제 저장은 명시 승인, change_id 멱등성, 버전, 권한 및 원본 무손실 검사 필수. 실패를 성공 표시하지 않는다.
+- 전체 계약 원장·계좌번호·인증정보를 LLM 또는 MainState에 포함하지 않는다.
 
 ## 6. 단위 테스트 설계
 
 | ID | 테스트 | 핵심 기대 결과 |
 |---|---|---|
-| TC-01 | 세후 월급 300만 원 추출 | `monthly_net_income_krw = 3000000` |
-| TC-02 | 저축 가능 금액 문의 | 필요한 누락 필드 반환 |
-| TC-03 | 월급 350만 원 저장 요청 | 금융 프로필 `changes` 반환 |
-| TC-04 | 내년 월급 350만 원 가정 | 실제 저장 변경 후보 생성 금지 |
-| TC-05 | 비상금 목표 추가 요청 | 기존 목표 보존 및 신규 목표 변경 후보 생성 |
+| TC-01 | 세후 월급 300만 원 추출 | monthly_net_income_krw=3000000 |
+| TC-02 | 저축 가능 금액 문의 | 필요한 누락 정보만 보고 |
+| TC-03 | 월급 350만 원 실제 저장 요청 | 소득 기준이 명확할 때 변경 후보 |
+| TC-04 | 내년 월급 350만 원 가정 | 실제 저장 후보 없음 |
+| TC-05 | 비상금 목표 추가 | 기존 목표 보존 |
+| TC-06 | 등록 적금 조건 조회 | 인증 범위 및 baseline_ref, 계약금리 보존 |
+| TC-07 | 실제 적금 등록/수정 | 승인 전 불변, 목록 무손실, ID·버전 검사 |
+| TC-08 | 가상 해지/대환 | 저장 후보 없음, 검증 계약 참조만 |
+| TC-09 | 수혜 이력 | 신청/지급 구분, 중복 검증, 미확인 값 보존 |
+| TC-10 | 인증·DB·버전 오류 | 다른 사용자/원본 변경 차단, 상태 구분 |
 
-### 평가 기준
-
-- 필드 추출 정확도
-- 금액 정규화 정확도
-- 누락 정보 탐지 정확도
-- 변경 후보 구조 정확도
-- 실제/가상 정보 구분 정확도
-- 기존 목표 보존 여부
-
-Gold JSON 5개는 초기 테스트 데이터로 사용하며, 실제 코드 연동 시 `profile` 반환 세부 구조를 확정한다.
+평가 기준은 기존 추출/금액/누락/변경 후보/실제·가상/목표 보존을 유지하고 스냅샷, 자료 근거, 저장 멱등성, 카탈로그 매칭 및 검색/Fund 연동을 추가한다. 세부 P01~P12 수용 테스트는 변경요청서 §7.
 
 ## 7. 구현 상태 및 다음 단계
 
-### 완료
+현재 확인: `profile_agent.py`의 소득·목표 규칙, `profile_validation.py`, `profile_change_policy.py`, PostgreSQL 읽기 서비스 및 인증 포트 생성, Supervisor의 필드/스냅샷 검증과 기존 테스트 코드 존재. 실제 PostgreSQL 운영 스키마·실 조회·쓰기·baseline 발급·신규 목록 등록·신규 수혜 필드·전체 서비스 실행은 미검증 또는 미구현이다.
 
-- Profile Agent 역할 및 책임 정리
-- Resolver 설계 초안
-- Missing Info Checker 설계 초안
-- Change Builder 설계 초안
-- Supervisor와 `ProfileResult` 계약 협의
-- 테스트 시나리오 및 Gold JSON 초안
-
-### 미완료
-
-- 실제 Profile Agent 코드
-- Supervisor v6 코드 연동
-- DB 조회 및 저장 서비스 연동
-- pytest 테스트 작성 및 실행
-- 예외 상황 추가 평가
+우선순위: 기존 프로필 스키마와 DB 확인 → 계약/수혜 읽기 및 스냅샷 → 변경 후보/저장 서비스 → Supervisor/Dispatcher/Fund 연동 → 회귀/인증 테스트. 신규 필드와 P0/P1, 담당 파일은 [변경요청서](./Profile_Agent_변경요청서.md)를 따른다. 본 문서는 개발 합의안이며 완료 보고가 아니다.
 
 ## 8. 관련 문서
 
-- `멀티에이전트_설계안.md`
-- `Profile_State_설계안.md`
-- `State_설계안.md`
-
-이 문서는 Profile Agent의 기능과 구현·평가 범위를 설명한다. 공통 프로필 필드와 MainState의 상세 정의는 위 정본 문서를 따른다.
+[멀티에이전트 설계안](./멀티에이전트_설계안.md) · [State 설계안](./State_설계안.md) · [Profile State](./Profile_State_설계안.md) · [Search Agents](./Search_Agents_설계안.md) · [Profile Agent 변경요청서](./Profile_Agent_변경요청서.md)

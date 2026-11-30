@@ -1,0 +1,3640 @@
+{
+  "schema_version": "1.0",
+  "data_source": "FSS FinLife rentHouseLoanProductsSearch",
+  "snapshot_from_filename": "20261117T081147Z",
+  "disclosure_month": "202610",
+  "groups": {
+    "bank": {
+      "code": "020000",
+      "name_ko": "은행",
+      "products": 41,
+      "rate_options": 80,
+      "financial_institutions": 17
+    },
+    "savings_bank": {
+      "code": "030300",
+      "name_ko": "저축은행",
+      "products": 8,
+      "rate_options": 16,
+      "financial_institutions": 8
+    },
+    "insurance": {
+      "code": "050000",
+      "name_ko": "보험",
+      "products": 9,
+      "rate_options": 10,
+      "financial_institutions": 7
+    }
+  },
+  "counts": {
+    "products": 58,
+    "rate_options": 106,
+    "financial_institutions": 32,
+    "warnings": {
+      "missing_average_rate": 52,
+      "average_outside_advertised_range": 27,
+      "product_without_rate_options": 1
+    }
+  },
+  "sources": [
+    {
+      "file": "bank_20261117T081147Z_page_1.json",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "sha256": "01f55280ffd6121e415ccd767768f777455458138fe161983253f75d171ce754",
+      "page": 1,
+      "reported_total_count": 41,
+      "reported_max_page_no": 1,
+      "base_count": 41,
+      "option_count": 80
+    },
+    {
+      "file": "savings_bank_20261117T081147Z_page_1.json",
+      "financial_group": "savings_bank",
+      "group_code": "030300",
+      "sha256": "e394312d95406ccac07a95d17ff8b0eb3e4964d0ad8dd0e32cd4ef74f28131d7",
+      "page": 1,
+      "reported_total_count": 8,
+      "reported_max_page_no": 1,
+      "base_count": 8,
+      "option_count": 16
+    },
+    {
+      "file": "insurance_20261117T081147Z_page_1.json",
+      "financial_group": "insurance",
+      "group_code": "050000",
+      "sha256": "ed8d7fc5687afd0082983346f100cf876434c1b42ff55cefe284ade7c7a9cdb4",
+      "page": 1,
+      "reported_total_count": 9,
+      "reported_max_page_no": 1,
+      "base_count": 9,
+      "option_count": 10
+    }
+  ],
+  "products": [
+    {
+      "product_id": "fss:rent:020000:202610:0010001:10561",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010001",
+        "fin_prdt_cd": "10561",
+        "kor_co_nm": "우리은행",
+        "fin_prdt_nm": "우리전세론(주택금융보증)",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "- 인지세 : 해당세액의 50%(대출금액 5천만원 이하시 없음)\n- 보증료",
+        "erly_rpay_fee": "- 고정금리 : 중도상환대출금×0.76%×잔존기간÷대출기간\n- 변동금리 : 중도상환대출금×0.35%×잔존기간÷대출기간",
+        "dly_rate": "- 적용금리+ 3%\n(가계대출 최고연체이자율 : 12%)",
+        "loan_lmt": "최대4.44억원",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": "20271019",
+        "fin_co_subm_day": "202610161437"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010001",
+            "fin_prdt_cd": "10561",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.04,
+            "lend_rate_max": 4.74,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010001",
+            "fin_prdt_cd": "10561",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.39,
+            "lend_rate_max": 6.09,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010001",
+            "fin_prdt_cd": "10561",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.04,
+            "lend_rate_max": 4.74,
+            "lend_rate_avg": 4.29
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010001",
+            "fin_prdt_cd": "10561",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.39,
+            "lend_rate_max": 6.09,
+            "lend_rate_avg": 5.38
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010001:10562",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010001",
+        "fin_prdt_cd": "10562",
+        "kor_co_nm": "우리은행",
+        "fin_prdt_nm": "우리전세론(서울보증)",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "- 인지세 : 해당세액의 50%(대출금액 5천만원 이하시 없음)\n- 질권설정, 채권양도통지 비용 : 3만원",
+        "erly_rpay_fee": "- 고정금리 : 중도상환대출금×0.76%×잔존기간÷대출기간\n- 변동금리 : 중도상환대출금×0.35%×잔존기간÷대출기간",
+        "dly_rate": "- 적용금리+ 3%\n(가계대출 최고연체이자율 : 12%)",
+        "loan_lmt": "최대5억원",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": "20271019",
+        "fin_co_subm_day": "202610161437"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010001",
+            "fin_prdt_cd": "10562",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4,
+            "lend_rate_max": 4.7,
+            "lend_rate_avg": 4.11
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010001",
+            "fin_prdt_cd": "10562",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.3,
+            "lend_rate_max": 6,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010001",
+            "fin_prdt_cd": "10562",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.1,
+            "lend_rate_max": 4.8,
+            "lend_rate_avg": 4.29
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010001",
+            "fin_prdt_cd": "10562",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.4,
+            "lend_rate_max": 6.1,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010002:SC002013SC002003",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010002",
+        "fin_prdt_cd": "SC002013SC002003",
+        "kor_co_nm": "한국스탠다드차타드은행",
+        "fin_prdt_nm": "전세담보대출",
+        "join_way": "영업점,스마트폰",
+        "loan_inci_expn": "인지세 : 해당세액의 50% (대출금액 5천만원 이하 시 없음)",
+        "erly_rpay_fee": "중도상환금액× 0.2%× (대출잔여일수 ÷ 대출기간 총일수)",
+        "dly_rate": "대출금리 + 연 3%\n(최고 연체이자율 : 연 15%)",
+        "loan_lmt": "최대 5억원",
+        "dcls_strt_day": "20261019",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610191403"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010002",
+            "fin_prdt_cd": "SC002013SC002003",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.94,
+            "lend_rate_max": 5.34,
+            "lend_rate_avg": 5.15
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010016:20460801000001001",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010016",
+        "fin_prdt_cd": "20460801000001001",
+        "kor_co_nm": "아이엠뱅크",
+        "fin_prdt_nm": "DGB 전세자금대출",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "1. 인지세 : 해당세액의 50%\n2. 주택금융보증료 : 연 0.12% ~ 0.40%",
+        "erly_rpay_fee": "중도상환대출금액×(고정금리:0.57, 변동금리:0.47)%×(대출잔여일수 ÷ 3년)",
+        "dly_rate": "○ 대출이자율 + 3.0%\n○ 최고 연체이자율: 15.0%",
+        "loan_lmt": "440백만원",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": "20261130",
+        "fin_co_subm_day": "202610160858"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010016",
+            "fin_prdt_cd": "20460801000001001",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 5.82,
+            "lend_rate_max": 5.82,
+            "lend_rate_avg": 4.87
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010016:20460801000001002",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010016",
+        "fin_prdt_cd": "20460801000001002",
+        "kor_co_nm": "아이엠뱅크",
+        "fin_prdt_nm": "무방문전세자금대출(주택금융공사)",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "1. 인지세 : 해당세액의 50%\n2. 질권설정통지수수료 :30,000원",
+        "erly_rpay_fee": "중도상환대출금액×(고정금리:0.57, 변동금리:0.47)%×(대출잔여일수 ÷ 3년)",
+        "dly_rate": "○ 대출이자율 + 3.0%\n○ 최고 연체이자율: 15.0%",
+        "loan_lmt": "220백만원",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": "20261130",
+        "fin_co_subm_day": "202610160858"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010016",
+            "fin_prdt_cd": "20460801000001002",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 5.82,
+            "lend_rate_max": 5.82,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010016:20466201000001001",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010016",
+        "fin_prdt_cd": "20466201000001001",
+        "kor_co_nm": "아이엠뱅크",
+        "fin_prdt_nm": "DGB POWER 전세보증대출",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "1. 인지세 : 해당세액의 50%\n2. 질권설정통지수수료 :30,000원",
+        "erly_rpay_fee": "중도상환대출금액×(고정금리:0.57, 변동금리:0.47)%×(대출잔여일수 ÷ 3년)",
+        "dly_rate": "○ 대출이자율 + 3.0%\n○ 최고 연체이자율: 15.0%",
+        "loan_lmt": "500백만원",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": "20261130",
+        "fin_co_subm_day": "202610160858"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010016",
+            "fin_prdt_cd": "20466201000001001",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 5.82,
+            "lend_rate_max": 5.82,
+            "lend_rate_avg": 5.22
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010016:20466201000001002",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010016",
+        "fin_prdt_cd": "20466201000001002",
+        "kor_co_nm": "아이엠뱅크",
+        "fin_prdt_nm": "무방문전세자금대출",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "1. 인지세 : 해당세액의 50%\n2. 질권설정통지수수료 :30,000원",
+        "erly_rpay_fee": "중도상환대출금액×(고정금리:0.57, 변동금리:0.47)%×(대출잔여일수 ÷ 3년)",
+        "dly_rate": "○ 대출이자율 + 3.0%\n○ 최고 연체이자율: 15.0%",
+        "loan_lmt": "500백만원",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": "20261130",
+        "fin_co_subm_day": "202610160858"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010016",
+            "fin_prdt_cd": "20466201000001002",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 5.82,
+            "lend_rate_max": 5.82,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010017:1029",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010017",
+        "fin_prdt_cd": "1029",
+        "kor_co_nm": "부산은행",
+        "fin_prdt_nm": "BNK전세안심대출",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "1. 인지세 : 50%\n2. 보증료 : 보증금액의 최대 0.211%",
+        "erly_rpay_fee": "중도상환금액 X 중도상환수수요율(고정금리 0.78%, 변동금리 0.54%) X (대출잔여일수 ÷ 대출기간*)\n*대출기간이 3년을 초과하는 경우 3년",
+        "dly_rate": "대출금리+3.0%\n(최고 15.0%)",
+        "loan_lmt": "최대400백만원",
+        "dcls_strt_day": "20261006",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610061058"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010017",
+            "fin_prdt_cd": "1029",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.39,
+            "lend_rate_max": 5.19,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010017",
+            "fin_prdt_cd": "1029",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.51,
+            "lend_rate_max": 6.31,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010017",
+            "fin_prdt_cd": "1029",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.39,
+            "lend_rate_max": 5.19,
+            "lend_rate_avg": 4.4
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010017",
+            "fin_prdt_cd": "1029",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.51,
+            "lend_rate_max": 6.31,
+            "lend_rate_avg": 5.84
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010017:126",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010017",
+        "fin_prdt_cd": "126",
+        "kor_co_nm": "부산은행",
+        "fin_prdt_nm": "BNK행복스케치전세자금대출",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "1. 인지세 : 50%\n2. 보증료 : 보증금액의 최대 0.40%",
+        "erly_rpay_fee": "중도상환금액 X 중도상환수수요율(고정금리 0.78%, 변동금리 0.54%) X (대출잔여일수 ÷ 대출기간*)\n*대출기간이 3년을 초과하는 경우 3년",
+        "dly_rate": "대출금리+3.0%\n(최고 15.0%)",
+        "loan_lmt": "최대444백만원",
+        "dcls_strt_day": "20261006",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610061058"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010017",
+            "fin_prdt_cd": "126",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.39,
+            "lend_rate_max": 5.19,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010017",
+            "fin_prdt_cd": "126",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.51,
+            "lend_rate_max": 6.31,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010017",
+            "fin_prdt_cd": "126",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.39,
+            "lend_rate_max": 5.19,
+            "lend_rate_avg": 4.53
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010017",
+            "fin_prdt_cd": "126",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.51,
+            "lend_rate_max": 6.31,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010017:486",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010017",
+        "fin_prdt_cd": "486",
+        "kor_co_nm": "부산은행",
+        "fin_prdt_nm": "BNK프리미엄전세자금대출",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "1. 인지세 : 50%\n2. 질권설정통지비용 : 30,000원",
+        "erly_rpay_fee": "중도상환금액 X 중도상환수수요율(고정금리 0.78%, 변동금리 0.54%) X (대출잔여일수 ÷ 대출기간*)\n*대출기간이 3년을 초과하는 경우 3년",
+        "dly_rate": "대출금리+3.0%\n(최고 15.0%)",
+        "loan_lmt": "최대500백만원",
+        "dcls_strt_day": "20261006",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610061058"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010017",
+            "fin_prdt_cd": "486",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.19,
+            "lend_rate_max": 5.19,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010017",
+            "fin_prdt_cd": "486",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.61,
+            "lend_rate_max": 6.61,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010017",
+            "fin_prdt_cd": "486",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.19,
+            "lend_rate_max": 5.19,
+            "lend_rate_avg": 4.42
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010017",
+            "fin_prdt_cd": "486",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.61,
+            "lend_rate_max": 6.61,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010019:LN11010001072",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010019",
+        "fin_prdt_cd": "LN11010001072",
+        "kor_co_nm": "광주은행",
+        "fin_prdt_nm": "청년맞춤형 전월세보증금 대출",
+        "join_way": "영업점",
+        "loan_inci_expn": "1. 인지대 : 50%\n2. 한국주택금융공사 보증료",
+        "erly_rpay_fee": "면제",
+        "dly_rate": "적용금리 + 3% (최고 15%)",
+        "loan_lmt": "2억원",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": "20261130",
+        "fin_co_subm_day": "202610191059"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010019",
+            "fin_prdt_cd": "LN11010001072",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.16,
+            "lend_rate_max": 4.36,
+            "lend_rate_avg": 3.81
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010020:14201126",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010020",
+        "fin_prdt_cd": "14201126",
+        "kor_co_nm": "제주은행",
+        "fin_prdt_nm": "주택전세자금대출",
+        "join_way": "영업점",
+        "loan_inci_expn": "인지세 50%",
+        "erly_rpay_fee": "중도상환금액×0.9%×대출잔여일수/대출기간",
+        "dly_rate": "적용금리+3%\n최고적용 15%",
+        "loan_lmt": "임차보증금의 80%범위내",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610160834"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010020",
+            "fin_prdt_cd": "14201126",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 6.23,
+            "lend_rate_max": 6.93,
+            "lend_rate_avg": 5.63
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010020:14201127",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010020",
+        "fin_prdt_cd": "14201127",
+        "kor_co_nm": "제주은행",
+        "fin_prdt_nm": "JJB일반전세자금대출",
+        "join_way": "영업점",
+        "loan_inci_expn": "주택금융공사 보증료 0.4%, 인지세 50%",
+        "erly_rpay_fee": "중도상환금액×0.9%×대출잔여일수/대출기간",
+        "dly_rate": "적용금리+3%\n최고적용 15%",
+        "loan_lmt": "임차보증금의 80% 범위내 최고 444백만원",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610160834"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010020",
+            "fin_prdt_cd": "14201127",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 6.16,
+            "lend_rate_max": 6.86,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010022:WR0001A",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010022",
+        "fin_prdt_cd": "WR0001A",
+        "kor_co_nm": "전북은행",
+        "fin_prdt_nm": "BEST전세자금대출Ⅱ",
+        "join_way": "영업점",
+        "loan_inci_expn": "인지세",
+        "erly_rpay_fee": "상환금액×수수료율(변동0.27%, 고정0.04%)×대출잔여일수÷대출기간(최장 3년)",
+        "dly_rate": "대출금리+3%\n(최고 연체이자율:15%)",
+        "loan_lmt": "주택금융공사 전세보증서 최대 발행한도에 보증비율을 적용한 금액",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": "20261119",
+        "fin_co_subm_day": "202610191355"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010022",
+            "fin_prdt_cd": "WR0001A",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.28,
+            "lend_rate_max": 6.08,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010022:WR0001B",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010022",
+        "fin_prdt_cd": "WR0001B",
+        "kor_co_nm": "전북은행",
+        "fin_prdt_nm": "JB전세자금대출",
+        "join_way": "영업점",
+        "loan_inci_expn": "인지세",
+        "erly_rpay_fee": "상환금액×수수료율(변동0.27%, 고정0.04%)×대출잔여일수÷대출기간(최장 3년)",
+        "dly_rate": "대출금리+3%\n(최고 연체이자율:15%)",
+        "loan_lmt": "최저 5백만원, 최고 5억원 이내",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": "20261119",
+        "fin_co_subm_day": "202610191355"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010022",
+            "fin_prdt_cd": "WR0001B",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.73,
+            "lend_rate_max": 6.23,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010024:30002152",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010024",
+        "fin_prdt_cd": "30002152",
+        "kor_co_nm": "경남은행",
+        "fin_prdt_nm": "전세자금대출(주택금융공사)",
+        "join_way": "영업점",
+        "loan_inci_expn": "인지세: 대출금액 구간별 해당 세액의 50%\n[대출금 5천만원 미만시 면제]",
+        "erly_rpay_fee": "없음",
+        "dly_rate": "대출금리+3.0%",
+        "loan_lmt": "최대4.44억원",
+        "dcls_strt_day": "20261016",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610161444"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010024",
+            "fin_prdt_cd": "30002152",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.51,
+            "lend_rate_max": 6.01,
+            "lend_rate_avg": 4.88
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010024:30002257",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010024",
+        "fin_prdt_cd": "30002257",
+        "kor_co_nm": "경남은행",
+        "fin_prdt_nm": "모바일전세자금대출\n(주택금융공사)",
+        "join_way": "영업점",
+        "loan_inci_expn": "인지세: 대출금액 구간별 해당 새액의 50%\n[대출금 5천만원 미만시 면제]",
+        "erly_rpay_fee": "없음",
+        "dly_rate": "대출금리+3.0%",
+        "loan_lmt": "최대4.44억원",
+        "dcls_strt_day": "20261016",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610161444"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010024",
+            "fin_prdt_cd": "30002257",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 5.49,
+            "lend_rate_max": 6.09,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010024:30002573",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010024",
+        "fin_prdt_cd": "30002573",
+        "kor_co_nm": "경남은행",
+        "fin_prdt_nm": "고정금리 전세자금대출(주택금융공사)",
+        "join_way": "영업점",
+        "loan_inci_expn": "인지세: 대출금액 구간별 해당 세액의 50%\n[대출금 5천만원 미만시 면제]",
+        "erly_rpay_fee": "없음",
+        "dly_rate": "대출금리+3.0%",
+        "loan_lmt": "최대4억원",
+        "dcls_strt_day": "20261016",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610161444"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010024",
+            "fin_prdt_cd": "30002573",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.25,
+            "lend_rate_max": 5.25,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010024:30002608",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010024",
+        "fin_prdt_cd": "30002608",
+        "kor_co_nm": "경남은행",
+        "fin_prdt_nm": "모바일전세자금대출(서울보증보험)",
+        "join_way": "영업점",
+        "loan_inci_expn": "인지세: 대출금액 구간별 해당 새액의 50%\n[대출금 5천만원 미만시 면제]",
+        "erly_rpay_fee": "없음",
+        "dly_rate": "대출금리+3.0%",
+        "loan_lmt": "최대5억원",
+        "dcls_strt_day": "20261016",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610161444"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010024",
+            "fin_prdt_cd": "30002608",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 5.96,
+            "lend_rate_max": 6.56,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010026:212020007",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010026",
+        "fin_prdt_cd": "212020007",
+        "kor_co_nm": "중소기업은행",
+        "fin_prdt_nm": "IBK전세대출 (HF)",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "인지세 : 해당세액의 50%(대출금액 5천만원 미만시 없음)\n주택신보 보증료",
+        "erly_rpay_fee": "중도상환금액 x 수수료율* x (대출잔여일수 ÷ 대출기간)\n  * 고정금리 0.70%, 변동금리 0.57%",
+        "dly_rate": "대출금리 + 3.0%(최고 연체이자율 : 11%)",
+        "loan_lmt": "최대 2.2억원",
+        "dcls_strt_day": "20261015",
+        "dcls_end_day": "20271015",
+        "fin_co_subm_day": "202610141734"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010026",
+            "fin_prdt_cd": "212020007",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.79,
+            "lend_rate_max": 4.99,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010026",
+            "fin_prdt_cd": "212020007",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.73,
+            "lend_rate_max": 6.23,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010026",
+            "fin_prdt_cd": "212020007",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.79,
+            "lend_rate_max": 4.99,
+            "lend_rate_avg": 4.78
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010026",
+            "fin_prdt_cd": "212020007",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.72,
+            "lend_rate_max": 6.22,
+            "lend_rate_avg": 5.81
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010026:212020111",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010026",
+        "fin_prdt_cd": "212020111",
+        "kor_co_nm": "중소기업은행",
+        "fin_prdt_nm": "IBK전세대출 (SGI)",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "인지세 : 해당세액의 50%(대출금액 5천만원 미만시 없음)\n질권설정 통지비용",
+        "erly_rpay_fee": "중도상환금액 x 수수료율* x (대출잔여일수 ÷ 대출기간)\n  * 고정금리 0.70%, 변동금리 0.57%",
+        "dly_rate": "대출금리 + 3.0%(최고 연체이자율 : 11%)",
+        "loan_lmt": "최대 5억원",
+        "dcls_strt_day": "20261015",
+        "dcls_end_day": "20271015",
+        "fin_co_subm_day": "202610141734"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010026",
+            "fin_prdt_cd": "212020111",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.95,
+            "lend_rate_max": 5.15,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010026",
+            "fin_prdt_cd": "212020111",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.89,
+            "lend_rate_max": 6.39,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010026",
+            "fin_prdt_cd": "212020111",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 5.03,
+            "lend_rate_max": 5.23,
+            "lend_rate_avg": 4.84
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010026",
+            "fin_prdt_cd": "212020111",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.96,
+            "lend_rate_max": 6.46,
+            "lend_rate_avg": 5.93
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010026:212020112",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010026",
+        "fin_prdt_cd": "212020112",
+        "kor_co_nm": "중소기업은행",
+        "fin_prdt_nm": "IBK전세대출 (HUG)",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "인지세 : 해당세액의 50%(대출금액 5천만원 미만시 없음)\n질권설정 통지비용",
+        "erly_rpay_fee": "중도상환금액 x 수수료율* x (대출잔여일수 ÷ 대출기간)\n  * 고정금리 0.70%, 변동금리 0.57%",
+        "dly_rate": "대출금리 + 3.0%(최고 연체이자율 : 11%)",
+        "loan_lmt": "최대 4억원",
+        "dcls_strt_day": "20261015",
+        "dcls_end_day": "20271015",
+        "fin_co_subm_day": "202610141734"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010026",
+            "fin_prdt_cd": "212020112",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.78,
+            "lend_rate_max": 4.98,
+            "lend_rate_avg": 4.59
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010026",
+            "fin_prdt_cd": "212020112",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.71,
+            "lend_rate_max": 6.21,
+            "lend_rate_avg": 5.9
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010927:KB200331500005",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010927",
+        "fin_prdt_cd": "KB200331500005",
+        "kor_co_nm": "국민은행",
+        "fin_prdt_nm": "KB주택전세자금대출",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "ㅇ 인지세 : 해당세액의 50%\nㅇ 주택신보 보증료",
+        "erly_rpay_fee": "중도상환금액 × 0.54% × (대출잔여일수 ÷ 3년)",
+        "dly_rate": "대출금리+3.0%\n최고연체이자율:15%",
+        "loan_lmt": "4.44억원",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610160958"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010927",
+            "fin_prdt_cd": "KB200331500005",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.41,
+            "lend_rate_max": 5.81,
+            "lend_rate_avg": 4.41
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010927",
+            "fin_prdt_cd": "KB200331500005",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.3,
+            "lend_rate_max": 5.7,
+            "lend_rate_avg": 4.58
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0010927:KB200400000001",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010927",
+        "fin_prdt_cd": "KB200400000001",
+        "kor_co_nm": "국민은행",
+        "fin_prdt_nm": "KB플러스전세자금대출",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "ㅇ 인지세 : 해당세액의 50%\nㅇ 질권 설정 통지수수료 : 3만원",
+        "erly_rpay_fee": "중도상환금액 × 0.54% × (대출잔여일수 ÷ 3년)",
+        "dly_rate": "대출금리+3.0%\n최고연체이자율:15%",
+        "loan_lmt": "5억원",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610160958"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010927",
+            "fin_prdt_cd": "KB200400000001",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.41,
+            "lend_rate_max": 5.81,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010927",
+            "fin_prdt_cd": "KB200400000001",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.3,
+            "lend_rate_max": 5.7,
+            "lend_rate_avg": 4.58
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0011625:WR0001A",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0011625",
+        "fin_prdt_cd": "WR0001A",
+        "kor_co_nm": "신한은행",
+        "fin_prdt_nm": "신한전세대출(주택금융공사)",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "- 질권설정통지수수료\n- 인지세 : 해당세액의 50%(대출금액 5천만원 이하시 없음)",
+        "erly_rpay_fee": "-중도상환해약금:중도상환대출금*중도상환해약금률(고정금리0.74%, 변동금리0.72%)*(대출잔여일수/대출기간)",
+        "dly_rate": "-1개월이내: 대출금리+3%\n-3개월이내: 대출금리+3%\n-3개월초과: 대출금리+3%(최고 연체이자율 :15%)",
+        "loan_lmt": "- 최대:444백만원",
+        "dcls_strt_day": "20261019",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610192050"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0011625",
+            "fin_prdt_cd": "WR0001A",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.52,
+            "lend_rate_max": 5.72,
+            "lend_rate_avg": 5.25
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0011625",
+            "fin_prdt_cd": "WR0001A",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 4.74,
+            "lend_rate_max": 5.94,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0011625",
+            "fin_prdt_cd": "WR0001A",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.49,
+            "lend_rate_max": 5.69,
+            "lend_rate_avg": 4.76
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0011625",
+            "fin_prdt_cd": "WR0001A",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 4.74,
+            "lend_rate_max": 5.94,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0011625:WR0002B",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0011625",
+        "fin_prdt_cd": "WR0002B",
+        "kor_co_nm": "신한은행",
+        "fin_prdt_nm": "신한전세대출(서울보증)",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "- 질권설정통지수수료\n- 인지세 : 해당세액의 50%(대출금액 5천만원이하시 없음)",
+        "erly_rpay_fee": "-중도상환해약금:중도상환대출금*중도상환해약금률(고정금리0.74%, 변동금리0.72%)*(대출잔여일수/대출기간)",
+        "dly_rate": "-1개월이내: 대출금리+3%\n-3개월이내: 대출금리+3%\n-3개월초과: 대출금리+3%(최고 연체이자율 :15%)",
+        "loan_lmt": "- 최대:500백만원",
+        "dcls_strt_day": "20261019",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610192050"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0011625",
+            "fin_prdt_cd": "WR0002B",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.6,
+            "lend_rate_max": 5.5,
+            "lend_rate_avg": 4.79
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0011625",
+            "fin_prdt_cd": "WR0002B",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 4.74,
+            "lend_rate_max": 5.64,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0011625",
+            "fin_prdt_cd": "WR0002B",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.5,
+            "lend_rate_max": 5.4,
+            "lend_rate_avg": 4.89
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0011625",
+            "fin_prdt_cd": "WR0002B",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 4.74,
+            "lend_rate_max": 5.64,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0013175:2001105030002",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0013175",
+        "fin_prdt_cd": "2001105030002",
+        "kor_co_nm": "농협은행주식회사",
+        "fin_prdt_nm": "NH전세대출(서울보증보험)",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "1. 인지세\n  - 해당 세액의 50%\n2. 질권설정통지수수료",
+        "erly_rpay_fee": "중도상환원금 × 적용요율 × (대출기간 - 경과일수) ÷ 대출기간\n- 대출기간 : 3년을 초과하는 경우 3년\n- 적용요율 : 고정0.93% / 변동 0.52%",
+        "dly_rate": "연체기간에 관계없이 대출금리 + 3%\n최대 연 15%",
+        "loan_lmt": "5억원",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610161337"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0013175",
+            "fin_prdt_cd": "2001105030002",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.65,
+            "lend_rate_max": 6.55,
+            "lend_rate_avg": 4.61
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0013175",
+            "fin_prdt_cd": "2001105030002",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.19,
+            "lend_rate_max": 6.79,
+            "lend_rate_avg": 5.28
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0013175:2001108330001",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0013175",
+        "fin_prdt_cd": "2001108330001",
+        "kor_co_nm": "농협은행주식회사",
+        "fin_prdt_nm": "NH전세대출(주택금융공사)",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "1. 인지세\n  - 해당 세액의 50%\n2. 보증료\n  - 대출금액의 90% × 보증료율",
+        "erly_rpay_fee": "중도상환원금 × 적용요율 × (대출기간 - 경과일수) ÷ 대출기간\n- 대출기간 : 3년을 초과하는 경우 3년\n- 적용요율 : 고정0.93% / 변동 0.52%",
+        "dly_rate": "연체기간에 관계없이 대출금리 + 3%\n최대 연 15%",
+        "loan_lmt": "4억 44백만원",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610161337"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0013175",
+            "fin_prdt_cd": "2001108330001",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.55,
+            "lend_rate_max": 6.55,
+            "lend_rate_avg": 4.53
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0013175",
+            "fin_prdt_cd": "2001108330001",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.09,
+            "lend_rate_max": 6.79,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0013175",
+            "fin_prdt_cd": "2001108330001",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.55,
+            "lend_rate_max": 6.55,
+            "lend_rate_avg": 4.74
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0013175",
+            "fin_prdt_cd": "2001108330001",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.09,
+            "lend_rate_max": 6.79,
+            "lend_rate_avg": 4.65
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0013175:2001109030001",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0013175",
+        "fin_prdt_cd": "2001109030001",
+        "kor_co_nm": "농협은행주식회사",
+        "fin_prdt_nm": "NH전세대출(주택도시보증공사)",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "1. 인지세\n  - 해당 세액의 50%\n2. 보증료\n  - 전세보증금반환보증료 + 전세자금대출특약보증료",
+        "erly_rpay_fee": "중도상환원금 × 적용요율 × (대출기간 - 경과일수) ÷ 대출기간\n- 대출기간 : 3년을 초과하는 경우 3년\n- 적용요율 : 고정0.93% / 변동 0.52%",
+        "dly_rate": "연체기간에 관계없이 대출금리 + 3%\n최대 연 15%",
+        "loan_lmt": "4억원",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610161337"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0013175",
+            "fin_prdt_cd": "2001109030001",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.55,
+            "lend_rate_max": 6.55,
+            "lend_rate_avg": 4.65
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0013175",
+            "fin_prdt_cd": "2001109030001",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.09,
+            "lend_rate_max": 6.79,
+            "lend_rate_avg": 5.31
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0013909:0300123202302",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0013909",
+        "fin_prdt_cd": "0300123202302",
+        "kor_co_nm": "주식회사 하나은행",
+        "fin_prdt_nm": "주택신보위탁발행보증서담보대출",
+        "join_way": "영업점",
+        "loan_inci_expn": "1. 인지세 : 50%\n2. 보증료",
+        "erly_rpay_fee": "중도상환금액 × 중도상환해약금률 0.59% × ( 대출잔여일수 ÷ 대출기간* )\n* 대출약정일로부터 최장 3년",
+        "dly_rate": "적용금리+3% ( 최고 15% )",
+        "loan_lmt": "444백만원",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610161036"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0013909",
+            "fin_prdt_cd": "0300123202302",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.77,
+            "lend_rate_max": 6.17,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0013909",
+            "fin_prdt_cd": "0300123202302",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.77,
+            "lend_rate_max": 6.17,
+            "lend_rate_avg": 4.66
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0013909:0300326201001",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0013909",
+        "fin_prdt_cd": "0300326201001",
+        "kor_co_nm": "주식회사 하나은행",
+        "fin_prdt_nm": "우량주택전세론",
+        "join_way": "영업점",
+        "loan_inci_expn": "1. 인지세 : 50%\n2. 질권설정통지비용 : 30,000원",
+        "erly_rpay_fee": "중도상환금액 × 중도상환해약금률 0.59% × ( 대출잔여일수 ÷ 대출기간* )\n* 대출약정일로부터 최장 3년",
+        "dly_rate": "적용금리+3% ( 최고 15% )",
+        "loan_lmt": "500백만원",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610161036"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0013909",
+            "fin_prdt_cd": "0300326201001",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 5.08,
+            "lend_rate_max": 6.38,
+            "lend_rate_avg": 4.82
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0013909",
+            "fin_prdt_cd": "0300326201001",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 5.08,
+            "lend_rate_max": 6.38,
+            "lend_rate_avg": 4.81
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0013909:0300373201001",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0013909",
+        "fin_prdt_cd": "0300373201001",
+        "kor_co_nm": "주식회사 하나은행",
+        "fin_prdt_nm": "하나전세금안심대출",
+        "join_way": "영업점",
+        "loan_inci_expn": "1. 인지세 : 50%\n2. 보증료",
+        "erly_rpay_fee": "중도상환금액 × 중도상환해약금률 0.59% × ( 대출잔여일수 ÷ 대출기간* )\n* 대출약정일로부터 최장 3년",
+        "dly_rate": "적용금리+3% ( 최고 15% )",
+        "loan_lmt": "400백만원",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610161036"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0013909",
+            "fin_prdt_cd": "0300373201001",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 5.07,
+            "lend_rate_max": 6.37,
+            "lend_rate_avg": 4.69
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0014674:01021000700000000001",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0014674",
+        "fin_prdt_cd": "01021000700000000001",
+        "kor_co_nm": "주식회사 케이뱅크",
+        "fin_prdt_nm": "전월세보증금 대출",
+        "join_way": "스마트폰",
+        "loan_inci_expn": "- 인지세 : 해당세액의 50%(대출금액 5천만원 미만시 없음)\n-주택금융신용보증료",
+        "erly_rpay_fee": "없음",
+        "dly_rate": "적용금리+3% (최고 15%) 단, 대출이자가 연 15% 이상인 경우 연체이자 2%를 가산",
+        "loan_lmt": "440백만원",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": "20261120",
+        "fin_co_subm_day": "202610201149"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0014674",
+            "fin_prdt_cd": "01021000700000000001",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.62,
+            "lend_rate_max": 4.62,
+            "lend_rate_avg": 4.27
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0014674:01021000700000000003",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0014674",
+        "fin_prdt_cd": "01021000700000000003",
+        "kor_co_nm": "주식회사 케이뱅크",
+        "fin_prdt_nm": "고정금리 전월세보증금 대출",
+        "join_way": "스마트폰",
+        "loan_inci_expn": "- 인지세 : 해당세액의 50%(대출금액 5천만원 미만시 없음)\n-주택금융신용보증료",
+        "erly_rpay_fee": "없음",
+        "dly_rate": "적용금리+3% (최고 15%) 단, 대출이자가 연 15% 이상인 경우 연체이자 2%를 가산",
+        "loan_lmt": "200백만원",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": "20261120",
+        "fin_co_subm_day": "202610201149"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0014674",
+            "fin_prdt_cd": "01021000700000000003",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 4.87,
+            "lend_rate_max": 5.17,
+            "lend_rate_avg": 4.83
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0014807:1130",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0014807",
+        "fin_prdt_cd": "1130",
+        "kor_co_nm": "수협은행",
+        "fin_prdt_nm": "공공주택임차보증금담보대출",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "1. 인지세 : 해당세액의 50%",
+        "erly_rpay_fee": "중도상환금액 X 수수료율* X (대출잔여일수 / 대출기간)\n\n* 취급 후 3년 이내 0.02%",
+        "dly_rate": "대출금리+연3%\n(최고:연15%)",
+        "loan_lmt": "최대 5억원",
+        "dcls_strt_day": "20261019",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610161332"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0014807",
+            "fin_prdt_cd": "1130",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 5.25,
+            "lend_rate_max": 6.45,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0014807:1151",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0014807",
+        "fin_prdt_cd": "1151",
+        "kor_co_nm": "수협은행",
+        "fin_prdt_nm": "Sh전세보증대출(주택금융공사)",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "1. 인지세 : 해당세액의 50%\n\n2. 주택신보보증료",
+        "erly_rpay_fee": "중도상환금액 X 수수료율* X (대출잔여일수 / 대출기간)\n\n* 취급 후 3년 이내 0.02%",
+        "dly_rate": "대출금리+연3%\n(최고:연15%)",
+        "loan_lmt": "최대 4.44억원",
+        "dcls_strt_day": "20261019",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610161332"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0014807",
+            "fin_prdt_cd": "1151",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 5.26,
+            "lend_rate_max": 6.46,
+            "lend_rate_avg": 5.07
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0014807:1170",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0014807",
+        "fin_prdt_cd": "1170",
+        "kor_co_nm": "수협은행",
+        "fin_prdt_nm": "Sh전세보증대출(서울보증보험)",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "1. 인지세 : 해당세액의 50%\n\n2. 질권설정에 대한 통지비용 : 30,000원",
+        "erly_rpay_fee": "중도상환금액 X 수수료율* X (대출잔여일수 / 대출기간)\n\n* 취급 후 3년 이내 0.02%",
+        "dly_rate": "대출금리+연3%\n(최고:연15%)",
+        "loan_lmt": "최대 5억원",
+        "dcls_strt_day": "20261019",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610161332"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0014807",
+            "fin_prdt_cd": "1170",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 5.24,
+            "lend_rate_max": 6.44,
+            "lend_rate_avg": 5.1
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0014807:1188",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0014807",
+        "fin_prdt_cd": "1188",
+        "kor_co_nm": "수협은행",
+        "fin_prdt_nm": "Sh전세금안심대출",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "1. 인지세 : 해당세액의 50%\n\n2. 주택신보보증료",
+        "erly_rpay_fee": "중도상환금액 X 수수료율* X (대출잔여일수 / 대출기간)\n\n* 취급 후 3년 이내 0.02%",
+        "dly_rate": "대출금리+연3%\n(최고:연15%)",
+        "loan_lmt": "최대 4.5억원",
+        "dcls_strt_day": "20261019",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610161332"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0014807",
+            "fin_prdt_cd": "1188",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 5.29,
+            "lend_rate_max": 6.49,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0015130:03004",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0015130",
+        "fin_prdt_cd": "03004",
+        "kor_co_nm": "주식회사 카카오뱅크",
+        "fin_prdt_nm": "HF 전월세보증금 대출",
+        "join_way": "스마트폰",
+        "loan_inci_expn": "- 인지세 : 해당세액의 50%(대출금액 5천만원 이하시 없음)\n- 주택금융신용보증료",
+        "erly_rpay_fee": "없음",
+        "dly_rate": "대출금리+3%\n(연체대출최고금리:15%)",
+        "loan_lmt": "최대 444백만원",
+        "dcls_strt_day": "20261019",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610191747"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0015130",
+            "fin_prdt_cd": "03004",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.47,
+            "lend_rate_max": 4.67,
+            "lend_rate_avg": 4.33
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0015130",
+            "fin_prdt_cd": "03004",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.12,
+            "lend_rate_max": 5.32,
+            "lend_rate_avg": 5.29
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0015130:03027",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0015130",
+        "fin_prdt_cd": "03027",
+        "kor_co_nm": "주식회사 카카오뱅크",
+        "fin_prdt_nm": "SGI 전월세보증금 대출",
+        "join_way": "스마트폰",
+        "loan_inci_expn": "- 인지세 : 해당세액의 50%(대출금액 5천만원 이하시 없음)",
+        "erly_rpay_fee": "없음",
+        "dly_rate": "대출금리+3%\n(연체대출최고금리:15%)",
+        "loan_lmt": "최대 500백만원",
+        "dcls_strt_day": "20261019",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610191747"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0015130",
+            "fin_prdt_cd": "03027",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.68,
+            "lend_rate_max": 4.88,
+            "lend_rate_avg": 4.52
+          }
+        },
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0015130",
+            "fin_prdt_cd": "03027",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.32,
+            "lend_rate_max": 5.52,
+            "lend_rate_avg": 5.68
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:020000:202610:0017801:2001040010021",
+      "financial_group": "bank",
+      "group_code": "020000",
+      "base_source_file": "bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0017801",
+        "fin_prdt_cd": "2001040010021",
+        "kor_co_nm": "토스뱅크 주식회사",
+        "fin_prdt_nm": "전월세보증금대출 플러스",
+        "join_way": "스마트폰",
+        "loan_inci_expn": "1. 인지세\n  - 해당 세액의 50%\n2. 주택금융신용보증료",
+        "erly_rpay_fee": "없음",
+        "dly_rate": "대출금리+연 3%\n연체금리의 최고율은 연 15% 이며, 대출금리 -연15% 이상인 경우 대출금리+연2% 적용",
+        "loan_lmt": "최대 4억 4,000만원",
+        "dcls_strt_day": "20261016",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610161305"
+      },
+      "rate_options": [
+        {
+          "source_file": "bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0017801",
+            "fin_prdt_cd": "2001040010021",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.7,
+            "lend_rate_max": 4.7,
+            "lend_rate_avg": 4.4
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:030300:202610:0010345:2201221",
+      "financial_group": "savings_bank",
+      "group_code": "030300",
+      "base_source_file": "savings_bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010345",
+        "fin_prdt_cd": "2201221",
+        "kor_co_nm": "애큐온저축은행",
+        "fin_prdt_nm": "전세자금대출",
+        "join_way": "영업점",
+        "loan_inci_expn": "인지세 : 해당세액 x 50%\n(대출금액 5천만원 이하시 없음)",
+        "erly_rpay_fee": "0.015",
+        "dly_rate": "- 연체시 : 약정이자 + 3%\n-최고 연체이자율 : 법정최고금리 연 20%이내",
+        "loan_lmt": "보증금액의 최대 95%",
+        "dcls_strt_day": "20261015",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610151026"
+      },
+      "rate_options": [
+        {
+          "source_file": "savings_bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010345",
+            "fin_prdt_cd": "2201221",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 6.5,
+            "lend_rate_max": 10.4,
+            "lend_rate_avg": 6.97
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:030300:202610:0010453:760007",
+      "financial_group": "savings_bank",
+      "group_code": "030300",
+      "base_source_file": "savings_bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010453",
+        "fin_prdt_cd": "760007",
+        "kor_co_nm": "부림저축은행",
+        "fin_prdt_nm": "전세자금대출",
+        "join_way": "영업점",
+        "loan_inci_expn": "- 인지세: 50%\n- 감정평가수수료, 근저당권설정수수료, 담보신탁수수료: 채권자(저축은행)부담.\n- 국민주택채권매입비, 화재보험료, 근저당권말소수수료: 채무자(또는 설정자)부담. \n- 취급수수료, 한도약정수수료, 미인출수수료: 개별약정별로 상이함.\n- 기타비용으로 부담주체가 분명하지 않은 경우 : 채권자와 채무자(또는 설정자)의 균등부담.",
+        "erly_rpay_fee": "대출기간 중 대출금의 전부 또는 일부를 상환하는 경우 저축은행에서 정한 기준에 따라 중도상환수수료를 부담(중도상환수수료율: 2%이내, 최대 3년이내) 개별약정별로 상이함",
+        "dly_rate": "약정금리 + 3% (최고 연20%)",
+        "loan_lmt": "전세보증금의 최고 70%",
+        "dcls_strt_day": "20261014",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610141026"
+      },
+      "rate_options": [
+        {
+          "source_file": "savings_bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010453",
+            "fin_prdt_cd": "760007",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 3.08,
+            "lend_rate_max": 17,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "savings_bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010453",
+            "fin_prdt_cd": "760007",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 3.08,
+            "lend_rate_max": 17,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:030300:202610:0010460:PT0015",
+      "financial_group": "savings_bank",
+      "group_code": "030300",
+      "base_source_file": "savings_bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010460",
+        "fin_prdt_cd": "PT0015",
+        "kor_co_nm": "평택저축은행",
+        "fin_prdt_nm": "전세자금대출",
+        "join_way": "영업점",
+        "loan_inci_expn": "인지세 : 해당세액 × 50%(대출금액 5천만원 이하시 없음)",
+        "erly_rpay_fee": "중도상환금액×0.52%×(대출잔여일수÷대출기간 총일수)\n* 대출 취급 후 3년 경과시 면제",
+        "dly_rate": "약정금리+3%\n(최고 연체이자율 : 연 20%)",
+        "loan_lmt": "- LTV 70%\n- DSR 50%",
+        "dcls_strt_day": "20261014",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610141026"
+      },
+      "rate_options": [
+        {
+          "source_file": "savings_bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010460",
+            "fin_prdt_cd": "PT0015",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 10.5,
+            "lend_rate_max": 13.5,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "savings_bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010460",
+            "fin_prdt_cd": "PT0015",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 10.5,
+            "lend_rate_max": 13.5,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "savings_bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010460",
+            "fin_prdt_cd": "PT0015",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 10.5,
+            "lend_rate_max": 13.5,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "savings_bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010460",
+            "fin_prdt_cd": "PT0015",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 10.5,
+            "lend_rate_max": 13.5,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:030300:202610:0010478:780003",
+      "financial_group": "savings_bank",
+      "group_code": "030300",
+      "base_source_file": "savings_bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010478",
+        "fin_prdt_cd": "780003",
+        "kor_co_nm": "CK저축은행",
+        "fin_prdt_nm": "일반자금대출(전세자금)",
+        "join_way": "영업점",
+        "loan_inci_expn": "- 인지세 : 해당 세액 × 50% - 화재보험료",
+        "erly_rpay_fee": "- 중도상환금액 × 2% × (대출잔여일수 ÷ 대출기간 총일수)\n- 대출취급후 2년후 면제",
+        "dly_rate": "- 1개월 이하 : 약정금리+3%\n- 3개월 이하 : 약정금리+3%\n- 3개월 초과 : 약정금리+3%\n(최고 연체이자율 : 연 20%)",
+        "loan_lmt": "LTV 70%",
+        "dcls_strt_day": "20261014",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610141026"
+      },
+      "rate_options": [
+        {
+          "source_file": "savings_bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010478",
+            "fin_prdt_cd": "780003",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 8,
+            "lend_rate_max": 15,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "savings_bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010478",
+            "fin_prdt_cd": "780003",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 8,
+            "lend_rate_max": 15,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "savings_bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010478",
+            "fin_prdt_cd": "780003",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 8,
+            "lend_rate_max": 15,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "savings_bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010478",
+            "fin_prdt_cd": "780003",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 8,
+            "lend_rate_max": 15,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:030300:202610:0010489:760016",
+      "financial_group": "savings_bank",
+      "group_code": "030300",
+      "base_source_file": "savings_bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010489",
+        "fin_prdt_cd": "760016",
+        "kor_co_nm": "청주저축은행",
+        "fin_prdt_nm": "임대보증금대출(월수일시)",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "소비자 일부부담:인지세 50%",
+        "erly_rpay_fee": "중도상환금액×2%×(대출잔여일수/대출기간)",
+        "dly_rate": "약정금리 + 3%\n(최고 연체이자율 : 연 20%)",
+        "loan_lmt": "임대보증금 최대 120%이내",
+        "dcls_strt_day": "20261013",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610131026"
+      },
+      "rate_options": [
+        {
+          "source_file": "savings_bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010489",
+            "fin_prdt_cd": "760016",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 4.8,
+            "lend_rate_max": 13.8,
+            "lend_rate_avg": 9.32
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:030300:202610:0010527:760010",
+      "financial_group": "savings_bank",
+      "group_code": "030300",
+      "base_source_file": "savings_bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010527",
+        "fin_prdt_cd": "760010",
+        "kor_co_nm": "동양저축은행",
+        "fin_prdt_nm": "임대보증금담보대출",
+        "join_way": "영업점",
+        "loan_inci_expn": "인지세 : 해당세액*50%\n(대출금액 5천만원 이하시 없음)",
+        "erly_rpay_fee": "모집비용 발생 시 중도상환수수료율 : 2.00% \n모집비용 미 발생시 중도상환수수료율 : 0.18%\n중도상환금액x중도상환수수료율(2.00% 또는 0.18%)x(대출잔여기간/대출기간)",
+        "dly_rate": "약정금리 +3%\n(최고 연체이자율 : 연 20%)",
+        "loan_lmt": "1",
+        "dcls_strt_day": "20261014",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610141026"
+      },
+      "rate_options": [
+        {
+          "source_file": "savings_bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010527",
+            "fin_prdt_cd": "760010",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 8,
+            "lend_rate_max": 14,
+            "lend_rate_avg": 9.76
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:030300:202610:0010528:760055",
+      "financial_group": "savings_bank",
+      "group_code": "030300",
+      "base_source_file": "savings_bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010528",
+        "fin_prdt_cd": "760055",
+        "kor_co_nm": "라인저축은행",
+        "fin_prdt_nm": "임차보증금대출",
+        "join_way": "모집인,기타",
+        "loan_inci_expn": "-송달료\n-인지세:\n해당세액*50%\n(대출금액 5천만원이하시 없음)",
+        "erly_rpay_fee": "중도상환금액 x\n(0.5%~2%) x (대출잔여일수/대출기간총일수)",
+        "dly_rate": "약정금리+3%",
+        "loan_lmt": "1",
+        "dcls_strt_day": "20261013",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610131026"
+      },
+      "rate_options": [
+        {
+          "source_file": "savings_bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010528",
+            "fin_prdt_cd": "760055",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 6.5,
+            "lend_rate_max": 16,
+            "lend_rate_avg": 9.01
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:030300:202610:0012120:300018",
+      "financial_group": "savings_bank",
+      "group_code": "030300",
+      "base_source_file": "savings_bank_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0012120",
+        "fin_prdt_cd": "300018",
+        "kor_co_nm": "삼호저축은행",
+        "fin_prdt_nm": "임차론Ⅱ",
+        "join_way": "영업점",
+        "loan_inci_expn": "인지세 : 해당세액의50% (대출금액 5천만원 이하시 없음)",
+        "erly_rpay_fee": "중도상환금액 x 중도상환수수료율(개인:1.48%, 기업:1.17%) x (대출잔여일수/대출기간총일수)",
+        "dly_rate": "약정금리+연3%(최고 연체이자율 연20%)",
+        "loan_lmt": "최대100백만원\n보증금액의 60%",
+        "dcls_strt_day": "20261015",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610151026"
+      },
+      "rate_options": [
+        {
+          "source_file": "savings_bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0012120",
+            "fin_prdt_cd": "300018",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 4.26,
+            "lend_rate_max": 7.78,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "savings_bank_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0012120",
+            "fin_prdt_cd": "300018",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 4.76,
+            "lend_rate_max": 7.78,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:050000:202610:0010593:303030",
+      "financial_group": "insurance",
+      "group_code": "050000",
+      "base_source_file": "insurance_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010593",
+        "fin_prdt_cd": "303030",
+        "kor_co_nm": "한화생명보험주식회사",
+        "fin_prdt_nm": "Hanwha-Home Loan",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "인지세(50%), 질권설정통지비용",
+        "erly_rpay_fee": "잠정 폐지",
+        "dly_rate": "대출만기 경과 건을 포함하여 연체기간에 상관없이 정상금리 +3%를 적용 (단, 최고 19%)",
+        "loan_lmt": "MIN {(신용평점별 한도금액) , (임대보증금 * 80%), (매매시세 * 75% - 선순위설정금액)}",
+        "dcls_strt_day": "20220819",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610210926"
+      },
+      "rate_options": []
+    },
+    {
+      "product_id": "fss:rent:050000:202610:0010594:ABLKeymoney1",
+      "financial_group": "insurance",
+      "group_code": "050000",
+      "base_source_file": "insurance_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010594",
+        "fin_prdt_cd": "ABLKeymoney1",
+        "kor_co_nm": "에이비엘생명보험주식회사",
+        "fin_prdt_nm": "ABL전세자금대출",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "* 인지세: 대출금액에 따라 부과되는 인지세의 1/2",
+        "erly_rpay_fee": "1. 중도상환수수료율: 최초 대출로부터 3년 내 1.15% \n2. 산정방식: (중도상환금액 *수수료율 * 부과기간 잔여일수) / 부과기간 일수\n3. 만기일 1개월 이내 면제",
+        "dly_rate": "* 연체이자율: 정상이자율 + 3%",
+        "loan_lmt": "5억원",
+        "dcls_strt_day": "20261016",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610210926"
+      },
+      "rate_options": [
+        {
+          "source_file": "insurance_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010594",
+            "fin_prdt_cd": "ABLKeymoney1",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.1,
+            "lend_rate_max": 5.2,
+            "lend_rate_avg": 4.74
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:050000:202610:0010595:F52065",
+      "financial_group": "insurance",
+      "group_code": "050000",
+      "base_source_file": "insurance_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010595",
+        "fin_prdt_cd": "F52065",
+        "kor_co_nm": "삼성생명보험주식회사",
+        "fin_prdt_nm": "전세보증금담보대출",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "인지세(50%)",
+        "erly_rpay_fee": "-(중도상환금액 X 0.9% X 중도상환수수료부과 잔존일수) / 중도상환수수료 총 부과일수",
+        "dly_rate": "대출이자율 + 3%",
+        "loan_lmt": "최대 5억",
+        "dcls_strt_day": "20211020",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610210926"
+      },
+      "rate_options": [
+        {
+          "source_file": "insurance_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010595",
+            "fin_prdt_cd": "F52065",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "C",
+            "lend_rate_type_nm": "변동금리",
+            "lend_rate_min": 4.95,
+            "lend_rate_max": 6.25,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "insurance_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010595",
+            "fin_prdt_cd": "F52065",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.91,
+            "lend_rate_max": 7.21,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:050000:202610:0010596:26031",
+      "financial_group": "insurance",
+      "group_code": "050000",
+      "base_source_file": "insurance_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010596",
+        "fin_prdt_cd": "26031",
+        "kor_co_nm": "흥국생명보험주식회사",
+        "fin_prdt_nm": "전세론",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "질권설정통지비, 인지세(50%)",
+        "erly_rpay_fee": "중도상환금액 x 0.9% x (대출잔여일수/대출기간)",
+        "dly_rate": "- 1개월이하: 대출금리 + 3% \n- 3개월이하: 대출금리 + 3% \n- 3개월초과: 대출금리 + 3%\n- 최고연체이자율: 19%",
+        "loan_lmt": "임대차계약서상의 임차보증금 80%이내",
+        "dcls_strt_day": "20240603",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610210926"
+      },
+      "rate_options": [
+        {
+          "source_file": "insurance_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010596",
+            "fin_prdt_cd": "26031",
+            "rpay_type": "D",
+            "rpay_type_nm": "분할상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 6.5,
+            "lend_rate_max": 6.5,
+            "lend_rate_avg": null
+          }
+        },
+        {
+          "source_file": "insurance_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010596",
+            "fin_prdt_cd": "26031",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 6.5,
+            "lend_rate_max": 6.5,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:050000:202610:0010622:WR001E",
+      "financial_group": "insurance",
+      "group_code": "050000",
+      "base_source_file": "insurance_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010622",
+        "fin_prdt_cd": "WR001E",
+        "kor_co_nm": "동양생명보험주식회사",
+        "fin_prdt_nm": "임대아파트 전세대출",
+        "join_way": "모집인",
+        "loan_inci_expn": "인지세(50%),\n질권설정통지비용",
+        "erly_rpay_fee": "중도상환금액 X 1.17% X (잔여기간 / 대출기간)",
+        "dly_rate": "정상이자율+3.0%",
+        "loan_lmt": "임차보증금의 최대 90% (임차보증금 금액에 따라 차등)",
+        "dcls_strt_day": "20261019",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610210926"
+      },
+      "rate_options": [
+        {
+          "source_file": "insurance_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010622",
+            "fin_prdt_cd": "WR001E",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.38,
+            "lend_rate_max": 5.55,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:050000:202610:0010622:WR002E",
+      "financial_group": "insurance",
+      "group_code": "050000",
+      "base_source_file": "insurance_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010622",
+        "fin_prdt_cd": "WR002E",
+        "kor_co_nm": "동양생명보험주식회사",
+        "fin_prdt_nm": "일반 전세대출",
+        "join_way": "모집인",
+        "loan_inci_expn": "인지세(50%), \n전세권설정비용",
+        "erly_rpay_fee": "중도상환금액 X 1.44% X (잔여기간 / 대출기간)",
+        "dly_rate": "정상이율+3.0%",
+        "loan_lmt": "전세보증금의 최대 80%",
+        "dcls_strt_day": "20261019",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610210926"
+      },
+      "rate_options": [
+        {
+          "source_file": "insurance_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010622",
+            "fin_prdt_cd": "WR002E",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.78,
+            "lend_rate_max": 5.95,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:050000:202610:0010628:4354",
+      "financial_group": "insurance",
+      "group_code": "050000",
+      "base_source_file": "insurance_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010628",
+        "fin_prdt_cd": "4354",
+        "kor_co_nm": "롯데손해보험주식회사",
+        "fin_prdt_nm": "롯데손해보험\n전세자금대출",
+        "join_way": "모집인",
+        "loan_inci_expn": "인지세 50%\n대환비용 \n근저당권 말소비용",
+        "erly_rpay_fee": "2년이내\n2025년 1월 13일 이전 : 1.5%\n2025년 1월 13일 이후 : 0.8%\n2026년 1월 01일 이후 : 1.0%\n(만기 3개월 이내 상환시 면제)",
+        "dly_rate": "대출금리+3%\n최고 연체이자율 : 19%",
+        "loan_lmt": "공공 : 임차보증금의 95%\n일반 : 임차보증금의 80%\n(최대 3억원)",
+        "dcls_strt_day": "20261015",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610151200"
+      },
+      "rate_options": [
+        {
+          "source_file": "insurance_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010628",
+            "fin_prdt_cd": "4354",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 5.7,
+            "lend_rate_max": 6.4,
+            "lend_rate_avg": 6.43
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:050000:202610:0010634:10445004",
+      "financial_group": "insurance",
+      "group_code": "050000",
+      "base_source_file": "insurance_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010634",
+        "fin_prdt_cd": "10445004",
+        "kor_co_nm": "현대해상화재보험주식회사",
+        "fin_prdt_nm": "현대해상_임대아파트론(민간)",
+        "join_way": "영업점,모집인",
+        "loan_inci_expn": "인지세 50%",
+        "erly_rpay_fee": "2년 이내 1.5% \n(만기 3개월 내 상환시 면제)",
+        "dly_rate": "대출금리 + 3%\n최고 연체이자율 : 19%",
+        "loan_lmt": "임대차보증금의 \n최대 95%\n(최대 5억원 한도)",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610161600"
+      },
+      "rate_options": [
+        {
+          "source_file": "insurance_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010634",
+            "fin_prdt_cd": "10445004",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 6.74,
+            "lend_rate_max": 7.04,
+            "lend_rate_avg": 7.09
+          }
+        }
+      ]
+    },
+    {
+      "product_id": "fss:rent:050000:202610:0010634:10445006",
+      "financial_group": "insurance",
+      "group_code": "050000",
+      "base_source_file": "insurance_20261117T081147Z_page_1.json",
+      "base": {
+        "dcls_month": "202610",
+        "fin_co_no": "0010634",
+        "fin_prdt_cd": "10445006",
+        "kor_co_nm": "현대해상화재보험주식회사",
+        "fin_prdt_nm": "HI 모바일 민간임대론",
+        "join_way": "인터넷,스마트폰",
+        "loan_inci_expn": "인지세 50%",
+        "erly_rpay_fee": "2년 이내 0.6% \n(만기 3개월 내 상환시 면제)",
+        "dly_rate": "대출금리 + 3%\n최고 연체이자율 : 19%",
+        "loan_lmt": "임대차보증금의 \n최대 95%\n(최대 5억원 한도)",
+        "dcls_strt_day": "20261020",
+        "dcls_end_day": null,
+        "fin_co_subm_day": "202610161600"
+      },
+      "rate_options": [
+        {
+          "source_file": "insurance_20261117T081147Z_page_1.json",
+          "data": {
+            "dcls_month": "202610",
+            "fin_co_no": "0010634",
+            "fin_prdt_cd": "10445006",
+            "rpay_type": "S",
+            "rpay_type_nm": "만기일시상환방식",
+            "lend_rate_type": "F",
+            "lend_rate_type_nm": "고정금리",
+            "lend_rate_min": 6.54,
+            "lend_rate_max": 6.84,
+            "lend_rate_avg": null
+          }
+        }
+      ]
+    }
+  ],
+  "warnings": [
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010001:10561",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "D"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010001:10561",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "D"
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0010001:10561",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S",
+      "min": 5.39,
+      "max": 6.09,
+      "average": 5.38
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010001:10562",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "D"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010001:10562",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S"
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0010016:20460801000001001",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S",
+      "min": 5.82,
+      "max": 5.82,
+      "average": 4.87
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010016:20460801000001002",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S"
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0010016:20466201000001001",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S",
+      "min": 5.82,
+      "max": 5.82,
+      "average": 5.22
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010016:20466201000001002",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010017:1029",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "D"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010017:1029",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "D"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010017:126",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "D"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010017:126",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010017:126",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "D"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010017:486",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "D"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010017:486",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010017:486",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "D"
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0010019:LN11010001072",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S",
+      "min": 4.16,
+      "max": 4.36,
+      "average": 3.81
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0010020:14201126",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S",
+      "min": 6.23,
+      "max": 6.93,
+      "average": 5.63
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010020:14201127",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010022:WR0001A",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010022:WR0001B",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010024:30002257",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010024:30002573",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010024:30002608",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010026:212020007",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "D"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010026:212020007",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "D"
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0010026:212020007",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S",
+      "min": 4.79,
+      "max": 4.99,
+      "average": 4.78
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0010026:212020111",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S",
+      "min": 5.03,
+      "max": 5.23,
+      "average": 4.84
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010026:212020111",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "D"
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0010026:212020111",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S",
+      "min": 5.96,
+      "max": 6.46,
+      "average": 5.93
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010026:212020111",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "D"
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0010026:212020112",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S",
+      "min": 4.78,
+      "max": 4.98,
+      "average": 4.59
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0010927:KB200400000001",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "D"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0011625:WR0001A",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0011625:WR0001A",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "D"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0011625:WR0002B",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "D"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0011625:WR0002B",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S"
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0013175:2001105030002",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S",
+      "min": 4.65,
+      "max": 6.55,
+      "average": 4.61
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0013175:2001108330001",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "D",
+      "min": 4.55,
+      "max": 6.55,
+      "average": 4.53
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0013175:2001108330001",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S",
+      "min": 5.09,
+      "max": 6.79,
+      "average": 4.65
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0013175:2001108330001",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "D"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0013909:0300123202302",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "D"
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0013909:0300123202302",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S",
+      "min": 4.77,
+      "max": 6.17,
+      "average": 4.66
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0013909:0300326201001",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "D",
+      "min": 5.08,
+      "max": 6.38,
+      "average": 4.82
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0013909:0300326201001",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S",
+      "min": 5.08,
+      "max": 6.38,
+      "average": 4.81
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0013909:0300373201001",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S",
+      "min": 5.07,
+      "max": 6.37,
+      "average": 4.69
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0014674:01021000700000000001",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S",
+      "min": 4.62,
+      "max": 4.62,
+      "average": 4.27
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0014674:01021000700000000003",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S",
+      "min": 4.87,
+      "max": 5.17,
+      "average": 4.83
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0014807:1130",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S"
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0014807:1151",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S",
+      "min": 5.26,
+      "max": 6.46,
+      "average": 5.07
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0014807:1170",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S",
+      "min": 5.24,
+      "max": 6.44,
+      "average": 5.1
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:020000:202610:0014807:1188",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S"
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0015130:03004",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S",
+      "min": 4.47,
+      "max": 4.67,
+      "average": 4.33
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0015130:03027",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S",
+      "min": 5.32,
+      "max": 5.52,
+      "average": 5.68
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0015130:03027",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S",
+      "min": 4.68,
+      "max": 4.88,
+      "average": 4.52
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:020000:202610:0017801:2001040010021",
+      "source_file": "bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S",
+      "min": 4.7,
+      "max": 4.7,
+      "average": 4.4
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:030300:202610:0010453:760007",
+      "source_file": "savings_bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "D"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:030300:202610:0010453:760007",
+      "source_file": "savings_bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:030300:202610:0010460:PT0015",
+      "source_file": "savings_bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "D"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:030300:202610:0010460:PT0015",
+      "source_file": "savings_bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:030300:202610:0010460:PT0015",
+      "source_file": "savings_bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "D"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:030300:202610:0010460:PT0015",
+      "source_file": "savings_bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:030300:202610:0010478:780003",
+      "source_file": "savings_bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:030300:202610:0010478:780003",
+      "source_file": "savings_bank_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "D"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:030300:202610:0010478:780003",
+      "source_file": "savings_bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:030300:202610:0010478:780003",
+      "source_file": "savings_bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "D"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:030300:202610:0012120:300018",
+      "source_file": "savings_bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "D"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:030300:202610:0012120:300018",
+      "source_file": "savings_bank_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S"
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:050000:202610:0010594:ABLKeymoney1",
+      "source_file": "insurance_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S",
+      "min": 5.1,
+      "max": 5.2,
+      "average": 4.74
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:050000:202610:0010595:F52065",
+      "source_file": "insurance_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:050000:202610:0010595:F52065",
+      "source_file": "insurance_20261117T081147Z_page_1.json",
+      "rate_type": "C",
+      "repayment_type": "S"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:050000:202610:0010596:26031",
+      "source_file": "insurance_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "D"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:050000:202610:0010596:26031",
+      "source_file": "insurance_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:050000:202610:0010622:WR001E",
+      "source_file": "insurance_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S"
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:050000:202610:0010622:WR002E",
+      "source_file": "insurance_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S"
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:050000:202610:0010628:4354",
+      "source_file": "insurance_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S",
+      "min": 5.7,
+      "max": 6.4,
+      "average": 6.43
+    },
+    {
+      "type": "average_outside_advertised_range",
+      "product_id": "fss:rent:050000:202610:0010634:10445004",
+      "source_file": "insurance_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S",
+      "min": 6.74,
+      "max": 7.04,
+      "average": 7.09
+    },
+    {
+      "type": "missing_average_rate",
+      "product_id": "fss:rent:050000:202610:0010634:10445006",
+      "source_file": "insurance_20261117T081147Z_page_1.json",
+      "rate_type": "F",
+      "repayment_type": "S"
+    },
+    {
+      "type": "product_without_rate_options",
+      "product_id": "fss:rent:050000:202610:0010593:303030",
+      "source_file": "insurance_20261117T081147Z_page_1.json"
+    }
+  ]
+}

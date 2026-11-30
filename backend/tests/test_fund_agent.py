@@ -1,0 +1,355 @@
+"""Fund 연산 단위·독립 기준값·불변식·Supervisor 계획 재현 테스트.
+실제 금융 DB/모델 API는 호출하지 않는다. 문서 수치는 예시이며 실거래 조건 아님.
+"""
+from __future__ import annotations
+import json
+import random
+import unittest
+from copy import deepcopy
+from decimal import Decimal as D, ROUND_HALF_UP, localcontext
+from types import SimpleNamespace
+from pydantic import ValidationError
+from agent.node_agents.fund_agent import discover_tools, run_calculations, run_fund_agent
+from agent.node_agents.fund_agent.runtime.core import Blocked
+from agent.node_agents.fund_agent.tools.diagnosis import *
+from agent.node_agents.fund_agent.tools.deposits import *
+from agent.node_agents.fund_agent.tools.loans import *
+from agent.node_agents.fund_agent.tools.benefits import *
+from agent.node_agents.fund_agent.tools.goals import *
+from agent.node_agents.fund_agent.tools.projection import *
+from agent.node_agents.fund_agent.inputs.adapters import candidate_index, candidate_terms, candidate_benefit, profile_fields
+from agent.node_agents.fund_agent.runtime.tool_manager import ToolManager
+
+
+def rounded(x):return int(D(x).quantize(D(1),rounding=ROUND_HALF_UP))
+
+
+def req(**kwargs):
+    return dict(task_id='fund1',run_id='r1',plan_revision=1,scenario_id=None,objective='테스트',user_query='테스트',profile_view={},**{}) | kwargs
+
+
+def call(name,arguments=None,alias=None):return dict(name=name,arguments=arguments or {},**({'alias':alias} if alias else {}))
+
+
+def candidate_result(candidates,task_id='product',scenario_id=None,revision=1):
+    return {task_id:dict(task_id=task_id,run_id='r_product',plan_revision=revision,scenario_id=scenario_id,status='completed',summary='fixture',data={'candidates':candidates},evidence_refs=['source_fixture'],warnings=[],needed_fields=[])}
+
+
+def deposit_candidate():
+    return {'candidate_id':'c1','product_id':'fss:deposit:0010001:WR0001B','product_type':'deposit','disclosure_month':'202610',
+      'min_subscription_amount_krw':10000,'eligibility':{'status':'eligible'},'rate_options':[
+        {'rate_option_id':'fss:deposit:0010001:WR0001B:202610:0004','term_months':12,'rate_type':'단리','base_rate':3.60,'field_evidence_refs':{'base_rate':['doc_example_base']}}]}
+
+
+def savings_candidate():
+    return {'candidate_id':'s1','product_id':'fss:saving:0010001:WR0001F','product_type':'savings','disclosure_month':'202610',
+      'monthly_limit_krw':600000,'eligibility':{'status':'needs_check'},'rate_options':[
+        {'rate_option_id':'fss:saving:0010001:WR0001F:202610:0001','term_months':12,'saving_type':'정액적립식','rate_type':'단리','max_rate':3.85}]}
+
+
+def loan_candidate():
+    return {'candidate_id':'l1','product_id':'rent_fixture','product_type':'loan','disclosure_month':'202610','rate_options':[
+      {'rate_option_id':'fss:rent:020000:202610:0010001:10561:202610:0003','rate_type':'변동금리','repayment_type':'만기일시상환방식','min_rate':4.04,'max_rate':4.74,'average_rate':4.29,'average_rate_status':'present','field_evidence_refs':{'average_rate':['EV-05']}}]}
+
+
+def dep(**kw):return dict(principal_krw=10000000,annual_rate_pct='5',term_months=24,interest_type='compound',compounds_per_year=12,tax_rate_pct='15.4')|kw
+
+def sav(**kw):return dict(monthly_contribution_krw=500000,annual_rate_pct='3.85',term_months=12,interest_type='simple',contribution_timing='beginning',tax_rate_pct=None)|kw
+
+def loan(**kw):return dict(principal_krw=6000000,annual_rate_pct='6',term_months=36,repayment_method='equal_payment',rate_kind='fixed',fees_krw=0)|kw
+
+def benefit(**kw):return dict(benefit_id='benefit1',effect_id='effect1',amount_krw=2000000,frequency='once',start_month=1,payment_count=1,delivery_type='cash',status='assumed',evidence_refs=['fixture_support'])|kw
+
+def projection(**kw):return dict(horizon_months=12,total_assets_krw=10000000,available_assets_krw=5000000,total_debt_krw=0,monthly_net_income_krw=2800000,monthly_living_expenses_krw=1500000,monthly_debt_payment_krw=0,existing_monthly_contribution_krw=0,amount_basis='gross',assume_other_assets_constant=True)|kw
+
+
+class DiagnosisTests(unittest.TestCase):
+    def test_principal_f02(self): self.assertEqual(calculate_principal(dict(monthly_contribution_krw=500000,months=24))['principal_krw'],12000000)
+    def test_net_worth(self): self.assertEqual(calculate_net_worth(dict(total_assets_krw=10000000,total_debt_krw=6000000))['net_worth_krw'],4000000)
+    def test_cashflow_b07(self):
+        self.assertEqual(calculate_cashflow(dict(monthly_net_income_krw=2800000,monthly_living_expenses_krw=1500000,monthly_debt_payment_krw=0,additional_monthly_expense_krw=600000))['monthly_surplus_krw'],700000)
+    def test_null_is_not_zero(self):
+        with self.assertRaises(ValidationError):calculate_cashflow(dict(monthly_net_income_krw=2800000,monthly_living_expenses_krw=None,monthly_debt_payment_krw=0))
+    def test_zero_and_deficit(self):
+        x=calculate_savings_capacity(dict(monthly_net_income_krw=0,monthly_living_expenses_krw=100000,monthly_debt_payment_krw=0,existing_monthly_contribution_krw=50000))
+        self.assertEqual((x['new_savings_capacity_krw'],x['monthly_shortfall_krw']),(0,150000))
+    def test_bool_and_negative(self):
+        for v in (True,-1,1.5,'1000'):
+            with self.subTest(v=v),self.assertRaises(ValidationError):calculate_principal(dict(monthly_contribution_krw=v,months=12))
+    def test_debt_burden_zero(self):self.assertIsNone(calculate_debt_burden(dict(monthly_net_income_krw=0,monthly_debt_payment_krw=0))['debt_burden_pct'])
+    def test_debt_burden(self):self.assertEqual(calculate_debt_burden(dict(monthly_net_income_krw=2500000,monthly_debt_payment_krw=250000))['debt_burden_pct'],D(10))
+    def test_gap(self):self.assertEqual(calculate_funding_gap(dict(target_amount_krw=10000000,available_assets_krw=5000000))['funding_gap_krw'],5000000)
+    def test_earmarked_support_not_free_cash(self):
+        x=calculate_funding_gap(dict(target_amount_krw=100,available_assets_krw=50,usable_initial_support_krw=150));self.assertEqual(x['remaining_available_assets_krw'],50);self.assertEqual(x['unused_support_krw'],50)
+
+
+class DepositSavingsTests(unittest.TestCase):
+    def test_document_deposit(self):
+        x=calculate_deposit_maturity(dep(principal_krw=5000000,annual_rate_pct='3.60',term_months=12,interest_type='simple',compounds_per_year=None,tax_rate_pct=None))
+        self.assertEqual(x['gross_interest_krw'],180000);self.assertEqual(x['gross_maturity_krw'],5180000);self.assertIsNone(x['net_maturity_krw'])
+    def test_compound_against_iterative(self):
+        with localcontext() as ctx:
+            ctx.prec=60; balance=D(10000000)
+            for _ in range(24):balance+=balance*D('.05')/12
+            expected=rounded(balance)
+        x=calculate_deposit_maturity(dep());self.assertEqual(expected,11049413);self.assertEqual(x['gross_maturity_krw'],expected);self.assertEqual(x['net_maturity_krw'],10887803)
+    def test_annual_quarterly_compounding(self):
+        for f in (1,2,4,12):
+            with self.subTest(f=f):
+                x=calculate_deposit_maturity(dep(annual_rate_pct=12,compounds_per_year=f,term_months=12,tax_rate_pct=0))
+                b=D(10000000)
+                for _ in range(f):b+=b*D('.12')/f
+                self.assertEqual(x['gross_maturity_krw'],rounded(b));self.assertEqual(x['net_maturity_krw'],x['gross_maturity_krw'])
+    def test_compound_frequency_strict(self):
+        for v in (True,12.0,'12'):
+            with self.subTest(v=v),self.assertRaises(ValidationError):calculate_deposit_maturity(dep(compounds_per_year=v))
+    def test_compound_missing_frequency(self):
+        with self.assertRaises(Blocked):calculate_deposit_maturity(dep(compounds_per_year=None))
+    def test_partial_period(self):
+        with self.assertRaises(Blocked):calculate_deposit_maturity(dep(term_months=7,compounds_per_year=4))
+    def test_nonfinite_rate(self):
+        for v in ('NaN','Infinity',-1,True):
+            with self.subTest(v=v),self.assertRaises(ValidationError):calculate_deposit_maturity(dep(annual_rate_pct=v))
+    def test_simple_savings_document(self):
+        self.assertEqual(calculate_savings_maturity(sav())['gross_interest_krw'],125125)
+    def test_end_vs_begin(self):
+        x=calculate_savings_maturity(sav(annual_rate_pct=12,monthly_contribution_krw=100000));y=calculate_savings_maturity(sav(annual_rate_pct=12,monthly_contribution_krw=100000,contribution_timing='end'))
+        self.assertEqual((x['gross_interest_krw'],y['gross_interest_krw']),(78000,66000))
+    def test_monthly_savings_compound_iterative(self):
+        for timing in ('beginning','end'):
+            with self.subTest(timing=timing):
+                bal=D(0);rate=D('.048')/12
+                for _ in range(24):
+                    if timing=='beginning':bal+=D(300000)
+                    bal+=bal*rate
+                    if timing=='end':bal+=D(300000)
+                result=calculate_savings_maturity(sav(monthly_contribution_krw=300000,annual_rate_pct='4.8',term_months=24,interest_type='compound',compounds_per_year=12,contribution_timing=timing))
+                self.assertEqual(result['gross_maturity_krw'],rounded(bal))
+    def test_zero_rate(self):self.assertEqual(calculate_savings_maturity(sav(annual_rate_pct=0,interest_type='compound',compounds_per_year=12))['gross_maturity_krw'],6000000)
+    def test_unsupported_savings_compound(self):
+        with self.assertRaises(Blocked):calculate_savings_maturity(sav(interest_type='compound',compounds_per_year=4))
+    def test_termination(self):self.assertEqual(calculate_early_termination(dict(principal_krw=6000000,confirmed_refund_krw=6050000,fees_krw=20000,clawback_krw=100000))['net_gain_or_loss_krw'],-70000)
+    def test_termination_missing_refund(self):
+        with self.assertRaises(ValidationError):calculate_early_termination(dict(principal_krw=6000000,confirmed_refund_krw=None,fees_krw=0,clawback_krw=0))
+
+
+class LoanTests(unittest.TestCase):
+    def test_b07_bullet(self):
+        x=calculate_loan_schedule(loan(principal_krw=5000000,annual_rate_pct='4.29',term_months=12,repayment_method='bullet',rate_kind='variable_assumed'))
+        self.assertEqual(x['first_month_payment_krw'],17875);self.assertEqual(x['last_month_payment_krw'],5017875);self.assertEqual(x['total_interest_krw'],214500)
+    def test_equal_principal_known(self):
+        x=calculate_loan_schedule(loan(principal_krw=1200000,annual_rate_pct=12,term_months=12,repayment_method='equal_principal'))
+        self.assertEqual(x['first_month_payment_krw'],112000);self.assertEqual(x['last_month_payment_krw'],101000);self.assertEqual(x['total_interest_krw'],78000)
+    def test_equal_payment_independent_first(self):
+        x=calculate_loan_schedule(loan());expected=rounded(D(6000000)*D('.005')/(1-D('1.005')**(-36)));self.assertEqual(x['first_month_payment_krw'],expected)
+    def test_zero_rate(self):
+        for method in ('equal_payment','equal_principal','bullet'):
+            x=calculate_loan_schedule(loan(principal_krw=1000001,annual_rate_pct=0,term_months=13,repayment_method=method));self.assertEqual(x['total_interest_krw'],0);self.assertEqual(x['total_payment_krw'],1000001)
+    def test_ambiguous_installment(self):
+        with self.assertRaises(ValidationError):calculate_loan_schedule(loan(repayment_method='installment'))
+    def test_random_loan_invariants(self):
+        rng=random.Random(20261127)
+        for _ in range(180):
+            p=rng.randint(1,100000000);n=rng.randint(1,120);r=D(rng.randint(0,1500))/100
+            method=rng.choice(['equal_payment','equal_principal','bullet']);x=calculate_loan_schedule(loan(principal_krw=p,term_months=n,annual_rate_pct=r,repayment_method=method));rows=x['schedule']
+            self.assertEqual(sum(z['principal_krw'] for z in rows),p);self.assertEqual(rows[-1]['remaining_debt_krw'],0)
+            self.assertEqual(sum(z['payment_krw'] for z in rows),x['total_payment_krw'])
+            bal=p
+            for z in rows:
+                self.assertEqual(z['interest_krw'],rounded(D(bal)*r/1200));bal-=z['principal_krw'];self.assertEqual(z['remaining_debt_krw'],bal)
+    def test_prepayment_savings(self):
+        x=calculate_early_repayment(loan(principal_krw=6000000,annual_rate_pct=6,term_months=12,repayment_method='bullet',prepayment_krw=5000000,prepayment_fee_krw=10000,after_term_months=12));self.assertEqual(x['interest_saved_krw'],300000);self.assertEqual(x['net_saving_krw'],290000)
+    def test_prepayment_exceeds_debt(self):
+        with self.assertRaises(Blocked):calculate_early_repayment(loan(prepayment_krw=6000001,prepayment_fee_krw=0,after_term_months=36))
+    def test_loan_capacity(self):
+        for method in ('equal_payment','equal_principal','bullet'):
+            x=solve_loan_capacity(dict(monthly_payment_budget_krw=200000,annual_rate_pct=5,term_months=36,repayment_method=method,rate_kind='fixed',principal_limit_krw=10000000));self.assertGreater(x['affordable_principal_krw'],0);self.assertLessEqual(x['max_payment_krw'],200000)
+
+
+class BenefitsAndGoalsTests(unittest.TestCase):
+    def test_assumed_benefit_permission(self):
+        with self.assertRaises(Blocked):calculate_policy_benefit(dict(benefit=benefit(),horizon_months=12))
+    def test_monthly_support_horizon(self):
+        b=benefit(amount_krw=200000,frequency='monthly',payment_count=12,start_month=3,status='confirmed');x=calculate_policy_benefit(dict(benefit=b,horizon_months=6));self.assertEqual(x['cash_support_krw'],800000)
+    def test_restricted_points(self):
+        x=calculate_policy_benefit(dict(benefit=benefit(delivery_type='restricted'),horizon_months=12,include_assumed=True));self.assertEqual(x['cash_support_krw'],0);self.assertEqual(x['restricted_or_noncash_krw'],2000000)
+    def test_ineligible(self):self.assertEqual(calculate_policy_benefit(dict(benefit=benefit(status='ineligible'),horizon_months=12))['cash_support_krw'],0)
+    def test_goal_plain(self):
+        x=calculate_goal_amount(dict(target_amount_krw=30000000,initial_goal_assets_krw=2000000,months=36,monthly_contribution_krw=500000,usable_support_krw=2000000));self.assertEqual(x['projected_goal_amount_krw'],22000000);self.assertEqual(x['required_monthly_contribution_krw'],722223)
+    def test_target_horizon_month_end(self):
+        x=calculate_target_horizon(dict(as_of='2026-01-31',target_date='2026-02-28',target_date_precision='month'))
+        self.assertEqual(x['target_period_months'],1)
+        self.assertEqual(calculate_target_horizon(dict(as_of='2026-01-31',target_date='2026-02-27'))['target_period_months'],0)
+        self.assertEqual(calculate_target_horizon(dict(as_of='2026-11-27',target_date='2026-11-26'))['target_period_months'],0)
+    def test_target_horizon_from_profile(self):
+        from datetime import date
+        r=req(profile_view={'basic_profile':{'goals':[{'target_date':'2028-11-27'}]}})
+        x=run_calculations(r,[call('calculate_target_horizon',{'target_date':{'ref':'profile.basic_profile.goals.0.target_date'}})],as_of=date(2026,11,27))
+        self.assertEqual(x['status'],'completed')
+        self.assertEqual(x['data']['calculations'][0]['data']['target_period_months'],24)
+        json.dumps(x,ensure_ascii=False)
+    def test_goal_period(self):self.assertEqual(solve_goal_period(dict(target_amount_krw=13000000,initial_goal_assets_krw=1000000,monthly_contribution_krw=500000,max_months=36))['required_months'],24)
+    def test_goal_reverse_exact_boundary(self):
+        for kind in ('simple','compound'):
+            for timing in ('beginning','end'):
+                for basis in ('gross','net'):
+                    with self.subTest(kind=kind,timing=timing,basis=basis):
+                        params=dict(term_months=24,annual_rate_pct='4.8',interest_type=kind,contribution_timing=timing,compounds_per_year=12 if kind=='compound' else None,tax_rate_pct='15.4')
+                        x=solve_savings_goal(dict(target_amount_krw=13000000,initial_goal_assets_krw=1000000,usable_support_krw=2000000,monthly_budget_krw=500000,monthly_limit_krw=600000,amount_basis=basis,**params));m=x['required_monthly_contribution_krw'];key=basis+'_maturity_krw'
+                        self.assertGreaterEqual(calculate_savings_maturity(dict(monthly_contribution_krw=m,**params))[key]+3000000,13000000)
+                        self.assertLess(calculate_savings_maturity(dict(monthly_contribution_krw=m-1,**params))[key]+3000000,13000000)
+    def test_goal_limit(self):
+        x=solve_savings_goal(dict(target_amount_krw=13000000,initial_goal_assets_krw=0,term_months=12,annual_rate_pct='3.85',interest_type='simple',contribution_timing='beginning',amount_basis='gross',monthly_budget_krw=1000000,monthly_limit_krw=500000));self.assertFalse(x['goal_achieved']);self.assertEqual(x['max_monthly_contribution_krw'],500000);self.assertEqual(x['projected_goal_amount_krw'],6125125)
+    def test_goal_unknown_tax(self):
+        with self.assertRaises(Blocked):solve_savings_goal(dict(target_amount_krw=13000000,initial_goal_assets_krw=0,term_months=12,annual_rate_pct=3,interest_type='simple',contribution_timing='beginning',amount_basis='net',monthly_budget_krw=1000000))
+    def test_goal_multi_allocation(self):
+        x=allocate_goal_budget(dict(available_assets_krw=1000000,monthly_budget_krw=500000,goals=[dict(goal_ref='g1',target_amount_krw=4000000,allocated_initial_krw=1000000,months=12,priority=1),dict(goal_ref='g2',target_amount_krw=5000000,allocated_initial_krw=0,months=12,priority=2)]));self.assertEqual(sum(g['monthly_allocation_krw'] for g in x['roadmap']),500000)
+    def test_goal_overallocate(self):
+        with self.assertRaises(Blocked):allocate_goal_budget(dict(available_assets_krw=1000000,monthly_budget_krw=500000,goals=[dict(goal_ref='g1',target_amount_krw=4000000,allocated_initial_krw=1000001,months=12,priority=1)]))
+
+
+class ProjectionTests(unittest.TestCase):
+    def test_no_products(self):self.assertEqual(project_future_assets(projection())['projected_net_worth_krw'],25600000)
+    def test_compound_plus_support(self):
+        x=project_future_assets(projection(horizon_months=24,total_assets_krw=10000000,available_assets_krw=10000000,monthly_net_income_krw=2000000,monthly_living_expenses_krw=1500000,amount_basis='net',deposits=[dict(position_id='d1',start_month=1,terms=dep())],benefits=[benefit()],include_assumed_benefits=True))
+        # independent known base + 24*500k + 2m support + after-tax 887803 interest
+        self.assertEqual(x['projected_total_assets_krw'],24887803);self.assertEqual(x['projected_net_worth_krw'],24887803);self.assertEqual(x['total_cash_support_krw'],2000000);self.assertEqual(x['total_product_interest_krw'],887803);self.assertTrue(x['feasible'])
+    def test_savings_not_double_counted(self):
+        x=project_future_assets(projection(savings=[dict(position_id='s1',start_month=1,terms=sav())]))
+        self.assertEqual(x['projected_total_assets_krw'],10000000+12*1300000+125125)
+    def test_loan_not_income(self):
+        x=project_future_assets(projection(horizon_months=1,monthly_net_income_krw=0,monthly_living_expenses_krw=0,loans=[dict(position_id='l1',start_month=1,terms=loan(principal_krw=5000000,term_months=12,repayment_method='bullet',annual_rate_pct=6))]));self.assertEqual(x['projected_total_assets_krw'],14975000);self.assertEqual(x['projected_total_debt_krw'],5000000);self.assertEqual(x['projected_net_worth_krw'],9975000)
+    def test_debt_principal_not_expense(self):
+        x=project_future_assets(projection(horizon_months=2,total_debt_krw=200000,monthly_debt_payment_krw=110000,existing_debt_schedule=[dict(month=1,principal_krw=100000,interest_krw=10000),dict(month=2,principal_krw=100000,interest_krw=5000)],monthly_net_income_krw=0,monthly_living_expenses_krw=0));self.assertEqual(x['projected_total_debt_krw'],0);self.assertEqual(x['projected_net_worth_krw'],9785000)
+    def test_existing_debt_needs_schedule(self):
+        with self.assertRaises(Blocked):project_future_assets(projection(total_debt_krw=6000000,monthly_debt_payment_krw=200000))
+    def test_deposit_asset_transfer(self):
+        x=project_future_assets(projection(horizon_months=1,monthly_net_income_krw=0,monthly_living_expenses_krw=0,events=[dict(event_id='bond',month=1,amount_krw=5000000,kind='asset_transfer')]));self.assertEqual(x['projected_total_assets_krw'],10000000);self.assertEqual(x['ending_cash_krw'],0)
+    def test_restricted_support_not_asset(self):
+        x=project_future_assets(projection(benefits=[benefit(delivery_type='restricted')],include_assumed_benefits=True));self.assertEqual(x['projected_total_assets_krw'],25600000);self.assertEqual(x['total_cash_support_krw'],0)
+    def test_expense_offset(self):
+        x=project_future_assets(projection(horizon_months=1,benefits=[benefit(delivery_type='expense_offset')],include_assumed_benefits=True,eligible_expense_monthly_krw=100000));self.assertEqual(x['total_expense_offset_krw'],100000);self.assertEqual(x['projected_total_assets_krw'],11400000)
+    def test_expense_offset_missing_eligible_cost(self):
+        with self.assertRaises(Blocked):project_future_assets(projection(benefits=[benefit(delivery_type='expense_offset')],include_assumed_benefits=True))
+    def test_duplicate_effect(self):
+        with self.assertRaises(ValidationError):project_future_assets(projection(benefits=[benefit()],deposits=[dict(position_id='d1',start_month=1,terms=dep(principal_krw=1000000),included_effect_ids=['effect1'])],include_assumed_benefits=True))
+    def test_duplicate_benefit(self):
+        with self.assertRaises(ValidationError):project_future_assets(projection(benefits=[benefit(),benefit(effect_id='different')],include_assumed_benefits=True))
+    def test_unmatured_no_renewal(self):
+        x=project_future_assets(projection(horizon_months=3,deposits=[dict(position_id='d1',start_month=1,terms=dep(principal_krw=1000000))]));self.assertEqual(x['schedule'][-1]['unmatured_principal_krw'],1000000);self.assertEqual(x['total_product_interest_krw'],0)
+    def test_cash_deficit_not_feasible(self):
+        x=project_future_assets(projection(horizon_months=1,available_assets_krw=0,monthly_net_income_krw=10000000,monthly_living_expenses_krw=0,deposits=[dict(position_id='d1',start_month=1,terms=dep(principal_krw=1000000,term_months=1))]));self.assertFalse(x['feasible']);self.assertEqual(x['first_cash_deficit']['phase'],'beginning')
+    def test_available_assets_conflict(self):
+        with self.assertRaises(ValidationError):project_future_assets(projection(total_assets_krw=10,available_assets_krw=100))
+    def test_random_accounting_identity(self):
+        rng=random.Random(20261127)
+        for _ in range(80):
+            income=rng.randint(0,3000000);cost=rng.randint(0,1000000);m=rng.randint(1,24);p=rng.randint(0,5000000);support=rng.randint(0,2000000);rate=D(rng.randint(0,1000))/100
+            terms=dep(principal_krw=p,term_months=m,interest_type='simple',annual_rate_pct=rate,compounds_per_year=None,tax_rate_pct=0)
+            x=project_future_assets(projection(horizon_months=m,monthly_net_income_krw=income,monthly_living_expenses_krw=cost,deposits=[dict(position_id='d1',start_month=1,terms=terms)],benefits=[benefit(amount_krw=support)],include_assumed_benefits=True))
+            expected=10000000+m*(income-cost)+support+rounded(D(p)*rate*m/1200)
+            self.assertEqual(x['projected_net_worth_krw'],expected)
+
+
+class AdapterAndAgentTests(unittest.TestCase):
+    def test_tool_discovery(self):
+        specs=discover_tools();self.assertEqual(len(specs),19);self.assertTrue(all(s.description and s.schema.model_fields for s in specs.values()))
+    def test_document_candidate_rate(self):
+        r=req(upstream_results=candidate_result([deposit_candidate()]));idx=candidate_index(r);values,meta=candidate_terms(idx['product/r_product/c1'],kind='deposit',principal_krw=5000000)
+        self.assertEqual(values['annual_rate_pct'],D('3.6'));self.assertEqual(calculate_deposit_maturity(values)['gross_interest_krw'],180000);self.assertEqual(meta['evidence_refs'],['doc_example_base'])
+    def test_candidate_ambiguous_option(self):
+        c=deposit_candidate();c['rate_options'].append({**c['rate_options'][0],'rate_option_id':'second','term_months':24,'base_rate':4.2})
+        idx=candidate_index(req(upstream_results=candidate_result([c])))
+        with self.assertRaises(Blocked):candidate_terms(idx['product/r_product/c1'],kind='deposit',principal_krw=5000000)
+        vals,_=candidate_terms(idx['product/r_product/c1'],kind='deposit',rate_option_id='second',principal_krw=5000000);self.assertEqual(vals['term_months'],24);self.assertEqual(vals['annual_rate_pct'],D('4.2'))
+    def test_missing_candidate_rate(self):
+        c=deposit_candidate();c['rate_options'][0]['base_rate']=None
+        with self.assertRaises(Blocked):candidate_terms(candidate_index(req(upstream_results=candidate_result([c])))['product/r_product/c1'],kind='deposit',principal_krw=5000000)
+    def test_candidate_no_rate_override(self):
+        with self.assertRaises(Blocked):candidate_terms(candidate_index(req(upstream_results=candidate_result([deposit_candidate()])))['product/r_product/c1'],kind='deposit',principal_krw=5000000,annual_rate_pct=50)
+    def test_candidate_max_rate_conditional(self):
+        val,meta=candidate_terms(candidate_index(req(upstream_results=candidate_result([savings_candidate()])))['product/r_product/s1'],kind='savings',monthly_contribution_krw=500000,rate_basis='max_rate',contribution_timing='beginning')
+        self.assertEqual(val['annual_rate_pct'],D('3.85'));self.assertEqual(meta['value_kind'],'assumed');self.assertTrue(meta['warnings'])
+    def test_limit_unknown_raw(self):
+        c=savings_candidate();c.pop('monthly_limit_krw');c['max_limit']=1000
+        val,meta=candidate_terms(candidate_index(req(upstream_results=candidate_result([c])))['product/r_product/s1'],kind='savings',monthly_contribution_krw=500000,rate_basis='max_rate',contribution_timing='beginning');self.assertEqual(val['monthly_contribution_krw'],500000);self.assertTrue(any('한도' in s for s in meta['warnings']))
+    def test_limit_known(self):
+        with self.assertRaises(Blocked):candidate_terms(candidate_index(req(upstream_results=candidate_result([savings_candidate()])))['product/r_product/s1'],kind='savings',monthly_contribution_krw=700000,rate_basis='max_rate',contribution_timing='beginning')
+    def test_loan_candidate_ambiguous_installment(self):
+        c=loan_candidate();c['rate_options'][0]['repayment_type']='분할상환방식'
+        with self.assertRaises(Blocked):candidate_terms(candidate_index(req(upstream_results=candidate_result([c])))['product/r_product/l1'],kind='loan',rate_basis='average_rate',principal_krw=5000000,term_months=12)
+    def test_cross_scenario_and_stale_results(self):
+        for source in (candidate_result([deposit_candidate()],scenario_id='s_other'),candidate_result([deposit_candidate()],revision=0)):
+            with self.assertRaises(Blocked):candidate_index(req(scenario_id='s1',upstream_results=source))
+    def test_three_candidate_limit(self):
+        rows=[dict(deposit_candidate(),candidate_id=str(i)) for i in range(4)]
+        with self.assertRaises(Blocked):candidate_index(req(upstream_results=candidate_result(rows)))
+    def test_raw_policy_description_blocks(self):
+        raw={'candidate_id':'p1','policy_id':'20261113005400214853','benefits':[{'benefit_id':'20261113005400214853:001','description':'1회 200만원 우리카드 선포인트 지급','delivery_method':'카드 포인트'}]}
+        with self.assertRaises(Blocked):candidate_benefit(candidate_index(req(upstream_results=candidate_result([raw],task_id='policy')))['policy/r_product/p1'],'20261113005400214853:001')
+    def test_eligibility_not_payment(self):
+        raw={'candidate_id':'p1','policy_id':'p','eligibility':{'status':'eligible'},'benefits':[benefit(status='confirmed')]}
+        data,_=candidate_benefit(candidate_index(req(upstream_results=candidate_result([raw],task_id='policy')))['policy/r_product/p1'],'benefit1');self.assertEqual(data['status'],'assumed')
+    def test_holdings_not_assumed_complete(self):
+        r=req(profile_view={'financial_profile':{'holdings':[]}});self.assertNotIn('existing_monthly_contribution_krw',profile_fields(r))
+    def test_holding_dedup_and_deposit(self):
+        h={'holding_id':'h','status':'active','product_type':'savings','monthly_contribution_krw':300000}
+        r=req(profile_view={'holdings_complete':True,'financial_profile':{'holdings':[h,h,{'holding_id':'d','status':'active','product_type':'deposit','monthly_contribution_krw':None}]}})
+        self.assertEqual(profile_fields(r)['existing_monthly_contribution_krw'],300000)
+    def test_f02_actual_supervisor_objective(self):
+        r=req(task_id='fund_total',objective='매월 500,000원을 24개월 납입하는 경우의 이자 제외 총 납입 원금을 계산하고, 금리 미반영임을 명시한다.',user_query='매달 50만 원씩 2년 동안 모으면 얼마야?')
+        x=run_calculations(r,[call('calculate_principal',{'monthly_contribution_krw':{'quote':'50만 원'},'months':{'quote':'2년'}})],expected_tools=['calculate_principal']);self.assertEqual(x['status'],'completed');self.assertEqual(x['data']['calculations'][0]['data']['principal_krw'],12000000);self.assertEqual(x['task_id'],'fund_total');json.dumps(x,ensure_ascii=False)
+    def test_b07_actual_supervisor_objective(self):
+        r=req(task_id='move_cashflow',objective='가용자산 500만 원, 월 실수령 280만 원, 현재 생활비 150만 원 및 월세 60만 원을 반영해 보증금 마련 부족분과 독립 후 월 저축 여력을 평가한다. 선행 조사에서 확인된 지원·대출 조건을 반영하되 상환액이나 초기 이사비 등 미확정 값은 조건부로 구분한다.',user_query='보증금 1,000만 원에 월세 60만 원인 집으로 독립하고 싶어.',profile_view={'financial_profile':{'available_assets_krw':5000000,'monthly_net_income_krw':2800000,'monthly_living_expenses_krw':1500000,'monthly_debt_payment_krw':0},'horizon_months':12},upstream_results=candidate_result([loan_candidate()]))
+        x=run_calculations(r,[call('calculate_funding_gap',{'target_amount_krw':{'quote':'1,000만 원'}},'gap'),call('calculate_loan_schedule',{'candidate_terms':{'candidate_ref':'product/r_product/l1','kind':'loan','rate_basis':'average_rate','principal_krw':{'ref':'result.gap.funding_gap_krw'},'term_months':{'ref':'profile.horizon_months'}}},'loan'),call('calculate_cashflow',{'additional_monthly_expense_krw':{'quote':'60만 원'},'new_monthly_debt_payment_krw':{'ref':'result.loan.first_month_payment_krw'}},'flow')],expected_tools=['calculate_funding_gap','calculate_loan_schedule','calculate_cashflow']);self.assertEqual(x['status'],'completed');self.assertEqual(x['data']['calculations'][2]['data']['monthly_surplus_krw'],682125);self.assertEqual(x['data']['calculations'][1]['data']['last_month_payment_krw'],5017875)
+    def test_c05_partial_result(self):
+        r=req(profile_view={'financial_profile':{'monthly_net_income_krw':2500000,'monthly_living_expenses_krw':None,'monthly_debt_payment_krw':None,'total_assets_krw':10000000,'total_debt_krw':0}})
+        x=run_calculations(r,[call('calculate_cashflow'),call('calculate_net_worth')]);self.assertEqual(x['status'],'needs_input');self.assertIn('monthly_living_expenses_krw',x['needed_fields']);self.assertEqual(x['data']['calculations'][1]['data']['net_worth_krw'],10000000)
+    def test_candidate_goal_runner(self):
+        r=req(objective='목표 1,300만 원, 월 100만 원',user_query='목표 1,300만 원',profile_view={'financial_profile':{'available_assets_krw':0}},upstream_results=candidate_result([savings_candidate()]))
+        x=run_calculations(r,[call('solve_savings_goal',{'candidate_goal_terms':{'candidate_ref':'product/r_product/s1','rate_basis':'max_rate','contribution_timing':'beginning'},'target_amount_krw':{'quote':'1,300만 원'},'initial_goal_assets_krw':{'ref':'profile.financial_profile.available_assets_krw'},'monthly_budget_krw':{'quote':'100만 원'},'amount_basis':'gross'})]);self.assertEqual(x['status'],'completed');self.assertEqual(x['data']['calculations'][0]['data']['max_monthly_contribution_krw'],600000)
+    def test_direct_llm_numbers_blocked(self):
+        x=run_calculations(req(),[call('calculate_principal',{'monthly_contribution_krw':500000,'months':24})]);self.assertEqual(x['status'],'needs_input')
+    def test_fabricated_quote(self):
+        x=run_calculations(req(user_query='매월 10만 원'),[call('calculate_principal',{'monthly_contribution_krw':{'quote':'500만 원'},'months':{'quote':'24개월'}})]);self.assertEqual(x['status'],'needs_input')
+    def test_required_tool_completion(self):
+        x=run_calculations(req(profile_view={'financial_profile':{'total_assets_krw':100,'total_debt_krw':0}}),[call('calculate_net_worth')],expected_tools=['calculate_funding_gap']);self.assertEqual(x['status'],'needs_input');self.assertIn('required_tool:calculate_funding_gap',x['needed_fields'])
+    def test_missing_control(self):
+        x=run_calculations(req(),[{'name':'request_missing_inputs','tool_name':'calculate_cashflow','arguments':{}}]);self.assertEqual(x['status'],'needs_input');self.assertIn('monthly_net_income_krw',x['needed_fields'])
+    def test_mock_tool_call(self):
+        class MockModel:
+            def bind_tools(self,tools,tool_choice):self.tools=tools;return self
+            def invoke(self,messages,**kwargs):
+                return SimpleNamespace(tool_calls=[{'name':'calculate_principal','args':{'arguments':{'monthly_contribution_krw':{'quote':'50만 원'},'months':{'quote':'24개월'}}}}],invalid_tool_calls=[])
+        x=run_fund_agent(req(objective='50만 원, 24개월 원금 계산'),model=MockModel(),expected_tools=['calculate_principal']);self.assertEqual(x['status'],'completed');self.assertEqual(x['data']['calculations'][0]['data']['principal_krw'],12000000)
+    def test_quote_suffix_rejected(self):
+        x=run_calculations(req(user_query='월 50만 원 24개월'),[call('calculate_principal',{'monthly_contribution_krw':{'quote':'0만 원'},'months':{'quote':'24개월'}})])
+        self.assertEqual(x['status'],'needs_input')
+    def test_disclosure_month_mismatch(self):
+        c=deposit_candidate();c['rate_options'][0]['disclosure_month']='202509'
+        with self.assertRaises(Blocked):candidate_terms(candidate_index(req(upstream_results=candidate_result([c])))['product/r_product/c1'],kind='deposit',principal_krw=5000000)
+    def test_ended_candidate(self):
+        c=deposit_candidate();c['record_status']='ended'
+        with self.assertRaises(Blocked):candidate_terms(candidate_index(req(upstream_results=candidate_result([c])))['product/r_product/c1'],kind='deposit',principal_krw=5000000)
+    def test_candidate_effect_propagation(self):
+        c=deposit_candidate();c['rate_options'][0]['included_effect_ids']=['effect1']
+        r=req(upstream_results=candidate_result([c]));p=projection(deposits=[dict(position_id='d1',start_month=1,terms={'candidate_terms':{'candidate_ref':'product/r_product/c1','kind':'deposit','principal_krw':1000000}})],benefits=[benefit()],include_assumed_benefits=True)
+        x=run_calculations(r,[call('project_future_assets',p)],trusted=True)
+        self.assertEqual(x['status'],'needs_input')
+    def test_combined_deposit_loan_benefit(self):
+        p=projection(horizon_months=12,total_assets_krw=10000000,available_assets_krw=10000000,monthly_net_income_krw=2000000,monthly_living_expenses_krw=1500000,loans=[dict(position_id='l1',start_month=1,terms=loan(principal_krw=5000000,term_months=12,repayment_method='bullet',annual_rate_pct=6))],deposits=[dict(position_id='d1',start_month=1,terms=dep(principal_krw=5000000,term_months=12,tax_rate_pct=0))],benefits=[benefit()],include_assumed_benefits=True)
+        x=project_future_assets(p)
+        b=D(5000000)
+        for _ in range(12): b+=b*D('.05')/12
+        expected=10000000+6000000+2000000+rounded(b-5000000)-300000
+        self.assertEqual(x['projected_total_assets_krw'],expected)
+        self.assertEqual(x['projected_total_debt_krw'],0)
+        self.assertEqual(x['projected_net_worth_krw'],expected)
+    def test_scenario_identity(self):
+        results=[]
+        for sid,amount in [('repay',1000000),('deposit',6000000),('half',3500000)]:
+            x=run_calculations(req(scenario_id=sid,profile_view={'financial_profile':{'total_assets_krw':10000000,'total_debt_krw':amount}}),[call('calculate_net_worth')]);self.assertEqual(x['scenario_id'],sid);results.append(x['data']['calculations'][0]['data']['net_worth_krw'])
+        self.assertEqual(results,[9000000,4000000,6500000])
+
+
+if __name__=='__main__':unittest.main()
