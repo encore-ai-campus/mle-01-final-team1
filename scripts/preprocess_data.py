@@ -12,18 +12,11 @@ from typing import Any
 
 
 DATASETS = {
-    "youth_policy": "data/청년정책.json",
-    "loan": "data/전체자금 대출.json",
-    "savings": "data/적금.json",
-    "deposit": "data/정기예금.json",
+    "youth_policy": "data/raw/청년정책.json",
+    "loan": "data/raw/전체자금 대출.json",
+    "savings": "data/raw/적금.json",
+    "deposit": "data/raw/정기예금.json",
 }
-
-
-def product_type_for_dataset(dataset: str) -> str:
-    """Return the current service-level product category for one source dataset."""
-    if dataset not in {"savings", "deposit", "loan"}:
-        raise ValueError(f"Unsupported financial dataset: {dataset}")
-    return dataset
 
 
 def _normalize_path(path: str) -> str:
@@ -340,7 +333,6 @@ def process_financial(
             source_product.get("base", {}), mapping, dataset, "products[].base", missing_policy
         )
         product = {**wrapper, **base}
-        product["product_type"] = product_type_for_dataset(dataset)
         if dataset in {"savings", "deposit"}:
             product["min_subscription_amount_krw"] = parse_min_subscription_amount(
                 product.get("additional_note")

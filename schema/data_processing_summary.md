@@ -6,10 +6,10 @@
 
 | 데이터셋 | 원본 파일 | 원본 레코드 |
 |---|---|---:|
-| 청년정책 | `data/청년정책.json` | 정책 4,018건 |
-| 적금 | `data/적금.json` | 상품 338건 |
-| 정기예금 | `data/정기예금.json` | 상품 434건 |
-| 전세자금대출 | `data/전체자금 대출.json` | 상품 58건 |
+| 청년정책 | `data/raw/청년정책.json` | 정책 4,018건 |
+| 적금 | `data/raw/적금.json` | 상품 338건 |
+| 정기예금 | `data/raw/정기예금.json` | 상품 434건 |
+| 전세자금대출 | `data/raw/전체자금 대출.json` | 상품 58건 |
 
 ## 2. 전체 처리 흐름
 
@@ -31,7 +31,7 @@
 data/processed/에 정제 데이터 저장
 ```
 
-원본 `data/*.json` 파일은 수정하지 않고 정제 결과를 별도 저장한다.
+원본 `data/raw/*.json` 파일은 수정하지 않고 정제 결과를 별도 저장한다.
 
 ## 3. 스키마 확인
 
@@ -246,8 +246,9 @@ YYYY-MM-DD HH:MM:SS → YYYY-MM-DDTHH:MM:SS
 - 청년정책 `application_start_date`, `application_end_date`
 - 청년정책 `income_condition_normalized`
 - 금융상품 금리옵션 `rate_basis`
-- 금융상품 상품유형 `product_type` (`savings`·`deposit`·`loan`)
 - 적금·예금 최소 가입금액 `min_subscription_amount_krw`
+
+금융상품 유형(`savings`·`deposit`·`loan`)은 파일명으로 구분한다. 개별 `*_products.json` 레코드에 `product_type` 필드를 추가하지 않으며, Neo4j 적재 시 파일 종류로 `ProductType` 관계를 만든다.
 
 ### 주요 결측 처리
 
@@ -358,16 +359,11 @@ savings_support
 
 현재 전세자금대출 파일은 전세대출이라는 파일 단위 정보가 있지만, 내부에 공통 `loan_type` 필드는 추가로 정리할 수 있다.
 
-### 신청기간 구조화
+### 신청기간 추가 구조화
 
-현재 `application_period`는 기간 문자열이다. 향후 다음 필드로 분리할 수 있다.
+원문 `application_period`는 보존하며, 날짜가 명시된 경우 `application_start_date`와 `application_end_date`를 추출한다. 현재 청년정책 4,018건 중 1,952건에서 두 날짜가 추출되었다. 나머지 원문에 날짜가 없거나 해석이 불명확하면 날짜를 추정하지 않는다.
 
-```text
-application_period_raw
-application_start_date
-application_end_date
-application_period_status
-```
+현재 `application_period_status`는 결측 정책에 따른 `present`/`unknown` 상태다. 상시 신청·예산 소진·예정 등 신청 가능 상태의 의미 분류는 아직 구현되지 않았다.
 
 ### 금리조건 구조화
 
@@ -383,10 +379,10 @@ early_termination_condition
 
 ## 16. 재실행 명령
 
+`data/raw/`에 위 원본 JSON 4개를 두고 전처리를 실행한다.
+
 ```bash
-python3 scripts/inspect_schema.py
 python3 scripts/preprocess_data.py
-python3 scripts/report_missing_values.py
 python3 -m unittest discover -s tests
 ```
 
