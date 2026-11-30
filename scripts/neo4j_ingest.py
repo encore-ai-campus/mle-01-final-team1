@@ -204,7 +204,7 @@ def load_queries():
 
 
 class QueryAPI:
-    def __init__(self, file):
+    def __init__(self, file, *, read_only=False):
         settings = dict(os.environ)
         if file is not None:
             for line in file.read_text(encoding="utf-8-sig").splitlines():
@@ -225,10 +225,13 @@ class QueryAPI:
         else:
             raise ValueError("Use a Neo4j Aura URI or a loopback HTTP endpoint for local verification")
         self.target = f"{uri.hostname}/{db}"
+        self.read_only = read_only
         self.bookmarks = []
 
     def query(self, statement, parameters=None):
         payload = {"statement": statement, "parameters": parameters or {}, "includeCounters": True}
+        if self.read_only:
+            payload["accessMode"] = "Read"
         if self.bookmarks:
             payload["bookmarks"] = self.bookmarks
         body = json.dumps(payload, ensure_ascii=False, allow_nan=False)
@@ -236,8 +239,14 @@ class QueryAPI:
         if result.get("errors"):
             error = result["errors"][0]
             raise RuntimeError(f'{error.get("code")}: {error.get("message")}')
+        counters = result.get("counters", {})
+        if self.read_only and (
+            result.get("queryType") not in (None, "r")
+            or counters.get("containsUpdates") or counters.get("containsSystemUpdates")
+        ):
+            raise RuntimeError("A read-only request reported database changes")
         self.bookmarks = result.get("bookmarks", self.bookmarks)
-        return result.get("data", {}).get("values", []), result.get("counters", {})
+        return result.get("data", {}).get("values", []), counters
 
     def send(self, body):
         if os.name == "nt" and self.endpoint.startswith("https:"):
@@ -318,7 +327,7 @@ def main():
     }, ensure_ascii=False), flush=True)
     if args.mode == "dry-run":
         return
-    api = QueryAPI(args.credentials)
+    api = QueryAPI(args.credentials, read_only=args.mode != "load")
     print(f"target: {api.target}", flush=True)
     if args.mode == "load":
         print("write counters:", json.dumps(run(api, data, args.batch_size)), flush=True)
