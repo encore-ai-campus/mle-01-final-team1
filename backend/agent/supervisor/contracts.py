@@ -7,6 +7,8 @@ from typing import Any, Literal, NotRequired, TypedDict
 
 # Legacy imports remain valid; the actual internal State is defined in state.py.
 from .state import SupervisorWorkingState, ToolObservation
+from agent.search_spec import normalize_spec
+import json
 
 
 class SupervisorContractError(ValueError):
@@ -56,8 +58,17 @@ class MemoryRequest(TypedDict):
     memory_types: NotRequired[list[str]]
 
 
+def normalize_task_search_spec(task: dict[str, Any]) -> dict[str, Any] | None:
+    """새 검색 계획은 구조화 명령 필수. 잘못된 명령은 계획 복구 경로로 반환."""
+    try:
+        return normalize_spec(task.get("agent"), task.get("search_spec"), task.get("depends_on", []))
+    except (ValueError, TypeError, KeyError) as exc:
+        raise SupervisorContractError("검색 작업 search_spec 오류: " + str(exc)[:180]) from None
+
+
 class TaskDraft(TypedDict):
     """Supervisor가 작성하는 작업 지시. 실행 ID와 상태는 서버 소유다."""
+    search_spec: NotRequired[dict[str, Any]]
     task_id: str
     agent: Literal["policy", "product", "fund"]
     objective: str
@@ -279,6 +290,9 @@ def validate_plan(plan: Any, scenario: dict[str, Any] | None) -> None:
             raise SupervisorContractError("존재하지 않는 scenario_id를 참조합니다.")
         if not isinstance(task.get("depends_on"), list):
             raise SupervisorContractError("depends_on은 list이어야 합니다.")
+        spec = normalize_task_search_spec(task)
+        if scenario_ids and task.get("scenario_id") is None and spec is not None and spec["mode"] != "facts":
+            raise SupervisorContractError("공통 검색은 분기 무관 facts만 허용합니다.")
         if task.get("status") not in ("pending", "running", "completed", "needs_input", "failed", "skipped"):
             raise SupervisorContractError("작업 상태가 올바르지 않습니다.")
     # 선언된 각 분기에 독립 작업이 최소 하나 있어야 한다. 공통 조회만으로 대체 불가.
@@ -349,7 +363,8 @@ def validate_plan(plan: Any, scenario: dict[str, Any] | None) -> None:
     for task in tasks:
         signature = (task["agent"], task.get("scenario_id"),
                      " ".join(task["objective"].split()).casefold(),
-                     tuple(sorted(task["depends_on"])))
+                     tuple(sorted(task["depends_on"])),
+                     json.dumps(task.get("search_spec"), sort_keys=True, ensure_ascii=False))
         if signature in signatures:
             raise SupervisorContractError("동일 목적·분기·선행 조건의 중복 작업입니다.")
         signatures.add(signature)
@@ -435,10 +450,13 @@ def normalize_plan(
             "status": "pending",
             "run_id": None,
         })
+        spec = normalize_task_search_spec(task)
+        if spec is not None:
+            cleaned_tasks[-1]["search_spec"] = spec
     old = previous if isinstance(previous, dict) else {}
-    old_sig = [{k: t.get(k) for k in ("task_id", "agent", "objective", "scenario_id", "depends_on")}
+    old_sig = [{k: t.get(k) for k in ("task_id", "agent", "objective", "scenario_id", "depends_on", "search_spec")}
                for t in old.get("tasks", []) if isinstance(t, dict)]
-    new_sig = [{k: t[k] for k in ("task_id", "agent", "objective", "scenario_id", "depends_on")}
+    new_sig = [{k: t.get(k) for k in ("task_id", "agent", "objective", "scenario_id", "depends_on", "search_spec")}
                for t in cleaned_tasks]
     old_revision = old.get("revision") if type(old.get("revision")) is int else 0
     changed = old_sig != new_sig or scenario_changed or input_changed

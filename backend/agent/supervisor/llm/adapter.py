@@ -12,6 +12,7 @@ from .prompts import SYSTEM_PROMPT
 from ..tools.profile_fields import READ_FIELDS, overlay_json_schema
 from ..tools.ports import MEMORY_TYPES
 from ..tools.scenarios import assumption_json_schema
+from agent.search_spec import spec_schema
 
 # API에는 제한된 필드 스키마를 노출하되 raw dict를 보존해 Plan에서 안전한 형식 정규화가 가능하게 한다.
 SuppliedValuesSchema = Annotated[dict[str, Any], WithJsonSchema(overlay_json_schema(supplied=True))]
@@ -57,6 +58,7 @@ class PendingQuestionSchema(BaseModel):
 
 class TaskDraftSchema(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    search_spec: Annotated[dict[str, Any], WithJsonSchema(spec_schema())] | None = Field(default=None, description="product/policy 검색 명령 필수, fund는 생략")
     task_id: str = Field(description="고유 작업 ID")
     agent: Literal["policy", "product", "fund"]
     objective: str = Field(min_length=1, description="한국어 1~2문장: 이번 작업 목적·필요 결과·고유 제약")

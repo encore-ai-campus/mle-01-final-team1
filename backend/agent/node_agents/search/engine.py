@@ -1,0 +1,441 @@
+"""전문 검색 Agent의 공통 실행기: 조회, 조건 검사, 의미 판단, 근거 보존."""
+from __future__ import annotations
+
+import json
+import math
+from copy import deepcopy
+from datetime import date, datetime
+from typing import Any
+from urllib.parse import urlsplit
+
+from .contracts import Domain, Searcher, Selector
+from .profile_context import project_profile
+from agent.search_spec import normalize_spec, resolve_spec, SearchSpecError, UnresolvedReference, RECORDS
+from .validation import filter_and_order, enrich_policy_benefits, validate_facts, validate_constraint_checks, sort_for
+
+IDENTITY = ("task_id", "run_id", "plan_revision", "scenario_id")
+PROFILE_FIELDS = {
+    "policy": {"basic_profile.age", "basic_profile.region_sido", "basic_profile.region_sigungu",
+               "basic_profile.employment_status", "basic_profile.household_size", "basic_profile.owns_home",
+               "basic_profile.marital_status", "financial_profile.annual_gross_income_krw"},
+    "product": {"basic_profile.risk_tolerance", "basic_profile.employment_status", "basic_profile.owns_home",
+                "basic_profile.age", "basic_profile.region_sido", "basic_profile.region_sigungu",
+                "financial_profile.monthly_living_expenses_krw",
+                "financial_profile.available_assets_krw", "financial_profile.monthly_net_income_krw",
+                "financial_profile.annual_gross_income_krw", "financial_profile.total_debt_krw",
+                "financial_profile.monthly_debt_payment_krw"},
+}
+# age는 조회 전용 View 필드이므로 Supervisor 질문 계약에서는 생년월일 경로를 사용한다.
+CLARIFICATION_FIELDS = {domain: (fields - {"basic_profile.age"}) | {"basic_profile.birth_date"}
+                        for domain, fields in PROFILE_FIELDS.items()}
+# 1회 검색/1회 의미 선별. 후보 수와 조회 풀 크기를 구분한다.
+MAX_POOL = 10
+MAX_CONTEXT_BYTES = 80_000
+
+
+def korea_today() -> date:
+    # Windows에서 IANA tzdata가 없어도 KST(UTC+9)는 고정 오프셋으로 계산 가능하다.
+    from datetime import timedelta, timezone
+    return datetime.now(timezone(timedelta(hours=9))).date()
+
+
+def _strings(value: Any) -> bool:
+    return isinstance(value, list) and all(isinstance(v, str) and v.strip() for v in value)
+
+
+def _text(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _number(value: Any) -> bool:
+    return type(value) in (int, float) and math.isfinite(value)
+
+
+def _get(profile: dict, path: str) -> Any:
+    node = profile
+    for part in path.split("."):
+        if not isinstance(node, dict):
+            return None
+        node = node.get(part)
+    return node
+
+
+def _equals(a: Any, b: Any) -> bool:
+    return (type(a) is type(b) or (_number(a) and _number(b))) and a == b
+
+
+def _check(condition: dict, profile: dict) -> str:
+    actual = _get(profile, condition["field"])
+    expected, op = condition["value"], condition["op"]
+    if actual is None or op == "manual":
+        return "unknown"
+    if op == "eq":
+        # 타입 불일치는 실패가 아니라 원본 정규화 확인 대상이다.
+        if type(actual) is not type(expected) and not (_number(actual) and _number(expected)):
+            return "unknown"
+        return "matched" if _equals(actual, expected) else "not_matched"
+    if op == "in":
+        if not any(type(actual) is type(v) or (_number(actual) and _number(v)) for v in expected):
+            return "unknown"
+        return "matched" if any(_equals(actual, v) for v in expected) else "not_matched"
+    if not (_number(actual) and _number(expected)):
+        return "unknown"
+    return "matched" if (actual >= expected if op == "min" else actual <= expected) else "not_matched"
+
+
+def _eligibility(hit: dict, profile: dict) -> dict:
+    checks = [{**{k: c[k] for k in ("field", "op", "value", "label", "evidence_ref")},
+               "status": _check(c, profile)} for c in hit["conditions"]]
+    matched = [c["label"] for c in checks if c["status"] == "matched"]
+    failed = [c["label"] for c in checks if c["status"] == "not_matched"]
+    unknown = [c["label"] for c in checks if c["status"] == "unknown"]
+    if not hit["conditions_complete"]:
+        unknown.append("전체 가입·신청 요건의 원문 확인 필요")
+    if hit["availability"] == "unknown":
+        unknown.append("현재 신청·판매 여부 확인 필요")
+    if hit["availability"] in ("expired", "upcoming"):
+        failed.append("신청 또는 판매 종료" if hit["availability"]=="expired" else "신청 또는 판매 시작 전")
+    status = "ineligible" if failed else "needs_check" if unknown else "eligible"
+    return {"status": status, "checks": checks, "matched_conditions": matched,
+            "unverified_conditions": unknown, "unmatched_conditions": failed}
+
+
+def _metric_refs(value: Any, refs: set[str]) -> None:
+    # 숫자/단위는 검색기가 정규화한 값을 그대로 사용한다. 참조 위조 및 분실 차단.
+    if isinstance(value, dict):
+        if "evidence_ref" in value and (not _text(value["evidence_ref"]) or value["evidence_ref"] not in refs):
+            raise ValueError("invalid evidence reference")
+        if "value" in value and value["value"] is not None and (not _text(value.get("evidence_ref")) or not _text(value.get("unit"))):
+            raise ValueError("metric requires evidence and unit")
+        for v in value.values():
+            _metric_refs(v, refs)
+    elif isinstance(value, list):
+        for v in value:
+            _metric_refs(v, refs)
+
+
+def _url(value: Any) -> bool:
+    if not _text(value):
+        return False
+    parsed = urlsplit(value)
+    return parsed.scheme in {"http", "https"} and bool(parsed.hostname) and not parsed.username and not parsed.password
+
+
+def _validate_hits(raw: Any, domain: Domain, limit: int) -> list[dict]:
+    if not isinstance(raw, list) or len(raw) > limit:
+        raise ValueError("invalid search pool")
+    seen = set()
+    hits = []
+    for row in raw:
+        if not isinstance(row, dict) or row.get("domain") != domain:
+            raise ValueError("wrong search domain")
+        if not all(_text(row.get(k)) for k in ("source_id", "name", "category")):
+            raise ValueError("missing hit identity")
+        sid = row["source_id"]
+        if sid in seen:
+            raise ValueError("duplicate source ID; group options in the retriever adapter")
+        seen.add(sid)
+        if not _strings(row.get("evidence_refs")) or not row["evidence_refs"]:
+            raise ValueError("missing evidence")
+        if row.get("availability") not in ("active", "expired", "upcoming", "unknown") or type(row.get("conditions_complete")) is not bool:
+            raise ValueError("invalid eligibility metadata")
+        refs = set(row["evidence_refs"])
+        if not isinstance(row.get("key_attributes"), dict) or not isinstance(row.get("conditions"), list):
+            raise ValueError("invalid attributes or conditions")
+        _metric_refs(row["key_attributes"], refs)
+        if domain == "policy" and not isinstance(row["key_attributes"].get("benefits"), list):
+            raise ValueError("policy benefits must be a list (empty if unknown)")
+        for c in row["conditions"]:
+            if (not isinstance(c, dict) or not all(k in c for k in ("field", "op", "value", "label", "evidence_ref"))
+                or not _text(c["field"]) or not _text(c["label"]) or not _text(c["evidence_ref"]) or c["evidence_ref"] not in refs
+                or c["op"] not in ("eq", "in", "min", "max", "manual")):
+                raise ValueError("invalid condition")
+            if c["op"] != "manual" and c["field"] not in PROFILE_FIELDS[domain]:
+                raise ValueError("unsupported automatic condition; use manual")
+            if c["op"] in ("min", "max") and not _number(c["value"]):
+                raise ValueError("invalid numeric condition")
+            if c["op"] == "eq" and type(c["value"]) not in (str, int, float, bool):
+                raise ValueError("invalid equality condition")
+            if c["op"] == "in" and (not isinstance(c["value"], list) or not c["value"] or any(type(v) not in (str, int, float, bool) for v in c["value"])):
+                raise ValueError("invalid membership condition")
+        if "review_text" in row:
+            if not isinstance(row["review_text"], list) or any(
+                not isinstance(t, dict) or not _text(t.get("field")) or not _text(t.get("text"))
+                or t.get("evidence_ref") not in refs for t in row["review_text"]):
+                raise ValueError("invalid review text or evidence")
+        for key in ("official_url", "application_url"):
+            if key in row and not _url(row[key]):
+                raise ValueError("invalid source URL")
+        if "as_of" in row:
+            date.fromisoformat(row["as_of"])
+        if "linked_ids" in row and not _strings(row["linked_ids"]):
+            raise ValueError("invalid linked IDs")
+        # 임의의 임베딩/내부 컬럼을 프롬프트로 복사하지 않는다.
+        allowed = ("domain", "source_id", "name", "category", "key_attributes", "evidence_refs",
+                   "availability", "conditions", "conditions_complete", "official_url", "application_url", "as_of", "linked_ids", "review_text")
+        clean = {k: deepcopy(row[k]) for k in allowed if k in row}
+        json.dumps(clean, ensure_ascii=False, allow_nan=False)
+        hits.append(clean)
+    return hits
+
+
+def _validate_decision(decision: Any, hits: dict, limit: int, domain: Domain, profile: dict) -> tuple[str, list[dict], list[str]]:
+    if not isinstance(decision, dict) or decision.get("mode") not in ("recommendations", "facts", "no_match", "needs_input"):
+        raise ValueError("invalid selection mode")
+    mode = decision["mode"]
+    selected, needed = decision.get("selected"), decision.get("needed_fields")
+    if not isinstance(selected, list) or len(selected) > limit or not _strings(needed):
+        raise ValueError("invalid selection list")
+    if mode in ("no_match", "needs_input") and selected or mode in ("recommendations", "facts") and not selected:
+        raise ValueError("selection inconsistent with mode")
+    if mode == "needs_input":
+        if not needed or len(needed) > 3 or any(f not in CLARIFICATION_FIELDS[domain] or _get(profile, "basic_profile.age" if f == "basic_profile.birth_date" else f) is not None for f in needed):
+            raise ValueError("invalid clarification field")
+    elif needed:
+        raise ValueError("unexpected clarification")
+    seen = set()
+    for item in selected:
+        if not isinstance(item, dict) or not _text(item.get("source_id")) or not _text(item.get("reason")) or len(item["reason"]) > 350:
+            raise ValueError("invalid selected ID or reason")
+        sid = item["source_id"]
+        if sid not in hits or sid in seen:
+            raise ValueError("unknown or duplicate source ID")
+        seen.add(sid)
+        notes = item.get("review_checks", [])
+        if not isinstance(notes, list) or len(notes) > 8 or any(
+            not isinstance(n, dict) or not _text(n.get("condition")) or len(n["condition"]) > 350
+            or n.get("evidence_ref") not in hits[sid]["evidence_refs"] for n in notes):
+            raise ValueError("invalid text review references")
+        if mode == "recommendations" and hits[sid]["eligibility"]["status"] == "ineligible":
+            raise ValueError("ineligible recommendation")
+    return mode, selected, list(dict.fromkeys(needed))
+
+
+def _candidate(hit: dict, reason: str, rank: int) -> dict:
+    domain = hit["domain"]
+    item = {"candidate_id": f'{domain}:{hit["source_id"]}',
+            "policy_id" if domain == "policy" else "product_id": hit["source_id"],
+            "name": hit["name"], "policy_category" if domain == "policy" else "product_type": hit["category"],
+            "rank": rank, "summary_reason": reason, "eligibility": deepcopy(hit["eligibility"]),
+            "key_attributes": deepcopy(hit["key_attributes"]), "availability": hit["availability"],
+            "evidence_refs": list(dict.fromkeys(hit["evidence_refs"]))}
+    for key in ("official_url", "application_url", "as_of", "selected_rate_option_id", "disclosure_id"):
+        if key in hit:
+            item[key] = hit[key]
+    item["linked_product_ids" if domain == "policy" else "linked_policy_ids"] = list(dict.fromkeys(hit.get("linked_ids", [])))
+    return item
+
+
+
+
+def _prepare_profile(domain,payload,today):
+    profile=project_profile(domain,payload['profile_view'])
+    for answers in payload.get('extra_answers',{}).values():
+        for field,value in answers.items():
+            allowed=PROFILE_FIELDS[domain]|CLARIFICATION_FIELDS[domain]
+            path=field if field in allowed else next((p for p in allowed if p.rsplit('.',1)[1]==field),None)
+            if path is None or value is None: continue
+            section,key=path.split('.')
+            current=_get(profile,path)
+            if current is not None and not _equals(current,value): raise ValueError('conflicting resolved answer')
+            profile.setdefault(section,{})[key]=deepcopy(value)
+    basic=profile['basic_profile']; born=basic.pop('birth_date',None)
+    if born is not None:
+        birth=date.fromisoformat(born) if isinstance(born,str) else born
+        if birth>today: raise ValueError('invalid birth date')
+        age=today.year-birth.year-((today.month,today.day)<(birth.month,birth.day))
+        if basic.get('age') is not None and not _equals(basic['age'],age): raise ValueError('conflicting age')
+        basic['age']=age
+    if 'age' in basic and basic['age'] is not None and (type(basic['age']) is not int or not 0<=basic['age']<=120): raise ValueError('invalid age')
+    return profile
+
+
+def _public_profile(profile):
+    # 검색기에는 필터 구성에 필요한 값만 전달. 실제 개인 계약은 별도 인증 포트로 처리.
+    # 기존 사용자 값과 식별 참조는 LLM 검토용으로 별도 제한 투영한다.
+    out=deepcopy(profile)
+    out.pop('holding_baseline',None)
+    out.pop('notes',None)
+    return out
+
+
+def _review_profile(profile):
+    out=_public_profile(profile)
+    out.pop('baseline_ref',None)
+    for name in RECORDS.values():
+        records=out['financial_profile'].get(name)
+        if isinstance(records,list):
+            for row in records:
+                for key in ('contract_snapshot_ref','early_termination_terms','early_repayment_terms'):
+                    row.pop(key,None)
+    return out
+
+
+def _profile_facts(profile,spec):
+    """이미 State에 있는 개인 계약값은 조회된 개인 기록으로 보존한다.
+    공개 상품 공시나 LLM 결과로 개인 적용금리를 대체하지 않는다.
+    """
+    facts=[]
+    for target in spec.get('targets',[]):
+        kind=target['kind']
+        if kind not in RECORDS: continue
+        rows=profile['financial_profile'].get(RECORDS[kind]) or []
+        found=[r for r in rows if r.get(kind)==target['id']]
+        if len(found)!=1: raise UnresolvedReference('PRIVATE_TARGET_UNRESOLVED')
+        row=found[0]
+        for field in spec['fact_fields']:
+            if len(facts)>=30: break
+            v=row.get(field)
+            if v is None: continue
+            fact={'fact_id':f'profile:{kind}:{target["id"]}:{field}', 'entity_ref':{'kind':kind,'id':target['id']}, 'field':field,'status':'user_reported','value':deepcopy(v),'source_kind':'user_report'}
+            if field.endswith('_krw'): fact['unit']='KRW'
+            if field=='annual_rate_pct': fact['unit']='%/year'
+            facts.append(fact)
+    return facts
+
+
+class SearchAgent:
+    """최대 한 번의 검색기 호출 + 한 번의 의미 검토. 단순 사실 조회는 LLM 미사용."""
+    def __init__(self,domain: Domain,searcher: Searcher,selector: Selector,*,today=korea_today):
+        if domain not in ('policy','product'): raise ValueError('unknown domain')
+        self.domain,self.searcher,self.selector,self.today=domain,searcher,selector,today
+
+    def invoke(self,payload:dict,config:Any=None)->dict:
+        identity={k:payload[k] for k in IDENTITY}
+        limit=payload.get('candidate_limit'); mode='recommendations'; retrieved=reviewed=0; facts=[]; unknown=excluded=0
+        strategy='structured_conditions' if self.domain=='product' else 'vector_with_profile_filters'
+        resolved_filters=[]
+        def result(status,summary,*,outcome='error',items=(),facts=(),warnings=(),needed=()):
+            candidates=list(items); records=list(facts)
+            refs=[ref for c in candidates for ref in c['evidence_refs']]+[f['evidence_ref'] for f in records if f.get('evidence_ref')]
+            return {**identity,'status':status,'summary':summary,'data':{'mode':mode,'candidates':candidates,'facts':records,
+                    'search_meta':{'strategy':strategy,'outcome':outcome,'candidate_limit':limit,'retrieved_count':retrieved,'reviewed_count':reviewed,'selected_count':len(candidates),'unknown_filter_count':unknown,'excluded_count':excluded,'fact_count':len(records),'resolved_filters':deepcopy(resolved_filters)}},
+                    'evidence_refs':list(dict.fromkeys(refs)),'warnings':list(dict.fromkeys(warnings)),'needed_fields':list(needed)}
+        try:
+            if not _text(payload.get('objective')) or not isinstance(payload.get('user_query'),str) or not isinstance(payload.get('profile_view'),dict): raise ValueError('invalid input')
+            upstream=payload.get('upstream_results',{})
+            spec=normalize_spec(self.domain,payload.get('search_spec'),upstream.keys())
+            mode=spec['mode']
+            if type(limit) is not int or (limit!=0 if mode=='facts' else not 1<=limit<=spec.get('requested_limit',3)): raise ValueError('invalid limit')
+            if mode!='recommendations' and payload.get('fact_limit')!={'max_targets':10,'max_records':30}: raise ValueError('invalid fact_limit')
+        except Exception:
+            return result('failed','검색 지시 또는 예산 계약 오류',warnings=['INVALID_SEARCH_INPUT'])
+        try:
+            today=self.today(); profile=_prepare_profile(self.domain,payload,today)
+            original_filters=deepcopy(spec.get('filters',[]))
+            spec=resolve_spec(self.domain,spec,profile,upstream)
+            resolved_filters=[{**f, **({'value_ref':old['value_ref'],'comparison_basis':'stored_or_reported_contract' if old['value_ref']['kind']!='upstream' else 'upstream_fact'} if 'value_ref' in old else {})} for old,f in zip(original_filters,spec.get('filters',[]))]
+            local_facts=_profile_facts(profile,spec)
+            if self.domain=='policy': from ..policy_agent.search_conditions import build_search_conditions
+            else: from ..financial_product_agent.search_conditions import build_search_conditions
+            criteria=build_search_conditions(payload['objective'],profile,today.isoformat(),spec=spec)
+            # 기존 원본 State와 독립적인 정규화 명령. 검색기에 사용자 질문 전체/선행 결과 전부를 보내지 않는다.
+            request={'domain':self.domain,'objective':payload['objective'],'user_query':'', 'profile_view':_public_profile(profile), 'as_of':today.isoformat(), 'limit':0 if mode=='facts' else MAX_POOL,'search_spec':spec,'search_criteria':criteria}
+            if mode!='recommendations': request['fact_limit']=deepcopy(payload['fact_limit'])
+        except UnresolvedReference:
+            return result('completed','비교에 필요한 기존 계약 또는 선행 사실을 확인하지 못했습니다.',outcome='partial',warnings=['SEARCH_REFERENCE_UNRESOLVED'])
+        except Exception:
+            return result('failed','검색용 프로필 또는 비교 조건 구성 실패',warnings=['INVALID_PROFILE_VIEW'])
+        try: raw=self.searcher(deepcopy(request))
+        except Exception as exc:
+            from .neo4j_searcher import LiveSearchError
+            return result('failed','검색기 실행 실패',warnings=['RETRIEVER_FAILED']+([str(exc)] if isinstance(exc,LiveSearchError) else []))
+        try:
+            if isinstance(raw,list) and mode=='recommendations': raw={'hits':raw,'facts':[],'outcome':'found' if raw else 'no_match','warnings':[]}
+            if not isinstance(raw,dict) or set(raw)!={'hits','facts','outcome','warnings'} or raw['outcome'] not in {'found','partial','no_match','unsupported_scope'} or not _strings(raw['warnings']): raise ValueError('search response contract')
+            hits=_validate_hits(raw['hits'],self.domain,request['limit']); retrieved=len(hits)
+            if raw['outcome'] in {'no_match','unsupported_scope'} and (hits or raw['facts']): raise ValueError('inconsistent search outcome')
+            if mode=='recommendations' and raw['facts']: raise ValueError('facts not requested')
+            remote_facts=validate_facts(raw['facts'],spec,profile,self.domain)
+            # 원본 개인 기록과 상세 포트가 충돌하면 확정하지 않는다.
+            by_key={(f['entity_ref']['kind'],f['entity_ref']['id'],f['field']):f for f in local_facts}
+            for f in remote_facts:
+                key=(f['entity_ref']['kind'],f['entity_ref']['id'],f['field'])
+                old=by_key.get(key)
+                if old and f['status'] in {'verified','user_reported'} and old['value']!=f['value']:
+                    by_key[key]={**f,'status':'conflicting','value':None}
+                elif not old or f['status'] in {'verified','user_reported','conflicting'}: by_key[key]=f
+            facts=validate_facts(list(by_key.values()),spec,profile,self.domain)
+            for hit in hits:
+                hit['eligibility']=_eligibility(hit,profile)
+                if self.domain=='policy': enrich_policy_benefits(hit)
+            hits,unknown,excluded=filter_and_order(hits,spec,self.domain) if mode!='facts' else ([],0,0)
+            warnings=list(raw['warnings'])
+            if unknown: warnings.append('REQUIRED_FILTER_UNVERIFIED')
+            if len(facts)>0 and any(f['status']!='verified' for f in facts): warnings.append('FACTS_NOT_ALL_VERIFIED')
+            # 필수 facts 중 빠진 대상/필드가 있으면 partial. 이름 조회는 모호하면 확정하지 않는다.
+            missing_facts=False
+            if mode!='recommendations':
+                for target in spec['targets']:
+                    matches=[f for f in facts if (f['entity_ref']['kind']==target['kind'] and f['entity_ref']['id']==target.get('id')) or (target['kind'].endswith('_name') and f.get('target_name')==target.get('name') and (not target.get('institution_name') or f.get('institution_name')==target['institution_name']))]
+                    ids={f['entity_ref']['id'] for f in matches}
+                    if len(ids)!=1: missing_facts=True
+                    if len(ids)>1:
+                        for f in matches: f['status']='conflicting'; f['value']=None
+                    if not set(spec['fact_fields'])<={f['field'] for f in matches if f['status'] in {'verified','user_reported'}}: missing_facts=True
+                if missing_facts: warnings.append('FACTS_INCOMPLETE_OR_AMBIGUOUS')
+        except Exception:
+            return result('failed','검색기 반환 계약 오류',warnings=['INVALID_SEARCH_HITS'])
+        if not hits:
+            outcome='partial' if unknown or missing_facts or facts or raw['outcome']=='partial' else raw['outcome'] if raw['outcome']=='unsupported_scope' else 'no_match'
+            if facts and not missing_facts and raw['outcome'] not in {'partial','unsupported_scope'} and mode=='facts': outcome='found'
+            summary={'found':'요청한 조사 사실을 반환했습니다.','partial':'확인되지 않은 검색 조건 또는 조사 사실이 있습니다.','no_match':'검색 범위 내 조건을 충족한 후보를 찾지 못했습니다.','unsupported_scope':'현재 데이터에 요청 범위가 포함되지 않습니다.'}.get(outcome,'검색을 완료했습니다.')
+            return result('completed',summary,outcome=outcome,facts=facts,warnings=warnings)
+        # 구조화 명시 조건을 통과한 후보만 LLM에 제공. 전체 선행 결과/실제 개인 식별정보는 제외.
+        reviewed=len(hits)
+        review_hits=deepcopy([{k:v for k,v in h.items() if k!='_rank_key'} for h in hits])
+        # 원문 텍스트가 별도 review_text에 이미 있다면 중복 속성을 LLM에 전송하지 않는다.
+        for h in review_hits:
+            attrs=h['key_attributes']; fields={t['field'] for t in h.get('review_text',[])}
+            for field in fields & set(attrs):
+                if field not in {'join_method'} and isinstance(attrs[field],str): attrs.pop(field)
+            if h['domain']=='policy':
+                # 지역 코드북이 없으므로 코드를 LLM에게 지역명처럼 해석시키지 않는다.
+                attrs.pop('region_codes',None)
+                for b in attrs.get('benefits',[]):
+                    if any(t.get('field')=='description' and t.get('evidence_ref')==b.get('evidence_ref') for t in h.get('review_text',[])):
+                        b.pop('description',None)
+        context={'domain':self.domain,'objective':payload['objective'],'profile_view':_review_profile(profile),'search_spec':spec,'search_criteria':criteria,'candidate_limit':limit,'review_limit':len(hits),'hits':review_hits}
+        if 'revision_feedback' in payload: context['revision_feedback']=deepcopy(payload['revision_feedback'])
+        try:
+            def context_size(): return len(json.dumps(context,ensure_ascii=False,default=str,allow_nan=False).encode())
+            # 원본 후보는 유지하고 검토용 원문만 제한한다. 잘린 문맥으로 확정 판정하지 않는다.
+            if context_size()>MAX_CONTEXT_BYTES:
+                for cap in (1600,1000,600,350):
+                    for h in review_hits:
+                        for t in h.get('review_text',[]): t['text']=t['text'][:cap]
+                    if context_size()<=MAX_CONTEXT_BYTES: break
+                warnings.append('REVIEW_TEXT_CLIPPED')
+                if context_size()>MAX_CONTEXT_BYTES: return result('failed','검색 판단 입력 크기 초과',warnings=['SEARCH_CONTEXT_TOO_LARGE'])
+            decision=self.selector(deepcopy(context))
+        except Exception as exc:
+            from .selector import LiveReviewError
+            return result('failed','검색 후보 판단 실패',warnings=['SELECTOR_FAILED']+([str(exc)] if isinstance(exc,LiveReviewError) else []))
+        try:
+            by_id={h['source_id']:h for h in hits}
+            decision_mode,selected,needed=_validate_decision(decision,by_id,len(hits),self.domain,profile)
+            if decision_mode=='facts': raise ValueError('LLM cannot switch mode')
+            if decision_mode=='needs_input': return result('needs_input','필수 프로필 정보가 부족합니다.',outcome='insufficient_input',facts=(),needed=needed)
+            chosen=[]
+            for item in selected:
+                h=by_id[item['source_id']]
+                ok,notes=validate_constraint_checks(h,item,spec,self.domain)
+                if not ok:
+                    warnings.append('REQUIRED_TEXT_CONSTRAINT_UNVERIFIED_OR_FAILED'); continue
+                c=_candidate(h,item['reason'],0)
+                checks=deepcopy(item.get('review_checks',[])); eligibility=c['eligibility']
+                if checks or notes:
+                    eligibility['text_review_checks']=checks
+                    eligibility['unverified_conditions']=list(dict.fromkeys([*eligibility['unverified_conditions'],*(x['condition'] for x in checks),*notes]))
+                    eligibility['status']='needs_check'
+                chosen.append((h,c))
+            if spec.get('sort') or (self.domain=='product' and len(spec.get('product_types',[]))==1): chosen.sort(key=lambda x:(x[0]['_rank_key'],x[0]['source_id']))
+            items=[c for _,c in chosen[:limit]]
+            for i,c in enumerate(items,1): c['rank']=i
+        except Exception: return result('failed','검색 후보 판단 계약 오류',warnings=['INVALID_SELECTION'])
+        if any(c['eligibility']['status']=='needs_check' for c in items): warnings.append('ELIGIBILITY_OR_AVAILABILITY_UNVERIFIED')
+        if any(not c.get('official_url') and not c.get('application_url') for c in items): warnings.append('OFFICIAL_URL_UNAVAILABLE')
+        if any(not c.get('as_of') for c in items): warnings.append('SOURCE_AS_OF_UNAVAILABLE')
+        if limit<spec.get('requested_limit',3): warnings.append('CANDIDATE_BUDGET_REDUCED')
+        outcome='partial' if unknown or missing_facts or raw['outcome']=='partial' or 'REQUIRED_TEXT_CONSTRAINT_UNVERIFIED_OR_FAILED' in warnings or 'REVIEW_TEXT_CLIPPED' in warnings or any(c['eligibility']['status']=='needs_check' for c in items) else 'found' if items or facts else 'no_match'
+        return result('completed',f'추천 후보 {len(items)}개 및 조사 사실 {len(facts)}건을 반환했습니다.',outcome=outcome,items=items,facts=facts,warnings=warnings)
