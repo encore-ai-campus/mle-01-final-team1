@@ -76,9 +76,12 @@ def profile_view_for_task(state: MainState, task: Mapping[str, Any], task_type: 
             goals = merge_goals(goals, overrides["goals"], replace=assumptions.get("goal_mode") == "replace")
         options["goal_view"] = {"goals": goals}
     view = build_profile_view(state, task_type, scenario=branch, **options)
-    for key in ("holding_actions", "horizon_months", "allocation_pct", "notes"):
+    for key in ("holding_actions", "liability_actions", "horizon_months", "allocation_pct", "notes"):
         if key in assumptions:
             view[key] = deepcopy(assumptions[key])
+    baseline = (state.get("scenario_state") or {}).get("baseline_ref")
+    if branch is not None and baseline is not None:
+        view["baseline_ref"] = baseline
     return view
 
 

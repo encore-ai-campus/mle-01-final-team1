@@ -35,6 +35,7 @@ FIELDS = {
         "monthly_debt_payment_krw",
         "holdings",
         "liabilities",
+        "policy_benefits",
         "snapshot_at",
         "version",
     }),
@@ -54,6 +55,8 @@ RECORD_FIELDS = {
         "holding_id",
         "product_type",
         "product_ref",
+        "product_name", "institution_name", "rate_option_ref", "rate_type",
+        "principal_krw", "contract_snapshot_ref", "early_termination_terms",
         "balance_krw",
         "monthly_contribution_krw",
         "annual_rate_pct",
@@ -64,6 +67,8 @@ RECORD_FIELDS = {
     "liabilities": frozenset({
         "liability_id",
         "liability_type",
+        "product_ref", "product_name", "institution_name", "rate_option_ref",
+        "original_principal_krw", "opened_at", "rate_type", "contract_snapshot_ref", "early_repayment_terms",
         "balance_krw",
         "annual_rate_pct",
         "monthly_payment_krw",
@@ -72,9 +77,10 @@ RECORD_FIELDS = {
         "status",
     }),
 }
+RECORD_FIELDS["policy_benefits"] = frozenset({"enrollment_id", "policy_ref", "benefit_ref", "policy_name", "status", "benefit_type", "amount_krw", "payment_frequency", "start_date", "end_date", "contract_snapshot_ref"})
 METADATA = {"snapshot_at", "version"}
 READ_FIELDS = frozenset(f"{d}.{f}" for d, fs in FIELDS.items() for f in fs - METADATA)
-REPRESENTATIVE = (FIELDS["basic_profile"] | FIELDS["financial_profile"]) - METADATA - {"holdings", "liabilities"}
+REPRESENTATIVE = (FIELDS["basic_profile"] | FIELDS["financial_profile"]) - METADATA - {"holdings", "liabilities", "policy_benefits"}
 SUPPLIED_FIELDS = REPRESENTATIVE | {"age"}
 # LLM의 출력 스키마와 실제 허용 필드는 같은 상수에서 생성한다.
 _SCALAR_ENUMS = {
@@ -189,7 +195,7 @@ def _scalar(field: str, value: Any) -> None:
     elif field in {"owns_home", "has_regular_income"}:
         if type(value) is not bool:
             _fail(field, "bool required")
-    elif field in {"birth_date", "opened_at", "maturity_date", "target_date"}:
+    elif field in {"birth_date", "opened_at", "maturity_date", "target_date", "start_date", "end_date"}:
         as_date(value)
     elif field == "snapshot_at":
         try:
@@ -213,7 +219,8 @@ def _records(field: str, value: Any, *, partial_goals: bool = False) -> None:
         return
     models = {"goals": ("goal_id", {"goal_type", "status"}, set(_GOAL_STATUSES)),
               "holdings": ("holding_id", {"holding_id", "product_type", "status"}, {"active", "matured", "closed"}),
-              "liabilities": ("liability_id", {"liability_id", "liability_type", "status"}, {"active", "paid_off"})}
+              "liabilities": ("liability_id", {"liability_id", "liability_type", "status"}, {"active", "paid_off"}),
+              "policy_benefits": ("enrollment_id", {"enrollment_id", "status"}, {"applied", "approved", "receiving", "ended", "rejected", "withdrawn", "unknown"})}
     id_key, required, statuses = models[field]
     if not isinstance(value, list):
         _fail(field, "list or null required")
@@ -249,7 +256,7 @@ def validate_profile(domain: str, profile: Any) -> None:
     if not isinstance(profile, dict) or set(profile) - FIELDS[domain]:
         _fail(domain, "unknown profile field (v3.4)")
     for k, v in profile.items():
-        if k in {"goals", "holdings", "liabilities"}:
+        if k in {"goals", "holdings", "liabilities", "policy_benefits"}:
             _records(k, v)
         else:
             _scalar(k, v)
@@ -399,17 +406,17 @@ PROFILE_FIELD_SETS = {
     "policy": (("birth_date", "age", "region_sido", "region_sigungu", "employment_status", "household_size", "owns_home", "marital_status", "goals"), ("annual_gross_income_krw",)),
     "product_savings": (("goals", "risk_tolerance"), ("available_assets_krw", "monthly_net_income_krw")),
     "product_loan": (("goals", "employment_status", "owns_home"), ("annual_gross_income_krw", "total_debt_krw", "monthly_debt_payment_krw")),
-    "fund": (("goals", "has_regular_income", "risk_tolerance"), tuple(sorted(FIELDS["financial_profile"] - METADATA - {"holdings", "liabilities"}))),
+    "fund": (("goals", "has_regular_income", "risk_tolerance"), tuple(sorted(FIELDS["financial_profile"] - METADATA - {"holdings", "liabilities", "policy_benefits"}))),
 }
 
 
-def build_profile_view(source: dict[str, Any], task_type: str, *, scenario: dict[str, Any] | None = None, goal_view: dict[str, Any] | None = None, policy_as_of: date | None = None, include_holdings: bool = False, include_liabilities: bool = False) -> dict[str, Any]:
+def build_profile_view(source: dict[str, Any], task_type: str, *, scenario: dict[str, Any] | None = None, goal_view: dict[str, Any] | None = None, policy_as_of: date | None = None, include_holdings: bool = False, include_liabilities: bool = False, include_policy_benefits: bool = False) -> dict[str, Any]:
     """Pure dispatcher helper: merge only known values then project by task type."""
     fields = PROFILE_FIELD_SETS[task_type]
     if task_type == "general":
         return {"basic_profile": {}, "financial_profile": {}}
     # Detail lists are included only when the dispatcher explicitly needs them.
-    fields = (fields[0], fields[1] + (("holdings",) if include_holdings else ()) + (("liabilities",) if include_liabilities else ()))
+    fields = (fields[0], fields[1] + (("holdings",) if include_holdings else ()) + (("liabilities",) if include_liabilities else ()) + (("policy_benefits",) if include_policy_benefits else ()))
     supplied = (source.get("intent") or {}).get("supplied_values", {})
     overrides = (scenario or {}).get("overrides", {})
     validate_overlay(supplied, supplied=True)

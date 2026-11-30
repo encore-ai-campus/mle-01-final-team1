@@ -118,6 +118,7 @@ def build_context(supervisor: "Supervisor", state: SupervisorWorkingState, count
     # 서버가 계산하는 후보 상한은 LLM 재계획 입력에서 반복하지 않는다.
     for task in (view.get("execution_plan") or {}).get("tasks", []):
         task.pop("candidate_limit", None)
+        task.pop("fact_limit", None)
     view["messages"] = _messages(source)
     results, reviews = _current_results(source)
     if results:

@@ -53,6 +53,19 @@ def inspect_fields(supervisor: "Supervisor", state: dict[str, Any], fields: list
     needed = [path for path in paths if path not in statuses]
     verified: dict[str, Any] = {}
     baseline_ref: str | None = None
+    contract_paths = set(paths) & {"financial_profile.holdings", "financial_profile.liabilities", "financial_profile.policy_benefits"}
+    attempted = set()
+    for obs in state.get("observations", []):
+        if obs.get("name") != "profile_agent" or obs.get("request", {}).get("operation") != "inspect":
+            continue
+        old = obs.get("result", {})
+        fields = set(obs.get("request", {}).get("fields", []))
+        attempted.update(fields)
+        if contract_paths and contract_paths <= fields and old.get("baseline_ref") and all(old.get("field_status", {}).get(p) == "available" and _has(profile, p) and _value(profile, p) == _value(old.get("profile", {}), p) for p in contract_paths):
+            baseline_ref = old["baseline_ref"]
+    # 이미 로드된 계약도 스냅샷이 필요하면 같은 요청에서 최대 한 번 인증 조회한다.
+    if contract_paths and not baseline_ref and supervisor.ports.get_profile_fields is not None:
+        needed = list(dict.fromkeys([*needed, *(p for p in sorted(contract_paths) if p not in attempted and statuses.get(p) == "available")]))
     if needed and supervisor.ports.get_profile_fields is None:
         statuses.update(dict.fromkeys(needed, "not_loaded"))
     elif needed:
@@ -60,12 +73,12 @@ def inspect_fields(supervisor: "Supervisor", state: dict[str, Any], fields: list
             raw = supervisor.ports.get_profile_fields(list(needed))
         except Exception:
             # 서비스 예외의 원문/인증정보를 모델에 보내지 않는다.
-            statuses.update(dict.fromkeys(needed, "failed"))
+            statuses.update(dict.fromkeys([p for p in needed if p not in statuses], "failed"))
         else:
             if not isinstance(raw, dict):
                 raise SupervisorContractError("Profile read response must be a dict")
             if raw.get("status") in ("failed", "access_denied", "unavailable"):
-                statuses.update(dict.fromkeys(needed, raw["status"]))
+                statuses.update(dict.fromkeys([p for p in needed if p not in statuses], raw["status"]))
             else:
                 wrapped = raw if "profile" in raw else {"profile": raw, "missing_info": []}
                 if (wrapped.get("changes") or wrapped.get("branch_specs")
@@ -86,13 +99,17 @@ def inspect_fields(supervisor: "Supervisor", state: dict[str, Any], fields: list
                         status = ("available" if value is not None else "missing" if _has(fresh, path) else "not_loaded")
                     if status == "available" and value is None:
                         raise SupervisorContractError("Profile available field must contain a non-null value")
+                    if _has(profile, path):
+                        if status in {"available", "missing"} and _value(profile, path) != value:
+                            raise SupervisorContractError("Contract snapshot changed; refresh profile before comparing")
+                        if status not in {"available", "missing"}:
+                            continue
                     statuses[path] = status
                     if status in {"available", "missing"}:
                         _assign(verified, path, value)
                         _assign(profile, path, value)
-                if ("financial_profile.holdings" in needed
-                        and statuses.get("financial_profile.holdings") == "available"):
-                    baseline_ref = read.get("baseline_ref")
+                if contract_paths and contract_paths <= set(needed) and all(_has(verified, p) and statuses.get(p) == "available" for p in contract_paths):
+                    baseline_ref = read.get("baseline_ref") or baseline_ref
     result = {"profile": profile,
               "missing_info": [path for path in paths if statuses[path] == "missing"],
               "field_status": {path: statuses[path] for path in paths}}
