@@ -1,0 +1,81 @@
+"""Last-resort deterministic draft, using only accepted references. No model or new facts."""
+from __future__ import annotations
+from .response_builder import _resolve_token
+from .source_text import safe_source_text
+
+METRIC_LABELS={
+    'principal_krw':'원금','monthly_contribution_krw':'월 납입액','gross_interest_krw':'세전 이자',
+    'net_interest_krw':'세후 이자','gross_maturity_krw':'세전 만기액','net_maturity_krw':'세후 만기액',
+    'projected_net_worth_krw':'예상 순자산','projected_total_assets_krw':'예상 총자산',
+    'projected_total_debt_krw':'예상 부채','net_worth_krw':'순자산','ending_cash_krw':'예상 가용 현금',
+    'total_assets_krw':'총자산','total_debt_krw':'총부채','monthly_surplus_krw':'월 잉여액',
+    'monthly_deficit_krw':'월 부족액','new_savings_capacity_krw':'신규 저축 가능액',
+    'projected_goal_amount_krw':'예상 목표 금액','funding_gap_krw':'목표 부족액',
+    'required_monthly_contribution_krw':'필요 월 납입액','achievement_pct':'예상 달성률',
+    'total_product_interest_krw':'예상 상품 이자','total_loan_interest_krw':'예상 대출 이자',
+    'total_cash_support_krw':'예상 현금 지원','base_rate':'기본금리','max_rate':'최고금리',
+    'min_rate':'최저금리','average_rate':'평균금리','term_months':'상품 기간',
+    'horizon_months':'평가 기간','months':'기간','support_amount_krw':'자료상 지원액',
+    'monthly_limit_krw':'월 한도','min_subscription_amount_krw':'최소 가입 금액',
+}
+
+
+def fallback_draft(resolved):
+    """Model-independent draft still goes through build_advice and Output Guard.
+
+    Group by candidate or source task. Don't combine amounts or assign new ranks.
+    Bound all sections/refs, retain display-only refs, state omitted details explicitly.
+    """
+    if resolved.general or not resolved.accepted or not (resolved.items or resolved.outcomes):
+        return None
+    sections=[]; used=set(); limited=False
+    items=resolved.items
+    def append(title, lines, keys):
+        nonlocal limited
+        if len(sections)>=12:
+            limited=True; return
+        sections.append({'title':title,'body':'\n'.join(lines),'refs':keys});used.update(keys)
+    for key,item in items.items():
+        if item['kind']!='C':continue
+        related=[k for k,v in items.items() if v['internal'].get('candidate_key')==key and v['kind'] in ('T','M')]
+        # Prefer exact policy details and known financial metrics. Full descriptions, never truncated.
+        chosen=related[:8]; limited=limited or len(related)>len(chosen)
+        lines=['검토 후보입니다. 실제 가입·신청 가능 여부는 공식 안내와 본인 조건을 확인해야 합니다.']
+        lines.extend('- [['+k+']]' if items[k]['kind']=='T' else '- '+METRIC_LABELS.get(items[k]['payload']['name'],'자료상 지표')+': [['+k+']]' for k in chosen)
+        append('[['+key+']]',lines,[key,*chosen])
+    # Other accepted metrics/facts and their display-only references, separated by task/scenario.
+    for tid in resolved.accepted:
+        group=[(k,v) for k,v in items.items() if v['payload'].get('source_task_id')==tid and k not in used and not v['internal'].get('candidate_key') and v['kind'] not in ('C','T','D')]
+        if not group:continue
+        lines=[]; keys=[]
+        for key,item in group:
+            kind=item['kind']; p=item['payload']
+            if kind in ('M','F'):
+                if len(lines)>=12: limited=True;continue
+                if kind=='F':
+                    value=item['internal'].get('value')
+                    if not (type(value) in (int,float,bool) or (safe_source_text(value) and len(value)<=1200)):
+                        limited=True;continue
+                # Skip malformed/complex values rather than discarding the whole fallback.
+                try:_resolve_token(item)
+                except Exception: limited=True;continue
+                label=METRIC_LABELS.get(p.get('name') or p.get('field'),'확인된 계산 지표' if kind=='M' else '확인된 조사 정보')
+                lines.append('- '+label+': [['+key+']]');keys.append(key)
+            elif kind in ('S','G','A','R'):
+                keys.append(key)
+        if len(keys)>80: limited=True;keys=keys[:80]
+        if not keys: continue
+        sid=resolved.accepted[tid]['scenario_id']
+        ordinals=('첫 번째','두 번째','세 번째')
+        index=next((i for i,s in enumerate(resolved.scenarios) if s['id']==sid),None)
+        title=(ordinals[index]+' 시나리오 확인 결과') if index is not None and index<len(ordinals) else '확인된 계산 및 조사 결과'
+        append(title,lines or ['검수된 상세 지표와 시각화 자료를 표시합니다.'],keys)
+    if not sections:
+        if resolved.items: return None  # no safe representable value; do not fake an answer
+        sections=[{'title':'검색 범위 안내','body':'현재 검색에서 표시할 검수 후보가 확인되지 않았습니다. 조건이나 검색 범위를 확인해 주세요. 전체 상품·정책이 없다는 뜻은 아닙니다.','refs':[]}]
+    warnings=['자동 문장 작성에 실패하여 검수된 원본 정보만 표시합니다. 개인별 자격이나 전략의 우열은 확정하지 않았습니다.']
+    if limited: warnings.append('표시 범위 제한으로 일부 상세 정보는 생략했습니다.')
+    if any(v['kind']=='C' and v['context']['agent']=='policy' for v in items.values()):
+        warnings.append('정책별 거주 지역, 연령, 소득 산정 기준, 현재 접수 여부를 확인해 주세요.')
+    return {'summary':'확인된 범위의 정보만 정리했습니다. 추가 확인이 필요한 조건은 공식 안내에서 확인해 주세요.',
+            'sections':sections,'warnings':warnings}
