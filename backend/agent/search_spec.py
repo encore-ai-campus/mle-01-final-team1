@@ -1,0 +1,223 @@
+"""Supervisor와 검색 Agent가 함께 쓰는 검색 명령 계약. 외부 의존성 없음."""
+from __future__ import annotations
+from copy import deepcopy
+from datetime import date
+import json
+import math
+
+MODES = {'recommendations','facts','mixed'}
+DOMAINS = {'product','policy'}
+PRODUCT_TYPES = {'deposit','savings','loan'}
+NUMERIC = {'term_months','base_rate','max_rate','min_rate','average_rate','min_subscription_amount_krw'}
+OPTION_FIELDS = {'term_months','base_rate','max_rate','min_rate','average_rate','rate_type','saving_type','repayment_type'}
+PRODUCT_FIELDS = NUMERIC | {'rate_type','saving_type','repayment_type','join_method','institution_id','loan_subtype','disclosure_status'}
+POLICY_FIELDS = {'application_status','application_start_date','application_end_date'}
+PRODUCT_SORT = NUMERIC
+POLICY_SORT = {'semantic_score'}
+TARGETS = {'product': {'product_id','product_name','holding_id','liability_id'}, 'policy': {'policy_id','policy_name','enrollment_id'}}
+FACT_FIELDS = {
+    'product': {'annual_rate_pct','principal_krw','original_principal_krw','balance_krw','monthly_contribution_krw','monthly_payment_krw','early_termination_terms','early_repayment_terms','repayment_method','maturity_date','opened_at','rate_type','rate_options','eligible_member','join_method','special_condition','additional_note','product_name','institution_name','min_subscription_amount_krw','contract_snapshot_ref'},
+    'policy': {'benefits','application_period','application_status','application_method','application_url','eligibility_conditions','duplication_rules','clawback_rules','amount_krw','payment_frequency','start_date','end_date','status','policy_name','contract_snapshot_ref'},
+}
+REF_FIELDS = {'holding_id': {'annual_rate_pct','principal_krw','balance_krw','monthly_contribution_krw'}, 'liability_id': {'annual_rate_pct','balance_krw','original_principal_krw','monthly_payment_krw'}, 'enrollment_id': {'amount_krw'}}
+RECORDS = {'holding_id':'holdings','liability_id':'liabilities','enrollment_id':'policy_benefits'}
+BENEFIT_TYPES = {'cash_support','matching_contribution','interest_subsidy','tax_benefit','loan_support','expense_support'}
+BENEFIT_ALIASES = {'loan':'loan_support','interest_support':'interest_subsidy','matching_support':'matching_contribution','지원금':'cash_support','매칭지원금':'matching_contribution'}
+REVIEW_KINDS = {'require_benefit_type','exclude_benefit_type','join_condition','contract_condition'}
+KEYS = {'mode','product_types','semantic_query','targets','fact_fields','filters','sort','review_focus','review_constraints','requested_limit'}
+
+class SearchSpecError(ValueError):
+    pass
+
+class UnresolvedReference(SearchSpecError):
+    pass
+
+
+def text(v, n=500):
+    return isinstance(v,str) and bool(v.strip()) and len(v)<=n
+
+
+def number(v):
+    return type(v) in (int,float) and math.isfinite(v)
+
+
+def benefit_type(value):
+    return BENEFIT_ALIASES.get(value,value) if isinstance(value,str) else None
+
+
+def _obj(x, allowed, required=()):
+    if not isinstance(x,dict) or set(x)-set(allowed) or not set(required)<=set(x):
+        raise SearchSpecError('SEARCH_SPEC_INVALID_KEYS')
+
+
+def _list(x, max_len, *, required=False):
+    if not isinstance(x,list) or len(x)>max_len or (required and not x):
+        raise SearchSpecError('SEARCH_SPEC_INVALID_LIST')
+    return x
+
+
+def _unique(xs):
+    s=[json.dumps(x,sort_keys=True,ensure_ascii=False,allow_nan=False) for x in xs]
+    if len(s)!=len(set(s)):
+        raise SearchSpecError('SEARCH_SPEC_DUPLICATE')
+
+
+# DB 적재 코드의 분류명에 대한 의미가 같은 표기만 정규화한다.
+# 원리금균등/원금균등을 분할상환으로 합치는 등 제약 완화는 금지한다.
+_VALUE_ALIASES = {
+    'rate_type': {'고정':'고정금리','변동':'변동금리','fixed':'고정금리','variable':'변동금리','simple':'단리','compound':'복리','F':'고정금리','C':'변동금리','S':'단리','M':'복리'},
+    'saving_type': {'정액':'정액적립식','자유':'자유적립식','정액적립':'정액적립식','자유적립':'자유적립식','S':'정액적립식','F':'자유적립식'},
+    'repayment_type': {'만기일시상환':'만기일시상환방식','분할상환':'분할상환방식','S':'만기일시상환방식','D':'분할상환방식'},
+}
+
+
+def _canonical_value(field,v):
+    if not isinstance(v,str): return v
+    if field.endswith('_date'):
+        try: return date.fromisoformat(v).isoformat()
+        except ValueError: return v
+    return _VALUE_ALIASES.get(field,{}).get(v,v)
+
+
+def _scalar(field,v):
+    if field in NUMERIC:
+        if not number(v): raise SearchSpecError('SEARCH_SPEC_INVALID_NUMBER')
+        if field=='term_months' and (type(v) is not int or not 1<=v<=600): raise SearchSpecError('SEARCH_SPEC_INVALID_TERM')
+        if field.endswith('_krw') and (type(v) is not int or v<0): raise SearchSpecError('SEARCH_SPEC_INVALID_AMOUNT')
+    elif field.endswith('_date'):
+        if not isinstance(v,str): raise SearchSpecError('SEARCH_SPEC_INVALID_DATE')
+        try: date.fromisoformat(v)
+        except ValueError: raise SearchSpecError('SEARCH_SPEC_INVALID_DATE') from None
+    elif not text(v,120): raise SearchSpecError('SEARCH_SPEC_INVALID_VALUE')
+    elif field in {'application_status','disclosure_status'} and v not in {'active','expired','upcoming','unknown'}:
+        raise SearchSpecError('SEARCH_SPEC_INVALID_STATUS')
+
+
+def normalize_spec(agent, raw, depends_on=()):
+    """형식/도메인/명시 조건을 검증한다. 사용자 값을 임의 생성하지 않는다."""
+    if agent not in DOMAINS:
+        if raw is not None: raise SearchSpecError('SEARCH_SPEC_FORBIDDEN')
+        return None
+    _obj(raw,KEYS,{'mode'})
+    spec=deepcopy(raw)
+    mode=spec['mode']
+    if mode not in MODES: raise SearchSpecError('SEARCH_SPEC_INVALID_MODE')
+    rec=mode!='facts'; facts=mode!='recommendations'
+    kinds=_list(spec.get('product_types',[]),3)
+    if any(k not in PRODUCT_TYPES for k in kinds) or len(set(kinds))!=len(kinds): raise SearchSpecError('SEARCH_SPEC_INVALID_PRODUCT_TYPE')
+    if agent=='product':
+        if rec and not kinds: raise SearchSpecError('SEARCH_SPEC_PRODUCT_TYPE_REQUIRED')
+        if 'loan' in kinds and len(kinds)>1: raise SearchSpecError('SEARCH_SPEC_SPLIT_LOAN_AND_SAVINGS')
+        if 'semantic_query' in spec: raise SearchSpecError('SEARCH_SPEC_WRONG_DOMAIN')
+    else:
+        if kinds or (rec and not text(spec.get('semantic_query'),600)): raise SearchSpecError('SEARCH_SPEC_POLICY_QUERY_REQUIRED')
+        if not rec and 'semantic_query' in spec: raise SearchSpecError('SEARCH_SPEC_FACTS_ONLY')
+    if mode=='facts' and any(k in spec for k in ('filters','sort','requested_limit','product_types')):
+        raise SearchSpecError('SEARCH_SPEC_FACTS_ONLY')
+    if 'requested_limit' in spec and (type(spec['requested_limit']) is not int or not 1<=spec['requested_limit']<=3):
+        raise SearchSpecError('SEARCH_SPEC_INVALID_REQUESTED_LIMIT')
+    targets=_list(spec.get('targets',[]),10,required=facts)
+    fields=_list(spec.get('fact_fields',[]),30,required=facts)
+    if not facts and (targets or fields): raise SearchSpecError('SEARCH_SPEC_RECOMMENDATIONS_ONLY')
+    for target in targets:
+        _obj(target,{'kind','id','name','institution_name'},{'kind'})
+        kind=target['kind']
+        if kind not in TARGETS[agent]: raise SearchSpecError('SEARCH_SPEC_INVALID_TARGET')
+        if kind.endswith('_name'):
+            if not text(target.get('name'),200) or 'id' in target or ('institution_name' in target and (kind!='product_name' or not text(target['institution_name'],200))): raise SearchSpecError('SEARCH_SPEC_INVALID_TARGET_NAME')
+        elif not text(target.get('id'),200) or set(target)!={'kind','id'}: raise SearchSpecError('SEARCH_SPEC_INVALID_TARGET_ID')
+    if any(f not in FACT_FIELDS[agent] for f in fields): raise SearchSpecError('SEARCH_SPEC_INVALID_FACT_FIELD')
+    _unique(targets); _unique(fields)
+    filters=_list(spec.get('filters',[]),12); allowed=PRODUCT_FIELDS if agent=='product' else POLICY_FIELDS
+    for f in filters:
+        _obj(f,{'field','op','value','value_ref'},{'field','op'})
+        field,op=f['field'],f['op']
+        if field not in allowed or op not in {'eq','gt','gte','lt','lte','in'} or ('value' in f)==('value_ref' in f): raise SearchSpecError('SEARCH_SPEC_INVALID_FILTER')
+        if field not in NUMERIC and not field.endswith('_date') and op not in {'eq','in'}: raise SearchSpecError('SEARCH_SPEC_INVALID_OPERATOR')
+        if 'value' in f:
+            vals=_list(f['value'],12,required=True) if op=='in' else [f['value']]
+            for v in vals: _scalar(field,v)
+            vals=[_canonical_value(field,v) for v in vals]
+            f['value']=vals if op=='in' else vals[0]
+        else:
+            if op=='in' or field not in NUMERIC: raise SearchSpecError('SEARCH_SPEC_INVALID_REFERENCE_OPERATOR')
+            ref=f['value_ref']; _obj(ref,{'kind','id','field','task_id','entity_id'},{'kind','field'})
+            if ref['kind']=='upstream':
+                if set(ref)!={'kind','task_id','entity_id','field'} or ref['task_id'] not in depends_on or not text(ref['entity_id'],200) or ref['field'] not in set.union(*REF_FIELDS.values()): raise SearchSpecError('SEARCH_SPEC_INVALID_UPSTREAM_REF')
+            elif ref['kind'] not in REF_FIELDS or set(ref)!={'kind','id','field'} or not text(ref['id'],200) or ref['field'] not in REF_FIELDS[ref['kind']]: raise SearchSpecError('SEARCH_SPEC_INVALID_REFERENCE')
+            # 금리와 금액/기간의 혼합을 금지한다.
+            if (field.endswith('_rate') and ref['field']!='annual_rate_pct') or (field.endswith('_krw') and not ref['field'].endswith('_krw')) or field=='term_months': raise SearchSpecError('SEARCH_SPEC_REFERENCE_UNIT_MISMATCH')
+        if agent=='product' and kinds:
+            if field in {'base_rate','saving_type','term_months','min_subscription_amount_krw'} and 'loan' in kinds: raise SearchSpecError('SEARCH_SPEC_INCOMPATIBLE_PRODUCT_FIELD')
+            if field in {'min_rate','average_rate','repayment_type','loan_subtype'} and set(kinds)!={'loan'}: raise SearchSpecError('SEARCH_SPEC_INCOMPATIBLE_PRODUCT_FIELD')
+            if field=='max_rate' and 'loan' in kinds and len(kinds)>1: raise SearchSpecError('SEARCH_SPEC_INCOMPARABLE_RATE_BASIS')
+    _unique(filters)
+    # 같은 필드의 상충하는 정형 조건은 사전에 차단한다.
+    for field in allowed:
+        fs=[f for f in filters if f['field']==field and 'value' in f]
+        eq=[f['value'] for f in fs if f['op']=='eq']; ins=[f['value'] for f in fs if f['op']=='in']
+        bounds=[f for f in fs if f['op'] in {'gt','gte','lt','lte'}]
+        if eq and any(v!=eq[0] for v in eq): raise SearchSpecError('SEARCH_SPEC_CONFLICT')
+        possible=([eq[0]] if eq else ins[0] if ins else None)
+        if possible is not None and not any(all(v in group for group in ins) and all(compare(v,f['op'],f['value']) for f in bounds) for v in possible): raise SearchSpecError('SEARCH_SPEC_CONFLICT')
+        low=[f for f in bounds if f['op'] in {'gt','gte'}]; high=[f for f in bounds if f['op'] in {'lt','lte'}]
+        if any(a['value']>b['value'] or (a['value']==b['value'] and ('gt'==a['op'] or 'lt'==b['op'])) for a in low for b in high): raise SearchSpecError('SEARCH_SPEC_CONFLICT')
+    sorts=_list(spec.get('sort',[]),4); sort_allowed=PRODUCT_SORT if agent=='product' else POLICY_SORT
+    for s in sorts:
+        _obj(s,{'field','direction'},{'field','direction'})
+        if s['field'] not in sort_allowed or s['direction'] not in {'asc','desc'}: raise SearchSpecError('SEARCH_SPEC_INVALID_SORT')
+        if agent=='product' and 'loan' in kinds and (len(kinds)>1 or s['field'] in {'base_rate','term_months','min_subscription_amount_krw'}): raise SearchSpecError('SEARCH_SPEC_INCOMPARABLE_SORT')
+        if agent=='product' and 'loan' not in kinds and s['field'] in {'min_rate','average_rate'}: raise SearchSpecError('SEARCH_SPEC_INCOMPARABLE_SORT')
+    if len({s['field'] for s in sorts})!=len(sorts): raise SearchSpecError('SEARCH_SPEC_DUPLICATE_SORT')
+    focus=_list(spec.get('review_focus',[]),8)
+    if any(not text(v,250) for v in focus): raise SearchSpecError('SEARCH_SPEC_INVALID_REVIEW_FOCUS')
+    reviews=_list(spec.get('review_constraints',[]),8)
+    for c in reviews:
+        _obj(c,{'kind','value','required'},{'kind','value','required'})
+        if c['kind'] not in REVIEW_KINDS or type(c['required']) is not bool or not text(c['value'],250): raise SearchSpecError('SEARCH_SPEC_INVALID_REVIEW')
+        if c['kind'].endswith('_benefit_type'):
+            if agent!='policy' or benefit_type(c['value']) not in BENEFIT_TYPES: raise SearchSpecError('SEARCH_SPEC_INVALID_BENEFIT')
+            c['value']=benefit_type(c['value'])
+    _unique(reviews)
+    return spec
+
+
+def compare(actual,op,value):
+    if actual is None: return False
+    if op=='in': return any(compare(actual,'eq',v) for v in value)
+    if (type(actual) is not type(value)) and not (number(actual) and number(value)): return False
+    if op=='eq': return actual==value
+    return {'gt':lambda:actual>value,'gte':lambda:actual>=value,'lt':lambda:actual<value,'lte':lambda:actual<=value}[op]()
+
+
+def resolve_spec(agent, raw, profile, upstream):
+    spec=normalize_spec(agent,raw,upstream.keys())
+    for f in spec.get('filters',[]):
+        if 'value_ref' not in f: continue
+        ref=f.pop('value_ref'); kind=ref['kind']
+        if kind=='upstream':
+            result=upstream.get(ref['task_id'],{})
+            facts=result.get('data',{}).get('facts',[]) if result.get('status')=='completed' else []
+            matches=[x['value'] for x in facts if x.get('entity_ref',{}).get('id')==ref['entity_id'] and x.get('field')==ref['field'] and x.get('status') in {'verified','user_reported'} and x.get('value') is not None]
+        else:
+            rows=profile.get('financial_profile',{}).get(RECORDS[kind]) or []
+            matches=[x.get(ref['field']) for x in rows if x.get(kind)==ref['id'] and x.get('status')=='active']
+        if len(matches)!=1 or matches[0] is None: raise UnresolvedReference('SEARCH_REFERENCE_UNRESOLVED')
+        f['value']=matches[0]
+    return normalize_spec(agent,spec,upstream.keys())
+
+
+def spec_schema():
+    """LLM의 기존 structured output에 노출할 JSON Schema. 서버 검증이 정본."""
+    s={'type':'string'}; scalar={'anyOf':[s,{'type':'number'},{'type':'boolean'}]}
+    def enum(values): return {'type':'string','enum':sorted(values)}
+    def obj(p,req=()): return {'type':'object','properties':p,'required':list(req),'additionalProperties':False}
+    def arr(i,n): return {'type':'array','items':i,'maxItems':n}
+    ref=obj({'kind':enum(set(REF_FIELDS)|{'upstream'}),'id':s,'task_id':s,'entity_id':s,'field':enum(set.union(*REF_FIELDS.values()))},['kind','field'])
+    return obj({'mode':enum(MODES),'product_types':arr(enum(PRODUCT_TYPES),3),'semantic_query':s,
+        'targets':arr(obj({'kind':enum(TARGETS['product']|TARGETS['policy']),'id':s,'name':s,'institution_name':s},['kind']),10),
+        'fact_fields':arr(enum(FACT_FIELDS['product']|FACT_FIELDS['policy']),30),
+        'filters':arr(obj({'field':enum(PRODUCT_FIELDS|POLICY_FIELDS),'op':enum({'eq','gt','gte','lt','lte','in'}),'value':{'anyOf':[scalar,arr(scalar,12)]},'value_ref':ref},['field','op']),12),
+        'sort':arr(obj({'field':enum(PRODUCT_SORT|POLICY_SORT),'direction':enum({'asc','desc'})},['field','direction']),4),
+        'review_focus':arr(s,8),'review_constraints':arr(obj({'kind':enum(REVIEW_KINDS),'value':s,'required':{'type':'boolean'}},['kind','value','required']),8),
+        'requested_limit':{'type':'integer','minimum':1,'maximum':3}},['mode'])
