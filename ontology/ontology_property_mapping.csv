@@ -1,7 +1,7 @@
 entity_name,property_name,standard_field,source_dataset,processed_file,data_type,field_role,notes
 FinancialProduct,product_id,product_id,savings|deposit|loan,*_products.json,string,identifier,상품과 금리옵션 연결 키
 FinancialProduct,product_name,product_name,savings|deposit|loan,*_products.json,string,property,상품명
-FinancialProduct,product_type,product_type,savings|deposit|loan,*_products.json,string,relation_key,데이터셋 기준 savings·deposit·loan으로 생성
+FinancialProduct,product_type,derived:dataset,savings|deposit|loan,generated,string,relation_key,정제 레코드 필드가 아닌 파일 종류를 기준으로 ProductType 관계 생성
 FinancialProduct,institution_id,institution_id,savings|deposit|loan,*_products.json,string,relation_key,Institution 연결 키
 FinancialProduct,institution_name,institution_name,savings|deposit|loan,*_products.json,string,property,금융기관명
 FinancialProduct,product_code,product_code,savings|deposit|loan,*_products.json,string,property,기관별 상품 코드
