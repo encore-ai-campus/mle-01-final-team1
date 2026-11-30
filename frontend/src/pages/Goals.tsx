@@ -1,0 +1,182 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Calculator, Flag, Pencil, Plus, Trash2 } from 'lucide-react'
+import type { Goal } from '../data/mock'
+import { projection } from '../data/calc'
+import { MAX_GOALS, man, pct, useStore, won } from '../store'
+import { Modal, Notice, Progress, Ring } from '../components/ui'
+
+// SCR-004 목표 설계 대시보드 (FR-003 최대 3개, UC-06)
+const colors = ['#7c6cf2', '#2f9e6a', '#e05a9a']
+
+export default function Goals() {
+  const { goals, upsertGoal, removeGoal, profile, toast } = useStore()
+  const [edit, setEdit] = useState<Goal | null>(null)
+  const [selected, setSelected] = useState(goals[0]?.id)
+  const sel = goals.find((g) => g.id === selected) ?? goals[0]
+
+  const total = goals.reduce((a, g) => a + g.target, 0)
+  const cur = goals.reduce((a, g) => a + g.current, 0)
+  const monthlyNeed = goals.reduce((a, g) => a + Math.max(0, g.target - g.current) / Math.max(1, g.months), 0)
+  const conflict = monthlyNeed > profile.monthlySavable
+
+  const newGoal = (): Goal => ({ id: 'g' + Date.now(), name: '', kind: '저축', target: 10_000_000, current: 0, months: 12, startedAt: new Date().toISOString().slice(0, 10), priority: goals.length + 1 })
+
+  return (
+    <div className="page">
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">목표 설계 대시보드</h1>
+          <p className="page-sub">목표는 최대 {MAX_GOALS}개까지 관리할 수 있어요. ({goals.length}/{MAX_GOALS})</p>
+        </div>
+        <div className="row">
+          <Link to="/simulation" className="btn"><Calculator size={15} />시뮬레이션</Link>
+          <button className="btn btn-primary" disabled={goals.length >= MAX_GOALS} onClick={() => setEdit(newGoal())}><Plus size={16} />목표 추가</button>
+        </div>
+      </div>
+
+      <div className="grid g4">
+        <div className="card"><div className="stat-label">목표 총액</div><div className="stat-value num">{man(total)}</div></div>
+        <div className="card"><div className="stat-label">현재 금액</div><div className="stat-value num">{man(cur)}</div></div>
+        <div className="card"><div className="stat-label">남은 금액</div><div className="stat-value num">{man(total - cur)}</div></div>
+        <div className="card">
+          <div className="stat-label">필요 월 저축액</div>
+          <div className="stat-value num" style={{ color: conflict ? 'var(--red)' : undefined }}>{man(monthlyNeed)}</div>
+          <div className="xs faint">저축 가능액 {man(profile.monthlySavable)}</div>
+        </div>
+      </div>
+
+      {conflict && (
+        <div style={{ marginTop: 16 }}>
+          <Notice tone="warn">목표들에 필요한 월 저축액이 저축 가능액보다 {man(monthlyNeed - profile.monthlySavable)} 많아요. 우선순위를 조정하거나 기간을 늘려 보세요.</Notice>
+        </div>
+      )}
+
+      {goals.length === 0 ? (
+        <div className="card empty" style={{ marginTop: 16 }}>
+          <Flag size={28} />
+          <div style={{ fontWeight: 650, color: 'var(--text)', marginTop: 10 }}>아직 저장된 목표가 없어요</div>
+          <div className="small">상담이나 시뮬레이션 결과를 목표로 저장해 보세요.</div>
+          <button className="btn btn-primary" style={{ marginTop: 14 }} onClick={() => setEdit(newGoal())}>목표 추가</button>
+        </div>
+      ) : (
+        <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.3fr)', marginTop: 16 }}>
+          <div className="stack" style={{ gap: 12 }}>
+            {goals.map((g, i) => {
+              const p = pct(g.current, g.target)
+              const need = Math.max(0, g.target - g.current) / Math.max(1, g.months)
+              return (
+                <div key={g.id} className="card" onClick={() => setSelected(g.id)} style={{ cursor: 'pointer', outline: sel?.id === g.id ? `2px solid ${colors[i]}` : undefined, outlineOffset: -1 }}>
+                  <div className="row" style={{ gap: 16, alignItems: 'flex-start' }}>
+                    <Ring value={p} size={60} stroke={6} color={colors[i]}><span className="num small" style={{ fontWeight: 700 }}>{p}%</span></Ring>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div className="row between">
+                        <div>
+                          <div className="xs faint">우선순위 {g.priority} · {g.kind}</div>
+                          <div style={{ fontWeight: 700, fontSize: 17 }}>{g.name}</div>
+                        </div>
+                        <div className="row" style={{ gap: 2 }}>
+                          <button className="btn btn-ghost btn-icon btn-sm" aria-label="목표 수정" onClick={(e) => { e.stopPropagation(); setEdit(g) }}><Pencil size={14} /></button>
+                          <button className="btn btn-ghost btn-icon btn-sm" aria-label="목표 삭제" onClick={(e) => { e.stopPropagation(); removeGoal(g.id); toast('목표를 삭제했어요') }}><Trash2 size={14} /></button>
+                        </div>
+                      </div>
+                      <div className="grid g3" style={{ gap: 8, marginTop: 10 }}>
+                        <div><div className="xs faint">목표</div><div className="small num" style={{ fontWeight: 650 }}>{man(g.target)}</div></div>
+                        <div><div className="xs faint">현재</div><div className="small num" style={{ fontWeight: 650 }}>{man(g.current)}</div></div>
+                        <div><div className="xs faint">남은 금액</div><div className="small num" style={{ fontWeight: 650 }}>{man(g.target - g.current)}</div></div>
+                      </div>
+                      <div style={{ marginTop: 10 }}><Progress value={p} color={colors[i]} height={6} /></div>
+                      <div className="xs faint" style={{ marginTop: 6 }}>{g.months}개월 · 월 {man(need)} 필요</div>
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+          {sel && <GoalChart g={sel} color={colors[goals.indexOf(sel)]} monthly={Math.max(0, sel.target - sel.current) / Math.max(1, sel.months)} />}
+        </div>
+      )}
+
+      <GoalModal goal={edit} onClose={() => setEdit(null)} onSave={(g) => {
+        const r = upsertGoal(g)
+        if (!r.ok) return r.message
+        toast('목표가 저장되었어요')
+        setEdit(null)
+        return undefined
+      }} />
+    </div>
+  )
+}
+
+function GoalChart({ g, color, monthly }: { g: Goal; color: string; monthly: number }) {
+  const data = projection(g.current, monthly, g.months, 3.5)
+  return (
+    <div className="card">
+      <div className="card-head">
+        <div>
+          <h3 className="card-title">{g.name} 달성 예상</h3>
+          <div className="small faint">월 {man(monthly)} · 연 3.5% 가정</div>
+        </div>
+        <span className="badge b-purple">가정값</span>
+      </div>
+      <div style={{ height: 280, marginLeft: -10 }}>
+        <ResponsiveContainer>
+          <AreaChart data={data}>
+            <defs>
+              <linearGradient id="gg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={color} stopOpacity={0.25} />
+                <stop offset="100%" stopColor={color} stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} stroke="var(--border)" />
+            <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: 'var(--text-3)', fontSize: 12 }} tickFormatter={(v) => `${v}M`} interval={Math.max(0, Math.floor(g.months / 6) - 1)} />
+            <YAxis tickLine={false} axisLine={false} width={56} tick={{ fill: 'var(--text-3)', fontSize: 12 }} tickFormatter={(v) => `${Math.round(v / 10_000).toLocaleString()}만`} />
+            <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid var(--border)', background: 'var(--bg-elev)' }} formatter={(v: number) => [won(v), '예상 잔액']} labelFormatter={(l) => `${l}개월 후`} />
+            <ReferenceLine y={g.target} stroke={color} strokeDasharray="4 4" label={{ value: '목표', fill: color, fontSize: 12, position: 'insideTopLeft' }} />
+            <Area type="monotone" dataKey="balance" stroke={color} strokeWidth={2.4} fill="url(#gg)" />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  )
+}
+
+function GoalModal({ goal, onClose, onSave }: { goal: Goal | null; onClose: () => void; onSave: (g: Goal) => string | undefined }) {
+  const [g, setG] = useState<Goal | null>(goal)
+  const [err, setErr] = useState('')
+  const [lastId, setLastId] = useState<string | undefined>()
+  if (goal && goal.id !== lastId) { setG(goal); setLastId(goal.id); setErr('') }
+  if (!goal || !g) return null
+  const submit = () => {
+    if (!g.name.trim()) return setErr('목표 이름을 입력해 주세요.')
+    if (g.target <= 0) return setErr('목표 금액은 0보다 커야 해요.')
+    if (g.current < 0 || g.current > g.target) return setErr('현재 금액은 0 이상, 목표 금액 이하로 입력해 주세요.')
+    if (g.months < 1 || g.months > 120) return setErr('목표 기간은 1~120개월로 입력해 주세요.')
+    const m = onSave(g)
+    if (m) setErr(m)
+  }
+  const num = (k: 'target' | 'current' | 'months', v: string) => setG({ ...g, [k]: Number(v.replace(/[^\d]/g, '')) })
+  return (
+    <Modal open onClose={onClose} title={goal.name ? '목표 수정' : '새 목표'}>
+      <div className="stack" style={{ gap: 14 }}>
+        <div className="field"><label>목표 이름</label><input className="input" value={g.name} onChange={(e) => setG({ ...g, name: e.target.value })} placeholder="예: 2년 뒤 독립" /></div>
+        <div className="field">
+          <label>유형</label>
+          <div className="seg">{(['독립 자금', '비상금', '주거 마련', '저축'] as const).map((k) => <button key={k} className={g.kind === k ? 'on' : ''} onClick={() => setG({ ...g, kind: k })}>{k}</button>)}</div>
+        </div>
+        <div className="grid g2" style={{ gap: 12 }}>
+          <div className="field"><label>목표 금액</label><div className="input-wrap"><input className="input num" value={g.target.toLocaleString()} onChange={(e) => num('target', e.target.value)} /><span className="suffix">원</span></div></div>
+          <div className="field"><label>현재 금액</label><div className="input-wrap"><input className="input num" value={g.current.toLocaleString()} onChange={(e) => num('current', e.target.value)} /><span className="suffix">원</span></div></div>
+          <div className="field"><label>목표 기간</label><div className="input-wrap"><input className="input num" value={g.months} onChange={(e) => num('months', e.target.value)} /><span className="suffix">개월</span></div></div>
+          <div className="field"><label>우선순위</label><select className="select" value={g.priority} onChange={(e) => setG({ ...g, priority: Number(e.target.value) })}>{[1, 2, 3].map((p) => <option key={p} value={p}>{p}순위</option>)}</select></div>
+        </div>
+        {err && <div className="err-text">{err}</div>}
+        <div className="row" style={{ justifyContent: 'flex-end' }}>
+          <button className="btn" onClick={onClose}>취소</button>
+          <button className="btn btn-primary" onClick={submit}>저장</button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
