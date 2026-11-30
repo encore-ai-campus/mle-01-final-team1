@@ -1,252 +1,192 @@
-"""개발용 실행점. 실제 Supervisor와 최상위 LangGraph를 한 번 실행하고 과정과 결과를 표시한다.
-
-VSCode 파일 직접 실행 및 python -m agent.workflow_input 지원. 서비스용 chat/API는 이 파일에 의존하지 않는다.
+"""직접 입력으로 실제 Supervisor/전체 LangGraph/LLM을 실행하고 답변과 State를 출력한다.
+VSCode 파일 직접 실행 및 python -m agent.workflow_input을 지원한다.
 """
 from __future__ import annotations
-
-import argparse
-import json
-import os
-import sys
-import traceback
+import argparse, json, os, sys, traceback
 from importlib import import_module
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
-from typing import Any, Callable
 from time import perf_counter
+from typing import Any, Callable
 
-BACKEND = Path(__file__).resolve().parents[1]
-# 직접 실행 시 agent/가 sys.path[0]에 놓이는 문제도 방지한다.
-# agent/profile 등의 디렉터리가 표준 라이브러리 이름을 가리지 않게 한다.
-if __name__ == "__main__" and not __package__:
-    script_dir = Path(__file__).resolve().parent
-    sys.path[:] = [p for p in sys.path if Path(p or os.getcwd()).resolve() != script_dir]
-    sys.path.insert(0, str(BACKEND))
-
-
-PACKAGES = ("langgraph", "langchain-core", "langfuse", "pydantic", "python-dotenv")
+BACKEND=Path(__file__).resolve().parents[1]
+if __name__=='__main__' and not __package__:
+    script_dir=Path(__file__).resolve().parent
+    sys.path[:]=[p for p in sys.path if Path(p or os.getcwd()).resolve()!=script_dir]
+    sys.path.insert(0,str(BACKEND))
+PACKAGES=('langgraph','langchain-core','langfuse','pydantic','python-dotenv','neo4j')
 
 
-def environment_info() -> dict[str, Any]:
-    packages = {}
+def environment_info():
+    packages={}
     for name in PACKAGES:
-        try:
-            packages[name] = version(name)
-        except PackageNotFoundError:
-            packages[name] = "not installed"
-    return {"python": sys.executable, "python_version": sys.version.split()[0], "packages": packages}
+        try: packages[name]=version(name)
+        except PackageNotFoundError: packages[name]='not installed'
+    return {'python':sys.executable,'python_version':sys.version.split()[0],'packages':packages}
 
 
-def check_environment() -> dict[str, Any]:
-    """실제 import와 설정 존재만 확인한다. API 연결/추적 전송은 수행하지 않는다."""
-    info = environment_info()
-    checks = {}
-    modules = (
-        "agent.runtime", "agent.supervisor.llm.openai_api",
-        "agent.supervisor.tools.integration", "agent.profile.profile_agent",
-        "services.observability", "langfuse.langchain",
-    )
-    for name in modules:
-        try:
-            import_module(name)
-            checks[name] = "ok"
-        except Exception as exc:
-            checks[name] = {"error_type": type(exc).__name__,
-                            "missing_module": getattr(exc, "name", None)}
-    info["imports"] = checks
-    info["env_present"] = {key: bool(os.getenv(key, "").strip()) for key in (
-        "OPENAI_API_KEY", "OPENAI_MODEL", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY",
-    )}
-    info["langfuse_enabled_setting"] = os.getenv("LANGFUSE_ENABLED", "false").lower() in {"1", "true", "yes", "on"}
+def check_environment():
+    from dotenv import load_dotenv
+    load_dotenv(BACKEND/'.env',override=False)
+    info=environment_info(); checks={}
+    for name in ('agent.runtime','agent.supervisor.llm.openai_api','agent.supervisor.tools.integration',
+                 'agent.profile.profile_agent','agent.node_agents.fund_agent.fund_agent_main','agent.nodes.evidence',
+                 'agent.node_agents.reflection_agent','agent.node_agents.final_advice_agent','agent.nodes.renderer',
+                 'agent.guardrails.output_guard','services.observability','langfuse.langchain'):
+        try: import_module(name); checks[name]='ok'
+        except Exception as exc: checks[name]={'error_type':type(exc).__name__,'missing_module':getattr(exc,'name',None)}
+    info['imports']=checks
+    info['env_present']={k:bool(os.getenv(k,'').strip()) for k in ('OPENAI_API_KEY','OPENAI_MODEL','NEO4J_URI','NEO4J_USERNAME','NEO4J_USER','NEO4J_PASSWORD','LANGFUSE_PUBLIC_KEY','LANGFUSE_SECRET_KEY','LANGFUSE_BASE_URL')}
+    info['langfuse_enabled_setting']=os.getenv('LANGFUSE_ENABLED','false').lower() in {'true','1','yes','on'}
     return info
 
 
-def safe_error(exc: Exception) -> None:
-    """오류의 파일/행/누락 모듈을 표시하되 전체 입력, 키, 원시 응답은 노출하지 않는다."""
-    print(f"\n[ERROR] {type(exc).__name__}", file=sys.stderr)
-    if isinstance(exc, ModuleNotFoundError):
-        print(f"누락 모듈: {exc.name or '(SDK에서 이름 없이 발생: 아래 위치와 버전 확인)'}", file=sys.stderr)
-        print("backend에서 uv sync --locked 실행 후 동일 Python으로 재실행하세요.", file=sys.stderr)
-        print(json.dumps(environment_info(), ensure_ascii=False, indent=2), file=sys.stderr)
-    elif type(exc).__name__ == "SupervisorContractError":
-        print(diagnostic_text(exc), file=sys.stderr)
-    elif type(exc).__name__ == "OpenAIConnectionError":
-        # 기존 Supervisor가 정제한 오류만 출력한다.
-        print(str(exc), file=sys.stderr)
-    else:
-        print("환경 설정 또는 그래프/State 계약을 확인하세요. 원본 예외 본문은 표시하지 않습니다.", file=sys.stderr)
-    for frame in traceback.extract_tb(exc.__traceback__)[-12:]:
-        file = Path(frame.filename)
-        try:
-            name = str(file.resolve().relative_to(BACKEND))
-        except (ValueError, OSError):
-            name = file.name
-        print(f"  {name}:{frame.lineno} ({frame.name})", file=sys.stderr)
+def diagnostic_text(value):
+    return ' '.join(''.join(ch if ch.isprintable() else ' ' for ch in str(value)).split())[:500]
 
 
-def diagnostic_text(value: Any) -> str:
-    # Local developer diagnostics: never print the full LLM output or exception traceback contents.
-    return " ".join("".join(ch if ch.isprintable() else " " for ch in str(value)).split())[:500]
+def safe_error(exc):
+    print(f'\n[ERROR] {type(exc).__name__}',file=sys.stderr)
+    if isinstance(exc,ModuleNotFoundError):
+        print('누락 모듈: '+str(exc.name),file=sys.stderr)
+        print('backend에서 uv sync --locked 실행 후 재실행하세요.',file=sys.stderr)
+    elif type(exc).__name__=='OpenAIConnectionError': print(str(exc),file=sys.stderr)
+    elif type(exc).__name__=='SupervisorContractError': print(diagnostic_text(exc),file=sys.stderr)
+    else: print('환경 설정 또는 그래프/State 계약을 확인하세요. 원본 예외는 표시하지 않습니다.',file=sys.stderr)
+    for frame in traceback.extract_tb(exc.__traceback__)[-8:]:
+        file=Path(frame.filename)
+        try: name=str(file.resolve().relative_to(BACKEND))
+        except (ValueError,OSError): name=file.name
+        print(f'  {name}:{frame.lineno} ({frame.name})',file=sys.stderr)
 
 
-def show_update(namespace: tuple, updates: dict[str, Any], emit: Callable[[str], None]) -> None:
-    """LangGraph가 실제로 내보낸 노드 업데이트의 필요한 부분만 로컬에 표시한다."""
-    for node, patch in updates.items():
-        if node.startswith("__"):
-            continue
-        # namespace에는 LangGraph 내부 실행 ID가 포함된다. 사람이 읽을 노드 이름만 표시한다.
-        path = "/".join([*(str(x).split(":", 1)[0] for x in namespace), node])
-        emit(f"[NODE] {path}")
-        if not isinstance(patch, dict):
-            continue
-        decision = patch.get("decision")
-        if isinstance(decision, dict):
-            kind = decision.get("kind", "unknown")
-            tool = decision.get("tool_name")
-            emit(f"       decision: {kind}" + (f" / {tool}" if tool else ""))
-            if kind == "invalid" and decision.get("reason"):
-                emit(f"       reason: {diagnostic_text(decision['reason'])}")
-        if patch.get("candidate_error"):
-            emit(f"       plan error: {diagnostic_text(patch['candidate_error'])}")
-        if patch.get("retry"):
-            emit("       retry: true")
-            issues = patch.get("issues") or []
-            if issues:
-                emit(f"       issue: {diagnostic_text(issues[-1])}")
-        if patch.get("next_node"):
-            emit(f"       next: {patch['next_node']}")
-        if namespace:
-            continue  # 내부 working state 전체를 출력하지 않는다.
-        report = patch.get("workflow_report")
-        if not isinstance(report, dict):
-            continue
-        if node == "supervisor" and report.get("supervisor_route"):
-            emit(f"       route: {report['supervisor_route']}")
-        if node == "plan_validator":
-            emit(f"       planned waves: {json.dumps(report.get('planned_waves', []), ensure_ascii=False)}")
-        if node == "dispatcher" and report.get("waves"):
-            for item in report["waves"][-1]:
-                emit(f"       {item['task_id']}: {item['action']}")
-        if node in {"replan_execution", "replan_review"} and report.get("replans"):
-            replan = report["replans"][-1]
-            emit(f"       replan: {replan['reason']} / {', '.join(replan['task_ids'])}")
-        stages = report.get("stages") or []
-        if stages:
-            stage = stages[-1]
-            if stage.get("status") == "skipped":
-                emit(f"       skipped: {stage.get('reason', 'unavailable')}")
+def show_update(namespace,updates,emit):
+    for node,patch in updates.items():
+        if node.startswith('__'): continue
+        path='/'.join([*(str(x).split(':',1)[0] for x in namespace),node]); emit(f'[NODE] {path}')
+        if not isinstance(patch,dict): continue
+        decision=patch.get('decision')
+        if isinstance(decision,dict):
+            kind=decision.get('kind','unknown'); tool=decision.get('tool_name')
+            emit(f'       decision: {kind}'+(f' / {tool}' if tool else ''))
+            if kind=='invalid' and decision.get('reason'): emit('       reason: '+diagnostic_text(decision['reason']))
+        if patch.get('candidate_error'): emit('       plan error: '+diagnostic_text(patch['candidate_error']))
+        if patch.get('retry'):
+            emit('       retry: true'); issues=patch.get('issues') or []
+            if issues: emit('       issue: '+diagnostic_text(issues[-1]))
+        if patch.get('next_node'): emit(f"       next: {patch['next_node']}")
+        if namespace: continue
+        report=patch.get('workflow_report')
+        if not isinstance(report,dict): continue
+        if node=='supervisor' and report.get('supervisor_route'): emit(f"       route: {report['supervisor_route']}")
+        if node=='plan_validator': emit('       planned waves: '+json.dumps(report.get('planned_waves',[]),ensure_ascii=False))
+        if node=='dispatcher' and report.get('waves'):
+            for item in report['waves'][-1]: emit(f"       {item['task_id']}: {item['action']}")
+        if node in ('replan_execution','replan_review') and report.get('replans'):
+            r=report['replans'][-1]; emit(f"       replan: {r['reason']} / {', '.join(r['task_ids'])}")
+        if node in ('evidence','reflection','output_guard') and isinstance(report.get(node),dict):
+            data={k:v for k,v in report[node].items() if k!='issues'}; emit('       '+json.dumps(data,ensure_ascii=False))
+        if node=='final_advice_stage' and report.get('composition_status'):
+            emit(f"       composition: {report['composition_status']} / attempt {report.get('advice_attempts')}")
+            details=(report.get('composition') or {}).get('error_details')
+            if details: emit('       reference_error: '+json.dumps(details,ensure_ascii=False))
+        if node=='safe_fallback':
+            emit('       fallback: '+report.get('composition_status','unknown')+' / no additional LLM call')
+        stages=report.get('stages') or []
+        if stages and stages[-1].get('status') in ('skipped','failed'):
+            stage=stages[-1]; emit(f"       {stage['status']}: {stage.get('reason','unavailable')}")
 
 
-def run_stream(graph: Any, state: dict[str, Any], *, emit: Callable[[str], None]) -> dict[str, Any]:
-    """단일 stream 실행으로 실제 노드 이벤트와 마지막 병합 State를 함께 수집한다.
-
-    잠금 파일의 LangGraph 1.2.x에서 지원하는 v2 StreamPart를 사용한다.
-    invoke를 다시 호출하지 않으므로 LLM 중복 호출이 없다.
-    """
-    final = None
-    for part in graph.stream(
-        state, stream_mode=["updates", "values"], subgraphs=True, version="v2"
-    ):
-        namespace, mode, data = part["ns"], part["type"], part["data"]
-        if mode == "updates" and isinstance(data, dict):
-            show_update(namespace, data, emit)
-        elif mode == "values" and not namespace and isinstance(data, dict):
-            final = data
-    if final is None or not isinstance(final.get("workflow_report"), dict):
-        raise RuntimeError("No final workflow report")
+def run_stream(graph,state,*,emit:Callable[[str],None]):
+    """단 한 번의 실행. 동일 질문을 invoke로 다시 호출하지 않는다."""
+    final=None
+    for part in graph.stream(state,stream_mode=['updates','values'],subgraphs=True,version='v2'):
+        namespace,mode,data=part['ns'],part['type'],part['data']
+        if mode=='updates' and isinstance(data,dict): show_update(namespace,data,emit)
+        elif mode=='values' and not namespace and isinstance(data,dict): final=data
+    if final is None or not isinstance(final.get('workflow_report'),dict): raise RuntimeError('No final workflow report')
     return final
 
 
-def result_view(result: dict[str, Any], elapsed: float, *, langfuse_enabled: bool) -> dict[str, Any]:
-    """요청별 개발 보고서. 전체 프로필과 대화 원문은 기본 출력에서 제외한다."""
-    report = result.get("workflow_report") or {}
-    return {
-        "status": report.get("status"),
-        "phase": result.get("phase"),
-        "elapsed_seconds": round(elapsed, 3),
-        "langfuse_configured": langfuse_enabled,
-        "consultation_id": result.get("consultation_id"),
-        "turn_id": result.get("turn_id"),
-        "intent": result.get("intent"),
-        "execution_plan": result.get("execution_plan"),
-        "scenario_state": result.get("scenario_state"),
-        "pending_input": result.get("pending_input", []),
-        "final_advice": result.get("final_advice"),
-        "workflow_report": report,
-    }
+def result_view(result,elapsed,*,langfuse_enabled):
+    """요약 보고서. 기존의 원본 프로필/대화 제외 경계를 유지한다."""
+    report=result.get('workflow_report') or {}
+    return {'status':report.get('status'),'phase':result.get('phase'),'elapsed_seconds':round(elapsed,3),
+            'langfuse_configured':langfuse_enabled,'consultation_id':result.get('consultation_id'),'turn_id':result.get('turn_id'),
+            'intent':result.get('intent'),'execution_plan':result.get('execution_plan'),'scenario_state':result.get('scenario_state'),
+            'pending_input':result.get('pending_input',[]),'final_advice':result.get('final_advice'),
+            'review_results':result.get('review_results',{}),'workflow_report':report}
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="최상위 LangGraph 개발용 입력/진행/결과 확인")
-    parser.add_argument("--question", help="새 질문 (생략하면 직접 입력)")
-    parser.add_argument("--state-file", type=Path, help="신뢰할 수 있는 로컬 MainState JSON")
-    parser.add_argument("--state-output", type=Path, help="전체 MainState를 지정 파일에 저장 (민감정보 포함 가능)")
-    parser.add_argument("--no-langfuse", action="store_true", help="이번 프로세스의 Langfuse만 끄고 원인 분리")
-    parser.add_argument("--check-env", action="store_true", help="Python 버전, 모듈 import 및 환경 설정 확인 (API 호출 없음)")
-    parser.add_argument("--quiet", action="store_true", help="진행 이벤트 생략, 결과 JSON만 출력")
-    args = parser.parse_args(argv)
-    if args.no_langfuse:
-        # observability 모듈의 dotenv 로딩은 override=False이므로 CLI 선택이 우선한다.
-        os.environ["LANGFUSE_ENABLED"] = "false"
-    if args.check_env:
-        print(json.dumps(check_environment(), ensure_ascii=False, indent=2))
-        return 0
-    tracing = False
-    graph = None
-    def emit(line: str) -> None:
-        if not args.quiet:
-            print(line, file=sys.stderr, flush=True)
+def main(argv=None):
+    p=argparse.ArgumentParser(description='실제 API 전체 금융 상담 LangGraph 직접 실행')
+    p.add_argument('--question',help='새 질문; 생략하면 직접 입력')
+    p.add_argument('--state-file',type=Path,help='신뢰할 수 있는 로컬 MainState JSON')
+    p.add_argument('--state-output',type=Path,help='전체 MainState 로컬 JSON 저장')
+    p.add_argument('--summary-only',action='store_true',help='전체 State 대신 요약 보고서만 표시')
+    p.add_argument('--no-langfuse',action='store_true');p.add_argument('--check-env',action='store_true')
+    p.add_argument('--quiet',action='store_true',help='진행 및 별도 답변 표시 생략; 최종 JSON만 stdout')
+    a=p.parse_args(argv)
+    if a.no_langfuse: os.environ['LANGFUSE_ENABLED']='false'
+    if a.check_env:
+        print(json.dumps(check_environment(),ensure_ascii=False,indent=2));return 0
+    tracing=False;graph=None
+    def emit(line):
+        if not a.quiet: print(line,file=sys.stderr,flush=True)
     try:
-        # 의존성 누락도 동일한 오류 경로에서 진단한다.
         from agent.runtime import get_workflow
         from agent.state import MainState
-        from agent.supervisor.runtime import as_jsonable, make_input, read_json
+        from agent.supervisor.runtime import as_jsonable, read_json
+        from agent.nodes.context import prepare_input
         from services.observability import is_langfuse_enabled
-
-        raw = read_json(args.state_file) if args.state_file else None
-        if args.state_file and not isinstance(raw, dict):
-            raise ValueError("MainState JSON object required")
-        question = args.question
+        raw=read_json(a.state_file) if a.state_file else None
+        if a.state_file and not isinstance(raw,dict): raise ValueError('MainState JSON object required')
+        question=a.question
         if raw is None and question is None:
-            print("[Workflow Input] 질문을 입력하세요:", file=sys.stderr, flush=True)
-            question = input().strip()
-        state = make_input(raw, question)
-        tracing = is_langfuse_enabled()
-        required_env = ["OPENAI_API_KEY", "OPENAI_MODEL"]
-        if tracing:
-            required_env.extend(["LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"])
-        missing_env = [name for name in required_env if not os.getenv(name, "").strip()]
-        if missing_env:
-            print("[ENV] backend/.env에 필요한 설정이 없습니다: " + ", ".join(missing_env), file=sys.stderr)
-            return 1
+            print('실제 API 호출 비용이 발생합니다. 개인 식별정보·계좌번호를 입력하지 마세요.',file=sys.stderr)
+            print('[Workflow] 질문을 입력하세요:',file=sys.stderr,flush=True);question=input().strip()
+        state=prepare_input(raw,question);tracing=is_langfuse_enabled()
+        keys=['OPENAI_API_KEY','OPENAI_MODEL']+(['LANGFUSE_PUBLIC_KEY','LANGFUSE_SECRET_KEY'] if tracing else [])
+        missing=[k for k in keys if not os.getenv(k,'').strip()]
+        if missing: print('[ENV] backend/.env 설정 필요: '+', '.join(missing),file=sys.stderr);return 1
         emit(f"[START] Langfuse: {'enabled' if tracing else 'disabled'}")
-        graph = get_workflow()
-        started = perf_counter()
-        result = run_stream(graph, state, emit=emit)
-        output = result_view(result, perf_counter() - started, langfuse_enabled=tracing)
-        print(json.dumps(as_jsonable(output), ensure_ascii=False, indent=2), flush=True)
-        if args.state_output:
-            saved = {k: v for k, v in result.items() if k in MainState.__annotations__}
-            args.state_output.write_text(json.dumps(as_jsonable(saved), ensure_ascii=False, indent=2), encoding="utf-8")
-            emit("[STATE] 지정한 로컬 파일에 MainState 저장 완료 (민감정보 포함 가능)")
-        return 0 if output["status"] in {"connection_check_completed", "waiting_for_user"} else 1
-    except (EOFError, KeyboardInterrupt):
-        print("\n실행을 중단했습니다.", file=sys.stderr)
-        return 130
+        graph=get_workflow(); started=perf_counter(); result=run_stream(graph,state,emit=emit)
+        elapsed=perf_counter()-started; report=result['workflow_report']; response=report.get('response') or {}
+        if not a.quiet:
+            print('\n===== 최종 답변 =====',file=sys.stderr)
+            print(response.get('answer') or report.get('message') or '완료된 답변 없음',file=sys.stderr)
+            # Comparison is structured, not repeated by the LLM. Show the actual table rows separately.
+            for comparison in response.get('comparisons',[]):
+                print('\n[비교 결과] '+str(comparison.get('status')),file=sys.stderr)
+                for row in comparison.get('rows',[]):
+                    cells=[f"{c['scenario_id']}: {c['metric']['value']} {row['unit']}" for c in row.get('cells',[]) if isinstance(c.get('metric'),dict)]
+                    print(row['name']+' / '+' / '.join(cells),file=sys.stderr)
+            print('\n===== 반환 State / 실행 결과 =====',file=sys.stderr)
+            if not a.summary_only: print('주의: 로컬 전체 State에 프로필/금융정보가 포함될 수 있습니다.',file=sys.stderr)
+        # A full State is returned to the terminal only, not sent as a Langfuse attribute.
+        saved={k:v for k,v in result.items() if k in MainState.__annotations__}
+        output=result_view(result,elapsed,langfuse_enabled=tracing)
+        output['answer']=response.get('answer');output['response']=response or None
+        # Avoid duplicating response data within the printed report.
+        output['workflow_report']={k:v for k,v in output['workflow_report'].items() if k!='response'}
+        if not a.summary_only: output['state']=saved
+        print(json.dumps(as_jsonable(output),ensure_ascii=False,indent=2),flush=True)
+        if a.state_output:
+            a.state_output.parent.mkdir(parents=True,exist_ok=True)
+            a.state_output.write_text(json.dumps(as_jsonable(saved),ensure_ascii=False,indent=2),encoding='utf-8')
+            emit('[STATE] 지정한 로컬 파일에 MainState 저장 완료 (민감정보 포함 가능)')
+        return 0 if output['status'] in ('completed','partial','waiting_for_user','connection_check_completed') else 1
+    except (EOFError,KeyboardInterrupt): print('\n실행을 중단했습니다.',file=sys.stderr);return 130
     except Exception as exc:
         safe_error(exc)
-        if tracing:
-            print("Langfuse 연결 오류 여부는 --no-langfuse 옵션으로 구분할 수 있습니다.", file=sys.stderr)
+        if tracing: print('Langfuse 연결 오류 여부는 --no-langfuse로 구분할 수 있습니다.',file=sys.stderr)
         return 1
     finally:
         if tracing and graph is not None:
             try:
                 from langfuse import get_client
-                get_client().flush()
-                emit("[LANGFUSE] flush 요청 완료 (서버 수신은 대시보드에서 확인)")
-            except Exception as exc:
-                print(f"[LANGFUSE] flush 오류: {type(exc).__name__}", file=sys.stderr)
+                get_client().flush();emit('[LANGFUSE] flush 요청 완료 (서버 수신은 대시보드에서 확인)')
+            except Exception as exc: print(f'[LANGFUSE] flush 오류: {type(exc).__name__}',file=sys.stderr)
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+if __name__=='__main__': raise SystemExit(main())

@@ -1,6 +1,5 @@
-"""최상위 LangGraph를 조립한다. 기존 Supervisor를 사용하고 미등록 전문/검수 노드는 생략한다.
-
-금융상담의 개별 기능은 구현하지 않는다. 개발용 연결 그래프이며 최종 금융 답변을 생성하지 않는다.
+"""최상위 LangGraph 조립. 기존 Supervisor/DAG/AgentBinding을 사용한다.
+기존 개발 연결 테스트는 complete=False, 실제 runtime은 complete=True를 명시한다.
 """
 from __future__ import annotations
 
@@ -29,13 +28,14 @@ from agent.workflow_control import (
 
 
 class WorkflowState(MainState, total=False):
-    """그래프 내부/개발 출력용 채널. 공용 MainState 계약에는 추가하지 않는다."""
+    """개발 보고서와 휘발성 초안 채널은 공용 MainState에 추가하지 않는다."""
     workflow_report: dict[str, Any]
+    advice_draft: dict[str, Any] | None
 
 
 @dataclass(frozen=True)
 class AgentBinding:
-    """향후 실제 Agent를 연결하는 포트. prepare는 코드 기반 필드 선택/변환만 수행한다."""
+    """prepare는 필요한 필드 선택, invoke는 공통 AgentInput/AgentOutput 계약."""
     prepare: Callable[[MainState, dict[str, Any]], dict[str, Any]]
     invoke: Callable[[AgentInput, RunnableConfig], AgentOutput]
 
@@ -46,7 +46,6 @@ class TaskInvocation(TypedDict):
 
 
 def _default_supervisor():
-    """요청마다 기존 Supervisor를 생성한다. 인증/DB는 별도 포트 주입 시에만 연결한다."""
     from agent.supervisor import Supervisor
     from agent.supervisor.tools.integration import bind_mvp_ports
     return Supervisor(ports=bind_mvp_ports())
@@ -64,13 +63,12 @@ def _task_scenario(state: Mapping[str, Any], task: Mapping[str, Any]) -> dict | 
 
 def profile_view_for_task(state: MainState, task: Mapping[str, Any], task_type: str,
                           **options: Any) -> dict[str, Any]:
-    """Adapter helper: select an existing Supervisor Field Set, never infer it from text."""
+    """기존 Supervisor Field Set을 사용한다."""
     branch = _task_scenario(state, task)
     supplied = (state.get("intent") or {}).get("supplied_values") or {}
     overrides = (branch or {}).get("overrides") or {}
     assumptions = (branch or {}).get("assumptions") or {}
     if "goals" in PROFILE_FIELD_SETS[task_type][0] and ("goals" in supplied or "goals" in overrides):
-        # Supervisor has already merged supplied goals; only branch overrides need merging.
         goals = supplied.get("goals", (state.get("basic_profile") or {}).get("goals"))
         if "goals" in overrides:
             goals = merge_goals(goals, overrides["goals"], replace=assumptions.get("goal_mode") == "replace")
@@ -86,7 +84,6 @@ def profile_view_for_task(state: MainState, task: Mapping[str, Any], task_type: 
 
 
 def _build_input(binding: AgentBinding, state: WorkflowState, task: dict) -> AgentInput:
-    # Authoritative dependencies are not delegated to individual adapters.
     plan = state["execution_plan"]
     upstream = required_upstream(plan, state.get("agent_results") or {}, task)
     answers = resolved_task_answers(state, task)
@@ -94,7 +91,6 @@ def _build_input(binding: AgentBinding, state: WorkflowState, task: dict) -> Age
     branch = _task_scenario(state, task)
     snapshot = {k: deepcopy(v) for k, v in state.items() if k in MainState.__annotations__}
     snapshot["agent_results"] = deepcopy(upstream)
-    # No other branch's assumptions, results, task instructions, or questions in the adapter snapshot.
     snapshot["scenario_state"] = ({**{k: deepcopy(v) for k, v in state["scenario_state"].items()
                                       if k not in {"scenarios", "preparation"}}, "scenarios": [branch]}
                                   if branch is not None else None)
@@ -113,7 +109,6 @@ def _build_input(binding: AgentBinding, state: WorkflowState, task: dict) -> Age
         raise SupervisorContractError("AgentBinding.prepare returned unsupported fields")
     if not isinstance(selected.get("profile_view"), dict):
         raise SupervisorContractError("profile_view must be selected by the adapter")
-    # Accept legacy adapters returning the authoritative values, but not omissions/substitutions.
     for name, value in (("upstream_results", upstream), ("extra_answers", answers), ("revision_feedback", feedback)):
         if name in selected and selected[name] != value:
             raise SupervisorContractError("Adapter cannot replace authoritative " + name)
@@ -134,14 +129,16 @@ def _build_input(binding: AgentBinding, state: WorkflowState, task: dict) -> Age
 
 def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
                    agents: Mapping[str, AgentBinding] | None = None,
-                   max_execution_replans: int = 1):
-    """기존 MainState를 입력으로 받아 개발용 실행 보고서가 포함된 그래프를 컴파일한다.
-
-    기본 agents={}이며 미등록 작업은 skipped, 필수 선행 작업 생략도 skipped 처리한다.
-    등록된 작업만 Send로 병렬 배정한다. 그래프가 금융 검수/답변을 완료했다고 표시하지 않는다.
+                   max_execution_replans: int = 1, complete: bool = False,
+                   reflection_model=None, advice_model=None, reflection_semantic: bool = True,
+                   fund_replay=None, max_advice_repairs: int = 1):
+    """complete=True: 실제 검수·종합·출력 실행. False: 기존 연결 확인용 그래프.
+    모델/재현 주입은 테스트 또는 인증 서비스 연결 경계이며 runtime은 실제 API를 사용한다.
     """
     if type(max_execution_replans) is not int or not 0 <= max_execution_replans <= 1:
         raise ValueError("max_execution_replans must be 0 or 1")
+    if type(max_advice_repairs) is not int or not 0 <= max_advice_repairs <= 1:
+        raise ValueError("max_advice_repairs must be 0 or 1")
     factory = supervisor_factory or _default_supervisor
     registry = dict(agents or {})
     graph = StateGraph(WorkflowState, input_schema=MainState)
@@ -149,14 +146,17 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
     def entry(state: WorkflowState):
         if not latest_user_text(state):
             raise ValueError("MainState.messages에 사용자 질문이 필요합니다.")
-        return {"workflow_report": record_stage({}, "entry", "completed"),
-                "agent_outbox": [RESET_OUTBOX], "final_advice": None}
+        report = record_stage({}, "entry", "completed")
+        if complete: report["mode"] = "consultation"
+        return {"workflow_report": report, "agent_outbox": [RESET_OUTBOX], "final_advice": None,
+                "advice_draft": None}
+
+    def context_loader(state: WorkflowState):
+        from agent.nodes.context import load_context
+        return {**load_context(state), "workflow_report": record_stage(state,"context_loader","completed")}
 
     def supervisor(state: WorkflowState) -> Command[Literal["plan_validator", "ask_user", "final_advice_stage"]]:
-        # 기존 Supervisor의 공개 부모 노드 연결 계약(Command)을 그대로 사용한다.
         command = build_main_supervisor_node(factory())(state)
-        # LangGraph에서는 State Key와 동일한 이름의 노드를 등록할 수 없다.
-        # 기존 Supervisor의 반환 계약은 유지하고 부모 그래프에서만 별칭으로 변환한다.
         report = record_stage(state, "supervisor", "completed")
         report["supervisor_route"] = command.goto
         target = "final_advice_stage" if command.goto == "final_advice" else command.goto
@@ -188,7 +188,6 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         wave = select_wave(plan, set(registry))
         by_id = {task["task_id"]: task for task in plan["tasks"]}
         if not wave:
-            # needs_input에 걸린 후속 작업은 미실행 상태로 보존한다.
             for task in plan["tasks"]:
                 if task["status"] == "pending":
                     report["tasks"][task["task_id"]] = {"status": "pending", "reason": "dependency_not_ready"}
@@ -206,8 +205,6 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
             try:
                 payload = _build_input(registry[task["agent"]], state, task)
             except Exception as exc:
-                # 예외 본문에 금융정보가 포함될 수 있으므로 오류 유형만 출력한다.
-                # Keep the issued identity so Collector and Supervisor see the actual failure.
                 identity = {"task_id": tid, "run_id": task["run_id"], "plan_revision": plan["revision"],
                             "scenario_id": task.get("scenario_id")}
                 preparation_failures.append(failed_output(identity, "ADAPTER_PREPARE_ERROR:" + type(exc).__name__))
@@ -225,7 +222,6 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         payload = deepcopy(state["agent_input"])
         try:
             output = registry[state["agent"]].invoke(deepcopy(payload), config)
-            # 반환의 ID를 덮어써서 잘못된 결과를 수락하지 않는다.
             if not is_current_result(output, payload, payload["plan_revision"]):
                 output = failed_output(payload, "INVALID_AGENT_OUTPUT")
         except Exception as exc:
@@ -248,7 +244,6 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         return "evidence"
 
     def after_collect(state: WorkflowState):
-        # Drain independent work first; only actual failures or needs_input request a replan.
         return "dispatcher" if select_wave(state["execution_plan"], set(registry)) else after_work(state)
 
     def replan_node(reason: str):
@@ -267,37 +262,121 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         return node
 
     def after_reflection(state: WorkflowState):
-        # The review stages remain unimplemented. This route is activated only by a real current-run revise.
         plan = state.get("execution_plan") or {}
         if (review_replan_tasks(state) and plan.get("review_retry_count", 0) < 1
                 and not any(r["reason"] == "review_rejected" for r in state["workflow_report"]["replans"])):
             return "replan_review"
-        branches = (state.get("scenario_state") or {}).get("scenarios", [])
-        return "comparison" if len(branches) > 1 else "final_advice_stage"
+        if not complete:
+            return "comparison" if len((state.get("scenario_state") or {}).get("scenarios", [])) > 1 else "final_advice_stage"
+        return "final_advice_stage"
 
-    def final_advice(state: WorkflowState):
-        # 검수/답변 미구현 상태에서 가짜 final_advice를 만들지 않는다.
-        return {"phase": "composing", "final_advice": None,
-                "workflow_report": record_stage(state, "final_advice", "skipped", "stage_not_implemented")}
+    def evidence(state: WorkflowState):
+        from agent.nodes.evidence import run_evidence
+        reviews, counts=run_evidence(state)
+        report=record_stage(state,"evidence","completed"); report["evidence"]=counts
+        return {"review_results":reviews,"workflow_report":report}
+
+    def reflection(state: WorkflowState,config: RunnableConfig):
+        from agent.node_agents.reflection_agent import run_reflection
+        reviews,counts=run_reflection(state,model=reflection_model,config=config,semantic=reflection_semantic,replay=fund_replay)
+        report=record_stage(state,"reflection","completed"); report["reflection"]=counts
+        return {"review_results":reviews,"workflow_report":report}
+
+    def final_advice(state: WorkflowState,config: RunnableConfig):
+        if not complete:
+            return {"phase":"composing","final_advice":None,
+                    "workflow_report":record_stage(state,"final_advice","skipped","stage_not_implemented")}
+        from agent.node_agents.final_advice_agent import run_final_advice
+        from agent.guardrails.output_guard import general_route
+        general=general_route(state)
+        captured=[]
+        prior=state['workflow_report']
+        repair_code=None
+        if prior.get('advice_attempts',0):
+            repair_code=next(iter((prior.get('output_guard') or {}).get('issues') or []),None) or (prior.get('composition') or {}).get('code')
+        result=run_final_advice(state,model=advice_model,config=config,general=general,draft_sink=captured.append,repair_code=repair_code,repair_details=(prior.get('composition') or {}).get('error_details'))
+        report=record_stage(state,"final_advice","completed" if result['final_advice'] is not None else "failed",result['diagnostics'].get('code'))
+        report['composition']=result['diagnostics']; report['composition_status']=result['status']; report['general_route']=general
+        report.setdefault('composition_history',[]).append(deepcopy(result['diagnostics']))
+        report['advice_attempts']=report.get('advice_attempts',0)+1
+        return {"phase":"composing" if result['final_advice'] is not None else "waiting_for_user" if result['status']=='needs_input' else "failed",
+                "final_advice":result['final_advice'],"advice_draft":captured[0] if captured else None,"workflow_report":report}
+
+    def output_guard(state: WorkflowState):
+        from agent.guardrails.output_guard import validate_advice
+        prior=state['workflow_report']; draft=state.get('advice_draft'); advice=state.get('final_advice')
+        if advice is None:
+            report=record_stage(state,"output_guard","skipped","no_draft")
+            report['output_guard']={'status':'not_available','issues':[]}
+            # One bounded repair of a failed structured model response, not of network/DB failures.
+            code=(prior.get('composition') or {}).get('code','') or ''
+            repairable=(prior.get('composition_status')=='failed' and prior.get('composition',{}).get('model_calls')==1
+                        and code in {'INVALID_DRAFT_FIELDS','INVALID_DRAFT_TEXT','UNREFERENCED_NUMBER_LINK_OR_TOKEN','INVALID_DRAFT_SECTIONS','INVALID_SECTION_FIELDS','INVALID_SECTION_REFERENCES','UNDECLARED_TEXT_REFERENCE','DRAFT_IGNORED_VERIFIED_REFERENCES','NON_TEXT_REFERENCE','COMPLEX_FACT_TOKEN','OPENAI_INVALID_TOOL_CALL','OPENAI_INVALID_ARGUMENTS'})
+            report['advice_repairable']=repairable
+            return {"advice_draft":None,"workflow_report":report}
+        verified,issues=validate_advice(state,draft,general=bool(prior.get('general_route')))
+        report=record_stage(state,"output_guard","completed" if verified is not None else "failed")
+        report['output_guard']={'status':'passed' if verified is not None else 'rejected','issues':issues}
+        report['advice_repairable']=verified is None
+        return {"final_advice":verified,"advice_draft":None,"workflow_report":report}
+
+    def after_guard(state: WorkflowState):
+        from agent.guardrails.output_guard import next_advice_stage
+        return next_advice_stage(state,max_advice_repairs)
+
+    def safe_fallback(state: WorkflowState):
+        from agent.node_agents.final_advice_agent import run_safe_fallback
+        captured=[]
+        result=run_safe_fallback(state,general=False,draft_sink=captured.append)
+        report=record_stage(state,'safe_fallback','completed' if result['final_advice'] is not None else 'failed',result['diagnostics'].get('code'))
+        report.update(fallback_attempted=True,fallback=result['diagnostics'],composition_status=result['status'],advice_repairable=False)
+        return {'phase':'composing' if result['final_advice'] is not None else 'waiting_for_user' if result['status']=='needs_input' else 'failed',
+                'final_advice':result['final_advice'],'advice_draft':captured[0] if captured else None,'workflow_report':report}
 
     def renderer(state: WorkflowState):
-        report = record_stage(state, "renderer", "skipped", "stage_not_implemented")
-        report["status"] = "connection_check_completed"
-        report["financial_advice_available"] = False
-        report["message"] = "그래프 연결 확인을 종료했습니다. 금융 상담 답변 및 검수 기능은 아직 연결되지 않았습니다."
+        if not complete:
+            report = record_stage(state, "renderer", "skipped", "stage_not_implemented")
+            report["status"] = "connection_check_completed"
+            report["financial_advice_available"] = False
+            report["message"] = "그래프 연결 확인을 종료했습니다. 금융 상담 답변 및 검수 기능은 아직 연결되지 않았습니다."
+            _task_diagnostics(state,report)
+            return {"phase":"failed","final_advice":None,"workflow_report":report}
+        from agent.nodes.renderer import render_response
+        advice=state.get('final_advice'); prior=state['workflow_report']
+        response=None; error=None
+        if isinstance(advice,dict) and advice.get('validation')=='passed':
+            try: response=render_response(state,general=bool(prior.get('general_route')))
+            except Exception as exc: error=type(exc).__name__
+        report=record_stage(state,"renderer","completed" if response is not None else "failed",error)
+        _task_diagnostics(state,report)
+        if response is not None:
+            partial=prior.get('composition_status')=='partial' or bool(response['dashboard']['warnings'])
+            report.update(status='partial' if partial else 'completed',financial_advice_available=True,response=response,
+                          message='확인된 범위의 상담 결과입니다.' if partial else '검증된 상담 답변을 생성했습니다.')
+            return {"phase":"completed","workflow_report":report}
+        waiting=state.get('phase')=='waiting_for_user'
+        report.update(status='waiting_for_user' if waiting else 'failed',financial_advice_available=False,
+                      message='추가 확인이 필요합니다.' if waiting else '검수된 답변을 생성하지 못했습니다. 실행 및 검수 상태를 확인하세요.')
+        if waiting: report['response']=_questions_response(state)
+        return {"phase":"waiting_for_user" if waiting else "failed","final_advice":None,"workflow_report":report}
+
+    def _task_diagnostics(state,report):
         for task in (state.get("execution_plan") or {}).get("tasks", []):
-            diagnostic = report["tasks"].setdefault(task["task_id"], {"status": task["status"]})
-            diagnostic.update(agent=task["agent"], scenario_id=task.get("scenario_id"), depends_on=task["depends_on"])
-            if task["status"] == "pending":
-                diagnostic.setdefault("reason", "dependency_not_ready")
-        # 연결 테스트는 정상 종료했어도 금융 상담은 완료되지 않았다.
-        return {"phase": "failed", "final_advice": None, "workflow_report": report}
+            diagnostic=report["tasks"].setdefault(task["task_id"],{"status":task["status"]})
+            diagnostic.update(agent=task["agent"],scenario_id=task.get("scenario_id"),depends_on=task["depends_on"])
+            if task["status"]=="pending": diagnostic.setdefault("reason","dependency_not_ready")
+
+    def _questions_response(state):
+        qs=[deepcopy(q) for q in state.get('pending_input') or [] if q.get('status')=='pending']
+        body='\n'.join(q['question'] for q in qs if isinstance(q.get('question'),str)) or '추가 정보 또는 승인 확인이 필요합니다.'
+        return {'schema_version':'consultation.v1','answer':body,'questions':qs,'candidate_cards':[],'comparisons':[],'dashboard':None}
 
     def ask_user(state: WorkflowState):
         report = record_stage(state, "ask_user", "completed")
         report.update(status="waiting_for_user", financial_advice_available=False,
                       message="Supervisor가 추가 정보를 요청했습니다.")
-        return {"phase": "waiting_for_user", "final_advice": None, "workflow_report": report}
+        if complete: report['response']=_questions_response(state)
+        return {"phase":"waiting_for_user","final_advice":None,"advice_draft":None,"workflow_report":report}
 
     graph.add_node("entry", entry)
     graph.add_node("supervisor", supervisor)
@@ -308,29 +387,37 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
     graph.add_node("collector", collector)
     graph.add_node("replan_execution", replan_node("execution_blocked"))
     graph.add_node("replan_review", replan_node("review_rejected"))
-    graph.add_node("evidence", skipped_stage("evidence"))
-    graph.add_node("reflection", skipped_stage("reflection"))
-    graph.add_node("comparison", skipped_stage("comparison"))
+    graph.add_node("evidence", evidence if complete else skipped_stage("evidence"))
+    graph.add_node("reflection", reflection if complete else skipped_stage("reflection"))
     graph.add_node("final_advice_stage", final_advice)
-    graph.add_node("output_guard", skipped_stage("output_guard"))
+    graph.add_node("output_guard", output_guard if complete else skipped_stage("output_guard"))
     graph.add_node("renderer", renderer)
     graph.add_node("ask_user", ask_user)
-    graph.add_edge(START, "entry")
-    graph.add_edge("entry", "supervisor")
-    # supervisor/dispatcher는 Command로 다음 노드를 정한다. 정적 edge를 추가하지 않는다.
-    graph.add_edge("plan_validator", "dispatcher")
-    graph.add_edge("task_runner", "collector")
-    graph.add_edge("skip_unavailable", "collector")
-    graph.add_conditional_edges("collector", after_collect, {"dispatcher": "dispatcher", "evidence": "evidence",
-                                                           "replan_execution": "replan_execution"})
-    graph.add_edge("replan_execution", "supervisor")
-    graph.add_edge("replan_review", "supervisor")
-    graph.add_edge("evidence", "reflection")
-    graph.add_conditional_edges("reflection", after_reflection, {"comparison": "comparison", "final_advice_stage": "final_advice_stage",
-                                                                "replan_review": "replan_review"})
-    graph.add_edge("comparison", "final_advice_stage")
-    graph.add_edge("final_advice_stage", "output_guard")
-    graph.add_edge("output_guard", "renderer")
-    graph.add_edge("renderer", END)
-    graph.add_edge("ask_user", END)
+    graph.add_edge(START,"entry")
+    if complete:
+        graph.add_node("context_loader",context_loader)
+        graph.add_edge("entry","context_loader"); graph.add_edge("context_loader","supervisor")
+    else:
+        # Preserve the old connection-only tests and their historical comparison slot.
+        graph.add_node("comparison",skipped_stage("comparison"))
+        graph.add_edge("entry","supervisor")
+    graph.add_edge("plan_validator","dispatcher")
+    graph.add_edge("task_runner","collector")
+    graph.add_edge("skip_unavailable","collector")
+    graph.add_conditional_edges("collector",after_collect,{"dispatcher":"dispatcher","evidence":"evidence","replan_execution":"replan_execution"})
+    graph.add_edge("replan_execution","supervisor")
+    graph.add_edge("replan_review","supervisor")
+    graph.add_edge("evidence","reflection")
+    routes={"final_advice_stage":"final_advice_stage","replan_review":"replan_review"}
+    if not complete:
+        routes["comparison"]="comparison"; graph.add_edge("comparison","final_advice_stage")
+    graph.add_conditional_edges("reflection",after_reflection,routes)
+    graph.add_edge("final_advice_stage","output_guard")
+    if complete:
+        graph.add_node("safe_fallback",safe_fallback)
+        graph.add_conditional_edges("output_guard",after_guard,{"final_advice_stage":"final_advice_stage","safe_fallback":"safe_fallback","renderer":"renderer"})
+        graph.add_edge("safe_fallback","output_guard")
+    else: graph.add_edge("output_guard","renderer")
+    graph.add_edge("renderer",END)
+    graph.add_edge("ask_user",END)
     return graph.compile()

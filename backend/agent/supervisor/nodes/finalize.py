@@ -13,6 +13,7 @@ from ..candidate_budget import validate_candidate_limits
 from ..clarification import merge_pending_questions, has_answered_waiting_turn
 from ..tools.profile_fields import FIELDS, METADATA, validate_profile, source_with_reads
 from ..state_policy import finalize_patch
+from agent.shared.routing import general_route
 
 _ALLOWED_INTENT_STATUS = {"not_needed", "pending", "waiting", "done"}
 
@@ -63,7 +64,6 @@ def _profile_pending_changes(observations: list[ToolObservation], source: dict[s
                 raise SupervisorContractError("서로 다른 프로필 변경안의 change_id가 중복되었습니다.")
             used_change_ids.add(ch["change_id"])
             seen[key] = ch.get("value")
-            # 요청만으로 applied가 되지 않도록 강제한다.
             item = {"change_id": ch["change_id"],
                     "field": field, "value": ch.get("value"), "status": "needs_confirmation"}
             (basic if domain == "basic" else financial).append(item)
@@ -132,14 +132,12 @@ def run(state: SupervisorWorkingState, *, max_repairs: int) -> dict[str, Any]:
             if scenario is not None:
                 if not isinstance(scenario, dict):
                     raise SupervisorContractError("scenario_state가 올바르지 않습니다.")
-                # 기존 MainState에서 넘겨온 분기도 최종 경계에서 같은 규칙으로 확인한다.
                 from ..tools.scenarios import prepare_scenarios
                 prepare_scenarios(scenario)
             validate_intent_scenarios(patch.get("intent"), scenario)
             validate_candidate_limits(patch.get("execution_plan"), scenario)
             route = "plan_validator"
         elif kind == "ask_user":
-            # 같은 turn에서 준비된 분기와 기존 질문/답변을 보존한다.
             prepared = last_result(state.get("observations", []), "prepare_scenarios")
             active_scenario = prepared["scenario_state"] if prepared else src.get("scenario_state")
             pending = merge_pending_questions(decision.get("pending_input"), src, active_scenario)
@@ -152,7 +150,6 @@ def run(state: SupervisorWorkingState, *, max_repairs: int) -> dict[str, Any]:
             patch.update(profile_changes)
             approval_status = server_profile_update_status(src)
             if profile_changes or approval_status in {"pending", "waiting"}:
-                # 새로운 변경안 또는 기존 승인 대기 기록은 서버가 관리한다.
                 intent = deepcopy(patch.get("intent") or src.get("intent") or {})
                 intent.setdefault("supplied_values", {})
                 intent["profile_update_status"] = "waiting" if profile_changes else approval_status
@@ -162,10 +159,16 @@ def run(state: SupervisorWorkingState, *, max_repairs: int) -> dict[str, Any]:
         elif kind == "compose":
             if has_answered_waiting_turn(src):
                 raise SupervisorContractError("Newly resolved answers require a current plan before composition")
-            _require_current_verified_results(src)
+            intent = merged_intent(src, decision) if "intent" in decision else src.get("intent")
+            # New: only explicit general explanation without financial analysis state can bypass
+            # the completed-run checks. An old failed plan or profile update cannot become general.
+            if "intent" in decision and general_route({**src, "intent": intent}):
+                validate_intent_scenarios(intent, None)
+            else:
+                _require_current_verified_results(src)
             patch = {"phase": "composing"}
             if "intent" in decision:
-                patch["intent"] = merged_intent(src, decision)
+                patch["intent"] = intent
             attach_memory(src, state.get("observations", []), patch)
             route = "final_advice"
         else:
