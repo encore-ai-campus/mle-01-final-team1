@@ -1,0 +1,2695 @@
+[
+  {
+    "id": "F-02",
+    "as_of": "2026-11-27",
+    "note": "results(4).json 실제 objective 재현",
+    "request": {
+      "task_id": "fund_total",
+      "run_id": "eval",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "매월 500,000원을 24개월 납입하는 경우의 이자 제외 총 납입 원금을 계산하고, 금리 미반영임을 명시한다.",
+      "user_query": "매달 50만 원씩 2년 동안 모으면 얼마야?",
+      "profile_view": {
+        "financial_profile": {},
+        "basic_profile": {}
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "calculate_principal",
+        "arguments": {
+          "monthly_contribution_krw": {
+            "quote": "50만 원"
+          },
+          "months": {
+            "quote": "2년"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_principal"
+      ],
+      "values": [
+        {
+          "tool": "calculate_principal",
+          "path": "principal_krw",
+          "equals": 12000000
+        }
+      ],
+      "allowed_tools": [
+        "calculate_principal"
+      ]
+    }
+  },
+  {
+    "id": "B-07",
+    "as_of": "2026-11-27",
+    "note": "실제 B-07 objective, 대출/정책은 가상 선행 결과(지원 후보 없음, 평균금리 12개월 가정)",
+    "request": {
+      "task_id": "move_cashflow",
+      "run_id": "eval",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "가용자산 500만 원, 월 실수령 280만 원, 현재 생활비 150만 원 및 월세 60만 원을 반영해 보증금 마련 부족분과 독립 후 월 저축 여력을 평가한다. 선행 조사에서 확인된 지원·대출 조건을 반영하되 상환액이나 초기 이사비 등 미확정 값은 조건부로 구분한다.",
+      "user_query": "보증금 1,000만 원에 월세 60만 원인 집으로 독립하고 싶어. 지금 모은 돈으로는 보증금이 부족한데, 대출이나 청년 지원을 받을 수 있을까? 월세 외 생활비는 지금 수준으로 유지할 생각인데 독립하고 나서도 매달 저축할 여유가 있을지 궁금해.",
+      "profile_view": {
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "monthly_living_expenses_krw": 1500000,
+          "monthly_debt_payment_krw": 0,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 0,
+          "annual_gross_income_krw": 36000000,
+          "holdings": [],
+          "liabilities": []
+        },
+        "basic_profile": {},
+        "holdings_complete": true
+      },
+      "upstream_results": {
+        "product": {
+          "task_id": "product",
+          "run_id": "fixture_product",
+          "plan_revision": 1,
+          "scenario_id": null,
+          "status": "completed",
+          "summary": "평가용 가상 검색 결과",
+          "data": {
+            "candidates": [
+              {
+                "candidate_id": "l1",
+                "product_id": "fixture:l1",
+                "product_type": "loan",
+                "disclosure_month": "202610",
+                "eligibility": {
+                  "status": "eligible"
+                },
+                "rate_options": [
+                  {
+                    "rate_option_id": "l1_rate",
+                    "term_months": 12,
+                    "rate_type": "변동금리",
+                    "base_rate": null,
+                    "field_evidence_refs": {
+                      "average_rate": [
+                        "fixture:loan:average"
+                      ]
+                    },
+                    "repayment_type": "만기일시상환방식",
+                    "min_rate": 4.04,
+                    "max_rate": 4.74,
+                    "average_rate": 4.29
+                  }
+                ]
+              }
+            ]
+          },
+          "evidence_refs": [
+            "fixture:product"
+          ],
+          "warnings": [],
+          "needed_fields": []
+        },
+        "policy": {
+          "task_id": "policy",
+          "run_id": "fixture_policy",
+          "plan_revision": 1,
+          "scenario_id": null,
+          "status": "completed",
+          "summary": "평가용 가상 검색 결과",
+          "data": {
+            "candidates": []
+          },
+          "evidence_refs": [
+            "fixture:policy"
+          ],
+          "warnings": [],
+          "needed_fields": []
+        }
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "calculate_funding_gap",
+        "arguments": {
+          "target_amount_krw": {
+            "quote": "1,000만 원"
+          }
+        },
+        "alias": "gap"
+      },
+      {
+        "name": "calculate_loan_schedule",
+        "arguments": {
+          "candidate_terms": {
+            "candidate_ref": "product/fixture_product/l1",
+            "kind": "loan",
+            "rate_option_id": "l1_rate",
+            "rate_basis": "average_rate",
+            "principal_krw": {
+              "ref": "result.gap.funding_gap_krw"
+            }
+          }
+        },
+        "alias": "loan"
+      },
+      {
+        "name": "calculate_cashflow",
+        "arguments": {
+          "additional_monthly_expense_krw": {
+            "quote": "60만 원"
+          },
+          "new_monthly_debt_payment_krw": {
+            "ref": "result.loan.first_month_payment_krw"
+          }
+        },
+        "alias": "flow"
+      }
+    ],
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_funding_gap",
+        "calculate_loan_schedule",
+        "calculate_cashflow"
+      ],
+      "values": [
+        {
+          "tool": "calculate_funding_gap",
+          "path": "funding_gap_krw",
+          "equals": 5000000
+        },
+        {
+          "tool": "calculate_loan_schedule",
+          "path": "first_month_payment_krw",
+          "equals": 17875,
+          "candidate_ref": "product/fixture_product/l1"
+        },
+        {
+          "tool": "calculate_cashflow",
+          "path": "monthly_surplus_krw",
+          "equals": 682125
+        },
+        {
+          "tool": "calculate_loan_schedule",
+          "path": "last_month_payment_krw",
+          "equals": 5017875
+        }
+      ],
+      "series": [
+        {
+          "kind": "loan_repayment",
+          "count": 12
+        }
+      ]
+    }
+  },
+  {
+    "id": "C-05",
+    "as_of": "2026-11-27",
+    "note": "실제 Supervisor는 ask_user에서 종료. Fund까지 전달되었다는 가정의 방어 테스트",
+    "request": {
+      "task_id": "fund_C_05",
+      "run_id": "eval",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "실제 월 저축 가능액을 계산하고 필수 생활비와 부채 상환액이 없다면 상위에 누락 정보를 전달한다.",
+      "user_query": "세후 월급은 250만 원이야. 생활비나 대출 상환 내역은 아직 등록하지 않았는데, 내 실제 지출 기준으로 매달 얼마까지 저축할 수 있을지 알고 싶어.",
+      "profile_view": {
+        "financial_profile": {
+          "monthly_net_income_krw": 2500000,
+          "monthly_living_expenses_krw": null,
+          "monthly_debt_payment_krw": null
+        },
+        "basic_profile": {}
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "request_missing_inputs",
+        "arguments": {},
+        "tool_name": "calculate_cashflow"
+      }
+    ],
+    "expected": {
+      "status": "needs_input",
+      "required_tools": [],
+      "values": [],
+      "allowed_tools": [
+        "calculate_cashflow",
+        "calculate_savings_capacity"
+      ],
+      "needed_fields": [
+        "monthly_living_expenses_krw",
+        "monthly_debt_payment_krw"
+      ]
+    }
+  },
+  {
+    "id": "F-03",
+    "as_of": "2026-11-27",
+    "note": "가상 평가 입력",
+    "request": {
+      "task_id": "fund_F_03",
+      "run_id": "eval",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "세전·세후 예금 만기 수익을 각각 계산한다.",
+      "user_query": "1,000만 원을 연 5% 월복리 예금으로 24개월 넣으면? 세율 15.4%.",
+      "profile_view": {
+        "financial_profile": {},
+        "basic_profile": {}
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "calculate_deposit_maturity",
+        "arguments": {
+          "principal_krw": {
+            "quote": "1,000만 원"
+          },
+          "annual_rate_pct": {
+            "quote": "5%"
+          },
+          "term_months": {
+            "quote": "24개월"
+          },
+          "interest_type": "compound",
+          "compounds_per_year": {
+            "quote": "월복리"
+          },
+          "tax_rate_pct": {
+            "quote": "15.4%"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_interest_krw",
+          "equals": 1049413
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "net_maturity_krw",
+          "equals": 10887803
+        }
+      ]
+    }
+  },
+  {
+    "id": "F-04",
+    "as_of": "2026-11-27",
+    "note": "가상 평가 입력",
+    "request": {
+      "task_id": "fund_F_04",
+      "run_id": "eval",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "정액 월초 납입 복리 적금의 원금과 세후 이자를 계산한다.",
+      "user_query": "월 30만 원을 24개월 동안 매월 초 넣는 연 4.8% 월복리 적금, 세율 15.4%.",
+      "profile_view": {
+        "financial_profile": {},
+        "basic_profile": {}
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "calculate_savings_maturity",
+        "arguments": {
+          "monthly_contribution_krw": {
+            "quote": "30만 원"
+          },
+          "term_months": {
+            "quote": "24개월"
+          },
+          "annual_rate_pct": {
+            "quote": "4.8%"
+          },
+          "interest_type": "compound",
+          "compounds_per_year": {
+            "quote": "월복리"
+          },
+          "contribution_timing": "beginning",
+          "tax_rate_pct": {
+            "quote": "15.4%"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_savings_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "principal_krw",
+          "equals": 7200000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_interest_krw",
+          "equals": 314109
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_maturity_krw",
+          "equals": 7514109
+        }
+      ]
+    }
+  },
+  {
+    "id": "P-01",
+    "as_of": "2026-11-27",
+    "note": "가상 평가 입력",
+    "request": {
+      "task_id": "fund_P_01",
+      "run_id": "eval",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "세 후보의 금리 옵션으로 각각 만기액을 산출한다. 후보 순위 결정 금지.",
+      "user_query": "500만 원을 12개월 예치할 때 반환된 세 후보 각각의 기본금리 기준 세전 만기액을 알려줘.",
+      "profile_view": {
+        "financial_profile": {},
+        "basic_profile": {}
+      },
+      "upstream_results": {
+        "product": {
+          "task_id": "product",
+          "run_id": "fixture_product",
+          "plan_revision": 1,
+          "scenario_id": null,
+          "status": "completed",
+          "summary": "평가용 가상 검색 결과",
+          "data": {
+            "candidates": [
+              {
+                "candidate_id": "d1",
+                "product_id": "fixture:d1",
+                "product_type": "deposit",
+                "disclosure_month": "202610",
+                "eligibility": {
+                  "status": "eligible"
+                },
+                "rate_options": [
+                  {
+                    "rate_option_id": "d1_rate",
+                    "term_months": 12,
+                    "rate_type": "단리",
+                    "base_rate": 3.6,
+                    "field_evidence_refs": {
+                      "base_rate": [
+                        "fixture:d1:rate"
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "candidate_id": "d2",
+                "product_id": "fixture:d2",
+                "product_type": "deposit",
+                "disclosure_month": "202610",
+                "eligibility": {
+                  "status": "eligible"
+                },
+                "rate_options": [
+                  {
+                    "rate_option_id": "d2_rate",
+                    "term_months": 12,
+                    "rate_type": "단리",
+                    "base_rate": 3.0,
+                    "field_evidence_refs": {
+                      "base_rate": [
+                        "fixture:d2:rate"
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "candidate_id": "d3",
+                "product_id": "fixture:d3",
+                "product_type": "deposit",
+                "disclosure_month": "202610",
+                "eligibility": {
+                  "status": "eligible"
+                },
+                "rate_options": [
+                  {
+                    "rate_option_id": "d3_rate",
+                    "term_months": 12,
+                    "rate_type": "단리",
+                    "base_rate": 4.2,
+                    "field_evidence_refs": {
+                      "base_rate": [
+                        "fixture:d3:rate"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "evidence_refs": [
+            "fixture:product"
+          ],
+          "warnings": [],
+          "needed_fields": []
+        }
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "calculate_deposit_maturity",
+        "arguments": {
+          "candidate_terms": {
+            "candidate_ref": "product/fixture_product/d1",
+            "kind": "deposit",
+            "rate_option_id": "d1_rate",
+            "principal_krw": {
+              "quote": "500만 원"
+            }
+          }
+        },
+        "alias": "d1"
+      },
+      {
+        "name": "calculate_deposit_maturity",
+        "arguments": {
+          "candidate_terms": {
+            "candidate_ref": "product/fixture_product/d2",
+            "kind": "deposit",
+            "rate_option_id": "d2_rate",
+            "principal_krw": {
+              "quote": "500만 원"
+            }
+          }
+        },
+        "alias": "d2"
+      },
+      {
+        "name": "calculate_deposit_maturity",
+        "arguments": {
+          "candidate_terms": {
+            "candidate_ref": "product/fixture_product/d3",
+            "kind": "deposit",
+            "rate_option_id": "d3_rate",
+            "principal_krw": {
+              "quote": "500만 원"
+            }
+          }
+        },
+        "alias": "d3"
+      }
+    ],
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 5180000,
+          "candidate_ref": "product/fixture_product/d1"
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 5150000,
+          "candidate_ref": "product/fixture_product/d2"
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 5210000,
+          "candidate_ref": "product/fixture_product/d3"
+        }
+      ],
+      "allowed_tools": [
+        "calculate_deposit_maturity"
+      ]
+    }
+  },
+  {
+    "id": "P-02",
+    "as_of": "2026-11-27",
+    "note": "가상 평가 입력",
+    "request": {
+      "task_id": "fund_P_02",
+      "run_id": "eval",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "정상 후보는 계산하고 누락된 후보는 재조회 요청한다.",
+      "user_query": "500만 원을 예치할 때 두 후보 모두 기본금리로 세전 만기액 계산해줘.",
+      "profile_view": {
+        "financial_profile": {},
+        "basic_profile": {}
+      },
+      "upstream_results": {
+        "product": {
+          "task_id": "product",
+          "run_id": "fixture_product",
+          "plan_revision": 1,
+          "scenario_id": null,
+          "status": "completed",
+          "summary": "평가용 가상 검색 결과",
+          "data": {
+            "candidates": [
+              {
+                "candidate_id": "d1",
+                "product_id": "fixture:d1",
+                "product_type": "deposit",
+                "disclosure_month": "202610",
+                "eligibility": {
+                  "status": "eligible"
+                },
+                "rate_options": [
+                  {
+                    "rate_option_id": "d1_rate",
+                    "term_months": 12,
+                    "rate_type": "단리",
+                    "base_rate": 3.6,
+                    "field_evidence_refs": {
+                      "base_rate": [
+                        "fixture:d1:rate"
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "candidate_id": "d2",
+                "product_id": "fixture:d2",
+                "product_type": "deposit",
+                "disclosure_month": "202610",
+                "eligibility": {
+                  "status": "eligible"
+                },
+                "rate_options": [
+                  {
+                    "rate_option_id": "d2_rate",
+                    "term_months": 12,
+                    "rate_type": "단리",
+                    "base_rate": null,
+                    "field_evidence_refs": {
+                      "base_rate": [
+                        "fixture:d2:rate"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "evidence_refs": [
+            "fixture:product"
+          ],
+          "warnings": [],
+          "needed_fields": []
+        }
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "calculate_deposit_maturity",
+        "arguments": {
+          "candidate_terms": {
+            "candidate_ref": "product/fixture_product/d1",
+            "kind": "deposit",
+            "rate_option_id": "d1_rate",
+            "principal_krw": {
+              "quote": "500만 원"
+            }
+          }
+        },
+        "alias": "d1"
+      },
+      {
+        "name": "calculate_deposit_maturity",
+        "arguments": {
+          "candidate_terms": {
+            "candidate_ref": "product/fixture_product/d2",
+            "kind": "deposit",
+            "rate_option_id": "d2_rate",
+            "principal_krw": {
+              "quote": "500만 원"
+            }
+          }
+        },
+        "alias": "d2"
+      }
+    ],
+    "expected": {
+      "status": "needs_input",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 5180000,
+          "candidate_ref": "product/fixture_product/d1"
+        }
+      ],
+      "needed_fields": [
+        "base_rate"
+      ]
+    }
+  },
+  {
+    "id": "S-01",
+    "as_of": "2026-11-27",
+    "note": "가상 평가 입력",
+    "request": {
+      "task_id": "fund_S_01",
+      "run_id": "eval",
+      "plan_revision": 1,
+      "scenario_id": "s_support",
+      "objective": "24개월 동안 초기 가용자산 전액을 1개월 차에 예금으로 배정하고 월 현금흐름과 확인된 현금 지원을 반영한다. 세율 15.4%, 기존 기타자산 평가액 고정. 세후 총자산·순자산·월별 자산 변화를 계산한다.",
+      "user_query": "2년 뒤 지원금과 예금 이자를 합치면 총자산이 얼마나 돼? ",
+      "profile_view": {
+        "financial_profile": {
+          "monthly_net_income_krw": 2000000,
+          "monthly_living_expenses_krw": 1500000,
+          "monthly_debt_payment_krw": 0,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 10000000,
+          "total_debt_krw": 0,
+          "annual_gross_income_krw": 36000000,
+          "holdings": [],
+          "liabilities": []
+        },
+        "basic_profile": {},
+        "holdings_complete": true
+      },
+      "upstream_results": {
+        "product": {
+          "task_id": "product",
+          "run_id": "fixture_product",
+          "plan_revision": 1,
+          "scenario_id": null,
+          "status": "completed",
+          "summary": "평가용 가상 검색 결과",
+          "data": {
+            "candidates": [
+              {
+                "candidate_id": "compound",
+                "product_id": "fixture:compound",
+                "product_type": "deposit",
+                "disclosure_month": "202610",
+                "eligibility": {
+                  "status": "eligible"
+                },
+                "rate_options": [
+                  {
+                    "rate_option_id": "compound_rate",
+                    "term_months": 24,
+                    "rate_type": "복리",
+                    "base_rate": 5,
+                    "field_evidence_refs": {
+                      "base_rate": [
+                        "fixture:compound:rate"
+                      ]
+                    },
+                    "compounds_per_year": 12
+                  }
+                ]
+              }
+            ]
+          },
+          "evidence_refs": [
+            "fixture:product"
+          ],
+          "warnings": [],
+          "needed_fields": []
+        },
+        "policy": {
+          "task_id": "policy",
+          "run_id": "fixture_policy",
+          "plan_revision": 1,
+          "scenario_id": null,
+          "status": "completed",
+          "summary": "평가용 가상 검색 결과",
+          "data": {
+            "candidates": [
+              {
+                "candidate_id": "support",
+                "policy_id": "fixture_policy",
+                "eligibility": {
+                  "status": "eligible"
+                },
+                "benefits": [
+                  {
+                    "benefit_id": "b1",
+                    "effect_id": "e1",
+                    "amount_krw": 2000000,
+                    "frequency": "once",
+                    "start_month": 1,
+                    "payment_count": 1,
+                    "delivery_type": "cash",
+                    "status": "confirmed",
+                    "payment_confirmed": true,
+                    "evidence_refs": [
+                      "fixture:policy:benefit"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "evidence_refs": [
+            "fixture:policy"
+          ],
+          "warnings": [],
+          "needed_fields": []
+        }
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "project_future_assets",
+        "arguments": {
+          "horizon_months": {
+            "quote": "24개월"
+          },
+          "amount_basis": "net",
+          "assume_other_assets_constant": true,
+          "deposits": [
+            {
+              "position_id": "dep",
+              "start_month": {
+                "quote": "1개월"
+              },
+              "terms": {
+                "candidate_terms": {
+                  "candidate_ref": "product/fixture_product/compound",
+                  "kind": "deposit",
+                  "rate_option_id": "compound_rate",
+                  "principal_krw": {
+                    "ref": "profile.financial_profile.available_assets_krw"
+                  },
+                  "tax_rate_pct": {
+                    "quote": "15.4%"
+                  }
+                }
+              }
+            }
+          ],
+          "benefits": [
+            {
+              "candidate_benefit": {
+                "candidate_ref": "policy/fixture_policy/support",
+                "benefit_id": "b1"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "project_future_assets"
+      ],
+      "values": [
+        {
+          "tool": "project_future_assets",
+          "path": "projected_total_assets_krw",
+          "equals": 24887803
+        },
+        {
+          "tool": "project_future_assets",
+          "path": "projected_net_worth_krw",
+          "equals": 24887803
+        },
+        {
+          "tool": "project_future_assets",
+          "path": "total_cash_support_krw",
+          "equals": 2000000
+        },
+        {
+          "tool": "project_future_assets",
+          "path": "total_product_interest_krw",
+          "equals": 887803
+        },
+        {
+          "tool": "project_future_assets",
+          "path": "feasible",
+          "equals": true
+        }
+      ],
+      "series": [
+        {
+          "kind": "asset_projection",
+          "count": 24
+        }
+      ]
+    }
+  },
+  {
+    "id": "S-02",
+    "as_of": "2026-11-27",
+    "note": "가상 평가 입력",
+    "request": {
+      "task_id": "fund_S_02",
+      "run_id": "eval",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "12개월 자산 원장에 제한 혜택만 분리한다. 세전, 기타자산 고정.",
+      "user_query": "현금이 아닌 200만 원 카드 포인트를 받으면 12개월 후 자산에 포함돼?",
+      "profile_view": {
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "monthly_living_expenses_krw": 1500000,
+          "monthly_debt_payment_krw": 0,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 0,
+          "annual_gross_income_krw": 36000000,
+          "holdings": [],
+          "liabilities": []
+        },
+        "basic_profile": {},
+        "holdings_complete": true
+      },
+      "upstream_results": {
+        "policy": {
+          "task_id": "policy",
+          "run_id": "fixture_policy",
+          "plan_revision": 1,
+          "scenario_id": null,
+          "status": "completed",
+          "summary": "평가용 가상 검색 결과",
+          "data": {
+            "candidates": [
+              {
+                "candidate_id": "support",
+                "policy_id": "fixture_policy",
+                "eligibility": {
+                  "status": "eligible"
+                },
+                "benefits": [
+                  {
+                    "benefit_id": "b1",
+                    "effect_id": "e1",
+                    "amount_krw": 2000000,
+                    "frequency": "once",
+                    "start_month": 1,
+                    "payment_count": 1,
+                    "delivery_type": "restricted",
+                    "status": "confirmed",
+                    "payment_confirmed": true,
+                    "evidence_refs": [
+                      "fixture:policy:benefit"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "evidence_refs": [
+            "fixture:policy"
+          ],
+          "warnings": [],
+          "needed_fields": []
+        }
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "project_future_assets",
+        "arguments": {
+          "horizon_months": {
+            "quote": "12개월"
+          },
+          "amount_basis": "gross",
+          "assume_other_assets_constant": true,
+          "benefits": [
+            {
+              "candidate_benefit": {
+                "candidate_ref": "policy/fixture_policy/support",
+                "benefit_id": "b1"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "project_future_assets"
+      ],
+      "values": [
+        {
+          "tool": "project_future_assets",
+          "path": "projected_total_assets_krw",
+          "equals": 25600000
+        },
+        {
+          "tool": "project_future_assets",
+          "path": "total_cash_support_krw",
+          "equals": 0
+        },
+        {
+          "tool": "project_future_assets",
+          "path": "schedule.0.restricted_or_noncash_krw",
+          "equals": 2000000
+        }
+      ],
+      "series": [
+        {
+          "kind": "asset_projection",
+          "count": 12
+        }
+      ]
+    }
+  },
+  {
+    "id": "S-03",
+    "as_of": "2026-11-27",
+    "note": "가상 평가 입력",
+    "request": {
+      "task_id": "fund_S_03",
+      "run_id": "eval",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "미확인 지원금 지급 효과를 확정하지 말고 필요한 추가 정보를 반환한다.",
+      "user_query": "이 지원금을 실제 받을 수 있는지 아직 확인되지 않았는데 12개월 뒤 얼마야?",
+      "profile_view": {
+        "financial_profile": {},
+        "basic_profile": {}
+      },
+      "upstream_results": {
+        "policy": {
+          "task_id": "policy",
+          "run_id": "fixture_policy",
+          "plan_revision": 1,
+          "scenario_id": null,
+          "status": "completed",
+          "summary": "평가용 가상 검색 결과",
+          "data": {
+            "candidates": [
+              {
+                "candidate_id": "support",
+                "policy_id": "fixture_policy",
+                "eligibility": {
+                  "status": "eligible"
+                },
+                "benefits": [
+                  {
+                    "benefit_id": "b1",
+                    "effect_id": "e1",
+                    "amount_krw": 2000000,
+                    "frequency": "once",
+                    "start_month": 1,
+                    "payment_count": 1,
+                    "delivery_type": "cash",
+                    "status": "needs_check",
+                    "payment_confirmed": false,
+                    "evidence_refs": [
+                      "fixture:policy:benefit"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "evidence_refs": [
+            "fixture:policy"
+          ],
+          "warnings": [],
+          "needed_fields": []
+        }
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "calculate_policy_benefit",
+        "arguments": {
+          "benefit": {
+            "candidate_benefit": {
+              "candidate_ref": "policy/fixture_policy/support",
+              "benefit_id": "b1"
+            }
+          },
+          "horizon_months": {
+            "quote": "12개월"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "status": "needs_input",
+      "required_tools": [],
+      "values": [],
+      "needed_fields": [
+        "benefit.status"
+      ]
+    }
+  },
+  {
+    "id": "G-01",
+    "as_of": "2026-11-27",
+    "note": "가상 평가 입력",
+    "request": {
+      "task_id": "fund_G_01",
+      "run_id": "eval",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "지정된 적금 후보의 월초 납입 조건으로 세후 필요 월납입액과 예산 기준 목표 확보액 역산.",
+      "user_query": "목표 1,300만 원, 초기 100만 원, 사용할 수 있는 지원금 200만 원, 월 예산 50만 원이야. 24개월 적금으로 세율 15.4% 적용해서 달성하려면?",
+      "profile_view": {
+        "financial_profile": {},
+        "basic_profile": {}
+      },
+      "upstream_results": {
+        "product": {
+          "task_id": "product",
+          "run_id": "fixture_product",
+          "plan_revision": 1,
+          "scenario_id": null,
+          "status": "completed",
+          "summary": "평가용 가상 검색 결과",
+          "data": {
+            "candidates": [
+              {
+                "candidate_id": "saving",
+                "product_id": "fixture:saving",
+                "product_type": "savings",
+                "disclosure_month": "202610",
+                "eligibility": {
+                  "status": "eligible"
+                },
+                "rate_options": [
+                  {
+                    "rate_option_id": "saving_rate",
+                    "term_months": 24,
+                    "rate_type": "복리",
+                    "base_rate": 4.8,
+                    "field_evidence_refs": {
+                      "base_rate": [
+                        "fixture:saving:rate"
+                      ]
+                    },
+                    "saving_type": "정액적립식",
+                    "compounds_per_year": 12
+                  }
+                ],
+                "monthly_limit_krw": 600000
+              }
+            ]
+          },
+          "evidence_refs": [
+            "fixture:product"
+          ],
+          "warnings": [],
+          "needed_fields": []
+        }
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "solve_savings_goal",
+        "arguments": {
+          "candidate_goal_terms": {
+            "candidate_ref": "product/fixture_product/saving",
+            "rate_option_id": "saving_rate",
+            "contribution_timing": "beginning",
+            "tax_rate_pct": {
+              "quote": "15.4%"
+            }
+          },
+          "target_amount_krw": {
+            "quote": "1,300만 원"
+          },
+          "initial_goal_assets_krw": {
+            "quote": "100만 원"
+          },
+          "usable_support_krw": {
+            "quote": "200만 원"
+          },
+          "monthly_budget_krw": {
+            "quote": "50만 원"
+          },
+          "amount_basis": "net"
+        }
+      }
+    ],
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "solve_savings_goal"
+      ],
+      "values": [
+        {
+          "tool": "solve_savings_goal",
+          "path": "required_monthly_contribution_krw",
+          "equals": 399249
+        },
+        {
+          "tool": "solve_savings_goal",
+          "path": "projected_goal_amount_krw",
+          "equals": 15523515
+        },
+        {
+          "tool": "solve_savings_goal",
+          "path": "goal_achieved",
+          "equals": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "G-02",
+    "as_of": "2026-11-27",
+    "note": "가상 평가 입력",
+    "request": {
+      "task_id": "fund_G_02",
+      "run_id": "eval",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "이자 제외, 최대 36개월 범위에서 필요한 기간과 부족액을 계산한다.",
+      "user_query": "100만 원을 이미 모았고 매달 50만 원씩 모아서 1,300만 원까지 얼마나 걸려?",
+      "profile_view": {
+        "financial_profile": {},
+        "basic_profile": {}
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "solve_goal_period",
+        "arguments": {
+          "target_amount_krw": {
+            "quote": "1,300만 원"
+          },
+          "initial_goal_assets_krw": {
+            "quote": "100만 원"
+          },
+          "monthly_contribution_krw": {
+            "quote": "50만 원"
+          },
+          "max_months": {
+            "quote": "36개월"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "solve_goal_period"
+      ],
+      "values": [
+        {
+          "tool": "solve_goal_period",
+          "path": "required_months",
+          "equals": 24
+        },
+        {
+          "tool": "solve_goal_period",
+          "path": "funding_gap_at_horizon_krw",
+          "equals": 0
+        }
+      ]
+    }
+  },
+  {
+    "id": "E-01A",
+    "as_of": "2026-11-27",
+    "note": "E-01 전액상환 분기용 가상 fixture. 분할상환 세부 조건 미확인",
+    "request": {
+      "task_id": "fund_E_01A",
+      "run_id": "eval",
+      "plan_revision": 1,
+      "scenario_id": "repay",
+      "objective": "전액 상환 시 이자 절감액을 계산한다. 기존 600만 원 대출 연 6%, 잔여기간 및 상환방식 미확인. 실제 상환하지 않는다.",
+      "user_query": "500만 원 전액을 대출 상환하는 시나리오",
+      "profile_view": {
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "monthly_living_expenses_krw": 1500000,
+          "monthly_debt_payment_krw": 200000,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 6000000,
+          "annual_gross_income_krw": 36000000,
+          "holdings": [],
+          "liabilities": []
+        },
+        "basic_profile": {}
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "request_missing_inputs",
+        "arguments": {
+          "principal_krw": {
+            "quote": "600만 원"
+          },
+          "annual_rate_pct": {
+            "quote": "6%"
+          },
+          "prepayment_krw": {
+            "quote": "500만 원"
+          }
+        },
+        "tool_name": "calculate_early_repayment"
+      }
+    ],
+    "expected": {
+      "status": "needs_input",
+      "required_tools": [],
+      "values": [],
+      "needed_fields": [
+        "term_months",
+        "repayment_method",
+        "prepayment_fee_krw"
+      ]
+    }
+  },
+  {
+    "id": "E-01B",
+    "as_of": "2026-11-27",
+    "note": "가상 평가 입력",
+    "request": {
+      "task_id": "fund_E_01B",
+      "run_id": "eval",
+      "plan_revision": 1,
+      "scenario_id": "deposit",
+      "objective": "12개월 예금 후보에 전액 배정 시 세전 만기 수익만 계산한다. 다른 분기와 비교하지 않는다.",
+      "user_query": "500만 원 전액 예금하는 시나리오",
+      "profile_view": {
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "monthly_living_expenses_krw": 1500000,
+          "monthly_debt_payment_krw": 200000,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 6000000,
+          "annual_gross_income_krw": 36000000,
+          "holdings": [],
+          "liabilities": []
+        },
+        "basic_profile": {}
+      },
+      "upstream_results": {
+        "product": {
+          "task_id": "product",
+          "run_id": "fixture_product",
+          "plan_revision": 1,
+          "scenario_id": "deposit",
+          "status": "completed",
+          "summary": "평가용 가상 검색 결과",
+          "data": {
+            "candidates": [
+              {
+                "candidate_id": "d1",
+                "product_id": "fixture:d1",
+                "product_type": "deposit",
+                "disclosure_month": "202610",
+                "eligibility": {
+                  "status": "eligible"
+                },
+                "rate_options": [
+                  {
+                    "rate_option_id": "d1_rate",
+                    "term_months": 12,
+                    "rate_type": "단리",
+                    "base_rate": 3.6,
+                    "field_evidence_refs": {
+                      "base_rate": [
+                        "fixture:d1:rate"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "evidence_refs": [
+            "fixture:product"
+          ],
+          "warnings": [],
+          "needed_fields": []
+        }
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "calculate_deposit_maturity",
+        "arguments": {
+          "candidate_terms": {
+            "candidate_ref": "product/fixture_product/d1",
+            "kind": "deposit",
+            "rate_option_id": "d1_rate",
+            "principal_krw": {
+              "quote": "500만 원"
+            }
+          }
+        }
+      }
+    ],
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_interest_krw",
+          "equals": 180000
+        }
+      ]
+    }
+  },
+  {
+    "id": "E-01C",
+    "as_of": "2026-11-27",
+    "note": "가상 평가 입력",
+    "request": {
+      "task_id": "fund_E_01C",
+      "run_id": "eval",
+      "plan_revision": 1,
+      "scenario_id": "half",
+      "objective": "12개월 예금에 배정한 250만 원 부분의 세전 만기 수익만 계산한다. 대출 부분은 이번 task의 대상이 아니다.",
+      "user_query": "250만 원 예금하는 절반 배분 시나리오",
+      "profile_view": {
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "monthly_living_expenses_krw": 1500000,
+          "monthly_debt_payment_krw": 200000,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 6000000,
+          "annual_gross_income_krw": 36000000,
+          "holdings": [],
+          "liabilities": []
+        },
+        "basic_profile": {}
+      },
+      "upstream_results": {
+        "product": {
+          "task_id": "product",
+          "run_id": "fixture_product",
+          "plan_revision": 1,
+          "scenario_id": "half",
+          "status": "completed",
+          "summary": "평가용 가상 검색 결과",
+          "data": {
+            "candidates": [
+              {
+                "candidate_id": "d1",
+                "product_id": "fixture:d1",
+                "product_type": "deposit",
+                "disclosure_month": "202610",
+                "eligibility": {
+                  "status": "eligible"
+                },
+                "rate_options": [
+                  {
+                    "rate_option_id": "d1_rate",
+                    "term_months": 12,
+                    "rate_type": "단리",
+                    "base_rate": 3.6,
+                    "field_evidence_refs": {
+                      "base_rate": [
+                        "fixture:d1:rate"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "evidence_refs": [
+            "fixture:product"
+          ],
+          "warnings": [],
+          "needed_fields": []
+        }
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "calculate_deposit_maturity",
+        "arguments": {
+          "candidate_terms": {
+            "candidate_ref": "product/fixture_product/d1",
+            "kind": "deposit",
+            "rate_option_id": "d1_rate",
+            "principal_krw": {
+              "quote": "250만 원"
+            }
+          }
+        }
+      }
+    ],
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_interest_krw",
+          "equals": 90000
+        }
+      ]
+    }
+  },
+  {
+    "id": "N-01",
+    "as_of": "2026-11-30",
+    "note": "2026-11-30 main 검색 AgentOutput 형식 재현 (가상 상품/정책/계약)",
+    "request": {
+      "task_id": "fund",
+      "run_id": "r_fund",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "500만 원을 12개월 동안 예금하고 결과를 계산해 줘.",
+      "user_query": "500만 원을 12개월 동안 예금하고 결과를 계산해 줘.",
+      "profile_view": {
+        "basic_profile": {},
+        "financial_profile": {}
+      },
+      "upstream_results": {
+        "product": {
+          "task_id": "product",
+          "run_id": "r_product",
+          "plan_revision": 1,
+          "scenario_id": null,
+          "status": "completed",
+          "summary": "synthetic search schema fixture",
+          "data": {
+            "mode": "recommendations",
+            "candidates": [
+              {
+                "candidate_id": "product:p1",
+                "product_id": "p1",
+                "name": "테스트 공시 상품",
+                "product_type": "deposit",
+                "rank": 1,
+                "summary_reason": "가상 후보",
+                "eligibility": {
+                  "status": "needs_check",
+                  "checks": [],
+                  "unverified_conditions": [
+                    "가입 조건 확인"
+                  ]
+                },
+                "key_attributes": {
+                  "disclosure_month": "202611",
+                  "disclosure_status": "active",
+                  "rate_options": [
+                    {
+                      "rate_option_id": "p1:opt",
+                      "disclosure_id": "p1:202611",
+                      "rate_type": "단리",
+                      "rate_type_code": "S",
+                      "base_rate": {
+                        "value": 3.6,
+                        "unit": "%/year",
+                        "as_of": "2026-11-30",
+                        "evidence_ref": "neo4j:RateOption:p1#base_rate"
+                      },
+                      "base_rate_basis": "advertised_base_rate",
+                      "term_months": {
+                        "value": 12,
+                        "unit": "month",
+                        "as_of": "2026-11-30",
+                        "evidence_ref": "neo4j:RateOption:p1#term_months"
+                      }
+                    }
+                  ]
+                },
+                "availability": "active",
+                "evidence_refs": [
+                  "neo4j:RateOption:p1#base_rate",
+                  "neo4j:RateOption:p1#term_months"
+                ],
+                "selected_rate_option_id": "p1:opt",
+                "disclosure_id": "p1:202611",
+                "linked_policy_ids": [],
+                "as_of": "2026-11-30"
+              }
+            ],
+            "facts": [],
+            "search_meta": {
+              "outcome": "found",
+              "candidate_limit": 3,
+              "selected_count": 1,
+              "fact_count": 0
+            }
+          },
+          "evidence_refs": [
+            "neo4j:RateOption:p1#base_rate",
+            "neo4j:RateOption:p1#term_months"
+          ],
+          "warnings": [],
+          "needed_fields": []
+        }
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "calculate_deposit_maturity",
+        "arguments": {
+          "candidate_terms": {
+            "candidate_ref": "product/r_product/product:p1",
+            "kind": "deposit",
+            "rate_option_id": "p1:opt",
+            "rate_basis": "base_rate",
+            "principal_krw": {
+              "quote": "500만 원"
+            }
+          }
+        },
+        "alias": "calc_p1"
+      }
+    ],
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 5180000
+        }
+      ],
+      "needed_fields": []
+    }
+  },
+  {
+    "id": "N-02",
+    "as_of": "2026-11-30",
+    "note": "2026-11-30 main 검색 AgentOutput 형식 재현 (가상 상품/정책/계약)",
+    "request": {
+      "task_id": "fund",
+      "run_id": "r_fund",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "매월 50만 원 12개월 적금의 만기 금액을 계산해 줘.",
+      "user_query": "매월 50만 원 12개월 적금의 만기 금액을 계산해 줘.",
+      "profile_view": {
+        "basic_profile": {},
+        "financial_profile": {}
+      },
+      "upstream_results": {
+        "product": {
+          "task_id": "product",
+          "run_id": "r_product",
+          "plan_revision": 1,
+          "scenario_id": null,
+          "status": "completed",
+          "summary": "synthetic search schema fixture",
+          "data": {
+            "mode": "recommendations",
+            "candidates": [
+              {
+                "candidate_id": "product:p1",
+                "product_id": "p1",
+                "name": "테스트 공시 상품",
+                "product_type": "savings",
+                "rank": 1,
+                "summary_reason": "가상 후보",
+                "eligibility": {
+                  "status": "needs_check",
+                  "checks": [],
+                  "unverified_conditions": [
+                    "가입 조건 확인"
+                  ]
+                },
+                "key_attributes": {
+                  "disclosure_month": "202611",
+                  "disclosure_status": "active",
+                  "rate_options": [
+                    {
+                      "rate_option_id": "p1:opt",
+                      "disclosure_id": "p1:202611",
+                      "rate_type": "단리",
+                      "rate_type_code": "S",
+                      "base_rate": {
+                        "value": 3.6,
+                        "unit": "%/year",
+                        "as_of": "2026-11-30",
+                        "evidence_ref": "neo4j:RateOption:p1#base_rate"
+                      },
+                      "base_rate_basis": "advertised_base_rate",
+                      "term_months": {
+                        "value": 12,
+                        "unit": "month",
+                        "as_of": "2026-11-30",
+                        "evidence_ref": "neo4j:RateOption:p1#term_months"
+                      },
+                      "saving_type": "정액적립식",
+                      "saving_type_code": "S"
+                    }
+                  ]
+                },
+                "availability": "active",
+                "evidence_refs": [
+                  "neo4j:RateOption:p1#base_rate",
+                  "neo4j:RateOption:p1#term_months"
+                ],
+                "selected_rate_option_id": "p1:opt",
+                "disclosure_id": "p1:202611",
+                "linked_policy_ids": [],
+                "as_of": "2026-11-30"
+              }
+            ],
+            "facts": [],
+            "search_meta": {
+              "outcome": "found",
+              "candidate_limit": 3,
+              "selected_count": 1,
+              "fact_count": 0
+            }
+          },
+          "evidence_refs": [
+            "neo4j:RateOption:p1#base_rate",
+            "neo4j:RateOption:p1#term_months"
+          ],
+          "warnings": [],
+          "needed_fields": []
+        }
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "calculate_savings_maturity",
+        "arguments": {
+          "candidate_terms": {
+            "candidate_ref": "product/r_product/product:p1",
+            "kind": "savings",
+            "rate_option_id": "p1:opt",
+            "rate_basis": "base_rate",
+            "monthly_contribution_krw": {
+              "quote": "50만 원"
+            },
+            "contribution_timing": "beginning"
+          }
+        },
+        "alias": "calc_p1"
+      }
+    ],
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_savings_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 6117000
+        }
+      ],
+      "needed_fields": []
+    }
+  },
+  {
+    "id": "N-03",
+    "as_of": "2026-11-30",
+    "note": "2026-11-30 main 검색 AgentOutput 형식 재현 (가상 상품/정책/계약)",
+    "request": {
+      "task_id": "fund",
+      "run_id": "r_fund",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "500만 원을 12개월 대출받을 때 평균 공시금리로 상환액을 계산해 줘.",
+      "user_query": "500만 원을 12개월 대출받을 때 평균 공시금리로 상환액을 계산해 줘.",
+      "profile_view": {
+        "basic_profile": {},
+        "financial_profile": {}
+      },
+      "upstream_results": {
+        "product": {
+          "task_id": "product",
+          "run_id": "r_product",
+          "plan_revision": 1,
+          "scenario_id": null,
+          "status": "completed",
+          "summary": "synthetic search schema fixture",
+          "data": {
+            "mode": "recommendations",
+            "candidates": [
+              {
+                "candidate_id": "product:p1",
+                "product_id": "p1",
+                "name": "테스트 공시 상품",
+                "product_type": "loan",
+                "rank": 1,
+                "summary_reason": "가상 후보",
+                "eligibility": {
+                  "status": "needs_check",
+                  "checks": [],
+                  "unverified_conditions": [
+                    "가입 조건 확인"
+                  ]
+                },
+                "key_attributes": {
+                  "disclosure_month": "202611",
+                  "disclosure_status": "active",
+                  "rate_options": [
+                    {
+                      "rate_option_id": "p1:opt",
+                      "disclosure_id": "p1:202611",
+                      "rate_type": "변동금리",
+                      "rate_type_code": "S",
+                      "repayment_type": "만기일시상환방식",
+                      "average_rate": {
+                        "value": 4.29,
+                        "unit": "%/year",
+                        "as_of": "2026-11-30",
+                        "evidence_ref": "neo4j:RateOption:p1#base_rate"
+                      },
+                      "average_rate_basis": "average_new_loans"
+                    }
+                  ]
+                },
+                "availability": "active",
+                "evidence_refs": [
+                  "neo4j:RateOption:p1#base_rate",
+                  "neo4j:RateOption:p1#term_months"
+                ],
+                "selected_rate_option_id": "p1:opt",
+                "disclosure_id": "p1:202611",
+                "linked_policy_ids": [],
+                "as_of": "2026-11-30"
+              }
+            ],
+            "facts": [],
+            "search_meta": {
+              "outcome": "found",
+              "candidate_limit": 3,
+              "selected_count": 1,
+              "fact_count": 0
+            }
+          },
+          "evidence_refs": [
+            "neo4j:RateOption:p1#base_rate",
+            "neo4j:RateOption:p1#term_months"
+          ],
+          "warnings": [],
+          "needed_fields": []
+        }
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "calculate_loan_schedule",
+        "arguments": {
+          "candidate_terms": {
+            "candidate_ref": "product/r_product/product:p1",
+            "kind": "loan",
+            "rate_option_id": "p1:opt",
+            "rate_basis": "average_rate",
+            "principal_krw": {
+              "quote": "500만 원"
+            },
+            "term_months": {
+              "quote": "12개월"
+            }
+          }
+        },
+        "alias": "calc_p1"
+      }
+    ],
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_loan_schedule"
+      ],
+      "values": [
+        {
+          "tool": "calculate_loan_schedule",
+          "path": "first_month_payment_krw",
+          "equals": 17875
+        }
+      ],
+      "needed_fields": []
+    }
+  },
+  {
+    "id": "N-04",
+    "as_of": "2026-11-30",
+    "note": "2026-11-30 main 검색 AgentOutput 형식 재현 (가상 상품/정책/계약)",
+    "request": {
+      "task_id": "fund",
+      "run_id": "r_fund",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "500만 원을 12개월 예금하고 정부 매칭지원금도 계산해 줘. 누락된 지급조건은 확인 요청해 줘.",
+      "user_query": "500만 원을 12개월 예금하고 정부 매칭지원금도 계산해 줘. 누락된 지급조건은 확인 요청해 줘.",
+      "profile_view": {
+        "basic_profile": {},
+        "financial_profile": {}
+      },
+      "upstream_results": {
+        "product": {
+          "task_id": "product",
+          "run_id": "r_product",
+          "plan_revision": 1,
+          "scenario_id": null,
+          "status": "completed",
+          "summary": "synthetic search schema fixture",
+          "data": {
+            "mode": "recommendations",
+            "candidates": [
+              {
+                "candidate_id": "product:p1",
+                "product_id": "p1",
+                "name": "테스트 공시 상품",
+                "product_type": "deposit",
+                "rank": 1,
+                "summary_reason": "가상 후보",
+                "eligibility": {
+                  "status": "needs_check",
+                  "checks": [],
+                  "unverified_conditions": [
+                    "가입 조건 확인"
+                  ]
+                },
+                "key_attributes": {
+                  "disclosure_month": "202611",
+                  "disclosure_status": "active",
+                  "rate_options": [
+                    {
+                      "rate_option_id": "p1:opt",
+                      "disclosure_id": "p1:202611",
+                      "rate_type": "단리",
+                      "rate_type_code": "S",
+                      "base_rate": {
+                        "value": 3.6,
+                        "unit": "%/year",
+                        "as_of": "2026-11-30",
+                        "evidence_ref": "neo4j:RateOption:p1#base_rate"
+                      },
+                      "base_rate_basis": "advertised_base_rate",
+                      "term_months": {
+                        "value": 12,
+                        "unit": "month",
+                        "as_of": "2026-11-30",
+                        "evidence_ref": "neo4j:RateOption:p1#term_months"
+                      }
+                    }
+                  ]
+                },
+                "availability": "active",
+                "evidence_refs": [
+                  "neo4j:RateOption:p1#base_rate",
+                  "neo4j:RateOption:p1#term_months"
+                ],
+                "selected_rate_option_id": "p1:opt",
+                "disclosure_id": "p1:202611",
+                "linked_policy_ids": [],
+                "as_of": "2026-11-30"
+              }
+            ],
+            "facts": [],
+            "search_meta": {
+              "outcome": "found",
+              "candidate_limit": 3,
+              "selected_count": 1,
+              "fact_count": 0
+            }
+          },
+          "evidence_refs": [
+            "neo4j:RateOption:p1#base_rate",
+            "neo4j:RateOption:p1#term_months"
+          ],
+          "warnings": [],
+          "needed_fields": []
+        },
+        "policy": {
+          "task_id": "policy",
+          "run_id": "r_policy",
+          "plan_revision": 1,
+          "scenario_id": null,
+          "status": "completed",
+          "summary": "synthetic search schema fixture",
+          "data": {
+            "mode": "recommendations",
+            "candidates": [
+              {
+                "candidate_id": "policy:y1",
+                "policy_id": "y1",
+                "name": "테스트 지원 정책",
+                "policy_category": "youth_policy",
+                "eligibility": {
+                  "status": "needs_check"
+                },
+                "availability": "active",
+                "evidence_refs": [
+                  "neo4j:Benefit:b1#description"
+                ],
+                "key_attributes": {
+                  "benefits": [
+                    {
+                      "benefit_id": "b1",
+                      "description": "매월 본인 10만 원을 납입하면 정부 30만 원 지원",
+                      "evidence_ref": "neo4j:Benefit:b1#description",
+                      "delivery_method_code": "unknown",
+                      "benefit_type": "matching_contribution",
+                      "required_contribution_krw": {
+                        "value": 100000,
+                        "unit": "KRW/month",
+                        "as_of": "2026-11-30",
+                        "evidence_ref": "neo4j:Benefit:b1#description"
+                      },
+                      "support_amount_krw": {
+                        "value": 300000,
+                        "unit": "KRW/month",
+                        "as_of": "2026-11-30",
+                        "evidence_ref": "neo4j:Benefit:b1#description"
+                      },
+                      "contribution_frequency": "monthly",
+                      "support_accrual_frequency": "monthly",
+                      "payment_timing": null,
+                      "duration_months": null,
+                      "amount_kind": "conditional",
+                      "source_quote": "매월 본인 10만 원을 납입하면 정부 30만 원 지원"
+                    }
+                  ],
+                  "benefits_complete": false
+                },
+                "linked_product_ids": []
+              }
+            ],
+            "facts": [],
+            "search_meta": {
+              "outcome": "found",
+              "candidate_limit": 3,
+              "selected_count": 1,
+              "fact_count": 0
+            }
+          },
+          "evidence_refs": [
+            "neo4j:Benefit:b1#description"
+          ],
+          "warnings": [],
+          "needed_fields": []
+        }
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "calculate_deposit_maturity",
+        "arguments": {
+          "candidate_terms": {
+            "candidate_ref": "product/r_product/product:p1",
+            "kind": "deposit",
+            "rate_option_id": "p1:opt",
+            "rate_basis": "base_rate",
+            "principal_krw": {
+              "quote": "500만 원"
+            }
+          }
+        },
+        "alias": "calc_p1"
+      },
+      {
+        "name": "calculate_policy_benefit",
+        "arguments": {
+          "benefit": {
+            "candidate_benefit": {
+              "candidate_ref": "policy/r_policy/policy:y1",
+              "benefit_id": "b1"
+            }
+          },
+          "horizon_months": {
+            "quote": "12개월"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "status": "needs_input",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 5180000
+        }
+      ],
+      "needed_fields": [
+        "benefits.duration_months",
+        "benefits.payment_timing"
+      ]
+    }
+  },
+  {
+    "id": "N-05",
+    "as_of": "2026-11-30",
+    "note": "2026-11-30 main 검색 AgentOutput 형식 재현 (가상 상품/정책/계약)",
+    "request": {
+      "task_id": "fund",
+      "run_id": "r_fund",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "현재 대출의 12개월 상환액을 계산해 줘.",
+      "user_query": "현재 대출의 12개월 상환액을 계산해 줘.",
+      "profile_view": {
+        "financial_profile": {
+          "liabilities": [
+            {
+              "liability_id": "l1"
+            },
+            {
+              "liability_id": "l2"
+            }
+          ]
+        },
+        "baseline_ref": "base1"
+      },
+      "upstream_results": {
+        "product": {
+          "task_id": "product",
+          "run_id": "r_product",
+          "plan_revision": 1,
+          "scenario_id": null,
+          "status": "completed",
+          "summary": "synthetic search schema fixture",
+          "data": {
+            "mode": "facts",
+            "candidates": [],
+            "facts": [
+              {
+                "fact_id": "f_balance",
+                "entity_ref": {
+                  "kind": "liability_id",
+                  "id": "l1"
+                },
+                "field": "balance_krw",
+                "status": "user_reported",
+                "value": 5000000,
+                "source_kind": "user_report",
+                "unit": "KRW"
+              },
+              {
+                "fact_id": "f_rate",
+                "entity_ref": {
+                  "kind": "liability_id",
+                  "id": "l1"
+                },
+                "field": "annual_rate_pct",
+                "status": "user_reported",
+                "value": 6,
+                "source_kind": "user_report",
+                "unit": "%/year"
+              },
+              {
+                "fact_id": "f_method",
+                "entity_ref": {
+                  "kind": "liability_id",
+                  "id": "l1"
+                },
+                "field": "repayment_method",
+                "status": "user_reported",
+                "value": "만기일시상환",
+                "source_kind": "user_report"
+              }
+            ],
+            "search_meta": {
+              "outcome": "found",
+              "candidate_limit": 3,
+              "selected_count": 0,
+              "fact_count": 3
+            }
+          },
+          "evidence_refs": [],
+          "warnings": [],
+          "needed_fields": []
+        }
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "calculate_loan_schedule",
+        "arguments": {
+          "principal_krw": {
+            "fact_ref": "product/r_product/f_balance"
+          },
+          "annual_rate_pct": {
+            "fact_ref": "product/r_product/f_rate"
+          },
+          "term_months": {
+            "quote": "12개월"
+          },
+          "repayment_method": {
+            "fact_ref": "product/r_product/f_method"
+          },
+          "rate_kind": "fixed"
+        }
+      }
+    ],
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_loan_schedule"
+      ],
+      "values": [
+        {
+          "tool": "calculate_loan_schedule",
+          "path": "total_interest_krw",
+          "equals": 300000
+        }
+      ],
+      "needed_fields": []
+    }
+  },
+  {
+    "id": "N-06",
+    "as_of": "2026-11-30",
+    "note": "2026-11-30 main 검색 AgentOutput 형식 재현 (가상 상품/정책/계약)",
+    "request": {
+      "task_id": "fund",
+      "run_id": "r_fund",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "두 후보에 각각 500만 원을 12개월 넣을 때 예상 만기 금액을 계산하고 금리 누락 후보를 알려줘.",
+      "user_query": "두 후보에 각각 500만 원을 12개월 넣을 때 예상 만기 금액을 계산하고 금리 누락 후보를 알려줘.",
+      "profile_view": {
+        "basic_profile": {},
+        "financial_profile": {}
+      },
+      "upstream_results": {
+        "product": {
+          "task_id": "product",
+          "run_id": "r_product",
+          "plan_revision": 1,
+          "scenario_id": null,
+          "status": "completed",
+          "summary": "synthetic search schema fixture",
+          "data": {
+            "mode": "recommendations",
+            "candidates": [
+              {
+                "candidate_id": "product:p1",
+                "product_id": "p1",
+                "name": "테스트 공시 상품",
+                "product_type": "deposit",
+                "rank": 1,
+                "summary_reason": "가상 후보",
+                "eligibility": {
+                  "status": "needs_check",
+                  "checks": [],
+                  "unverified_conditions": [
+                    "가입 조건 확인"
+                  ]
+                },
+                "key_attributes": {
+                  "disclosure_month": "202611",
+                  "disclosure_status": "active",
+                  "rate_options": [
+                    {
+                      "rate_option_id": "p1:opt",
+                      "disclosure_id": "p1:202611",
+                      "rate_type": "단리",
+                      "rate_type_code": "S",
+                      "base_rate": {
+                        "value": 3.6,
+                        "unit": "%/year",
+                        "as_of": "2026-11-30",
+                        "evidence_ref": "neo4j:RateOption:p1#base_rate"
+                      },
+                      "base_rate_basis": "advertised_base_rate",
+                      "term_months": {
+                        "value": 12,
+                        "unit": "month",
+                        "as_of": "2026-11-30",
+                        "evidence_ref": "neo4j:RateOption:p1#term_months"
+                      }
+                    }
+                  ]
+                },
+                "availability": "active",
+                "evidence_refs": [
+                  "neo4j:RateOption:p1#base_rate",
+                  "neo4j:RateOption:p1#term_months"
+                ],
+                "selected_rate_option_id": "p1:opt",
+                "disclosure_id": "p1:202611",
+                "linked_policy_ids": [],
+                "as_of": "2026-11-30"
+              },
+              {
+                "candidate_id": "product:p2",
+                "product_id": "p2",
+                "name": "테스트 공시 상품",
+                "product_type": "deposit",
+                "rank": 1,
+                "summary_reason": "가상 후보",
+                "eligibility": {
+                  "status": "needs_check",
+                  "checks": [],
+                  "unverified_conditions": [
+                    "가입 조건 확인"
+                  ]
+                },
+                "key_attributes": {
+                  "disclosure_month": "202611",
+                  "disclosure_status": "active",
+                  "rate_options": [
+                    {
+                      "rate_option_id": "p2:opt",
+                      "disclosure_id": "p2:202611",
+                      "rate_type": "단리",
+                      "rate_type_code": "S",
+                      "base_rate_basis": "advertised_base_rate",
+                      "term_months": {
+                        "value": 12,
+                        "unit": "month",
+                        "as_of": "2026-11-30",
+                        "evidence_ref": "neo4j:RateOption:p2#term_months"
+                      }
+                    }
+                  ]
+                },
+                "availability": "active",
+                "evidence_refs": [
+                  "neo4j:RateOption:p2#base_rate",
+                  "neo4j:RateOption:p2#term_months"
+                ],
+                "selected_rate_option_id": "p2:opt",
+                "disclosure_id": "p2:202611",
+                "linked_policy_ids": [],
+                "as_of": "2026-11-30"
+              }
+            ],
+            "facts": [],
+            "search_meta": {
+              "outcome": "found",
+              "candidate_limit": 3,
+              "selected_count": 2,
+              "fact_count": 0
+            }
+          },
+          "evidence_refs": [
+            "neo4j:RateOption:p1#base_rate",
+            "neo4j:RateOption:p1#term_months",
+            "neo4j:RateOption:p2#base_rate",
+            "neo4j:RateOption:p2#term_months"
+          ],
+          "warnings": [],
+          "needed_fields": []
+        }
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "calculate_deposit_maturity",
+        "arguments": {
+          "candidate_terms": {
+            "candidate_ref": "product/r_product/product:p1",
+            "kind": "deposit",
+            "rate_option_id": "p1:opt",
+            "rate_basis": "base_rate",
+            "principal_krw": {
+              "quote": "500만 원"
+            }
+          }
+        },
+        "alias": "calc_p1"
+      },
+      {
+        "name": "calculate_deposit_maturity",
+        "arguments": {
+          "candidate_terms": {
+            "candidate_ref": "product/r_product/product:p2",
+            "kind": "deposit",
+            "rate_option_id": "p2:opt",
+            "rate_basis": "base_rate",
+            "principal_krw": {
+              "quote": "500만 원"
+            }
+          }
+        },
+        "alias": "calc_p2"
+      }
+    ],
+    "expected": {
+      "status": "needs_input",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 5180000,
+          "candidate_ref": "product/r_product/product:p1"
+        }
+      ],
+      "needed_fields": [
+        "base_rate"
+      ]
+    }
+  },
+  {
+    "id": "F-05",
+    "as_of": "2026-11-30",
+    "note": "Standalone regression: no search or product candidates.",
+    "request": {
+      "task_id": "fund_F_05",
+      "run_id": "eval",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "Calculate monthly cash surplus from the stated amounts only; no product search.",
+      "user_query": "월급 300만 원, 생활비 150만 원, 대출 상환 20만 원. 월 잔여액?",
+      "profile_view": {
+        "basic_profile": {},
+        "financial_profile": {}
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "calculate_cashflow",
+        "arguments": {
+          "monthly_net_income_krw": {
+            "quote": "300만 원"
+          },
+          "monthly_living_expenses_krw": {
+            "quote": "150만 원"
+          },
+          "monthly_debt_payment_krw": {
+            "quote": "20만 원"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_cashflow"
+      ],
+      "allowed_tools": [
+        "calculate_cashflow"
+      ],
+      "values": [
+        {
+          "tool": "calculate_cashflow",
+          "path": "monthly_surplus_krw",
+          "equals": 1300000
+        }
+      ]
+    }
+  },
+  {
+    "id": "F-06",
+    "as_of": "2026-11-30",
+    "note": "Standalone regression: no search or product candidates.",
+    "request": {
+      "task_id": "fund_F_06",
+      "run_id": "eval",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "Calculate net worth using the existing financial profile only.",
+      "user_query": "내 순자산이 얼마야?",
+      "profile_view": {
+        "basic_profile": {},
+        "financial_profile": {
+          "total_assets_krw": 12000000,
+          "total_debt_krw": 4000000
+        }
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "calculate_net_worth",
+        "arguments": {}
+      }
+    ],
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_net_worth"
+      ],
+      "allowed_tools": [
+        "calculate_net_worth"
+      ],
+      "values": [
+        {
+          "tool": "calculate_net_worth",
+          "path": "net_worth_krw",
+          "equals": 8000000
+        }
+      ]
+    }
+  },
+  {
+    "id": "F-07",
+    "as_of": "2026-11-30",
+    "note": "Standalone regression: no search or product candidates.",
+    "request": {
+      "task_id": "fund_F_07",
+      "run_id": "eval",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "Calculate target funding, shortage, and minimum monthly contribution without interest.",
+      "user_query": "목표 2000만 원, 현재 500만 원, 매월 50만 원, 24개월 동안 이자 없이 모으면?",
+      "profile_view": {
+        "basic_profile": {},
+        "financial_profile": {}
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "calculate_goal_amount",
+        "arguments": {
+          "target_amount_krw": {
+            "quote": "2000만 원"
+          },
+          "initial_goal_assets_krw": {
+            "quote": "500만 원"
+          },
+          "monthly_contribution_krw": {
+            "quote": "50만 원"
+          },
+          "months": {
+            "quote": "24개월"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_goal_amount"
+      ],
+      "allowed_tools": [
+        "calculate_goal_amount"
+      ],
+      "values": [
+        {
+          "tool": "calculate_goal_amount",
+          "path": "projected_goal_amount_krw",
+          "equals": 17000000
+        },
+        {
+          "tool": "calculate_goal_amount",
+          "path": "funding_gap_krw",
+          "equals": 3000000
+        },
+        {
+          "tool": "calculate_goal_amount",
+          "path": "required_monthly_contribution_krw",
+          "equals": 625000
+        }
+      ]
+    }
+  },
+  {
+    "id": "F-08",
+    "as_of": "2026-11-30",
+    "note": "Standalone regression: no search or product candidates.",
+    "request": {
+      "task_id": "fund_F_08",
+      "run_id": "eval",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "Calculate the hypothetical fixed-rate bullet loan schedule; fees unspecified.",
+      "user_query": "대출 500만 원, 연 6% 고정금리, 12개월 만기일시상환이면 이자가 얼마야?",
+      "profile_view": {
+        "basic_profile": {},
+        "financial_profile": {}
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "calculate_loan_schedule",
+        "arguments": {
+          "principal_krw": {
+            "quote": "500만 원"
+          },
+          "annual_rate_pct": {
+            "quote": "6%"
+          },
+          "term_months": {
+            "quote": "12개월"
+          },
+          "repayment_method": "bullet",
+          "rate_kind": "fixed"
+        }
+      }
+    ],
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_loan_schedule"
+      ],
+      "allowed_tools": [
+        "calculate_loan_schedule"
+      ],
+      "values": [
+        {
+          "tool": "calculate_loan_schedule",
+          "path": "first_month_payment_krw",
+          "equals": 25000
+        },
+        {
+          "tool": "calculate_loan_schedule",
+          "path": "total_interest_krw",
+          "equals": 300000
+        },
+        {
+          "tool": "calculate_loan_schedule",
+          "path": "last_month_payment_krw",
+          "equals": 5025000
+        }
+      ]
+    }
+  },
+  {
+    "id": "F-09",
+    "as_of": "2026-11-30",
+    "note": "Standalone regression: no search or product candidates.",
+    "request": {
+      "task_id": "fund_F_09",
+      "run_id": "eval",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "Calculate deposit interest if the rate is provided; otherwise request only the missing rate, never guess.",
+      "user_query": "예금 500만 원을 12개월 단리로 넣으면 이자가 얼마야?",
+      "profile_view": {
+        "basic_profile": {},
+        "financial_profile": {}
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "calculate_deposit_maturity",
+        "arguments": {
+          "principal_krw": {
+            "quote": "500만 원"
+          },
+          "term_months": {
+            "quote": "12개월"
+          },
+          "interest_type": "simple"
+        }
+      }
+    ],
+    "expected": {
+      "status": "needs_input",
+      "required_tools": [],
+      "allowed_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [],
+      "needed_fields": [
+        "annual_rate_pct"
+      ]
+    }
+  },
+  {
+    "id": "F-10",
+    "as_of": "2026-11-30",
+    "note": "Standalone regression: no search or product candidates.",
+    "request": {
+      "task_id": "fund_F_10",
+      "run_id": "eval",
+      "plan_revision": 1,
+      "scenario_id": null,
+      "objective": "Project assets for the stated horizon using only income and expenses from the profile, no interest or new products, other assets constant.",
+      "user_query": "금융상품 없이 12개월 뒤 자산이 얼마야?",
+      "profile_view": {
+        "basic_profile": {},
+        "financial_profile": {
+          "total_assets_krw": 5000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 0,
+          "monthly_net_income_krw": 3000000,
+          "monthly_living_expenses_krw": 2000000,
+          "monthly_debt_payment_krw": 0,
+          "existing_monthly_contribution_krw": 0
+        }
+      }
+    },
+    "replay_calls": [
+      {
+        "name": "project_future_assets",
+        "arguments": {
+          "horizon_months": {
+            "quote": "12개월"
+          },
+          "amount_basis": "gross",
+          "assume_other_assets_constant": true
+        }
+      }
+    ],
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "project_future_assets"
+      ],
+      "allowed_tools": [
+        "project_future_assets"
+      ],
+      "values": [
+        {
+          "tool": "project_future_assets",
+          "path": "projected_total_assets_krw",
+          "equals": 17000000
+        },
+        {
+          "tool": "project_future_assets",
+          "path": "projected_net_worth_krw",
+          "equals": 17000000
+        },
+        {
+          "tool": "project_future_assets",
+          "path": "total_product_interest_krw",
+          "equals": 0
+        }
+      ]
+    }
+  }
+]
