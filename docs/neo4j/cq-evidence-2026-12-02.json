@@ -1,0 +1,861 @@
+{
+  "checked_at": "2026-12-02T12:22:42.441332+09:00",
+  "passed": true,
+  "cases": {
+    "CQ-01": {
+      "description": "WON플러스예금 12개월 단리 기본금리",
+      "status": "PASS",
+      "limitation": null,
+      "answers_match": true,
+      "expected_row_count": 1,
+      "observed_row_count": 1,
+      "expected_sample": [
+        [
+          {
+            "base_rate": 3.6
+          },
+          [
+            {
+              "source_file": "data/processed/deposit_rates.json",
+              "source_locator": "/records/3/base_rate",
+              "source_field": "base_rate",
+              "supports_property": "base_rate",
+              "source_value": 3.6
+            }
+          ]
+        ]
+      ],
+      "observed_sample": [
+        [
+          {
+            "base_rate": 3.6
+          },
+          [
+            {
+              "source_locator": "/records/3/base_rate",
+              "source_field": "base_rate",
+              "supports_property": "base_rate",
+              "source_file": "data/processed/deposit_rates.json",
+              "source_value": 3.6
+            }
+          ]
+        ]
+      ],
+      "evidence": {
+        "expected": 1,
+        "observed": 1,
+        "matched": 1,
+        "passed": true,
+        "problem_samples": []
+      }
+    },
+    "CQ-02": {
+      "description": "우리SUPER주거래적금 12개월 단리 기본·최고금리",
+      "status": "PASS",
+      "limitation": null,
+      "answers_match": true,
+      "expected_row_count": 2,
+      "observed_row_count": 2,
+      "expected_sample": [
+        [
+          {
+            "saving_type_code": "F",
+            "base_rate": 2.45,
+            "max_rate": 3.85
+          },
+          [
+            {
+              "source_file": "data/processed/savings_rates.json",
+              "source_locator": "/records/3/base_rate",
+              "source_field": "base_rate",
+              "supports_property": "base_rate",
+              "source_value": 2.45
+            },
+            {
+              "source_file": "data/processed/savings_rates.json",
+              "source_locator": "/records/3/max_rate",
+              "source_field": "max_rate",
+              "supports_property": "max_rate",
+              "source_value": 3.85
+            }
+          ]
+        ],
+        [
+          {
+            "saving_type_code": "S",
+            "base_rate": 2.45,
+            "max_rate": 3.85
+          },
+          [
+            {
+              "source_file": "data/processed/savings_rates.json",
+              "source_locator": "/records/0/base_rate",
+              "source_field": "base_rate",
+              "supports_property": "base_rate",
+              "source_value": 2.45
+            },
+            {
+              "source_file": "data/processed/savings_rates.json",
+              "source_locator": "/records/0/max_rate",
+              "source_field": "max_rate",
+              "supports_property": "max_rate",
+              "source_value": 3.85
+            }
+          ]
+        ]
+      ],
+      "observed_sample": [
+        [
+          {
+            "saving_type_code": "F",
+            "base_rate": 2.45,
+            "max_rate": 3.85
+          },
+          [
+            {
+              "source_locator": "/records/3/base_rate",
+              "source_field": "base_rate",
+              "supports_property": "base_rate",
+              "source_file": "data/processed/savings_rates.json",
+              "source_value": 2.45
+            },
+            {
+              "source_locator": "/records/3/max_rate",
+              "source_field": "max_rate",
+              "supports_property": "max_rate",
+              "source_file": "data/processed/savings_rates.json",
+              "source_value": 3.85
+            }
+          ]
+        ],
+        [
+          {
+            "saving_type_code": "S",
+            "base_rate": 2.45,
+            "max_rate": 3.85
+          },
+          [
+            {
+              "source_locator": "/records/0/base_rate",
+              "source_field": "base_rate",
+              "supports_property": "base_rate",
+              "source_file": "data/processed/savings_rates.json",
+              "source_value": 2.45
+            },
+            {
+              "source_locator": "/records/0/max_rate",
+              "source_field": "max_rate",
+              "supports_property": "max_rate",
+              "source_file": "data/processed/savings_rates.json",
+              "source_value": 3.85
+            }
+          ]
+        ]
+      ],
+      "evidence": {
+        "expected": 4,
+        "observed": 4,
+        "matched": 4,
+        "passed": true,
+        "problem_samples": []
+      }
+    },
+    "CQ-03": {
+      "description": "우리전세론 변동금리 범위와 상환 방식별 평균금리",
+      "status": "PASS",
+      "limitation": null,
+      "answers_match": true,
+      "expected_row_count": 2,
+      "observed_row_count": 2,
+      "expected_sample": [
+        [
+          {
+            "repayment_type_code": "S",
+            "min_rate": 4.04,
+            "max_rate": 4.74,
+            "average_rate": 4.29,
+            "average_rate_status": "present"
+          },
+          [
+            {
+              "source_file": "data/processed/loan_rates.json",
+              "source_locator": "/records/2/min_rate",
+              "source_field": "min_rate",
+              "supports_property": "min_rate",
+              "source_value": 4.04
+            },
+            {
+              "source_file": "data/processed/loan_rates.json",
+              "source_locator": "/records/2/max_rate",
+              "source_field": "max_rate",
+              "supports_property": "max_rate",
+              "source_value": 4.74
+            },
+            {
+              "source_file": "data/processed/loan_rates.json",
+              "source_locator": "/records/2/average_rate",
+              "source_field": "average_rate",
+              "supports_property": "average_rate",
+              "source_value": 4.29
+            }
+          ]
+        ],
+        [
+          {
+            "repayment_type_code": "D",
+            "min_rate": 4.04,
+            "max_rate": 4.74,
+            "average_rate": null,
+            "average_rate_status": "not_provided"
+          },
+          [
+            {
+              "source_file": "data/processed/loan_rates.json",
+              "source_locator": "/records/0/min_rate",
+              "source_field": "min_rate",
+              "supports_property": "min_rate",
+              "source_value": 4.04
+            },
+            {
+              "source_file": "data/processed/loan_rates.json",
+              "source_locator": "/records/0/max_rate",
+              "source_field": "max_rate",
+              "supports_property": "max_rate",
+              "source_value": 4.74
+            }
+          ]
+        ]
+      ],
+      "observed_sample": [
+        [
+          {
+            "average_rate": 4.29,
+            "average_rate_status": "present",
+            "max_rate": 4.74,
+            "repayment_type_code": "S",
+            "min_rate": 4.04
+          },
+          [
+            {
+              "source_locator": "/records/2/min_rate",
+              "source_field": "min_rate",
+              "supports_property": "min_rate",
+              "source_file": "data/processed/loan_rates.json",
+              "source_value": 4.04
+            },
+            {
+              "source_locator": "/records/2/max_rate",
+              "source_field": "max_rate",
+              "supports_property": "max_rate",
+              "source_file": "data/processed/loan_rates.json",
+              "source_value": 4.74
+            },
+            {
+              "source_locator": "/records/2/average_rate",
+              "source_field": "average_rate",
+              "supports_property": "average_rate",
+              "source_file": "data/processed/loan_rates.json",
+              "source_value": 4.29
+            }
+          ]
+        ],
+        [
+          {
+            "average_rate": null,
+            "average_rate_status": "not_provided",
+            "max_rate": 4.74,
+            "repayment_type_code": "D",
+            "min_rate": 4.04
+          },
+          [
+            {
+              "source_locator": "/records/0/min_rate",
+              "source_field": "min_rate",
+              "supports_property": "min_rate",
+              "source_file": "data/processed/loan_rates.json",
+              "source_value": 4.04
+            },
+            {
+              "source_locator": "/records/0/max_rate",
+              "source_field": "max_rate",
+              "supports_property": "max_rate",
+              "source_file": "data/processed/loan_rates.json",
+              "source_value": 4.74
+            }
+          ]
+        ]
+      ],
+      "evidence": {
+        "expected": 5,
+        "observed": 5,
+        "matched": 5,
+        "passed": true,
+        "problem_samples": []
+      }
+    },
+    "CQ-04": {
+      "description": "청년 우울증 치료비 접수기간과 마감 시각",
+      "status": "PASS",
+      "limitation": null,
+      "answers_match": true,
+      "expected_row_count": 1,
+      "observed_row_count": 1,
+      "expected_sample": [
+        [
+          {
+            "application_start_date": "2026-10-06",
+            "application_end_date": "2026-10-23",
+            "application_method": "○ 접수기간: 2026. 10. 6.(화) 09:00 ~ 2026. 10. 23.(금) 18:00\n○ 접수방법\n -원주시 청년지원센터 홈페이지 내 프로그램 신청의 네이버폼 제출 ※ 10. 23.(금) 18:00 까지 접수 가능\n※ 제출서류의 허위기재, 기재사항 착오 및 누락, 연락 불능 등으로 인한 불이익은 지원자의 책임으로 함"
+          },
+          [
+            {
+              "source_file": "data/processed/youth_policy.json",
+              "source_locator": "/records/816/application_start_date",
+              "source_field": "application_start_date",
+              "supports_property": "application_start_date",
+              "source_value": "2026-10-06"
+            },
+            {
+              "source_file": "data/processed/youth_policy.json",
+              "source_locator": "/records/816/application_end_date",
+              "source_field": "application_end_date",
+              "supports_property": "application_end_date",
+              "source_value": "2026-10-23"
+            },
+            {
+              "source_file": "data/processed/youth_policy.json",
+              "source_locator": "/records/816/application_method",
+              "source_field": "application_method",
+              "supports_property": "application_method",
+              "source_value": "○ 접수기간: 2026. 10. 6.(화) 09:00 ~ 2026. 10. 23.(금) 18:00\n○ 접수방법\n -원주시 청년지원센터 홈페이지 내 프로그램 신청의 네이버폼 제출 ※ 10. 23.(금) 18:00 까지 접수 가능\n※ 제출서류의 허위기재, 기재사항 착오 및 누락, 연락 불능 등으로 인한 불이익은 지원자의 책임으로 함"
+            }
+          ]
+        ]
+      ],
+      "observed_sample": [
+        [
+          {
+            "application_method": "○ 접수기간: 2026. 10. 6.(화) 09:00 ~ 2026. 10. 23.(금) 18:00\n○ 접수방법\n -원주시 청년지원센터 홈페이지 내 프로그램 신청의 네이버폼 제출 ※ 10. 23.(금) 18:00 까지 접수 가능\n※ 제출서류의 허위기재, 기재사항 착오 및 누락, 연락 불능 등으로 인한 불이익은 지원자의 책임으로 함",
+            "application_end_date": "2026-10-23",
+            "application_start_date": "2026-10-06"
+          },
+          [
+            {
+              "source_locator": "/records/816/application_start_date",
+              "source_field": "application_start_date",
+              "supports_property": "application_start_date",
+              "source_file": "data/processed/youth_policy.json",
+              "source_value": "2026-10-06"
+            },
+            {
+              "source_locator": "/records/816/application_end_date",
+              "source_field": "application_end_date",
+              "supports_property": "application_end_date",
+              "source_file": "data/processed/youth_policy.json",
+              "source_value": "2026-10-23"
+            },
+            {
+              "source_locator": "/records/816/application_method",
+              "source_field": "application_method",
+              "supports_property": "application_method",
+              "source_file": "data/processed/youth_policy.json",
+              "source_value": "○ 접수기간: 2026. 10. 6.(화) 09:00 ~ 2026. 10. 23.(금) 18:00\n○ 접수방법\n -원주시 청년지원센터 홈페이지 내 프로그램 신청의 네이버폼 제출 ※ 10. 23.(금) 18:00 까지 접수 가능\n※ 제출서류의 허위기재, 기재사항 착오 및 누락, 연락 불능 등으로 인한 불이익은 지원자의 책임으로 함"
+            }
+          ]
+        ]
+      ],
+      "evidence": {
+        "expected": 3,
+        "observed": 3,
+        "matched": 3,
+        "passed": true,
+        "problem_samples": []
+      }
+    },
+    "CQ-05": {
+      "description": "자기돌봄비 지원 자격에 필요한 연령 조건",
+      "status": "PARTIAL",
+      "limitation": "정책의 연령 근거를 확인함. 사용자별 연령·소득·지역 등 자격 비교는 미검증.",
+      "answers_match": true,
+      "expected_row_count": 1,
+      "observed_row_count": 1,
+      "expected_sample": [
+        [
+          {
+            "min_age": 13,
+            "max_age": 35
+          },
+          [
+            {
+              "source_file": "data/processed/youth_policy.json",
+              "source_locator": "/records/0/min_age",
+              "source_field": "min_age",
+              "supports_property": "min_age",
+              "source_value": 13
+            },
+            {
+              "source_file": "data/processed/youth_policy.json",
+              "source_locator": "/records/0/max_age",
+              "source_field": "max_age",
+              "supports_property": "max_age",
+              "source_value": 35
+            }
+          ]
+        ]
+      ],
+      "observed_sample": [
+        [
+          {
+            "max_age": 35,
+            "min_age": 13
+          },
+          [
+            {
+              "source_locator": "/records/0/min_age",
+              "source_field": "min_age",
+              "supports_property": "min_age",
+              "source_file": "data/processed/youth_policy.json",
+              "source_value": 13
+            },
+            {
+              "source_locator": "/records/0/max_age",
+              "source_field": "max_age",
+              "supports_property": "max_age",
+              "source_file": "data/processed/youth_policy.json",
+              "source_value": 35
+            }
+          ]
+        ]
+      ],
+      "evidence": {
+        "expected": 2,
+        "observed": 2,
+        "matched": 2,
+        "passed": true,
+        "problem_samples": []
+      },
+      "observed_basic_profile_paths": 0
+    },
+    "CQ-06": {
+      "description": "우리은행 상품 유형",
+      "status": "PASS",
+      "limitation": null,
+      "answers_match": true,
+      "expected_row_count": 3,
+      "observed_row_count": 3,
+      "expected_sample": [
+        [
+          {
+            "product_type": "deposit",
+            "products": 1
+          },
+          []
+        ],
+        [
+          {
+            "product_type": "loan",
+            "products": 2
+          },
+          []
+        ],
+        [
+          {
+            "product_type": "savings",
+            "products": 2
+          },
+          []
+        ]
+      ],
+      "observed_sample": [
+        [
+          {
+            "product_type": "deposit",
+            "products": 1
+          },
+          []
+        ],
+        [
+          {
+            "product_type": "loan",
+            "products": 2
+          },
+          []
+        ],
+        [
+          {
+            "product_type": "savings",
+            "products": 2
+          },
+          []
+        ]
+      ],
+      "evidence": {
+        "expected": 0,
+        "observed": 0,
+        "matched": 0,
+        "passed": true,
+        "problem_samples": []
+      }
+    },
+    "CQ-07": {
+      "description": "WON플러스예금 가입 채널",
+      "status": "PASS",
+      "limitation": null,
+      "answers_match": true,
+      "expected_row_count": 1,
+      "observed_row_count": 1,
+      "expected_sample": [
+        [
+          {
+            "join_method": [
+              "인터넷",
+              "스마트폰",
+              "전화(텔레뱅킹)"
+            ]
+          },
+          [
+            {
+              "source_file": "data/processed/deposit_products.json",
+              "source_locator": "/records/0/join_method",
+              "source_field": "join_method",
+              "supports_property": "join_method",
+              "source_value": [
+                "인터넷",
+                "스마트폰",
+                "전화(텔레뱅킹)"
+              ]
+            }
+          ]
+        ]
+      ],
+      "observed_sample": [
+        [
+          {
+            "join_method": [
+              "인터넷",
+              "스마트폰",
+              "전화(텔레뱅킹)"
+            ]
+          },
+          [
+            {
+              "source_locator": "/records/0/join_method",
+              "source_field": "join_method",
+              "supports_property": "join_method",
+              "source_file": "data/processed/deposit_products.json",
+              "source_value": "[\"인터넷\",\"스마트폰\",\"전화(텔레뱅킹)\"]"
+            }
+          ]
+        ]
+      ],
+      "evidence": {
+        "expected": 1,
+        "observed": 1,
+        "matched": 1,
+        "passed": true,
+        "problem_samples": []
+      }
+    },
+    "CQ-08": {
+      "description": "우리SUPER주거래적금 급여·연금 이체 우대조건",
+      "status": "PASS",
+      "limitation": null,
+      "answers_match": true,
+      "expected_row_count": 1,
+      "observed_row_count": 1,
+      "expected_sample": [
+        [
+          {
+            "special_condition": "1.우리은행 입출식 계좌에서 각 항목별 실적 월 수가 계약기간의 1/2이상인 경우\n가.급여/연금 이체:연 0.7%p\n나.공과금 자동이체 출금: 0.3%p\n다.우리카드사 신용/체크카드 결제 10만원 이상: 연 0.3%p\n2.상품서비스 마케팅 동의 항목 중 전화(휴대폰) 및 SMS항목을 모두 동의 후 만기까지 유지 : 연 0.1%p\n3.금리쿠폰을 적용"
+          },
+          [
+            {
+              "source_file": "data/processed/savings_products.json",
+              "source_locator": "/records/0/special_condition",
+              "source_field": "special_condition",
+              "supports_property": "special_condition",
+              "source_value": "1.우리은행 입출식 계좌에서 각 항목별 실적 월 수가 계약기간의 1/2이상인 경우\n가.급여/연금 이체:연 0.7%p\n나.공과금 자동이체 출금: 0.3%p\n다.우리카드사 신용/체크카드 결제 10만원 이상: 연 0.3%p\n2.상품서비스 마케팅 동의 항목 중 전화(휴대폰) 및 SMS항목을 모두 동의 후 만기까지 유지 : 연 0.1%p\n3.금리쿠폰을 적용"
+            }
+          ]
+        ]
+      ],
+      "observed_sample": [
+        [
+          {
+            "special_condition": "1.우리은행 입출식 계좌에서 각 항목별 실적 월 수가 계약기간의 1/2이상인 경우\n가.급여/연금 이체:연 0.7%p\n나.공과금 자동이체 출금: 0.3%p\n다.우리카드사 신용/체크카드 결제 10만원 이상: 연 0.3%p\n2.상품서비스 마케팅 동의 항목 중 전화(휴대폰) 및 SMS항목을 모두 동의 후 만기까지 유지 : 연 0.1%p\n3.금리쿠폰을 적용"
+          },
+          [
+            {
+              "source_locator": "/records/0/special_condition",
+              "source_field": "special_condition",
+              "supports_property": "special_condition",
+              "source_file": "data/processed/savings_products.json",
+              "source_value": "1.우리은행 입출식 계좌에서 각 항목별 실적 월 수가 계약기간의 1/2이상인 경우\n가.급여/연금 이체:연 0.7%p\n나.공과금 자동이체 출금: 0.3%p\n다.우리카드사 신용/체크카드 결제 10만원 이상: 연 0.3%p\n2.상품서비스 마케팅 동의 항목 중 전화(휴대폰) 및 SMS항목을 모두 동의 후 만기까지 유지 : 연 0.1%p\n3.금리쿠폰을 적용"
+            }
+          ]
+        ]
+      ],
+      "evidence": {
+        "expected": 1,
+        "observed": 1,
+        "matched": 1,
+        "passed": true,
+        "problem_samples": []
+      }
+    },
+    "CQ-09": {
+      "description": "가족돌봄청년 자기돌봄비 지원 금액과 방식",
+      "status": "PASS",
+      "limitation": null,
+      "answers_match": true,
+      "expected_row_count": 1,
+      "observed_row_count": 1,
+      "expected_sample": [
+        [
+          {
+            "description": "1회 200만원 우리카드 선포인트 지급\n지급일로부터 1년간 사용가능",
+            "delivery_method": "0042005"
+          },
+          [
+            {
+              "source_file": "data/processed/youth_policy.json",
+              "source_locator": "/records/0/support_content",
+              "source_field": "support_content",
+              "supports_property": "description",
+              "source_value": "1회 200만원 우리카드 선포인트 지급\n지급일로부터 1년간 사용가능"
+            },
+            {
+              "source_file": "data/processed/youth_policy.json",
+              "source_locator": "/records/0/policy_provision_method_code",
+              "source_field": "policy_provision_method_code",
+              "supports_property": "delivery_method",
+              "source_value": "0042005"
+            }
+          ]
+        ]
+      ],
+      "observed_sample": [
+        [
+          {
+            "description": "1회 200만원 우리카드 선포인트 지급\n지급일로부터 1년간 사용가능",
+            "delivery_method": "0042005"
+          },
+          [
+            {
+              "source_locator": "/records/0/support_content",
+              "source_field": "support_content",
+              "supports_property": "description",
+              "source_file": "data/processed/youth_policy.json",
+              "source_value": "1회 200만원 우리카드 선포인트 지급\n지급일로부터 1년간 사용가능"
+            },
+            {
+              "source_locator": "/records/0/policy_provision_method_code",
+              "source_field": "policy_provision_method_code",
+              "supports_property": "delivery_method",
+              "source_file": "data/processed/youth_policy.json",
+              "source_value": "0042005"
+            }
+          ]
+        ]
+      ],
+      "evidence": {
+        "expected": 2,
+        "observed": 2,
+        "matched": 2,
+        "passed": true,
+        "problem_samples": []
+      }
+    },
+    "CQ-10": {
+      "description": "WON플러스예금 최소 가입금액",
+      "status": "PASS",
+      "limitation": null,
+      "answers_match": true,
+      "expected_row_count": 1,
+      "observed_row_count": 1,
+      "expected_sample": [
+        [
+          {
+            "min_subscription_amount_krw": 10000
+          },
+          [
+            {
+              "source_file": "data/processed/deposit_products.json",
+              "source_locator": "/records/0/min_subscription_amount_krw",
+              "source_field": "min_subscription_amount_krw",
+              "supports_property": "min_subscription_amount_krw",
+              "source_value": 10000
+            }
+          ]
+        ]
+      ],
+      "observed_sample": [
+        [
+          {
+            "min_subscription_amount_krw": 10000
+          },
+          [
+            {
+              "source_locator": "/records/0/min_subscription_amount_krw",
+              "source_field": "min_subscription_amount_krw",
+              "supports_property": "min_subscription_amount_krw",
+              "source_file": "data/processed/deposit_products.json",
+              "source_value": 10000
+            }
+          ]
+        ]
+      ],
+      "evidence": {
+        "expected": 1,
+        "observed": 1,
+        "matched": 1,
+        "passed": true,
+        "problem_samples": []
+      }
+    },
+    "CQ-11": {
+      "description": "2년 저축 목표에 비교할 수 있는 24개월 적금 후보",
+      "status": "PARTIAL",
+      "limitation": "24개월 금리 후보·근거를 확인함. 월 100만 원과 가입 조건을 적용한 추천은 미검증.",
+      "answers_match": true,
+      "expected_row_count": 377,
+      "observed_row_count": 377,
+      "expected_sample": [
+        [
+          {
+            "product_id": "fss:saving:0010568:310001",
+            "rate_type_code": "S",
+            "saving_type_code": "S",
+            "base_rate": 1
+          },
+          [
+            {
+              "source_file": "data/processed/savings_rates.json",
+              "source_locator": "/records/1233/base_rate",
+              "source_field": "base_rate",
+              "supports_property": "base_rate",
+              "source_value": 1
+            }
+          ]
+        ],
+        [
+          {
+            "product_id": "fss:saving:0013350:1130315009",
+            "rate_type_code": "S",
+            "saving_type_code": "S",
+            "base_rate": 1
+          },
+          [
+            {
+              "source_file": "data/processed/savings_rates.json",
+              "source_locator": "/records/1530/base_rate",
+              "source_field": "base_rate",
+              "supports_property": "base_rate",
+              "source_value": 1
+            }
+          ]
+        ],
+        [
+          {
+            "product_id": "fss:saving:0013350:1130315011",
+            "rate_type_code": "S",
+            "saving_type_code": "S",
+            "base_rate": 1
+          },
+          [
+            {
+              "source_file": "data/processed/savings_rates.json",
+              "source_locator": "/records/1532/base_rate",
+              "source_field": "base_rate",
+              "supports_property": "base_rate",
+              "source_value": 1
+            }
+          ]
+        ]
+      ],
+      "observed_sample": [
+        [
+          {
+            "rate_type_code": "S",
+            "saving_type_code": "S",
+            "base_rate": 1.0,
+            "product_id": "fss:saving:0010568:310001"
+          },
+          [
+            {
+              "source_locator": "/records/1233/base_rate",
+              "source_field": "base_rate",
+              "supports_property": "base_rate",
+              "source_file": "data/processed/savings_rates.json",
+              "source_value": 1
+            }
+          ]
+        ],
+        [
+          {
+            "rate_type_code": "S",
+            "saving_type_code": "S",
+            "base_rate": 1.0,
+            "product_id": "fss:saving:0013350:1130315009"
+          },
+          [
+            {
+              "source_locator": "/records/1530/base_rate",
+              "source_field": "base_rate",
+              "supports_property": "base_rate",
+              "source_file": "data/processed/savings_rates.json",
+              "source_value": 1
+            }
+          ]
+        ],
+        [
+          {
+            "rate_type_code": "S",
+            "saving_type_code": "S",
+            "base_rate": 1.0,
+            "product_id": "fss:saving:0013350:1130315011"
+          },
+          [
+            {
+              "source_locator": "/records/1532/base_rate",
+              "source_field": "base_rate",
+              "supports_property": "base_rate",
+              "source_file": "data/processed/savings_rates.json",
+              "source_value": 1
+            }
+          ]
+        ]
+      ],
+      "evidence": {
+        "expected": 377,
+        "observed": 377,
+        "matched": 377,
+        "passed": true,
+        "problem_samples": []
+      },
+      "observed_users_with_goal_and_profiles": 0,
+      "expected_distinct_products": 271,
+      "observed_distinct_products": 271
+    }
+  },
+  "summary": {
+    "scenario_counts": {
+      "PASS": 9,
+      "PARTIAL": 2,
+      "FAIL": 0
+    },
+    "complete_answers_with_evidence": {
+      "matched": 8,
+      "expected": 8
+    },
+    "partial_catalog_results_with_evidence": {
+      "matched": 2,
+      "expected": 2
+    },
+    "evidence_fields": {
+      "matched": 397,
+      "expected": 397,
+      "observed": 397
+    }
+  }
+}
