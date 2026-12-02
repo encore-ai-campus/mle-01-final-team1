@@ -135,6 +135,7 @@ def build_context(supervisor: "Supervisor", state: SupervisorWorkingState, count
         "profile_availability": _availability(source),
         "connected_services": {"profile_prepare": supervisor.ports.profile_agent is not None,
                                "profile_read": supervisor.ports.get_profile_fields is not None,
+                               "profile_change_snapshot": supervisor.ports.get_profile_change_snapshot is not None,
                                "memory_search": supervisor.ports.retrieve_memory is not None},
         "observations": _compact_observations([
             o for o in observations if o.get("name") != "prior_advice_snapshot"

@@ -93,7 +93,8 @@ def memory_ports(service: Any, *, authenticated_user_id: str):
 def bind_mvp_ports(*, memory_service: Any = None, authenticated_user_id: str = "",
                    get_profile_fields: Callable | None = None,
                    load_memory_context: Callable | None = None,
-                   load_advice_snapshot: Callable | None = None) -> SupervisorPorts:
+                   load_advice_snapshot: Callable | None = None,
+                   get_profile_change_snapshot: Callable | None = None) -> SupervisorPorts:
     """운영에서는 서비스 인스턴스/권한을 서버에서 주입. 로컬에서도 동일 공개 API 사용."""
     prefetch = retrieve = None
     if memory_service is not None:
@@ -104,12 +105,14 @@ def bind_mvp_ports(*, memory_service: Any = None, authenticated_user_id: str = "
     try:
         return SupervisorPorts.with_profile_mvp(retrieve_memory=retrieve,
             load_memory_context=prefetch, get_profile_fields=get_profile_fields,
-            load_advice_snapshot=load_advice_snapshot)
+            load_advice_snapshot=load_advice_snapshot,
+            get_profile_change_snapshot=get_profile_change_snapshot)
     except ModuleNotFoundError as exc:
         if exc.name not in {"agent.profile", "agent.profile.profile_agent"}:
             raise
         return SupervisorPorts(retrieve_memory=retrieve, load_memory_context=prefetch,
-                               get_profile_fields=get_profile_fields, load_advice_snapshot=load_advice_snapshot)
+                               get_profile_fields=get_profile_fields, load_advice_snapshot=load_advice_snapshot,
+                               get_profile_change_snapshot=get_profile_change_snapshot)
 
 
 def bind_authenticated_ports(*, authenticated_user_id: UUID,
@@ -124,6 +127,7 @@ def bind_authenticated_ports(*, authenticated_user_id: UUID,
         raise TypeError("authenticated_user_id must be a verified UUID")
     # DB 관련 모듈은 인증된 실제 연동 경로에서만 import한다.
     from agent.profile.profile_db_service import ProfileDBService
+    from .profile_read_adapter import build_profile_reader, build_profile_change_reader
     from agent.memory.postgres_memory_service import PostgresMemoryService
 
     profile_service = ProfileDBService(authenticated_user_id=authenticated_user_id)
@@ -131,6 +135,8 @@ def bind_authenticated_ports(*, authenticated_user_id: UUID,
     return bind_mvp_ports(
         memory_service=memory_service,
         authenticated_user_id=str(authenticated_user_id),
-        get_profile_fields=profile_service.get_profile_fields,
+        get_profile_fields=build_profile_reader(profile_service),
+        get_profile_change_snapshot=build_profile_change_reader(
+            profile_service, authenticated_user_id=authenticated_user_id),
         load_advice_snapshot=load_advice_snapshot,
     )

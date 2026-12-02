@@ -13,6 +13,7 @@ from ..candidate_budget import validate_candidate_limits
 from ..clarification import merge_pending_questions, has_answered_waiting_turn
 from ..tools.profile_fields import FIELDS, METADATA, validate_profile, source_with_reads
 from ..state_policy import finalize_patch
+from ..tools.profile_change_version import verified_change_base
 from agent.shared.routing import general_route
 
 _ALLOWED_INTENT_STATUS = {"not_needed", "pending", "waiting", "done"}
@@ -24,6 +25,7 @@ def _profile_pending_changes(observations: list[ToolObservation], source: dict[s
     financial: list[dict[str, Any]] = []
     seen: dict[tuple[str, str], Any] = {}
     used_change_ids: set[str] = set()
+    domain_versions: dict[str, int] = {}
     for obs in observations:
         if obs["name"] != "profile_agent":
             continue
@@ -43,8 +45,15 @@ def _profile_pending_changes(observations: list[ToolObservation], source: dict[s
             if field not in FIELDS[domain_key] - METADATA or "value" not in ch:
                 raise SupervisorContractError("Invalid profile change field (v3.4)")
             validate_profile(domain_key, {field: ch["value"]})
+            # Only the trusted Tools baseline captured BEFORE preparation can
+            # authorize this version. Never query the latest version here.
+            creation_base = verified_change_base(obs, ch, source)
+            version = ch["expected_version"]
+            if domain in domain_versions and domain_versions[domain] != version:
+                raise SupervisorContractError("profile_change_version_conflict")
+            domain_versions[domain] = version
             if field == "goals":
-                base = (source.get("basic_profile") or {}).get("goals")
+                base = creation_base.get("goals")
                 if not isinstance(base, list):
                     raise SupervisorContractError("Load existing goals before proposing a saved change")
                 new_ids = {g.get("goal_id") for g in (ch["value"] or [])}
@@ -65,7 +74,8 @@ def _profile_pending_changes(observations: list[ToolObservation], source: dict[s
             used_change_ids.add(ch["change_id"])
             seen[key] = ch.get("value")
             item = {"change_id": ch["change_id"],
-                    "field": field, "value": ch.get("value"), "status": "needs_confirmation"}
+                    "field": field, "value": ch.get("value"), "status": "needs_confirmation",
+                    "expected_version": version}
             (basic if domain == "basic" else financial).append(item)
     result: dict[str, Any] = {}
     if basic:
