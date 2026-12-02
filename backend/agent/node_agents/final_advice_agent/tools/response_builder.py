@@ -93,6 +93,25 @@ def _format_number(value, unit):
     return formatted+label
 
 
+RATE_LABELS = {'base_rate': '기본금리', 'max_rate': '최고금리', 'min_rate': '최저금리', 'average_rate': '평균금리'}
+
+
+def _render_rate_option(option):
+    month = option['disclosure_month']
+    terms = [option[k] for k in ('rate_type', 'saving_type', 'repayment_type') if k in option]
+    if 'term_months' in option:
+        terms.insert(0, _format_number(option['term_months'], 'month'))
+    heading = [f'{int(month[:4])}년 {int(month[4:])}월 공시']
+    if option.get('target_name'):
+        heading.insert(0, option['target_name'])
+    if terms:
+        heading.append(' '.join(terms))
+    rates = [f'{RATE_LABELS[field]} {_format_number(value, "%/year")}' for field, value in option['rates'].items()]
+    if option.get('average_rate_status') == 'not_provided':
+        rates.append('평균금리 미제공')
+    return ' · '.join(heading) + ' — ' + ', '.join(rates)
+
+
 def _resolve_token(item):
     p=item['payload']; kind=item['kind']
     if kind=='C':
@@ -107,6 +126,8 @@ def _resolve_token(item):
         suffix=' (현금흐름 부족 가능)' if p.get('feasible') is False else ''
         return (label+' ' if label else '')+_format_number(p['value'],p['unit'])+suffix
     if kind=='F':
+        if 'rate_option' in item['internal']:
+            return _render_rate_option(item['internal']['rate_option'])
         value=item['internal']['value']; unit=p.get('unit'); suffix=' (사용자 진술, 별도 확인 필요)' if p['status']=='user_reported' else ''
         if unit and number(value) is not None: return _format_number(value,unit)+suffix
         require(type(value) in (bool,int,float) or isinstance(value,str) and len(value)<=1200,'COMPLEX_FACT_TOKEN')
@@ -147,7 +168,9 @@ def make_context(resolved, comparison):
                 for ref_field in ('candidate_ref','candidate_refs'):
                     if ref_field in p: selected[ref_field]=p[ref_field]
         elif kind=='F':
-            selected={k:c[k] for k in ('field','value','status','unit','as_of','scenario_id','target_name','institution_name') if k in c}
+            selected={k:c[k] for k in ('field','value','status','unit','as_of','scenario_id','target_name','institution_name',
+                                       'disclosure_month','term_months','rate_type','saving_type','repayment_type','rates',
+                                       'average_rate_status') if k in c}
         elif kind in ('D','T'): selected=c
         else:
             selected={k:p[k] for k in ('kind','value_kind','scenario_id','as_of','amount_basis','feasible','point_count','month','source_task_id','source','goal_ref','source_path') if k in p}
@@ -179,6 +202,8 @@ def _section_refs(resolved, keys):
         elif kind=='D':
             groups['metrics'].extend(p['source_metrics']); groups['evidence_refs'].extend(m['evidence_ref'] for m in p['source_metrics'])
         elif p.get('evidence_ref'): groups['evidence_refs'].append(p['evidence_ref'])
+        if kind=='F' and 'rate_option' in item['internal']:
+            groups['evidence_refs'].extend(p['rate_evidence_refs'].values())
         if kind in ('M','T') and isinstance(p.get('candidate_ref'),dict): groups['candidate_refs'].append(p['candidate_ref'])
     return {k:unique(v) for k,v in groups.items() if v}
 

@@ -54,7 +54,8 @@ def fallback_draft(resolved):
                 if len(lines)>=12: limited=True;continue
                 if kind=='F':
                     value=item['internal'].get('value')
-                    if not (type(value) in (int,float,bool) or (safe_source_text(value) and len(value)<=1200)):
+                    scalar = type(value) in (int, float, bool) or (safe_source_text(value) and len(value) <= 1200)
+                    if not scalar and 'rate_option' not in item['internal']:
                         limited=True;continue
                 # Skip malformed/complex values rather than discarding the whole fallback.
                 try:_resolve_token(item)
