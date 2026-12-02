@@ -1,6 +1,4 @@
-"""실제 Neo4j 읽기 전용 검색기. FSS 공시 + 청년정책 그래프의 현재 스키마 전용.
-검색 전 프로필 처리와 수치 조건 검증은 Python, 정책 검색어 임베딩만 OpenAI 사용.
-"""
+"""Read-only Neo4j retriever. Compatible with the PR #43 SearchRequest/Response contract."""
 from __future__ import annotations
 
 import atexit
@@ -19,12 +17,16 @@ from agent.search_spec import compare, number, RECORDS
 from .contracts import rate_option_evidence_matches
 from .engine import _eligibility
 from .validation import filter_and_order, enrich_policy_benefits
+from .retrieval_stability import balanced_pool, policy_priority, region_info, known_benefit_conflict, required_benefits_confirmed, validate_region_codebook
 
 EMBEDDING_MODEL = 'text-embedding-3-small'
 VECTOR_INDEX = 'youth_policy_semantic_embedding'
 DIMENSIONS = 1536
+# A single embedding, at most two ANN queries, two bounded detail batches.
+POLICY_DETAIL_BATCH = 20
+POLICY_DETAIL_MAX = 40
+PRODUCT_DETAIL_MAX = 20
 
-# 1차는 정형 속성/옵션만 조회한다. 원문은 조건 검사를 통과한 최대 10개만 일괄 조회.
 PRODUCT_SCAN = '''
 MATCH (p:FinancialProduct)-[:HAS_PRODUCT_TYPE]->(t:ProductType)
 WHERE t.product_type_code IN $kinds
@@ -33,7 +35,6 @@ WHERE t.product_type_code IN $kinds
 MATCH (p)-[:OFFERED_BY]->(i:Institution)
 WHERE $institution IS NULL OR i.institution_name = $institution
 MATCH (p)-[:HAS_DISCLOSURE]->(d:ProductDisclosure)
-// Date / legacy ISO text are normalized in Python before selecting the disclosure.
 OPTIONAL MATCH (d)-[:HAS_RATE_OPTION]->(r:RateOption)
 RETURN p.product_id AS id, p.product_name AS name, t.product_type_code AS kind,
        i.institution_id AS institution_id, i.institution_name AS institution_name,
@@ -56,7 +57,7 @@ RETURN r.rate_option_id AS id, properties(r) AS option,
        collect(DISTINCT e{.evidence_id,.supports_property,.source_field,.source_record_key,.source_value}) AS evidence
 '''
 POLICY_MODEL = '''MATCH (p:YouthPolicy) WHERE p.semantic_embedding IS NOT NULL
-RETURN DISTINCT p.embedding_model AS model, size(p.semantic_embedding) AS dimensions LIMIT 3'''
+ RETURN DISTINCT p.embedding_model AS model, size(p.semantic_embedding) AS dimensions LIMIT 3'''
 POLICY_VECTOR = '''
 CALL db.index.vector.queryNodes($index, $pool, $vector) YIELD node, score
 RETURN node.policy_id AS id, node.policy_name AS name, node.age_limit_flag AS age_limit_flag,
@@ -92,10 +93,26 @@ RETURN p.policy_id AS id, p.policy_name AS name, p.policy_description AS policy_
        p.application_url AS application_url,p.income_condition_note AS income_condition_note,
        evidence,benefits,regions,collect(DISTINCT i.institution_name) AS institutions
 '''
+PRODUCT_CHECK = '''
+MATCH (t:ProductType)
+OPTIONAL MATCH (p:FinancialProduct)-[:HAS_PRODUCT_TYPE]->(t)
+OPTIONAL MATCH (p)-[:HAS_DISCLOSURE]->(d:ProductDisclosure)
+OPTIONAL MATCH (d)-[:HAS_RATE_OPTION]->(r:RateOption)
+RETURN t.product_type_code AS product_type, count(DISTINCT p) AS products,
+ count(DISTINCT d) AS disclosures, count(DISTINCT r) AS options,
+ count(DISTINCT CASE WHEN r.min_rate IS NOT NULL THEN r END) AS min_rate_options,
+ count(DISTINCT CASE WHEN r.base_rate IS NOT NULL THEN r END) AS base_rate_options,
+ count(DISTINCT CASE WHEN r.max_rate IS NOT NULL THEN r END) AS max_rate_options
+ORDER BY product_type
+'''
+POLICY_CHECK = '''MATCH (p:YouthPolicy)
+ RETURN count(p) AS policies, count(p.semantic_embedding) AS embedded_policies'''
+POLICY_INDEX_CHECK = '''SHOW VECTOR INDEXES YIELD name,state,labelsOrTypes,properties
+ WHERE name=$index RETURN name,state,labelsOrTypes,properties'''
 
 
 class LiveSearchError(RuntimeError):
-    """안전한 오류 코드만 전달한다. 접속 문자열/비밀/개인정보는 출력하지 않는다."""
+    """Only sanitized diagnostic codes may escape the retriever."""
 
 
 def _env():
@@ -106,31 +123,26 @@ def _env():
 def _date(value):
     try:
         return date.fromisoformat(str(value)).isoformat() if value is not None else None
-    except ValueError:
+    except (ValueError, TypeError):
         return None
 
 
 def availability(start, end, as_of):
     raw_start, raw_end = start, end
     start, end = _date(start), _date(end)
-    # 잘못된 날짜 및 역전된 기간을 정상 판매/접수로 판정하지 않는다.
     if (raw_start is not None and start is None) or (raw_end is not None and end is None) or (start and end and start > end):
         return 'unknown'
     if start and start > as_of: return 'upcoming'
     if end and end < as_of: return 'expired'
-    # 공시/신청 종료일 미기재를 현재 판매/접수 확정으로 해석하지 않는다.
     if start and end and start <= as_of <= end: return 'active'
     return 'unknown'
 
 
-
 def _plain(value):
-    """Driver Date values and native date values become ISO dates; no string-to-rate coercion."""
     if isinstance(value, dict): return {k:_plain(v) for k,v in value.items()}
     if isinstance(value, (list,tuple)): return [_plain(v) for v in value]
     if type(value) is date: return value.isoformat()
-    if type(value).__module__.startswith('neo4j.time') and type(value).__name__ == 'Date':
-        return str(value)
+    if type(value).__module__.startswith('neo4j.time') and type(value).__name__ == 'Date': return str(value)
     return value
 
 
@@ -139,11 +151,6 @@ def _identity(value):
 
 
 def _catalog_rows(rows, as_of):
-    """One product / latest non-future disclosure. Keep all-future rows for diagnostics.
-
-    Never mix options across disclosures. Reject inconsistent duplicate identity rather than
-    inventing a tie-break on contradictory rows. Missing/malformed identity is reported.
-    """
     groups={}; invalid=0; conflicts=set(); bad_products=set()
     for raw in rows:
         row=_plain(raw)
@@ -168,8 +175,7 @@ def _catalog_rows(rows, as_of):
             invalid+=1; bad_products.add(row['id']); continue
         row['options']=[by_rate[k] for k in sorted(by_rate)]
         key=(row['id'],d['disclosure_id'])
-        previous=groups.get(key)
-        if previous is not None and previous!=row: conflicts.add(key)
+        if key in groups and groups[key]!=row: conflicts.add(key)
         groups[key]=row
     invalid+=len(conflicts)
     bad_products.update(key[0] for key in conflicts)
@@ -178,14 +184,12 @@ def _catalog_rows(rows, as_of):
         if key[0] not in bad_products: products.setdefault(key[0],[]).append(row)
     selected=[]
     for pid, items in products.items():
-        # 같은 상품의 유형/금융기관이 달라진 경우 묵시적으로 합치지 않는다.
         if len({(r['kind'],r['institution_id']) for r in items})!=1:
             invalid+=len(items); continue
         def latest(r):
             d=r['disclosure']; m=d.get('disclosure_month')
             m=m if isinstance(m,str) and len(m)==6 and m.isdigit() else ''
             return (m,_date(d.get('disclosure_start_date')) or '',d['disclosure_id'])
-        # 명시된 미래 공시는 현재 상품으로 추천하지 않는다. 만료 공시도 그대로 상태를 전달한다.
         current=[r for r in items if not (_date(r['disclosure'].get('disclosure_start_date')) or '') > as_of]
         selected.append(max(current or items,key=latest))
     return selected,invalid
@@ -209,44 +213,21 @@ def _db_error_code(exc):
     return type(exc).__name__
 
 
-# 사용자 요청 시에만 수행하는 읽기 전용 연결/스키마 진단. 개인 데이터/원문을 반환하지 않는다.
-PRODUCT_CHECK = """
-MATCH (t:ProductType)
-OPTIONAL MATCH (p:FinancialProduct)-[:HAS_PRODUCT_TYPE]->(t)
-OPTIONAL MATCH (p)-[:HAS_DISCLOSURE]->(d:ProductDisclosure)
-OPTIONAL MATCH (d)-[:HAS_RATE_OPTION]->(r:RateOption)
-RETURN t.product_type_code AS product_type, count(DISTINCT p) AS products,
- count(DISTINCT d) AS disclosures, count(DISTINCT r) AS options,
- count(DISTINCT CASE WHEN r.min_rate IS NOT NULL THEN r END) AS min_rate_options,
- count(DISTINCT CASE WHEN r.base_rate IS NOT NULL THEN r END) AS base_rate_options,
- count(DISTINCT CASE WHEN r.max_rate IS NOT NULL THEN r END) AS max_rate_options
-ORDER BY product_type
-"""
-POLICY_CHECK = """MATCH (p:YouthPolicy)
-RETURN count(p) AS policies, count(p.semantic_embedding) AS embedded_policies"""
-POLICY_INDEX_CHECK = """SHOW VECTOR INDEXES YIELD name,state,labelsOrTypes,properties
-WHERE name=$index RETURN name,state,labelsOrTypes,properties"""
-
 def property_ref(label, identifier, field):
-    # 적재 스키마상 일부 속성에는 Evidence 노드가 없다. 실제 노드 속성 참조로 구분한다.
     return f'neo4j:{label}:{quote(str(identifier), safe="")}#{field}'
 
 
 def evidence_ref(label, identifier, field, evidence=()):
     ids = sorted({e['evidence_id'] for e in evidence or [] if isinstance(e, dict)
-                  and isinstance(e.get('evidence_id'), str) and (e.get('supports_property') == field or e.get('source_field') == field)})
+                  and _identity(e.get('evidence_id')) and (e.get('supports_property') == field or e.get('source_field') == field)})
     return ids[0] if ids else property_ref(label, identifier, field)
 
 
 def _rate_evidence(option_id, field, value, linked):
-    # A stale or mislinked Evidence node cannot substantiate the current option.
-    checked = [
-        e for e in linked
-        if isinstance(e, dict) and e.get('source_record_key') == option_id
-        and e.get('supports_property') == e.get('source_field') == field
-        and number(e.get('source_value')) and e['source_value'] == value
-        and rate_option_evidence_matches(e.get('evidence_id'), option_id, field)
-    ]
+    checked = [e for e in linked if isinstance(e, dict) and e.get('source_record_key') == option_id
+               and e.get('supports_property') == e.get('source_field') == field
+               and number(e.get('source_value')) and e['source_value'] == value
+               and rate_option_evidence_matches(e.get('evidence_id'), option_id, field)]
     return evidence_ref('RateOption', option_id, field, checked)
 
 
@@ -269,7 +250,6 @@ def _refs(hit):
 def _review(hit, label, identifier, field, value, evidence=()):
     if isinstance(value, list): value = ', '.join(str(x) for x in value)
     if not isinstance(value, str) or not value.strip(): return
-    # 원문은 10개 후보에 한정. 잘린 텍스트는 명시하고 조건 미확인 상태 유지.
     if len(value) > 2400: hit['_clipped'] = True
     hit['review_text'].append({'field': field, 'text': value[:2400], 'evidence_ref': evidence_ref(label, identifier, field, evidence)})
 
@@ -319,12 +299,11 @@ def policy_hit(row, as_of, detail=None):
     for f in ('application_start_date','application_end_date','application_period','application_method','age_limit_flag','min_age','max_age','income_condition_note'):
         if p.get(f) is not None:
             attrs[f] = _date(p[f]) if f in ('application_start_date','application_end_date') else p[f][:2400] if isinstance(p[f],str) else p[f]
-    if number(row.get('score')): attrs['semantic_score'] = row['score']  # 검색 순위 메타데이터, 정책 원문 수치 아님
+    if number(row.get('score')): attrs['semantic_score'] = row['score']
     hit={'domain':'policy','source_id':pid,'name':p.get('name') or row['name'],'category':'youth_policy','key_attributes':attrs,
          'availability':status,'conditions_complete':False,'conditions':[],'review_text':[]}
-    # 0/누락은 미확인 경계이며 날짜별 나이 산정 기준도 원문 확인이 필요하다.
     lo, hi = p.get('min_age'), p.get('max_age')
-    if p.get('age_limit_flag') == 'Y' and (not (number(lo) and number(hi) and lo>hi and hi>0)):
+    if p.get('age_limit_flag') == 'Y' and not (number(lo) and number(hi) and lo>hi and hi>0):
         for field, op, value in [('min_age','min',lo),('max_age','max',hi)]:
             if type(value) is int and 0 < value <= 120:
                 hit['conditions'].append({'field':'basic_profile.age','op':op,'value':value,'label':('최소 만 ' if op=='min' else '최대 만 ')+str(value)+'세 (공시 기준)', 'evidence_ref':evidence_ref('YouthPolicy',pid,field,ev)})
@@ -339,7 +318,6 @@ def policy_hit(row, as_of, detail=None):
             attrs['benefits'].append({'benefit_id':bid,'description':desc[:2400],'delivery_method_code':b.get('delivery_method'),'evidence_ref':ref})
             _review(hit,'Benefit',bid,'description',desc,record.get('evidence',[]))
     if detail:
-        # 지역 코드 체계는 별도 코드북이 필요하다. 코드 숫자로 시도/시군구를 추측하지 않는다.
         attrs['region_codes']=p.get('regions',[])
         attrs['operating_institutions']=p.get('institutions',[])
         url=p.get('application_url')
@@ -350,6 +328,8 @@ def policy_hit(row, as_of, detail=None):
             except ValueError: pass
     refs=_refs(hit)+[property_ref('YouthPolicy',pid,'policy_name')]
     refs.extend(evidence_ref('YouthPolicy',pid,f,ev) for f in ('application_start_date','application_end_date','application_period','application_method','application_url','income_condition_note') if p.get(f))
+    if detail and p.get('regions'):
+        refs.extend(property_ref('Region', code, 'region_code') for code in p['regions'] if isinstance(code,str) and code)
     hit['evidence_refs']=sorted(set(refs))
     return hit
 
@@ -368,9 +348,9 @@ def _clean(hit):
 
 
 class Neo4jSearcher:
-    """한 driver 공유, 작업별 읽기 세션. 검색 명령은 고정 Cypher + 파라미터만 사용."""
-    def __init__(self, driver, database=None, *, embed=None):
+    def __init__(self, driver, database=None, *, embed=None, region_codebook=None):
         self.driver=driver; self.database=database; self.embed=embed or self._embed
+        self.region_codebook=validate_region_codebook(region_codebook) if region_codebook is not None else None
         self._embedding_checked=False
         self._embedding_lock=Lock()
         self._stats=local()
@@ -388,14 +368,19 @@ class Neo4jSearcher:
     def from_env(cls):
         _env()
         from neo4j import GraphDatabase
+        from .retrieval_stability import load_region_codebook
         uri=os.getenv('NEO4J_URI','').strip(); user=(os.getenv('NEO4J_USERNAME') or os.getenv('NEO4J_USER') or '').strip(); password=os.getenv('NEO4J_PASSWORD','')
         if not uri or not user or not password: raise LiveSearchError('NEO4J_ENV_MISSING: NEO4J_URI, NEO4J_USERNAME, NEO4J_PASSWORD 필요')
+        try:
+            codebook=load_region_codebook(os.getenv('POLICY_REGION_CODEBOOK'))
+        except (OSError,ValueError,TypeError):
+            raise LiveSearchError('POLICY_REGION_CODEBOOK_INVALID') from None
         try:
             driver=GraphDatabase.driver(uri,auth=(user,password),connection_timeout=10,max_transaction_retry_time=5)
         except Exception as exc:
             raise LiveSearchError('NEO4J_DRIVER_CONFIG_INVALID:'+type(exc).__name__) from None
         atexit.register(driver.close)
-        return cls(driver,os.getenv('NEO4J_DATABASE') or None)
+        return cls(driver,os.getenv('NEO4J_DATABASE') or None,region_codebook=codebook)
 
     @staticmethod
     def _embed(text):
@@ -413,7 +398,6 @@ class Neo4jSearcher:
         except (KeyError,IndexError,TypeError): raise LiveSearchError('EMBEDDING_RESPONSE_INVALID') from None
 
     def _run(self, query, **params):
-        # DB 접근은 read mode/execute_read로만 제한; LLM 생성 Cypher 사용 금지.
         from neo4j import READ_ACCESS, unit_of_work
         self.last_query_count+=1
         options={'default_access_mode':READ_ACCESS}
@@ -424,7 +408,6 @@ class Neo4jSearcher:
             return session.execute_read(read)
 
     def check(self, domain):
-        """Explicit read-only diagnostic; no LLM or embedding calls."""
         self.last_query_count=0; self.last_embedding_calls=0
         try:
             if domain=='product':
@@ -437,7 +420,7 @@ class Neo4jSearcher:
             raise LiveSearchError('CATALOG_CHECK_FAILED:'+_db_error_code(exc)) from None
 
     def _products(self, request):
-        spec=request['search_spec']; kinds=spec.get('product_types',[]); as_of=request['as_of']
+        spec=request['search_spec']; kinds=spec.get('product_types',[]); as_of=request['as_of']; limit=request['limit']
         warnings=[]
         if 'loan' in kinds:
             warnings.append('LOAN_CATALOG_RENT_LOAN_ONLY')
@@ -451,45 +434,52 @@ class Neo4jSearcher:
         for row in rows:
             h=product_hit(row,as_of); h['eligibility']=_eligibility(h,request['profile_view']); preview.append(h); row_by_id[row['id']]=row
         ordered,unknown,_=filter_and_order(preview,spec,'product')
-        selected=ordered[:request['limit']]
+        # Without a cross-type sort, reserve a fair share for each requested category.
+        ordered=balanced_pool(ordered,spec,'product')
         if unknown: warnings.append('PRODUCT_FILTER_OR_SORT_UNVERIFIED')
-        if not selected:
-            # An empty review pool is not proof that the catalog itself is empty.
-            expired = sum(h['availability']=='expired' for h in preview)
-            upcoming = sum(h['availability']=='upcoming' for h in preview)
-            if not raw_rows:
-                warnings.append('PRODUCT_SCAN_EMPTY')
-            elif not rows:
-                warnings.append('PRODUCT_SCAN_INVALID_CATALOG')
-            elif expired + upcoming == len(preview):
-                warnings.append('PRODUCT_SCAN_ALL_EXPIRED_OR_UPCOMING')
-            elif unknown:
-                warnings.append('PRODUCT_SCAN_FILTER_OR_RATE_UNVERIFIED')
-            else:
-                warnings.append('PRODUCT_SCAN_NO_MATCHING_OPTION')
+        if not ordered:
+            expired=sum(h['availability']=='expired' for h in preview); upcoming=sum(h['availability']=='upcoming' for h in preview)
+            if not raw_rows: warnings.append('PRODUCT_SCAN_EMPTY')
+            elif not rows: warnings.append('PRODUCT_SCAN_INVALID_CATALOG')
+            elif expired+upcoming==len(preview): warnings.append('PRODUCT_SCAN_ALL_EXPIRED_OR_UPCOMING')
+            elif unknown: warnings.append('PRODUCT_SCAN_FILTER_OR_RATE_UNVERIFIED')
+            else: warnings.append('PRODUCT_SCAN_NO_MATCHING_OPTION')
             warnings.append(f'PRODUCT_SCAN_COUNTS:scanned={len(rows)},expired={expired},upcoming={upcoming},unknown={unknown}')
             return [],bool(unknown or invalid),False,warnings
-        pids=[h['source_id'] for h in selected]; rids=[h['selected_rate_option_id'] for h in selected]
-        details=_detail_map(self._run(PRODUCT_DETAILS,ids=pids), (('product',dict),('evidence',list)))
-        rates=_detail_map(self._run(RATE_DETAILS,ids=rids), (('option',dict),('evidence',list)))
         hits=[]; partial=bool(unknown or invalid)
-        for h in selected:
-            pid=h['source_id']; rid=h['selected_rate_option_id']; row=row_by_id[pid]
-            if pid not in details or rid not in rates:
-                partial=True; warnings.append('CATALOG_DETAIL_MISSING'); continue
-            # 조회 도중 변경된 금리/기간을 이전 순위와 섞지 않는다.
-            old=next(r for r in row['options'] if r.get('rate_option_id')==rid)
-            if old!=rates[rid]['option']: partial=True; warnings.append('CATALOG_CHANGED_DURING_READ'); continue
-            detail=details[pid]; p=detail['product']
-            if any(row.get(f)!=p.get(f) for f in ('join_method','min_subscription_amount_krw')) or row['name']!=p.get('product_name'):
-                partial=True; warnings.append('CATALOG_CHANGED_DURING_READ'); continue
-            full=product_hit({**row,'options':[old]},as_of,detail,rates)
-            partial |= bool(full.get('_clipped')); hits.append(_clean(full))
-        if len(ordered)>len(selected): warnings.append('REVIEW_POOL_LIMITED_TO_TOP_10')
-        return hits,partial,False,warnings
+        # One normal batch, one refill batch only if a snapshot/detail was invalid.
+        inspected=0
+        for start in (0,limit):
+            if len(hits)>=limit or start>=len(ordered): break
+            selected=ordered[start:min(start+limit,PRODUCT_DETAIL_MAX)]
+            if not selected: break
+            inspected+=len(selected)
+            details=_detail_map(self._run(PRODUCT_DETAILS,ids=[h['source_id'] for h in selected]), (('product',dict),('evidence',list)))
+            rates=_detail_map(self._run(RATE_DETAILS,ids=[h['selected_rate_option_id'] for h in selected]), (('option',dict),('evidence',list)))
+            for h in selected:
+                pid=h['source_id']; rid=h['selected_rate_option_id']; row=row_by_id[pid]
+                if pid not in details or rid not in rates:
+                    partial=True; warnings.append('CATALOG_DETAIL_MISSING'); continue
+                old=next(r for r in row['options'] if r.get('rate_option_id')==rid)
+                if old!=rates[rid]['option']:
+                    partial=True; warnings.append('CATALOG_CHANGED_DURING_READ'); continue
+                detail=details[pid]; p=detail['product']
+                if any(row.get(f)!=p.get(f) for f in ('join_method','min_subscription_amount_krw')) or row['name']!=p.get('product_name'):
+                    partial=True; warnings.append('CATALOG_CHANGED_DURING_READ'); continue
+                full=product_hit({**row,'options':[old]},as_of,detail,rates)
+                partial |= bool(full.get('_clipped')); hits.append(_clean(full))
+        if len(ordered)>limit: warnings.append('REVIEW_POOL_LIMITED_TO_TOP_10' if limit==10 else 'REVIEW_POOL_LIMITED')
+        if len(hits)<min(limit,len(ordered)) and inspected<len(ordered):
+            partial=True; warnings.append('PRODUCT_DETAIL_REFILL_LIMIT')
+        if len(kinds)>1 and not spec.get('sort'):
+            hits=balanced_pool(hits,spec,'product')
+            if set(kinds)-{h['category'] for h in hits}: warnings.append('PRODUCT_TYPE_COVERAGE_INCOMPLETE'); partial=True
+        return hits[:limit],partial,False,warnings
 
     def _policies(self, request):
-        spec=request['search_spec']; as_of=request['as_of']; warnings=['POLICY_REGION_CODE_MAPPING_UNVERIFIED','POLICY_VECTOR_SEARCH_APPROXIMATE']
+        spec=request['search_spec']; as_of=request['as_of']; limit=request['limit']; profile=request['profile_view']
+        warnings=['POLICY_VECTOR_SEARCH_APPROXIMATE']
+        if self.region_codebook is None: warnings.insert(0,'POLICY_REGION_CODE_MAPPING_UNVERIFIED')
         if not self._embedding_checked:
             with self._embedding_lock:
                 if not self._embedding_checked:
@@ -499,44 +489,90 @@ class Neo4jSearcher:
                     self._embedding_checked=True
         self.last_embedding_calls+=1; vector=self.embed(spec['semantic_query'])
         if not isinstance(vector,list) or len(vector)!=DIMENSIONS or not all(number(v) for v in vector) or not any(vector): raise LiveSearchError('INVALID_POLICY_QUERY_VECTOR')
-        selected=[]; unknown=0
+        seen=set(); hits=[]; partial=False; invalid=0; inspected=0
+        # For uncomplicated searches preserve existing top-score ranking and query cost.
+        has_region=bool(self.region_codebook and profile.get('basic_profile',{}).get('region_sido'))
+        has_constraints=bool(spec.get('review_constraints'))
+        deeper=has_region or has_constraints
         for pool in (50,100):
             rows=self._run(POLICY_VECTOR,index=VECTOR_INDEX,pool=pool,vector=vector)
-            previews=[]; row_by_id={}; invalid=0
+            row_by_id={}; duplicates=set()
             for row in rows:
-                if not isinstance(row,dict) or not _identity(row.get('id')) or not _identity(row.get('name')) or not number(row.get('score')) or row['id'] in row_by_id:
+                if not isinstance(row,dict) or not _identity(row.get('id')) or not _identity(row.get('name')) or not number(row.get('score')):
                     invalid+=1; continue
-                h=policy_hit(row,as_of); h['eligibility']=_eligibility(h,request['profile_view']); previews.append(h); row_by_id[row['id']]=row
-            ordered,unknown,_=filter_and_order(previews,spec,'policy'); selected=ordered[:request['limit']]
-            if len(selected)>=request['limit'] or len(rows)<pool: break
-        if invalid: warnings.append(f'POLICY_INVALID_VECTOR_ROWS:{invalid}')
-        if not selected:
+                if row['id'] in row_by_id:
+                    if row_by_id[row['id']]!=row: duplicates.add(row['id'])
+                    continue
+                row_by_id[row['id']]=row
+            invalid+=len(duplicates)
+            if duplicates:
+                for pid in duplicates: row_by_id.pop(pid,None)
+                hits=[h for h in hits if h['source_id'] not in duplicates]
+            previews=[]
+            for row in row_by_id.values():
+                h=policy_hit(row,as_of); h['eligibility']=_eligibility(h,profile)
+                previews.append(h)
+            ordered,unknown,_=filter_and_order(previews,spec,'policy')
+            if unknown: partial=True
+            remaining=[h for h in ordered if h['source_id'] not in seen]
+            # Expand detail reads before the LLM, never repeat embeddings or send >10 hits.
+            budget=min(POLICY_DETAIL_MAX-inspected, POLICY_DETAIL_BATCH if deeper else max(limit-len(hits),0))
+            # Simple search may refill a bad snapshot on the second ANN pass.
+            selected=remaining[:budget]
+            if selected:
+                ids=[h['source_id'] for h in selected]; seen.update(ids); inspected+=len(ids)
+                details=_detail_map(self._run(POLICY_DETAILS,ids=ids), (('evidence',list),('benefits',list),('regions',list),('institutions',list)))
+                for h in selected:
+                    pid=h['source_id']; row=row_by_id[pid]; p=details.get(pid)
+                    if not p:
+                        partial=True; warnings.append('CATALOG_DETAIL_MISSING'); continue
+                    if any(row.get(f)!=p.get(f) for f in ('age_limit_flag','min_age','max_age','application_start_date','application_end_date','name')):
+                        partial=True; warnings.append('CATALOG_CHANGED_DURING_READ'); continue
+                    full=policy_hit(row,as_of,p); partial |= bool(full.get('_clipped')); full=_clean(full)
+                    enrich_policy_benefits(full)
+                    if known_benefit_conflict(full,spec): continue
+                    info=region_info(full['key_attributes'].get('region_codes',[]),profile,self.region_codebook)
+                    if info:
+                        full['key_attributes']['region_match']=info
+                        if info['status']=='different_area':
+                            # APPLIES_TO does not prove a residence requirement: deprioritize, never reject on code alone.
+                            warnings.append('POLICY_REGION_APPLICABILITY_REQUIRES_REVIEW')
+                    hits.append(full)
+            preferred = sum((not has_region or h['key_attributes'].get('region_match',{}).get('status')=='matched_area')
+                            and required_benefits_confirmed(h,spec) for h in hits)
+            enough = len(hits)>=limit and (not deeper or preferred>=limit)
+            if enough or (len(rows)<pool and not any(h['source_id'] not in seen for h in ordered)) or inspected>=POLICY_DETAIL_MAX:
+                break
+        if invalid: warnings.append(f'POLICY_INVALID_VECTOR_ROWS:{invalid}'); partial=True
+        # Prefer known graph region / safely extracted requested matching benefits before taking a review pool.
+        # Explicit semantic sort is authoritative; relevance is not a factual eligibility decision.
+        if deeper and not spec.get('sort'):
+            hits.sort(key=lambda h:policy_priority(h,spec))
+        else:
+            reverse=not spec.get('sort') or spec['sort'][0]['direction']=='desc'
+            hits.sort(key=lambda h:((-1 if reverse else 1)*h['key_attributes']['semantic_score'],h['source_id']))
+        if deeper and preferred<limit and inspected>=POLICY_DETAIL_MAX:
+            partial=True; warnings.append('POLICY_DETAIL_BUDGET_EXHAUSTED')
+        if len(hits)>limit or any(h['source_id'] not in seen for h in ordered) or len(rows)>=pool:
+            warnings.append('POLICY_REVIEW_POOL_LIMITED')
+        if not hits:
             warnings.append(f'POLICY_SCAN_COUNTS:scanned={len(rows)},unknown={unknown},invalid={invalid}')
-            return [],bool(unknown or invalid),False,warnings
-        details=_detail_map(self._run(POLICY_DETAILS,ids=[h['source_id'] for h in selected]), (('evidence',list),('benefits',list),('regions',list),('institutions',list)))
-        hits=[]; partial=bool(unknown or invalid)
-        for h in selected:
-            pid=h['source_id']; row=row_by_id[pid]; p=details.get(pid)
-            if not p:
-                partial=True; warnings.append('CATALOG_DETAIL_MISSING'); continue
-            if any(row.get(f)!=p.get(f) for f in ('age_limit_flag','min_age','max_age','application_start_date','application_end_date','name')):
-                partial=True; warnings.append('CATALOG_CHANGED_DURING_READ'); continue
-            full=policy_hit(row,as_of,p); partial |= bool(full.get('_clipped')); hits.append(_clean(full))
-        return hits,partial,False,warnings
+        return hits[:limit],partial,False,warnings
 
     def _facts(self, request):
         spec=request['search_spec']; domain=request['domain']; facts=[]; partial=False; warnings=[]
         for target in spec.get('targets',[]):
-            # 사용자 계약 자료는 엔진의 _profile_facts에서만 다룬다. 공시를 계약 원본으로 위장하지 않는다.
             if target['kind'] in RECORDS: continue
             params=_target_params(target); as_of=request['as_of']
             if domain=='product':
                 rows,invalid=_catalog_rows(self._run(PRODUCT_SCAN,kinds=['deposit','savings','loan'],**params),as_of)
                 if invalid: partial=True; warnings.append(f'PRODUCT_INVALID_CATALOG_ROWS:{invalid}')
                 if len(rows)!=1 or invalid: partial=True; warnings.append('FACT_TARGET_MISSING_OR_AMBIGUOUS'); continue
-                row=rows[0]; pid=row['id']; details=self._run(PRODUCT_DETAILS,ids=[pid]); options=self._run(RATE_DETAILS,ids=[r['rate_option_id'] for r in row['options']]) if row['options'] else []
-                if len(details)!=1: partial=True; continue
-                detail=details[0]; p=detail['product']; opts={r['id']:r for r in options}
+                row=rows[0]; pid=row['id']
+                details=_detail_map(self._run(PRODUCT_DETAILS,ids=[pid]),(('product',dict),('evidence',list)))
+                opts=_detail_map(self._run(RATE_DETAILS,ids=[r['rate_option_id'] for r in row['options']]),(('option',dict),('evidence',list))) if row['options'] else {}
+                if pid not in details: partial=True; warnings.append('CATALOG_DETAIL_MISSING'); continue
+                detail=details[pid]; p=detail['product']
                 if any(o.get('rate_option_id') not in opts or o!=opts[o['rate_option_id']]['option'] for o in row['options']):
                     partial=True; warnings.append('CATALOG_CHANGED_DURING_READ'); continue
                 if any(row.get(f)!=p.get(f) for f in ('join_method','min_subscription_amount_krw')) or row['name']!=p.get('product_name'):
@@ -547,22 +583,25 @@ class Neo4jSearcher:
             else:
                 rows=self._run(POLICY_TARGET,target_id=params['target_id'],target_name=params['target_name'])
                 if len(rows)!=1: partial=True; warnings.append('FACT_TARGET_MISSING_OR_AMBIGUOUS'); continue
-                row=rows[0]; pid=row['id']; details=self._run(POLICY_DETAILS,ids=[pid]);
-                if len(details)!=1: partial=True; continue
-                p=details[0]; h=policy_hit(row,as_of,p); enrich_policy_benefits(h)
+                row=rows[0]; pid=row['id']
+                details=_detail_map(self._run(POLICY_DETAILS,ids=[pid]),(('evidence',list),('benefits',list),('regions',list),('institutions',list)))
+                if pid not in details: partial=True; warnings.append('CATALOG_DETAIL_MISSING'); continue
+                p=details[pid]
+                if any(row.get(f)!=p.get(f) for f in ('age_limit_flag','min_age','max_age','application_start_date','application_end_date','name')):
+                    partial=True; warnings.append('CATALOG_CHANGED_DURING_READ'); continue
+                h=policy_hit(row,as_of,p); enrich_policy_benefits(h)
                 values={'policy_name':row['name'],'benefits':h['key_attributes']['benefits'],'application_period':p.get('application_period'),'application_status':h['availability'] if h['availability']!='unknown' else None,'application_method':p.get('application_method'),'application_url':h.get('application_url')}
                 label,ev,kind,source='YouthPolicy',p['evidence'],'policy_id','policy_record'
             for field in spec['fact_fields']:
                 if len(facts)>=request['fact_limit']['max_records']: return facts,True,[*warnings,'FACT_RECORD_LIMIT']
                 v=values.get(field)
                 if v is None or v==[] or (isinstance(v,str) and not v.strip()): partial=True; continue
-                # 복수 옵션과 혜택은 각각의 실제 근거 참조를 내부에 포함한다.
                 ref=evidence_ref(label,pid,field,ev)
                 if field=='rate_options': ref=property_ref('ProductDisclosure',row['disclosure']['disclosure_id'],'disclosure_id')
                 if field=='benefits': ref=v[0]['evidence_ref']
                 if field=='application_status': ref=evidence_ref(label,pid,'application_end_date' if p.get('application_end_date') else 'application_start_date',ev)
                 if field=='institution_name': ref=property_ref('Institution',row['institution_id'],'institution_name')
-                if field=='product_name' or field=='policy_name': ref=property_ref(label,pid,field)
+                if field in ('product_name','policy_name'): ref=property_ref(label,pid,field)
                 f={'fact_id':f'{kind}:{pid}:{field}','entity_ref':{'kind':kind,'id':pid},'field':field,'status':'verified','value':v,'source_kind':source,'evidence_ref':ref,'target_name':row['name']}
                 if domain=='product' and row.get('institution_name'): f['institution_name']=row['institution_name']
                 if h.get('as_of'): f['as_of']=h['as_of']
@@ -575,6 +614,9 @@ class Neo4jSearcher:
         mode=request['search_spec']['mode']; hits=[]; facts=[]; partial=False; unsupported=False; warnings=[]
         try:
             if mode!='facts':
+                limit=request['limit']
+                if type(limit) is not int or not 1<=limit<=10: raise LiveSearchError('SEARCH_POOL_LIMIT_INVALID')
+                if request['domain'] not in ('product','policy'): raise LiveSearchError('SEARCH_DOMAIN_INVALID')
                 hits,partial,unsupported,warnings=(self._products(request) if request['domain']=='product' else self._policies(request))
             if mode!='recommendations':
                 facts,p,w=self._facts(request); partial|=p; warnings+=w
@@ -583,7 +625,6 @@ class Neo4jSearcher:
             return response(hits,facts,partial=partial or (unsupported and bool(facts)),unsupported=unsupported,warnings=warnings)
         except LiveSearchError: raise
         except Exception as exc:
-            # 원본 예외는 URI/개인 정보가 포함될 수 있어 이름만 전달한다.
             raise LiveSearchError('NEO4J_READ_FAILED:'+_db_error_code(exc)) from None
 
 
@@ -593,5 +634,4 @@ def default_searcher():
 
 
 def live_search(request):
-    """Lazy production port; configuration/connection errors are never replaced with fixtures."""
     return default_searcher()(request)

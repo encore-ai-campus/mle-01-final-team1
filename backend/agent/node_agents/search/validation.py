@@ -1,8 +1,9 @@
-"""검색기의 반환을 명시 조건과 대조한다. LLM은 정형 조건을 뒤집을 수 없다."""
+"""Validate retrieved results; a model cannot override mandatory structured conditions."""
 from __future__ import annotations
 from copy import deepcopy
 import re
 from agent.search_spec import OPTION_FIELDS, NUMERIC, compare, number, benefit_type, RECORDS
+from .retrieval_stability import balanced_pool, policy_priority, known_benefit_conflict
 
 
 def val(v):
@@ -13,7 +14,6 @@ def _attribute(row, key):
     attrs=row['key_attributes']
     if key in {'application_status','disclosure_status'}:
         return attrs.get(key,row['availability'])
-    if key=='semantic_score': return val(attrs.get(key))
     return val(attrs.get(key))
 
 
@@ -38,7 +38,6 @@ def _basis_compatible(hit,option,field):
     if field not in {'base_rate','max_rate','min_rate','average_rate'}: return True
     basis=val(option.get(field+'_basis'))
     expected=({'base_rate':'advertised_base_rate','max_rate':'advertised_max_rate'} if hit['category']!='loan' else {'max_rate':'advertised_range','min_rate':'advertised_range','average_rate':'average_new_loans'}).get(field)
-    # v4 strict comparison must know rate basis. A missing basis is not equivalent.
     return expected is not None and basis==expected
 
 
@@ -54,7 +53,7 @@ def sort_for(spec,category):
 
 
 def filter_and_order(hits,spec,domain):
-    """같은 option이 모든 조건을 만족하도록 선택. 확인 불가능한 명시 필수값도 제외."""
+    """One actual option must satisfy every condition. Unknown mandatory values fail closed."""
     accepted=[]; unknown=0; excluded=0
     for hit in hits:
         h=deepcopy(hit)
@@ -78,7 +77,6 @@ def filter_and_order(hits,spec,domain):
                 def kval(s):
                     k=s['field']; return _option_value(o,k) if k in OPTION_FIELDS and _basis_compatible(h,o,k) else _attribute(h,k) if k not in OPTION_FIELDS else None
                 key=tuple(_sort_key(kval(s),s['direction']) for s in sorts)
-                # 명시 정렬의 첫 기준을 확인 못하면 순위를 확정하지 않는다.
                 if (spec.get('sort') and any(kval(s) is None for s in sorts)) or (not spec.get('sort') and kval(sorts[0]) is None):
                     indeterminate=True; continue
                 matching.append((key,o['rate_option_id'],o))
@@ -91,16 +89,19 @@ def filter_and_order(hits,spec,domain):
             matching.sort(key=lambda x:(x[0],x[1])); selected=matching[0][2]
             h['selected_rate_option_id']=selected['rate_option_id']
             if selected.get('disclosure_id'): h['disclosure_id']=selected['disclosure_id']
-            # 다른 옵션을 계산용으로 오인하지 않도록 실제 선택 옵션만 전달한다.
             h['key_attributes']['rate_options']=[selected]
             h['_rank_key']=matching[0][0]
         else:
+            if known_benefit_conflict(h,spec): excluded+=1; continue
             h['_rank_key']=tuple(_sort_key(_attribute(h,s['field']),s['direction']) for s in sort_for(spec,h['category']))
             if spec.get('sort') and any(_attribute(h,s['field']) is None for s in spec['sort']): unknown+=1; continue
         accepted.append(h)
-    # 대체 가능한 예/적금의 명시 비교 기준이 없으면 서로 다른 상품 유형을 단순 금리로 비교하지 않는다.
     if domain=='product' and len(spec.get('product_types',[]))>1 and not spec.get('sort'):
         accepted.sort(key=lambda h:(h['category'],h['_rank_key'],h['source_id']))
+        accepted=balanced_pool(accepted,spec,domain)
+    elif domain=='policy' and not spec.get('sort'):
+        # With no structured coverage or required-benefit signal this is ordinary semantic ordering.
+        accepted.sort(key=lambda h:policy_priority(h,spec))
     else: accepted.sort(key=lambda h:(h['_rank_key'],h['source_id']))
     return accepted,unknown,excluded
 
@@ -114,7 +115,7 @@ def _money(text):
 
 
 def enrich_policy_benefits(hit):
-    """명확한 원문 매칭 문장만 수치로 구조화. 범위/구간/최대값/복합 문장은 추정하지 않는다."""
+    """Only extract unambiguous, source-backed amounts. No inferred tiers/caps or payment dates."""
     for b in hit['key_attributes']['benefits']:
         if not isinstance(b,dict): raise ValueError('invalid benefit')
         if b.get('benefit_type'):
@@ -122,11 +123,12 @@ def enrich_policy_benefits(hit):
         text=b.get('description') or b.get('text')
         ref=b.get('evidence_ref')
         if not isinstance(text,str) or ref not in hit['evidence_refs']: continue
-        # 원문이 한 가지 명확한 납입-정부 매칭 조건을 명시하는 좁은 형태만 처리.
         if any(x in text for x in ('최대','이내','이상','이하','최소','구간','차등','소득별','~','%', '또는','미지원','지원하지','지원 불가','지원불가','지원 제외','적립하지','미적립','지원 중단','지원중단')): continue
+        # Do not extract a match from an ambiguous multi-match or clipped text.
         pattern=r'(매월\s*)?(?:본인(?:이)?\s*)?([\d,]+(?:\.\d+)?\s*(?:만\s*원|원))\s*(?:을|를)?\s*(?:(?:납입|저축)(?:하면|\s*시|할\s*경우)|넣으면)[,\s]*(?:정부(?:가|에서)?\s*)([\d,]+(?:\.\d+)?\s*(?:만\s*원|원))\s*(?:을|를)?\s*(?:추가\s*|더\s*)?(?:지원|적립|매칭|넣(?:어|는다))'
-        m=re.search(pattern,text)
-        if not m: continue
+        matches=list(re.finditer(pattern,text))
+        if len(matches)!=1 or len(text)>=2400: continue
+        m=matches[0]
         required,support=_money(m[2]),_money(m[3]); monthly=bool(m[1])
         if required is None or support is None: continue
         if b.get('benefit_type') not in (None,'matching_contribution'): continue
@@ -134,14 +136,13 @@ def enrich_policy_benefits(hit):
         b.setdefault('required_contribution_krw',{'value':required,'unit':'KRW/month' if monthly else 'KRW','evidence_ref':ref,'value_kind':'published_condition'})
         b.setdefault('support_amount_krw',{'value':support,'unit':'KRW/month' if monthly else 'KRW','evidence_ref':ref,'value_kind':'published_condition'})
         b.setdefault('contribution_frequency','monthly' if monthly else None); b.setdefault('support_accrual_frequency','monthly' if monthly else None)
-        # 실제 지급 시점/지급 기간은 원문이 명확하지 않으면 null.
         b.setdefault('payment_timing',None); b.setdefault('duration_months',None)
         b.setdefault('source_quote',m[0]); b.setdefault('amount_kind','conditional')
     return hit
 
 
 def validate_constraint_checks(hit,item,spec,domain):
-    """정형 혜택 유형의 충돌은 Python에서 차단. 미정형 판단은 원문 인용을 강제한다."""
+    """Structured conflicts take precedence; require a grounded quote for text checks."""
     constraints=spec.get('review_constraints',[])
     checks=item.get('constraint_checks',[])
     if not isinstance(checks,list) or len(checks)>len(constraints): raise ValueError('invalid constraint checks')
@@ -157,7 +158,6 @@ def validate_constraint_checks(hit,item,spec,domain):
         k=c['kind']; v=c['value']; decision=idx.get(i,{}).get('status','unknown')
         if k=='require_benefit_type' and v in types: decision='matched'
         if k=='exclude_benefit_type' and v in types: decision='not_matched'
-        # 원문 전체에 모든 혜택이 구조화됐는지 확인하지 않으면 부재를 확정하지 않는다.
         if k=='exclude_benefit_type' and v not in types and hit['key_attributes'].get('benefits_complete') is True: decision='matched'
         if c['required'] and decision!='matched': return False,notes
         if decision!='matched' or (i in idx and idx[i]['status']=='matched'):
