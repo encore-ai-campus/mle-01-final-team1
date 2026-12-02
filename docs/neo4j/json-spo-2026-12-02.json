@@ -1,0 +1,437 @@
+{
+  "checked_at": "2026-12-02T12:35:26.040590+09:00",
+  "status": "DOCUMENTATION_GAP",
+  "input_json": {
+    "datasets": {
+      "deposit_products": {
+        "records": 434,
+        "identity_fields": [
+          "product_id"
+        ],
+        "required_fields": {
+          "product_id": "string",
+          "disclosure_month": "yyyymm",
+          "institution_id": "string",
+          "product_name": "string",
+          "product_code": "string"
+        },
+        "optional_fields": {
+          "institution_name": "string",
+          "disclosure_start_date": "date",
+          "disclosure_end_date": "date",
+          "disclosure_end_date_status": "string",
+          "join_method": "string_array",
+          "join_restriction_code": "string",
+          "min_subscription_amount_krw": "integer",
+          "special_condition": "string",
+          "additional_note": "string",
+          "eligible_member": "string"
+        },
+        "issues": {
+          "missing_required": 0,
+          "invalid_type_or_format": 0,
+          "duplicate_key": 0,
+          "unmatched_disclosure": 0,
+          "invalid_record": 0
+        },
+        "optional_missing": {
+          "disclosure_end_date": 423,
+          "min_subscription_amount_krw": 408
+        },
+        "issue_samples": [],
+        "passed": true
+      },
+      "deposit_rates": {
+        "records": 2808,
+        "identity_fields": [
+          "product_id",
+          "disclosure_month",
+          "rate_type_code",
+          "term_months"
+        ],
+        "required_fields": {
+          "product_id": "string",
+          "disclosure_month": "yyyymm",
+          "rate_type_code": "string",
+          "rate_basis": "rate_basis",
+          "term_months": "positive_integer",
+          "base_rate": "number",
+          "max_rate": "number"
+        },
+        "optional_fields": {
+          "institution_id": "string",
+          "product_code": "string",
+          "rate_type": "string"
+        },
+        "issues": {
+          "missing_required": 0,
+          "invalid_type_or_format": 0,
+          "duplicate_key": 0,
+          "unmatched_disclosure": 0,
+          "invalid_record": 0
+        },
+        "optional_missing": {},
+        "issue_samples": [],
+        "passed": true
+      },
+      "savings_products": {
+        "records": 338,
+        "identity_fields": [
+          "product_id"
+        ],
+        "required_fields": {
+          "product_id": "string",
+          "disclosure_month": "yyyymm",
+          "institution_id": "string",
+          "product_name": "string",
+          "product_code": "string"
+        },
+        "optional_fields": {
+          "institution_name": "string",
+          "disclosure_start_date": "date",
+          "disclosure_end_date": "date",
+          "disclosure_end_date_status": "string",
+          "join_method": "string_array",
+          "join_restriction_code": "string",
+          "min_subscription_amount_krw": "integer",
+          "special_condition": "string",
+          "additional_note": "string",
+          "eligible_member": "string"
+        },
+        "issues": {
+          "missing_required": 0,
+          "invalid_type_or_format": 0,
+          "duplicate_key": 0,
+          "unmatched_disclosure": 0,
+          "invalid_record": 0
+        },
+        "optional_missing": {
+          "disclosure_end_date": 322,
+          "join_method": 2,
+          "min_subscription_amount_krw": 331
+        },
+        "issue_samples": [],
+        "passed": true
+      },
+      "savings_rates": {
+        "records": 1539,
+        "identity_fields": [
+          "product_id",
+          "disclosure_month",
+          "rate_type_code",
+          "term_months",
+          "saving_type_code"
+        ],
+        "required_fields": {
+          "product_id": "string",
+          "disclosure_month": "yyyymm",
+          "rate_type_code": "string",
+          "rate_basis": "rate_basis",
+          "term_months": "positive_integer",
+          "base_rate": "number",
+          "max_rate": "number",
+          "saving_type_code": "string"
+        },
+        "optional_fields": {
+          "institution_id": "string",
+          "product_code": "string",
+          "rate_type": "string",
+          "saving_type": "string"
+        },
+        "issues": {
+          "missing_required": 0,
+          "invalid_type_or_format": 0,
+          "duplicate_key": 0,
+          "unmatched_disclosure": 0,
+          "invalid_record": 0
+        },
+        "optional_missing": {},
+        "issue_samples": [],
+        "passed": true
+      },
+      "loan_products": {
+        "records": 58,
+        "identity_fields": [
+          "product_id"
+        ],
+        "required_fields": {
+          "product_id": "string",
+          "disclosure_month": "yyyymm",
+          "institution_id": "string",
+          "product_name": "string",
+          "product_code": "string"
+        },
+        "optional_fields": {
+          "institution_name": "string",
+          "disclosure_start_date": "date",
+          "disclosure_end_date": "date",
+          "disclosure_end_date_status": "string",
+          "join_method": "string_array",
+          "join_restriction_code": "string",
+          "min_subscription_amount_krw": "integer",
+          "special_condition": "string",
+          "additional_note": "string",
+          "eligible_member": "string"
+        },
+        "issues": {
+          "missing_required": 0,
+          "invalid_type_or_format": 0,
+          "duplicate_key": 0,
+          "unmatched_disclosure": 0,
+          "invalid_record": 0
+        },
+        "optional_missing": {
+          "additional_note": 58,
+          "disclosure_end_date": 44,
+          "eligible_member": 58,
+          "join_restriction_code": 58,
+          "min_subscription_amount_krw": 58,
+          "special_condition": 58
+        },
+        "issue_samples": [],
+        "passed": true
+      },
+      "loan_rates": {
+        "records": 106,
+        "identity_fields": [
+          "product_id",
+          "disclosure_month",
+          "rate_type_code",
+          "repayment_type_code"
+        ],
+        "required_fields": {
+          "product_id": "string",
+          "disclosure_month": "yyyymm",
+          "rate_type_code": "string",
+          "rate_basis": "rate_basis",
+          "repayment_type_code": "string",
+          "min_rate": "number",
+          "max_rate": "number"
+        },
+        "optional_fields": {
+          "institution_id": "string",
+          "product_code": "string",
+          "rate_type": "string",
+          "repayment_type": "string",
+          "average_rate": "number",
+          "average_rate_status": "string"
+        },
+        "issues": {
+          "missing_required": 0,
+          "invalid_type_or_format": 0,
+          "duplicate_key": 0,
+          "unmatched_disclosure": 0,
+          "invalid_record": 0
+        },
+        "optional_missing": {
+          "average_rate": 52
+        },
+        "issue_samples": [],
+        "passed": true
+      },
+      "youth_policy": {
+        "records": 4018,
+        "identity_fields": [
+          "policy_id"
+        ],
+        "required_fields": {
+          "policy_id": "string",
+          "policy_name": "string",
+          "support_content": "string"
+        },
+        "optional_fields": {
+          "policy_description": "string",
+          "region_code": "string_array",
+          "operating_institution_id": "string",
+          "operating_institution": "string",
+          "application_period": "string",
+          "application_period_status": "string",
+          "application_start_date": "date",
+          "application_end_date": "date",
+          "application_method": "string",
+          "min_age": "integer",
+          "max_age": "integer",
+          "age_limit_flag": "string",
+          "income_condition_note": "string",
+          "application_url": "string",
+          "policy_provision_method_code": "string"
+        },
+        "issues": {
+          "missing_required": 0,
+          "invalid_type_or_format": 0,
+          "duplicate_key": 0,
+          "unmatched_disclosure": 0,
+          "invalid_record": 0
+        },
+        "optional_missing": {
+          "application_end_date": 2066,
+          "application_method": 1938,
+          "application_period": 2065,
+          "application_start_date": 2066,
+          "application_url": 2747,
+          "income_condition_note": 3500,
+          "max_age": 9,
+          "min_age": 4,
+          "operating_institution": 2458,
+          "operating_institution_id": 2502
+        },
+        "issue_samples": [],
+        "passed": true
+      }
+    },
+    "records": 9301,
+    "cross_dataset_product_id_duplicates": 0,
+    "passed": true
+  },
+  "spo": {
+    "expected_examples": 11,
+    "matched_examples": 11,
+    "examples": [
+      {
+        "subject_label": "FinancialProduct",
+        "subject_id": "fss:deposit:0010001:WR0001B",
+        "predicate": "OFFERED_BY",
+        "object_label": "Institution",
+        "object_id": "0010001",
+        "dataset": "deposit_products",
+        "source_locator": "/records/0/institution_id",
+        "matches": 1,
+        "declared_in_ontology": true,
+        "passed": true
+      },
+      {
+        "subject_label": "FinancialProduct",
+        "subject_id": "fss:deposit:0010001:WR0001B",
+        "predicate": "HAS_PRODUCT_TYPE",
+        "object_label": "ProductType",
+        "object_id": "deposit",
+        "dataset": "deposit_products",
+        "source_locator": "/records/0/product_id",
+        "matches": 1,
+        "declared_in_ontology": true,
+        "passed": true
+      },
+      {
+        "subject_label": "FinancialProduct",
+        "subject_id": "fss:deposit:0010001:WR0001B",
+        "predicate": "HAS_DISCLOSURE",
+        "object_label": "ProductDisclosure",
+        "object_id": "fss:deposit:0010001:WR0001B:202610",
+        "dataset": "deposit_products",
+        "source_locator": "/records/0/disclosure_month",
+        "matches": 1,
+        "declared_in_ontology": true,
+        "passed": true
+      },
+      {
+        "subject_label": "ProductDisclosure",
+        "subject_id": "fss:deposit:0010001:WR0001B:202610",
+        "predicate": "HAS_RATE_OPTION",
+        "object_label": "RateOption",
+        "object_id": "fss:deposit:0010001:WR0001B:202610:S:12",
+        "dataset": "deposit_rates",
+        "source_locator": "/records/3/term_months",
+        "matches": 1,
+        "declared_in_ontology": true,
+        "passed": true
+      },
+      {
+        "subject_label": "FinancialProduct",
+        "subject_id": "fss:deposit:0010001:WR0001B",
+        "predicate": "SUPPORTED_BY",
+        "object_label": "Evidence",
+        "object_id": "deposit|fss:deposit:0010001:WR0001B|join_method|processed",
+        "dataset": "deposit_products",
+        "source_locator": "/records/0/join_method",
+        "matches": 1,
+        "declared_in_ontology": false,
+        "passed": true
+      },
+      {
+        "subject_label": "RateOption",
+        "subject_id": "fss:deposit:0010001:WR0001B:202610:S:12",
+        "predicate": "SUPPORTED_BY",
+        "object_label": "Evidence",
+        "object_id": "deposit|fss:deposit:0010001:WR0001B:202610:S:12|base_rate|processed",
+        "dataset": "deposit_rates",
+        "source_locator": "/records/3/base_rate",
+        "matches": 1,
+        "declared_in_ontology": true,
+        "passed": true
+      },
+      {
+        "subject_label": "YouthPolicy",
+        "subject_id": "20261113005400214853",
+        "predicate": "HAS_BENEFIT",
+        "object_label": "Benefit",
+        "object_id": "20261113005400214853:001",
+        "dataset": "youth_policy",
+        "source_locator": "/records/0/support_content",
+        "matches": 1,
+        "declared_in_ontology": true,
+        "passed": true
+      },
+      {
+        "subject_label": "YouthPolicy",
+        "subject_id": "20261113005400214853",
+        "predicate": "APPLIES_TO",
+        "object_label": "Region",
+        "object_id": "12110",
+        "dataset": "youth_policy",
+        "source_locator": "/records/0/region_code/0",
+        "matches": 1,
+        "declared_in_ontology": true,
+        "passed": true
+      },
+      {
+        "subject_label": "YouthPolicy",
+        "subject_id": "20261113005400214853",
+        "predicate": "OPERATED_BY",
+        "object_label": "Institution",
+        "object_id": "6130000",
+        "dataset": "youth_policy",
+        "source_locator": "/records/0/operating_institution_id",
+        "matches": 1,
+        "declared_in_ontology": true,
+        "passed": true
+      },
+      {
+        "subject_label": "YouthPolicy",
+        "subject_id": "20261113005400214853",
+        "predicate": "SUPPORTED_BY",
+        "object_label": "Evidence",
+        "object_id": "youth_policy|20261113005400214853|min_age|processed",
+        "dataset": "youth_policy",
+        "source_locator": "/records/0/min_age",
+        "matches": 1,
+        "declared_in_ontology": true,
+        "passed": true
+      },
+      {
+        "subject_label": "Benefit",
+        "subject_id": "20261113005400214853:001",
+        "predicate": "SUPPORTED_BY",
+        "object_label": "Evidence",
+        "object_id": "youth_policy|20261113005400214853|description|processed",
+        "dataset": "youth_policy",
+        "source_locator": "/records/0/support_content",
+        "matches": 1,
+        "declared_in_ontology": true,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  "ontology_alignment": {
+    "catalog_patterns": 11,
+    "declared_patterns": 10,
+    "missing_patterns": [
+      [
+        "FinancialProduct",
+        "SUPPORTED_BY",
+        "Evidence"
+      ]
+    ],
+    "passed": false
+  }
+}
