@@ -20,7 +20,7 @@ export default function App() {
       <Routes>
         <Route path="/welcome" element={<Landing />} />
         <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
-        <Route element={user ? <Layout /> : <Navigate to="/welcome" replace />}>
+        <Route element={user ? <Layout /> : <Navigate to="/login" replace />}>
           <Route index element={<Home />} />
           <Route path="chat" element={<Chat />} />
           <Route path="profile" element={<ProfilePage />} />

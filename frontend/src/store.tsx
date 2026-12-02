@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { defaultGoals, defaultProfile, realChecklist, type ChecklistGroup, type Goal, type Profile } from './data/mock'
+import type { LoginResponse } from './api/auth'
 
 // 백엔드 연동 전까지 localStorage에 저장하는 목업 상태 저장소
 // TODO(API): /api/auth, /api/profile, /api/goals, /api/checklist 로 교체
@@ -26,6 +27,7 @@ type Store = {
   toastMsg: string | null
   theme: 'light' | 'dark' | 'system'
   setTheme: (t: 'light' | 'dark' | 'system') => void
+  authLogin: (result: LoginResponse) => void
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -53,7 +55,12 @@ const DEMO_NAME = '김피니'
 const renameDemo = <T,>(v: T): T => (v ? JSON.parse(JSON.stringify(v).split('김하늘').join(DEMO_NAME)) : v)
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(() => renameDemo(load<User | null>('user', null)))
+  const [user, setUser] = useState<User | null>(() => {
+  const token = sessionStorage.getItem('finpath:access_token')
+    if (!token) return null
+
+    return renameDemo(load<User | null>('user', null))
+  })
   const [accounts, setAccounts] = useState<Record<string, User & { pw: string }>>(() =>
     renameDemo(load('accounts', { demo: { id: 'demo', pw: 'demo1234!', name: DEMO_NAME, gender: '여', birth: '1999-04-12' } })),
   )
@@ -70,6 +77,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [checklist, setChecklist] = useState<ChecklistGroup[]>(() => load('checklist.v2', realChecklist))
   const [toastMsg, setToast] = useState<string | null>(null)
   const [theme, setThemeState] = useState<'light' | 'dark' | 'system'>(() => load('theme', 'system'))
+
+
+  // JWT 만료 시 React 로그인 상태 초기화
+  useEffect(() => {
+    const handleAuthExpired = () => {
+      setUser(null)
+    }
+
+    window.addEventListener('finpath:auth-expired', handleAuthExpired)
+
+    return () => {
+      window.removeEventListener('finpath:auth-expired', handleAuthExpired)
+    }
+  }, [])
 
   useEffect(() => save('user', user), [user])
   useEffect(() => save('accounts', accounts), [accounts])
@@ -91,6 +112,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Store>(() => ({
     user,
+    authLogin: (result) => {
+      sessionStorage.setItem('finpath:access_token', result.access_token)
+      setUser({
+        id: result.user_id,
+        name: result.nickname,
+        gender: '',
+        birth: '',
+      })
+    },
     login: (id, pw) => {
       const a = accounts[id]
       if (!a || a.pw !== pw) return { ok: false, message: '아이디 또는 비밀번호가 올바르지 않습니다.' }
@@ -104,7 +134,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return { ok: true }
     },
     isIdTaken: (id) => !!accounts[id],
-    logout: () => setUser(null),
+    
+    logout: () => {
+      sessionStorage.removeItem('finpath:access_token')
+      setUser(null)
+    },
     profile,
     profileConfirmed,
     saveProfile: (p) => {

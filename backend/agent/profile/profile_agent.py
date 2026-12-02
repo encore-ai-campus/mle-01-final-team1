@@ -200,6 +200,18 @@ def run_profile_agent(request: ProfileRequest) -> ProfileResult:
                         "field": "goals",
                         "value": updated_goals,
                     })
+    # 3. 기존 적금 등록 요청의 정보 부족 여부 확인
+    savings_registration_requested = (
+        save_requested
+        and not hypothetical
+        and "적금" in instruction
+        and bool(re.search(r"등록해|기록해|저장해", instruction))
+    )
+
+    if savings_registration_requested:
+        # 기존 목록이 확인되어도 실제 계약정보 확인은 별도로 필요하다.
+        if "financial_profile.holdings" not in result["missing_info"]:
+            result["missing_info"].append("financial_profile.holdings")
 
     # 3. 기존 누락 정보 검사
     effective_profile = {

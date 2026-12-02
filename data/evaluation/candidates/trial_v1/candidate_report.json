@@ -1,0 +1,42 @@
+{
+  "run_id": "trial-v1",
+  "source_snapshot_version": "v1",
+  "requested": {
+    "VECTOR": 5,
+    "GRAPH": 5,
+    "HYBRID": 5
+  },
+  "generated": {
+    "VECTOR": 5,
+    "GRAPH": 2,
+    "HYBRID": 2
+  },
+  "accepted_by_critic": 9,
+  "skipped_unverified_graph": 0,
+  "skipped_duplicate": 0,
+  "shortage": {
+    "GRAPH": {
+      "requested": 5,
+      "available_verified_paths": 2
+    },
+    "HYBRID": {
+      "requested": 5,
+      "available_verified_paths": 2
+    }
+  },
+  "candidate_count": 9,
+  "batch_id": "trial_v1",
+  "batch_kind": "trial",
+  "included_in_final_target": false,
+  "target_plan": {
+    "VECTOR": 40,
+    "GRAPH": 40,
+    "HYBRID": 40
+  },
+  "cost": {
+    "generator_provider": "template",
+    "critic_provider": "rules",
+    "llm_calls": 0,
+    "estimated_cost_usd": 0.0
+  }
+}

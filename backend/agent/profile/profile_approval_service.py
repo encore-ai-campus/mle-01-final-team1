@@ -1,0 +1,953 @@
+
+from uuid import UUID, uuid4
+
+from sqlalchemy import MetaData, Table, insert, select
+from services.database import SessionLocal, engine
+from agent.supervisor.tools.profile_fields import validate_profile
+
+
+metadata = MetaData()
+
+change_requests = Table(
+    "profile_change_requests",
+    metadata,
+    autoload_with=engine,
+)
+
+financial_profiles = Table(
+    "financial_profiles",
+    metadata,
+    autoload_with=engine,
+)
+
+basic_profiles = Table(
+    "basic_profiles",
+    metadata,
+    autoload_with=engine,
+)
+
+
+class ProfileApprovalService:
+    """인증된 사용자의 프로필 변경 요청을 관리한다."""
+
+    ALLOWED_FIELDS = {
+        "monthly_net_income_krw",
+        "annual_gross_income_krw",
+        "holdings",
+        "liabilities",
+        "policy_benefits",
+    }
+
+
+    def get_change_request(self, change_id: str) -> dict:
+        """인증된 사용자의 변경 요청만 조회한다."""
+        try:
+            request_id = UUID(change_id)
+        except (ValueError, TypeError, AttributeError):
+            raise ValueError("잘못된 change_id입니다.")
+
+        with SessionLocal() as db:
+            row = db.execute(
+                select(change_requests)
+                .where(change_requests.c.change_id == request_id)
+                .where(change_requests.c.user_id == self.user_id)
+            ).mappings().one_or_none()
+
+        if row is None:
+            raise ValueError("변경 요청을 찾을 수 없습니다.")
+
+        return {
+            "change_id": str(row["change_id"]),
+            "field": row["field_name"],
+            "operation": row["operation"],
+            "proposed_value": row["proposed_value"],
+            "expected_version": row["expected_version"],
+            "status": row["status"],
+        }
+
+
+    def __init__(self, authenticated_user_id: UUID):
+        if not isinstance(authenticated_user_id, UUID):
+            raise ValueError("인증된 사용자 UUID가 필요합니다.")
+
+        self.user_id = authenticated_user_id
+
+    
+    def create_goal_change_request(
+        self,
+        goal: dict,
+        expected_version: int,
+        operation: str = "create",
+    ) -> dict:
+        """기존 기본 프로필의 금융 목표 추가·수정 요청을 등록한다."""
+        from copy import deepcopy
+        from agent.supervisor.tools.profile_fields import RECORD_FIELDS
+
+        if operation not in {"create", "update"}:
+            raise ValueError("Invalid goal operation")
+
+        if type(expected_version) is not int or expected_version < 1:
+            raise ValueError("Invalid expected_version")
+
+        if not isinstance(goal, dict):
+            raise ValueError("Goal must be an object")
+
+        proposed = deepcopy(goal)
+
+        if set(proposed) - RECORD_FIELDS["goals"]:
+            raise ValueError("Unknown goal field")
+
+        if operation == "create":
+            if proposed.get("goal_id") is not None:
+                raise ValueError("New goal ID must be assigned by server")
+            proposed["goal_id"] = f"goal_{uuid4().hex}"
+            validate_profile("basic_profile", {"goals": [proposed]})
+        else:
+            if not proposed.get("goal_id"):
+                raise ValueError("Existing goal ID required")
+            if len(proposed) == 1:
+                raise ValueError("No goal fields to update")
+
+        with SessionLocal.begin() as db:
+            current = db.execute(
+                select(basic_profiles.c.version)
+                .where(basic_profiles.c.user_id == self.user_id)
+            ).scalar_one_or_none()
+
+            if current is None:
+                raise ValueError("Basic profile not found")
+
+            if current != expected_version:
+                raise ValueError("Basic profile version conflict")
+
+            change_id = uuid4()
+
+            db.execute(
+                insert(change_requests).values(
+                    change_id=change_id,
+                    user_id=self.user_id,
+                    domain="basic",
+                    field_name="goals",
+                    operation=operation,
+                    proposed_value=proposed,
+                    expected_version=expected_version,
+                    status="pending",
+                )
+            )
+
+        return {
+            "change_id": str(change_id),
+            "domain": "basic",
+            "field": "goals",
+            "operation": operation,
+            "status": "pending",
+            "expected_version": expected_version,
+        }
+
+
+    def create_basic_profile_change_request(
+        self,
+        field: str,
+        value,
+        expected_version: int,
+    ) -> dict:
+        """기존 일반 프로필의 변경 후보를 승인 대기로 등록한다."""
+        from agent.supervisor.tools.profile_fields import FIELDS, METADATA
+
+        allowed_fields = FIELDS["basic_profile"] - METADATA - {"goals"}
+
+        if field not in allowed_fields:
+            raise ValueError("지원하지 않는 일반 프로필 필드입니다.")
+
+        if value is None:
+            raise ValueError("저장할 값이 필요합니다.")
+
+        if type(expected_version) is not int or expected_version < 1:
+            raise ValueError("올바른 기준 버전이 필요합니다.")
+
+        validate_profile("basic_profile", {field: value})
+
+        with SessionLocal.begin() as db:
+            current_version = db.execute(
+                select(basic_profiles.c.version)
+                .where(basic_profiles.c.user_id == self.user_id)
+            ).scalar_one_or_none()
+
+            if current_version is None:
+                raise ValueError("일반 프로필이 없습니다.")
+
+            if current_version != expected_version:
+                raise ValueError("프로필 버전이 변경되었습니다.")
+
+            change_id = uuid4()
+
+            db.execute(
+                insert(change_requests).values(
+                    change_id=change_id,
+                    user_id=self.user_id,
+                    domain="basic",
+                    field_name=field,
+                    operation="update",
+                    proposed_value=value,
+                    expected_version=expected_version,
+                    status="pending",
+                )
+            )
+
+        return {
+            "change_id": str(change_id),
+            "domain": "basic",
+            "field": field,
+            "status": "pending",
+            "expected_version": expected_version,
+        }
+    
+    def create_initial_profile_request(
+        self,
+        domain: str,
+        field: str,
+        value,
+    ) -> dict:
+        """프로필이 없는 사용자의 최초 저장 후보를 등록한다."""
+        from sqlalchemy import insert
+        from agent.supervisor.tools.profile_fields import FIELDS, METADATA
+
+        tables = {
+            "basic": ("basic_profile", basic_profiles),
+            "financial": ("financial_profile", financial_profiles),
+        }
+
+        if domain not in tables:
+            raise ValueError("지원하지 않는 프로필 도메인입니다.")
+
+        schema_domain, table = tables[domain]
+
+        if field not in FIELDS[schema_domain] - METADATA:
+            raise ValueError("허용되지 않은 프로필 필드입니다.")
+
+        if value is None:
+            raise ValueError("최초 저장할 값이 필요합니다.")
+
+        validate_profile(schema_domain, {field: value})
+
+        change_id = uuid4()
+
+        with SessionLocal.begin() as db:
+            existing = db.execute(
+                select(table.c.user_id)
+                .where(table.c.user_id == self.user_id)
+            ).scalar_one_or_none()
+
+            if existing is not None:
+                raise ValueError(
+                    "이미 프로필이 있습니다. 일반 변경 요청을 사용해야 합니다."
+                )
+
+            db.execute(
+                insert(change_requests).values(
+                    change_id=change_id,
+                    user_id=self.user_id,
+                    domain=domain,
+                    field_name=field,
+                    operation="create",
+                    proposed_value=value,
+                    expected_version=1,
+                    source_change_id=f"initial:{change_id}",
+                    status="pending",
+                )
+            )
+
+        return {
+            "change_id": str(change_id),
+            "domain": domain,
+            "field": field,
+            "status": "pending",
+            "expected_version": 1,
+        }
+
+
+
+    def create_change_request(
+        self,
+        field: str,
+        value,
+        expected_version: int,
+        operation: str = "update",
+    ) -> dict:
+        """인증 사용자의 변경 후보를 승인 대기 상태로 등록한다."""
+        from copy import deepcopy
+
+        scalar_fields = {
+            "monthly_net_income_krw",
+            "annual_gross_income_krw",
+        }
+
+        record_fields = {
+            "holdings": ("holding_id", "holding"),
+            "liabilities": ("liability_id", "liability"),
+            "policy_benefits": ("enrollment_id", "enrollment"),
+        }
+
+        if field not in scalar_fields | set(record_fields):
+            raise ValueError("허용되지 않은 프로필 필드입니다.")
+
+        if operation not in {"create", "update"}:
+            raise ValueError("지원하지 않는 작업입니다.")
+
+        if type(expected_version) is not int or expected_version < 1:
+            raise ValueError("올바른 expected_version이 필요합니다.")
+
+        if field in scalar_fields:
+            if operation != "update":
+                raise ValueError("소득 필드는 update만 지원합니다.")
+
+            if type(value) is not int or value < 0:
+                raise ValueError("올바른 소득 금액이 필요합니다.")
+
+            validate_profile("financial_profile", {field: value})
+            proposed_value = value
+
+        else:
+            if not isinstance(value, dict):
+                raise ValueError("계약 정보는 단일 객체여야 합니다.")
+
+            proposed_value = deepcopy(value)
+            id_field, id_prefix = record_fields[field]
+
+            if operation == "create":
+                if id_field in proposed_value:
+                    raise ValueError(
+                        "신규 계약 ID는 서버에서 발급해야 합니다."
+                    )
+
+                proposed_value[id_field] = (
+                    f"{id_prefix}_{uuid4().hex}"
+                )
+
+                validate_profile(
+                    "financial_profile",
+                    {field: [proposed_value]},
+                )
+
+            else:
+                record_id = proposed_value.get(id_field)
+
+                if not isinstance(record_id, str) or not record_id.strip():
+                    raise ValueError(
+                        f"수정 시 기존 {id_field}가 필요합니다."
+                    )
+
+                # 수정 요청은 일부 필드만 포함할 수 있다.
+                # 기존 기록과 병합한 후 전체 검증해야 한다.
+                if len(proposed_value) == 1:
+                    raise ValueError("수정할 필드가 없습니다.")
+
+        change_id = uuid4()
+
+        with SessionLocal.begin() as db:
+            current_version = db.execute(
+                select(financial_profiles.c.version)
+                .where(financial_profiles.c.user_id == self.user_id)
+            ).scalar_one_or_none()
+
+            if current_version is None:
+                raise ValueError("금융 프로필이 등록되지 않았습니다.")
+
+            if current_version != expected_version:
+                raise ValueError("프로필 버전이 변경되었습니다.")
+
+            db.execute(
+                insert(change_requests).values(
+                    change_id=change_id,
+                    user_id=self.user_id,
+                    domain="financial",
+                    field_name=field,
+                    operation=operation,
+                    proposed_value=proposed_value,
+                    expected_version=expected_version,
+                    status="pending",
+                )
+            )
+
+        return {
+            "change_id": str(change_id),
+            "status": "pending",
+            "field": field,
+            "operation": operation,
+            "expected_version": expected_version,
+        }
+
+
+    def approve_change_request(self, change_id: str) -> dict:
+        """인증된 사용자의 승인된 변경 요청을 원자적으로 저장한다."""
+        from sqlalchemy import update, func
+        from agent.profile.profile_change_policy import (
+            merge_holding_records,
+            merge_liability_records,
+            merge_policy_benefit_records,
+        )
+
+        try:
+            request_id = UUID(change_id)
+        except (ValueError, TypeError, AttributeError):
+            raise ValueError("잘못된 change_id입니다.")
+
+        scalar_fields = {
+            "monthly_net_income_krw",
+            "annual_gross_income_krw",
+        }
+
+        merge_functions = {
+            "holdings": merge_holding_records,
+            "liabilities": merge_liability_records,
+            "policy_benefits": merge_policy_benefit_records,
+        }
+
+        with SessionLocal.begin() as db:
+            # 1. 본인의 승인 대기 요청만 조회하고 잠근다.
+            request = db.execute(
+                select(change_requests)
+                .where(change_requests.c.change_id == request_id)
+                .where(change_requests.c.user_id == self.user_id)
+                .with_for_update()
+            ).mappings().one_or_none()
+
+            if request is None:
+                raise ValueError("변경 요청을 찾을 수 없습니다.")
+
+            if request["status"] != "pending":
+                raise ValueError("이미 처리된 변경 요청입니다.")
+
+            
+            # Initial profile creation: insert only after user approval.
+            source_id = request["source_change_id"]
+
+            if (
+                isinstance(source_id, str)
+                and source_id == f"initial:{request_id}"
+            ):
+                from agent.supervisor.tools.profile_fields import (
+                    FIELDS,
+                    METADATA,
+                )
+
+                if request["operation"] != "create":
+                    raise ValueError("Invalid initial profile operation")
+
+                if request["expected_version"] != 1:
+                    raise ValueError("Invalid initial profile version")
+
+                domains = {
+                    "basic": ("basic_profile", basic_profiles),
+                    "financial": ("financial_profile", financial_profiles),
+                }
+
+                if request["domain"] not in domains:
+                    raise ValueError("Invalid profile domain")
+
+                schema_domain, table = domains[request["domain"]]
+                field = request["field_name"]
+                value = request["proposed_value"]
+
+                if field not in FIELDS[schema_domain] - METADATA:
+                    raise ValueError("Invalid profile field")
+
+                if value is None:
+                    raise ValueError("Initial profile value is required")
+
+                validate_profile(schema_domain, {field: value})
+
+                existing = db.execute(
+                    select(table.c.user_id)
+                    .where(table.c.user_id == self.user_id)
+                    .with_for_update()
+                ).scalar_one_or_none()
+
+                if existing is not None:
+                    raise ValueError("Profile already exists")
+
+                # Insert the first profile row.
+                db.execute(
+                    insert(table).values(
+                        user_id=self.user_id,
+                        version=1,
+                        snapshot_at=func.now(),
+                        **{field: value},
+                    )
+                )
+
+                result = db.execute(
+                    update(change_requests)
+                    .where(change_requests.c.change_id == request_id)
+                    .where(change_requests.c.user_id == self.user_id)
+                    .where(change_requests.c.status == "pending")
+                    .values(
+                        status="approved",
+                        resolved_at=func.now(),
+                    )
+                )
+
+                if result.rowcount != 1:
+                    raise ValueError("Initial approval failed")
+
+                return {
+                    "change_id": str(request_id),
+                    "status": "approved",
+                    "domain": request["domain"],
+                    "field": field,
+                    "new_version": 1,
+                }
+
+            
+            # Goal creation or update after user approval.
+            if (
+                request["domain"] == "basic"
+                and request["field_name"] == "goals"
+                and request["operation"] in {"create", "update"}
+            ):
+                from copy import deepcopy
+
+                proposed = request["proposed_value"]
+                operation = request["operation"]
+
+                if not isinstance(proposed, dict):
+                    raise ValueError("Invalid goal data")
+
+                current = db.execute(
+                    select(basic_profiles)
+                    .where(basic_profiles.c.user_id == self.user_id)
+                    .with_for_update()
+                ).mappings().one_or_none()
+
+                if current is None:
+                    raise ValueError("Basic profile does not exist")
+
+                if current["version"] != request["expected_version"]:
+                    raise ValueError("Basic profile version conflict")
+
+                existing = current["goals"]
+
+                if existing is None:
+                    if operation == "update":
+                        raise ValueError("Existing goals are unavailable")
+                    existing = []
+
+                if not isinstance(existing, list):
+                    raise ValueError("Invalid existing goals")
+
+                updated_goals = deepcopy(existing)
+                goal_id = proposed.get("goal_id")
+
+                if not isinstance(goal_id, str) or not goal_id:
+                    raise ValueError("Valid goal_id required")
+
+                matching = [
+                    index
+                    for index, goal in enumerate(updated_goals)
+                    if goal.get("goal_id") == goal_id
+                ]
+
+                if operation == "create":
+                    if matching:
+                        raise ValueError("Goal already exists")
+
+                    updated_goals.append(deepcopy(proposed))
+
+                else:
+                    if len(matching) != 1:
+                        raise ValueError("Existing goal not found")
+
+                    index = matching[0]
+
+                    updated_goals[index] = {
+                        **updated_goals[index],
+                        **deepcopy(proposed),
+                    }
+
+                validate_profile(
+                    "basic_profile",
+                    {"goals": updated_goals},
+                )
+
+                new_version = current["version"] + 1
+
+                result = db.execute(
+                    update(basic_profiles)
+                    .where(basic_profiles.c.user_id == self.user_id)
+                    .where(
+                        basic_profiles.c.version == current["version"]
+                    )
+                    .values(
+                        goals=updated_goals,
+                        version=new_version,
+                        snapshot_at=func.now(),
+                    )
+                )
+
+                if result.rowcount != 1:
+                    raise ValueError("Goal update failed")
+
+                result = db.execute(
+                    update(change_requests)
+                    .where(change_requests.c.change_id == request_id)
+                    .where(change_requests.c.user_id == self.user_id)
+                    .where(change_requests.c.status == "pending")
+                    .values(
+                        status="approved",
+                        resolved_at=func.now(),
+                    )
+                )
+
+                if result.rowcount != 1:
+                    raise ValueError("Goal approval failed")
+
+                return {
+                    "change_id": str(request_id),
+                    "status": "approved",
+                    "domain": "basic",
+                    "field": "goals",
+                    "operation": operation,
+                    "new_version": new_version,
+                }
+
+
+            # Existing basic profile update after user approval.
+            if request["domain"] == "basic":
+                from agent.supervisor.tools.profile_fields import (
+                    FIELDS,
+                    METADATA,
+                )
+
+                field = request["field_name"]
+                value = request["proposed_value"]
+
+                allowed = FIELDS["basic_profile"] - METADATA - {"goals"}
+
+                if request["operation"] != "update":
+                    raise ValueError("Invalid basic profile operation")
+
+                if field not in allowed:
+                    raise ValueError("Invalid basic profile field")
+
+                if value is None:
+                    raise ValueError("Basic profile value is required")
+
+                validate_profile("basic_profile", {field: value})
+
+                current = db.execute(
+                    select(basic_profiles)
+                    .where(basic_profiles.c.user_id == self.user_id)
+                    .with_for_update()
+                ).mappings().one_or_none()
+
+                if current is None:
+                    raise ValueError("Basic profile does not exist")
+
+                if current["version"] != request["expected_version"]:
+                    raise ValueError("Basic profile version conflict")
+
+                new_version = current["version"] + 1
+
+                result = db.execute(
+                    update(basic_profiles)
+                    .where(basic_profiles.c.user_id == self.user_id)
+                    .where(
+                        basic_profiles.c.version == current["version"]
+                    )
+                    .values({
+                        field: value,
+                        "version": new_version,
+                        "snapshot_at": func.now(),
+                    })
+                )
+
+                if result.rowcount != 1:
+                    raise ValueError("Basic profile update failed")
+
+                result = db.execute(
+                    update(change_requests)
+                    .where(change_requests.c.change_id == request_id)
+                    .where(change_requests.c.user_id == self.user_id)
+                    .where(change_requests.c.status == "pending")
+                    .values(
+                        status="approved",
+                        resolved_at=func.now(),
+                    )
+                )
+
+                if result.rowcount != 1:
+                    raise ValueError("Basic profile approval failed")
+
+                return {
+                    "change_id": str(request_id),
+                    "status": "approved",
+                    "domain": "basic",
+                    "field": field,
+                    "new_version": new_version,
+                }
+
+
+            if request["domain"] != "financial":
+                raise ValueError("지원하지 않는 프로필 도메인입니다.")
+
+            field = request["field_name"]
+            value = request["proposed_value"]
+            operation = request["operation"]
+
+            if field not in scalar_fields | set(merge_functions):
+                raise ValueError("허용되지 않은 필드입니다.")
+
+            # 2. 현재 금융 프로필을 잠그고 버전을 확인한다.
+            current = db.execute(
+                select(financial_profiles)
+                .where(financial_profiles.c.user_id == self.user_id)
+                .with_for_update()
+            ).mappings().one_or_none()
+
+            if current is None:
+                raise ValueError("금융 프로필이 없습니다.")
+
+            if current["version"] != request["expected_version"]:
+                raise ValueError(
+                    "프로필 버전이 변경되어 다시 승인이 필요합니다."
+                )
+
+            # 3. 변경값을 결정한다.
+            if field in scalar_fields:
+                if operation != "update":
+                    raise ValueError("소득은 update만 지원합니다.")
+
+                if type(value) is not int or value < 0:
+                    raise ValueError("올바르지 않은 소득 금액입니다.")
+
+                updated_value = value
+
+            else:
+                # NULL은 목록을 읽지 않았거나 알 수 없는 상태일 수 있다.
+                # 임의로 빈 목록으로 바꾸지 않는다.
+                existing = current[field]
+
+                if not isinstance(existing, list):
+                    raise ValueError(
+                        "기존 계약 목록이 확인되지 않아 수정할 수 없습니다."
+                    )
+
+                if not isinstance(value, dict):
+                    raise ValueError("계약 변경값이 올바르지 않습니다.")
+
+                updated_value = merge_functions[field](
+                    existing,
+                    value,
+                    operation=operation,
+                )
+
+            validate_profile(
+                "financial_profile",
+                {field: updated_value},
+            )
+
+            # 4. 기존 버전 조건으로 금융 프로필을 수정한다.
+            new_version = current["version"] + 1
+
+            result = db.execute(
+                update(financial_profiles)
+                .where(financial_profiles.c.user_id == self.user_id)
+                .where(
+                    financial_profiles.c.version == current["version"]
+                )
+                .values({
+                    field: updated_value,
+                    "version": new_version,
+                    "snapshot_at": func.now(),
+                })
+            )
+
+            if result.rowcount != 1:
+                raise ValueError("프로필 업데이트에 실패했습니다.")
+
+            # 5. 저장 성공 시에만 요청 상태를 승인으로 변경한다.
+            db.execute(
+                update(change_requests)
+                .where(change_requests.c.change_id == request_id)
+                .where(change_requests.c.user_id == self.user_id)
+                .where(change_requests.c.status == "pending")
+                .values(
+                    status="approved",
+                    resolved_at=func.now(),
+                )
+            )
+
+        return {
+            "change_id": str(request_id),
+            "status": "approved",
+            "field": field,
+            "new_version": new_version,
+        }
+
+    
+    def reject_change_request(self, change_id: str) -> dict:
+        """인증된 사용자의 승인 대기 요청을 거절한다."""
+        from sqlalchemy import update, func
+
+        try:
+            request_id = UUID(change_id)
+        except (ValueError, TypeError, AttributeError):
+            raise ValueError("잘못된 change_id입니다.")
+
+        with SessionLocal.begin() as db:
+            request = db.execute(
+                select(change_requests)
+                .where(change_requests.c.change_id == request_id)
+                .where(change_requests.c.user_id == self.user_id)
+                .with_for_update()
+            ).mappings().one_or_none()
+
+            if request is None:
+                raise ValueError("변경 요청을 찾을 수 없습니다.")
+
+            if request["status"] != "pending":
+                raise ValueError("이미 처리된 변경 요청입니다.")
+
+            result = db.execute(
+                update(change_requests)
+                .where(change_requests.c.change_id == request_id)
+                .where(change_requests.c.user_id == self.user_id)
+                .where(change_requests.c.status == "pending")
+                .values(
+                    status="rejected",
+                    resolved_at=func.now(),
+                )
+            )
+
+            if result.rowcount != 1:
+                raise ValueError("거절 처리에 실패했습니다.")
+
+        return {
+            "change_id": str(request_id),
+            "status": "rejected",
+        }
+
+
+    def register_supervisor_change(
+        self,
+        candidate: dict,
+        expected_version: int,
+    ) -> dict:
+        """Supervisor 변경 후보를 중복 없이 승인 대기 요청으로 등록한다."""
+        from sqlalchemy import insert
+        from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+        if not isinstance(candidate, dict):
+            raise ValueError("변경 후보 형식이 올바르지 않습니다.")
+
+        if candidate.get("status") != "needs_confirmation":
+            raise ValueError("승인 대기 후보만 등록할 수 있습니다.")
+
+        if type(expected_version) is not int or expected_version < 1:
+            raise ValueError("올바른 기준 버전이 필요합니다.")
+
+        source_id = candidate.get("change_id")
+        if not isinstance(source_id, str) or not source_id.startswith("change_"):
+            raise ValueError("Supervisor 변경 ID가 올바르지 않습니다.")
+
+        field = candidate.get("field")
+        value = candidate.get("value")
+
+        if field not in {
+            "monthly_net_income_krw",
+            "annual_gross_income_krw",
+        }:
+            raise ValueError("현재 Supervisor 연결은 소득 변경만 지원합니다.")
+
+        if type(value) is not int or value < 0:
+            raise ValueError("올바른 소득 금액이 필요합니다.")
+
+        with SessionLocal.begin() as db:
+            # 현재 금융 프로필의 버전 확인
+            version = db.execute(
+                select(financial_profiles.c.version)
+                .where(financial_profiles.c.user_id == self.user_id)
+            ).scalar_one_or_none()
+
+            if version is None:
+                raise ValueError("금융 프로필이 등록되지 않았습니다.")
+
+            # 버전을 조회한 다음 비교해야 한다.
+            if version != expected_version:
+                raise ValueError(
+                    "변경 후보 생성 후 프로필 버전이 바뀌었습니다."
+                )
+
+            # 같은 source_change_id가 이미 등록되어 있으면 재사용
+            existing = db.execute(
+                select(change_requests)
+                .where(change_requests.c.user_id == self.user_id)
+                .where(change_requests.c.source_change_id == source_id)
+            ).mappings().one_or_none()
+
+            if existing is not None:
+                if (
+                    existing["field_name"] != field
+                    or existing["proposed_value"] != value
+                ):
+                    raise ValueError("같은 변경 ID에 다른 값이 전달되었습니다.")
+
+                return {
+                    "change_id": str(existing["change_id"]),
+                    "source_change_id": source_id,
+                    "status": existing["status"],
+                    "field": field,
+                    "expected_version": existing["expected_version"],
+                }
+
+            change_id = uuid4()
+
+            stmt = pg_insert(change_requests).values(
+                change_id=change_id,
+                user_id=self.user_id,
+                domain="financial",
+                field_name=field,
+                operation="update",
+                proposed_value=value,
+                expected_version=version,
+                source_change_id=source_id,
+                status="pending",
+            ).on_conflict_do_nothing(
+                index_elements=[
+                    change_requests.c.user_id,
+                    change_requests.c.source_change_id,
+                ],
+                index_where=change_requests.c.source_change_id.is_not(None),
+            ).returning(change_requests.c.change_id)
+
+            inserted_id = db.execute(stmt).scalar_one_or_none()
+
+            if inserted_id is None:
+                # 동시 요청으로 다른 트랜잭션이 먼저 등록한 경우
+                existing = db.execute(
+                    select(change_requests)
+                    .where(change_requests.c.user_id == self.user_id)
+                    .where(change_requests.c.source_change_id == source_id)
+                ).mappings().one()
+
+                if (
+                    existing["field_name"] != field
+                    or existing["proposed_value"] != value
+                ):
+                    raise ValueError("동일 ID의 변경 내용이 일치하지 않습니다.")
+
+                return {
+                    "change_id": str(existing["change_id"]),
+                    "source_change_id": source_id,
+                    "status": existing["status"],
+                    "field": field,
+                    "expected_version": existing["expected_version"],
+                }
+
+        return {
+            "change_id": str(change_id),
+            "source_change_id": source_id,
+            "status": "pending",
+            "field": field,
+            "expected_version": version,
+        }

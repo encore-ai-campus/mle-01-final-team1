@@ -1,0 +1,19 @@
+{
+  "run_id": "sample-v1",
+  "source_snapshot_version": "v1",
+  "requested": {
+    "VECTOR": 2,
+    "GRAPH": 2,
+    "HYBRID": 2
+  },
+  "generated": {
+    "VECTOR": 2,
+    "GRAPH": 2,
+    "HYBRID": 2
+  },
+  "accepted_by_critic": 6,
+  "skipped_unverified_graph": 0,
+  "skipped_duplicate": 0,
+  "shortage": {},
+  "candidate_count": 6
+}
