@@ -1,0 +1,554 @@
+{
+  "checked_at": "2026-12-02T12:44:35.346221+09:00",
+  "passed": true,
+  "environment": {
+    "neo4j_version": "5.26.34",
+    "neo4j_edition": "community",
+    "python_version": "3.12.13",
+    "operating_system": "Windows",
+    "database": "neo4j",
+    "target_scope": "loopback HTTP"
+  },
+  "initial_state": {
+    "nodes": 0,
+    "constraints": 0,
+    "non_lookup_indexes": 0
+  },
+  "source_sha256": {
+    "data/processed/deposit_products.json": "758178b737c54333676281eb6b9c43557181dbd899b5bbe1dc26b379de1c8d6d",
+    "data/processed/deposit_rates.json": "1662bd985cc84006ddf470e05fac0107df4ddd4dbb30ca6bf2130ad2cc635a2b",
+    "data/processed/loan_products.json": "c0897552088823ac43c0c98e84f8d79c31b22de4ee724449d8c16bc85d23eabb",
+    "data/processed/loan_rates.json": "64732b522b35812b04a791d506624df2a3f2a3508dda1607b8b460e7fdbd52be",
+    "data/processed/savings_products.json": "3542d835629ab835878ecdbde78bf02d27c457dea8c8609c30cd51060aeb24cc",
+    "data/processed/savings_rates.json": "d3b55f6b2efebd82d0c56e3ee1a76ace807b6fb41922d90b06705b0f815821bd",
+    "data/processed/youth_policy.json": "21e8d0c78aebe850b4cb0513766071c9fa549ab5d56d39612913db512b4e7881",
+    "scripts/neo4j_ingest.py": "bb7999839f0fa28de68ed63231790312616fc86273ce992ecb020e8854163bb5",
+    "scripts/neo4j_sample_30_load.cypher": "1299285c433b25f3f363041e9c203133a54a84adb114aa387cdeb7bf4fcca0e1",
+    "scripts/neo4j_sample_30_schema.cypher": "3ec0ee6f961cd1ee24aa6ac381724c6ac5e75c8e92c186ac4ce7babc2008d490",
+    "scripts/neo4j_verify_cq.py": "df8923cd3a38d22695bee110305398518edc388dbde783c6198a7ca92055639a",
+    "scripts/neo4j_verify_full.py": "d8149def025aab5d0b87d30d7b8955bb7e93ce2ab20d2676da3af5c69708adca",
+    "scripts/neo4j_verify_reload.py": "6812ffa5f93146d0cfc30b3e188da983e9b78eca0bd3ce0bdd0ec8d565ce7057"
+  },
+  "expected_counts": {
+    "nodes": {
+      "FinancialProduct": 830,
+      "ProductDisclosure": 830,
+      "RateOption": 4453,
+      "ProductType": 3,
+      "Institution": 596,
+      "YouthPolicy": 4018,
+      "Benefit": 4018,
+      "Region": 262,
+      "Evidence": 37922
+    },
+    "relationships": {
+      "SUPPORTED_BY": 37922,
+      "APPLIES_TO": 211813,
+      "OPERATED_BY": 1516,
+      "HAS_DISCLOSURE": 830,
+      "HAS_PRODUCT_TYPE": 830,
+      "OFFERED_BY": 830,
+      "HAS_RATE_OPTION": 4453,
+      "HAS_BENEFIT": 4018
+    }
+  },
+  "schema_statements_applied": 10,
+  "loader_arguments": [
+    "--mode",
+    "load",
+    "--batch-size",
+    "60"
+  ],
+  "first_load": {
+    "loader_elapsed_seconds": 15.465,
+    "loader_exit_code": 0,
+    "loader_stdout": [
+      "{\"expected_nodes\": {\"FinancialProduct\": 830, \"ProductDisclosure\": 830, \"RateOption\": 4453, \"ProductType\": 3, \"Institution\": 596, \"YouthPolicy\": 4018, \"Benefit\": 4018, \"Region\": 262, \"Evidence\": 37922}, \"expected_relationships\": {\"SUPPORTED_BY\": 37922, \"APPLIES_TO\": 211813, \"OPERATED_BY\": 1516, \"HAS_DISCLOSURE\": 830, \"HAS_PRODUCT_TYPE\": 830, \"OFFERED_BY\": 830, \"HAS_RATE_OPTION\": 4453, \"HAS_BENEFIT\": 4018}, \"operator_name_conflicts\": 24}",
+      "target: 127.0.0.1/neo4j",
+      "institutions: 596/596",
+      "products: 600/830",
+      "products: 830/830",
+      "policies: 600/4018",
+      "policies: 1200/4018",
+      "policies: 1800/4018",
+      "policies: 2400/4018",
+      "policies: 3000/4018",
+      "policies: 3600/4018",
+      "policies: 4018/4018",
+      "write counters: {\"nodesCreated\": 52932, \"relationshipsCreated\": 262212}",
+      "{\"nodes\": {\"Institution\": 596, \"FinancialProduct\": 830, \"ProductType\": 3, \"ProductDisclosure\": 830, \"Evidence\": 37922, \"RateOption\": 4453, \"YouthPolicy\": 4018, \"Region\": 262, \"Benefit\": 4018}, \"relationships\": {\"OFFERED_BY\": 830, \"HAS_PRODUCT_TYPE\": 830, \"HAS_DISCLOSURE\": 830, \"SUPPORTED_BY\": 37922, \"HAS_RATE_OPTION\": 4453, \"OPERATED_BY\": 1516, \"APPLIES_TO\": 211813, \"HAS_BENEFIT\": 4018}, \"total_nodes\": 52932, \"total_relationships\": 262212}"
+    ],
+    "loader_stderr": [],
+    "write_counters": {
+      "nodesCreated": 52932,
+      "relationshipsCreated": 262212
+    },
+    "snapshot": {
+      "counts": {
+        "nodes": {
+          "Institution": 596,
+          "FinancialProduct": 830,
+          "ProductType": 3,
+          "ProductDisclosure": 830,
+          "Evidence": 37922,
+          "RateOption": 4453,
+          "YouthPolicy": 4018,
+          "Region": 262,
+          "Benefit": 4018
+        },
+        "relationships": {
+          "OFFERED_BY": 830,
+          "HAS_PRODUCT_TYPE": 830,
+          "HAS_DISCLOSURE": 830,
+          "SUPPORTED_BY": 37922,
+          "HAS_RATE_OPTION": 4453,
+          "OPERATED_BY": 1516,
+          "APPLIES_TO": 211813,
+          "HAS_BENEFIT": 4018
+        }
+      },
+      "nodes": {
+        "FinancialProduct": {
+          "records": 830,
+          "sha256": "985d33b917a24affcea7f0d6e0402c25f7c685869200b622eb90cb78739004c0"
+        },
+        "ProductDisclosure": {
+          "records": 830,
+          "sha256": "0a49b7bfe8b639fbcda8e6fec2150c5a51f02e0c06dc11cc25ee194177bdc065"
+        },
+        "RateOption": {
+          "records": 4453,
+          "sha256": "8da9ea32be3e4d888d35141aa96c65601bc7ad2a623df8c11a9d8f79c56b9ea1"
+        },
+        "ProductType": {
+          "records": 3,
+          "sha256": "d5690e1e81fde34c52c0658b5e1ce8590167cd81e664de6efa4446f14800f0f6"
+        },
+        "Institution": {
+          "records": 596,
+          "sha256": "a8c39c3c9678fafa7cf52f2f2daa0f4ed15a7a237d144f077fe7fd8401bec611"
+        },
+        "YouthPolicy": {
+          "records": 4018,
+          "sha256": "495eccd6a93cb1a6665c1d1fe511a15aa3bbb33e41d4733eab6a86177cb278da"
+        },
+        "Benefit": {
+          "records": 4018,
+          "sha256": "3af7f056b284d53c435cf762e970d09d3b0120e106102ed568d11e6c31bbc657"
+        },
+        "Region": {
+          "records": 262,
+          "sha256": "139b87297a32bc29f376f01b3ed26934bdb5fca429ac7bd7b72d600c4230f98d"
+        },
+        "Evidence": {
+          "records": 37922,
+          "sha256": "ffd8c9ee889c28fd152292593dd6b17c2545ea9ec676b83b995ca44ab1ea98ca"
+        }
+      },
+      "relationships": {
+        "Benefit|SUPPORTED_BY|Evidence": {
+          "records": 8036,
+          "sha256": "f93e247f80c1050246111ad193494b3011575ce7ecb5d7685dfee46d6fdf8a4f"
+        },
+        "FinancialProduct|HAS_DISCLOSURE|ProductDisclosure": {
+          "records": 830,
+          "sha256": "f0c27b5321c0cb0442def1e5861f8d7f853d2eb78e7a331d6abaae137a09cca7"
+        },
+        "FinancialProduct|HAS_PRODUCT_TYPE|ProductType": {
+          "records": 830,
+          "sha256": "65589c880d1453468f6043cb6a1f605f66f03b66e64cac7abebebcc406451532"
+        },
+        "FinancialProduct|OFFERED_BY|Institution": {
+          "records": 830,
+          "sha256": "d83e8f3661cacf13ffe057ea5277ed7183b95fadf6e8925aeab0dd87ce9dd8e0"
+        },
+        "FinancialProduct|SUPPORTED_BY|Evidence": {
+          "records": 3177,
+          "sha256": "a0e746a91805ae77b6640f0c1f5ca8ce58edbaa426e03a1837ea9cb1fcacf2a5"
+        },
+        "ProductDisclosure|HAS_RATE_OPTION|RateOption": {
+          "records": 4453,
+          "sha256": "32c5362f189335fe288af161f8bb8ac6437ab0429444b01f0dd1f6db3c297efc"
+        },
+        "RateOption|SUPPORTED_BY|Evidence": {
+          "records": 8960,
+          "sha256": "31590b9426aa225805fd9171920c4f5260b8fb81acd22e509865c5b09948ee25"
+        },
+        "YouthPolicy|APPLIES_TO|Region": {
+          "records": 211813,
+          "sha256": "2be430460cafc10f0d13cc92f055168bf789eafd384ae1cb32c1f181a93c4670"
+        },
+        "YouthPolicy|HAS_BENEFIT|Benefit": {
+          "records": 4018,
+          "sha256": "70e73c8028beb003cffe7cd8a94cb91f5388e991cb81efee4e43495d454a4f81"
+        },
+        "YouthPolicy|OPERATED_BY|Institution": {
+          "records": 1516,
+          "sha256": "b07aaf55c30baf695ba00bc4dcd315b93544f3d03fdebde317c13f772d961c37"
+        },
+        "YouthPolicy|SUPPORTED_BY|Evidence": {
+          "records": 17749,
+          "sha256": "feb674ed454f0ef427ee7bf5c10479addc014774356da03ded35ca2180361faf"
+        }
+      },
+      "queries": {
+        "summary": {
+          "scenario_counts": {
+            "PASS": 9,
+            "PARTIAL": 2,
+            "FAIL": 0
+          },
+          "complete_answers_with_evidence": {
+            "matched": 8,
+            "expected": 8
+          },
+          "partial_catalog_results_with_evidence": {
+            "matched": 2,
+            "expected": 2
+          },
+          "evidence_fields": {
+            "matched": 397,
+            "expected": 397,
+            "observed": 397
+          }
+        },
+        "cases": {
+          "CQ-01": {
+            "status": "PASS",
+            "observed_rows": 1
+          },
+          "CQ-02": {
+            "status": "PASS",
+            "observed_rows": 2
+          },
+          "CQ-03": {
+            "status": "PASS",
+            "observed_rows": 2
+          },
+          "CQ-04": {
+            "status": "PASS",
+            "observed_rows": 1
+          },
+          "CQ-05": {
+            "status": "PARTIAL",
+            "observed_rows": 1
+          },
+          "CQ-06": {
+            "status": "PASS",
+            "observed_rows": 3
+          },
+          "CQ-07": {
+            "status": "PASS",
+            "observed_rows": 1
+          },
+          "CQ-08": {
+            "status": "PASS",
+            "observed_rows": 1
+          },
+          "CQ-09": {
+            "status": "PASS",
+            "observed_rows": 1
+          },
+          "CQ-10": {
+            "status": "PASS",
+            "observed_rows": 1
+          },
+          "CQ-11": {
+            "status": "PARTIAL",
+            "observed_rows": 377
+          }
+        },
+        "cq01_observed": [
+          [
+            {
+              "base_rate": 3.6
+            },
+            [
+              {
+                "source_locator": "/records/3/base_rate",
+                "source_field": "base_rate",
+                "supports_property": "base_rate",
+                "source_value": 3.6,
+                "source_file": "data/processed/deposit_rates.json"
+              }
+            ]
+          ]
+        ],
+        "cq06_observed": [
+          [
+            {
+              "product_type": "deposit",
+              "products": 1
+            },
+            []
+          ],
+          [
+            {
+              "product_type": "loan",
+              "products": 2
+            },
+            []
+          ],
+          [
+            {
+              "product_type": "savings",
+              "products": 2
+            },
+            []
+          ]
+        ]
+      }
+    }
+  },
+  "same_input_reload": {
+    "loader_elapsed_seconds": 6.226,
+    "loader_exit_code": 0,
+    "loader_stdout": [
+      "{\"expected_nodes\": {\"FinancialProduct\": 830, \"ProductDisclosure\": 830, \"RateOption\": 4453, \"ProductType\": 3, \"Institution\": 596, \"YouthPolicy\": 4018, \"Benefit\": 4018, \"Region\": 262, \"Evidence\": 37922}, \"expected_relationships\": {\"SUPPORTED_BY\": 37922, \"APPLIES_TO\": 211813, \"OPERATED_BY\": 1516, \"HAS_DISCLOSURE\": 830, \"HAS_PRODUCT_TYPE\": 830, \"OFFERED_BY\": 830, \"HAS_RATE_OPTION\": 4453, \"HAS_BENEFIT\": 4018}, \"operator_name_conflicts\": 24}",
+      "target: 127.0.0.1/neo4j",
+      "institutions: 596/596",
+      "products: 600/830",
+      "products: 830/830",
+      "policies: 600/4018",
+      "policies: 1200/4018",
+      "policies: 1800/4018",
+      "policies: 2400/4018",
+      "policies: 3000/4018",
+      "policies: 3600/4018",
+      "policies: 4018/4018",
+      "write counters: {\"nodesCreated\": 0, \"relationshipsCreated\": 0}",
+      "{\"nodes\": {\"Institution\": 596, \"FinancialProduct\": 830, \"ProductType\": 3, \"ProductDisclosure\": 830, \"Evidence\": 37922, \"RateOption\": 4453, \"YouthPolicy\": 4018, \"Region\": 262, \"Benefit\": 4018}, \"relationships\": {\"OFFERED_BY\": 830, \"HAS_PRODUCT_TYPE\": 830, \"HAS_DISCLOSURE\": 830, \"SUPPORTED_BY\": 37922, \"HAS_RATE_OPTION\": 4453, \"OPERATED_BY\": 1516, \"APPLIES_TO\": 211813, \"HAS_BENEFIT\": 4018}, \"total_nodes\": 52932, \"total_relationships\": 262212}"
+    ],
+    "loader_stderr": [],
+    "write_counters": {
+      "nodesCreated": 0,
+      "relationshipsCreated": 0
+    },
+    "snapshot": {
+      "counts": {
+        "nodes": {
+          "Institution": 596,
+          "FinancialProduct": 830,
+          "ProductType": 3,
+          "ProductDisclosure": 830,
+          "Evidence": 37922,
+          "RateOption": 4453,
+          "YouthPolicy": 4018,
+          "Region": 262,
+          "Benefit": 4018
+        },
+        "relationships": {
+          "OFFERED_BY": 830,
+          "HAS_PRODUCT_TYPE": 830,
+          "HAS_DISCLOSURE": 830,
+          "SUPPORTED_BY": 37922,
+          "HAS_RATE_OPTION": 4453,
+          "OPERATED_BY": 1516,
+          "APPLIES_TO": 211813,
+          "HAS_BENEFIT": 4018
+        }
+      },
+      "nodes": {
+        "FinancialProduct": {
+          "records": 830,
+          "sha256": "985d33b917a24affcea7f0d6e0402c25f7c685869200b622eb90cb78739004c0"
+        },
+        "ProductDisclosure": {
+          "records": 830,
+          "sha256": "0a49b7bfe8b639fbcda8e6fec2150c5a51f02e0c06dc11cc25ee194177bdc065"
+        },
+        "RateOption": {
+          "records": 4453,
+          "sha256": "8da9ea32be3e4d888d35141aa96c65601bc7ad2a623df8c11a9d8f79c56b9ea1"
+        },
+        "ProductType": {
+          "records": 3,
+          "sha256": "d5690e1e81fde34c52c0658b5e1ce8590167cd81e664de6efa4446f14800f0f6"
+        },
+        "Institution": {
+          "records": 596,
+          "sha256": "a8c39c3c9678fafa7cf52f2f2daa0f4ed15a7a237d144f077fe7fd8401bec611"
+        },
+        "YouthPolicy": {
+          "records": 4018,
+          "sha256": "495eccd6a93cb1a6665c1d1fe511a15aa3bbb33e41d4733eab6a86177cb278da"
+        },
+        "Benefit": {
+          "records": 4018,
+          "sha256": "3af7f056b284d53c435cf762e970d09d3b0120e106102ed568d11e6c31bbc657"
+        },
+        "Region": {
+          "records": 262,
+          "sha256": "139b87297a32bc29f376f01b3ed26934bdb5fca429ac7bd7b72d600c4230f98d"
+        },
+        "Evidence": {
+          "records": 37922,
+          "sha256": "ffd8c9ee889c28fd152292593dd6b17c2545ea9ec676b83b995ca44ab1ea98ca"
+        }
+      },
+      "relationships": {
+        "Benefit|SUPPORTED_BY|Evidence": {
+          "records": 8036,
+          "sha256": "f93e247f80c1050246111ad193494b3011575ce7ecb5d7685dfee46d6fdf8a4f"
+        },
+        "FinancialProduct|HAS_DISCLOSURE|ProductDisclosure": {
+          "records": 830,
+          "sha256": "f0c27b5321c0cb0442def1e5861f8d7f853d2eb78e7a331d6abaae137a09cca7"
+        },
+        "FinancialProduct|HAS_PRODUCT_TYPE|ProductType": {
+          "records": 830,
+          "sha256": "65589c880d1453468f6043cb6a1f605f66f03b66e64cac7abebebcc406451532"
+        },
+        "FinancialProduct|OFFERED_BY|Institution": {
+          "records": 830,
+          "sha256": "d83e8f3661cacf13ffe057ea5277ed7183b95fadf6e8925aeab0dd87ce9dd8e0"
+        },
+        "FinancialProduct|SUPPORTED_BY|Evidence": {
+          "records": 3177,
+          "sha256": "a0e746a91805ae77b6640f0c1f5ca8ce58edbaa426e03a1837ea9cb1fcacf2a5"
+        },
+        "ProductDisclosure|HAS_RATE_OPTION|RateOption": {
+          "records": 4453,
+          "sha256": "32c5362f189335fe288af161f8bb8ac6437ab0429444b01f0dd1f6db3c297efc"
+        },
+        "RateOption|SUPPORTED_BY|Evidence": {
+          "records": 8960,
+          "sha256": "31590b9426aa225805fd9171920c4f5260b8fb81acd22e509865c5b09948ee25"
+        },
+        "YouthPolicy|APPLIES_TO|Region": {
+          "records": 211813,
+          "sha256": "2be430460cafc10f0d13cc92f055168bf789eafd384ae1cb32c1f181a93c4670"
+        },
+        "YouthPolicy|HAS_BENEFIT|Benefit": {
+          "records": 4018,
+          "sha256": "70e73c8028beb003cffe7cd8a94cb91f5388e991cb81efee4e43495d454a4f81"
+        },
+        "YouthPolicy|OPERATED_BY|Institution": {
+          "records": 1516,
+          "sha256": "b07aaf55c30baf695ba00bc4dcd315b93544f3d03fdebde317c13f772d961c37"
+        },
+        "YouthPolicy|SUPPORTED_BY|Evidence": {
+          "records": 17749,
+          "sha256": "feb674ed454f0ef427ee7bf5c10479addc014774356da03ded35ca2180361faf"
+        }
+      },
+      "queries": {
+        "summary": {
+          "scenario_counts": {
+            "PASS": 9,
+            "PARTIAL": 2,
+            "FAIL": 0
+          },
+          "complete_answers_with_evidence": {
+            "matched": 8,
+            "expected": 8
+          },
+          "partial_catalog_results_with_evidence": {
+            "matched": 2,
+            "expected": 2
+          },
+          "evidence_fields": {
+            "matched": 397,
+            "expected": 397,
+            "observed": 397
+          }
+        },
+        "cases": {
+          "CQ-01": {
+            "status": "PASS",
+            "observed_rows": 1
+          },
+          "CQ-02": {
+            "status": "PASS",
+            "observed_rows": 2
+          },
+          "CQ-03": {
+            "status": "PASS",
+            "observed_rows": 2
+          },
+          "CQ-04": {
+            "status": "PASS",
+            "observed_rows": 1
+          },
+          "CQ-05": {
+            "status": "PARTIAL",
+            "observed_rows": 1
+          },
+          "CQ-06": {
+            "status": "PASS",
+            "observed_rows": 3
+          },
+          "CQ-07": {
+            "status": "PASS",
+            "observed_rows": 1
+          },
+          "CQ-08": {
+            "status": "PASS",
+            "observed_rows": 1
+          },
+          "CQ-09": {
+            "status": "PASS",
+            "observed_rows": 1
+          },
+          "CQ-10": {
+            "status": "PASS",
+            "observed_rows": 1
+          },
+          "CQ-11": {
+            "status": "PARTIAL",
+            "observed_rows": 377
+          }
+        },
+        "cq01_observed": [
+          [
+            {
+              "base_rate": 3.6
+            },
+            [
+              {
+                "source_locator": "/records/3/base_rate",
+                "source_field": "base_rate",
+                "supports_property": "base_rate",
+                "source_value": 3.6,
+                "source_file": "data/processed/deposit_rates.json"
+              }
+            ]
+          ]
+        ],
+        "cq06_observed": [
+          [
+            {
+              "product_type": "deposit",
+              "products": 1
+            },
+            []
+          ],
+          [
+            {
+              "product_type": "loan",
+              "products": 2
+            },
+            []
+          ],
+          [
+            {
+              "product_type": "savings",
+              "products": 2
+            },
+            []
+          ]
+        ]
+      }
+    }
+  },
+  "comparison": {
+    "counts_match": true,
+    "node_ids_and_properties_match": true,
+    "relationship_endpoints_and_properties_match": true,
+    "cq_results_match": true,
+    "first_write_counts_match": true,
+    "repeat_created_no_elements": true,
+    "passed": true
+  },
+  "source_unchanged_between_runs": true
+}
