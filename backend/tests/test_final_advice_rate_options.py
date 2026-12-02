@@ -186,3 +186,49 @@ def test_rate_fallback_applies_an_explicit_interest_type_exclusion():
     (section,) = result["final_advice"]["sections"]
     assert "12개월 단리" in section["body"]
     assert "복리" not in section["body"]
+
+
+def test_rate_fallback_keeps_options_within_a_requested_period_range():
+    pid = "fss:deposit:test:abc"
+    rates = [_option(pid, term, "단리") for term in (6, 12, 18, 24, 36)]
+    question = "정기예금 12~24개월 단리 금리를 알려줘"
+    result = run_safe_fallback(_state(question, _fact(pid, "정기예금", "가상은행", rates)))
+
+    (section,) = result["final_advice"]["sections"]
+    body = section["body"]
+    assert all(f"{month}개월" in body for month in (12, 18, 24))
+    assert all(f"{month}개월" not in body for month in (6, 36))
+
+
+def test_rate_fallback_distinguishes_when_money_is_needed_from_the_rate_term():
+    pid = "fss:deposit:test:abc"
+    rates = [_option(pid, term, "단리") for term in (6, 24)]
+    question = "24개월 뒤에 쓸 돈인데 지금 6개월 단리 정기예금 금리를 알려줘"
+    result = run_safe_fallback(_state(question, _fact(pid, "정기예금", "가상은행", rates)))
+
+    (section,) = result["final_advice"]["sections"]
+    assert "6개월 단리" in section["body"]
+    assert "24개월" not in section["body"]
+
+
+def test_rate_fallback_keeps_loan_rate_type_and_repayment_method_paired():
+    pid = "fss:rent:020000:202610:test:abc"
+    disclosure_id = f"{pid}:202610"
+    rates = []
+    for kind, rate_type in (("C", "변동금리"), ("F", "고정금리")):
+        for method, repayment_type in (("D", "분할상환방식"), ("S", "만기일시상환방식")):
+            option_id = f"{disclosure_id}:{kind}:{method}"
+            rates.append({
+                "rate_option_id": option_id,
+                "disclosure_id": disclosure_id,
+                "rate_type": rate_type,
+                "repayment_type": repayment_type,
+                "min_rate": _metric("loan", option_id, "min_rate", 4.0),
+            })
+    question = "변동금리 분할상환과 고정금리 만기일시상환을 비교해줘"
+    result = run_safe_fallback(_state(question, _fact(pid, "전세대출", "가상은행", rates)))
+
+    (section,) = result["final_advice"]["sections"]
+    body = section["body"]
+    assert "변동금리 분할상환" in body and "고정금리 만기일시상환" in body
+    assert "변동금리 만기일시상환" not in body and "고정금리 분할상환" not in body
