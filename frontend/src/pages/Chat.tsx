@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Activity, ArrowUp, Check, ChevronDown, ChevronUp, Database, History, Loader2, Pencil, RotateCcw, Square, UserRound, X } from 'lucide-react'
-import { respond, type AgentName, type Block, type Reply, type Strategy } from '../data/chatEngine'
+import { type AgentName, type Block, type Reply, type Strategy } from '../data/chatEngine'
 import { consultHistory, DATA_VERSION, type Profile } from '../data/mock'
 import { man, useStore } from '../store'
 import { GraphPath, MatchBadge, MatchIcon, Notice, SourceRow } from '../components/ui'
 import { Finy } from '../components/Finy'
+import { chatApi } from '../api/chat'
 
 // SCR-002 챗봇 상담·추천 (FR-001,004,005,008,012~014,017~019 / NFR-001,008,011)
 
@@ -30,7 +31,7 @@ export default function Chat() {
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')
   const [confirmedInChat, setConfirmedInChat] = useState(false)
-  const [lastRun, setLastRun] = useState<Extract<Msg, { role: 'bot' }> | null>(null)
+  const [lastRun] = useState<Extract<Msg, { role: 'bot' }> | null>(null)
   const timers = useRef<number[]>([])
   const scrollRef = useRef<HTMLDivElement>(null)
   const busy = msgs.some((m) => m.role === 'bot' && (m.status === 'thinking' || m.status === 'streaming'))
@@ -42,38 +43,79 @@ export default function Chat() {
   const patchBot = (id: string, fn: (m: Extract<Msg, { role: 'bot' }>) => Extract<Msg, { role: 'bot' }>) =>
     setMsgs((p) => p.map((m) => (m.id === id && m.role === 'bot' ? fn(m) : m)))
 
-  const run = useCallback((text: string, ctxProfile: Profile, confirmed: boolean, turn: number) => {
+  const run = useCallback(async (
+    text: string,
+    _ctxProfile: Profile,
+    _confirmed: boolean,
+    _turn: number
+  ) => {
     const botId = uid()
-    const fail = text.includes('오류테스트')
-    const reply = respond(text, { profile: ctxProfile, profileConfirmedInChat: confirmed, turn })
-    const steps = reply.agents.map((a) => ({ name: a, state: 'wait' as StepState }))
-    setMsgs((p) => [...p, { id: botId, role: 'bot', text: '', shown: 0, steps, status: 'thinking', forInput: text, runId: 'run_' + uid() }])
 
-    let t = 250
-    reply.agents.forEach((_, i) => {
-      timers.current.push(window.setTimeout(() => patchBot(botId, (m) => ({ ...m, steps: m.steps.map((s, j) => (j === i ? { ...s, state: 'running' } : s)) })), t))
-      const dur = 380 + Math.round(Math.random() * 380)
-      t += dur
-      timers.current.push(window.setTimeout(() => patchBot(botId, (m) => ({ ...m, steps: m.steps.map((s, j) => (j === i ? { ...s, state: 'done', ms: dur } : s)) })), t))
-    })
-    if (fail) {
-      timers.current.push(window.setTimeout(() => patchBot(botId, (m) => ({ ...m, status: 'error' })), t + 200))
-      return
+    setMsgs((prev) => [
+      ...prev,
+      {
+        id: botId,
+        role: 'bot',
+        text: '',
+        shown: 0,
+        steps: [],
+        status: 'thinking',
+        forInput: text,
+        runId: 'run_' + uid(),
+      },
+    ])
+
+    try {
+      const result = await chatApi(text)
+
+      const advice = result.final_advice
+      const post = result.post_response
+
+      // 백엔드 응답 구조가 확정되기 전까지 안전하게 문자열 추출
+      const extractText = (value: unknown): string => {
+        if (typeof value === 'string') return value
+
+        if (value && typeof value === 'object') {
+          const obj = value as Record<string, unknown>
+
+          for (const key of ['answer', 'text', 'message', 'content']) {
+            if (typeof obj[key] === 'string') {
+              return obj[key] as string
+            }
+          }
+        }
+
+        return ''
+      }
+
+      const answer =
+        extractText(post) ||
+        extractText(advice) ||
+        (
+          result.pending_input.length > 0
+            ? '추가 정보 확인이 필요합니다.'
+            : '상담 요청은 처리되었지만 표시할 답변이 없습니다.'
+        )
+
+      patchBot(botId, (m) => ({
+        ...m,
+        text: answer,
+        shown: answer.length,
+        status: 'done',
+      }))
+
+    } catch (error) {
+      const message = error instanceof Error
+        ? error.message
+        : '알 수 없는 오류가 발생했습니다.'
+
+      patchBot(botId, (m) => ({
+        ...m,
+        text: message,
+        shown: message.length,
+        status: 'error',
+      }))
     }
-    timers.current.push(window.setTimeout(() => patchBot(botId, (m) => ({ ...m, status: 'streaming', text: reply.text, reply })), t + 100))
-    const total = reply.text.length
-    const chunk = 3
-    for (let c = 0; c <= Math.ceil(total / chunk); c++) {
-      timers.current.push(window.setTimeout(() => patchBot(botId, (m) => (m.status === 'streaming' ? { ...m, shown: Math.min(total, c * chunk) } : m)), t + 120 + c * 18))
-    }
-    timers.current.push(window.setTimeout(() => {
-      patchBot(botId, (m) => {
-        if (m.status !== 'streaming') return m
-        const done = { ...m, shown: total, status: 'done' as const }
-        setLastRun(done)
-        return done
-      })
-    }, t + 160 + Math.ceil(total / chunk) * 18))
   }, [])
 
   const send = (raw?: string) => {
@@ -273,7 +315,7 @@ function BotMessage({ m, onRetry, onConfirm, onAction }: {
         {m.status === 'error' && (
           <Notice tone="danger">
             <div className="row between wrap" style={{ gap: 10 }}>
-              <span>응답 생성에 실패했어요 (TIMEOUT · 15초 초과). 잠시 후 다시 시도해 주세요.</span>
+              <span>상담 요청에 실패했어요. 오류 내용을 확인하고 다시 시도해 주세요.</span>
               <button className="btn btn-sm" onClick={onRetry}><RotateCcw size={13} />재시도</button>
             </div>
           </Notice>
