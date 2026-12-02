@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, Loader2, ShieldCheck } from 'lucide-react'
 import { useStore } from '../store'
@@ -32,24 +32,27 @@ export default function Login() {
             <button className={mode === 'login' ? 'on' : ''} onClick={() => setMode('login')}>로그인</button>
             <button className={mode === 'signup' ? 'on' : ''} onClick={() => setMode('signup')}>회원가입</button>
           </div>
-          {mode === 'login' ? <LoginForm /> : <SignupForm />}
+          {mode === 'login'
+            ? <LoginForm onSignup={() => setMode('signup')} />
+            : <SignupForm />}
         </div>
       </section>
     </div>
   )
 }
 
-function LoginForm() {
+function LoginForm({ onSignup }: { onSignup: () => void }) {
   const { authLogin } = useStore()
   const nav = useNavigate()
-  const [id, setId] = useState('demo')
-  const [pw, setPw] = useState('demo1234!')
+  const [id, setId] = useState('')
+  const [pw, setPw] = useState('')
   const [err, setErr] = useState('')
   const [loading, setLoading] = useState(false)
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (loading) return
 
-    if (!id || !pw) {
+    if (!id.trim() || !pw) {
       setErr('이메일과 비밀번호를 입력해 주세요.')
       return
     }
@@ -58,15 +61,17 @@ function LoginForm() {
     setErr('')
 
     try {
-      const result = await loginApi(id, pw)
+      const result = await loginApi(id.trim(), pw)
       authLogin(result)
       nav('/')
     } catch (error) {
-      setErr(
-        error instanceof Error
-          ? error.message
-          : '로그인 중 오류가 발생했습니다.'
-      )
+      const message = error instanceof Error ? error.message : ''
+
+      if (/인증|비밀번호|credentials|unauthorized|401/i.test(message)) {
+        setErr('이메일 또는 비밀번호가 올바르지 않습니다. 계정이 없다면 회원가입 후 이용해 주세요.')
+      } else {
+        setErr(message || '로그인 요청을 처리하지 못했습니다. 서버 연결 상태를 확인해 주세요.')
+      }
     } finally {
       setLoading(false)
     }
@@ -84,10 +89,26 @@ function LoginForm() {
       <button className="btn btn-primary btn-lg btn-block" disabled={loading}>
         {loading ? <Loader2 size={18} className="spin" /> : <>로그인 <ArrowRight size={17} /></>}
       </button>
-      <div className="hint" style={{ textAlign: 'center' }}>데모 계정: demo / demo1234!</div>
-    </form>
-  )
-}
+      <div className="hint" style={{ textAlign: 'center' }}>
+        아직 계정이 없으신가요?{' '}
+        <button
+          type="button"
+          onClick={onSignup}
+          style={{
+            border: 0,
+            background: 'none',
+            color: 'var(--primary)',
+            fontWeight: 700,
+            cursor: 'pointer',
+            padding: 0,
+          }}
+        >
+          회원가입하기
+        </button>
+      </div>
+          </form>
+        )
+      }
 
 
 function SignupForm() {
@@ -185,7 +206,7 @@ function SignupForm() {
       return
     }
 
-    // 회원가입 성공 후 실제 로그인
+    // 회원가입 성공 후 실제 로그인    // 회원가입 성공 후 실제 로그인
     try {
       const result = await loginApi(f.id.trim(), f.pw)
       authLogin(result)
@@ -338,3 +359,4 @@ function SignupForm() {
     </form>
   )
 }
+
