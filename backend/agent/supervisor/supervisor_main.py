@@ -100,7 +100,10 @@ class Supervisor:
             }], "tool_calls": state.get("tool_calls", 0) + 1}
         result = checked_node_update("tools", result)
         # 누적 관찰 전체를 복제하지 않고 방금 실행된 도구의 요청/반환만 표시한다.
-        self._emit("tools", {"observation": result["observations"][-1],
+        # The original values in the server-only version baseline are not
+        # needed in LLM context or external traces.
+        traced = {k: v for k, v in result["observations"][-1].items() if k != "change_baseline"}
+        self._emit("tools", {"observation": traced,
                              "tool_calls": result["tool_calls"]}, route="reason")
         return result
 

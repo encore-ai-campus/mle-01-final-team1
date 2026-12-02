@@ -22,6 +22,8 @@ class ToolObservation(TypedDict):
     name: str
     result: dict[str, Any]
     request: NotRequired[dict[str, Any]]
+    # Server-owned creation-time baseline, not an LLM field or MainState channel.
+    change_baseline: NotRequired[dict[str, Any]]
 
 
 class SupervisorWorkingState(TypedDict, total=False):

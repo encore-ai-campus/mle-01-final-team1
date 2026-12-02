@@ -5,12 +5,12 @@ from typing import Any, TYPE_CHECKING
 from ..contracts import SupervisorContractError
 from ..state import SupervisorWorkingState
 from ..tools.ports import (
-    normalize_profile_result,
     memory_request_key, validate_memory_request, validate_profile_request,
 )
 from ..tools.scenarios import prepare_verified_scenarios
 from ..tools.memory import call_memory, merge_memory
-from ..tools.profile_fields import source_with_reads, FIELDS
+from ..tools.profile_fields import source_with_reads
+from ..tools.profile_change_version import prepare_profile
 from ..tools.profile_inspection import inspect_fields
 from copy import deepcopy
 if TYPE_CHECKING:
@@ -23,32 +23,14 @@ def run(supervisor: "Supervisor", state: SupervisorWorkingState) -> dict[str, An
     decision = state["decision"]
     name = decision["tool_name"]
     args = decision["tool_input"]
+    change_baseline = {}
     if name == "profile_agent":
         validate_profile_request(args)
         if "fields" in args:
             result = inspect_fields(supervisor, state, args["fields"])
         else:
-            if supervisor.ports.profile_agent is None:
-                return {"observations": [*state.get("observations", []), {"name": name, "request": deepcopy(args), "result": {"status": "failed", "error_code": "profile_service_not_connected"}}], "tool_calls": state.get("tool_calls", 0) + 1}
-            try:
-                current = source_with_reads(state)
-                payload = deepcopy(args)
-                # Source only from the real snapshot; never from memory or scenario overrides.
-                snapshot = {d: deepcopy(current[d]) for d in FIELDS if d in current}
-                payload["current_profile"] = deepcopy(snapshot)
-                # 텍스트에서 저장 의도를 다시 추정하지 않도록 명시 플래그를 항상 주입한다.
-                payload["change_requested"] = args.get("change_requested", False)
-                raw = supervisor.ports.profile_agent(payload)
-            except Exception:
-                result = {"status": "failed", "error_code": "profile_service_error"}
-            else:
-                if isinstance(raw, dict) and raw.get("status") in ("failed", "access_denied", "unavailable"):
-                    result = {"status": "failed", "error_code": f"profile_{raw['status']}"}
-                else:
-                    result = normalize_profile_result(raw, current_profile=snapshot,
-                                                      required_fields=args.get("required_fields"))
-                    if result.get("changes") and (args["is_temporary"] or args.get("change_requested") is not True):
-                        raise SupervisorContractError("Profile changes require an explicit non-temporary change_requested")
+            current = source_with_reads(state)
+            result, change_baseline = prepare_profile(supervisor.ports, state, args, current)
     elif name == "retrieve_memory":
         validate_memory_request(args)
         key = memory_request_key(args)
@@ -73,7 +55,8 @@ def run(supervisor: "Supervisor", state: SupervisorWorkingState) -> dict[str, An
         result = prepare_verified_scenarios(args, state)
     else:
         raise SupervisorContractError("지원되지 않는 내부 도구입니다.")
-    observations = [*state.get("observations", []), {
-        "name": name, "request": args, "result": result,
-    }]
+    observation = {"name": name, "request": deepcopy(args), "result": result}
+    if change_baseline:
+        observation["change_baseline"] = change_baseline
+    observations = [*state.get("observations", []), observation]
     return {"observations": observations, "tool_calls": state.get("tool_calls", 0) + 1}

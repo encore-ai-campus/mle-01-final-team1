@@ -54,18 +54,22 @@ def inspect_fields(supervisor: "Supervisor", state: dict[str, Any], fields: list
     verified: dict[str, Any] = {}
     baseline_ref: str | None = None
     contract_paths = set(paths) & {"financial_profile.holdings", "financial_profile.liabilities", "financial_profile.policy_benefits"}
-    attempted = set()
+    attempted_groups: list[set[str]] = []
     for obs in state.get("observations", []):
         if obs.get("name") != "profile_agent" or obs.get("request", {}).get("operation") != "inspect":
             continue
         old = obs.get("result", {})
         fields = set(obs.get("request", {}).get("fields", []))
-        attempted.update(fields)
+        attempted_groups.append(fields)
         if contract_paths and contract_paths <= fields and old.get("baseline_ref") and all(old.get("field_status", {}).get(p) == "available" and _has(profile, p) and _value(profile, p) == _value(old.get("profile", {}), p) for p in contract_paths):
             baseline_ref = old["baseline_ref"]
-    # 이미 로드된 계약도 스냅샷이 필요하면 같은 요청에서 최대 한 번 인증 조회한다.
-    if contract_paths and not baseline_ref and supervisor.ports.get_profile_fields is not None:
-        needed = list(dict.fromkeys([*needed, *(p for p in sorted(contract_paths) if p not in attempted and statuses.get(p) == "available")]))
+    # Read the requested contract group together once, including known values,
+    # to obtain a common baseline. Individually cached snapshots do not prove
+    # a common baseline. Failed/missing fields are not blindly retried.
+    if (contract_paths and not baseline_ref and supervisor.ports.get_profile_fields is not None
+            and not any(contract_paths <= group for group in attempted_groups)
+            and all(p not in statuses or statuses[p] == "available" for p in contract_paths)):
+        needed = list(dict.fromkeys([*needed, *sorted(contract_paths)]))
     if needed and supervisor.ports.get_profile_fields is None:
         statuses.update(dict.fromkeys(needed, "not_loaded"))
     elif needed:
@@ -80,9 +84,17 @@ def inspect_fields(supervisor: "Supervisor", state: dict[str, Any], fields: list
             if raw.get("status") in ("failed", "access_denied", "unavailable"):
                 statuses.update(dict.fromkeys([p for p in needed if p not in statuses], raw["status"]))
             else:
-                wrapped = raw if "profile" in raw else {"profile": raw, "missing_info": []}
+                # Snapshot envelopes from an older service may omit the
+                # missing_info list. Derive it only from explicit statuses.
+                wrapped = deepcopy(raw) if "profile" in raw else {"profile": raw, "missing_info": []}
+                if "missing_info" not in wrapped:
+                    field_status = wrapped.get("field_status", {})
+                    if not isinstance(field_status, dict):
+                        raise SupervisorContractError("Invalid Profile read field_status")
+                    wrapped["missing_info"] = [p for p, status in field_status.items()
+                                               if status in {"missing", "unknown", "not_registered"}]
                 if (wrapped.get("changes") or wrapped.get("branch_specs")
-                        or wrapped.get("extracted_info") or wrapped.get("ambiguities")):
+                        or wrapped.get("extracted_info") or wrapped.get("ambiguities") or wrapped.get("missing_inputs")):
                     raise SupervisorContractError("Read-only Profile response cannot propose changes, branches or extracted input facts")
                 read = normalize_profile_result(wrapped)
                 fresh = read["profile"]
