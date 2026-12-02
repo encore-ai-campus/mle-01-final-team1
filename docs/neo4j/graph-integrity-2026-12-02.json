@@ -1,0 +1,374 @@
+{
+  "checked_at": "2026-12-02T11:49:06.080977+09:00",
+  "checks": {
+    "counts": {
+      "expected_nodes": {
+        "FinancialProduct": 830,
+        "ProductDisclosure": 830,
+        "RateOption": 4453,
+        "ProductType": 3,
+        "Institution": 596,
+        "YouthPolicy": 4018,
+        "Benefit": 4018,
+        "Region": 262,
+        "Evidence": 37922
+      },
+      "observed_nodes": {
+        "Institution": 596,
+        "FinancialProduct": 830,
+        "ProductType": 3,
+        "ProductDisclosure": 830,
+        "Evidence": 37922,
+        "RateOption": 4453,
+        "YouthPolicy": 4018,
+        "Region": 262,
+        "Benefit": 4018
+      },
+      "expected_relationships": {
+        "SUPPORTED_BY": 37922,
+        "APPLIES_TO": 211813,
+        "OPERATED_BY": 1516,
+        "HAS_DISCLOSURE": 830,
+        "HAS_PRODUCT_TYPE": 830,
+        "OFFERED_BY": 830,
+        "HAS_RATE_OPTION": 4453,
+        "HAS_BENEFIT": 4018
+      },
+      "observed_relationships": {
+        "OFFERED_BY": 830,
+        "HAS_PRODUCT_TYPE": 830,
+        "HAS_DISCLOSURE": 830,
+        "SUPPORTED_BY": 37922,
+        "HAS_RATE_OPTION": 4453,
+        "OPERATED_BY": 1516,
+        "APPLIES_TO": 211813,
+        "HAS_BENEFIT": 4018
+      },
+      "passed": true
+    },
+    "uniqueness_constraints": {
+      "expected": 9,
+      "missing": []
+    },
+    "isolated_nodes": {
+      "count": 0,
+      "by_labels": [],
+      "passed": true
+    },
+    "node_identifiers": {
+      "missing": 0,
+      "invalid_type": 0,
+      "duplicate": 0,
+      "by_label": {
+        "Benefit": {
+          "missing": 0,
+          "invalid_type": 0,
+          "duplicate": 0
+        },
+        "Evidence": {
+          "missing": 0,
+          "invalid_type": 0,
+          "duplicate": 0
+        },
+        "FinancialProduct": {
+          "missing": 0,
+          "invalid_type": 0,
+          "duplicate": 0
+        },
+        "Institution": {
+          "missing": 0,
+          "invalid_type": 0,
+          "duplicate": 0
+        },
+        "ProductDisclosure": {
+          "missing": 0,
+          "invalid_type": 0,
+          "duplicate": 0
+        },
+        "ProductType": {
+          "missing": 0,
+          "invalid_type": 0,
+          "duplicate": 0
+        },
+        "RateOption": {
+          "missing": 0,
+          "invalid_type": 0,
+          "duplicate": 0
+        },
+        "Region": {
+          "missing": 0,
+          "invalid_type": 0,
+          "duplicate": 0
+        },
+        "YouthPolicy": {
+          "missing": 0,
+          "invalid_type": 0,
+          "duplicate": 0
+        }
+      },
+      "passed": true
+    },
+    "relationship_integrity": {
+      "relationships_checked": 262212,
+      "invalid_pattern_count": 0,
+      "duplicate_count": 0,
+      "by_pattern": [
+        {
+          "source_labels": [
+            "Benefit"
+          ],
+          "type": "SUPPORTED_BY",
+          "target_labels": [
+            "Evidence"
+          ],
+          "count": 8036,
+          "duplicate_count": 0,
+          "allowed": true
+        },
+        {
+          "source_labels": [
+            "FinancialProduct"
+          ],
+          "type": "HAS_DISCLOSURE",
+          "target_labels": [
+            "ProductDisclosure"
+          ],
+          "count": 830,
+          "duplicate_count": 0,
+          "allowed": true
+        },
+        {
+          "source_labels": [
+            "FinancialProduct"
+          ],
+          "type": "HAS_PRODUCT_TYPE",
+          "target_labels": [
+            "ProductType"
+          ],
+          "count": 830,
+          "duplicate_count": 0,
+          "allowed": true
+        },
+        {
+          "source_labels": [
+            "FinancialProduct"
+          ],
+          "type": "OFFERED_BY",
+          "target_labels": [
+            "Institution"
+          ],
+          "count": 830,
+          "duplicate_count": 0,
+          "allowed": true
+        },
+        {
+          "source_labels": [
+            "FinancialProduct"
+          ],
+          "type": "SUPPORTED_BY",
+          "target_labels": [
+            "Evidence"
+          ],
+          "count": 3177,
+          "duplicate_count": 0,
+          "allowed": true
+        },
+        {
+          "source_labels": [
+            "ProductDisclosure"
+          ],
+          "type": "HAS_RATE_OPTION",
+          "target_labels": [
+            "RateOption"
+          ],
+          "count": 4453,
+          "duplicate_count": 0,
+          "allowed": true
+        },
+        {
+          "source_labels": [
+            "RateOption"
+          ],
+          "type": "SUPPORTED_BY",
+          "target_labels": [
+            "Evidence"
+          ],
+          "count": 8960,
+          "duplicate_count": 0,
+          "allowed": true
+        },
+        {
+          "source_labels": [
+            "YouthPolicy"
+          ],
+          "type": "APPLIES_TO",
+          "target_labels": [
+            "Region"
+          ],
+          "count": 211813,
+          "duplicate_count": 0,
+          "allowed": true
+        },
+        {
+          "source_labels": [
+            "YouthPolicy"
+          ],
+          "type": "HAS_BENEFIT",
+          "target_labels": [
+            "Benefit"
+          ],
+          "count": 4018,
+          "duplicate_count": 0,
+          "allowed": true
+        },
+        {
+          "source_labels": [
+            "YouthPolicy"
+          ],
+          "type": "OPERATED_BY",
+          "target_labels": [
+            "Institution"
+          ],
+          "count": 1516,
+          "duplicate_count": 0,
+          "allowed": true
+        },
+        {
+          "source_labels": [
+            "YouthPolicy"
+          ],
+          "type": "SUPPORTED_BY",
+          "target_labels": [
+            "Evidence"
+          ],
+          "count": 17749,
+          "duplicate_count": 0,
+          "allowed": true
+        }
+      ],
+      "passed": true
+    },
+    "FinancialProduct": {
+      "expected": 830,
+      "observed": 830,
+      "missing": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "mismatch": 0,
+      "sample_problem_ids": []
+    },
+    "ProductDisclosure": {
+      "expected": 830,
+      "observed": 830,
+      "missing": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "mismatch": 0,
+      "sample_problem_ids": []
+    },
+    "RateOption": {
+      "expected": 4453,
+      "observed": 4453,
+      "missing": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "mismatch": 0,
+      "sample_problem_ids": []
+    },
+    "ProductType": {
+      "expected": 3,
+      "observed": 3,
+      "missing": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "mismatch": 0,
+      "sample_problem_ids": []
+    },
+    "Institution": {
+      "expected": 596,
+      "observed": 596,
+      "missing": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "mismatch": 0,
+      "sample_problem_ids": []
+    },
+    "YouthPolicy": {
+      "expected": 4018,
+      "observed": 4018,
+      "missing": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "mismatch": 0,
+      "sample_problem_ids": []
+    },
+    "Benefit": {
+      "expected": 4018,
+      "observed": 4018,
+      "missing": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "mismatch": 0,
+      "sample_problem_ids": []
+    },
+    "Region": {
+      "expected": 262,
+      "observed": 262,
+      "missing": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "mismatch": 0,
+      "sample_problem_ids": []
+    },
+    "dropped_source_values": {
+      "count": 0,
+      "sample": [],
+      "passed": true
+    },
+    "Evidence": {
+      "expected": 37922,
+      "observed": 37922,
+      "missing": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "mismatch": 0,
+      "sample_problem_ids": []
+    },
+    "embedding_hash": {
+      "expected": 4018,
+      "observed": 4018,
+      "missing": 0,
+      "extra": 0,
+      "duplicate": 0,
+      "mismatch": 0,
+      "sample_problem_ids": []
+    },
+    "policy_embeddings": {
+      "policies": 4018,
+      "with_embedding": 4018,
+      "with_expected_dimensions_and_metadata": 4018,
+      "with_nonzero_embedding": 4018,
+      "expected_dimensions": 1536,
+      "index": [
+        "youth_policy_semantic_embedding",
+        "ONLINE"
+      ],
+      "passed": true
+    }
+  },
+  "source_coverage_notes": {
+    "products_by_type": {
+      "deposit": 434,
+      "savings": 338,
+      "loan": 58
+    },
+    "products_without_rate_options_by_type": {
+      "loan": 1
+    },
+    "policies_without_region_codes": 0,
+    "policies_without_operator_code": 2502,
+    "institution_codes_with_conflicting_source_names": 24,
+    "loan_options_without_average_rate": 52
+  },
+  "passed": true
+}

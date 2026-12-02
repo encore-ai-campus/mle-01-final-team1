@@ -10,6 +10,96 @@ import sys
 import traceback
 
 
+# Directed patterns written by the financial product and youth policy loader.
+CATALOG_RELATIONSHIPS = {
+    ("FinancialProduct", "HAS_DISCLOSURE", "ProductDisclosure"),
+    ("FinancialProduct", "HAS_PRODUCT_TYPE", "ProductType"),
+    ("FinancialProduct", "OFFERED_BY", "Institution"),
+    ("ProductDisclosure", "HAS_RATE_OPTION", "RateOption"),
+    ("YouthPolicy", "HAS_BENEFIT", "Benefit"),
+    ("YouthPolicy", "APPLIES_TO", "Region"),
+    ("YouthPolicy", "OPERATED_BY", "Institution"),
+    ("FinancialProduct", "SUPPORTED_BY", "Evidence"),
+    ("RateOption", "SUPPORTED_BY", "Evidence"),
+    ("YouthPolicy", "SUPPORTED_BY", "Evidence"),
+    ("Benefit", "SUPPORTED_BY", "Evidence"),
+}
+
+
+def graph_integrity_checks(query, identity_keys):
+    isolated = query("""
+        MATCH (n)
+        WHERE NOT EXISTS { MATCH (n)--() }
+        RETURN labels(n), count(*)
+    """)
+    isolated_by_labels = [
+        {"labels": sorted(labels), "count": count}
+        for labels, count in isolated
+    ]
+    isolated_count = sum(row["count"] for row in isolated_by_labels)
+
+    identifiers = query("""
+        MATCH (n)
+        UNWIND [label IN labels(n) WHERE label IN keys($identity_keys)] AS label
+        WITH label, n[$identity_keys[label]] AS identifier, count(*) AS copies
+        WITH label, copies, CASE
+            WHEN identifier IS NULL THEN 'missing'
+            WHEN identifier IS NOT :: STRING THEN 'invalid_type'
+            WHEN trim(identifier) = '' THEN 'missing'
+            ELSE 'valid'
+        END AS status
+        RETURN label,
+               sum(CASE WHEN status = 'missing' THEN copies ELSE 0 END),
+               sum(CASE WHEN status = 'invalid_type' THEN copies ELSE 0 END),
+               sum(CASE WHEN status = 'valid' THEN copies - 1 ELSE 0 END)
+        ORDER BY label
+    """, identity_keys=identity_keys)
+    identifiers_by_label = {
+        label: {"missing": missing, "invalid_type": invalid_type, "duplicate": duplicate}
+        for label, missing, invalid_type, duplicate in identifiers
+    }
+    identifier_totals = {
+        field: sum(row[field] for row in identifiers_by_label.values())
+        for field in ("missing", "invalid_type", "duplicate")
+    }
+
+    relationships = query("""
+        MATCH (source)-[r]->(target)
+        WITH source, type(r) AS relationship_type, target, count(*) AS copies
+        RETURN labels(source), relationship_type, labels(target),
+               sum(copies), sum(copies - 1)
+    """)
+    patterns = []
+    for source_labels, relationship_type, target_labels, count, duplicate in relationships:
+        allowed = (
+            len(source_labels) == len(target_labels) == 1
+            and (source_labels[0], relationship_type, target_labels[0]) in CATALOG_RELATIONSHIPS
+        )
+        patterns.append({
+            "source_labels": sorted(source_labels), "type": relationship_type,
+            "target_labels": sorted(target_labels), "count": count,
+            "duplicate_count": duplicate, "allowed": allowed,
+        })
+    invalid_pattern_count = sum(row["count"] for row in patterns if not row["allowed"])
+    duplicate_count = sum(row["duplicate_count"] for row in patterns)
+    return {
+        "isolated_nodes": {
+            "count": isolated_count, "by_labels": sorted(isolated_by_labels, key=lambda row: row["labels"]),
+            "passed": isolated_count == 0,
+        },
+        "node_identifiers": {
+            **identifier_totals, "by_label": identifiers_by_label,
+            "passed": not any(identifier_totals.values()),
+        },
+        "relationship_integrity": {
+            "relationships_checked": sum(row["count"] for row in patterns),
+            "invalid_pattern_count": invalid_pattern_count, "duplicate_count": duplicate_count,
+            "by_pattern": sorted(patterns, key=lambda row: (row["source_labels"], row["type"], row["target_labels"])),
+            "passed": invalid_pattern_count == duplicate_count == 0,
+        },
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, required=True, help="Team repository data/processed folder")
@@ -112,6 +202,7 @@ def verify(args, report):
     }
     checks["uniqueness_constraints"] = {"expected": len(KEYS), "missing": sorted(set(KEYS.items()) - unique)}
     print("Counts and uniqueness constraints read", flush=True)
+    checks.update(graph_integrity_checks(query, KEYS))
 
     node_group("FinancialProduct", {
         p["id"]: (p["props"], (
