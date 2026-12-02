@@ -1,0 +1,208 @@
+{
+  "checked_at": "2026-12-02T12:11:27.941773+09:00",
+  "passed": true,
+  "expected": {
+    "index_name": "youth_policy_semantic_embedding",
+    "model": "text-embedding-3-small",
+    "dimensions": 1536,
+    "similarity": "cosine"
+  },
+  "index": {
+    "matched_index_count": 1,
+    "observed": {
+      "name": "youth_policy_semantic_embedding",
+      "state": "ONLINE",
+      "population_percent": 100.0,
+      "entity_type": "NODE",
+      "labels": [
+        "YouthPolicy"
+      ],
+      "properties": [
+        "semantic_embedding"
+      ],
+      "index_provider": "vector-2026.08",
+      "options": {
+        "indexConfig": {
+          "vector.dimensions": 1536,
+          "vector.default_search_expansion_factor": 3.0,
+          "vector.hnsw.m": 16,
+          "vector.quantization.type": "BINARY",
+          "vector.similarity_function": "COSINE",
+          "vector.hnsw.ef_construction": 100
+        }
+      }
+    },
+    "passed": true
+  },
+  "policy_embeddings": {
+    "expected_policy_count": 4018,
+    "observed_policy_count": 4018,
+    "missing_policy_ids": 0,
+    "unexpected_policy_ids": 0,
+    "duplicate_policy_ids": 0,
+    "with_embedding": 4018,
+    "matching_nonzero_vectors": 4018,
+    "model_dimension_groups": [
+      {
+        "model": "text-embedding-3-small",
+        "dimensions": 1536,
+        "policy_count": 4018
+      }
+    ],
+    "passed": true
+  },
+  "search": {
+    "top_k": 10,
+    "runs": [
+      {
+        "seed_policy_id": "20261113005400214853",
+        "returned": 10,
+        "seed_rank": 1,
+        "seed_score": 1.0,
+        "neighbors": [
+          {
+            "policy_id": "20261113005400214853",
+            "score": 1.0
+          },
+          {
+            "policy_id": "20260410005400212679",
+            "score": 0.86440474
+          },
+          {
+            "policy_id": "20261113005400214852",
+            "score": 0.86065406
+          },
+          {
+            "policy_id": "20250716005400111292",
+            "score": 0.8596038
+          },
+          {
+            "policy_id": "20261021005400214210",
+            "score": 0.8497594
+          },
+          {
+            "policy_id": "20260513005400213204",
+            "score": 0.8240931
+          },
+          {
+            "policy_id": "20260406005400212490",
+            "score": 0.8216224
+          },
+          {
+            "policy_id": "20261018005400213994",
+            "score": 0.82051086
+          },
+          {
+            "policy_id": "20261020005400214129",
+            "score": 0.8163123
+          },
+          {
+            "policy_id": "20261029005400214494",
+            "score": 0.81559306
+          }
+        ],
+        "passed": true
+      },
+      {
+        "seed_policy_id": "20261006005400213910",
+        "returned": 10,
+        "seed_rank": 1,
+        "seed_score": 1.0,
+        "neighbors": [
+          {
+            "policy_id": "20261006005400213910",
+            "score": 1.0
+          },
+          {
+            "policy_id": "20250327005400210656",
+            "score": 0.9766625
+          },
+          {
+            "policy_id": "20260129005400212085",
+            "score": 0.9766625
+          },
+          {
+            "policy_id": "20261021005400214192",
+            "score": 0.8486427
+          },
+          {
+            "policy_id": "20261025005400214392",
+            "score": 0.84453946
+          },
+          {
+            "policy_id": "20261004005400113889",
+            "score": 0.84239817
+          },
+          {
+            "policy_id": "20250220005400210514",
+            "score": 0.84005845
+          },
+          {
+            "policy_id": "20250109005400210114",
+            "score": 0.8394417
+          },
+          {
+            "policy_id": "20250922005400211783",
+            "score": 0.836421
+          },
+          {
+            "policy_id": "20251231005400212064",
+            "score": 0.83385414
+          }
+        ],
+        "passed": true
+      },
+      {
+        "seed_policy_id": "20261111005400214817",
+        "returned": 10,
+        "seed_rank": 1,
+        "seed_score": 1.0,
+        "neighbors": [
+          {
+            "policy_id": "20261111005400214817",
+            "score": 1.0
+          },
+          {
+            "policy_id": "20260504005400213032",
+            "score": 0.85114807
+          },
+          {
+            "policy_id": "20250715005400211253",
+            "score": 0.8457147
+          },
+          {
+            "policy_id": "20250922005400211779",
+            "score": 0.8325033
+          },
+          {
+            "policy_id": "20250305005400110593",
+            "score": 0.83028054
+          },
+          {
+            "policy_id": "20260314005400212162",
+            "score": 0.829977
+          },
+          {
+            "policy_id": "20260821005400213346",
+            "score": 0.8281757
+          },
+          {
+            "policy_id": "20260928005400213599",
+            "score": 0.82292545
+          },
+          {
+            "policy_id": "20261028005400114468",
+            "score": 0.82249385
+          },
+          {
+            "policy_id": "20250828005400211530",
+            "score": 0.8224921
+          }
+        ],
+        "passed": true
+      }
+    ],
+    "skipped": false,
+    "passed": true
+  }
+}
