@@ -4,6 +4,7 @@ import json
 import unittest
 from copy import deepcopy
 from unittest.mock import patch
+from urllib.parse import quote
 from ..agent import run_final_advice, prepare_advice, run_safe_fallback
 from ..final_advice_agent_main import build_final_advice_node
 from ..llm.openai_api import OpenAIAdviceModel, AdviceAPIError
@@ -193,9 +194,9 @@ class FinalAdviceTests(unittest.TestCase):
                     'disclosure_id': disclosure_id,
                     'rate_type': '단리',
                     'saving_type': saving_type,
-                    'term_months': {'value': term, 'unit': 'month', 'evidence_ref': f'fixture:term:{term}:{code}'},
-                    'base_rate': {'value': 2.45, 'unit': '%/year', 'evidence_ref': f'fixture:base:{term}:{code}'},
-                    'max_rate': {'value': 3.85, 'unit': '%/year', 'evidence_ref': f'fixture:max:{term}:{code}'},
+                    'term_months': {'value': term, 'unit': 'month', 'evidence_ref': f'neo4j:RateOption:{quote(f"{disclosure_id}:S:{term}:{code}", safe="")}#term_months'},
+                    'base_rate': {'value': 2.45, 'unit': '%/year', 'evidence_ref': f'savings|{disclosure_id}:S:{term}:{code}|base_rate|processed'},
+                    'max_rate': {'value': 3.85, 'unit': '%/year', 'evidence_ref': f'savings|{disclosure_id}:S:{term}:{code}|max_rate|processed'},
                     'average_rate': {'value': 99, 'unit': '%/year'},
                 }
                 for term, code, saving_type in [(6, 'F', '자유적립식'), (12, 'F', '자유적립식'), (12, 'S', '정액적립식')]
@@ -225,14 +226,19 @@ class FinalAdviceTests(unittest.TestCase):
         self.assertNotIn('99%', section['body'])
         self.assertEqual(
             set(section['evidence_refs']),
-            {parent_ref, 'fixture:base:12:F', 'fixture:max:12:F', 'fixture:base:12:S', 'fixture:max:12:S',
-             'fixture:term:12:F', 'fixture:term:12:S'},
+            {parent_ref, *(
+                f'savings|{disclosure_id}:S:12:{code}|{field}|processed'
+                for code in ('F', 'S') for field in ('base_rate', 'max_rate')
+            ), *(
+                f'neo4j:RateOption:{quote(f"{disclosure_id}:S:12:{code}", safe="")}#term_months'
+                for code in ('F', 'S')
+            )},
         )
         fallback = run_safe_fallback(s)
         self.assertEqual(fallback['status'], 'partial', fallback['diagnostics'])
         fallback_section = fallback['final_advice']['sections'][0]
         self.assertIn('최고금리 3.85%/년', fallback_section['body'])
-        self.assertIn('fixture:max:12:F', fallback_section['evidence_refs'])
+        self.assertIn(f'savings|{disclosure_id}:S:12:F|max_rate|processed', fallback_section['evidence_refs'])
 
     def test_fact_conflict_not_exposed(self):
         s=case('candidate'); out=s['agent_results']['product']; out['data']['facts']=[{'fact_id':'bad','field':'annual_rate_pct','status':'conflicting','value':99}]

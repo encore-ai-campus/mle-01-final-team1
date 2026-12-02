@@ -94,6 +94,11 @@ def _format_number(value, unit):
 
 
 RATE_LABELS = {'base_rate': '기본금리', 'max_rate': '최고금리', 'min_rate': '최저금리', 'average_rate': '평균금리'}
+RATE_BASIS_LABELS = {
+    ('min_rate', 'advertised_range'): '공시 최저금리',
+    ('max_rate', 'advertised_range'): '공시 최고금리',
+    ('average_rate', 'average_new_loans'): '신규 대출 평균금리',
+}
 
 
 def _render_rate_option(option):
@@ -102,13 +107,16 @@ def _render_rate_option(option):
     if 'term_months' in option:
         terms.insert(0, _format_number(option['term_months'], 'month'))
     heading = [f'{int(month[:4])}년 {int(month[4:])}월 공시']
-    if option.get('target_name'):
-        heading.insert(0, option['target_name'])
+    names = [option[field] for field in ('institution_name', 'target_name') if field in option]
+    if names:
+        heading.insert(0, ' '.join(names))
     if terms:
         heading.append(' '.join(terms))
-    rates = [f'{RATE_LABELS[field]} {_format_number(value, "%/year")}' for field, value in option['rates'].items()]
+    bases = option.get('rate_bases', {})
+    labels = {field: RATE_BASIS_LABELS.get((field, bases.get(field)), label) for field, label in RATE_LABELS.items()}
+    rates = [f'{labels[field]} {_format_number(value, "%/year")}' for field, value in option['rates'].items()]
     if option.get('average_rate_status') == 'not_provided':
-        rates.append('평균금리 미제공')
+        rates.append(labels['average_rate'] + ' 미제공')
     return ' · '.join(heading) + ' — ' + ', '.join(rates)
 
 
@@ -170,7 +178,7 @@ def make_context(resolved, comparison):
         elif kind=='F':
             selected={k:c[k] for k in ('field','value','status','unit','as_of','scenario_id','target_name','institution_name',
                                        'disclosure_month','term_months','rate_type','saving_type','repayment_type','rates',
-                                       'average_rate_status') if k in c}
+                                       'rate_bases','average_rate_status') if k in c}
         elif kind in ('D','T'): selected=c
         else:
             selected={k:p[k] for k in ('kind','value_kind','scenario_id','as_of','amount_basis','feasible','point_count','month','source_task_id','source','goal_ref','source_path') if k in p}

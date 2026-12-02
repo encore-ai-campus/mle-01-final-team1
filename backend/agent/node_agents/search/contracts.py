@@ -2,8 +2,24 @@
 from __future__ import annotations
 
 from typing import Any, Literal, NotRequired, Protocol, TypedDict
+from urllib.parse import quote
 
 Domain = Literal["policy", "product"]
+
+_RATE_DATASETS = {"deposit": "deposit", "saving": "savings", "rent": "loan"}
+
+
+def rate_option_evidence_matches(ref: Any, option_id: str, field: str) -> bool:
+    """A rate source must identify the exact option and field it supports."""
+    if not isinstance(ref, str):
+        return False
+    if ref == f"neo4j:RateOption:{quote(option_id, safe='')}#{field}":
+        return True
+    if field not in ("base_rate", "max_rate", "min_rate", "average_rate"):
+        return False
+    namespace, _, keys = option_id.partition(":")
+    dataset = _RATE_DATASETS.get(keys.partition(":")[0]) if namespace == "fss" else None
+    return dataset is not None and ref == f"{dataset}|{option_id}|{field}|processed"
 
 
 class SearchRequest(TypedDict):
