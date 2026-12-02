@@ -1,5 +1,8 @@
 """Last-resort deterministic draft, using only accepted references. No model or new facts."""
 from __future__ import annotations
+import re
+
+from agent.search_spec import compare
 from .response_builder import _resolve_token
 from .source_text import safe_source_text
 
@@ -20,6 +23,95 @@ METRIC_LABELS={
 }
 
 
+RATE_TERM = re.compile(r'(?<![\d.])([1-9][0-9]{0,2})\s*개월(?:\s*(이상|이하|초과|미만))?')
+RATE_TERM_RANGE = re.compile(r'(?<![\d.])([1-9][0-9]{0,2})\s*(?:개월\s*)?[~∼～–-]\s*([1-9][0-9]{0,2})\s*개월')
+FUNDS_USE_HORIZON = re.compile(
+    r'(?<![\d.])[1-9][0-9]{0,2}\s*개월\s*(?:뒤|후)(?:에|부터)?\s*(?=쓸|쓰|사용|필요|인출|찾을)',
+)
+TERM_OPERATORS = {'이상': 'gte', '이하': 'lte', '초과': 'gt', '미만': 'lt'}
+RATE_OPTION_LABELS = {
+    'rate_type': ('단리', '복리', '고정금리', '변동금리'),
+    'saving_type': ('정액적립식', '자유적립식'),
+    'repayment_type': ('분할상환방식', '만기일시상환방식'),
+}
+
+
+RATE_ALTERNATIVE = re.compile(
+    r'(?:이랑|그리고|또는|(?<!제외)하고|및|와|과|랑|[,/])\s*'
+    r'(?=[1-9][0-9]{0,2}\s*개월|단리|복리|고정\s*금리|변동\s*금리|정액\s*적립|자유\s*적립|'
+    r'분할\s*상환|만기\s*일시\s*상환)',
+)
+
+
+def _rate_labels(phrase):
+    compact = re.sub(r'\s+', '', phrase)
+    filters = {}
+    for field, choices in RATE_OPTION_LABELS.items():
+        include, exclude = set(), set()
+        for label in choices:
+            keyword = re.escape(label.removesuffix('방식').removesuffix('식'))
+            mentions = re.findall(
+                keyword + r'(?:방식|식)?(?:으?로|은|는|을|를)?(제외|빼고|말고|아닌)?', compact,
+            )
+            if '' in mentions:
+                include.add(label)
+            if any(mentions):
+                exclude.add(label)
+        filters[field] = (include, exclude)
+    return filters
+
+
+def _rate_constraints(phrase):
+    durations = RATE_TERM.findall(phrase)
+    exact = {int(months) for months, operator in durations if not operator}
+    bounds = [(TERM_OPERATORS[operator], int(months)) for months, operator in durations if operator]
+    return exact, bounds, _rate_labels(phrase)
+
+
+def _rate_option_filter(question):
+    question = FUNDS_USE_HORIZON.sub(' ', question)
+    question = RATE_TERM_RANGE.sub(r'\1개월 이상 \2개월 이하', question)
+    shared_exact, shared_bounds, shared_labels = _rate_constraints(question)
+    alternatives = []
+    for phrase in RATE_ALTERNATIVE.split(question):
+        exact, bounds, labels = _rate_constraints(phrase)
+        if exact or bounds or any(include or exclude for include, exclude in labels.values()):
+            alternatives.append((exact, bounds, labels))
+    separate_periods = sum(bool(exact or len(bounds) > 1) for exact, bounds, _ in alternatives) > 1
+    separate_types = False
+    for field in RATE_OPTION_LABELS:
+        choices = [labels[field][0] for _, _, labels in alternatives if labels[field][0]]
+        if len(choices) > 1 and len(set.union(*choices)) > 1:
+            separate_types = True
+            break
+
+    clauses = []
+    for exact, bounds, labels in (
+        alternatives if separate_periods or separate_types else [(shared_exact, shared_bounds, shared_labels)]
+    ):
+        # Unqualified clauses can inherit a period and unambiguous conditions from the whole request.
+        if not exact and not bounds:
+            exact, bounds = shared_exact, shared_bounds
+        for field, (include, exclude) in shared_labels.items():
+            if not any(labels[field]) and len(include) <= 1:
+                labels[field] = (include, exclude)
+        clauses.append((exact, bounds, labels))
+
+    def matches(option):
+        term = option.get('term_months')
+        return any(
+            (not exact or term in exact)
+            and all(compare(term, op, limit) for op, limit in bounds)
+            and all(
+                (not include or option.get(field) in include) and option.get(field) not in exclude
+                for field, (include, exclude) in labels.items()
+            )
+            for exact, bounds, labels in clauses
+        )
+
+    return matches
+
+
 def fallback_draft(resolved):
     """Model-independent draft still goes through build_advice and Output Guard.
 
@@ -30,6 +122,7 @@ def fallback_draft(resolved):
         return None
     sections=[]; used=set(); limited=False
     items=resolved.items
+    matches_rate_option = _rate_option_filter(resolved.question)
     def append(title, lines, keys):
         nonlocal limited
         if len(sections)>=12:
@@ -50,11 +143,15 @@ def fallback_draft(resolved):
         lines=[]; keys=[]
         for key,item in group:
             kind=item['kind']; p=item['payload']
+            option = item['internal'].get('rate_option')
+            if option is not None and not matches_rate_option(option):
+                continue
             if kind in ('M','F'):
                 if len(lines)>=12: limited=True;continue
                 if kind=='F':
                     value=item['internal'].get('value')
-                    if not (type(value) in (int,float,bool) or (safe_source_text(value) and len(value)<=1200)):
+                    scalar = type(value) in (int, float, bool) or (safe_source_text(value) and len(value) <= 1200)
+                    if not scalar and 'rate_option' not in item['internal']:
                         limited=True;continue
                 # Skip malformed/complex values rather than discarding the whole fallback.
                 try:_resolve_token(item)

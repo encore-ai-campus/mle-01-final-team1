@@ -1,5 +1,7 @@
 # Supervisor 검색 연동 개정안 v30 (검색 v4.1)
 
+> **v33 최신 정본:** [Supervisor 안정화 v33](./Supervisor_안정화_v33.md). 아래 문서는 개발 이력이다. v33에서는 `backend/agent/profile/`을 수정하지 않으며, 이전 문서의 Profile 본체·DB 서비스 수정 지시는 적용하지 않는다.
+
 > 기준: GitHub main `ec0d0c8f4d4e3dd0558aa23c0d1b4463898f4ee4`, v29 Supervisor. 이 문서는 검색·프로필 연동의 증분 변경 정본이다. 기존 `Supervisor_Developer_Guide.md`의 이력·일반 운영 설명은 보존하고, 충돌하는 검색·프로필 계약은 이 문서가 우선한다. 코드는 기준 원본에 개정을 미리 적용한 완성 파일이다. 운영 v30 배포 완료를 뜻하지 않는다.
 
 ## 1. 유지되는 계약

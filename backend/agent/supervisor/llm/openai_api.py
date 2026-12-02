@@ -9,8 +9,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from typing import Any
 
-from pydantic import ValidationError
-from .adapter import DecisionSchema
+from .adapter import function_schema, parse_decision
 from .prompts import SYSTEM_PROMPT
 from ..contracts import SupervisorContractError
 
@@ -41,7 +40,7 @@ class OpenAIDecider:
     def __call__(self, context: dict[str, Any]) -> dict[str, Any]:
         # Compact JSON removes incidental whitespace. Byte counts are diagnostics, not tokens.
         context_json = json.dumps(context, ensure_ascii=False, default=str, separators=(",", ":"))
-        schema = DecisionSchema.model_json_schema()
+        schema = function_schema()
         self.input_sizes.append({"prompt_bytes": len(SYSTEM_PROMPT.encode("utf-8")),
                                  "context_bytes": len(context_json.encode("utf-8")),
                                  "schema_bytes": len(json.dumps(schema, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))})
@@ -88,13 +87,4 @@ class OpenAIDecider:
                  and item.get("type") == "function_call" and item.get("name") == "supervisor_decision"]
         if len(calls) != 1:
             raise SupervisorContractError("모델이 supervisor_decision을 정확히 한 번 반환하지 않았습니다.")
-        try:
-            parsed = DecisionSchema.model_validate_json(calls[0]["arguments"])
-        except ValidationError as exc:
-            # 값 또는 전체 응답 대신 스키마상의 위치와 오류 종류만 전달한다.
-            errors = exc.errors(include_input=False, include_context=False, include_url=False)
-            locations = [".".join(str(part)[:48] for part in e["loc"])[:160] + ": " + e["type"] for e in errors[:5]]
-            raise SupervisorContractError("Decision 계약 오류: " + "; ".join(locations)) from None
-        except (KeyError, TypeError, ValueError):
-            raise SupervisorContractError("모델의 구조화 판단 출력이 Decision 계약과 일치하지 않습니다.") from None
-        return parsed.model_dump(exclude_none=True)
+        return parse_decision(calls[0].get("arguments"))

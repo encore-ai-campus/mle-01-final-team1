@@ -329,12 +329,15 @@ class SupervisorPorts:
     get_profile_fields: Callable[[list[str]], dict[str, Any]] | None = None
     load_memory_context: ToolFn | None = None
     load_advice_snapshot: Callable[[str], dict[str, Any]] | None = None
+    # Server-only, authenticated, versioned read for explicit change preparation.
+    get_profile_change_snapshot: Callable[[list[str]], dict[str, Any]] | None = None
 
     @classmethod
     def with_profile_mvp(cls, *, retrieve_memory: ToolFn | None = None,
                          load_memory_context: ToolFn | None = None,
                          load_advice_snapshot: Callable[[str], dict[str, Any]] | None = None,
-                         get_profile_fields: Callable[[list[str]], dict[str, Any]] | None = None) -> "SupervisorPorts":
+                         get_profile_fields: Callable[[list[str]], dict[str, Any]] | None = None,
+                         get_profile_change_snapshot: Callable[[list[str]], dict[str, Any]] | None = None) -> "SupervisorPorts":
         from agent.profile.profile_agent import run_profile_agent
 
         def profile_adapter(payload: dict[str, Any]) -> dict[str, Any]:
@@ -349,4 +352,5 @@ class SupervisorPorts:
 
         return cls(profile_agent=profile_adapter, retrieve_memory=retrieve_memory,
                    load_memory_context=load_memory_context, get_profile_fields=get_profile_fields,
-                   load_advice_snapshot=load_advice_snapshot)
+                   load_advice_snapshot=load_advice_snapshot,
+                   get_profile_change_snapshot=get_profile_change_snapshot)
