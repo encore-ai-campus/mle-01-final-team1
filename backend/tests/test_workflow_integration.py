@@ -9,7 +9,25 @@ from agent.workflow_input import run_stream
 
 
 def task(tid, agent, deps=(), scenario=None):
-    return {"task_id": tid, "agent": agent, "objective": f"{tid} 작업", "depends_on": list(deps), "scenario_id": scenario}
+    spec = {"task_id": tid, "agent": agent, "objective": f"{tid} 작업", "depends_on": list(deps), "scenario_id": scenario}
+    if agent == "product":
+        spec["search_spec"] = {"mode": "recommendations", "product_types": ["savings"]}
+    elif agent == "policy":
+        spec["search_spec"] = {"mode": "recommendations", "semantic_query": "청년 저축 지원 정책"}
+    return spec
+
+
+def savings_candidate(candidate_id):
+    return {"candidate_id": candidate_id, "product_type": "savings", "eligibility": {"status": "eligible"}}
+
+
+def search_data(candidates, limit):
+    return {
+        "mode": "recommendations",
+        "candidates": candidates,
+        "facts": [],
+        "search_meta": {"outcome": "found", "candidate_limit": limit, "selected_count": len(candidates)},
+    }
 
 
 def decision(*tasks):
@@ -86,7 +104,7 @@ class WorkflowIntegrationTests(unittest.TestCase):
             seen.append(deepcopy(payload))
             out = {key: payload[key] for key in ("task_id", "run_id", "plan_revision", "scenario_id")}
             out.update(status="completed", summary="test-only envelope", evidence_refs=[], warnings=[], needed_fields=[],
-                       data={"candidates": [{"candidate_id": "c1"}]} if payload["task_id"] == "p" else {})
+                       data=search_data([savings_candidate("c1")], payload["candidate_limit"]) if payload["task_id"] == "p" else {})
             return out
         binding = AgentBinding(prepare=lambda state, task: {"profile_view": {}}, invoke=invoke)
         graph = build_workflow(supervisor_factory=lambda: Supervisor(decide=lambda _: deepcopy(d)),
@@ -95,7 +113,7 @@ class WorkflowIntegrationTests(unittest.TestCase):
         self.assertEqual([p["task_id"] for p in seen], ["p", "f"])
         self.assertEqual(seen[0]["candidate_limit"], 3)
         self.assertNotIn("candidate_limit", seen[1])
-        self.assertEqual(seen[1]["upstream_results"]["p"]["data"]["candidates"], [{"candidate_id": "c1"}])
+        self.assertEqual(seen[1]["upstream_results"]["p"]["data"]["candidates"], [savings_candidate("c1")])
         self.assertEqual(result["workflow_report"]["replans"], [])
         self.assertFalse(result["workflow_report"]["financial_advice_available"])
 
@@ -108,7 +126,8 @@ class WorkflowIntegrationTests(unittest.TestCase):
         def invoke(payload, config):
             seen.append(payload["task_id"])
             return {**{k: payload[k] for k in ("task_id", "run_id", "plan_revision", "scenario_id")},
-                    "status": "completed", "summary": "test-only envelope", "data": {"candidates": [{}] * 4},
+                    "status": "completed", "summary": "test-only envelope",
+                    "data": search_data([savings_candidate(f"c{i}") for i in range(4)], payload["candidate_limit"]),
                     "evidence_refs": [], "warnings": [], "needed_fields": []}
         binding = AgentBinding(prepare=lambda state, task: {"profile_view": {}}, invoke=invoke)
         graph = build_workflow(supervisor_factory=lambda: Supervisor(decide=decide), agents={"product": binding, "fund": binding})

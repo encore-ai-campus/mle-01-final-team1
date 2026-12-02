@@ -16,6 +16,7 @@ from urllib.parse import quote, urlsplit
 from urllib.request import Request, urlopen
 
 from agent.search_spec import compare, number, RECORDS
+from .contracts import rate_option_evidence_matches
 from .engine import _eligibility
 from .validation import filter_and_order, enrich_policy_benefits
 
@@ -52,7 +53,7 @@ UNWIND $ids AS id
 MATCH (r:RateOption {rate_option_id:id})
 OPTIONAL MATCH (r)-[:SUPPORTED_BY]->(e:Evidence)
 RETURN r.rate_option_id AS id, properties(r) AS option,
-       collect(DISTINCT e{.evidence_id,.supports_property,.source_field}) AS evidence
+       collect(DISTINCT e{.evidence_id,.supports_property,.source_field,.source_record_key,.source_value}) AS evidence
 '''
 POLICY_MODEL = '''MATCH (p:YouthPolicy) WHERE p.semantic_embedding IS NOT NULL
 RETURN DISTINCT p.embedding_model AS model, size(p.semantic_embedding) AS dimensions LIMIT 3'''
@@ -237,6 +238,18 @@ def evidence_ref(label, identifier, field, evidence=()):
     return ids[0] if ids else property_ref(label, identifier, field)
 
 
+def _rate_evidence(option_id, field, value, linked):
+    # A stale or mislinked Evidence node cannot substantiate the current option.
+    checked = [
+        e for e in linked
+        if isinstance(e, dict) and e.get('source_record_key') == option_id
+        and e.get('supports_property') == e.get('source_field') == field
+        and number(e.get('source_value')) and e['source_value'] == value
+        and rate_option_evidence_matches(e.get('evidence_id'), option_id, field)
+    ]
+    return evidence_ref('RateOption', option_id, field, checked)
+
+
 def metric(value, unit, ref, as_of=None):
     return {'value': value, 'unit': unit, 'evidence_ref': ref, **({'as_of': as_of} if as_of else {})}
 
@@ -281,7 +294,7 @@ def product_hit(row, as_of, detail=None, rate_details=None):
         option = {'rate_option_id':rid, 'disclosure_id':d['disclosure_id']}
         for f in ('base_rate','max_rate','min_rate','average_rate','term_months'):
             if number(r.get(f)):
-                option[f] = metric(r[f],'month' if f=='term_months' else '%/year',evidence_ref('RateOption',rid,f,rev),source_date)
+                option[f] = metric(r[f],'month' if f=='term_months' else '%/year',_rate_evidence(rid,f,r[f],rev),source_date)
         for f in ('base_rate_basis','max_rate_basis','min_rate_basis','average_rate_basis','rate_type','rate_type_code','saving_type','saving_type_code','repayment_type','repayment_type_code','average_rate_status'):
             if r.get(f) is not None: option[f] = r[f]
         attrs['rate_options'].append(option)

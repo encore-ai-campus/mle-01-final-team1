@@ -4,7 +4,8 @@ import json
 import unittest
 from copy import deepcopy
 from unittest.mock import patch
-from ..agent import run_final_advice, prepare_advice
+from urllib.parse import quote
+from ..agent import run_final_advice, prepare_advice, run_safe_fallback
 from ..final_advice_agent_main import build_final_advice_node
 from ..llm.openai_api import OpenAIAdviceModel, AdviceAPIError
 from .fixtures import case, ReplayModel, DATE
@@ -169,6 +170,75 @@ class FinalAdviceTests(unittest.TestCase):
         out['data']['facts']=[{'fact_id':'contract_rate','entity_ref':{'kind':'holding_id','id':'h1'},'field':'annual_rate_pct','status':'verified','value':3.2,'unit':'%/year','source_kind':'contract_snapshot','as_of':DATE,'evidence_ref':ev}]
         resolved,_,_=prepare_advice(s)
         f=next(v for v in resolved.items.values() if v['kind']=='F'); self.assertEqual(f['context']['value'],3.2)
+
+    def test_catalog_rate_option_keeps_term_and_field_evidence_in_advice(self):
+        s = case('candidate')
+        s['intent'].update(operation='new', analysis_mode=None)
+        out = s['agent_results']['product']
+        out['data'].update(mode='facts', candidates=[])
+        parent_ref = 'fixture:disclosure'
+        product_id = 'fss:saving:0010001:fixture'
+        disclosure_id = f'{product_id}:202610'
+        out['evidence_refs'] = [parent_ref]
+        out['data']['facts'] = [{
+            'fact_id': 'catalog_rates',
+            'entity_ref': {'kind': 'product_id', 'id': product_id},
+            'field': 'rate_options',
+            'status': 'verified',
+            'source_kind': 'catalog',
+            'target_name': '가상 적금',
+            'evidence_ref': parent_ref,
+            'value': [
+                {
+                    'rate_option_id': f'{disclosure_id}:S:{term}:{code}',
+                    'disclosure_id': disclosure_id,
+                    'rate_type': '단리',
+                    'saving_type': saving_type,
+                    'term_months': {'value': term, 'unit': 'month', 'evidence_ref': f'neo4j:RateOption:{quote(f"{disclosure_id}:S:{term}:{code}", safe="")}#term_months'},
+                    'base_rate': {'value': 2.45, 'unit': '%/year', 'evidence_ref': f'savings|{disclosure_id}:S:{term}:{code}|base_rate|processed'},
+                    'max_rate': {'value': 3.85, 'unit': '%/year', 'evidence_ref': f'savings|{disclosure_id}:S:{term}:{code}|max_rate|processed'},
+                    'average_rate': {'value': 99, 'unit': '%/year'},
+                }
+                for term, code, saving_type in [(6, 'F', '자유적립식'), (12, 'F', '자유적립식'), (12, 'S', '정액적립식')]
+            ],
+        }]
+
+        class RateModel:
+            def invoke(self, context, config=None):
+                selected = [r['ref'] for r in context['references'] if r.get('term_months') == 12]
+                return {
+                    'summary': '공시 금리를 안내합니다.',
+                    'sections': [{'title': '공시 금리', 'body': '\n'.join(f'[[{ref}]]' for ref in selected), 'refs': selected}],
+                    'warnings': [],
+                }
+
+        drafts = []
+        result = run_final_advice(s, model=RateModel(), draft_sink=drafts.append)
+        self.assertEqual(result['status'], 'draft_ready', result['diagnostics'])
+        s['final_advice'] = result['final_advice']
+        from agent.guardrails.output_guard import validate_advice
+        verified, issues = validate_advice(s, drafts[0])
+        self.assertEqual(issues, [])
+        section = verified['sections'][0]
+        for expected in ('2026년 10월 공시', '12개월', '단리', '자유적립식', '정액적립식', '기본금리 2.45%/년', '최고금리 3.85%/년'):
+            self.assertIn(expected, section['body'])
+        self.assertNotIn('6개월', section['body'])
+        self.assertNotIn('99%', section['body'])
+        self.assertEqual(
+            set(section['evidence_refs']),
+            {parent_ref, *(
+                f'savings|{disclosure_id}:S:12:{code}|{field}|processed'
+                for code in ('F', 'S') for field in ('base_rate', 'max_rate')
+            ), *(
+                f'neo4j:RateOption:{quote(f"{disclosure_id}:S:12:{code}", safe="")}#term_months'
+                for code in ('F', 'S')
+            )},
+        )
+        fallback = run_safe_fallback(s)
+        self.assertEqual(fallback['status'], 'partial', fallback['diagnostics'])
+        fallback_section = fallback['final_advice']['sections'][0]
+        self.assertIn('최고금리 3.85%/년', fallback_section['body'])
+        self.assertIn(f'savings|{disclosure_id}:S:12:F|max_rate|processed', fallback_section['evidence_refs'])
 
     def test_fact_conflict_not_exposed(self):
         s=case('candidate'); out=s['agent_results']['product']; out['data']['facts']=[{'fact_id':'bad','field':'annual_rate_pct','status':'conflicting','value':99}]

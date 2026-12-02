@@ -1,10 +1,12 @@
 """현재 계획의 검수 통과 결과만 선별하고 원본 참조를 구성한다."""
 from __future__ import annotations
+from collections import Counter
 from copy import deepcopy
 from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping
+from agent.node_agents.search.contracts import rate_option_evidence_matches
 from ..contracts import AdviceContractError, AdviceBlocked
-from .source_text import add_source_texts
+from .source_text import add_source_texts, safe_source_text
 
 MAX_TASKS = 12
 MAX_ITEMS = 1000
@@ -149,6 +151,76 @@ def _candidate_metrics(resolved, out, candidate, cid, candidate_key):
             resolved.add('M', payload, internal={'candidate_key': candidate_key, **extra})
 
 
+def _resolve_catalog_rate_options(resolved, payload, fact):
+    """Expose each public rate option as a selectable, source-backed answer reference."""
+    options = [o for o in rows(fact['value']) if isinstance(o, dict) and text(o.get('rate_option_id'))]
+    id_counts = Counter(o['rate_option_id'] for o in options)
+    product_id = obj(fact.get('entity_ref')).get('id')
+    if not text(product_id):
+        return False
+    added = False
+    for index, option in enumerate(rows(fact['value'])):
+        option = obj(option)
+        rate_id = option.get('rate_option_id')
+        disclosure_id = option.get('disclosure_id')
+        if (not text(rate_id) or id_counts[rate_id] != 1 or not text(disclosure_id)
+                or not rate_id.startswith(disclosure_id + ':')):
+            continue
+        owner, _, month = disclosure_id.rpartition(':')
+        if (owner != product_id or len(month) != 6 or not month.isascii() or not month.isdigit()
+                or not 1 <= int(month[4:]) <= 12 or int(month[:4]) == 0):
+            continue
+
+        rates = {}
+        evidence = {}
+        bases = {}
+        for field in ('base_rate', 'max_rate', 'min_rate', 'average_rate'):
+            rate = obj(option.get(field))
+            value, ref = rate.get('value'), rate.get('evidence_ref')
+            basis = option.get(field + '_basis')
+            if basis in ('advertised_base_rate', 'advertised_max_rate', 'advertised_range', 'average_new_loans'):
+                bases[field] = basis
+            if type(value) not in (int, float) or number(value) is None or rate.get('unit') != '%/year':
+                continue
+            if not rate_option_evidence_matches(ref, rate_id, field):
+                if text(ref):
+                    resolved.omit(payload['source_task_id'], 'RATE_OPTION_EVIDENCE_MISMATCH')
+                continue
+            rates[field] = value
+            evidence[field] = ref
+        if not rates:
+            continue
+
+        details = {'disclosure_month': month, 'rates': rates}
+        visible_bases = {field: bases[field] for field in rates if field in bases}
+        if visible_bases:
+            details['rate_bases'] = visible_bases
+        if option.get('average_rate_status') == 'not_provided' and 'average_rate' not in option:
+            details['average_rate_status'] = 'not_provided'
+            if 'average_rate' in bases:
+                details.setdefault('rate_bases', {})['average_rate'] = bases['average_rate']
+        term = obj(option.get('term_months'))
+        if (type(term.get('value')) is int and 1 <= term['value'] <= 600
+                and term.get('unit') == 'month'
+                and rate_option_evidence_matches(term.get('evidence_ref'), rate_id, 'term_months')):
+            details['term_months'] = term['value']
+            evidence['term_months'] = term['evidence_ref']
+        for field in ('rate_type', 'saving_type', 'repayment_type'):
+            label = option.get(field)
+            if safe_source_text(label) and len(label) <= 80:
+                details[field] = label
+
+        for field in ('target_name', 'institution_name'):
+            label = fact.get(field)
+            if safe_source_text(label) and len(label) <= 200:
+                details[field] = label
+        option_payload = {**payload, 'rate_option_id': rate_id, 'disclosure_month': month,
+                          'source_path': f'value.{index}', 'rate_evidence_refs': evidence}
+        resolved.add('F', option_payload, context={**payload, **details}, internal={'rate_option': details})
+        added = True
+    return added
+
+
 def _resolve_search(resolved, out, agent):
     data = out['data']
     refs = set(out['evidence_refs'])
@@ -197,6 +269,10 @@ def _resolve_search(resolved, out, agent):
         if f['status'] == 'user_reported' and f.get('evidence_ref') is not None and f['evidence_ref'] not in refs:
             resolved.omit(out['task_id'], 'FACT_EVIDENCE_MISMATCH'); continue
         payload = _meta(out, f, ('fact_id','field','status','source_kind','unit','as_of','evidence_ref','baseline_ref','entity_ref'))
+        if agent == 'product' and f['field'] == 'rate_options' and f.get('source_kind') == 'catalog' and f['status'] == 'verified':
+            if not _resolve_catalog_rate_options(resolved, payload, f):
+                resolved.omit(out['task_id'], 'RATE_OPTION_EVIDENCE_MISSING')
+            continue
         value = f['value']
         # Large nested facts remain available via source reference; don't dump full contracts into LLM.
         context = {**payload, 'value': deepcopy(value) if type(value) in (int,float,bool) or isinstance(value,str) and len(value)<=1200 else None,
