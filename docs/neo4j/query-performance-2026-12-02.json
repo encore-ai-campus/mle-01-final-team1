@@ -1,0 +1,304 @@
+{
+  "checked_at_utc": "2026-12-02T02:39:40.199978+00:00",
+  "warmups_per_case": 3,
+  "repeats_per_case": 30,
+  "passed": true,
+  "cases": {
+    "deposit_rate_evidence": {
+      "parameters": {
+        "product_id": "fss:deposit:0010001:WR0001B",
+        "month": "202610",
+        "rate_type": "S",
+        "months": 12
+      },
+      "query": {
+        "samples_ms": [
+          87.442,
+          81.644,
+          82.116,
+          79.397,
+          80.502,
+          84.189,
+          81.951,
+          96.044,
+          80.256,
+          79.399,
+          82.386,
+          80.274,
+          81.137,
+          81.286,
+          78.762,
+          80.072,
+          80.867,
+          80.788,
+          80.206,
+          79.536,
+          78.497,
+          81.432,
+          80.557,
+          79.491,
+          79.556,
+          81.517,
+          79.018,
+          80.158,
+          79.848,
+          79.09
+        ],
+        "median_ms": 80.388,
+        "p95_ms": 87.442
+      },
+      "profile": {
+        "client_ms": 119.808,
+        "server_result_available_ms": 20,
+        "server_result_consumed_ms": 1,
+        "db_hits": 54,
+        "reported_db_hits": 54,
+        "result_rows": 1,
+        "operators": [
+          {
+            "depth": 0,
+            "operator": "ProduceResults",
+            "db_hits": 0,
+            "rows": 1
+          },
+          {
+            "depth": 1,
+            "operator": "Projection",
+            "db_hits": 2,
+            "rows": 1
+          },
+          {
+            "depth": 2,
+            "operator": "CacheProperties",
+            "db_hits": 3,
+            "rows": 1
+          },
+          {
+            "depth": 3,
+            "operator": "Filter",
+            "db_hits": 6,
+            "rows": 1
+          },
+          {
+            "depth": 4,
+            "operator": "Expand(All)",
+            "db_hits": 3,
+            "rows": 2
+          },
+          {
+            "depth": 5,
+            "operator": "Filter",
+            "db_hits": 26,
+            "rows": 1
+          },
+          {
+            "depth": 6,
+            "operator": "Expand(All)",
+            "db_hits": 7,
+            "rows": 6
+          },
+          {
+            "depth": 7,
+            "operator": "Filter",
+            "db_hits": 4,
+            "rows": 1
+          },
+          {
+            "depth": 8,
+            "operator": "Expand(All)",
+            "db_hits": 1,
+            "rows": 1
+          },
+          {
+            "depth": 9,
+            "operator": "NodeUniqueIndexSeek",
+            "db_hits": 2,
+            "rows": 1
+          }
+        ]
+      }
+    },
+    "policy_benefit_evidence": {
+      "parameters": {
+        "policy_id": "20261113005400214853"
+      },
+      "query": {
+        "samples_ms": [
+          82.312,
+          78.479,
+          78.552,
+          96.735,
+          104.874,
+          102.718,
+          102.033,
+          101.382,
+          103.457,
+          101.659,
+          122.701,
+          183.981,
+          104.177,
+          204.512,
+          102.83,
+          100.057,
+          182.939,
+          135.596,
+          91.983,
+          113.921,
+          91.08,
+          111.387,
+          79.528,
+          115.029,
+          103.027,
+          113.144,
+          92.935,
+          100.405,
+          103.861,
+          102.555
+        ],
+        "median_ms": 102.774,
+        "p95_ms": 183.981
+      },
+      "profile": {
+        "client_ms": 210.458,
+        "server_result_available_ms": 22,
+        "server_result_consumed_ms": 2,
+        "db_hits": 19,
+        "reported_db_hits": 19,
+        "result_rows": 1,
+        "operators": [
+          {
+            "depth": 0,
+            "operator": "ProduceResults",
+            "db_hits": 0,
+            "rows": 1
+          },
+          {
+            "depth": 1,
+            "operator": "Projection",
+            "db_hits": 2,
+            "rows": 1
+          },
+          {
+            "depth": 2,
+            "operator": "CacheProperties",
+            "db_hits": 3,
+            "rows": 1
+          },
+          {
+            "depth": 3,
+            "operator": "Filter",
+            "db_hits": 6,
+            "rows": 1
+          },
+          {
+            "depth": 4,
+            "operator": "Expand(All)",
+            "db_hits": 3,
+            "rows": 2
+          },
+          {
+            "depth": 5,
+            "operator": "Filter",
+            "db_hits": 2,
+            "rows": 1
+          },
+          {
+            "depth": 6,
+            "operator": "Expand(All)",
+            "db_hits": 1,
+            "rows": 1
+          },
+          {
+            "depth": 7,
+            "operator": "NodeUniqueIndexSeek",
+            "db_hits": 2,
+            "rows": 1
+          }
+        ]
+      }
+    },
+    "policy_vector_top_10": {
+      "parameters": {
+        "index": "youth_policy_semantic_embedding",
+        "top_k": 10,
+        "seed_policy_id": "20261113005400214853",
+        "dimensions": 1536
+      },
+      "query": {
+        "samples_ms": [
+          111.978,
+          94.14,
+          107.206,
+          93.452,
+          90.511,
+          89.622,
+          88.328,
+          98.3,
+          88.492,
+          86.635,
+          89.421,
+          87.14,
+          85.655,
+          88.211,
+          87.805,
+          87.316,
+          86.744,
+          87.544,
+          97.246,
+          89.639,
+          102.232,
+          88.622,
+          89.82,
+          88.895,
+          85.976,
+          87.083,
+          89.691,
+          85.743,
+          485.107,
+          85.466
+        ],
+        "median_ms": 88.758,
+        "p95_ms": 111.978
+      },
+      "profile": {
+        "client_ms": 95.006,
+        "server_result_available_ms": 1,
+        "server_result_consumed_ms": 2,
+        "db_hits": null,
+        "reported_db_hits": 20,
+        "result_rows": 10,
+        "operators": [
+          {
+            "depth": 0,
+            "operator": "ProduceResults",
+            "db_hits": 0,
+            "rows": 10
+          },
+          {
+            "depth": 1,
+            "operator": "Sort",
+            "db_hits": 0,
+            "rows": 10
+          },
+          {
+            "depth": 2,
+            "operator": "Projection",
+            "db_hits": 20,
+            "rows": 10
+          },
+          {
+            "depth": 3,
+            "operator": "ProcedureCall",
+            "db_hits": null,
+            "rows": null
+          }
+        ]
+      }
+    }
+  },
+  "notifications": {
+    "01N01": "warn: feature deprecated with replacement. db.index.vector.queryNodes is deprecated. It is replaced by SEARCH."
+  },
+  "server_agent": "Neo4j/5.27-aura",
+  "driver_version": "6.4.1"
+}
