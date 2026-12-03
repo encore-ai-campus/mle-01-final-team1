@@ -11,6 +11,7 @@ from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 import json
 import re
+from agent.reported_contract_state import has_existing_statement, existing_contract_text
 
 MONEY = r'(?<![\d.,])\d[\d,]*(?:\.\d+)?\s*(?:억|천만|백만|십만|만|천|백|십)?\s*원'
 DURATION = r'(?<![\d.])\d{1,3}\s*(?:개월|년|달)'
@@ -102,25 +103,28 @@ def extract_registry(text, turn_id):
     additional_matches=[m for pat in additional_patterns for m in re.finditer(pat,text)]
     values={_money(m['v']) for m in additional_matches}-{None}
     if len(values)==1:
-        m=additional_matches[0];facts['new_savings:monthly_contribution_krw']=_fact(_money(m['v']),m['v'],turn_id,'new_savings','KRW/month')
-    # An existing savings statement must be actual, not just a mention of a product.
-    if re.search(r'적금',text) and re.search(r'가입(?:해|했|한|해서|되어|돼|중)|납입\s*(?:중|하고\s*있|해\s*왔)|넣고\s*있|붓고\s*있|들고\s*있|적금.*(?:째|경과)',text):
-        term=_one(text,rf'(?P<v>{DURATION})\s*(?:짜리|만기|계약\s*기간)',_months)
-        if not term:term=_one(text,rf'(?:계약\s*기간|가입\s*기간|약정\s*기간)\s*(?:은|는|이|가|:)??\s*(?P<v>{DURATION})',_months)
-        elapsed=_one(text,rf'(?P<v>{DURATION})\s*(?:째|경과|동안\s*(?:납입|넣|부었|붓|적립)|지났)',_months)
-        if not elapsed:elapsed=_one(text,rf'(?:가입한\s*지|납입한\s*지)\s*(?P<v>{DURATION})',_months)
+        m=next(m for m in additional_matches if _money(m['v']) is not None);facts['new_savings:monthly_contribution_krw']=_fact(_money(m['v']),m['v'],turn_id,'new_savings','KRW/month')
+    # Scope isolation also applies to incomplete existing contracts. Never use
+    # historical/negative statements as active holdings.
+    reported_savings_present=bool(re.search(r'적금',text) and has_existing_statement(text))
+    if reported_savings_present:
+        old_text=existing_contract_text(text)
+        term=_one(old_text,rf'(?P<v>{DURATION})\s*(?:짜리|만기|계약\s*기간)',_months)
+        if not term:term=_one(old_text,rf'(?:계약\s*기간|가입\s*기간|약정\s*기간)\s*(?:은|는|이|가|:)??\s*(?P<v>{DURATION})',_months)
+        elapsed=_one(old_text,rf'(?P<v>{DURATION})\s*(?:째|경과|동안\s*(?:납입|넣|부었|붓|적립)|지났)',_months)
+        if not elapsed:elapsed=_one(old_text,rf'(?:가입한\s*지|납입한\s*지)\s*(?P<v>{DURATION})',_months)
         monthly=[]
-        for m in re.finditer(rf'(?:매달|매월|월)\s*(?P<v>{MONEY})',text):
+        for m in re.finditer(rf'(?:매달|매월|월)\s*(?P<v>{MONEY})',old_text):
             if any(m.start('v')==a.start('v') for a in additional_matches):continue
             # Income or total budget is not a contract contribution.
-            tail=text[m.end():m.end()+24]
+            tail=old_text[m.end():m.end()+24]
             if re.match(r'\s*(?:씩|을|를|정도)?\s*(?:실수령|월급|소득|수입|생활비|저축\s*가능)',tail):continue
             if re.search(r'납입|넣|적립|붓|적금|씩',tail):
                 value=_money(m['v'])
                 if value is not None:monthly.append((value,m['v']))
         monthly=monthly[0] if monthly and len({v for v,_ in monthly})==1 else None
-        rate=_one(text,r'(?:연\s*|약정\s*금리\s*(?:는|가|:)??\s*)(?P<v>\d{1,2}(?:\.\d+)?\s*%)',lambda s:float(s.rstrip('%').strip()))
-        principal=_one(text,rf'(?:납입\s*원금|현재\s*원금|원금)\s*(?:은|는|이|가|:)??\s*(?P<v>{MONEY})',_money)
+        rate=_one(old_text,r'(?:연\s*|약정\s*금리\s*(?:는|가|:)??\s*)(?P<v>\d{1,2}(?:\.\d+)?\s*%)',lambda s:float(s.rstrip('%').strip()))
+        principal=_one(old_text,rf'(?:납입\s*원금|현재\s*원금|원금)\s*(?:은|는|이|가|:)??\s*(?P<v>{MONEY})',_money)
         if monthly and term and elapsed and 0<elapsed[0]<term[0] and (not principal or principal[0]==monthly[0]*elapsed[0]):
             entity='reported_'+_ref('savings',monthly,term,elapsed)
             holding={'reported_contract_ref':entity,'source':'user_reported','persist':False,'product_type':'savings','fields':{}}
@@ -134,40 +138,63 @@ def extract_registry(text, turn_id):
         facts['switch_savings:monthly_contribution_krw']={**deepcopy(original_fact),'entity_ref':'switch_savings'}
     horizon=_one(text,rf'(?:앞으로|지금부터)\s*(?P<v>{DURATION})\s*(?:뒤|후|동안|간)',_months)
     if horizon:facts['comparison:horizon_months']=_fact(*horizon,turn_id,'comparison','month')
-    if not facts:return {}
-    return {'schema_version':1,'source_digest':_ref(text),'facts':facts,'goals':goals,'reported_holding':holding}
+    if not facts and not reported_savings_present:return {}
+    return {'schema_version':1,'source_digest':_ref(text),'facts':facts,'goals':goals,'reported_holding':holding,'reported_savings_present':reported_savings_present}
 
 
 def update_context(state, latest):
-    """Preserve original labelled facts for an unchanged clarification chain.
+    """Restore the exact original registry during a waiting turn; do not broadcast answers.
 
-    API legacy collect_context may drop extension keys. Reconstruct from its
-    exact original_query, never from assistant text or synthetic placeholders.
-    A new substantive correction does not silently reuse the original facts.
+    A named goal may be changed only by an explicit, resolved, current labelled
+    answer. Ambiguous contradictory corrections invalidate the deterministic path.
     """
     ctx=deepcopy(state.get('consultation_context') or {})
     turn=state.get('turn_id'); original=ctx.get('original_query') or latest
     old=ctx.get('scoped_registry') or {}
-    if state.get('phase')=='waiting_for_user' and latest in SYNTHETIC:
-        # Reconstruct original provenance conservatively if the API dropped the
-        # registry. Unknown original turn is represented as null, not the new turn.
-        original_turn=next((f.get('source_turn_id') for f in (ctx.get('facts') or {}).values()
-                            if isinstance(f,dict) and f.get('source')=='user_reported' and f.get('quote') and f['quote'] in original),None)
-        registry=old if old.get('source_digest')==_ref(original) else extract_registry(original,original_turn)
-        # Do not overwrite an explicitly resolved amount with a stale typed amount.
+    if state.get('phase')!='waiting_for_user':
+        registry=extract_registry(latest,turn)
+    else:
+        original_turn=ctx.get('scoped_original_turn_id') or next((f.get('source_turn_id') for f in (ctx.get('facts') or {}).values()
+            if isinstance(f,dict) and f.get('source')=='user_reported' and f.get('quote') and f['quote'] in original),None)
+        registry=deepcopy(old) if old.get('source_digest')==_ref(original) else extract_registry(original,original_turn)
+        synthetic=latest in SYNTHETIC or latest.strip()==original.strip()
+        resolved=[q for q in state.get('pending_input') or [] if isinstance(q,dict) and q.get('status')=='resolved']
+        # Only a labelled natural reply can update an individual goal. A scalar
+        # answer to a different task/branch never updates the common registry.
+        changed=set(); conflict=False
+        if not synthetic:
+            for g in registry.get('goals',[]):
+                label=re.escape(g['label'])
+                for field,ref,pattern,parser,unit in (
+                    ('term_months',g['term_ref'],rf'{label}\s*(?:자금|목표)?\s*(?:은|는|이|가|:)?\s*(?P<v>{DURATION})(?:\s*(?:뒤|후|이내|안에|까지))?',_months,'month'),
+                    ('target_amount_krw',g['amount_ref'],rf'{label}\s*(?:자금|목표(?:액|금액)?)?\s*(?:은|는|이|가|:)?\s*(?P<v>{MONEY})',_money,'KRW')):
+                    pair=_one(latest,pattern,parser)
+                    if not pair:continue
+                    old_value=registry['facts'][ref]['value']
+                    if pair[0]==old_value:continue
+                    scoped=[q for q in resolved if q.get('scenario_id') is None and q.get('target') not in ('profile',) and (q.get('answers') or {}).get(field)==pair[0] and (g['label'] in str(q.get('question','')) or any(t.get('task_id')==q.get('target') and g['label'] in str(t.get('objective','')) for t in (state.get('execution_plan') or {}).get('tasks',[]) if isinstance(t,dict)))]
+                    if len(scoped)==1:
+                        registry['facts'][ref]=_fact(*pair,turn,g['goal_ref'],unit);changed.add((field,pair[0]))
+                    else:conflict=True
+            if re.search(CORRECTION,latest) and not changed:conflict=True
         sensitive={'monthly_contribution_krw','monthly_budget_krw','initial_savings_krw','target_amount_krw','horizon_months','annual_rate_pct','principal_krw','paid_months','elapsed_months'}
-        for question in state.get('pending_input') or []:
-            if not isinstance(question,dict) or question.get('status')!='resolved':continue
-            for field,value in (question.get('answers') or {}).items():
-                if field in sensitive:
-                    possible=[row['value'] for key,row in registry.get('facts',{}).items() if key.endswith(':'+field)]
-                    if possible and value not in possible:registry={}
-    elif state.get('phase')=='waiting_for_user' and isinstance(latest,str) and latest.strip()==original.strip():
-        registry=old if old.get('source_digest')==_ref(original) else extract_registry(original,turn)
-    else:registry=extract_registry(latest,turn)
-    if registry:ctx['scoped_registry']=registry
+        for q in resolved:
+            if q.get('scenario_id') is not None:continue
+            for field,value in (q.get('answers') or {}).items():
+                if field not in sensitive or (field,value) in changed:continue
+                possible=[row['value'] for key,row in registry.get('facts',{}).items() if key.endswith(':'+field)]
+                if possible and value not in possible:conflict=True
+        if conflict:registry={}
+    if registry:
+        ctx['scoped_registry']=registry
+        if not ctx.get('scoped_original_turn_id') and state.get('phase')!='waiting_for_user':ctx['scoped_original_turn_id']=turn
     else:ctx.pop('scoped_registry',None)
     return ctx
+
+
+def candidate_quotes_isolated(state,task):
+    reg=registry_for(state)
+    return bool(task.get('agent')=='fund' and task.get('candidate_source_task_id') and (reg.get('reported_holding') or reg.get('reported_savings_present') or reg.get('goals') or (reg.get('facts') or {}).get('new_savings:monthly_contribution_krw')))
 
 
 def registry_for(state):
@@ -194,8 +221,9 @@ def project_inputs(state, task, legacy):
         if task.get('candidate_source_task_id'):out.pop('monthly_contribution_krw',None)
     holding=reg.get('reported_holding')
     new=(reg.get('facts') or {}).get('new_savings:monthly_contribution_krw')
-    if task.get('candidate_source_task_id') and holding:
-        out.pop('term_months',None);out.pop('monthly_contribution_krw',None)
+    if task.get('candidate_source_task_id') and (holding or reg.get('reported_savings_present') or new):
+        for key in ('term_months','monthly_contribution_krw','annual_rate_pct','principal_krw','contract_term_months','elapsed_months','remaining_months'):
+            out.pop(key,None)
         if new and not reg.get('goals') and task.get('scenario_id') is None:out['monthly_contribution_krw']=deepcopy(new)
         # Only an explicitly shared switch budget, in the identified switch branch.
         elif not reg.get('goals') and task.get('scenario_id') is not None:

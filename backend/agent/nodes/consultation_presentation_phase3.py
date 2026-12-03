@@ -70,6 +70,44 @@ def assessments(resolved):
     return out
 
 
+
+def _fact_coverage(task,data,items):
+    """Only exact requested fact references count, not recommendation metrics/text.
+
+    Check against both raw result and surviving verified F references. A discovery
+    query without explicit IDs is covered only by a complete entity's requested fields.
+    """
+    from agent.retrieval_contract import fact_matches_target
+    spec=obj(task.get('search_spec')); targets=rows(spec.get('targets'))
+    required={x for x in rows(spec.get('fact_fields')) if isinstance(x,str)}
+    visible={(i['payload'].get('fact_id'),i['payload'].get('field'),
+              obj(i['payload'].get('entity_ref')).get('kind'),obj(i['payload'].get('entity_ref')).get('id'))
+             for i in items if i.get('kind')=='F' and isinstance(i.get('payload'),dict)}
+    facts=[]
+    for f in rows(data.get('facts')):
+        if not isinstance(f,dict):continue
+        entity=obj(f.get('entity_ref'))
+        key=(f.get('fact_id'),f.get('field'),entity.get('kind'),entity.get('id'))
+        if (f.get('status') in ('verified','user_reported') and f.get('value') is not None
+                and f.get('fact_id') and entity.get('id') and key in visible):facts.append(f)
+    if not required or not facts:return False
+    groups=[]
+    if targets:
+        for t in targets:
+            if not isinstance(t,dict):return False
+            matching=[f for f in facts if fact_matches_target(t,f)]
+            # Ambiguous matches must not be pooled into a fictitious complete entity.
+            all_matching=[f for f in rows(data.get('facts')) if isinstance(f,dict) and fact_matches_target(t,f)]
+            identities={(obj(f.get('entity_ref')).get('kind'),obj(f.get('entity_ref')).get('id')) for f in all_matching}
+            if len(identities)!=1:return False
+            groups.append(matching)
+    else:
+        by_entity={}
+        for f in facts:
+            e=f['entity_ref'];by_entity.setdefault((e['kind'],e['id']),[]).append(f)
+        groups=list(by_entity.values())
+    return bool(groups) and all(required<={f.get('field') for f in g} for g in groups)
+
 def build_coverage(state,resolved):
     """Structural coverage only; it does not prove semantic satisfaction of a question."""
     plan=obj(state.get('execution_plan')); items=list(resolved.items.values()); results=[]; group={}
@@ -83,8 +121,10 @@ def build_coverage(state,resolved):
             outcome=obj(data.get('search_meta')).get('outcome','unknown')
             if outcome in ('no_match','unsupported_scope','unknown'): reasons.append('NO_VERIFIED_SEARCH_COVERAGE')
             elif outcome=='partial': reasons.append('SEARCH_PARTIAL')
-            if data.get('mode') in ('recommendations','mixed') and not any(i['kind']=='C' for i in used): reasons.append('NO_VERIFIED_CANDIDATE')
-            if data.get('mode') in ('facts','mixed') and not any(i['kind'] in ('F','T','M') for i in used): reasons.append('NO_VERIFIED_FACT')
+            mode=obj(t.get('search_spec')).get('mode') or data.get('mode')
+            if mode!=data.get('mode'):reasons.append('SEARCH_MODE_MISMATCH')
+            if mode in ('recommendations','mixed') and not any(i['kind']=='C' for i in used): reasons.append('NO_VERIFIED_CANDIDATE')
+            if mode in ('facts','mixed') and not _fact_coverage(t,data,used):reasons.append('REQUESTED_FACT_INCOMPLETE')
         elif not any(i['kind'] in ('M','S','G','A','R') for i in used): reasons.append('NO_VERIFIED_CALCULATION')
         if marker: reasons.append('FUND_PARTIAL_CALCULATION')
         reasons.extend(o.get('code','OMISSION') for o in resolved.omissions if o.get('task_id')==tid)

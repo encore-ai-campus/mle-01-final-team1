@@ -23,6 +23,16 @@ def name_matches(target, fact):
                 (not institution or institution == normal_name(fact.get('institution_name'))))
 
 
+
+def fact_matches_target(target, fact):
+    """Same exact domain/ID/name rule at validation, retrieval and completion."""
+    if not isinstance(target,dict) or not isinstance(fact,dict): return False
+    kind=target.get('kind'); entity=fact.get('entity_ref')
+    if not isinstance(kind,str) or not isinstance(entity,dict): return False
+    if kind.endswith('_name'):
+        return entity.get('kind')==kind.removesuffix('_name')+'_id' and bool(entity.get('id')) and name_matches(target,fact)
+    return entity.get('kind')==kind and bool(target.get('id')) and entity.get('id')==target['id']
+
 def _terms(value, *, cap, size, error):
     if not isinstance(value, list) or len(value) > cap: raise error('SEARCH_RETRIEVAL_INVALID_LIST')
     out=[]

@@ -6,7 +6,7 @@ from .trace import CONFIG_KEY, enabled, start, finish
 LOG=logging.getLogger(__name__)
 
 
-def invoke_with_evaluation(invoke, state, config):
+def invoke_with_evaluation(invoke, state, config, *, evaluation_sink=None):
     if not enabled():
         return invoke(state,config=config)
     token=start()
@@ -18,10 +18,13 @@ def invoke_with_evaluation(invoke, state, config):
     finally:
         traces=finish(token)
         try:
-            from .collector import export_turn
             # On graph exceptions, keep only this request's captured stages, not previous state results.
-            export_turn(state,result if isinstance(result,dict) else {
+            captured=result if isinstance(result,dict) else {
                 'consultation_id':state.get('consultation_id'),'turn_id':state.get('turn_id'),
-                'phase':'failed','workflow_report':{'status':'failed'}},traces)
+                'phase':'failed','workflow_report':{'status':'failed'}}
+            if evaluation_sink is None:
+                from .collector import export_turn
+                export_turn(state,captured,traces)
+            else:evaluation_sink(state,captured,traces)
         except Exception as exc:
             LOG.warning('Development evaluation failed: %s',type(exc).__name__)

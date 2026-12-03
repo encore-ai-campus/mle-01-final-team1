@@ -152,7 +152,7 @@ def build_tables(initial,state,traces,lookup_fn=lookup):
     execution=obj(report.get('execution'))
     tables['01_상담기록'].append({**common,'recorded_at':now,'status':report.get('status') or state.get('phase') or 'failed',
         'question':last_question(initial),'final_answer':clean_text(response.get('answer')),'validation':advice.get('validation'),
-        'tasks':tasks,'execution_diagnostics':execution_diagnostics(state),'route':execution.get('route'),'llm_calls':execution.get('llm_calls'),'elapsed_ms':execution.get('elapsed_ms'),
+        'tasks':tasks,'api_events':safe(rows(report.get('api_events'))),'execution_diagnostics':execution_diagnostics(state),'route':execution.get('route'),'llm_calls':execution.get('llm_calls'),'elapsed_ms':execution.get('elapsed_ms'),
         'notice':'Development/synthetic tests only. Text redaction is best effort; not anonymized.'})
     audit={}; ids=defaultdict(set); by_candidate={}; by_fact={}; by_entity=defaultdict(set); ref_index=defaultdict(set)
     current_runs=set(); fund_items=[]

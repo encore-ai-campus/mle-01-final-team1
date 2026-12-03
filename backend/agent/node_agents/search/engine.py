@@ -12,6 +12,7 @@ from .contracts import Domain, Searcher, Selector, rate_option_evidence_matches
 from agent.tests.dev_evaluation.trace import capture as dev_evaluation_trace
 from .profile_context import project_profile
 from agent.search_spec import normalize_spec, resolve_spec, SearchSpecError, UnresolvedReference, RECORDS
+from agent.retrieval_contract import fact_matches_target
 from .validation import filter_and_order, enrich_policy_benefits, validate_facts, validate_constraint_checks, sort_for
 from .retrieval_stability import policy_priority
 
@@ -366,7 +367,7 @@ class SearchAgent:
             missing_facts=False
             if mode!='recommendations':
                 for target in spec.get('targets',[]):
-                    matches=[f for f in facts if (f['entity_ref']['kind']==target['kind'] and f['entity_ref']['id']==target.get('id')) or (target['kind'].endswith('_name') and f.get('target_name')==target.get('name') and (not target.get('institution_name') or f.get('institution_name')==target['institution_name']))]
+                    matches=[f for f in facts if fact_matches_target(target,f)]
                     ids={f['entity_ref']['id'] for f in matches}
                     if len(ids)!=1: missing_facts=True
                     if len(ids)>1:

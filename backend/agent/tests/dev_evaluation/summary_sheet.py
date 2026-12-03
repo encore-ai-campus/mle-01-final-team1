@@ -136,6 +136,9 @@ def diagnostic_summary(meta):
     coverage=diag.get('objective_coverage') or {}
     if coverage.get('status') in ('covered','partial'):
         pieces.append(f"작업 충족 범위: {coverage['status']} / 검수 통과 작업 {coverage.get('verified_task_count',0)} / 미충족 작업 {coverage.get('unresolved_task_count',0)}")
+    for event in meta.get('api_events') or []:
+        if isinstance(event,dict) and event.get('event') in ('profile_registration','contract_approval','profile_approval','api_response','partial_followup'):
+            pieces.append(f"API {event['event']}: {event.get('status','unknown')}"+(f" / {event['count']}건" if type(event.get('count')) is int else ''))
     for key in ('supervisor_error','supervisor_error_code','composition_code','fallback_code'):
         if diag.get(key): pieces.append(f"{key}: {diag[key]}")
     for task in meta.get('tasks') or []:
