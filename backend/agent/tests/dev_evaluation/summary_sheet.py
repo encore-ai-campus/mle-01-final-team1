@@ -101,7 +101,13 @@ SUMMARY_HEADERS = ('구분','내용 / 자료명','검색 순위','검색 / 검�
                    '최종 활용','원본 조회','자료 ID','작업 ID','실행 ID','시나리오 ID')
 
 
+def _current_candidates(candidates):
+    # Missing run_state is a legacy caller/fixture; production always supplies it.
+    return [x for x in candidates if x.get('run_state') in (None,'CURRENT')]
+
+
 def candidate_display(candidates):
+    candidates=_current_candidates(candidates)
     def key(x):
         rank=x.get('selected_rank') if x.get('selected')=='YES' else x.get('retrieved_rank')
         return (x.get('selected')!='YES', rank if type(rank) in (int,float) else 10**9)
@@ -114,12 +120,30 @@ def candidate_display(candidates):
 
 
 def trace_summary(candidates):
+    previous=sum(x.get('run_state')=='SUPERSEDED_OR_UNACCEPTED' for x in candidates)
+    candidates=_current_candidates(candidates)
     selected=sum(x.get('selected')=='YES' for x in candidates)
     retrieved=sum(x.get('retrieved')=='YES' for x in candidates)
     reviewed=sum(x.get('reviewed')=='YES' for x in candidates)
     final=sum(x.get('final_used')=='YES' for x in candidates)
     found=sum(x.get('lookup_status')=='FOUND' for x in candidates)
-    return f'검색 {retrieved}건 · 검토 {reviewed}건 · 선정 {selected}건 · 최종 활용 확인 {final}건 · 원본 조회 성공 {found}건 (현재 턴 작업별 자료 행 기준)'
+    return f'검색 {retrieved}건 · 검토 {reviewed}건 · 선정 {selected}건 · 최종 활용 확인 {final}건 · 원본 조회 성공 {found}건 (현재 결과 행 기준) · 이전/미채택 {previous}건'
+
+
+def diagnostic_summary(meta):
+    diag=meta.get('execution_diagnostics') or {}
+    pieces=[]
+    for key in ('supervisor_error','supervisor_error_code','composition_code','fallback_code'):
+        if diag.get(key): pieces.append(f"{key}: {diag[key]}")
+    for task in meta.get('tasks') or []:
+        if task.get('status') not in ('failed','skipped','needs_input'): continue
+        codes=([task['reason_code']] if task.get('reason_code') else [])+(task.get('warning_codes') or [])
+        fields=task.get('needed_fields') or []
+        upstream=task.get('blocked_by') or []
+        details=[*dict.fromkeys(codes),*(['fields='+','.join(fields)] if fields else []),
+                 *(['blocked_by='+','.join(upstream)] if upstream else [])]
+        pieces.append(f"{task.get('task_id')}: {task.get('status')}"+(' ('+'; '.join(details)+')' if details else ''))
+    return '\n'.join(pieces)
 
 
 def summary_rows(tables, history=None):
@@ -144,7 +168,7 @@ def summary_rows(tables, history=None):
     if history.get('notice'):
         yield from event('기록 범위',history['notice'])
     yield from event('검색 및 근거 요약',trace_summary(candidates))
-    if candidates:
+    if _current_candidates(candidates):
         for x,vals in candidate_display(candidates):
             rank,name,stages,selection,fund,final,lookup=vals
             yield ['검색 자료',name,rank,stages,selection,fund,final,lookup,
@@ -157,6 +181,8 @@ def summary_rows(tables, history=None):
     if type(time) in (int,float): metrics.append(f'현재 턴 {time/1000:.2f}초')
     if type(calls) in (int,float): metrics.append(f'LLM {calls}회')
     if metrics: yield from event('실행 정보',' · '.join(metrics))
+    failure=diagnostic_summary(meta)
+    if failure: yield from event('실패/추가 확인 원인',failure)
     label='추가 확인' if status=='waiting_for_user' else '최종 답변' if status in ('completed','partial') else '처리 결과'
     yield from event(label,clean_text(meta.get('final_answer')))
 
@@ -272,7 +298,7 @@ def add_summary_sheet(workbook, tables, history=None):
 
     r+=1; r=section(r,'2  |  이번 턴 검색 및 근거')
     r=text_rows(r,'추적 결과',trace_summary(candidates))
-    if candidates:
+    if _current_candidates(candidates):
         for j,label in enumerate(('검색 순위','자료명','검색 / 검토','선정','계산 근거','최종 활용','원본 조회'),1):
             cell(r,j,label,bold=True,color='FFFFFF',fill=DARK,align='center' if j!=2 else 'left')
         ws.row_dimensions[r].height=27; r+=1
@@ -285,6 +311,8 @@ def add_summary_sheet(workbook, tables, history=None):
         r=text_rows(r,'참고','미확인 = 명시적인 활용 근거가 확인되지 않음. 기록된 선정 사유·자료 ID·근거값은 기존 상세 시트를 참고하세요.')
     else:
         r=text_rows(r,'자료 없음','이번 턴에는 추적된 검색 자료가 없습니다. 추가 정보 확인 또는 검색 없는 답변일 수 있습니다.')
+    failure=diagnostic_summary(meta)
+    if failure: r=text_rows(r,'실패/추가 확인 원인',failure)
     if status!='waiting_for_user':
         r+=1; r=section(r,'3  |  현재 답변 원문')
         r=text_rows(r,current_label,meta.get('final_answer'))
