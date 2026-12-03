@@ -18,6 +18,8 @@ def _diagnostics(resolved=None, *, code=None, model_calls=0, comparison=None):
 def resolve_for_advice(state, *, general=False):
     """DB/LLM 호출 없이 준비. 검수 노드가 없는 경우 임의 통과 처리하지 않는다."""
     resolved=resolve_state(state,general=general)
+    from agent.partial_fund_phase3 import mark_partial_omissions
+    mark_partial_omissions(resolved)
     if not general and not resolved.accepted:
         return resolved,None
     comparison=compare_if_needed(resolved)
@@ -28,6 +30,12 @@ def resolve_for_advice(state, *, general=False):
 def prepare_advice(state, *, general=False):
     resolved,comparison=resolve_for_advice(state,general=general)
     context=make_context(resolved,comparison) if general or resolved.accepted else None
+    if context is not None and not general:
+        from agent.nodes.consultation_presentation_phase3 import build_coverage, assessments
+        context['objective_coverage']=build_coverage(state,resolved)
+        context['condition_assessments']={key:{**{k:v for k,v in item.items() if k!='conditions'},
+            'conditions':[{k:v for k,v in row.items() if k!='source_text'} for row in item['conditions']]} for key,item in assessments(resolved).items()}
+        context['coverage_instruction']='부분 성공은 확인된 계산만 설명하고, 누락된 목적과 추가 확인 항목을 명시하세요. 개별 무제한 조건은 전체 자격 또는 실제 적용금리 보장이 아닙니다. 수치와 원문 인용은 기존 참조 토큰 규칙을 따르세요.'
     return resolved,comparison,context
 
 
@@ -50,7 +58,7 @@ def run_final_advice(state, *, model=None, config=None, general=False, draft_sin
         if draft_sink is not None:
             from copy import deepcopy
             draft_sink(deepcopy(draft))
-        partial=bool(resolved.blocked or resolved.omissions or (comparison and comparison['status']=='not_comparable'))
+        partial=bool(resolved.blocked or resolved.omissions or (comparison and comparison['status']=='not_comparable') or (context.get('objective_coverage') or {}).get('status')=='partial')
         return {'status':'partial' if partial else 'draft_ready','final_advice':advice,
                 'diagnostics':_diagnostics(resolved,model_calls=calls,comparison=comparison)}
     except AdviceBlocked as exc:

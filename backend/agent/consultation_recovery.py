@@ -236,6 +236,11 @@ def task_diagnostics(output, record):
     out = {'reason_code': diagnostic_code(record.get('reason')), 'warning_codes': list(dict.fromkeys(c for c in codes if c))[:16],
            'needed_fields': list(dict.fromkeys(f for x in (fields if isinstance(fields, list) else []) if (f := diagnostic_field(x))))[:24],
            'missing_requirements': missing_diagnostics(output)}
+    marker = _dict(_dict(output.get('data')).get('partial_calculation'))
+    if marker.get('scope') == 'terminal_display_only':
+        out['partial_calculation'] = {'original_status': marker.get('original_status') if marker.get('original_status') in ('failed','needs_input') else 'unknown',
+            'completed_count': min(32,len(marker.get('completed_aliases',[]))) if isinstance(marker.get('completed_aliases'),list) else 0,
+            'omitted_count': min(32,len(_rows(marker.get('omitted_aliases'))))}
     return {k: v for k, v in out.items() if v not in (None, [], {})}
 
 
@@ -246,6 +251,9 @@ def execution_diagnostics(state):
     for stage in _rows(report.get('stages'))[-40:]:
         result['stages'].append({k: v for k, v in {'stage': diagnostic_field(stage.get('stage')),
             'status': diagnostic_field(stage.get('status')), 'reason_code': diagnostic_code(stage.get('reason'))}.items() if v is not None})
+    coverage = _dict(report.get('objective_coverage'))
+    if coverage.get('status') in ('covered','partial','not_applicable'):
+        result['objective_coverage'] = {'status': coverage['status'], **{k: coverage[k] for k in ('verified_task_count','unresolved_task_count') if type(coverage.get(k)) is int and 0 <= coverage[k] <= 100}}
     for key in ('supervisor_error', 'supervisor_error_code'):
         code = diagnostic_code(report.get(key))
         if code:

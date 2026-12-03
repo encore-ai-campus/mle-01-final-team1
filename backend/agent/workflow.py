@@ -333,8 +333,15 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         return {"workflow_report": record_stage(state, "skip_unavailable", "skipped", "no_callable_task_in_wave")}
 
     def collector(state: WorkflowState):
+        outbox = state.get("agent_outbox") or []
+        partial_diagnostics = {}
+        if complete:
+            from agent.partial_fund_phase3 import preserve_terminal_outputs
+            outbox, partial_diagnostics = preserve_terminal_outputs(state, outbox)
         plan, results, report = collect_results(state["execution_plan"], state.get("agent_results") or {},
-                                               state.get("agent_outbox") or [], state["workflow_report"])
+                                               outbox, state["workflow_report"])
+        for tid, diagnostic in partial_diagnostics.items():
+            report["tasks"].setdefault(tid, {})["partial_calculation"] = diagnostic
         scenario = state.get("scenario_state")
         plan, results, reviews, expansions = expand_candidate_work(plan, results, state.get("review_results") or {}, scenario)
         if complete:
@@ -534,7 +541,9 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         budget=get_budget(config)
         if budget is not None: report['execution']=budget.report()
         if response is not None:
-            partial=prior.get('composition_status')=='partial' or bool((response.get('dashboard') or {}).get('warnings'))
+            coverage=response.get('objective_coverage') or {}
+            partial=prior.get('composition_status')=='partial' or bool((response.get('dashboard') or {}).get('warnings')) or coverage.get('status')=='partial'
+            report['objective_coverage']={k:coverage[k] for k in ('status','verified_task_count','unresolved_task_count') if k in coverage}
             if prior.get('independent_work') and any(t.get('status') in ('failed','skipped','needs_input') for t in (state.get('execution_plan') or {}).get('tasks',[])):
                 partial=True
             report.update(status='partial' if partial else 'completed',financial_advice_available=True,response=response,

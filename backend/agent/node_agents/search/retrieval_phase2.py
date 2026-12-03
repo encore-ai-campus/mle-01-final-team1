@@ -379,7 +379,8 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
                         target={'kind':domain+'_id','id':next(iter(ids))}
                         # Equivalent exact-ID lookup, same field list/date/scope only.
                         _cache_put(_request_key({**request,'search_spec':{**spec,'targets':[target]}}),{**result,'facts':clean})
-            return result
+            from agent.nodes.consultation_presentation_phase3 import attach_condition_source_refs
+            return attach_condition_source_refs(result)
         finally:
             _note('SEARCH_ROUTE',domain=domain,route=route,queries=self.last_query_count,embeddings=self.last_embedding_calls,elapsed_ms=int((monotonic()-start)*1000))
 

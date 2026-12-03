@@ -41,7 +41,8 @@ def _session_error(exc):
       'UNKNOWN_PROFILE_CHANGE':'이미 처리되었거나 확인할 수 없는 변경 요청입니다.'}.get(str(exc),'상담이 만료되었거나 사용할 수 없습니다. 새 대화를 시작해 주세요.'))
 
 def _failure_response(message):
-    return {'schema_version':'consultation.v1','answer':message,'questions':[],'candidate_cards':[],'comparisons':[],'dashboard':None}
+    return {'schema_version':'consultation.v1','answer':message,'questions':[],'candidate_cards':[],'comparisons':[],'dashboard':None,
+            'profile_registration_suggestions':[]}
 
 def _questions(result):
     rows=[]
@@ -70,6 +71,7 @@ def response_envelope(result,budget):
     else:
         response=dict(response)
         if status=='waiting_for_user':advice=None;response['questions']=_questions(result)
+    response.setdefault('profile_registration_suggestions',[])
     tasks=[]
     for t in (result.get('execution_plan') or {}).get('tasks',[]):
         if not isinstance(t,dict):continue
@@ -99,6 +101,7 @@ def chat(body:ChatRequest,current_user=Depends(get_current_user)):
                 logger.warning('Consultation intake failed: %s',type(exc).__name__)
                 raise HTTPException(422,'추가 질문의 답변 형식 또는 상담 상태를 확인해 주세요.') from None
             try:
+                ports=None
                 pending=[q for q in state.get('pending_input',[]) if q.get('status')=='pending']
                 if pending and (body.clarification_reply or body.answers or partial or any(q.get('status')=='resolved' for q in state.get('pending_input',[]))):
                     # Partial input is a normal conversational state. No search,
@@ -115,11 +118,23 @@ def chat(body:ChatRequest,current_user=Depends(get_current_user)):
                     envelope['response']['questions']=envelope['pending_input']
                 if envelope['status'] in {'completed','partial','waiting_for_user'}:
                     session.commit(question,as_jsonable(result),envelope['response'],partial_answers=partial)
+                # Optional proposal errors never replace a valid consultation envelope.
+                if envelope['status'] in {'completed','partial'} and ports is not None:
+                    try:
+                        from api.contract_suggestions_phase3 import collect_suggestions
+                        suggestions=collect_suggestions(session,result,question,ports,budget)
+                        envelope['response']['profile_registration_suggestions']=as_jsonable(suggestions)
+                        envelope['execution']['profile_registration']={'status':'suggested' if suggestions else 'not_suggested','count':len(suggestions)}
+                    except Exception as exc:
+                        logger.warning('Optional profile suggestion skipped: %s',type(exc).__name__)
+                        envelope['execution']['profile_registration']={'status':'unavailable','count':0}
+                envelope['profile_registration_suggestions']=envelope['response'].get('profile_registration_suggestions',[])
             except SessionError:raise
             except Exception as exc:
                 logger.warning('Consultation failed: %s',type(exc).__name__)
                 envelope=response_envelope({'consultation_id':session.consultation_id},budget)
             if envelope['status']=='failed':logger.warning('Consultation response unavailable: %s',envelope['error_code'])
+            envelope.setdefault('profile_registration_suggestions',[])
             return envelope
     except SessionError as exc:raise _session_error(exc) from None
 
@@ -128,6 +143,13 @@ def approval(body:ApprovalRequest,current_user=Depends(get_current_user)):
     user_id=_owner(current_user)
     try:
         with sessions.checkout(str(user_id),body.consultation_id) as session:
+            if body.change_id.startswith('suggestion_'):
+                try:
+                    from api.contract_suggestions_phase3 import resolve_optional
+                    return resolve_optional(session,user_id,body.change_id,body.action)
+                except Exception as exc:
+                    logger.warning('Optional contract approval failed: %s',type(exc).__name__)
+                    raise HTTPException(409,'계약 등록 제안을 완료하지 못했습니다. 제안 만료 또는 프로필 버전·중복 여부를 확인한 뒤 새로 검토해 주세요. 상담 결과는 유지됩니다.') from None
             item=session.pending_changes().get(body.change_id)
             if item is None:raise SessionError('UNKNOWN_PROFILE_CHANGE')
             key,candidate=item

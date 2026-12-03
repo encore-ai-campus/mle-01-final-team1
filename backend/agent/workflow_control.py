@@ -66,6 +66,7 @@ def required_upstream(plan: dict, results: dict, task: Mapping[str, Any]) -> dic
                 or dep["status"] != "completed"
                 or not is_current_result(result, dep, plan["revision"])
                 or result["status"] != "completed"
+                or bool((result.get("data") or {}).get("partial_calculation"))
                 or candidate_issue(dep, result) is not None):
             raise SupervisorContractError("Required upstream result is missing, stale, or invalid: " + dep_id)
         accepted[dep_id] = deepcopy(result)
