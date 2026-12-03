@@ -15,6 +15,7 @@ from agent.search_spec import normalize_spec, resolve_spec, SearchSpecError, Unr
 from agent.retrieval_contract import fact_matches_target
 from .validation import filter_and_order, enrich_policy_benefits, validate_facts, validate_constraint_checks, sort_for
 from .retrieval_stability import policy_priority
+from .catalog_conditions import KEY as CATALOG_CONDITIONS, SCOPE as CATALOG_SCOPE, catalog_records, unresolved_eligibility, grounded_review_checks
 
 IDENTITY = ("task_id", "run_id", "plan_revision", "scenario_id")
 PROFILE_FIELDS = {
@@ -87,15 +88,21 @@ def _eligibility(hit: dict, profile: dict) -> dict:
     matched = [c["label"] for c in checks if c["status"] == "matched"]
     failed = [c["label"] for c in checks if c["status"] == "not_matched"]
     unknown = [c["label"] for c in checks if c["status"] == "unknown"]
-    if not hit["conditions_complete"]:
-        unknown.append("전체 가입·신청 요건의 원문 확인 필요")
-    if hit["availability"] == "unknown":
-        unknown.append("현재 신청·판매 여부 확인 필요")
+    catalog_unknown = unresolved_eligibility(hit)
+    if catalog_unknown is None:
+        # Old/custom retrievers without a successful detail-read assessment.
+        if not hit["conditions_complete"]:
+            unknown.append("전체 가입·신청 요건의 원문 확인 필요")
+        if hit["availability"] == "unknown":
+            unknown.append("현재 신청·판매 여부 확인 필요")
+    else:
+        unknown.extend(catalog_unknown)  # availability is a separate field
     if hit["availability"] in ("expired", "upcoming"):
         failed.append("신청 또는 판매 종료" if hit["availability"]=="expired" else "신청 또는 판매 시작 전")
     status = "ineligible" if failed else "needs_check" if unknown else "eligible"
     return {"status": status, "checks": checks, "matched_conditions": matched,
-            "unverified_conditions": unknown, "unmatched_conditions": failed}
+            "unverified_conditions": unknown, "unmatched_conditions": failed,
+            **({"assessment_scope": CATALOG_SCOPE} if catalog_unknown is not None else {})}
 
 
 def _metric_refs(value: Any, refs: set[str]) -> None:
@@ -138,6 +145,8 @@ def _validate_hits(raw: Any, domain: Domain, limit: int) -> list[dict]:
         if not isinstance(row.get("key_attributes"), dict) or not isinstance(row.get("conditions"), list):
             raise ValueError("invalid attributes or conditions")
         _metric_refs(row["key_attributes"], refs)
+        if CATALOG_CONDITIONS in row["key_attributes"] and catalog_records(row) is None:
+            raise ValueError("invalid catalog condition assessment")
         if domain == "policy" and not isinstance(row["key_attributes"].get("benefits"), list):
             raise ValueError("policy benefits must be a list (empty if unknown)")
         for c in row["conditions"]:
@@ -423,7 +432,7 @@ class SearchAgent:
                 if not ok:
                     warnings.append('REQUIRED_TEXT_CONSTRAINT_UNVERIFIED_OR_FAILED'); continue
                 c=_candidate(h,item['reason'],0)
-                checks=deepcopy(item.get('review_checks',[])); eligibility=c['eligibility']
+                checks=grounded_review_checks(h,item.get('review_checks',[])); eligibility=c['eligibility']
                 if checks or notes:
                     eligibility['text_review_checks']=checks
                     eligibility['unverified_conditions']=list(dict.fromkeys([*eligibility['unverified_conditions'],*(x['condition'] for x in checks),*notes]))

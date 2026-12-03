@@ -2,6 +2,7 @@
 from __future__ import annotations
 from copy import deepcopy
 import re
+from agent.node_agents.search.catalog_conditions import catalog_presentation
 
 
 def obj(x): return x if isinstance(x,dict) else {}
@@ -17,6 +18,10 @@ _UNKNOWN={'','-','–','—','미기재','미공시','미확인','정보없음',
 
 
 def condition_breakdown(candidate,source_texts):
+    canonical = catalog_presentation(candidate)
+    if canonical is not None:
+        return canonical
+    # Legacy/custom searchers without a canonical successful detail read.
     attrs=obj(candidate.get('key_attributes')); eligibility=obj(candidate.get('eligibility'))
     allowed=set(rows(candidate.get('evidence_refs'))); result=[]
     by_field={}

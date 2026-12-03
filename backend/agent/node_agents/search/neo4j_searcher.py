@@ -17,6 +17,7 @@ from agent.search_spec import compare, number, RECORDS
 from .contracts import rate_option_evidence_matches
 from .engine import _eligibility
 from .amount_limits import explicit_limits
+from .catalog_conditions import capture_catalog_conditions
 from .validation import filter_and_order, enrich_policy_benefits
 from .retrieval_stability import balanced_pool, policy_priority, region_info, known_benefit_conflict, required_benefits_confirmed, validate_region_codebook
 
@@ -292,7 +293,8 @@ def product_hit(row, as_of, detail=None, rate_details=None):
     if row.get('institution_name'): refs.append(property_ref('Institution',row['institution_id'],'institution_name'))
     refs.extend(property_ref('ProductDisclosure',d['disclosure_id'],f) for f in ('disclosure_start_date','disclosure_end_date') if d.get(f))
     hit['evidence_refs'] = sorted(set(refs))
-    return hit
+    return capture_catalog_conditions(hit, p, detail_loaded=bool(detail and p),
+                                      ref_for_field=lambda f: evidence_ref('FinancialProduct',pid,f,ev))
 
 
 def policy_hit(row, as_of, detail=None):
@@ -334,7 +336,8 @@ def policy_hit(row, as_of, detail=None):
     if detail and p.get('regions'):
         refs.extend(property_ref('Region', code, 'region_code') for code in p['regions'] if isinstance(code,str) and code)
     hit['evidence_refs']=sorted(set(refs))
-    return hit
+    return capture_catalog_conditions(hit, p, detail_loaded=bool(detail),
+                                      ref_for_field=lambda f: evidence_ref('YouthPolicy',pid,f,ev))
 
 
 def response(hits=(), facts=(), *, partial=False, unsupported=False, warnings=()):

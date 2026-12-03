@@ -123,7 +123,11 @@ def _render_rate_option(option):
 def _resolve_token(item):
     p=item['payload']; kind=item['kind']
     if kind=='C':
-        c=item['context']; suffix=' (자격·모집 상태 확인 필요)' if c['eligibility']['status']!='eligible' or c['availability']!='active' else ''
+        c=item['context']
+        # A candidate name is an identity token, not a repeated condition warning.
+        from agent.node_agents.search.catalog_conditions import catalog_records
+        legacy = catalog_records(item.get('internal',{}).get('candidate',{})) is None
+        suffix=' (자격·모집 상태 확인 필요)' if legacy and (c['eligibility']['status']!='eligible' or c['availability']!='active') else ''
         return c['name']+suffix
     if kind=='M':
         if p.get('candidate_id'):
@@ -167,7 +171,7 @@ def make_context(resolved, comparison):
             selected={k:c.get(k) for k in ('name','agent','category','scenario_id','availability','as_of')}
             # No full eligibility records, private profile, arbitrary metadata, or source URLs in model context.
             selected['search_reason']=c.get('summary_reason')
-            selected['eligibility']={k:deepcopy(elig.get(k)) for k in ('status','matched_conditions','unverified_conditions')}
+            selected['eligibility']={k:deepcopy(elig.get(k)) for k in ('status','matched_conditions','unverified_conditions','assessment_scope')}
         elif kind=='M':
             selected={k:p[k] for k in ('name','value','unit','value_kind','scenario_id','as_of','amount_basis','feasible','rate_basis','goal_ref') if k in p}
             internal=item['internal']; ck=internal.get('candidate_key')
