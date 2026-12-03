@@ -8,6 +8,9 @@ export type ChatResponse = {
   pending_input: unknown[]
   basic_profile_changes: unknown[]
   financial_profile_changes: unknown[]
+  status?: string | null
+  response?: unknown
+  error_message?: string | null
 }
 
 export async function chatApi(message: string): Promise<ChatResponse> {

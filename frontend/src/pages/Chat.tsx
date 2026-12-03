@@ -78,10 +78,24 @@ export default function Chat() {
         if (value && typeof value === 'object') {
           const obj = value as Record<string, unknown>
 
-          for (const key of ['answer', 'text', 'message', 'content']) {
-            if (typeof obj[key] === 'string') {
+          for (const key of ['answer', 'text', 'message', 'content', 'summary']) {
+            if (typeof obj[key] === 'string' && obj[key]) {
               return obj[key] as string
             }
+          }
+
+          if (Array.isArray(obj.sections)) {
+            return obj.sections
+              .filter((section): section is Record<string, unknown> =>
+                section !== null && typeof section === 'object'
+              )
+              .map((section) =>
+                [section.title, section.body]
+                  .filter((value) => typeof value === 'string')
+                  .join('\n')
+              )
+              .filter(Boolean)
+              .join('\n\n')
           }
         }
 
@@ -89,19 +103,25 @@ export default function Chat() {
       }
 
       const answer =
+        extractText(result.response) ||
         extractText(post) ||
         extractText(advice) ||
         (
           result.pending_input.length > 0
             ? '추가 정보 확인이 필요합니다.'
-            : '상담 요청은 처리되었지만 표시할 답변이 없습니다.'
+            : '상담 답변을 생성하지 못했습니다.'
         )
+
+      const failed = result.status === 'failed'
+      const displayText = failed
+        ? result.error_message || '상담 처리에 실패했습니다. 다시 시도해 주세요.'
+        : answer
 
       patchBot(botId, (m) => ({
         ...m,
-        text: answer,
-        shown: answer.length,
-        status: 'done',
+        text: displayText,
+        shown: displayText.length,
+        status: failed ? 'error' : 'done',
       }))
 
     } catch (error) {

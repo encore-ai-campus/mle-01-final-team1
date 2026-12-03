@@ -40,8 +40,16 @@ def chat(
 
         state = make_input(None, body.message)
         result = workflow.invoke(state)
+        report = result.get("workflow_report") or {}
 
         return {
+            "status": report.get("status") or result.get("phase"),
+            "response": as_jsonable(report.get("response")),
+            "error_message": (
+                report.get("message")
+                if report.get("status") == "failed"
+                else None
+            ),
             "consultation_id": result.get("consultation_id"),
             "final_advice": as_jsonable(result.get("final_advice")),
             "post_response": as_jsonable(result.get("post_response")),
