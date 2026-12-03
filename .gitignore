@@ -34,3 +34,6 @@ Thumbs.db
 # 임베딩 생성 결과 및 캐시
 data/processed/youth_policy_embedded*.json
 data/processed/youth_policy_embeddings.db*
+
+# Local backend logs and development evaluation data (never commit)
+/backend/logs/
