@@ -8,6 +8,7 @@ from copy import deepcopy
 from hashlib import sha256
 import re
 from agent.retrieval_contract import normal_name
+from agent.reported_contract_state import split_clauses, state_blocked, existing_contract_text
 from agent.consultation_scope import MONEY, DURATION, SYNTHETIC, _money, _ref, extract_registry
 
 COLLECTIONS={'savings':('holdings','holding_id','product'), 'deposit':('holdings','holding_id','product'),
@@ -61,8 +62,8 @@ def _extract_number(text,pattern,parser,turn,unit):
 def extract_report(text,turn_id,registry=None):
     """One conservative, explicit report. Multiple or hypothetical clauses are not auto-linked."""
     if not isinstance(text,str) or not text.strip() or len(text)>6000 or text in SYNTHETIC:return None
-    if re.search(UNCERTAIN,text):return None
-    clauses=re.split(r'[,.!?;\n]|(?:그리고|또한)\s+',text)
+    if state_blocked(text) or re.search(UNCERTAIN,text):return None
+    clauses=split_clauses(text)
     matches=[]
     for clause in clauses:
         if not re.search(ACTUAL,clause):continue
@@ -82,6 +83,8 @@ def extract_report(text,turn_id,registry=None):
     if kind=='policy' and not re.search(r'받(?:았|고\s*있)|수령|수혜|가입',clause):return None
     if kind=='loan' and not re.search(r'받(?:았|고\s*있)|이용\s*중',clause):return None
     fields={}
+    # Same-clause future terms are not the existing contract terms.
+    clause=existing_contract_text(clause)
     if kind=='savings':
         reg=registry if isinstance(registry,dict) and registry.get('source_digest')==_ref(text) else extract_registry(text,turn_id)
         h=reg.get('reported_holding') or {}
@@ -95,7 +98,10 @@ def extract_report(text,turn_id,registry=None):
             val=_extract_number(clause,rf'(?:매달|매월|월)\s*(?P<v>{MONEY})\s*(?:씩|을|를)?\s*(?:납입|넣|적립|붓)',_money,turn_id,'KRW/month')
             if val:fields['monthly_contribution_krw']=val
     if kind in {'savings','deposit','loan'}:
-        v=_extract_number(clause,r'(?:약정\s*금리|계약\s*금리|연\s*금리)\s*(?:는|가|:)?\s*(?P<v>\d{1,2}(?:\.\d+)?\s*%)',lambda s:float(s.rstrip('%').strip()),turn_id,'%/year')
+        rate_text=clause
+        if not re.search(r'신규|새(?:로운)?\s*(?:적금|예금|대출)|갈아타|추천|후보',text):
+            rate_text=' '.join([clause,*[c for c in clauses if c!=clause and re.match(r'^(?:(?:기존|현재)\s*)?(?:약정\s*금리|계약\s*금리|연\s*금리)',c)]])
+        v=_extract_number(rate_text,r'(?:약정\s*금리|계약\s*금리|연\s*금리)\s*(?:는|가|:)?\s*(?P<v>\d{1,2}(?:\.\d+)?\s*%)',lambda s:float(s.rstrip('%').strip()),turn_id,'%/year')
         if v and 0<=v['value']<=100:fields['annual_rate_pct']=v
     if kind=='loan':
         v=_extract_number(clause,rf'(?P<v>{MONEY})\s*(?:을|를)?\s*받았',_money,turn_id,'KRW')

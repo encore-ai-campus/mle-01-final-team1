@@ -3,7 +3,7 @@ from __future__ import annotations
 from copy import deepcopy
 import re
 from agent.search_spec import OPTION_FIELDS, NUMERIC, compare, number, benefit_type, RECORDS
-from agent.retrieval_contract import discovery_requested, name_matches
+from agent.retrieval_contract import discovery_requested, fact_matches_target
 from .retrieval_stability import balanced_pool, policy_priority, known_benefit_conflict
 
 
@@ -178,9 +178,8 @@ def validate_facts(raw,spec,profile,domain):
         if not isinstance(f.get('fact_id'),str) or not f['fact_id'] or f['fact_id'] in ids: raise ValueError('fact id')
         entity=f.get('entity_ref'); status=f.get('status'); source=f.get('source_kind')
         if not isinstance(entity,dict) or set(entity)!={'kind','id'} or not isinstance(entity['id'],str) or not entity['id'] or f.get('field') not in spec.get('fact_fields',[]) or f['field'] not in FACT_FIELDS[domain]: raise ValueError('fact entity or field')
-        direct=any(t.get('kind')==entity['kind'] and t.get('id')==entity['id'] for t in targets)
-        name_match=any(t['kind']==entity['kind'].replace('_id','_name') and name_matches(t,f) for t in targets)
-        if not (direct or name_match or (discovery and entity['kind']==domain+'_id' and source==('policy_record' if domain=='policy' else 'catalog') and status=='verified' and isinstance(f.get('target_name'),str) and f['target_name'].strip())): raise ValueError('unrequested fact target')
+        matched=any(fact_matches_target(t,f) for t in targets)
+        if not (matched or (discovery and entity['kind']==domain+'_id' and source==('policy_record' if domain=='policy' else 'catalog') and status=='verified' and isinstance(f.get('target_name'),str) and f['target_name'].strip())): raise ValueError('unrequested fact target')
         if status not in {'verified','user_reported','unknown','conflicting'} or source not in {'contract_snapshot','catalog','policy_record','user_report'} or 'value' not in f: raise ValueError('fact status')
         if status in {'unknown','conflicting'} and f['value'] is not None: raise ValueError('unknown fact has value')
         if status in {'verified','user_reported'} and f['value'] is None: raise ValueError('known fact lacks value')

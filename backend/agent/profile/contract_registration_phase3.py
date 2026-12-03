@@ -40,12 +40,8 @@ def _same_or_unresolved(record, value, field):
 
 
 def _status_quote(kind,question):
-    # Historical past-only reports do not prove the account is still active.
-    pattern=(r'받고\s*있|수혜\s*중|수령\s*중' if kind=='policy' else
-             r'이용\s*중|상환\s*중|상환하고\s*있|갚고\s*있' if kind=='loan' else
-             r'가입\s*중|가입해\s*있|가입되어\s*있|가입돼\s*있|납입\s*중|납입하고\s*있|예치\s*중|유지\s*중')
-    match=re.search(pattern,question)
-    return match.group() if match else None
+    from agent.reported_contract_state import current_status_quote
+    return current_status_quote(kind,question)
 
 
 def proposal_draft(result,question):

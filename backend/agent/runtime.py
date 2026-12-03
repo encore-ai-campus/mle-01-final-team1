@@ -38,10 +38,10 @@ def get_workflow():
     return graph.with_config(config)
 
 
-def invoke_consultation(state, *, ports=None, budget=None):
+def invoke_consultation(state, *, ports=None, budget=None, evaluation_sink=None):
     """One request, one budget; no user-specific closure in the cached graph."""
     budget = budget or ExecutionBudget.from_env()
     # Development-only evaluation; production graph behavior is unchanged.
     from agent.tests.dev_evaluation.runtime import invoke_with_evaluation
     return invoke_with_evaluation(get_workflow().invoke, state, {"configurable": {"supervisor_ports": ports,
-                                                                  "execution_budget": budget}})
+                                                                  "execution_budget": budget}},evaluation_sink=evaluation_sink)

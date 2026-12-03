@@ -28,7 +28,7 @@ from agent.candidate_fanout import expand_ready, project_candidate_input, SOURCE
 from agent.consultation_recovery import (blocked_fund_tasks, catalog_period_not_user_input,
                                          shared_question_applies, task_index, diagnostic_code)
 from agent.consultation_scope import (update_context, registry_for, project_inputs, projected_quotes,
-                                     add_independent_work, add_candidate_fallbacks, roadmap_ready, ROADMAP_MARKER,
+                                     add_independent_work, add_candidate_fallbacks, roadmap_ready, ROADMAP_MARKER, candidate_quotes_isolated,
                                      covered_blocker, covered_goal_requirement, completed_independent)
 from agent.workflow_control import (
     collect_results, failed_output, is_current_result, candidate_issue,
@@ -142,6 +142,9 @@ def _build_input(binding: AgentBinding, state: WorkflowState, task: dict) -> Age
         quotes = projected_quotes(payload)
         if quotes is not None:
             payload["source_quotes"] = quotes
+        elif candidate_quotes_isolated(state,task):
+            # Absence of a scoped amount does not authorize using existing-contract quotes.
+            payload["source_quotes"] = []
     if upstream:
         payload["upstream_results"] = upstream
     if answers:
@@ -374,6 +377,11 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         if (targets or blocked) and attempts < max_execution_replans and budget.can_work():
             return "replan_execution"
         if questions:
+            # Existing blocking questions retain the old path. New questions can
+            # accompany a verified partial answer; review before making that choice.
+            if (complete and not any(q.get('status')=='pending' for q in state.get('pending_input') or [])
+                    and any(t.get('status')=='completed' for t in tasks.values())):
+                return "evidence"
             return "clarify_work"
         return "evidence"
 
@@ -387,17 +395,18 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
     def _clarification_drafts(state):
         from agent.consultation_context import FIELDS, canonical, field_info
         from agent.supervisor.tools.profile_fields import READ_FIELDS
+        from agent.partial_followup_final import missing_user_fields, FUND_USER_FIELDS, LABELS
         drafts=[]; prior=state.get('pending_input') or []
         plan=state.get('execution_plan') or {}; tasks=task_index(state)
         for task in plan.get('tasks',[]):
-            if task.get('status')!='needs_input' or covered_goal_requirement(state,task['task_id']):continue
+            if task.get('status') not in ('needs_input','completed') or covered_goal_requirement(state,task['task_id']):continue
             out=(state.get('agent_results') or {}).get(task['task_id']) or {}
-            if not is_current_result(out,task,plan['revision']) or out.get('status')!='needs_input':continue
-            blocked={i.get('field') for i in (out.get('data') or {}).get('missing_requirements',[]) if isinstance(i,dict) and i.get('source') not in ('input','profile',None)}
+            if not is_current_result(out,task,plan['revision']):continue
             known=(state.get('consultation_context') or {}).get('facts',{}) if task.get('scenario_id') is None else {}
-            for f in out.get('needed_fields') or []:
-                if isinstance(f,str) and (f in blocked or canonical(f) in known):continue
-                if not isinstance(f,str) or (canonical(f) not in FIELDS and f not in READ_FIELDS):continue
+            known=project_inputs(state,task,known)
+            for f in missing_user_fields(task,out):
+                if canonical(f) in known:continue
+                if canonical(f) not in FIELDS and f not in READ_FIELDS and not (task.get('agent')=='fund' and f in FUND_USER_FIELDS):continue
                 if catalog_period_not_user_input(f,out,task,state,current_result=is_current_result,candidate_issue=candidate_issue):continue
                 # Multiple named goal deadlines are not one global term. An already
                 # scheduled independent roadmap supplies the goal calculation.
@@ -407,6 +416,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
                 if any(isinstance(q,dict) and f in q.get('fields',[]) and shared_question_applies(q,task,tasks)
                        for q in [*prior,*drafts]):continue
                 label,kind=field_info(f)
+                label=LABELS.get(f,label)
                 if kind=='unsupported':continue
                 drafts.append({'question':f'{label} 정보를 확인해 주세요.', 'fields':[f], 'target':task['task_id'], 'scenario_id':task.get('scenario_id')})
         return drafts[:8]
@@ -446,6 +456,9 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
             return "replan_review"
         if not complete:
             return "comparison" if len((state.get("scenario_state") or {}).get("scenarios", [])) > 1 else "final_advice_stage"
+        if _clarification_drafts(state):
+            from agent.partial_followup_final import has_reviewed_display
+            if not has_reviewed_display(state):return "clarify_work"
         return "final_advice_stage"
 
     def evidence(state: WorkflowState, config: RunnableConfig):
@@ -548,6 +561,19 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
                 partial=True
             report.update(status='partial' if partial else 'completed',financial_advice_available=True,response=response,
                           message='확인된 범위의 상담 결과입니다.' if partial else '검증된 상담 답변을 생성했습니다.')
+            # Only AFTER the validated answer is rendered, issue exact task-scoped
+            # follow-up IDs. The ordinary resolver never accepts pending inputs.
+            drafts=_clarification_drafts(state) if partial and not prior.get('general_route') else []
+            if drafts:
+                from agent.supervisor.clarification import merge_pending_questions
+                try:
+                    pending=merge_pending_questions(drafts,state,state.get('scenario_state'))
+                except (ValueError,TypeError,KeyError):
+                    report['partial_followup']='question_contract_unavailable'
+                else:
+                    report['partial_followup']='available'
+                    response['questions']=[deepcopy(q) for q in pending if q.get('status')=='pending']
+                    return {"phase":"completed","pending_input":pending,"workflow_report":report}
             return {"phase":"completed","workflow_report":report}
         waiting=state.get('phase')=='waiting_for_user'
         report.update(status='waiting_for_user' if waiting else 'failed',financial_advice_available=False,
@@ -611,7 +637,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
     graph.add_edge("replan_execution","supervisor")
     graph.add_edge("replan_review","supervisor")
     graph.add_edge("evidence","reflection")
-    routes={"final_advice_stage":"final_advice_stage","replan_review":"replan_review"}
+    routes={"final_advice_stage":"final_advice_stage","replan_review":"replan_review","clarify_work":"clarify_work"}
     if not complete:
         routes["comparison"]="comparison"; graph.add_edge("comparison","final_advice_stage")
     graph.add_conditional_edges("reflection",after_reflection,routes)
