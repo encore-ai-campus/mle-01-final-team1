@@ -1,0 +1,71 @@
+"""SearchSpec compatibility and v2 boundary regressions (no network)."""
+import unittest
+from agent.search_spec import normalize_spec, SearchSpecError
+from agent.retrieval_contract import normal_name, name_matches, route_for
+from agent.supervisor.llm.schema_constraints import search_schema
+
+
+class RetrievalContractTests(unittest.TestCase):
+    def test_legacy_product(self):
+        s={'mode':'recommendations','product_types':['savings'],'filters':[{'field':'term_months','op':'eq','value':12}]}
+        self.assertEqual(normalize_spec('product',s),s)
+        self.assertEqual(route_for('product',s),'structured')
+
+    def test_legacy_policy(self):
+        s={'mode':'recommendations','semantic_query':'청년 자격시험 응시료'}
+        self.assertEqual(normalize_spec('policy',s),s)
+        self.assertEqual(route_for('policy',s),'semantic')
+
+    def test_policy_history(self):
+        s=normalize_spec('policy',{'mode':'facts','semantic_query':'자격시험 응시료 지원','fact_fields':['policy_name','application_period'],
+            'retrieval':{'strategy':'hybrid','purpose':'regional_history','target_regions':['전남 영암군'],'keywords':{'required':['응시료']}}})
+        self.assertEqual(s['retrieval']['temporal_scope'],'include_expired')
+        self.assertEqual(route_for('policy',s),'hybrid')
+
+    def test_keyword_policy_without_embedding(self):
+        s=normalize_spec('policy',{'mode':'recommendations','retrieval':{'strategy':'keyword','keywords':{'required':['응시료']}}})
+        self.assertEqual(route_for('policy',s),'keyword')
+
+    def test_product_keyword_facts(self):
+        s=normalize_spec('product',{'mode':'facts','fact_fields':['product_name'],'retrieval':{'strategy':'keyword','keywords':{'required':['푸른적금']}}})
+        self.assertEqual(route_for('product',s),'keyword')
+
+    def test_exact_target(self):
+        s=normalize_spec('product',{'mode':'facts','targets':[{'kind':'product_id','id':'p1'}],'fact_fields':['rate_options'],'retrieval':{'strategy':'exact'}})
+        self.assertEqual(route_for('product',s),'exact')
+
+    def test_product_semantic_rejected(self):
+        for x in (None,'','적금'):
+            with self.subTest(x=x),self.assertRaises(SearchSpecError):normalize_spec('product',{'mode':'recommendations','product_types':['savings'],'semantic_query':x})
+
+    def test_historical_recommendation_rejected(self):
+        with self.assertRaises(SearchSpecError):normalize_spec('policy',{'mode':'recommendations','semantic_query':'시험','retrieval':{'temporal_scope':'include_expired'}})
+
+    def test_exact_lexical_conflict(self):
+        with self.assertRaises(SearchSpecError):normalize_spec('policy',{'mode':'facts','targets':[{'kind':'policy_id','id':'1'}],'fact_fields':['policy_name'],'retrieval':{'strategy':'keyword','keywords':{'required':['응시료']}}})
+
+    def test_fact_limits(self):
+        with self.assertRaises(SearchSpecError):normalize_spec('product',{'mode':'facts','requested_limit':2,'fact_fields':['product_name'],'retrieval':{'strategy':'keyword','keywords':{'required':['적금']}}})
+
+    def test_keyword_private_text_rejected(self):
+        for x in ('01012345678','someone@example.com','https://example.com'):
+            with self.subTest(x=x),self.assertRaises(SearchSpecError):normalize_spec('policy',{'mode':'recommendations','retrieval':{'strategy':'keyword','keywords':{'required':[x]}}})
+
+    def test_normalization_not_fuzzy_identity(self):
+        self.assertEqual(normal_name('푸른 (정기) 적금'),normal_name('푸른정기적금'))
+        self.assertFalse(name_matches({'name':'푸른적금'},{'target_name':'푸른플러스적금'}))
+        self.assertFalse(name_matches({'name':'푸른적금','institution_name':'A은행'},{'target_name':'푸른적금','institution_name':'B은행'}))
+
+    def test_schema_product_no_semantic(self):
+        for branch in search_schema('product')['anyOf']:
+            self.assertNotIn('semantic_query',branch['properties'])
+
+    def test_schema_discovery_branch(self):
+        branches=search_schema('policy')['anyOf']
+        self.assertTrue(any('retrieval' in b['required'] and 'fact_fields' in b['required'] and 'targets' not in b['required'] for b in branches))
+
+    def test_no_new_private_target_in_identify(self):
+        with self.assertRaises(SearchSpecError):normalize_spec('product',{'mode':'facts','targets':[{'kind':'holding_id','id':'h1'}],'fact_fields':['annual_rate_pct'],'retrieval':{'purpose':'identify_reported_contract'}})
+
+
+if __name__=='__main__':unittest.main()
