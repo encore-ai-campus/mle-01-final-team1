@@ -134,6 +134,9 @@ def build_context(supervisor: "Supervisor", state: SupervisorWorkingState, count
     from agent.consultation_scope import registry_for
     scoped = registry_for(source)
     if scoped: view["scoped_consultation_inputs"] = deepcopy(scoped)
+    reported=ctx.get("reported_contracts_v2") or {}
+    if reported.get("schema_version")==2 and reported.get("source_turn_id")==source.get("turn_id") and reported.get("records"):
+        view["reported_contracts_v2"]=deepcopy(reported)
     results, reviews = _current_results(source)
     if results:
         view["agent_results"] = results

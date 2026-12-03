@@ -36,6 +36,10 @@ def search_schema(agent: str) -> dict[str, Any]:
         common["filters"]["items"]["properties"].pop("value_ref", None)
         common["filters"]["items"]["required"].append("value")
         common["targets"]["items"]["properties"].pop("institution_name", None)
+    strategies=common['retrieval']['properties']['strategy']['enum']
+    if agent=='product':
+        common['retrieval']['properties']['strategy']['enum']=[x for x in strategies if x not in {'semantic','hybrid','graph'}]
+        common['retrieval']['properties'].pop('target_regions',None)
     branches = []
     for mode in ("recommendations", "facts", "mixed"):
         props = deepcopy(common)
@@ -61,6 +65,15 @@ def search_schema(agent: str) -> dict[str, Any]:
         props["fact_fields"]["minItems"] = 1
         branches.append({"type": "object", "properties": props,
                          "required": ["mode", "semantic_query", "fact_fields"], "additionalProperties": False})
+    # Additional v2 discovery branch; no recommendation budget or private targets.
+    props = {k: deepcopy(common[k]) for k in ('fact_fields','review_focus','retrieval')}
+    if agent=='policy': props['semantic_query']=deepcopy(common['semantic_query'])
+    props['mode']={'type':'string','enum':['facts']}
+    props['fact_fields']['minItems']=1
+    branches.append({'type':'object','properties':props,'required':['mode','fact_fields','retrieval'],'additionalProperties':False})
+    if agent=='policy':
+        props=deepcopy(branches[0]['properties']); props.pop('semantic_query',None)
+        branches.append({'type':'object','properties':props,'required':['mode','retrieval'],'additionalProperties':False})
     return {"anyOf": branches}
 
 

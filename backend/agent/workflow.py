@@ -222,7 +222,16 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         report = record_stage(state, "supervisor", "completed")
         report["supervisor_route"] = command.goto
         target = "final_advice_stage" if command.goto == "final_advice" else command.goto
-        return Command(update={**command.update, "workflow_report": report}, goto=target)
+        update=dict(command.update)
+        intake=getattr(instance,"phase2_context",None)
+        if isinstance(intake,dict):
+            ctx=deepcopy(state.get("consultation_context") or {})
+            ctx.pop("reported_contracts_v2",None)
+            if intake.get("records"):ctx["reported_contracts_v2"]=deepcopy(intake)
+            update["consultation_context"]=ctx
+            # Diagnostics contain only counts/statuses, never user contract data.
+            report["contract_intake"]={"count":len(intake.get("records",[])),"statuses":[{"kind":r["product_type"],"profile":r["profile_match"]["status"],"catalog":r["public_reference"]["status"]} for r in intake.get("records",[])]}
+        return Command(update={**update, "workflow_report": report}, goto=target)
 
     def expand_candidate_work(plan, results, reviews, scenario):
         return expand_ready(plan, results, reviews, scenario, current_result=is_current_result,

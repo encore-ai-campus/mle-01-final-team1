@@ -7,7 +7,7 @@ from agent.node_agents.fund_agent.guided import wrap_guided
 from agent.node_agents.fund_agent.fund_agent_main import build_finance_bindings
 from agent.node_agents.search.adaptive_selector import public_selector
 from agent.execution_policy import ExecutionBudget, get_budget, env_int
-from agent.supervisor.adaptive import AdaptiveSupervisor
+from agent.supervisor.contract_aware import ContractAwareSupervisor as AdaptiveSupervisor
 from agent.supervisor.supervisor_main import Supervisor
 from agent.supervisor.tools.integration import bind_mvp_ports
 from services.observability import get_langfuse_handler
