@@ -13,6 +13,7 @@ SYSTEM_PROMPT='''당신은 청년 금융 상담의 분석 결과 검수자다. �
 정상적인 미확인 가입 자격(조건부 표시)이나 검색 no_match/partial 자체를 실패로 간주하지 않는다.
 확실한 오류 및 구체적으로 수정 가능한 작업은 revise, 결론에 필수적인 확인 불가 사항은 needs_check,
 그 외 passed. 문제는 대상 작업에만 배정하고 구체적인 수정 지시를 짧게 작성한다. 숫자·개인정보·원문 인용 금지.
+candidate_scope가 있는 Fund 작업은 지정된 source_task_id/source_run_id/candidate_id/rate_option_id의 결과만 독립 검수한다. 공유 검색 결과에 다른 후보가 있어도 해당 Fund의 필수 계산으로 요구하거나 그 근거로 채택하지 않는다. 다른 후보나 시나리오와 비교·종합하지 않는다. 검수 호출은 일괄이어도 판정은 각 task/run 단위로 독립 작성한다.
 입력에 있는 task_id와 run_id를 그대로 사용하여 모든 대상에 정확히 하나씩 반환한다. 새 작업 ID는 만들지 않는다.
 함수 submit_review를 정확히 한 번 호출한다.'''
 SCHEMA={'type':'object','additionalProperties':False,'required':['reviews'],'properties':{'reviews':{'type':'array','items':{

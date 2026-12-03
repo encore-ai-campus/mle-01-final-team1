@@ -96,8 +96,9 @@ class ToolManager:
                     if len(parts)!=3 or parts[2]!='value' or canonical(key)!=parts[1]:
                         raise Blocked([key],'Consultation reference field mismatch')
                     fact=(self.request.get('consultation_inputs') or {}).get(parts[1])
-                    if not isinstance(fact,dict) or fact.get('source')!='user_reported' or 'value' not in fact:
-                        raise Blocked([key],'Missing consultation input')
+                    from agent.clarification_intake import valid_fact
+                    if not valid_fact(parts[1],fact,self.request.get('consultation_inputs') or {}):
+                        raise Blocked([key],'Missing or invalid consultation input')
                     x=fact['value']
                 elif ref.startswith('result.'):
                     x=get_path(self.results,ref.removeprefix('result.'))
@@ -105,7 +106,9 @@ class ToolManager:
                     x=get_path(self.request.get('extra_answers') or {},ref.removeprefix('extra_answers.'))
                 else:raise Blocked([key],'허용하지 않는 입력 출처 참조')
                 meta={'field':key,'ref':ref}
-                if ref.startswith('consultation.'):meta.update(value_kind='planned',source_turn_id=fact.get('source_turn_id'))
+                if ref.startswith('consultation.'):
+                    meta.update(value_kind='planned',source_turn_id=fact.get('source_turn_id'),input_source=fact.get('source'))
+                    if fact.get('source')=='derived': meta.update(derivation=fact['derivation'],derived_from=fact['derived_from'])
                 if ref.startswith('result.'):
                     alias=ref.split('.')[1]
                     origin=next((row for row in self.records if row['alias']==alias and row['status']=='completed'),None)

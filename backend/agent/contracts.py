@@ -33,6 +33,8 @@ class AgentInput(TypedDict):
     revision_feedback: NotRequired[RevisionFeedback]
     consultation_inputs: NotRequired[dict[str, Any]]
     source_quotes: NotRequired[list[str]]
+    # Server-issued single-candidate scope; never caller/LLM-authored.
+    candidate_scope: NotRequired[dict[str, Any]]
 
 
 class AgentOutput(TypedDict):

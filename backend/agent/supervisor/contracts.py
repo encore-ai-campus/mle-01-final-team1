@@ -69,6 +69,7 @@ def normalize_task_search_spec(task: dict[str, Any]) -> dict[str, Any] | None:
 class TaskDraft(TypedDict):
     """Supervisor가 작성하는 작업 지시. 실행 ID와 상태는 서버 소유다."""
     search_spec: NotRequired[dict[str, Any]]
+    candidate_source_task_id: NotRequired[str]
     task_id: str
     agent: Literal["policy", "product", "fund"]
     objective: str
@@ -364,10 +365,14 @@ def validate_plan(plan: Any, scenario: dict[str, Any] | None) -> None:
         signature = (task["agent"], task.get("scenario_id"),
                      " ".join(task["objective"].split()).casefold(),
                      tuple(sorted(task["depends_on"])),
-                     json.dumps(task.get("search_spec"), sort_keys=True, ensure_ascii=False))
+                     json.dumps(task.get("search_spec"), sort_keys=True, ensure_ascii=False),
+                     task.get("candidate_source_task_id"),
+                     json.dumps(task.get("candidate_scope"), sort_keys=True, ensure_ascii=False))
         if signature in signatures:
             raise SupervisorContractError("동일 목적·분기·선행 조건의 중복 작업입니다.")
         signatures.add(signature)
+    from agent.candidate_fanout import validate_candidate_plan
+    validate_candidate_plan(plan, MAX_TASKS)
 
 
 def execution_waves(plan: dict[str, Any], scenario: dict[str, Any] | None = None) -> list[list[str]]:
@@ -437,6 +442,9 @@ def normalize_plan(
     tasks = raw.get("tasks")
     if not isinstance(tasks, list):
         raise SupervisorContractError("계획의 tasks[]가 필요합니다.")
+    from agent.candidate_fanout import inherit_scope, validate_inherited_families
+    old = previous if isinstance(previous, dict) else {}
+    previous_tasks = {t["task_id"]: t for t in old.get("tasks", []) if isinstance(t, dict) and isinstance(t.get("task_id"), str)}
     cleaned_tasks = []
     for task in tasks:
         if not isinstance(task, dict):
@@ -453,10 +461,11 @@ def normalize_plan(
         spec = normalize_task_search_spec(task)
         if spec is not None:
             cleaned_tasks[-1]["search_spec"] = spec
-    old = previous if isinstance(previous, dict) else {}
-    old_sig = [{k: t.get(k) for k in ("task_id", "agent", "objective", "scenario_id", "depends_on", "search_spec")}
+        inherit_scope(task, cleaned_tasks[-1], previous_tasks)
+    validate_inherited_families(cleaned_tasks, previous_tasks)
+    old_sig = [{k: t.get(k) for k in ("task_id", "agent", "objective", "scenario_id", "depends_on", "search_spec", "candidate_source_task_id", "candidate_scope")}
                for t in old.get("tasks", []) if isinstance(t, dict)]
-    new_sig = [{k: t.get(k) for k in ("task_id", "agent", "objective", "scenario_id", "depends_on", "search_spec")}
+    new_sig = [{k: t.get(k) for k in ("task_id", "agent", "objective", "scenario_id", "depends_on", "search_spec", "candidate_source_task_id", "candidate_scope")}
                for t in cleaned_tasks]
     old_revision = old.get("revision") if type(old.get("revision")) is int else 0
     changed = old_sig != new_sig or scenario_changed or input_changed

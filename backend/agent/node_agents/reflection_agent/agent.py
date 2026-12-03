@@ -60,7 +60,8 @@ def _context(state,tasks,targets):
         else:
             payload=_compact_value({k:data[k] for k in ('mode','candidates','facts','search_meta') if k in data})
         selected.append({'task_id':tid,'run_id':out['run_id'],'agent':task['agent'],'scenario_id':task.get('scenario_id'),
-            'depends_on':task.get('depends_on',[]),'objective':task.get('objective'),'warnings':out['warnings'],'data':payload})
+            'depends_on':task.get('depends_on',[]),'objective':task.get('objective'),'warnings':out['warnings'],'data':payload,
+            **({'candidate_scope':deepcopy(task['candidate_scope'])} if task.get('candidate_scope') else {})})
     ctx={'user_query':latest_question(state),'intent':_compact_value({k:v for k,v in obj(state.get('intent')).items() if k in ('purpose','operation','analysis_mode','strategy_preference')}),
          'scenarios':_compact_value(rows(obj(state.get('scenario_state')).get('scenarios'))),'targets':targets,'results':selected}
     if len(json.dumps(ctx,ensure_ascii=False,separators=(',',':'),allow_nan=False).encode())>MAX_CONTEXT_BYTES:

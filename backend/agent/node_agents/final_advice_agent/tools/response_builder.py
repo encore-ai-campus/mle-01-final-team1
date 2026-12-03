@@ -159,6 +159,7 @@ def add_difference_refs(resolved, comparison):
 
 def make_context(resolved, comparison):
     items=[]
+    candidate_keys={f"{v['payload']['source_task_id']}/{v['payload']['source_run_id']}/{v['payload']['candidate_id']}":k for k,v in resolved.items.items() if v['kind']=='C'}
     for key,item in resolved.items.items():
         p=item['payload']; c=item['context']; kind=item['kind']
         if kind=='C':
@@ -175,6 +176,8 @@ def make_context(resolved, comparison):
                 selected['calculation_tool']=internal.get('tool'); selected['calculation_alias']=internal.get('alias'); selected['source_task_id']=p['source_task_id']
                 for ref_field in ('candidate_ref','candidate_refs'):
                     if ref_field in p: selected[ref_field]=p[ref_field]
+                refs=p.get('candidate_refs') or ([p['candidate_ref']] if isinstance(p.get('candidate_ref'),str) else [])
+                selected['calculation_candidate_keys']=[candidate_keys[r] for r in refs if r in candidate_keys]
         elif kind=='F':
             selected={k:c[k] for k in ('field','value','status','unit','as_of','scenario_id','target_name','institution_name',
                                        'disclosure_month','term_months','rate_type','saving_type','repayment_type','rates',

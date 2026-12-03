@@ -2,19 +2,19 @@ import { authFetch } from './authFetch'
 export type ConsultationStatus = 'completed' | 'partial' | 'waiting_for_user' | 'failed'
 export type Scalar = string | number | boolean
 export type Answers = Record<string, Record<string, Scalar>>
-export type Question = { id: string; question: string; target: string; scenario_id?: string | null; fields: string[]; field_specs?: { key: string; label: string; kind: string }[] }
+export type Question = { id: string; question: string; target: string; scenario_id?: string | null; fields: string[]; partial_values?: Record<string, Scalar>; field_specs?: { key: string; label: string; kind: string }[] }
 export type Change = { change_id: string; field: string; value: unknown; expected_version: number | null; supported: boolean }
 export type ConsultationResponse = { schema_version: string; answer: string; candidate_cards: unknown[]; comparisons: unknown[]; dashboard: unknown; questions?: Question[] }
-export type ExecutionReport = { route: string; route_reason: string; llm_calls: number; max_llm_calls: number; elapsed_ms: number; budget_error: string | null; events: { name: string; elapsed_ms: number; status: string }[]; tasks?: { task_id: string; agent: string; scenario_id?: string | null; status: string; depends_on: string[] }[] }
+export type ExecutionReport = { route: string; route_reason: string; llm_calls: number; max_llm_calls: number; elapsed_ms: number; budget_error: string | null; events: { name: string; elapsed_ms: number; status: string }[]; tasks?: { task_id: string; agent: string; scenario_id?: string | null; status: string; depends_on: string[]; candidate_scope?: { template_task_id: string; source_task_id: string; source_run_id: string; plan_revision: number; candidate_id: string; rate_option_id: string | null } | null }[] }
 export type ChatResponse = { consultation_id: string | null; status: ConsultationStatus; error_code: string | null; response: ConsultationResponse; final_advice: unknown; post_response: unknown; pending_input: Question[]; basic_profile_changes: Change[]; financial_profile_changes: Change[]; execution: ExecutionReport }
 async function read(response: Response) {
   const data = await response.json().catch(() => null)
-  if (!response.ok) throw new Error(typeof data?.detail === 'string' ? data.detail : '요청을 처리하지 못했습니다.')
+  if (!response.ok) throw new Error(typeof data?.detail === 'string' ? data.detail : typeof data?.detail?.message === 'string' ? data.detail.message : '요청을 처리하지 못했습니다.')
   if (!data || typeof data !== 'object') throw new Error('서버 응답 형식 오류')
   return data
 }
-export async function chatApi(message: string, consultationId: string | null = null, signal?: AbortSignal, answers?: Answers): Promise<ChatResponse> {
-  const data = await read(await authFetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({message,...(consultationId ? {consultation_id:consultationId}:{}),...(answers ? {answers}:{})}),signal}))
+export async function chatApi(message: string, consultationId: string | null = null, signal?: AbortSignal, answers?: Answers, clarificationReply = false): Promise<ChatResponse> {
+  const data = await read(await authFetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({message,...(consultationId ? {consultation_id:consultationId}:{}),...(answers ? {answers}:{}),...(clarificationReply ? {clarification_reply:true}:{})}),signal}))
   if (!['completed','partial','waiting_for_user','failed'].includes(data.status) || typeof data.response?.answer !== 'string' || !data.response.answer.trim()) throw new Error('상담 응답 형식이 올바르지 않습니다. 백엔드와 프론트 버전을 확인해 주세요.')
   return data as ChatResponse
 }

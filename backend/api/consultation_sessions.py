@@ -89,14 +89,16 @@ class _Session:
         # Do not give the planner full raw calculation records through this port.
         return {'status':'found',**deepcopy({k:v for k,v in self.snapshot.items() if k!='verified_state'})}
 
-    def prepare_turn(self,question,*,answers=None):
+    def prepare_turn(self,question,*,answers=None,budget=None):
         from agent.supervisor.runtime import make_input
         from agent.consultation_context import collect_context, resolve_questions, canonical
+        from agent.clarification_intake import ClarificationInputError, derive_deposit
+        from agent.resume_search import restore
         from agent.supervisor.clarification import resolve_validated_answers
         from agent.supervisor.tools.profile_fields import READ_FIELDS,validate_profile
         state=make_input(self.input_state(),question)
         continuation=deepcopy(self.continuation or {})
-        if answers and not continuation: raise ValueError('NO_PENDING_QUESTIONS')
+        if answers and not continuation: raise ClarificationInputError('NO_PENDING_QUESTIONS','현재 답변할 추가 질문이 없습니다. 새 질문을 입력해 주세요.')
         if continuation:
             # Profile approval is resolved only by the authenticated approval endpoint,
             # never by interpreting a natural-language "yes" as a database write.
@@ -108,12 +110,26 @@ class _Session:
             state['phase']='waiting_for_user'
         context=collect_context(continuation.get('consultation_context'),question,state['turn_id'],
                                 first=not self.messages,resume=bool(continuation))
+        old_context=continuation.get('consultation_context') or {}
+        if continuation and (state.get('scenario_state') or any(q.get('status')=='pending' and (q.get('scenario_id') is not None or q.get('target') not in ('supervisor','profile')) for q in state.get('pending_input',[]))):
+            # Scoped input must not become a shared consultation fact.
+            context['facts']=deepcopy(old_context.get('facts') or {})
+        if continuation and not state.get('scenario_state'):
+            # Do not silently retain a contradictory resolved answer and a new fact.
+            for q in state.get('pending_input',[]):
+                if q.get('status')!='resolved' or q.get('target')!='supervisor' or q.get('scenario_id') is not None:continue
+                for f,val in q.get('answers',{}).items():
+                    fact=(context.get('facts') or {}).get(canonical(f))
+                    if isinstance(fact,dict) and fact.get('value')!=val:
+                        raise ClarificationInputError('PREVIOUS_ANSWER_CONFLICT','이미 확인된 조건과 새로운 답변이 다릅니다. 이전 조건을 유지하거나 새 상담에서 변경된 조건으로 시작해 주세요.',q['id'],f)
         partial={}
         if continuation and state.get('pending_input'):
             done,partial=resolve_questions(state['pending_input'],context,question,state['turn_id'],
-                                           explicit=answers,previous_partial=self.partial_answers)
+                                           explicit=answers,previous_partial=self.partial_answers,budget=budget)
             if done:
-                state.update(resolve_validated_answers(state,done))
+                try:state.update(resolve_validated_answers(state,done))
+                except ValueError:
+                    raise ClarificationInputError('INVALID_PROFILE_OR_QUESTION_VALUE','프로필 또는 추가 질문에 해당하는 값의 형식을 확인해 주세요.') from None
                 intent=deepcopy(state.get('intent') or {})
                 supplied=deepcopy(intent.get('supplied_values') or {})
                 for q in state['pending_input']:
@@ -125,7 +141,8 @@ class _Session:
                         elif canonical(f)=='age': supplied['age']=val
                 if supplied:
                     intent['supplied_values']=supplied;state['intent']=intent
-        elif answers: raise ValueError('NO_PENDING_QUESTIONS')
+            restore(continuation.get('search_resume'),state,done,old_context,context)
+        elif answers: raise ClarificationInputError('NO_PENDING_QUESTIONS','현재 답변할 추가 질문이 없습니다.')
         # An explicit historical clarification of a verified answer can reuse its exact
         # original evidence. It is not a new search or a fresh profile/contract read.
         if not continuation and _historical_question(question,self.snapshot):
@@ -138,6 +155,13 @@ class _Session:
         report=result.get('workflow_report') or {}
         if report.get('status')=='waiting_for_user' or result.get('phase')=='waiting_for_user':
             saved={k:deepcopy(result[k]) for k in ('intent','scenario_state','execution_plan','pending_input','consultation_context','basic_profile_changes','financial_profile_changes') if k in result}
+            from agent.resume_search import snapshot
+            cached=snapshot(result)
+            if cached is None and report.get('intake_only') and (self.continuation or {}).get('execution_plan')==saved.get('execution_plan'):
+                cached=deepcopy((self.continuation or {}).get('search_resume'))
+            if cached is not None: saved['search_resume']=cached
+            # Optional reuse data never makes an otherwise valid waiting turn fail.
+            if not _bounded(saved): saved.pop('search_resume',None)
             # If context is too large, fail visibly rather than silently lose question IDs.
             if not _bounded(saved): raise SessionError('CONSULTATION_STATE_TOO_LARGE')
             self.continuation=saved;self.partial_answers=deepcopy(partial_answers or {})
