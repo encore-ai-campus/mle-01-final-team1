@@ -59,6 +59,24 @@
 
 전수 검증 결과는 `"passed": true`입니다. 정제본에 운영기관 코드가 비어 있는 정책 2,502건은 검증 JSON의 `source_coverage_notes`에 기록했습니다. 해당 정책에는 `OPERATED_BY` 관계가 생성되지 않습니다. [2026년 11월 30일 검증 결과 JSON](#source-validation-report)
 
+### JSON·S-P-O 및 온톨로지 정합성 검증 (2026-12-03)
+
+- 검증 스크립트: `scripts/neo4j_verify_json_spo.py`
+- 검증 결과: `docs/neo4j/json-spo-2026-12-03.json`
+- 전체 상태: **PASS**
+- JSON 필수 속성·자료형·식별키 검증: **PASS**
+- 대표 S-P-O 트리플 11개 검증: **PASS**
+- 온톨로지 관계 정합성: **PASS**
+- 누락된 관계 패턴: **0건**
+
+기존 온톨로지 정의에서 누락된
+`FinancialProduct → SUPPORTED_BY → Evidence`
+관계를 `ontology/ontology_relations.csv`에 추가한 후 재검증했다.
+
+본 검증은 정제 JSON의 구조 및 대표 S-P-O 관계의 정합성을
+확인한 결과이며, 전체 그래프 관계의 의미 정확성을
+전수 평가한 결과는 아니다.
+
 ## 4. 재현 방법
 
 ### 실행 환경과 접속 설정

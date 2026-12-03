@@ -22,3 +22,4 @@ User,HAS_CONSULTATION,Consultation,1:N,service,사용자 상담 이력 연결,�
 Consultation,USES_PROFILE_SNAPSHOT,BasicProfile,N:1,service,상담 당시 기본 프로필 스냅샷 참조,전체 State를 복사하지 않음
 Consultation,USES_PROFILE_SNAPSHOT,FinancialProfile,N:1,service,상담 당시 금융 프로필 스냅샷 참조,버전·시점으로 추적
 User,OWNS_SCENARIO,Scenario,1:N,runtime,사용자의 시뮬레이션 가정,실제 프로필을 변경하지 않음
+FinancialProduct,SUPPORTED_BY,Evidence,1:N,provenance,금융상품의 가입방법·우대조건 등 속성을 뒷받침하는 원천 근거 연결,근거의 supports_property로 금융상품 속성과 연결
