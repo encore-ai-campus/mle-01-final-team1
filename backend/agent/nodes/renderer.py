@@ -5,6 +5,12 @@ from urllib.parse import urlsplit
 from agent.node_agents.final_advice_agent.tools.result_resolver import resolve_state
 from .dashboard_builder import build_dashboard
 from .review_common import obj,rows
+import re
+
+
+def public_warnings(values):
+    # Internal diagnostic identifiers remain available in validated advice / execution logs.
+    return list(dict.fromkeys(w for w in values if isinstance(w,str) and w.strip() and not re.fullmatch(r"[A-Z][A-Z0-9_]+(?::[^\n]*)?",w.strip())))
 
 
 def _url(value):
@@ -33,7 +39,7 @@ def render_response(state,*,general=False):
         c=item['internal']['candidate']; p=item['payload']; source=item['internal']['source']; elig=obj(c.get('eligibility'))
         # Preserve original conditions and display-ready attributes, not arbitrary source fields.
         card={'ref':deepcopy(p),'scenario_id':source['scenario_id'],'agent':item['internal']['agent'],
-              'name':c['name'],'category':c.get('product_type') or c.get('policy_category'),
+              'name':c['name'],'institution_name':c.get('institution_name') or obj(c.get('key_attributes')).get('institution_name'),'category':c.get('product_type') or c.get('policy_category'),
               'eligibility':deepcopy(elig),'availability':c.get('availability'),'as_of':c.get('as_of'),
               'summary_reason':c.get('summary_reason'),'key_attributes':deepcopy(c.get('key_attributes',{})),
               'evidence_refs':deepcopy(c['evidence_refs'])}
@@ -42,8 +48,9 @@ def render_response(state,*,general=False):
             if url: card[k]=url
         cards.append(card)
     dashboard=build_dashboard(resolved,metrics)
+    warnings=public_warnings(advice['warnings'])
     answer='\n\n'.join([advice['summary'],*[s['title']+'\n'+s['body'] for s in advice['sections']],
-                            *(['주의사항\n'+'\n'.join('- '+w for w in advice['warnings'])] if advice['warnings'] else [])])
+                            *(['주의사항\n'+'\n'.join('- '+w for w in warnings)] if warnings else [])])
     return {'schema_version':'consultation.v1','advice_id':advice['advice_id'],'answer':answer,
-            'summary':advice['summary'],'sections':deepcopy(advice['sections']),'warnings':deepcopy(advice['warnings']),
+            'summary':advice['summary'],'sections':deepcopy(advice['sections']),'warnings':warnings,
             'candidate_cards':cards,'comparisons':comparisons,'dashboard':dashboard}

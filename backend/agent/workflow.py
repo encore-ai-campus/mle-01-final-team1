@@ -22,8 +22,11 @@ from agent.supervisor.graph import build_main_supervisor_node
 from agent.supervisor.tools.memory import latest_user_text
 from agent.execution_policy import BudgetExceeded, budget_scope, get_budget, measured
 from agent.consultation_context import task_inputs, scoped_question, scoped_quotes, validate_dispatch_scope, scoped_answers
+from agent.clarification_intake import combined_query
+from agent.resume_search import fingerprint, validate_resume
+from agent.candidate_fanout import expand_ready, project_candidate_input, SOURCE, SCOPE
 from agent.workflow_control import (
-    collect_results, failed_output, is_current_result,
+    collect_results, failed_output, is_current_result, candidate_issue,
     normalize_current, record_stage, select_wave, required_upstream, resolved_task_answers,
     archive_review_feedback, revision_feedback, work_replan_tasks, review_replan_tasks,
 )
@@ -89,6 +92,7 @@ def _build_input(binding: AgentBinding, state: WorkflowState, task: dict) -> Age
     plan = state["execution_plan"]
     upstream = required_upstream(plan, state.get("agent_results") or {}, task)
     validate_dispatch_scope(task, plan, upstream, state.get("scenario_state"))
+    upstream = project_candidate_input(task, upstream, plan["revision"])
     answers = scoped_answers(state, task, resolved_task_answers(state, task))
     feedback = revision_feedback(state, task)
     branch = _task_scenario(state, task)
@@ -123,12 +127,14 @@ def _build_input(binding: AgentBinding, state: WorkflowState, task: dict) -> Age
     payload = {k: deepcopy(v) for k, v in selected.items() if k in {"profile_view", "prior_advice"}}
     payload.update(task_id=task["task_id"], run_id=task["run_id"], plan_revision=plan["revision"],
                    scenario_id=task.get("scenario_id"), objective=task["objective"],
-                   user_query=scoped_question(task, state.get("scenario_state"), latest_user_text(state) or ""))
+                   user_query=scoped_question(task, state.get("scenario_state"), combined_query(state.get("consultation_context"), latest_user_text(state) or "")))
     if "consultation_context" in state:
         payload["consultation_inputs"] = task_inputs(state.get("consultation_context"), task, state.get("scenario_state"))
         payload["source_quotes"] = scoped_quotes(task, state.get("scenario_state"), state.get("messages"))
     if upstream:
         payload["upstream_results"] = upstream
+    if SCOPE in task:
+        payload[SCOPE] = deepcopy(task[SCOPE])
     if answers:
         payload["extra_answers"] = answers
     if feedback:
@@ -203,13 +209,32 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         target = "final_advice_stage" if command.goto == "final_advice" else command.goto
         return Command(update={**command.update, "workflow_report": report}, goto=target)
 
+    def expand_candidate_work(plan, results, reviews, scenario):
+        return expand_ready(plan, results, reviews, scenario, current_result=is_current_result,
+                            candidate_issue=candidate_issue, validate=validate_candidate_limits)
+
+    def record_expansions(report, plan, scenario, events):
+        if not events: return
+        report.setdefault("candidate_expansions", []).extend(deepcopy(events))
+        affected = {tid for event in events for tid in event["replaced_task_ids"] + event["child_task_ids"]}
+        for tid in affected: report["tasks"].pop(tid, None)
+        for task in plan["tasks"]:
+            if task["task_id"] in affected:
+                report["tasks"][task["task_id"]] = {"status": task["status"], "agent": task["agent"], "run_id": task.get("run_id")}
+        report["planned_waves"] = execution_waves(plan, scenario)
+
     def plan_validator(state: WorkflowState):
         plan, scenario = state.get("execution_plan"), state.get("scenario_state")
         validate_intent_scenarios(state.get("intent"), scenario)
         validate_candidate_limits(plan, scenario)
-        plan, results, reviews = normalize_current(plan, state.get("agent_results") or {}, state.get("review_results") or {})
+        resume_results, reused = validate_resume(state, plan, registry, _build_input)
+        plan, results, reviews = normalize_current(plan, resume_results, state.get("review_results") or {})
+        plan, results, reviews, expansions = expand_candidate_work(plan, results, reviews, scenario)
         report = record_stage(state, "plan_validator", "completed")
         report["planned_waves"] = execution_waves(plan, scenario)
+        if reused:
+            report["resumed_search_tasks"] = reused
+            report.setdefault("search_input_hashes", {}).update({tid:(state.get("consultation_context") or {})["resume_search"]["hashes"][tid] for tid in reused})
         prior_tasks = report.get("tasks", {}) if report.get("plan_revision") == plan["revision"] else {}
         report["tasks"] = {}
         report["plan_revision"] = plan["revision"]
@@ -220,6 +245,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
             kept = old if old.get("status") == task["status"] and old.get("run_id") == task.get("run_id") else {}
             report["tasks"][task["task_id"]] = {**kept, "status": task["status"], "agent": task["agent"],
                                                   "run_id": task.get("run_id")}
+        record_expansions(report, plan, scenario, expansions)
         return {"execution_plan": plan, "agent_results": results, "review_results": reviews,
                 "superseded_results": archived, "phase": "executing", "workflow_report": report}
 
@@ -245,6 +271,8 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
             task.update(status="running", run_id=f"run_{uuid4().hex}")
             try:
                 payload = _build_input(registry[task["agent"]], state, task)
+                sig=fingerprint(task,payload)
+                if sig: report.setdefault("search_input_hashes",{})[tid]=sig
             except Exception as exc:
                 identity = {"task_id": tid, "run_id": task["run_id"], "plan_revision": plan["revision"],
                             "scenario_id": task.get("scenario_id")}
@@ -279,8 +307,11 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
     def collector(state: WorkflowState):
         plan, results, report = collect_results(state["execution_plan"], state.get("agent_results") or {},
                                                state.get("agent_outbox") or [], state["workflow_report"])
+        scenario = state.get("scenario_state")
+        plan, results, reviews, expansions = expand_candidate_work(plan, results, state.get("review_results") or {}, scenario)
+        record_expansions(report, plan, scenario, expansions)
         report["stages"].append({"stage": "collector", "status": "completed"})
-        return {"execution_plan": plan, "agent_results": results, "agent_outbox": [RESET_OUTBOX], "workflow_report": report}
+        return {"execution_plan": plan, "agent_results": results, "review_results": reviews, "agent_outbox": [RESET_OUTBOX], "workflow_report": report}
 
     def after_work(state: WorkflowState, config: RunnableConfig):
         attempts = sum(r["reason"] == "execution_blocked" for r in state["workflow_report"]["replans"])
@@ -451,6 +482,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         for task in (state.get("execution_plan") or {}).get("tasks", []):
             diagnostic=report["tasks"].setdefault(task["task_id"],{"status":task["status"]})
             diagnostic.update(agent=task["agent"],scenario_id=task.get("scenario_id"),depends_on=task["depends_on"])
+            if SCOPE in task: diagnostic[SCOPE]=deepcopy(task[SCOPE])
             if task["status"]=="pending": diagnostic.setdefault("reason","dependency_not_ready")
 
     def _questions_response(state):

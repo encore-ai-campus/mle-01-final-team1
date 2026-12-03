@@ -78,6 +78,14 @@ def _check_provenance(state, task, output):
         for p in r['provenance']:
             if not isinstance(p,dict):
                 errors.append('Fund 계산 입력 근거 형식 오류'); continue
+            if p.get('input_source')=='derived':
+                from agent.clarification_intake import valid_fact
+                facts=(state.get('consultation_context') or {}).get('facts') or {}
+                fact=facts.get('emergency_reserve_krw')
+                if (task.get('scenario_id') is not None or p.get('ref')!='consultation.emergency_reserve_krw.value'
+                        or not valid_fact('emergency_reserve_krw',fact,facts) or fact.get('source')!='derived'
+                        or e['inputs'].get('emergency_reserve_krw')!=fact.get('value')):
+                    errors.append('상담 파생값의 산술 또는 출처가 일치하지 않습니다.')
             crefs=rows(p.get('candidate_refs')) + ([p['candidate_ref']] if 'candidate_ref' in p else [])
             for candidate in crefs:
                 key=tuple(candidate.split('/',2)) if isinstance(candidate,str) else ()
@@ -104,6 +112,8 @@ def _check_provenance(state, task, output):
 
 def fund_issues(state, task, output):
     errors=_check_provenance(state,task,output)
+    from agent.candidate_fanout import scope_issues
+    errors.extend(scope_issues(task,source_dependencies(state,task),output,(state.get("execution_plan") or {}).get("revision")))
     if errors: return errors
     data=output['data']
     if data.get('result_schema_version')!='fund.v3' or not text(data.get('as_of')):

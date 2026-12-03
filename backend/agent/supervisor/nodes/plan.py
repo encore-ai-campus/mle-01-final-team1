@@ -171,7 +171,7 @@ def run(supervisor: "Supervisor", state: SupervisorWorkingState) -> dict[str, An
                 merge_goals(base_goals, overrides["goals"], replace=branch.get("assumptions", {}).get("goal_mode") == "replace")
         input_changed = ((intent is not None and intent != src.get("intent"))
                          or any(src.get(domain) != state["source"].get(domain) for domain in ("basic_profile", "financial_profile"))
-                         or bool(src.get("execution_plan") and has_answered_waiting_turn(src)))
+                         or bool(src.get("execution_plan") and has_answered_waiting_turn(src) and not (src.get("consultation_context") or {}).get("resume_search")))
         draft = decision.get("execution_plan")
         # 잘못 배치됐던 공통 상담 수치도 Dispatcher의 objective에서 확인할 수 있게 한다.
         # 작업별 가정/의존관계/ID는 변경하지 않으며, 정상 출력에는 추가하지 않는다.
@@ -181,6 +181,8 @@ def run(supervisor: "Supervisor", state: SupervisorWorkingState) -> dict[str, An
             for task in draft["tasks"]:
                 if isinstance(task, dict) and isinstance(task.get("objective"), str) and suffix not in task["objective"]:
                     task["objective"] += suffix
+        from agent.candidate_fanout import prepare_draft
+        draft = prepare_draft(draft, intent, scenario)
         requested = decision.get("retry_task_ids", [])
         allowed = set(execution_retry_candidates(src))
         if set(requested) - allowed:

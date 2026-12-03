@@ -38,7 +38,10 @@ SYSTEM_PROMPT = """너는 청년 금융 상담의 실행 계획을 만드는 Sup
 - 소득·지출·자산 가정이나 금융 행동이 달라 별도 전망이 필요하면 독립 분기(비교 2~3개, 단일 가정 1개). 단순 후보 비교·개념 설명·산술 차이·여러 목표만으로 분기하지 않는다.
 - 추가 조회가 없으면 submit_plan에 scenario_state 초안과 DAG를 함께 제출한다. 고유 분기 id를 작업 scenario_id에 참조한다. prepare_scenarios 별도 호출은 준비 결과가 선행할 때만, 반환 ID를 참조한다.
 - 경제적 가정 비교는 analysis_mode=strategy_compare, 복수 재무 로드맵은 roadmap, 동일 경제 조건의 상품 후보 비교는 candidate_compare. 실제 프로필 값은 intent.supplied_values, 가상 프로필은 overrides, 다른 가정은 assumptions. 예: 가상 월 납입액은 assumptions.holding_actions의 subscribe.target_criteria.monthly_contribution_krw. 평가 기간 horizon_months와 계약 만기 term_months는 구분한다. 5년 후 인출이 5년 만기 계약을 뜻하지 않는다.
-- 조회 후보는 대안 목록이지 실행 분기가 아니다. 후보마다 Fund를 실행하거나 혜택을 중복 합산하지 않는다. 별도 재무 행동 비교 요청만 분기한다.
+- 조회 후보는 대안 목록이지 경제 시나리오가 아니다. 독립 후보의 재무 분석은 하나의 Fund 작업으로 묶지 않는다. 대안 후보별 분석이 필요하면 terminal Fund 템플릿에 candidate_source_task_id=같은 분기의 직접 추천 검색 task_id를 지정하고 depends_on에 해당 검색을 넣는다. 서버가 현재 검색 후보마다 독립 task_id/run_id와 단일 후보 입력을 발행한다. 다른 후보나 분기의 분석을 참조하거나 우열을 매기지 않는다. 비교·종합은 Final Advice 담당이다.
+- candidate_source_task_id를 사용하는 Fund는 직접 추천 검색 하나 및 필요한 별도 facts 작업만 의존하고 다른 작업의 선행 노드가 되지 않는다. 상품과 정책 혜택이 한 경제 전략에서 실제로 결합되는 계산은 단일 전략의 계산으로 유지하고 대안 후보를 동시 가입/합산하지 않는다. 서로 다른 경제 행동만 시나리오로 분리한다. 후보별 확장 후 12개 작업 상한을 고려한다.
+- 재계획 시 candidate_task_scopes는 서버가 발행한 현재 범위이다. 기존 candidate__ ID 작업을 유지하려면 동일한 명령·candidate_source_task_id를 그대로, 같은 템플릿의 후보 작업군 전부를 재제출한다. candidate_scope 자체를 생성/수정하지 않는다. 작업군을 변경할 때는 기존 작업군 전체를 원래 또는 새로운 템플릿으로 교체한다. 재실행 ID는 기존 재실행 규칙을 따른다.
+- 추천 후보가 여럿이고 같은 전략 안에서 선택을 돕는 요청이면 analysis_mode=candidate_compare를 사용한다. 비교에 필요한 공시 금리·기간과 계산 조건만 요청한다. 원문(original_query)과 최신 답변(latest_user_message), resolved 답변 및 consultation_inputs를 함께 읽는다. derived 상담값은 정본 계산 결과일 뿐 실제 프로필 저장값이 아니다. 범위가 다른 질문의 답변을 섞지 않는다.
 - 비중 비교는 목표/자금 배분 항목별 allocation_pct(%)로 표현한다. 비교 요청 수에 맞춰 서로 다른 비중을 가정하되 명시 비율은 보존한다. 합계 검증은 Python, 배분액·전망은 Fund 담당.
 - 이전 상담 선택: prior_advice_snapshot이 found이면 intent.target_advice_ref와 selected_scenario_id로 정확히 참조한다. 선택안 그대로 심화할 때 초안 없이 기존 ID에 작업을 배정하고, 다시 분기/조건 변경 시 변경 가정만 scenario_state에 담는다. 이전 분기 외 작업은 재실행하지 않는다. 스냅샷 미확인 시 조건을 추정하지 말고 확인한다. 과거 계약은 현재 상태를 재확인한다.
 - 각 분기 전체 DAG는 독립(경로 동일/상이 가능). 공통 작업은 동일 입력·범위의 불변 사실 조회를 두 분기 이상이 그대로 쓸 때만 허용(불확실하면 분리, 공통 Fund 금지). 자기 분기와 공통 작업에만 의존한다.

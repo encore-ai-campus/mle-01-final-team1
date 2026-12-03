@@ -56,7 +56,8 @@ def latest_question(state):
             if isinstance(content, list):
                 content = '\n'.join(x['text'] for x in content if isinstance(x, dict) and isinstance(x.get('text'), str) and x.get('type') in ('text', 'input_text'))
             require(text(content) and len(content) <= 16000, 'INVALID_USER_QUESTION')
-            return content.strip()
+            from agent.clarification_intake import combined_query
+            return combined_query(state.get('consultation_context'),content.strip())
     raise AdviceContractError('MISSING_USER_QUESTION')
 
 
@@ -429,7 +430,10 @@ def resolve_state(state: Mapping[str, Any], *, general=False):
         return resolved
     for tid,out in resolved.accepted.items():
         resolved.warnings.extend(out['warnings'])
-        if by_id[tid]['agent']=='fund': _resolve_fund(resolved,out)
+        if by_id[tid]['agent']=='fund':
+            _resolve_fund(resolved,out)
+            if (out.get('data') or {}).get('candidate_calculation_omissions'):
+                resolved.omit(tid,'CANDIDATE_CALCULATION_OMITTED')
         else: _resolve_search(resolved,out,by_id[tid]['agent'])
     # Validate Fund metadata AND original calculation provenance. Applies to metrics/series/goal/assets/roadmap.
     candidates={(v['payload']['source_task_id'],v['payload']['source_run_id'],v['payload']['candidate_id']):v for v in resolved.items.values() if v['kind']=='C'}

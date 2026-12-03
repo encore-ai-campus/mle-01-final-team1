@@ -9,6 +9,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from .contracts import Domain, Searcher, Selector, rate_option_evidence_matches
+from agent.tests.dev_evaluation.trace import capture as dev_evaluation_trace
 from .profile_context import project_profile
 from agent.search_spec import normalize_spec, resolve_spec, SearchSpecError, UnresolvedReference, RECORDS
 from .validation import filter_and_order, enrich_policy_benefits, validate_facts, validate_constraint_checks, sort_for
@@ -343,6 +344,7 @@ class SearchAgent:
             if isinstance(raw,list) and mode=='recommendations': raw={'hits':raw,'facts':[],'outcome':'found' if raw else 'no_match','warnings':[]}
             if not isinstance(raw,dict) or set(raw)!={'hits','facts','outcome','warnings'} or raw['outcome'] not in {'found','partial','no_match','unsupported_scope'} or not _strings(raw['warnings']): raise ValueError('search response contract')
             hits=_validate_hits(raw['hits'],self.domain,request['limit']); retrieved=len(hits)
+            dev_evaluation_trace(config,identity,self.domain,'retrieved',hits)
             if raw['outcome'] in {'no_match','unsupported_scope'} and (hits or raw['facts']): raise ValueError('inconsistent search outcome')
             if mode=='recommendations' and raw['facts']: raise ValueError('facts not requested')
             remote_facts=validate_facts(raw['facts'],spec,profile,self.domain)
@@ -374,6 +376,7 @@ class SearchAgent:
         except Exception:
             return result('failed','검색기 반환 계약 오류',warnings=['INVALID_SEARCH_HITS'])
         if not hits:
+            dev_evaluation_trace(config,identity,self.domain,'reviewed',[])
             outcome='partial' if unknown or missing_facts or facts or raw['outcome']=='partial' else raw['outcome'] if raw['outcome']=='unsupported_scope' else 'no_match'
             if facts and not missing_facts and raw['outcome'] not in {'partial','unsupported_scope'} and mode=='facts': outcome='found'
             summary={'found':'요청한 조사 사실을 반환했습니다.','partial':'확인되지 않은 검색 조건 또는 조사 사실이 있습니다.','no_match':'검색 범위 내 조건을 충족한 후보를 찾지 못했습니다.','unsupported_scope':'현재 데이터에 요청 범위가 포함되지 않습니다.'}.get(outcome,'검색을 완료했습니다.')
@@ -402,6 +405,7 @@ class SearchAgent:
                     if context_size()<=MAX_CONTEXT_BYTES: break
                 warnings.append('REVIEW_TEXT_CLIPPED')
                 if context_size()>MAX_CONTEXT_BYTES: return result('failed','검색 판단 입력 크기 초과',warnings=['SEARCH_CONTEXT_TOO_LARGE'])
+            dev_evaluation_trace(config,identity,self.domain,'reviewed',review_hits)
             decision=self.selector(deepcopy(context))
         except Exception as exc:
             from .selector import LiveReviewError

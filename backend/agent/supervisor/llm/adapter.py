@@ -93,6 +93,7 @@ class PolicyTaskDraftSchema(TaskDraftSchema):
 
 class FundTaskDraftSchema(TaskDraftSchema):
     agent: Literal["fund"]
+    candidate_source_task_id: str | None = Field(default=None, min_length=1, description="독립 대안 분석용 직접 추천 검색 task_id. 선택 시 서버가 후보별 terminal Fund 작업을 발행한다. 결합 전략이나 사실 조회에는 생략.")
     # Accept a legacy explicit null on input, never expose it as an output field.
     search_spec: SkipJsonSchema[None] = None
 
