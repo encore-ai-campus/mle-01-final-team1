@@ -8,6 +8,7 @@ from copy import deepcopy
 from decimal import Decimal, InvalidOperation
 import re
 from datetime import date
+from .clarification_intake import plain_money, extend_inputs, derive_deposit, resolve_intake, actual_text
 
 MONEY_MAX = 10**15
 AMOUNT = r'(?<![\d.,])(?:\d[\d,]*(?:\.\d+)?)(?:\s*(?:억|천만|백만|십만|만|천|백|십))?\s*원'
@@ -92,7 +93,9 @@ def checked_answer(field, value):
     """Accept explicit user-reported UI values. Never accept caller State, refs or objects."""
     _,kind=field_info(field)
     if kind=='money':
-        if isinstance(value,str): value=parse_money(value) if not value.isdecimal() else int(value)
+        if isinstance(value,str):
+            value=plain_money(value)
+            if isinstance(value,str): value=parse_money(value) if not value.isdecimal() else int(value)
         if type(value) is int and 0<=value<=MONEY_MAX: return value
     elif kind=='months':
         if isinstance(value,str): value=parse_duration(value) if not value.isdecimal() else int(value)
@@ -156,7 +159,7 @@ def extract_inputs(text, turn_id):
     if liquid and 'emergency_reserve_krw' not in out: out['emergency_reserve_krw']=_fact(*liquid,turn_id)
     zero=re.search(r'(?:지금\s*)?(?:모아둔|모은)\s*돈(?:은|이|는)?\s*(?:따로\s*)?(?:없어요|없습니다|없어)(?!\w)',text)
     if zero and 'initial_savings_krw' not in out: out['initial_savings_krw']=_fact(0,zero[0],turn_id)
-    return out
+    return extend_inputs(text,turn_id,out)
 
 
 def guided_kind(question):
@@ -183,7 +186,11 @@ def collect_context(previous, question, turn_id, *, first=False, resume=False):
     facts.update(fresh)
     route=old.get('guided_kind') if resume else guided_kind(question) if first else None
     if resume and re.search(r'해지|갈아타|대출|청년\s*정책|지원금|비교해|다른\s*상품|말고|취소|저장해|등록해|아니라|아닌데|(?:저축|납입|적립|예치)(?:을|를)?\s*(?:하지|못)',question): route=None
-    return {'facts':facts,'guided_kind':route}
+    context={'facts':facts,'guided_kind':route,
+             'original_query':old.get('original_query') or question,
+             'latest_user_message':question if actual_text(question) else ''}
+    derive_deposit(context,turn_id)
+    return context
 
 
 def values(context):
@@ -218,35 +225,8 @@ def _answer_natural(field, text, fresh, *, single=False):
     return None
 
 
-def resolve_questions(pending, context, question, turn_id, explicit=None, previous_partial=None):
-    """Return new validated answer map and partial cache, never mutate questions.
-    The existing Supervisor resolve_validated_answers applies exact field sets.
-    Explicit values only for currently issued question IDs; no caller-owned refs.
-    """
-    rows=[q for q in pending or [] if q.get('status')=='pending']
-    explicit=explicit or {}; partial=deepcopy(previous_partial or {})
-    ids={q['id'] for q in rows}
-    if set(explicit)-ids: raise ValueError('UNKNOWN_PENDING_QUESTION')
-    fresh=extract_inputs(question,turn_id)
-    all_fields=sum(len(q['fields']) for q in rows)
-    done={}
-    for q in rows:
-        qid=q['id']; fields=q['fields']; sent=explicit.get(qid,{})
-        if not isinstance(sent,dict) or set(sent)-set(fields): raise ValueError('INVALID_QUESTION_FIELDS')
-        saved=partial.setdefault(qid,{})
-        for f in fields:
-            if f in sent: value=checked_answer(f,sent[f])
-            else: value=_answer_natural(f,question,fresh,single=all_fields==1)
-            if value is None: continue
-            value=checked_answer(f,value)
-            saved[f]=value
-            # Only common supervisor questions become consultation inputs. Branch/task
-            # answers stay in their exact pending scope and are dispatched separately.
-            if q.get('scenario_id') is None and q.get('target')=='supervisor' and canonical(f) in FIELDS:
-                context['facts'][canonical(f)]=_fact(value,question[:500],turn_id)
-        if set(saved)==set(fields): done[qid]=deepcopy(saved)
-    return done,{qid:v for qid,v in partial.items() if qid in ids and qid not in done}
-
+def resolve_questions(pending, context, question, turn_id, explicit=None, previous_partial=None, *, budget=None):
+    return resolve_intake(pending, context, question, turn_id, explicit, previous_partial, budget=budget)
 
 def guided_questions(kind, context):
     v=values(context)
@@ -262,7 +242,7 @@ def guided_questions(kind, context):
 def guided_plan(kind,context):
     """A server-built single-strategy DAG; still passes legacy plan validation."""
     missing=guided_questions(kind,context)
-    intent={'purpose':'목돈 마련을 위한 맞춤 적금 상담' if kind=='savings' else '비상금과 예치자금을 분리한 정기예금 상담','operation':'new'}
+    intent={'purpose':'목돈 마련을 위한 맞춤 적금 상담' if kind=='savings' else '비상금과 예치자금을 분리한 정기예금 상담','operation':'new','analysis_mode':'candidate_compare'}
     if missing:
         return {'kind':'ask_user','reason':'상담에 필요한 사용자 조건을 확인','intent':intent,'pending_input':missing}
     v=values(context)
@@ -283,7 +263,7 @@ def guided_plan(kind,context):
             'execution_plan':{'tasks':[
              {'task_id':'guided_product','agent':'product','objective':'요청한 기간 및 납입/예치금액에 맞는 후보를 검토하고 미확인 자격을 조건부로 표시','depends_on':[],'scenario_id':None,'search_spec':spec},
              {'task_id':'guided_principal','agent':'fund','objective':'사용자가 확인한 금액과 기간으로 원금 또는 비상금 분리액을 계산','depends_on':[],'scenario_id':None},
-             {'task_id':'guided_interest','agent':'fund','objective':'검증된 후보 하나의 기본금리 옵션으로 조건부 세전 이자 및 만기 예상액 계산; 우대금리를 보장하지 않음','depends_on':['guided_product'],'scenario_id':None}]}}
+             {'task_id':'guided_interest','agent':'fund','objective':'배정된 단일 후보의 공시 기본금리 옵션으로 조건부 세전·세후 예상액 계산; 실제 적용금리와 과세 조건을 보장하지 않음','depends_on':['guided_product'],'scenario_id':None,'candidate_source_task_id':'guided_product'}]}}
 
 
 def task_inputs(context,task,scenario_state):

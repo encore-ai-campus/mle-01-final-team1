@@ -151,4 +151,11 @@ def compare_if_needed(resolved):
     intent=resolved.intent
     if intent.get('analysis_mode')=='candidate_compare' or intent.get('operation')=='compare':
         return _candidate_comparison(resolved)
+    if not resolved.scenarios and intent.get('operation') in ('new','continue','revise'):
+        groups=defaultdict(int)
+        for item in resolved.items.values():
+            if item['kind']=='C':
+                c=item['context']; groups[(c['scenario_id'],c['agent'],c['category'])]+=1
+        if any(n>=2 for n in groups.values()):
+            return _candidate_comparison(resolved)
     return None

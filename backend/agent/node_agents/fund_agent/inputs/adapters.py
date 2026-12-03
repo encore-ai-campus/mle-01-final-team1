@@ -109,6 +109,7 @@ def candidate_terms(entry:dict,*,kind:str,rate_option_id:str|None=None,rate_basi
     if kind!='loan' and o.get('base_rate') is not None and o.get('max_rate') is not None and decimal_number(o['base_rate'])>decimal_number(o['max_rate']):
         raise Blocked(['base_rate','max_rate'],'기본·최고금리 역전',source='product')
     notes=['공시 예측값이며 실제 가입/대출 실행 금리 아님; 최신 공시/가입 가능 여부는 검색 Agent에서 확인 필요']
+    assumptions=[]
     if rate_basis=='max_rate' and kind!='loan': notes.append('우대 최고금리 충족을 전제로 한 조건부 계산')
     if rate_basis=='average_rate': notes.append('과거 신규 취급 평균금리 가정; 개별 적용금리 아님')
     if (c.get('eligibility') or {}).get('status')!='eligible': notes.append('가입 자격 미확인')
@@ -125,7 +126,12 @@ def candidate_terms(entry:dict,*,kind:str,rate_option_id:str|None=None,rate_basi
         if cp is not None:
             if inputs.get('compounds_per_year') not in (None,cp): raise Blocked(['compounds_per_year'],'공시 복리 주기와 입력 충돌')
             inputs['compounds_per_year']=cp
-        elif interest=='compound' and inputs.get('compounds_per_year') is not None: notes.append('복리 주기는 공시에서 미확인되어 명시된 가정 사용')
+        elif interest=='compound' and inputs.get('compounds_per_year') is not None:
+            assumptions.append(f'복리 적용 주기 미확인: 연 {inputs["compounds_per_year"]}회 가정')
+        if inputs.get('tax_rate_pct') is not None:
+            assumptions.append(f'개인 과세 조건 미확인: 세율 {inputs["tax_rate_pct"]}% 가정')
+        if kind=='savings':
+            assumptions.append('정액 적립 및 '+('월초' if inputs.get('contribution_timing')=='beginning' else '월말')+' 납입 가정')
         amount_field='principal_krw' if kind=='deposit' else 'monthly_contribution_krw'
         amount=_required(inputs,amount_field,'input')
         minimum=c.get('min_subscription_amount_krw',a.get('min_subscription_amount_krw'))
@@ -160,7 +166,7 @@ def candidate_terms(entry:dict,*,kind:str,rate_option_id:str|None=None,rate_basi
     return model.model_validate(values).model_dump(), {'product_id':c.get('product_id'), 'rate_option_id':o['rate_option_id'],
         'disclosure_month':o.get('disclosure_month',c.get('disclosure_month',a.get('disclosure_month'))),'disclosure_id':o.get('disclosure_id'),'rate_basis':rate_basis,
         'source_task_id':entry['source_task_id'],'source_run_id':entry['source_run_id'],'candidate_id':c['candidate_id'],
-        'evidence_refs':refs,'included_effect_ids':effect_ids,'warnings':notes,'value_kind':'assumed' if kind=='loan' or rate_basis=='max_rate' or (entry.get('current_search') and (c.get('availability')!='active' or (c.get('eligibility') or {}).get('status')!='eligible')) else 'planned'}
+        'evidence_refs':refs,'included_effect_ids':effect_ids,'warnings':[*notes,*assumptions],'calculation_assumptions':assumptions,'value_kind':'assumed' if assumptions or kind=='loan' or rate_basis=='max_rate' or (entry.get('current_search') and (c.get('availability')!='active' or (c.get('eligibility') or {}).get('status')!='eligible')) else 'planned'}
 
 
 def candidate_benefit(entry:dict,benefit_id:str)->tuple[dict,dict]:

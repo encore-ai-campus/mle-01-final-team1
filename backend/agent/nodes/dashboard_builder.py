@@ -32,9 +32,14 @@ def build_dashboard(resolved, selected_metrics=()):
             if kind=='M':
                 # Use selected metric refs in the dashboard; if no selection, expose only a small
                 # meaningful subset, never invent a metric or recompute an amount.
-                preferred={'monthly_surplus_krw','new_savings_capacity_krw','net_worth_krw','projected_net_worth_krw','projected_total_assets_krw','funding_gap_krw','achievement_pct','required_monthly_contribution_krw','gross_maturity_krw','net_maturity_krw'}
+                preferred={'monthly_surplus_krw','new_savings_capacity_krw','net_worth_krw','projected_net_worth_krw','projected_total_assets_krw','funding_gap_krw','achievement_pct','required_monthly_contribution_krw','gross_maturity_krw','net_maturity_krw','gross_interest_krw','net_interest_krw','deposit_total_krw','emergency_reserve_krw','principal_krw','tax_krw','fixed_principal_krw'}
                 if p in selected or p.get('name') in preferred:
-                    if p not in view['metrics']: view['metrics'].append(deepcopy(p))
+                    if p not in view['metrics']:
+                        metric=deepcopy(p)
+                        record=out['data'].get('calculation_evidence',{}).get(p.get('evidence_ref'),{})
+                        assumptions=list(dict.fromkeys(a for x in record.get('provenance',[]) if isinstance(x,dict) for a in x.get('calculation_assumptions',[]) if isinstance(a,str)))
+                        if assumptions: metric['calculation_assumptions']=assumptions
+                        view['metrics'].append(metric)
                 continue
             data,inputs=_record(out,p)
             if kind=='S':

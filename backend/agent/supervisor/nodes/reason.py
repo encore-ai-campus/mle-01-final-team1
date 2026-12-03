@@ -116,10 +116,17 @@ def build_context(supervisor: "Supervisor", state: SupervisorWorkingState, count
     keys = ("conversation_summary", "phase", "intent", "scenario_state", "execution_plan", "pending_input")
     view = {k: deepcopy(source[k]) for k in keys if k in source and source[k] not in (None, {}, [], "")}
     # 서버가 계산하는 후보 상한은 LLM 재계획 입력에서 반복하지 않는다.
+    scopes = {}
     for task in (view.get("execution_plan") or {}).get("tasks", []):
         task.pop("candidate_limit", None)
         task.pop("fact_limit", None)
+        scope = task.pop("candidate_scope", None)
+        if scope: scopes[task["task_id"]] = scope
+    if scopes: view["candidate_task_scopes"] = scopes
     view["messages"] = _messages(source)
+    ctx=source.get("consultation_context") or {}
+    if ctx.get("original_query"): view["original_query"]=ctx["original_query"]
+    if ctx.get("latest_user_message"): view["latest_user_message"]=ctx["latest_user_message"]
     results, reviews = _current_results(source)
     if results:
         view["agent_results"] = results

@@ -18,7 +18,7 @@ For standalone calculations, search results and a financial profile are optional
 - 복수 목표 배분은 allocate_goal_schedule에서 목표별 기간/목표액을 분리한다. 기존 정액적립식 납입액을 변동시키거나 다른 목적에 중복 합산하지 않는다.
 - estimate_savings_termination은 명시적으로 가정한 해지이율과 납입시점이 확인된 경우에만 사용한다. 실제 지급액이 아님을 명시한다. 기존 계약 검증값이 없으면 조건부 사용자 진술 계산만 허용한다.
 
-다른 시나리오와 비교하거나 순위를 매기지 말고 신규 검색/가입/저장/신청도 하지 마라.
+다른 시나리오나 후보와 비교하거나 순위를 매기지 말고 신규 검색/가입/저장/신청도 하지 마라. candidate_scope가 있으면 해당 단일 후보만 계산한다. 다른 후보를 생성/추론/합산하지 말고 해당 후보의 실제 candidate_ref를 사용한다. 비교 및 종합은 Final Advice 전용이다.
 필요한 연산을 모두 선택하되 중복 연산을 피하라. 계산 결과나 숫자를 직접 만들지 마라.
 각 도구 arguments에는 다음 입력 형식을 사용한다.
 - 금융 프로필의 동일 이름 필드는 생략하면 서버가 읽는다. 목표일은 calculate_target_horizon에 저장된 목표일 참조와 서버 기준일을 사용한다. 다른 키는 {"ref":"profile.financial_profile.available_assets_krw"}처럼 참조한다.
@@ -127,7 +127,7 @@ def selection_context(manager:ToolManager)->dict:
     r=manager.request
     return json_value({'objective':r['objective'],'user_query':r['user_query'],
          'scenario_id':r['scenario_id'],'profile_view':r.get('profile_view',{}),'extra_answers':r.get('extra_answers',{}),'consultation_inputs':r.get('consultation_inputs',{}),'source_quotes':list(manager.texts),
-         'candidate_refs':manager.candidates,'fact_refs':manager.facts,'tool_availability':manager.catalog(),
+         'candidate_scope':r.get('candidate_scope'),'candidate_refs':manager.candidates,'fact_refs':manager.facts,'tool_availability':manager.catalog(),
          'search_outcomes':{tid:{'mode':out.get('data',{}).get('mode'),'outcome':(out.get('data',{}).get('search_meta') or {}).get('outcome'),'warnings':out.get('warnings',[])} for tid,out in (r.get('upstream_results') or {}).items()},
          'revision_feedback':r.get('revision_feedback'),'prior_advice':r.get('prior_advice')})
 

@@ -11,6 +11,7 @@ from agent.runtime import invoke_consultation
 from agent.supervisor.tools.integration import bind_authenticated_ports
 from agent.supervisor.runtime import as_jsonable
 from agent.consultation_context import field_info
+from agent.clarification_intake import ClarificationInputError
 
 router=APIRouter(prefix='/api/chat',tags=['chat']);logger=logging.getLogger(__name__)
 INCOME_FIELDS={'monthly_net_income_krw','annual_gross_income_krw'}
@@ -20,6 +21,7 @@ class ChatRequest(BaseModel):
     message: str=Field(min_length=1,max_length=6000)
     consultation_id: str|None=Field(default=None,pattern=r'^consultation_[0-9a-f]{32}$')
     answers: dict[str,dict[str,str|int|float|bool]]=Field(default_factory=dict,max_length=12)
+    clarification_reply: bool=False
 
 class ApprovalRequest(BaseModel):
     model_config=ConfigDict(extra='forbid')
@@ -72,7 +74,7 @@ def response_envelope(result,budget):
     for t in (result.get('execution_plan') or {}).get('tasks',[]):
         if not isinstance(t,dict):continue
         tid=t.get('task_id');diag=(report.get('tasks') or {}).get(tid,{})
-        tasks.append({'task_id':tid,'agent':t.get('agent'),'scenario_id':t.get('scenario_id'),'run_id':t.get('run_id'),'status':t.get('status'),'depends_on':t.get('depends_on',[]),'error_type':diag.get('error_type')})
+        tasks.append({'task_id':tid,'agent':t.get('agent'),'scenario_id':t.get('scenario_id'),'run_id':t.get('run_id'),'status':t.get('status'),'depends_on':t.get('depends_on',[]),'error_type':diag.get('error_type'),'candidate_scope':as_jsonable(t.get('candidate_scope'))})
     execution['tasks']=tasks
     # Do not return raw Profile/Memory observations, model output, or full MainState.
     pending=_questions(result) if status=='waiting_for_user' else []
@@ -86,15 +88,31 @@ def chat(body:ChatRequest,current_user=Depends(get_current_user)):
     try:
         with sessions.checkout(str(user_id),body.consultation_id) as session:
             budget=ExecutionBudget.from_env()
-            try:state,partial=session.prepare_turn(question,answers=body.answers)
+            if body.clarification_reply and not any(q.get('status')=='pending' for q in (session.continuation or {}).get('pending_input',[])):
+                raise HTTPException(422,ClarificationInputError('NO_PENDING_QUESTIONS','현재 답변할 추가 질문이 없습니다. 새 질문을 입력해 주세요.').detail())
+            try:state,partial=session.prepare_turn(question,answers=body.answers,budget=budget)
+            except ClarificationInputError as exc:
+                logger.info('Clarification intake rejected: %s',exc.code)
+                raise HTTPException(422,exc.detail()) from None
             except SessionError:raise
             except Exception as exc:
                 logger.warning('Consultation intake failed: %s',type(exc).__name__)
                 raise HTTPException(422,'추가 질문의 답변 형식 또는 상담 상태를 확인해 주세요.') from None
             try:
-                ports=bind_authenticated_ports(authenticated_user_id=user_id,load_advice_snapshot=session.load_advice)
-                result=invoke_consultation(state,ports=ports,budget=budget)
+                pending=[q for q in state.get('pending_input',[]) if q.get('status')=='pending']
+                if pending and (body.clarification_reply or body.answers or partial or any(q.get('status')=='resolved' for q in state.get('pending_input',[]))):
+                    # Partial input is a normal conversational state. No search,
+                    # planner retry or LLM composition is needed until sufficient.
+                    result={**state,'phase':'waiting_for_user','workflow_report':{'status':'waiting_for_user','intake_only':True,
+                        'response':{**_failure_response('확인된 답변은 반영했습니다. 남은 항목만 입력해 주세요.'),'questions':pending}}}
+                else:
+                    ports=bind_authenticated_ports(authenticated_user_id=user_id,load_advice_snapshot=session.load_advice)
+                    result=invoke_consultation(state,ports=ports,budget=budget)
                 envelope=response_envelope(result,budget);envelope['consultation_id']=session.consultation_id
+                if envelope['status']=='waiting_for_user':
+                    for q in envelope['pending_input']:
+                        q['partial_values']={f:v for f,v in partial.get(q['id'],{}).items() if f in q['fields']}
+                    envelope['response']['questions']=envelope['pending_input']
                 if envelope['status'] in {'completed','partial','waiting_for_user'}:
                     session.commit(question,as_jsonable(result),envelope['response'],partial_answers=partial)
             except SessionError:raise
