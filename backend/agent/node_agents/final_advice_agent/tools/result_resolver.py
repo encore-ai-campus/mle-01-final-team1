@@ -248,12 +248,15 @@ def _resolve_search(resolved, out, agent):
         attrs = obj(c.get('key_attributes'))
         context = {**ref, 'name': c['name'][:400], 'agent': agent,
                    'category': c.get('product_type') or c.get('policy_category'), 'scenario_id': out['scenario_id'],
-                   'eligibility': {k: deepcopy(eligibility[k]) for k in ('status','matched_conditions','unverified_conditions','checks') if k in eligibility},
+                   'eligibility': {k: deepcopy(eligibility[k]) for k in ('status','matched_conditions','unverified_conditions','checks','assessment_scope') if k in eligibility},
                    'availability': c['availability'], 'summary_reason': str(c.get('summary_reason',''))[:500],
                    'as_of': c.get('as_of'), 'benefit_descriptions': [str(b.get('description',''))[:400] for b in rows(attrs.get('benefits'))[:10] if isinstance(b,dict)],
                    'selected_rate_option_id': c.get('selected_rate_option_id')}
         key = resolved.add('C', ref, context=context, internal={'candidate': c, 'source': _source(out), 'agent': agent})
-        if eligibility['status'] != 'eligible' or c['availability'] != 'active':
+        # Canonical condition details are carried to cards and the composer;
+        # avoid a second generic warning per candidate. Keep legacy fail-closed.
+        from agent.node_agents.search.catalog_conditions import catalog_records
+        if catalog_records(c) is None and (eligibility['status'] != 'eligible' or c['availability'] != 'active'):
             resolved.warnings.append(f'{c["name"]}: 가입·신청 자격 또는 모집 상태 추가 확인이 필요합니다.')
         _candidate_metrics(resolved, out, c, cid, key)
         add_source_texts(resolved, out, c, key)

@@ -5,6 +5,7 @@ from __future__ import annotations
 from .agent import resolve_for_advice
 from .tools.response_builder import build_advice
 from agent.supervisor.adaptive_decision import public_rate_query
+from agent.node_agents.search.catalog_conditions import public_condition_summary, rate_caveat
 
 
 def public_rate_draft(resolved, query):
@@ -21,7 +22,7 @@ def public_rate_draft(resolved, query):
         if query.sort_field not in metrics:
             return None
         keys = [key]
-        lines = ["확인된 공시 옵션 기준입니다. 개인별 가입 및 우대 조건은 확인이 필요합니다."]
+        lines = [public_condition_summary(candidate)]
         for field in dict.fromkeys([query.sort_field, "base_rate", "max_rate", "term_months"]):
             if field in metrics:
                 keys.append(metrics[field])
@@ -29,8 +30,9 @@ def public_rate_draft(resolved, query):
         sections.append({"title": "[[" + key + "]]", "body": "\n".join(lines), "refs": keys})
     if len(sections) > query.count:
         return None
-    warnings = ["최고금리는 우대조건 충족 시 가능한 공시 금리이며 개인 적용금리를 보장하지 않습니다.",
-                "현재 검색 범위에서 확인한 후보이며 가입 시점의 공시와 조건을 다시 확인해 주세요."]
+    warnings = []
+    if any(rate_caveat(v.get('internal',{}).get('candidate',{})) for v in resolved.items.values() if v.get('kind') == 'C'):
+        warnings.append("최고금리는 공시 금리이며 개인 적용금리와 다를 수 있습니다.")
     if len(sections) < query.count:
         warnings.append("요청 수만큼의 검증된 후보를 확보하지 못했습니다.")
     if not sections:

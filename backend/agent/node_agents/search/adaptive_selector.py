@@ -4,6 +4,7 @@ All results still pass the existing SearchAgent decision/constraint validators.
 from __future__ import annotations
 from agent.execution_policy import current_budget
 from .selector import live_review
+from .catalog_conditions import public_review_checks
 
 
 def public_selector(context):
@@ -22,8 +23,7 @@ def public_selector(context):
                 or hit.get("availability") not in {"active", "unknown"} or not hit.get("evidence_refs")):
             continue
         selected.append({"source_id": hit["source_id"], "reason": "확인된 공시 금리 정렬 기준에 해당하는 후보입니다.",
-                         "review_checks": [{"condition": "개인 가입 자격 및 우대금리 적용 조건은 별도 확인이 필요합니다.",
-                                            "evidence_ref": hit["evidence_refs"][0]}],
+                         "review_checks": public_review_checks(hit, spec["sort"][0]["field"]),
                          "constraint_checks": []})
         if len(selected) >= context["candidate_limit"]:
             break
