@@ -1,21 +1,19 @@
-# OPENAI_API_KEY와 OPENAI_MODEL을 사용해 실제 OpenAI Responses API를 호출한다.
-# 외부 SDK 없이 구조화 결정만 반환하며 키나 원본 API 오류 본문을 출력하지 않는다.
+"""Real structured Supervisor planner, with optional request-wide execution budget."""
 from __future__ import annotations
-
 import json
 import os
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from typing import Any
-
+from agent.execution_policy import model_open, apply_reasoning, env_int
 from .adapter import function_schema, parse_decision
 from .prompts import SYSTEM_PROMPT
 from ..contracts import SupervisorContractError
 
 
 class OpenAIConnectionError(RuntimeError):
-    """실제 API 실패. Mock 또는 추정 결과로 대체하지 않는다."""
+    """Actual API failure; never substitute mock or estimated results."""
 
 
 class OpenAIDecider:
@@ -33,35 +31,29 @@ class OpenAIDecider:
     def from_env(cls) -> "OpenAIDecider":
         from dotenv import load_dotenv
         backend = Path(__file__).resolve().parents[3]
-        # Shell에 설정된 환경변수 우선. 백엔드 .env만 읽고 변경하지 않는다.
         load_dotenv(backend / ".env", override=False)
-        return cls(os.getenv("OPENAI_API_KEY", ""), os.getenv("OPENAI_MODEL", ""))
+        return cls(os.getenv("OPENAI_API_KEY", ""), os.getenv("SUPERVISOR_PLANNING_MODEL") or os.getenv("OPENAI_MODEL", ""),
+                   timeout=env_int("SUPERVISOR_PLANNING_TIMEOUT_SECONDS", 45, 1, 300))
 
     def __call__(self, context: dict[str, Any]) -> dict[str, Any]:
-        # Compact JSON removes incidental whitespace. Byte counts are diagnostics, not tokens.
         context_json = json.dumps(context, ensure_ascii=False, default=str, separators=(",", ":"))
         schema = function_schema()
         self.input_sizes.append({"prompt_bytes": len(SYSTEM_PROMPT.encode("utf-8")),
                                  "context_bytes": len(context_json.encode("utf-8")),
                                  "schema_bytes": len(json.dumps(schema, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))})
-        payload = {
-            "model": self.model,
-            "instructions": SYSTEM_PROMPT,
-            "input": context_json,
-            "tools": [{"type": "function", "name": "supervisor_decision",
-                       "description": "Return one structured Supervisor decision, not financial advice.",
-                       "parameters": schema, "strict": False}],
-            "tool_choice": {"type": "function", "name": "supervisor_decision"},
-            "parallel_tool_calls": False,
-            "store": False,
-        }
+        payload = {"model": self.model, "instructions": SYSTEM_PROMPT, "input": context_json,
+                   "tools": [{"type": "function", "name": "supervisor_decision",
+                              "description": "Return one structured Supervisor decision, not financial advice.",
+                              "parameters": schema, "strict": False}],
+                   "tool_choice": {"type": "function", "name": "supervisor_decision"},
+                   "parallel_tool_calls": False, "store": False}
+        apply_reasoning(payload, "SUPERVISOR_PLANNING")
         request = Request("https://api.openai.com/v1/responses",
                           data=json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
-                          headers={"Authorization": f"Bearer {self._api_key}",
-                                   "Content-Type": "application/json"}, method="POST")
+                          headers={"Authorization": f"Bearer {self._api_key}", "Content-Type": "application/json"}, method="POST")
         self.calls += 1
         try:
-            with urlopen(request, timeout=self.timeout) as response:
+            with model_open(request, timeout=self.timeout, role="planner", opener=urlopen) as response:
                 raw = json.loads(response.read().decode("utf-8"))
         except HTTPError as exc:
             hints = {400: "모델의 Responses API/함수 호출 지원 및 요청 형식을 확인하세요.",
@@ -75,8 +67,7 @@ class OpenAIDecider:
             raise OpenAIConnectionError("OpenAI 응답이 정상 완료되지 않았습니다.")
         if isinstance(raw.get("usage"), dict):
             usage = raw["usage"]
-            item = {k: usage[k] for k in ("input_tokens", "output_tokens", "total_tokens")
-                    if type(usage.get(k)) is int}
+            item = {k: usage[k] for k in ("input_tokens", "output_tokens", "total_tokens") if type(usage.get(k)) is int}
             for group, field, label in (("input_tokens_details", "cached_tokens", "cached_input_tokens"),
                                          ("output_tokens_details", "reasoning_tokens", "reasoning_tokens")):
                 details = usage.get(group)
