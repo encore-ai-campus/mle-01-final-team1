@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, ArrowUp, Calculator, ListChecks, Search, Sparkles, Target } from 'lucide-react'
 import { strategiesFor } from '../data/chatEngine'
 import { man, pct, useStore } from '../store'
-import { Ring } from '../components/ui'
+import { Notice, Ring } from '../components/ui'
 
 const goalColors = ['var(--purple)', 'var(--green)', 'var(--pink)']
 const goalEmoji: Record<string, string> = { '독립 자금': '🏠', 비상금: '🛟', '주거 마련': '🔑', 저축: '💰' }
@@ -17,7 +17,7 @@ const sampleQuestions = [
 ]
 
 export default function Home() {
-  const { user, profile, goals, checklist } = useStore()
+  const { user, profile, goals, checklist, dataError } = useStore()
   const nav = useNavigate()
   const [q, setQ] = useState('')
   const ask = (text: string) => { if (text.trim()) nav('/chat?q=' + encodeURIComponent(text.trim())) }
@@ -50,6 +50,8 @@ export default function Home() {
         </div>
       </section>
 
+      {dataError && <div style={{ marginTop: 16 }}><Notice tone="danger">{dataError}</Notice></div>}
+
       <div className="grid g3" style={{ marginTop: 16 }}>
         {goals.map((g, i) => {
           const p = pct(g.current, g.target)
@@ -81,6 +83,7 @@ export default function Home() {
           <Link to="/chat?q=저장한 프로필로 맞춤 전략을 추천해줘" className="btn btn-sm">다시 추천받기</Link>
         </div>
         <div className="grid g3">
+          {strategies.length === 0 && <div className="card-flat"><Notice tone="info">추천 전략을 계산하려면 DB에 저장된 소득·지출·자산·나이·지역 정보가 필요해요.</Notice></div>}
           {strategies.map((st, i) => {
             const badge = st.conditions.some((c) => c.m === 'fail') ? ['b-red', '일부 불충족'] : st.conditions.some((c) => c.m !== 'ok') ? ['b-amber', '일부 확인 필요'] : ['b-green', '조건 적합']
             return (

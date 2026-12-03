@@ -1,26 +1,28 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { defaultGoals, defaultProfile, realChecklist, type ChecklistGroup, type Goal, type Profile } from './data/mock'
-import type { LoginResponse } from './api/auth'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { realChecklist, emptyProfile, type ChecklistGroup, type Goal, type HeldProduct, type Profile } from './data/mock'
+import { currentUserApi, type LoginResponse } from './api/auth'
+import { approveProfileChange, getMyProfile, replaceGoals } from './api/profile'
+import { mapGoals, mapHeldProducts, mapProfile, toGoalReplacement } from './data/profileMapper'
 
-// 백엔드 연동 전까지 localStorage에 저장하는 목업 상태 저장소
-// TODO(API): /api/auth, /api/profile, /api/goals, /api/checklist 로 교체
+// 인증 사용자 데이터는 API에서 읽고 저장한다. localStorage에는 비계정별 UI 설정만 둔다.
 
 type User = { id: string; name: string; gender: string; birth: string }
 type ProfileChange = { at: string; field: string; from: string; to: string }
 
 type Store = {
   user: User | null
-  login: (id: string, pw: string) => { ok: boolean; message?: string }
-  signup: (u: User & { pw: string }) => { ok: boolean; message?: string }
-  isIdTaken: (id: string) => boolean
   logout: () => void
   profile: Profile
   profileConfirmed: boolean
   saveProfile: (p: Profile) => void
   profileHistory: ProfileChange[]
   goals: Goal[]
-  upsertGoal: (g: Goal) => { ok: boolean; message?: string }
-  removeGoal: (id: string) => void
+  upsertGoal: (g: Goal) => Promise<{ ok: boolean; message?: string }>
+  removeGoal: (id: string) => Promise<{ ok: boolean; message?: string }>
+  heldProducts: HeldProduct[]
+  dataLoading: boolean
+  dataError: string | null
+  refreshData: () => Promise<void>
   checklist: ChecklistGroup[]
   toggleCheck: (gid: string, iid: string) => void
   toast: (msg: string) => void
@@ -45,35 +47,28 @@ function save(key: string, v: unknown) {
   try { localStorage.setItem('finpath:' + key, JSON.stringify(v)) } catch { /* ignore */ }
 }
 
-const labels: Partial<Record<keyof Profile, string>> = {
-  monthlyIncome: '월 소득', monthlyExpense: '월 지출', assets: '보유 자산', debt: '부채', savings: '저축액',
-  monthlySavable: '월 저축 가능액', region: '지역', employment: '재직 여부', age: '나이', householdSize: '가구원 수',
-}
-
-// 예시 사용자 이름. 예전 이름(김하늘)으로 저장된 브라우저 데이터도 바꿔 줌
-const DEMO_NAME = '김피니'
-const renameDemo = <T,>(v: T): T => (v ? JSON.parse(JSON.stringify(v).split('김하늘').join(DEMO_NAME)) : v)
-
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(() => {
   const token = sessionStorage.getItem('finpath:access_token')
     if (!token) return null
 
-    return renameDemo(load<User | null>('user', null))
+    try {
+      const saved = sessionStorage.getItem('finpath:user')
+      return saved ? JSON.parse(saved) as User : null
+    } catch {
+      return null
+    }
   })
-  const [accounts, setAccounts] = useState<Record<string, User & { pw: string }>>(() =>
-    renameDemo(load('accounts', { demo: { id: 'demo', pw: 'demo1234!', name: DEMO_NAME, gender: '여', birth: '1999-04-12' } })),
-  )
-  const [profile, setProfile] = useState<Profile>(() => load('profile', defaultProfile))
-  const [profileConfirmed, setConfirmed] = useState<boolean>(() => load('profileConfirmed', true))
-  const [profileHistory, setHistory] = useState<ProfileChange[]>(() =>
-    load('profileHistory', [
-      { at: '2026-11-25 14:02', field: '월 저축 가능액', from: '1,000,000원', to: '1,200,000원' },
-      { at: '2026-11-12 09:40', field: '월 소득', from: '2,600,000원', to: '2,800,000원' },
-    ]),
-  )
-  const [goals, setGoals] = useState<Goal[]>(() => load('goals', defaultGoals))
-  // v2: 실데이터(온통청년) 기반 체크리스트. 예전 목업 체크리스트가 남아 있지 않도록 키를 바꿈
+  const [profile, setProfile] = useState<Profile>(emptyProfile)
+  const [profileConfirmed, setConfirmed] = useState(false)
+  const [profileHistory] = useState<ProfileChange[]>([])
+  const [goals, setGoals] = useState<Goal[]>([])
+  const [heldProducts, setHeldProducts] = useState<HeldProduct[]>([])
+  const [basicVersion, setBasicVersion] = useState<number | null>(null)
+  const [dataLoading, setDataLoading] = useState(false)
+  const [dataError, setDataError] = useState<string | null>(null)
+  const activeUserId = useRef<string | null>(user?.id ?? null)
+  // 체크리스트 진행상태는 아직 계정 데이터가 아닌 화면 설정으로만 유지한다.
   const [checklist, setChecklist] = useState<ChecklistGroup[]>(() => load('checklist.v2', realChecklist))
   const [toastMsg, setToast] = useState<string | null>(null)
   const [theme, setThemeState] = useState<'light' | 'dark' | 'system'>(() => load('theme', 'system'))
@@ -92,12 +87,58 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  useEffect(() => save('user', user), [user])
-  useEffect(() => save('accounts', accounts), [accounts])
-  useEffect(() => save('profile', profile), [profile])
-  useEffect(() => save('profileConfirmed', profileConfirmed), [profileConfirmed])
-  useEffect(() => save('profileHistory', profileHistory), [profileHistory])
-  useEffect(() => save('goals', goals), [goals])
+  useEffect(() => {
+    if (user || !sessionStorage.getItem('finpath:access_token')) return
+    void currentUserApi()
+      .then((me) => {
+        const next = { id: me.user_id, name: me.nickname, gender: me.gender ?? '', birth: me.birth_date }
+        sessionStorage.setItem('finpath:user', JSON.stringify(next))
+        setUser(next)
+      })
+      .catch(() => setUser(null))
+  }, [user])
+
+  const refreshData = useCallback(async () => {
+    if (!user) return
+    const expectedUserId = user.id
+    setDataLoading(true)
+    setDataError(null)
+    try {
+      const response = await getMyProfile()
+      if (activeUserId.current !== expectedUserId) return
+      setProfile(mapProfile(response))
+      setGoals(mapGoals(response))
+      setHeldProducts(mapHeldProducts(response))
+      setBasicVersion(response.basic_profile?.version ?? null)
+      setConfirmed(Boolean(response.basic_profile || response.financial_profile))
+    } catch (error) {
+      if (activeUserId.current !== expectedUserId) return
+      setDataError(error instanceof Error ? error.message : '사용자 데이터를 불러오지 못했습니다.')
+      setProfile(emptyProfile)
+      setGoals([])
+      setHeldProducts([])
+      setBasicVersion(null)
+      setConfirmed(false)
+    } finally {
+      if (activeUserId.current === expectedUserId) setDataLoading(false)
+    }
+  }, [user])
+
+  useEffect(() => {
+    activeUserId.current = user?.id ?? null
+    if (!user) {
+      setProfile(emptyProfile)
+      setGoals([])
+      setHeldProducts([])
+      setBasicVersion(null)
+      setConfirmed(false)
+      setDataError(null)
+      setDataLoading(false)
+      return
+    }
+    void refreshData()
+  }, [user, refreshData])
+
   useEffect(() => save('checklist.v2', checklist), [checklist])
   useEffect(() => {
     save('theme', theme)
@@ -110,60 +151,51 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     window.setTimeout(() => setToast((m) => (m === msg ? null : m)), 2400)
   }, [])
 
+  const persistGoals = useCallback(async (nextGoals: Goal[]) => {
+    if (basicVersion === null) return { ok: false, message: '기본 프로필을 먼저 저장해 주세요.' }
+    try {
+      const change = await replaceGoals(nextGoals.map(toGoalReplacement), basicVersion)
+      await approveProfileChange(change.change_id)
+      await refreshData()
+      return { ok: true }
+    } catch (error) {
+      return { ok: false, message: error instanceof Error ? error.message : '목표 저장에 실패했습니다.' }
+    }
+  }, [basicVersion, refreshData])
+
   const value = useMemo<Store>(() => ({
     user,
     authLogin: (result) => {
       sessionStorage.setItem('finpath:access_token', result.access_token)
-      setUser({
+      const next = {
         id: result.user_id,
         name: result.nickname,
         gender: '',
         birth: '',
-      })
+      }
+      sessionStorage.setItem('finpath:user', JSON.stringify(next))
+      setUser(next)
     },
-    login: (id, pw) => {
-      const a = accounts[id]
-      if (!a || a.pw !== pw) return { ok: false, message: '아이디 또는 비밀번호가 올바르지 않습니다.' }
-      setUser({ id: a.id, name: a.name, gender: a.gender, birth: a.birth })
-      return { ok: true }
-    },
-    signup: (u) => {
-      if (accounts[u.id]) return { ok: false, message: '이미 사용 중인 아이디입니다.' }
-      setAccounts((p) => ({ ...p, [u.id]: u }))
-      setUser({ id: u.id, name: u.name, gender: u.gender, birth: u.birth })
-      return { ok: true }
-    },
-    isIdTaken: (id) => !!accounts[id],
-    
     logout: () => {
       sessionStorage.removeItem('finpath:access_token')
+      sessionStorage.removeItem('finpath:user')
       setUser(null)
     },
     profile,
     profileConfirmed,
-    saveProfile: (p) => {
-      const now = new Date()
-      const at = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-      const changes: ProfileChange[] = []
-      ;(Object.keys(p) as (keyof Profile)[]).forEach((k) => {
-        if (p[k] !== profile[k] && labels[k]) {
-          const f = (v: unknown) => (typeof v === 'number' && k !== 'age' && k !== 'householdSize' ? v.toLocaleString('ko-KR') + '원' : String(v))
-          changes.push({ at, field: labels[k]!, from: f(profile[k]), to: f(p[k]) })
-        }
-      })
-      if (changes.length) setHistory((h) => [...changes, ...h].slice(0, 20))
-      setProfile(p)
-      setConfirmed(true)
-    },
+    saveProfile: setProfile,
     profileHistory,
     goals,
-    upsertGoal: (g) => {
+    upsertGoal: async (g) => {
       const exists = goals.some((x) => x.id === g.id)
       if (!exists && goals.length >= MAX_GOALS) return { ok: false, message: `목표는 최대 ${MAX_GOALS}개까지 관리할 수 있어요.` }
-      setGoals((prev) => (exists ? prev.map((x) => (x.id === g.id ? g : x)) : [...prev, g]))
-      return { ok: true }
+      return persistGoals(exists ? goals.map((x) => (x.id === g.id ? g : x)) : [...goals, g])
     },
-    removeGoal: (id) => setGoals((p) => p.filter((g) => g.id !== id)),
+    removeGoal: async (id) => persistGoals(goals.filter((g) => g.id !== id)),
+    heldProducts,
+    dataLoading,
+    dataError,
+    refreshData,
     checklist,
     toggleCheck: (gid, iid) =>
       setChecklist((p) => p.map((g) => (g.id !== gid ? g : { ...g, items: g.items.map((i) => (i.id === iid ? { ...i, done: !i.done } : i)) }))),
@@ -171,7 +203,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     toastMsg,
     theme,
     setTheme: setThemeState,
-  }), [user, accounts, profile, profileConfirmed, profileHistory, goals, checklist, toast, toastMsg, theme])
+  }), [user, profile, profileConfirmed, profileHistory, goals, persistGoals, heldProducts, dataLoading, dataError, refreshData, checklist, toast, toastMsg, theme])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
@@ -182,10 +214,11 @@ export function useStore() {
   return c
 }
 
-export const won = (n: number) => Math.round(n).toLocaleString('ko-KR') + '원'
-export const man = (n: number) => {
+export const won = (n: number | null | undefined) => typeof n === 'number' && Number.isFinite(n) ? Math.round(n).toLocaleString('ko-KR') + '원' : '정보 없음'
+export const man = (n: number | null | undefined) => {
+  if (typeof n !== 'number' || !Number.isFinite(n)) return '정보 없음'
   const v = n / 10_000
   if (Math.abs(v) >= 10_000) return (v / 10_000).toFixed(v % 10_000 === 0 ? 0 : 2).replace(/\.?0+$/, '') + '억원'
   return Math.round(v).toLocaleString('ko-KR') + '만원'
 }
-export const pct = (a: number, b: number) => (b <= 0 ? 0 : Math.min(100, Math.round((a / b) * 100)))
+export const pct = (a: number | null | undefined, b: number | null | undefined) => typeof a === 'number' && typeof b === 'number' && b > 0 ? Math.min(100, Math.round((a / b) * 100)) : 0

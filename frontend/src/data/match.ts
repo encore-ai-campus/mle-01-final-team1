@@ -18,13 +18,15 @@ export function matchPolicy(id: string, p: Profile): MatchRow[] {
   if (!r) return [{ label: '자격 조건', m: 'unknown', note: '조건 데이터 없음' }]
   const rows: MatchRow[] = []
   if (r.minAge != null && r.maxAge != null) {
-    rows.push({ label: `만 ${r.minAge}~${r.maxAge}세`, m: p.age >= r.minAge && p.age <= r.maxAge ? 'ok' : 'fail', note: `만 ${p.age}세` })
+    rows.push(Number.isFinite(p.age)
+      ? { label: `만 ${r.minAge}~${r.maxAge}세`, m: p.age >= r.minAge && p.age <= r.maxAge ? 'ok' : 'fail', note: `만 ${p.age}세` }
+      : { label: `만 ${r.minAge}~${r.maxAge}세`, m: 'unknown', note: '나이 정보 없음' })
   }
   const code = sidoOf(p.region)
   const sameSido = code === '51' || code === '52' ? r.sidos.some((s) => s === code || s === (code === '51' ? '42' : '45')) : !!code && r.sidos.includes(code)
   rows.push(r.nationwide
     ? { label: '거주지역 전국', m: 'ok' }
-    : { label: '거주지역', m: code ? (sameSido ? 'ok' : 'fail') : 'unknown', note: p.region })
+    : { label: '거주지역', m: code ? (sameSido ? 'ok' : 'fail') : 'unknown', ...(p.region ? { note: p.region } : { note: '지역 정보 없음' }) })
   if (r.incomeLimited) rows.push({ label: '소득 기준', m: 'check', note: '가구·소득 증빙 필요' })
   return rows
 }

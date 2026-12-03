@@ -28,7 +28,7 @@ export async function authFetch(
     // 요청 시점의 토큰이 그대로 남아 있을 때만 제거
     if (sessionStorage.getItem('finpath:access_token') === token) {
       sessionStorage.removeItem('finpath:access_token')
-      localStorage.removeItem('finpath:user')
+      sessionStorage.removeItem('finpath:user')
       window.dispatchEvent(new Event('finpath:auth-expired'))
     }
 

@@ -11,7 +11,7 @@ import { Modal, Notice, Progress, Ring } from '../components/ui'
 const colors = ['#7c6cf2', '#2f9e6a', '#e05a9a']
 
 export default function Goals() {
-  const { goals, upsertGoal, removeGoal, profile, toast } = useStore()
+  const { goals, upsertGoal, removeGoal, profile, toast, dataLoading, dataError } = useStore()
   const [edit, setEdit] = useState<Goal | null>(null)
   const [selected, setSelected] = useState(goals[0]?.id)
   const sel = goals.find((g) => g.id === selected) ?? goals[0]
@@ -21,7 +21,7 @@ export default function Goals() {
   const monthlyNeed = goals.reduce((a, g) => a + Math.max(0, g.target - g.current) / Math.max(1, g.months), 0)
   const conflict = monthlyNeed > profile.monthlySavable
 
-  const newGoal = (): Goal => ({ id: 'g' + Date.now(), name: '', kind: '저축', target: 10_000_000, current: 0, months: 12, startedAt: new Date().toISOString().slice(0, 10), priority: goals.length + 1 })
+  const newGoal = (): Goal => ({ id: '', name: '', kind: '저축', target: 10_000_000, current: Number.NaN, months: 12, startedAt: '', priority: goals.length + 1 })
 
   return (
     <div className="page">
@@ -35,6 +35,9 @@ export default function Goals() {
           <button className="btn btn-primary" disabled={goals.length >= MAX_GOALS} onClick={() => setEdit(newGoal())}><Plus size={16} />목표 추가</button>
         </div>
       </div>
+
+      {dataLoading && <div className="card"><div className="small muted">로그인한 계정의 목표를 불러오는 중...</div></div>}
+      {dataError && <div style={{ marginTop: 16 }}><Notice tone="danger">{dataError}</Notice></div>}
 
       <div className="grid g4">
         <div className="card"><div className="stat-label">목표 총액</div><div className="stat-value num">{man(total)}</div></div>
@@ -78,7 +81,7 @@ export default function Goals() {
                         </div>
                         <div className="row" style={{ gap: 2 }}>
                           <button className="btn btn-ghost btn-icon btn-sm" aria-label="목표 수정" onClick={(e) => { e.stopPropagation(); setEdit(g) }}><Pencil size={14} /></button>
-                          <button className="btn btn-ghost btn-icon btn-sm" aria-label="목표 삭제" onClick={(e) => { e.stopPropagation(); removeGoal(g.id); toast('목표를 삭제했어요') }}><Trash2 size={14} /></button>
+                          <button className="btn btn-ghost btn-icon btn-sm" aria-label="목표 삭제" onClick={(e) => { e.stopPropagation(); void removeGoal(g.id).then((r) => toast(r.ok ? '목표를 삭제했어요' : r.message ?? '목표 삭제에 실패했습니다.')) }}><Trash2 size={14} /></button>
                         </div>
                       </div>
                       <div className="grid g3" style={{ gap: 8, marginTop: 10 }}>
@@ -94,12 +97,14 @@ export default function Goals() {
               )
             })}
           </div>
-          {sel && <GoalChart g={sel} color={colors[goals.indexOf(sel)]} monthly={Math.max(0, sel.target - sel.current) / Math.max(1, sel.months)} />}
+          {sel && Number.isFinite(sel.target) && Number.isFinite(sel.current) && Number.isFinite(sel.months)
+            ? <GoalChart g={sel} color={colors[goals.indexOf(sel)]} monthly={Math.max(0, sel.target - sel.current) / Math.max(1, sel.months)} />
+            : <div className="card"><Notice tone="info">이 목표의 금액·현재 저축액·기간 중 일부가 DB에 없어 달성 예상 그래프를 표시할 수 없습니다.</Notice></div>}
         </div>
       )}
 
-      <GoalModal goal={edit} onClose={() => setEdit(null)} onSave={(g) => {
-        const r = upsertGoal(g)
+      <GoalModal goal={edit} onClose={() => setEdit(null)} onSave={async (g) => {
+        const r = await upsertGoal(g)
         if (!r.ok) return r.message
         toast('목표가 저장되었어요')
         setEdit(null)
@@ -142,18 +147,18 @@ function GoalChart({ g, color, monthly }: { g: Goal; color: string; monthly: num
   )
 }
 
-function GoalModal({ goal, onClose, onSave }: { goal: Goal | null; onClose: () => void; onSave: (g: Goal) => string | undefined }) {
+function GoalModal({ goal, onClose, onSave }: { goal: Goal | null; onClose: () => void; onSave: (g: Goal) => Promise<string | undefined> }) {
   const [g, setG] = useState<Goal | null>(goal)
   const [err, setErr] = useState('')
   const [lastId, setLastId] = useState<string | undefined>()
   if (goal && goal.id !== lastId) { setG(goal); setLastId(goal.id); setErr('') }
   if (!goal || !g) return null
-  const submit = () => {
+  const submit = async () => {
     if (!g.name.trim()) return setErr('목표 이름을 입력해 주세요.')
-    if (g.target <= 0) return setErr('목표 금액은 0보다 커야 해요.')
-    if (g.current < 0 || g.current > g.target) return setErr('현재 금액은 0 이상, 목표 금액 이하로 입력해 주세요.')
-    if (g.months < 1 || g.months > 120) return setErr('목표 기간은 1~120개월로 입력해 주세요.')
-    const m = onSave(g)
+    if (!Number.isFinite(g.target) || g.target <= 0) return setErr('DB에 목표 금액이 없어 저장할 수 없어요.')
+    if (Number.isFinite(g.current) && (g.current < 0 || g.current > g.target)) return setErr('현재 금액은 0 이상, 목표 금액 이하로 입력해 주세요.')
+    if (!Number.isFinite(g.months) || g.months < 1 || g.months > 120) return setErr('DB에 목표 기간이 없어 저장할 수 없어요.')
+    const m = await onSave(g)
     if (m) setErr(m)
   }
   const num = (k: 'target' | 'current' | 'months', v: string) => setG({ ...g, [k]: Number(v.replace(/[^\d]/g, '')) })
@@ -166,10 +171,10 @@ function GoalModal({ goal, onClose, onSave }: { goal: Goal | null; onClose: () =
           <div className="seg">{(['독립 자금', '비상금', '주거 마련', '저축'] as const).map((k) => <button key={k} className={g.kind === k ? 'on' : ''} onClick={() => setG({ ...g, kind: k })}>{k}</button>)}</div>
         </div>
         <div className="grid g2" style={{ gap: 12 }}>
-          <div className="field"><label>목표 금액</label><div className="input-wrap"><input className="input num" value={g.target.toLocaleString()} onChange={(e) => num('target', e.target.value)} /><span className="suffix">원</span></div></div>
-          <div className="field"><label>현재 금액</label><div className="input-wrap"><input className="input num" value={g.current.toLocaleString()} onChange={(e) => num('current', e.target.value)} /><span className="suffix">원</span></div></div>
+          <div className="field"><label>목표 금액</label><div className="input-wrap"><input className="input num" value={Number.isFinite(g.target) ? g.target.toLocaleString() : ''} onChange={(e) => num('target', e.target.value)} /><span className="suffix">원</span></div></div>
+          <div className="field"><label>현재 금액</label><div className="input-wrap"><input className="input num" value={Number.isFinite(g.current) ? g.current.toLocaleString() : ''} onChange={(e) => num('current', e.target.value)} placeholder="정보 없음" /><span className="suffix">원</span></div></div>
           <div className="field"><label>목표 기간</label><div className="input-wrap"><input className="input num" value={g.months} onChange={(e) => num('months', e.target.value)} /><span className="suffix">개월</span></div></div>
-          <div className="field"><label>우선순위</label><select className="select" value={g.priority} onChange={(e) => setG({ ...g, priority: Number(e.target.value) })}>{[1, 2, 3].map((p) => <option key={p} value={p}>{p}순위</option>)}</select></div>
+          <div className="field"><label>우선순위</label><select className="select" value={Number.isFinite(g.priority) ? g.priority : 1} onChange={(e) => setG({ ...g, priority: Number(e.target.value) })}>{[1, 2, 3].map((p) => <option key={p} value={p}>{p}순위</option>)}</select></div>
         </div>
         {err && <div className="err-text">{err}</div>}
         <div className="row" style={{ justifyContent: 'flex-end' }}>

@@ -145,6 +145,82 @@ class ProfileApprovalService:
         }
 
 
+    def create_goal_replacement_change_request(
+        self,
+        goals: list[dict],
+        expected_version: int,
+    ) -> dict:
+        """Register an atomic, authenticated replacement of all saved goals."""
+        from copy import deepcopy
+        from agent.supervisor.tools.profile_fields import RECORD_FIELDS
+
+        if not isinstance(goals, list) or len(goals) > 3:
+            raise ValueError("목표는 최대 3개까지 저장할 수 있습니다.")
+
+        if type(expected_version) is not int or expected_version < 1:
+            raise ValueError("올바른 expected_version이 필요합니다.")
+
+        with SessionLocal.begin() as db:
+            current = db.execute(
+                select(basic_profiles)
+                .where(basic_profiles.c.user_id == self.user_id)
+                .with_for_update()
+            ).mappings().one_or_none()
+
+            if current is None:
+                raise ValueError("기본 프로필이 등록되지 않았습니다.")
+
+            if current["version"] != expected_version:
+                raise ValueError("기본 프로필 버전이 변경되었습니다.")
+
+            existing_ids = {
+                goal.get("goal_id")
+                for goal in (current["goals"] or [])
+                if isinstance(goal, dict)
+            }
+            normalized = []
+
+            for goal in goals:
+                if not isinstance(goal, dict):
+                    raise ValueError("목표 형식이 올바르지 않습니다.")
+
+                proposed = deepcopy(goal)
+                goal_id = proposed.get("goal_id")
+                if goal_id is None:
+                    proposed["goal_id"] = f"goal_{uuid4().hex}"
+                elif goal_id not in existing_ids:
+                    raise ValueError("다른 사용자의 목표는 수정할 수 없습니다.")
+
+                if set(proposed) - RECORD_FIELDS["goals"]:
+                    raise ValueError("허용되지 않은 목표 필드입니다.")
+                normalized.append(proposed)
+
+            validate_profile("basic_profile", {"goals": normalized})
+
+            change_id = uuid4()
+            db.execute(
+                insert(change_requests).values(
+                    change_id=change_id,
+                    user_id=self.user_id,
+                    domain="basic",
+                    field_name="goals",
+                    operation="update",
+                    proposed_value={"goals": normalized},
+                    expected_version=expected_version,
+                    status="pending",
+                )
+            )
+
+        return {
+            "change_id": str(change_id),
+            "domain": "basic",
+            "field": "goals",
+            "operation": "update",
+            "status": "pending",
+            "expected_version": expected_version,
+        }
+
+
     def create_basic_profile_change_request(
         self,
         field: str,
@@ -509,6 +585,68 @@ class ProfileApprovalService:
 
                 proposed = request["proposed_value"]
                 operation = request["operation"]
+
+                if (
+                    operation == "update"
+                    and isinstance(proposed, dict)
+                    and set(proposed) == {"goals"}
+                    and isinstance(proposed["goals"], list)
+                ):
+                    current = db.execute(
+                        select(basic_profiles)
+                        .where(basic_profiles.c.user_id == self.user_id)
+                        .with_for_update()
+                    ).mappings().one_or_none()
+
+                    if current is None:
+                        raise ValueError("Basic profile does not exist")
+                    if current["version"] != request["expected_version"]:
+                        raise ValueError("Basic profile version conflict")
+
+                    updated_goals = deepcopy(proposed["goals"])
+                    validate_profile(
+                        "basic_profile",
+                        {"goals": updated_goals},
+                    )
+
+                    new_version = current["version"] + 1
+                    result = db.execute(
+                        update(basic_profiles)
+                        .where(basic_profiles.c.user_id == self.user_id)
+                        .where(
+                            basic_profiles.c.version == current["version"]
+                        )
+                        .values(
+                            goals=updated_goals,
+                            version=new_version,
+                            snapshot_at=func.now(),
+                        )
+                    )
+
+                    if result.rowcount != 1:
+                        raise ValueError("Goal replacement failed")
+
+                    result = db.execute(
+                        update(change_requests)
+                        .where(change_requests.c.change_id == request_id)
+                        .where(change_requests.c.user_id == self.user_id)
+                        .where(change_requests.c.status == "pending")
+                        .values(
+                            status="approved",
+                            resolved_at=func.now(),
+                        )
+                    )
+
+                    if result.rowcount != 1:
+                        raise ValueError("Goal replacement approval failed")
+
+                    return {
+                        "change_id": str(request_id),
+                        "status": "approved",
+                        "domain": "basic",
+                        "field": "goals",
+                        "new_version": new_version,
+                    }
 
                 if not isinstance(proposed, dict):
                     raise ValueError("Invalid goal data")

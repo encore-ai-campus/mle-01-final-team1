@@ -34,6 +34,8 @@ export default function InfoPage() {
     (!q || (i.name + i.summary + i.provider + i.tags.join()).toLowerCase().includes(q.trim().toLowerCase())),
   ), [cat, q, onlyOpen])
   const stale = infoItems.filter((i) => i.freshness !== 'ok')
+  const profileAge = Number.isFinite(profile.age) ? `만 ${profile.age}세` : '나이 정보 없음'
+  const profileRegion = profile.region || '지역 정보 없음'
 
   return (
     <div className="page">
@@ -56,7 +58,7 @@ export default function InfoPage() {
         {showFilter && (
           <div className="row wrap" style={{ gap: 14, marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
             <label className="row small" style={{ gap: 6, cursor: 'pointer' }}><input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />모집중·상시만 보기</label>
-            <span className="small faint">· 청년정책은 내 프로필(만 {profile.age}세 · {profile.region})과 조건 일치 여부를 상세에서 보여드려요</span>
+            <span className="small faint">· 청년정책은 내 프로필({profileAge} · {profileRegion})과 조건 일치 여부를 상세에서 보여드려요</span>
           </div>
         )}
       </div>

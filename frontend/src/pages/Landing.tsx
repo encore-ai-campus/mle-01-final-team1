@@ -268,8 +268,8 @@ export default function Landing() {
         <div className="og-sky" aria-hidden="true"><i className="c1" /><i className="c2" /><i className="c3" /></div>
         <div className="og-final-inner rv">
           <h2 className="og-final-h">오늘, 첫 <em>설계</em>를<br />시작해요.</h2>
-          <Link to={start} className="og-btn">{user ? '메인으로 가기' : '데모 계정으로 둘러보기'} <ArrowRight size={15} /></Link>
-          <div className="og-final-note">데모 계정 demo / demo1234!</div>
+          <Link to={start} className="og-btn">{user ? '메인으로 가기' : '로그인·회원가입'} <ArrowRight size={15} /></Link>
+          <div className="og-final-note">로그인한 계정의 프로필과 목표를 안전하게 불러와요.</div>
         </div>
       </section>
 
