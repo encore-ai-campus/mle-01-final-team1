@@ -325,4 +325,11 @@ def build_tables(initial,state,traces,lookup_fn=lookup):
 
 def export_turn(initial,result,traces):
     from .excel_exporter import write_report
-    return write_report(build_tables(initial,result,traces))
+    tables=build_tables(initial,result,traces)
+    history=None
+    try:
+        from .summary_sheet import build_history
+        history=build_history(initial,result)
+    except Exception as exc:
+        LOG.warning("Development evaluation history failed: %s",type(exc).__name__)
+    return write_report(tables, history=history)
