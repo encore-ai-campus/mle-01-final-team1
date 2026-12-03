@@ -1,10 +1,11 @@
-"""기존 프로젝트와 같은 Responses API. 요청/오류 원문 및 API 키를 기록하지 않는다."""
+"""Real Responses API with bounded request-local model execution."""
 from __future__ import annotations
 import json
 import os
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+from agent.execution_policy import model_open, apply_reasoning, env_int
 from .prompts import SYSTEM_PROMPT, DRAFT_SCHEMA
 
 
@@ -22,15 +23,17 @@ class OpenAIAdviceModel:
     def from_env(cls):
         from dotenv import load_dotenv
         load_dotenv(Path(__file__).resolve().parents[4]/'.env',override=False)
-        return cls(os.getenv('OPENAI_API_KEY',''), os.getenv('FINAL_ADVICE_OPENAI_MODEL') or os.getenv('OPENAI_MODEL',''))
+        return cls(os.getenv('OPENAI_API_KEY',''), os.getenv('FINAL_ADVICE_OPENAI_MODEL') or os.getenv('OPENAI_MODEL',''),
+                   timeout=env_int('FINAL_ADVICE_TIMEOUT_SECONDS',35,1,300))
 
     def invoke(self, context, config=None):
         payload={'model':self.model,'instructions':SYSTEM_PROMPT,
                  'input':json.dumps(context,ensure_ascii=False,separators=(',',':'),allow_nan=False),
                  'tools':[{'type':'function','name':'submit_advice','description':'검증된 참조로 상담 답변 초안 작성',
-                           'parameters':DRAFT_SCHEMA,'strict':True}],
+                            'parameters':DRAFT_SCHEMA,'strict':True}],
                  'tool_choice':{'type':'function','name':'submit_advice'},'parallel_tool_calls':False,
                  'max_output_tokens':8000,'store':False}
+        apply_reasoning(payload, 'FINAL_ADVICE')
         req=Request('https://api.openai.com/v1/responses',data=json.dumps(payload,ensure_ascii=False,separators=(',',':')).encode(),
                     headers={'Authorization':'Bearer '+self._api_key,'Content-Type':'application/json'},method='POST')
         try:
@@ -42,7 +45,7 @@ class OpenAIAdviceModel:
                 observation=nullcontext(None)
                 def record_usage(span,raw): pass
             with observation as span:
-                with urlopen(req,timeout=self.timeout) as response:
+                with model_open(req,timeout=self.timeout,role='final_advice',opener=urlopen) as response:
                     raw=json.loads(response.read().decode('utf-8'))
                 record_usage(span,raw)
         except HTTPError as exc:
@@ -58,5 +61,6 @@ class OpenAIAdviceModel:
             result=json.loads(calls[0]['arguments'])
         except (TypeError,KeyError,ValueError):
             raise AdviceAPIError('OPENAI_INVALID_ARGUMENTS') from None
-        if not isinstance(result,dict): raise AdviceAPIError('OPENAI_INVALID_ARGUMENTS')
+        if not isinstance(result,dict):
+            raise AdviceAPIError('OPENAI_INVALID_ARGUMENTS')
         return result

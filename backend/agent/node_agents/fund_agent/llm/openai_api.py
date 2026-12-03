@@ -1,14 +1,12 @@
-"""Supervisor와 동일한 환경변수 및 Responses API 기반 Tool Calling 어댑터.
-추가 SDK 없이 사용한다. 실패 시 가짜 응답으로 대체하지 않는다.
-"""
+"""Supervisor와 동일한 환경변수 및 Responses API 기반 Tool Calling 어댑터."""
 from __future__ import annotations
-
 import json
 import os
 from pathlib import Path
 from types import SimpleNamespace
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+from agent.execution_policy import model_open, apply_reasoning, env_int
 
 
 class FundAPIError(RuntimeError):
@@ -26,10 +24,10 @@ class OpenAIFundModel:
     def from_env(cls):
         from dotenv import load_dotenv
         load_dotenv(Path(__file__).resolve().parents[4]/'.env',override=False)
-        return cls(os.getenv('OPENAI_API_KEY',''),os.getenv('OPENAI_MODEL',''))
+        return cls(os.getenv('OPENAI_API_KEY',''),os.getenv('FUND_AGENT_MODEL') or os.getenv('OPENAI_MODEL',''),
+                   timeout=env_int('FUND_AGENT_TIMEOUT_SECONDS',30,1,300))
 
     def bind_tools(self,tools,tool_choice='required'):
-        # 바인딩별 스키마를 보존한다. 동일 모델의 다른 호출과 스키마를 공유하지 않는다.
         return _BoundModel(self,tools,tool_choice)
 
 
@@ -47,12 +45,13 @@ class _BoundModel:
                               'schema_bytes':len(json.dumps(self.tools,ensure_ascii=False,separators=(',',':')).encode())})
         payload={'model':p.model,'instructions':instruction,'input':context,
                  'tools':self.tools,'tool_choice':self.choice,'parallel_tool_calls':True,'store':False}
+        apply_reasoning(payload, 'FUND_AGENT')
         req=Request('https://api.openai.com/v1/responses',
                     data=json.dumps(payload,ensure_ascii=False,separators=(',',':')).encode(),
                     headers={'Authorization':f'Bearer {p._key}','Content-Type':'application/json'},method='POST')
         p.calls+=1
         try:
-            with urlopen(req,timeout=p.timeout) as response:
+            with model_open(req,timeout=p.timeout,role='fund',opener=urlopen) as response:
                 raw=json.loads(response.read().decode('utf-8'))
         except HTTPError as exc:
             p.last_error=f'OpenAI HTTP {exc.code}: API 요청 실패';raise FundAPIError(p.last_error) from None
