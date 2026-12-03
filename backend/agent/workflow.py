@@ -1,5 +1,5 @@
 """최상위 LangGraph 조립. 기존 Supervisor/DAG/AgentBinding을 사용한다.
-기존 개발 연결 테스트는 complete=False, 실제 runtime은 complete=True를 명시한다.
+configured_supervisor_factory는 인증 및 예산을 요청 단위로 주입한다.
 """
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ from agent.supervisor.candidate_budget import SEARCH_AGENTS, validate_candidate_
 from agent.supervisor.tools.profile_fields import build_profile_view, merge_goals, PROFILE_FIELD_SETS
 from agent.supervisor.graph import build_main_supervisor_node
 from agent.supervisor.tools.memory import latest_user_text
+from agent.execution_policy import BudgetExceeded, budget_scope, get_budget, measured
 from agent.workflow_control import (
     collect_results, failed_output, is_current_result,
     normalize_current, record_stage, select_wave, required_upstream, resolved_task_answers,
@@ -127,18 +128,33 @@ def _build_input(binding: AgentBinding, state: WorkflowState, task: dict) -> Age
     return payload
 
 
+def _repairable_work(state):
+    """Only missing input/plan-correctable errors warrant another planning call.
+    No automatic replan for exhausted budgets, transport/auth failures, invalid retriever
+    envelopes or arbitrary code errors. Existing legacy tests use their old policy.
+    """
+    results = state.get("agent_results") or {}
+    tasks = {t["task_id"]: t for t in (state.get("execution_plan") or {}).get("tasks", [])}
+    return [tid for tid in work_replan_tasks(state)
+            if tasks[tid].get("status") == "needs_input"
+            or bool(set((results.get(tid) or {}).get("warnings") or []) & {"INVALID_SEARCH_INPUT", "INVALID_PROFILE_VIEW"})]
+
+
 def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
                    agents: Mapping[str, AgentBinding] | None = None,
                    max_execution_replans: int = 1, complete: bool = False,
                    reflection_model=None, advice_model=None, reflection_semantic: bool = True,
-                   fund_replay=None, max_advice_repairs: int = 1):
+                   fund_replay=None, max_advice_repairs: int = 1,
+                   configured_supervisor_factory: Callable[[RunnableConfig], Any] | None = None):
     """complete=True: 실제 검수·종합·출력 실행. False: 기존 연결 확인용 그래프.
-    모델/재현 주입은 테스트 또는 인증 서비스 연결 경계이며 runtime은 실제 API를 사용한다.
+    Existing injection interfaces remain supported. Production uses an explicit config factory.
     """
     if type(max_execution_replans) is not int or not 0 <= max_execution_replans <= 1:
         raise ValueError("max_execution_replans must be 0 or 1")
     if type(max_advice_repairs) is not int or not 0 <= max_advice_repairs <= 1:
         raise ValueError("max_advice_repairs must be 0 or 1")
+    if supervisor_factory is not None and configured_supervisor_factory is not None:
+        raise ValueError("Choose only one supervisor factory")
     factory = supervisor_factory or _default_supervisor
     registry = dict(agents or {})
     graph = StateGraph(WorkflowState, input_schema=MainState)
@@ -155,8 +171,23 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         from agent.nodes.context import load_context
         return {**load_context(state), "workflow_report": record_stage(state,"context_loader","completed")}
 
-    def supervisor(state: WorkflowState) -> Command[Literal["plan_validator", "ask_user", "final_advice_stage"]]:
-        command = build_main_supervisor_node(factory())(state)
+    def supervisor(state: WorkflowState, config: RunnableConfig) -> Command[Literal["plan_validator", "ask_user", "final_advice_stage", "evidence", "renderer"]]:
+        budget = get_budget(config)
+        try:
+            instance = configured_supervisor_factory(config) if configured_supervisor_factory is not None else factory()
+            with budget_scope(budget):
+                command = build_main_supervisor_node(instance)(state)
+        except Exception as exc:
+            # Legacy graph/test contract retains raising behavior. Production turns
+            # terminal planning failures into an explicit safe response. A failed
+            # replan must not destroy independently verified earlier task results.
+            if budget is None:
+                raise
+            report = record_stage(state, "supervisor", "failed", type(exc).__name__)
+            report["supervisor_error"] = type(exc).__name__
+            if report.get("replans") and state.get("execution_plan"):
+                return Command(update={"workflow_report": report}, goto="evidence")
+            return Command(update={"workflow_report": report, "phase": "failed", "final_advice": None}, goto="renderer")
         report = record_stage(state, "supervisor", "completed")
         report["supervisor_route"] = command.goto
         target = "final_advice_stage" if command.goto == "final_advice" else command.goto
@@ -182,7 +213,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         return {"execution_plan": plan, "agent_results": results, "review_results": reviews,
                 "superseded_results": archived, "phase": "executing", "workflow_report": report}
 
-    def dispatcher(state: WorkflowState) -> Command[Literal["task_runner", "skip_unavailable", "evidence", "replan_execution"]]:
+    def dispatcher(state: WorkflowState, config: RunnableConfig) -> Command[Literal["task_runner", "skip_unavailable", "evidence", "replan_execution"]]:
         plan = deepcopy(state["execution_plan"])
         report = record_stage(state, "dispatcher", "completed")
         wave = select_wave(plan, set(registry))
@@ -191,7 +222,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
             for task in plan["tasks"]:
                 if task["status"] == "pending":
                     report["tasks"][task["task_id"]] = {"status": "pending", "reason": "dependency_not_ready"}
-            return Command(update={"workflow_report": report}, goto=after_work(state))
+            return Command(update={"workflow_report": report}, goto=after_work(state, config))
         report["waves"].append([{"task_id": tid, "action": action} for tid, action in wave])
         sends = []
         preparation_failures = []
@@ -220,8 +251,12 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
 
     def task_runner(state: TaskInvocation, config: RunnableConfig):
         payload = deepcopy(state["agent_input"])
+        budget = get_budget(config)
         try:
-            output = registry[state["agent"]].invoke(deepcopy(payload), config)
+            with budget_scope(budget), measured(budget, "agent."+state["agent"]):
+                if budget is not None:
+                    budget.ensure_time()
+                output = registry[state["agent"]].invoke(deepcopy(payload), config)
             if not is_current_result(output, payload, payload["plan_revision"]):
                 output = failed_output(payload, "INVALID_AGENT_OUTPUT")
         except Exception as exc:
@@ -237,19 +272,21 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         report["stages"].append({"stage": "collector", "status": "completed"})
         return {"execution_plan": plan, "agent_results": results, "agent_outbox": [RESET_OUTBOX], "workflow_report": report}
 
-    def after_work(state: WorkflowState):
+    def after_work(state: WorkflowState, config: RunnableConfig):
         attempts = sum(r["reason"] == "execution_blocked" for r in state["workflow_report"]["replans"])
-        if work_replan_tasks(state) and attempts < max_execution_replans:
+        budget = get_budget(config)
+        targets = _repairable_work(state) if budget is not None else work_replan_tasks(state)
+        if targets and attempts < max_execution_replans and (budget is None or budget.can_call()):
             return "replan_execution"
         return "evidence"
 
-    def after_collect(state: WorkflowState):
-        return "dispatcher" if select_wave(state["execution_plan"], set(registry)) else after_work(state)
+    def after_collect(state: WorkflowState, config: RunnableConfig):
+        return "dispatcher" if select_wave(state["execution_plan"], set(registry)) else after_work(state, config)
 
     def replan_node(reason: str):
-        def node(state: WorkflowState):
+        def node(state: WorkflowState, config: RunnableConfig):
             report = record_stage(state, "replan", "completed", reason)
-            tasks = review_replan_tasks(state) if reason == "review_rejected" else work_replan_tasks(state)
+            tasks = review_replan_tasks(state) if reason == "review_rejected" else (_repairable_work(state) if get_budget(config) is not None else work_replan_tasks(state))
             report["replans"].append({"reason": reason, "task_ids": tasks,
                                       "plan_revision": state["execution_plan"]["revision"],
                                       "diagnostics": {tid: deepcopy(report["tasks"].get(tid, {})) for tid in tasks}})
@@ -261,24 +298,29 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
             return {"workflow_report": record_stage(state, name, "skipped", "stage_not_implemented")}
         return node
 
-    def after_reflection(state: WorkflowState):
+    def after_reflection(state: WorkflowState, config: RunnableConfig):
         plan = state.get("execution_plan") or {}
+        budget = get_budget(config)
         if (review_replan_tasks(state) and plan.get("review_retry_count", 0) < 1
-                and not any(r["reason"] == "review_rejected" for r in state["workflow_report"]["replans"])):
+                and not any(r["reason"] == "review_rejected" for r in state["workflow_report"]["replans"])
+                and (budget is None or budget.can_call())):
             return "replan_review"
         if not complete:
             return "comparison" if len((state.get("scenario_state") or {}).get("scenarios", [])) > 1 else "final_advice_stage"
         return "final_advice_stage"
 
-    def evidence(state: WorkflowState):
+    def evidence(state: WorkflowState, config: RunnableConfig):
         from agent.nodes.evidence import run_evidence
-        reviews, counts=run_evidence(state)
+        with measured(get_budget(config), "evidence"):
+            reviews, counts=run_evidence(state)
         report=record_stage(state,"evidence","completed"); report["evidence"]=counts
         return {"review_results":reviews,"workflow_report":report}
 
     def reflection(state: WorkflowState,config: RunnableConfig):
         from agent.node_agents.reflection_agent import run_reflection
-        reviews,counts=run_reflection(state,model=reflection_model,config=config,semantic=reflection_semantic,replay=fund_replay)
+        budget = get_budget(config)
+        with budget_scope(budget), measured(budget,"reflection"):
+            reviews,counts=run_reflection(state,model=reflection_model,config=config,semantic=reflection_semantic,replay=fund_replay)
         report=record_stage(state,"reflection","completed"); report["reflection"]=counts
         return {"review_results":reviews,"workflow_report":report}
 
@@ -294,7 +336,15 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         repair_code=None
         if prior.get('advice_attempts',0):
             repair_code=next(iter((prior.get('output_guard') or {}).get('issues') or []),None) or (prior.get('composition') or {}).get('code')
-        result=run_final_advice(state,model=advice_model,config=config,general=general,draft_sink=captured.append,repair_code=repair_code,repair_details=(prior.get('composition') or {}).get('error_details'))
+        budget=get_budget(config)
+        with budget_scope(budget), measured(budget,"final_advice"):
+            result=None
+            if budget is not None and budget.route == "public_rate" and not general and not prior.get('advice_attempts',0) and advice_model is None:
+                from agent.node_agents.final_advice_agent.structured_response import run_public_rate_advice
+                result=run_public_rate_advice(state,draft_sink=captured.append)
+            if result is None:
+                captured.clear()
+                result=run_final_advice(state,model=advice_model,config=config,general=general,draft_sink=captured.append,repair_code=repair_code,repair_details=(prior.get('composition') or {}).get('error_details'))
         report=record_stage(state,"final_advice","completed" if result['final_advice'] is not None else "failed",result['diagnostics'].get('code'))
         report['composition']=result['diagnostics']; report['composition_status']=result['status']; report['general_route']=general
         report.setdefault('composition_history',[]).append(deepcopy(result['diagnostics']))
@@ -308,7 +358,6 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         if advice is None:
             report=record_stage(state,"output_guard","skipped","no_draft")
             report['output_guard']={'status':'not_available','issues':[]}
-            # One bounded repair of a failed structured model response, not of network/DB failures.
             code=(prior.get('composition') or {}).get('code','') or ''
             repairable=(prior.get('composition_status')=='failed' and prior.get('composition',{}).get('model_calls')==1
                         and code in {'INVALID_DRAFT_FIELDS','INVALID_DRAFT_TEXT','UNREFERENCED_NUMBER_LINK_OR_TOKEN','INVALID_DRAFT_SECTIONS','INVALID_SECTION_FIELDS','INVALID_SECTION_REFERENCES','UNDECLARED_TEXT_REFERENCE','DRAFT_IGNORED_VERIFIED_REFERENCES','NON_TEXT_REFERENCE','COMPLEX_FACT_TOKEN','OPENAI_INVALID_TOOL_CALL','OPENAI_INVALID_ARGUMENTS'})
@@ -320,9 +369,10 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         report['advice_repairable']=verified is None
         return {"final_advice":verified,"advice_draft":None,"workflow_report":report}
 
-    def after_guard(state: WorkflowState):
+    def after_guard(state: WorkflowState, config: RunnableConfig):
         from agent.guardrails.output_guard import next_advice_stage
-        return next_advice_stage(state,max_advice_repairs)
+        budget=get_budget(config)
+        return next_advice_stage(state, max_advice_repairs if budget is None or budget.can_call() else 0)
 
     def safe_fallback(state: WorkflowState):
         from agent.node_agents.final_advice_agent import run_safe_fallback
@@ -333,7 +383,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         return {'phase':'composing' if result['final_advice'] is not None else 'waiting_for_user' if result['status']=='needs_input' else 'failed',
                 'final_advice':result['final_advice'],'advice_draft':captured[0] if captured else None,'workflow_report':report}
 
-    def renderer(state: WorkflowState):
+    def renderer(state: WorkflowState, config: RunnableConfig):
         if not complete:
             report = record_stage(state, "renderer", "skipped", "stage_not_implemented")
             report["status"] = "connection_check_completed"
@@ -349,8 +399,10 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
             except Exception as exc: error=type(exc).__name__
         report=record_stage(state,"renderer","completed" if response is not None else "failed",error)
         _task_diagnostics(state,report)
+        budget=get_budget(config)
+        if budget is not None: report['execution']=budget.report()
         if response is not None:
-            partial=prior.get('composition_status')=='partial' or bool(response['dashboard']['warnings'])
+            partial=prior.get('composition_status')=='partial' or bool((response.get('dashboard') or {}).get('warnings'))
             report.update(status='partial' if partial else 'completed',financial_advice_available=True,response=response,
                           message='확인된 범위의 상담 결과입니다.' if partial else '검증된 상담 답변을 생성했습니다.')
             return {"phase":"completed","workflow_report":report}
@@ -371,11 +423,13 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         body='\n'.join(q['question'] for q in qs if isinstance(q.get('question'),str)) or '추가 정보 또는 승인 확인이 필요합니다.'
         return {'schema_version':'consultation.v1','answer':body,'questions':qs,'candidate_cards':[],'comparisons':[],'dashboard':None}
 
-    def ask_user(state: WorkflowState):
+    def ask_user(state: WorkflowState, config: RunnableConfig):
         report = record_stage(state, "ask_user", "completed")
         report.update(status="waiting_for_user", financial_advice_available=False,
                       message="Supervisor가 추가 정보를 요청했습니다.")
         if complete: report['response']=_questions_response(state)
+        budget=get_budget(config)
+        if budget is not None: report['execution']=budget.report()
         return {"phase":"waiting_for_user","final_advice":None,"advice_draft":None,"workflow_report":report}
 
     graph.add_node("entry", entry)
@@ -398,7 +452,6 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         graph.add_node("context_loader",context_loader)
         graph.add_edge("entry","context_loader"); graph.add_edge("context_loader","supervisor")
     else:
-        # Preserve the old connection-only tests and their historical comparison slot.
         graph.add_node("comparison",skipped_stage("comparison"))
         graph.add_edge("entry","supervisor")
     graph.add_edge("plan_validator","dispatcher")

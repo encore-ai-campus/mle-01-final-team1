@@ -6,14 +6,14 @@ import { consultHistory, DATA_VERSION, type Profile } from '../data/mock'
 import { man, useStore } from '../store'
 import { GraphPath, MatchBadge, MatchIcon, Notice, SourceRow } from '../components/ui'
 import { Finy } from '../components/Finy'
-import { chatApi } from '../api/chat'
+import { chatApi, type ExecutionReport, type ConsultationStatus } from '../api/chat'
 
-// SCR-002 챗봇 상담·추천 (FR-001,004,005,008,012~014,017~019 / NFR-001,008,011)
+// SCR-002 챗봇 상담·추천: Renderer의 응답을 정본으로 사용한다.
 
 type StepState = 'wait' | 'running' | 'done'
 type Msg =
   | { id: string; role: 'user'; text: string }
-  | { id: string; role: 'bot'; text: string; shown: number; reply?: Reply; steps: { name: AgentName; state: StepState; ms?: number }[]; status: 'thinking' | 'streaming' | 'done' | 'stopped' | 'error'; forInput?: string; runId: string }
+  | { id: string; role: 'bot'; text: string; shown: number; reply?: Reply; steps: { name: AgentName; state: StepState; ms?: number }[]; status: 'thinking' | 'streaming' | 'done' | 'stopped' | 'error'; forInput?: string; runId: string; execution?: ExecutionReport; consultationStatus?: ConsultationStatus }
 
 const suggestions = [
   '곧 독립을 준비 중인데 월급 280만원이고 매달 120만원 정도 저축하고 있어요. 모아둔 돈은 800만원이에요.',
@@ -23,6 +23,12 @@ const suggestions = [
 ]
 
 const uid = () => Math.random().toString(36).slice(2, 9)
+const stageLabels: Record<string, string> = {
+  supervisor: 'Supervisor', 'context.profile': '프로필 조회', 'context.memory': '기억 조회',
+  'llm.decision': '경량 판단', 'llm.planner': '상담 계획', 'agent.product': '금융상품 검색',
+  'agent.policy': '정책 검색', 'agent.fund': '재무 분석', evidence: '근거 검증',
+  reflection: '분석 검수', final_advice: '답변 구성',
+}
 
 export default function Chat() {
   const { profile, saveProfile, toast } = useStore()
@@ -31,13 +37,16 @@ export default function Chat() {
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')
   const [confirmedInChat, setConfirmedInChat] = useState(false)
-  const [lastRun] = useState<Extract<Msg, { role: 'bot' }> | null>(null)
-  const timers = useRef<number[]>([])
+  const [lastRun, setLastRun] = useState<Extract<Msg, { role: 'bot' }> | null>(null)
+  const consultationRef = useRef<string | null>(null)
+  const activeRef = useRef<AbortController | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const busy = msgs.some((m) => m.role === 'bot' && (m.status === 'thinking' || m.status === 'streaming'))
 
-  const clearTimers = () => { timers.current.forEach((t) => clearTimeout(t)); timers.current = [] }
-  useEffect(() => () => clearTimers(), [])
+  useEffect(() => () => {
+    activeRef.current?.abort()
+    activeRef.current = null
+  }, [])
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight }) }, [msgs])
 
   const patchBot = (id: string, fn: (m: Extract<Msg, { role: 'bot' }>) => Extract<Msg, { role: 'bot' }>) =>
@@ -49,113 +58,61 @@ export default function Chat() {
     _confirmed: boolean,
     _turn: number
   ) => {
+    // Prevent concurrent submits even before React commits the thinking state.
+    if (activeRef.current) return
+    const controller = new AbortController()
+    activeRef.current = controller
     const botId = uid()
-
-    setMsgs((prev) => [
-      ...prev,
-      {
-        id: botId,
-        role: 'bot',
-        text: '',
-        shown: 0,
-        steps: [],
-        status: 'thinking',
-        forInput: text,
-        runId: 'run_' + uid(),
-      },
-    ])
-
+    const bot: Extract<Msg, { role: 'bot' }> = {
+      id: botId, role: 'bot', text: '', shown: 0, steps: [], status: 'thinking',
+      forInput: text, runId: 'run_' + uid(),
+    }
+    setMsgs((prev) => [...prev, bot])
     try {
-      const result = await chatApi(text)
-
-      const advice = result.final_advice
-      const post = result.post_response
-
-      // 백엔드 응답 구조가 확정되기 전까지 안전하게 문자열 추출
-      const extractText = (value: unknown): string => {
-        if (typeof value === 'string') return value
-
-        if (value && typeof value === 'object') {
-          const obj = value as Record<string, unknown>
-
-          for (const key of ['answer', 'text', 'message', 'content', 'summary']) {
-            if (typeof obj[key] === 'string' && obj[key]) {
-              return obj[key] as string
-            }
-          }
-
-          if (Array.isArray(obj.sections)) {
-            return obj.sections
-              .filter((section): section is Record<string, unknown> =>
-                section !== null && typeof section === 'object'
-              )
-              .map((section) =>
-                [section.title, section.body]
-                  .filter((value) => typeof value === 'string')
-                  .join('\n')
-              )
-              .filter(Boolean)
-              .join('\n\n')
-          }
-        }
-
-        return ''
+      const result = await chatApi(text, consultationRef.current, controller.signal)
+      // A stopped/reset/unmounted request must not mutate the next consultation.
+      if (activeRef.current !== controller) return
+      if (result.consultation_id) consultationRef.current = result.consultation_id
+      const answer = result.response.answer
+      const completed: Extract<Msg, { role: 'bot' }> = {
+        ...bot, text: answer, shown: answer.length, status: result.status === 'failed' ? 'error' : 'done',
+        execution: result.execution, consultationStatus: result.status,
       }
-
-      const answer =
-        extractText(result.response) ||
-        extractText(post) ||
-        extractText(advice) ||
-        (
-          result.pending_input.length > 0
-            ? '추가 정보 확인이 필요합니다.'
-            : '상담 답변을 생성하지 못했습니다.'
-        )
-
-      const failed = result.status === 'failed'
-      const displayText = failed
-        ? result.error_message || '상담 처리에 실패했습니다. 다시 시도해 주세요.'
-        : answer
-
-      patchBot(botId, (m) => ({
-        ...m,
-        text: displayText,
-        shown: displayText.length,
-        status: failed ? 'error' : 'done',
-      }))
-
+      patchBot(botId, () => completed)
+      setLastRun(completed)
     } catch (error) {
-      const message = error instanceof Error
-        ? error.message
-        : '알 수 없는 오류가 발생했습니다.'
-
-      patchBot(botId, (m) => ({
-        ...m,
-        text: message,
-        shown: message.length,
-        status: 'error',
-      }))
+      if (activeRef.current !== controller || controller.signal.aborted) return
+      const message = error instanceof Error ? error.message : '알 수 없는 오류가 발생했습니다.'
+      const failed: Extract<Msg, { role: 'bot' }> = { ...bot, text: message, shown: message.length, status: 'error' }
+      patchBot(botId, () => failed)
+      setLastRun(failed)
+    } finally {
+      if (activeRef.current === controller) activeRef.current = null
     }
   }, [])
 
   const send = (raw?: string) => {
     const text = (raw ?? input).trim()
-    if (!text || busy) return
+    if (!text || busy || activeRef.current) return
     setMsgs((p) => [...p, { id: uid(), role: 'user', text }])
     setInput('')
     const turn = msgs.filter((m) => m.role === 'user').length
-    run(text, profile, confirmedInChat, turn)
+    void run(text, profile, confirmedInChat, turn)
   }
 
   const stop = () => {
-    clearTimers()
+    activeRef.current?.abort()
+    activeRef.current = null
+    // HTTP abort is not a server cancellation. A fresh session prevents a hidden late
+    // result from changing the visible conversation's future context.
+    consultationRef.current = null
     setMsgs((p) => p.map((m) => (m.role === 'bot' && (m.status === 'thinking' || m.status === 'streaming') ? { ...m, status: 'stopped', steps: m.steps.map((s) => (s.state === 'running' ? { ...s, state: 'wait' } : s)) } : m)))
   }
 
   const retry = (m: Extract<Msg, { role: 'bot' }>) => {
-    if (!m.forInput) return
+    if (!m.forInput || activeRef.current) return
     setMsgs((p) => p.filter((x) => x.id !== m.id))
-    run(m.forInput.replace('오류테스트', ''), profile, confirmedInChat, 1)
+    void run(m.forInput, profile, confirmedInChat, 1)
   }
 
   // ?q= 로 들어온 질문 자동 전송
@@ -163,7 +120,6 @@ export default function Chat() {
   useEffect(() => {
     const q = params.get('q')
     if (!q || sentQ.current === q) return
-    // 개발 모드(StrictMode)에서 effect가 두 번 실행돼도 같은 질문은 한 번만 전송
     sentQ.current = q
     setParams({}, { replace: true })
     setTimeout(() => { sentQ.current = null; send(q) }, 50)
@@ -176,7 +132,7 @@ export default function Chat() {
     setConfirmedInChat(true)
     toast('프로필이 저장되었어요')
     setMsgs((p) => [...p, { id: uid(), role: 'user', text: '네, 맞아요. 이 정보로 추천해 주세요.' }])
-    run('추천', next, true, 9)
+    void run('추천', next, true, 9)
   }
 
   const onAction = (to: string) => {
@@ -201,7 +157,7 @@ export default function Chat() {
             </div>
           </div>
           <div className="row">
-            {msgs.length > 0 && <button className="btn btn-sm" onClick={() => { stop(); setMsgs([]); setConfirmedInChat(false) }}>새 대화</button>}
+            {msgs.length > 0 && <button className="btn btn-sm" onClick={() => { stop(); setMsgs([]); setLastRun(null); setConfirmedInChat(false) }}>새 대화</button>}
           </div>
         </header>
 
@@ -239,7 +195,7 @@ export default function Chat() {
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send() } }}
             />
             {busy ? (
-              <button className="btn btn-primary btn-icon" onClick={stop} aria-label="응답 중단" title="응답 중단"><Square size={14} fill="currentColor" /></button>
+              <button className="btn btn-primary btn-icon" onClick={stop} aria-label="응답 표시 중단" title="응답 표시 중단"><Square size={14} fill="currentColor" /></button>
             ) : (
               <button className="btn btn-blue btn-icon" onClick={() => send()} disabled={!input.trim()} aria-label="전송"><ArrowUp size={18} /></button>
             )}
@@ -266,24 +222,19 @@ export default function Chat() {
           <div className="card-head" style={{ marginBottom: 10 }}>
             <h3 className="card-title"><Activity size={15} />Agent 실행 로그</h3>
           </div>
-          {lastRun?.reply ? (
+          {busy ? <div className="small faint">상담 작업을 처리하고 있어요. 완료 후 실제 실행 시간이 표시됩니다.</div> : lastRun?.execution ? (
             <div className="stack" style={{ gap: 8 }}>
-              <div className="xs faint">run_id <span className="num" style={{ color: 'var(--text-2)' }}>{lastRun.runId}</span> · intent <b style={{ color: 'var(--text-2)' }}>{lastRun.reply.intent}</b></div>
-              <div className="small" style={{ padding: '8px 10px', borderRadius: 10, background: 'var(--bg-sunken)' }}>
-                <span className="faint xs">Supervisor 실행계획</span><br />{lastRun.reply.plan}
-              </div>
-              {lastRun.steps.map((s) => (
-                <div key={s.name} className="row between small">
-                  <span className="row" style={{ gap: 6 }}><Check size={13} color="var(--green)" />{s.name} Agent</span>
-                  <span className="num faint">{s.ms ? `${(s.ms / 1000).toFixed(2)}s` : '-'}</span>
+              <div className="row between small"><span className="muted">실행 경로</span><b>{lastRun.execution.route === 'public_rate' ? '공시 금리순 조회' : lastRun.execution.route === 'direct' ? '일반 답변' : '복합 계획'}</b></div>
+              {lastRun.execution.events.filter((event) => stageLabels[event.name]).map((event, i) => (
+                <div key={`${event.name}-${i}`} className="row between small">
+                  <span>{stageLabels[event.name]}{event.status === 'failed' ? ' (실패)' : ''}</span>
+                  <span className="num faint">{(event.elapsed_ms / 1000).toFixed(2)}s</span>
                 </div>
               ))}
-              <div className="row between small" style={{ borderTop: '1px solid var(--border)', paddingTop: 8 }}>
-                <span className="muted">총 처리 시간</span>
-                <span className="num" style={{ fontWeight: 700 }}>{(lastRun.steps.reduce((a, s) => a + (s.ms ?? 0), 0) / 1000).toFixed(2)}s</span>
-              </div>
+              <div className="row between small" style={{ borderTop: '1px solid var(--border)', paddingTop: 8 }}><span className="muted">LLM 호출</span><b>{lastRun.execution.llm_calls}회</b></div>
+              <div className="row between small"><span className="muted">총 처리 시간</span><b>{(lastRun.execution.elapsed_ms / 1000).toFixed(2)}s</b></div>
             </div>
-          ) : <div className="small faint">질문하면 Supervisor가 호출한 Agent와 처리 시간이 여기에 표시돼요.</div>}
+          ) : <div className="small faint">상담 완료 후 실제 실행 경로와 처리 시간이 표시됩니다.</div>}
         </div>
 
         <div className="card" style={{ padding: 18 }}>
@@ -298,7 +249,7 @@ export default function Chat() {
               </div>
             </div>
           ))}
-          <div className="xs faint row" style={{ gap: 5, marginTop: 8 }}><Database size={12} />이전 목표·조건·결정사항을 후속 상담에 반영해요</div>
+          <div className="xs faint row" style={{ gap: 5, marginTop: 8 }}><Database size={12} />현재 상담의 최근 대화를 후속 질문에 반영해요</div>
         </div>
       </aside>
     </div>
@@ -324,11 +275,12 @@ function BotMessage({ m, onRetry, onConfirm, onAction }: {
             </span>
           ))}
         </div>
-        {m.status === 'thinking' && <div className="small faint">Supervisor가 질문 유형과 필요한 정보를 분석하고 있어요…</div>}
+        {m.status === 'thinking' && <div className="small faint">상담 요청을 분석하고 필요한 작업을 처리하고 있어요…</div>}
+        {m.consultationStatus === 'partial' && <div className="small muted">확인된 범위의 상담 결과입니다. 추가 확인 조건을 확인해 주세요.</div>}
         {m.text && <div className={`bot-text ${m.status === 'streaming' ? 'caret' : ''}`}>{m.text.slice(0, m.shown)}</div>}
         {m.status === 'stopped' && (
           <div className="row small" style={{ gap: 8 }}>
-            <span className="badge b-gray">응답 중단됨</span>
+            <span className="badge b-gray">응답 표시 중단됨 · 다음 전송은 새 상담으로 시작</span>
             <button className="btn btn-sm" onClick={onRetry}><RotateCcw size={13} />다시 생성</button>
           </div>
         )}
