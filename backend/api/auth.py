@@ -74,8 +74,18 @@ class RegisterResponse(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    email: str = Field(min_length=3)
     password: str
+
+    @field_validator("email")
+    @classmethod
+    def validate_login_email(cls, value: str) -> str:
+        email = value.strip().lower()
+
+        if "@" not in email:
+            raise ValueError("이메일 형식을 확인해주세요.")
+
+        return email
 
 
 class LoginResponse(BaseModel):

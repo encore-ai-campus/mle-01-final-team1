@@ -19,19 +19,44 @@ export async function loginApi(
   email: string,
   password: string
 ): Promise<LoginResponse> {
-  const response = await fetch('/api/auth/login', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ email, password }),
-  })
+  let response: Response
+
+  try {
+    response = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email, password }),
+    })
+  } catch {
+    throw new Error(
+      '서버에 연결할 수 없습니다. 서버 실행 상태를 확인해 주세요.'
+    )
+  }
 
   if (!response.ok) {
-    if (response.status === 401) {
-      throw new Error('이메일 또는 비밀번호가 올바르지 않습니다.')
+    if (response.status === 401 || response.status === 403) {
+      throw new Error(
+        '이메일 또는 비밀번호가 올바르지 않습니다. 계정이 없다면 회원가입 후 이용해 주세요.'
+      )
     }
-    throw new Error('로그인 요청에 실패했습니다.')
+
+    if (response.status === 422) {
+      throw new Error(
+        '이메일 형식과 비밀번호 입력값을 확인해 주세요.'
+      )
+    }
+
+    if (response.status >= 500) {
+      throw new Error(
+        '서버에서 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.'
+      )
+    }
+
+    throw new Error(
+      '로그인을 처리하지 못했습니다. 입력 정보를 확인해 주세요.'
+    )
   }
 
   return response.json() as Promise<LoginResponse>
@@ -40,17 +65,31 @@ export async function loginApi(
 export async function registerApi(
   data: RegisterRequest
 ): Promise<void> {
-  const response = await fetch('/api/auth/register', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(data),
-  })
+  let response: Response
+
+  try {
+    response = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(data),
+    })
+  } catch {
+    throw new Error(
+      '서버에 연결할 수 없습니다. 서버 실행 상태를 확인해 주세요.'
+    )
+  }
 
   if (!response.ok) {
     if (response.status === 409) {
       throw new Error('이미 가입된 이메일입니다.')
+    }
+
+    if (response.status >= 500) {
+      throw new Error(
+        '서버에서 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.'
+      )
     }
 
     const error = await response.json().catch(() => null)
