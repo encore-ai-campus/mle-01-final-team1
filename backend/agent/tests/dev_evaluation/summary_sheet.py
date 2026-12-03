@@ -133,13 +133,18 @@ def trace_summary(candidates):
 def diagnostic_summary(meta):
     diag=meta.get('execution_diagnostics') or {}
     pieces=[]
+    coverage=diag.get('objective_coverage') or {}
+    if coverage.get('status') in ('covered','partial'):
+        pieces.append(f"작업 충족 범위: {coverage['status']} / 검수 통과 작업 {coverage.get('verified_task_count',0)} / 미충족 작업 {coverage.get('unresolved_task_count',0)}")
     for key in ('supervisor_error','supervisor_error_code','composition_code','fallback_code'):
         if diag.get(key): pieces.append(f"{key}: {diag[key]}")
     for task in meta.get('tasks') or []:
-        if task.get('status') not in ('failed','skipped','needs_input'): continue
+        partial=task.get('partial_calculation') or {}
+        if task.get('status') not in ('failed','skipped','needs_input') and not partial: continue
         codes=([task['reason_code']] if task.get('reason_code') else [])+(task.get('warning_codes') or [])
         fields=task.get('needed_fields') or []
         upstream=task.get('blocked_by') or []
+        if partial: codes.append('FUND_PARTIAL_CALCULATION')
         details=[*dict.fromkeys(codes),*(['fields='+','.join(fields)] if fields else []),
                  *(['blocked_by='+','.join(upstream)] if upstream else [])]
         pieces.append(f"{task.get('task_id')}: {task.get('status')}"+(' ('+'; '.join(details)+')' if details else ''))
