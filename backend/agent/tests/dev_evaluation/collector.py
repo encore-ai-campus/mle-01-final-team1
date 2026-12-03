@@ -7,6 +7,7 @@ import json
 import logging
 import re
 from .neo4j_lookup import add_ref, lookup, parse_ref
+from agent.consultation_recovery import execution_diagnostics, task_diagnostics
 
 LOG=logging.getLogger(__name__)
 YES='YES'; NO='NO'; UNKNOWN='UNKNOWN'; NA='N/A'
@@ -135,11 +136,23 @@ def build_tables(initial,state,traces,lookup_fn=lookup):
     tables={'01_상담기록':[], '02_검색근거추적':[], '03_중간최종근거':[], '04_금융상품원본':[],
             '05_정책원본':[], '06_근거원본':[], '07_골드셋평가':[]}
     common={'consultation_id':cid,'turn_id':turn}
-    tasks=[{k:t.get(k) for k in ('task_id','run_id','agent','scenario_id','status','depends_on')} for t in task_index.values()]
+    tasks=[]
+    results=obj(state.get('agent_results')); task_report=obj(report.get('tasks'))
+    for t in task_index.values():
+        tid=t.get('task_id'); out=obj(results.get(tid)); record=obj(task_report.get(tid))
+        # Do not label a previous run as a diagnostic for the current task.
+        if (not t.get('run_id') or out.get('task_id')!=tid or out.get('run_id')!=t.get('run_id')
+                or out.get('scenario_id')!=t.get('scenario_id') or out.get('plan_revision')!=plan.get('revision')):
+            out={}
+        row={k:t.get(k) for k in ('task_id','run_id','agent','scenario_id','status','depends_on')}
+        row.update(task_diagnostics(out,record))
+        if t.get('status')=='skipped':
+            row['blocked_by']=[d for d in t.get('depends_on',[]) if obj(task_index.get(d)).get('status') in ('failed','skipped')]
+        tasks.append(row)
     execution=obj(report.get('execution'))
     tables['01_상담기록'].append({**common,'recorded_at':now,'status':report.get('status') or state.get('phase') or 'failed',
         'question':last_question(initial),'final_answer':clean_text(response.get('answer')),'validation':advice.get('validation'),
-        'tasks':tasks,'route':execution.get('route'),'llm_calls':execution.get('llm_calls'),'elapsed_ms':execution.get('elapsed_ms'),
+        'tasks':tasks,'execution_diagnostics':execution_diagnostics(state),'route':execution.get('route'),'llm_calls':execution.get('llm_calls'),'elapsed_ms':execution.get('elapsed_ms'),
         'notice':'Development/synthetic tests only. Text redaction is best effort; not anonymized.'})
     audit={}; ids=defaultdict(set); by_candidate={}; by_fact={}; by_entity=defaultdict(set); ref_index=defaultdict(set)
     current_runs=set(); fund_items=[]

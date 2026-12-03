@@ -25,6 +25,11 @@ from agent.consultation_context import task_inputs, scoped_question, scoped_quot
 from agent.clarification_intake import combined_query
 from agent.resume_search import fingerprint, validate_resume
 from agent.candidate_fanout import expand_ready, project_candidate_input, SOURCE, SCOPE
+from agent.consultation_recovery import (blocked_fund_tasks, catalog_period_not_user_input,
+                                         shared_question_applies, task_index, diagnostic_code)
+from agent.consultation_scope import (update_context, registry_for, project_inputs, projected_quotes,
+                                     add_independent_work, add_candidate_fallbacks, roadmap_ready, ROADMAP_MARKER,
+                                     covered_blocker, covered_goal_requirement, completed_independent)
 from agent.workflow_control import (
     collect_results, failed_output, is_current_result, candidate_issue,
     normalize_current, record_stage, select_wave, required_upstream, resolved_task_answers,
@@ -128,13 +133,17 @@ def _build_input(binding: AgentBinding, state: WorkflowState, task: dict) -> Age
     payload.update(task_id=task["task_id"], run_id=task["run_id"], plan_revision=plan["revision"],
                    scenario_id=task.get("scenario_id"), objective=task["objective"],
                    user_query=scoped_question(task, state.get("scenario_state"), combined_query(state.get("consultation_context"), latest_user_text(state) or "")))
+    if SCOPE in task:
+        payload[SCOPE] = deepcopy(task[SCOPE])
     if "consultation_context" in state:
         payload["consultation_inputs"] = task_inputs(state.get("consultation_context"), task, state.get("scenario_state"))
         payload["source_quotes"] = scoped_quotes(task, state.get("scenario_state"), state.get("messages"))
+        payload["consultation_inputs"] = project_inputs(state, task, payload["consultation_inputs"])
+        quotes = projected_quotes(payload)
+        if quotes is not None:
+            payload["source_quotes"] = quotes
     if upstream:
         payload["upstream_results"] = upstream
-    if SCOPE in task:
-        payload[SCOPE] = deepcopy(task[SCOPE])
     if answers:
         payload["extra_answers"] = answers
     if feedback:
@@ -180,8 +189,12 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
             raise ValueError("MainState.messages에 사용자 질문이 필요합니다.")
         report = record_stage({}, "entry", "completed")
         if complete: report["mode"] = "consultation"
-        return {"workflow_report": report, "agent_outbox": [RESET_OUTBOX], "final_advice": None,
-                "advice_draft": None}
+        update = {"workflow_report": report, "agent_outbox": [RESET_OUTBOX], "final_advice": None,
+                  "advice_draft": None}
+        # Production only. Reuse the API's authenticated consultation state; no DB writes.
+        if complete and "consultation_context" in state:
+            update["consultation_context"] = update_context(state, latest_user_text(state))
+        return update
 
     def context_loader(state: WorkflowState):
         from agent.nodes.context import load_context
@@ -201,6 +214,8 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
                 raise
             report = record_stage(state, "supervisor", "failed", type(exc).__name__)
             report["supervisor_error"] = type(exc).__name__
+            code = diagnostic_code(str(exc))
+            if code: report["supervisor_error_code"] = code
             if report.get("replans") and state.get("execution_plan"):
                 return Command(update={"workflow_report": report}, goto="evidence")
             return Command(update={"workflow_report": report, "phase": "failed", "final_advice": None}, goto="renderer")
@@ -229,9 +244,13 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         validate_candidate_limits(plan, scenario)
         resume_results, reused = validate_resume(state, plan, registry, _build_input)
         plan, results, reviews = normalize_current(plan, resume_results, state.get("review_results") or {})
+        independent = []
+        if complete:
+            plan, independent = add_independent_work(plan, state, scenario, validate_candidate_limits)
         plan, results, reviews, expansions = expand_candidate_work(plan, results, reviews, scenario)
         report = record_stage(state, "plan_validator", "completed")
         report["planned_waves"] = execution_waves(plan, scenario)
+        if independent: report.setdefault("independent_work", []).extend(independent)
         if reused:
             report["resumed_search_tasks"] = reused
             report.setdefault("search_input_hashes", {}).update({tid:(state.get("consultation_context") or {})["resume_search"]["hashes"][tid] for tid in reused})
@@ -309,6 +328,15 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
                                                state.get("agent_outbox") or [], state["workflow_report"])
         scenario = state.get("scenario_state")
         plan, results, reviews, expansions = expand_candidate_work(plan, results, state.get("review_results") or {}, scenario)
+        if complete:
+            # On a failed public-fact dependency, add separate candidate-only work.
+            # Keep the blocked original task and its required edge for audit.
+            plan, additions = add_candidate_fallbacks(plan, state, results, scenario, validate_candidate_limits)
+            if additions:
+                report.setdefault("independent_work", []).extend(additions)
+                for tid in additions: report["tasks"][tid] = {"status":"pending","agent":"fund","run_id":None}
+                plan, results, reviews, more = expand_candidate_work(plan, results, reviews, scenario)
+                expansions.extend(more)
         record_expansions(report, plan, scenario, expansions)
         report["stages"].append({"stage": "collector", "status": "completed"})
         return {"execution_plan": plan, "agent_results": results, "review_results": reviews, "agent_outbox": [RESET_OUTBOX], "workflow_report": report}
@@ -316,26 +344,52 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
     def after_work(state: WorkflowState, config: RunnableConfig):
         attempts = sum(r["reason"] == "execution_blocked" for r in state["workflow_report"]["replans"])
         budget = get_budget(config)
-        if budget is not None and _clarification_drafts(state):
-            return "clarify_work"
-        targets = _repairable_work(state) if budget is not None else work_replan_tasks(state)
-        if targets and attempts < max_execution_replans and (budget is None or budget.can_work()):
+        if budget is None:  # preserve the legacy connection-check policy
+            targets = work_replan_tasks(state)
+            return "replan_execution" if targets and attempts < max_execution_replans else "evidence"
+        drafts = _clarification_drafts(state)
+        questions = [*drafts, *_active_task_questions(state)]
+        tasks = task_index(state)
+        # Repair internal binding/tool failures first; don't burn a planning call for
+        # a task whose actual missing user fact has already become a question.
+        targets = [tid for tid in _repairable_work(state)
+                   if not covered_goal_requirement(state,tid) and not any(shared_question_applies(q, tasks[tid], tasks) for q in questions)]
+        blocked = [b for b in blocked_fund_tasks(state) if not covered_blocker(state,b["task_id"])]
+        if (targets or blocked) and attempts < max_execution_replans and budget.can_work():
             return "replan_execution"
+        if questions:
+            return "clarify_work"
         return "evidence"
+
+    def _active_task_questions(state):
+        tasks = task_index(state)
+        return [q for q in state.get('pending_input') or [] if isinstance(q, dict)
+                and q.get('status') == 'pending' and any(
+                    t.get('status') == 'needs_input' and not covered_goal_requirement(state,t['task_id']) and shared_question_applies(q, t, tasks)
+                    for t in tasks.values())]
 
     def _clarification_drafts(state):
         from agent.consultation_context import FIELDS, canonical, field_info
         from agent.supervisor.tools.profile_fields import READ_FIELDS
         drafts=[]; prior=state.get('pending_input') or []
-        for task in (state.get('execution_plan') or {}).get('tasks',[]):
-            if task.get('status')!='needs_input':continue
+        plan=state.get('execution_plan') or {}; tasks=task_index(state)
+        for task in plan.get('tasks',[]):
+            if task.get('status')!='needs_input' or covered_goal_requirement(state,task['task_id']):continue
             out=(state.get('agent_results') or {}).get(task['task_id']) or {}
+            if not is_current_result(out,task,plan['revision']) or out.get('status')!='needs_input':continue
             blocked={i.get('field') for i in (out.get('data') or {}).get('missing_requirements',[]) if isinstance(i,dict) and i.get('source') not in ('input','profile',None)}
             known=(state.get('consultation_context') or {}).get('facts',{}) if task.get('scenario_id') is None else {}
             for f in out.get('needed_fields') or []:
                 if isinstance(f,str) and (f in blocked or canonical(f) in known):continue
                 if not isinstance(f,str) or (canonical(f) not in FIELDS and f not in READ_FIELDS):continue
-                if any(q.get('target')==task['task_id'] and f in q.get('fields',[]) for q in prior):continue
+                if catalog_period_not_user_input(f,out,task,state,current_result=is_current_result,candidate_issue=candidate_issue):continue
+                # Multiple named goal deadlines are not one global term. An already
+                # scheduled independent roadmap supplies the goal calculation.
+                if canonical(f)=='term_months' and task.get('scenario_id') is None and task.get('agent')=='fund' and not task.get('candidate_source_task_id') and roadmap_ready(registry_for(state)) and completed_independent(state,ROADMAP_MARKER):
+                    issues=[i for i in (out.get('data') or {}).get('missing_requirements',[]) if isinstance(i,dict) and i.get('field')==f]
+                    if issues and all(i.get('tool')=='allocate_goal_schedule' for i in issues):continue
+                if any(isinstance(q,dict) and f in q.get('fields',[]) and shared_question_applies(q,task,tasks)
+                       for q in [*prior,*drafts]):continue
                 label,kind=field_info(f)
                 if kind=='unsupported':continue
                 drafts.append({'question':f'{label} 정보를 확인해 주세요.', 'fields':[f], 'target':task['task_id'], 'scenario_id':task.get('scenario_id')})
@@ -343,7 +397,8 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
 
     def clarify_work(state: WorkflowState):
         from agent.supervisor.clarification import merge_pending_questions
-        pending=merge_pending_questions(_clarification_drafts(state),state,state.get('scenario_state'))
+        drafts=_clarification_drafts(state)
+        pending=merge_pending_questions(drafts,state,state.get('scenario_state')) if drafts else deepcopy(state.get('pending_input') or [])
         return {'pending_input':pending,'phase':'waiting_for_user','workflow_report':record_stage(state,'clarify_work','completed')}
 
     def after_collect(state: WorkflowState, config: RunnableConfig):
@@ -353,8 +408,10 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         def node(state: WorkflowState, config: RunnableConfig):
             report = record_stage(state, "replan", "completed", reason)
             tasks = review_replan_tasks(state) if reason == "review_rejected" else (_repairable_work(state) if get_budget(config) is not None else work_replan_tasks(state))
+            blocked = blocked_fund_tasks(state) if reason == "execution_blocked" and get_budget(config) is not None else []
             report["replans"].append({"reason": reason, "task_ids": tasks,
                                       "plan_revision": state["execution_plan"]["revision"],
+                                      "blocked_fund_tasks": blocked,
                                       "diagnostics": {tid: deepcopy(report["tasks"].get(tid, {})) for tid in tasks}})
             return {"workflow_report": report}
         return node
@@ -469,6 +526,8 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         if budget is not None: report['execution']=budget.report()
         if response is not None:
             partial=prior.get('composition_status')=='partial' or bool((response.get('dashboard') or {}).get('warnings'))
+            if prior.get('independent_work') and any(t.get('status') in ('failed','skipped','needs_input') for t in (state.get('execution_plan') or {}).get('tasks',[])):
+                partial=True
             report.update(status='partial' if partial else 'completed',financial_advice_available=True,response=response,
                           message='확인된 범위의 상담 결과입니다.' if partial else '검증된 상담 답변을 생성했습니다.')
             return {"phase":"completed","workflow_report":report}
@@ -476,6 +535,10 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         report.update(status='waiting_for_user' if waiting else 'failed',financial_advice_available=False,
                       message='추가 확인이 필요합니다.' if waiting else '검수된 답변을 생성하지 못했습니다. 실행 및 검수 상태를 확인하세요.')
         if waiting: report['response']=_questions_response(state)
+        else:
+            # No invented final advice; ensure even an explicit failed response has text.
+            report['response']={'schema_version':'consultation.v1','answer':'상담 요청을 처리하는 중 필요한 결과를 검증하지 못했습니다. 확인되지 않은 금융 수치는 제공하지 않습니다. 새 상담에서 질문을 다시 시도해 주세요.',
+                                'questions':[],'candidate_cards':[],'comparisons':[],'dashboard':None}
         return {"phase":"waiting_for_user" if waiting else "failed","final_advice":None,"workflow_report":report}
 
     def _task_diagnostics(state,report):

@@ -20,7 +20,7 @@ HEADERS={
  '07_골드셋평가': COMMON+['source_type','source_id','gold_label','retrieval_eval','selection_eval','final_eval','note']}
 ORIGINAL=COMMON+['label','node_id','lookup_status','lookup_at','error_type','data_hash','record','related']
 for name in ('04_금융상품원본','05_정책원본','06_근거원본'): HEADERS[name]=ORIGINAL[:]
-LONG={'question','final_answer','tasks','selection_reason','search_evidence_refs','intermediate_refs','final_refs','search_snapshot','search_conditions','details','record','related','policy_description','source_value','notice','source_ids','note'}
+LONG={'question','final_answer','tasks','execution_diagnostics','selection_reason','search_evidence_refs','intermediate_refs','final_refs','search_snapshot','search_conditions','details','record','related','policy_description','source_value','notice','source_ids','note'}
 
 
 def cell_value(value):
