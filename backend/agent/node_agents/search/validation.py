@@ -59,7 +59,7 @@ def filter_and_order(hits,spec,domain):
         h=deepcopy(hit)
         if domain=='product' and h['category'] not in spec.get('product_types',[]):
             excluded+=1; continue
-        if h['eligibility']['status']=='ineligible': excluded+=1; continue
+        if h['eligibility']['status']=='ineligible' and not (domain=='policy' and spec.get('mode')=='facts' and spec.get('semantic_query') and not spec.get('targets')): excluded+=1; continue
         filters=spec.get('filters',[])
         basic=[f for f in filters if domain!='product' or f['field'] not in OPTION_FIELDS]
         if any(_attribute(h,f['field']) is None or (f['field'] in {'application_status','disclosure_status'} and _attribute(h,f['field'])=='unknown' and not compare('unknown',f['op'],f['value'])) for f in basic): unknown+=1; continue
@@ -169,6 +169,7 @@ def validate_facts(raw,spec,profile,domain):
     from agent.search_spec import FACT_FIELDS
     if not isinstance(raw,list) or len(raw)>30: raise ValueError('fact limit')
     ids=set(); targets=spec.get('targets',[]); result=[]
+    discovery=domain=='policy' and spec.get('mode')=='facts' and bool(spec.get('semantic_query')) and not targets
     for f in raw:
         if not isinstance(f,dict) or set(f)-{'fact_id','entity_ref','field','status','value','unit','as_of','evidence_ref','source_kind','baseline_ref','target_name','institution_name'}: raise ValueError('fact keys')
         if not isinstance(f.get('fact_id'),str) or not f['fact_id'] or f['fact_id'] in ids: raise ValueError('fact id')
@@ -176,7 +177,7 @@ def validate_facts(raw,spec,profile,domain):
         if not isinstance(entity,dict) or set(entity)!={'kind','id'} or not isinstance(entity['id'],str) or not entity['id'] or f.get('field') not in spec.get('fact_fields',[]) or f['field'] not in FACT_FIELDS[domain]: raise ValueError('fact entity or field')
         direct=any(t.get('kind')==entity['kind'] and t.get('id')==entity['id'] for t in targets)
         name_match=any(t['kind']==entity['kind'].replace('_id','_name') and t.get('name')==f.get('target_name') and (not t.get('institution_name') or t['institution_name']==f.get('institution_name')) for t in targets)
-        if not (direct or name_match): raise ValueError('unrequested fact target')
+        if not (direct or name_match or (discovery and entity['kind']=='policy_id' and source=='policy_record' and status=='verified' and isinstance(f.get('target_name'),str) and f['target_name'].strip())): raise ValueError('unrequested fact target')
         if status not in {'verified','user_reported','unknown','conflicting'} or source not in {'contract_snapshot','catalog','policy_record','user_report'} or 'value' not in f: raise ValueError('fact status')
         if status in {'unknown','conflicting'} and f['value'] is not None: raise ValueError('unknown fact has value')
         if status in {'verified','user_reported'} and f['value'] is None: raise ValueError('known fact lacks value')
@@ -189,6 +190,6 @@ def validate_facts(raw,spec,profile,domain):
         elif f['field'] in {'annual_rate_pct','principal_krw','balance_krw','monthly_contribution_krw','monthly_payment_krw','original_principal_krw','contract_snapshot_ref'} and status in {'verified','user_reported'}: raise ValueError('public catalog cannot verify personal contract')
         if number(f['value']) and not f.get('unit'): raise ValueError('numeric fact unit missing')
         ids.add(f['fact_id']); result.append(deepcopy(f))
-    if len({(f['entity_ref']['kind'],f['entity_ref']['id']) for f in result})>10: raise ValueError('too many fact entities')
+    if len({(f['entity_ref']['kind'],f['entity_ref']['id']) for f in result})>(3 if discovery else 10): raise ValueError('too many fact entities')
     if len({(f['entity_ref']['kind'],f['entity_ref']['id'],f['field']) for f in result})!=len(result): raise ValueError('ambiguous fact values')
     return result

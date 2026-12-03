@@ -21,6 +21,7 @@ from agent.supervisor.tools.profile_fields import build_profile_view, merge_goal
 from agent.supervisor.graph import build_main_supervisor_node
 from agent.supervisor.tools.memory import latest_user_text
 from agent.execution_policy import BudgetExceeded, budget_scope, get_budget, measured
+from agent.consultation_context import task_inputs, scoped_question, scoped_quotes, validate_dispatch_scope, scoped_answers
 from agent.workflow_control import (
     collect_results, failed_output, is_current_result,
     normalize_current, record_stage, select_wave, required_upstream, resolved_task_answers,
@@ -87,10 +88,16 @@ def profile_view_for_task(state: MainState, task: Mapping[str, Any], task_type: 
 def _build_input(binding: AgentBinding, state: WorkflowState, task: dict) -> AgentInput:
     plan = state["execution_plan"]
     upstream = required_upstream(plan, state.get("agent_results") or {}, task)
-    answers = resolved_task_answers(state, task)
+    validate_dispatch_scope(task, plan, upstream, state.get("scenario_state"))
+    answers = scoped_answers(state, task, resolved_task_answers(state, task))
     feedback = revision_feedback(state, task)
     branch = _task_scenario(state, task)
     snapshot = {k: deepcopy(v) for k, v in state.items() if k in MainState.__annotations__}
+    if (state.get("scenario_state") or {}).get("scenarios"):
+        snapshot.pop("consultation_context", None)
+        snapshot["messages"] = []
+        snapshot.pop("conversation_summary", None)
+        snapshot.pop("memory", None)
     snapshot["agent_results"] = deepcopy(upstream)
     snapshot["scenario_state"] = ({**{k: deepcopy(v) for k, v in state["scenario_state"].items()
                                       if k not in {"scenarios", "preparation"}}, "scenarios": [branch]}
@@ -116,7 +123,10 @@ def _build_input(binding: AgentBinding, state: WorkflowState, task: dict) -> Age
     payload = {k: deepcopy(v) for k, v in selected.items() if k in {"profile_view", "prior_advice"}}
     payload.update(task_id=task["task_id"], run_id=task["run_id"], plan_revision=plan["revision"],
                    scenario_id=task.get("scenario_id"), objective=task["objective"],
-                   user_query=latest_user_text(state) or "")
+                   user_query=scoped_question(task, state.get("scenario_state"), latest_user_text(state) or ""))
+    if "consultation_context" in state:
+        payload["consultation_inputs"] = task_inputs(state.get("consultation_context"), task, state.get("scenario_state"))
+        payload["source_quotes"] = scoped_quotes(task, state.get("scenario_state"), state.get("messages"))
     if upstream:
         payload["upstream_results"] = upstream
     if answers:
@@ -213,7 +223,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         return {"execution_plan": plan, "agent_results": results, "review_results": reviews,
                 "superseded_results": archived, "phase": "executing", "workflow_report": report}
 
-    def dispatcher(state: WorkflowState, config: RunnableConfig) -> Command[Literal["task_runner", "skip_unavailable", "evidence", "replan_execution"]]:
+    def dispatcher(state: WorkflowState, config: RunnableConfig) -> Command[Literal["task_runner", "skip_unavailable", "evidence", "replan_execution", "clarify_work"]]:
         plan = deepcopy(state["execution_plan"])
         report = record_stage(state, "dispatcher", "completed")
         wave = select_wave(plan, set(registry))
@@ -275,10 +285,35 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
     def after_work(state: WorkflowState, config: RunnableConfig):
         attempts = sum(r["reason"] == "execution_blocked" for r in state["workflow_report"]["replans"])
         budget = get_budget(config)
+        if budget is not None and _clarification_drafts(state):
+            return "clarify_work"
         targets = _repairable_work(state) if budget is not None else work_replan_tasks(state)
-        if targets and attempts < max_execution_replans and (budget is None or budget.can_call()):
+        if targets and attempts < max_execution_replans and (budget is None or budget.can_work()):
             return "replan_execution"
         return "evidence"
+
+    def _clarification_drafts(state):
+        from agent.consultation_context import FIELDS, canonical, field_info
+        from agent.supervisor.tools.profile_fields import READ_FIELDS
+        drafts=[]; prior=state.get('pending_input') or []
+        for task in (state.get('execution_plan') or {}).get('tasks',[]):
+            if task.get('status')!='needs_input':continue
+            out=(state.get('agent_results') or {}).get(task['task_id']) or {}
+            blocked={i.get('field') for i in (out.get('data') or {}).get('missing_requirements',[]) if isinstance(i,dict) and i.get('source') not in ('input','profile',None)}
+            known=(state.get('consultation_context') or {}).get('facts',{}) if task.get('scenario_id') is None else {}
+            for f in out.get('needed_fields') or []:
+                if isinstance(f,str) and (f in blocked or canonical(f) in known):continue
+                if not isinstance(f,str) or (canonical(f) not in FIELDS and f not in READ_FIELDS):continue
+                if any(q.get('target')==task['task_id'] and f in q.get('fields',[]) for q in prior):continue
+                label,kind=field_info(f)
+                if kind=='unsupported':continue
+                drafts.append({'question':f'{label} 정보를 확인해 주세요.', 'fields':[f], 'target':task['task_id'], 'scenario_id':task.get('scenario_id')})
+        return drafts[:8]
+
+    def clarify_work(state: WorkflowState):
+        from agent.supervisor.clarification import merge_pending_questions
+        pending=merge_pending_questions(_clarification_drafts(state),state,state.get('scenario_state'))
+        return {'pending_input':pending,'phase':'waiting_for_user','workflow_report':record_stage(state,'clarify_work','completed')}
 
     def after_collect(state: WorkflowState, config: RunnableConfig):
         return "dispatcher" if select_wave(state["execution_plan"], set(registry)) else after_work(state, config)
@@ -303,7 +338,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         budget = get_budget(config)
         if (review_replan_tasks(state) and plan.get("review_retry_count", 0) < 1
                 and not any(r["reason"] == "review_rejected" for r in state["workflow_report"]["replans"])
-                and (budget is None or budget.can_call())):
+                and (budget is None or budget.can_work())):
             return "replan_review"
         if not complete:
             return "comparison" if len((state.get("scenario_state") or {}).get("scenarios", [])) > 1 else "final_advice_stage"
@@ -320,7 +355,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         from agent.node_agents.reflection_agent import run_reflection
         budget = get_budget(config)
         with budget_scope(budget), measured(budget,"reflection"):
-            reviews,counts=run_reflection(state,model=reflection_model,config=config,semantic=reflection_semantic,replay=fund_replay)
+            reviews,counts=run_reflection(state,model=reflection_model,config=config,semantic=reflection_semantic and not (budget is not None and budget.route in {"guided_savings", "guided_deposit"}),replay=fund_replay)
         report=record_stage(state,"reflection","completed"); report["reflection"]=counts
         return {"review_results":reviews,"workflow_report":report}
 
@@ -447,6 +482,8 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
     graph.add_node("output_guard", output_guard if complete else skipped_stage("output_guard"))
     graph.add_node("renderer", renderer)
     graph.add_node("ask_user", ask_user)
+    graph.add_node("clarify_work", clarify_work)
+    graph.add_edge("clarify_work", "ask_user")
     graph.add_edge(START,"entry")
     if complete:
         graph.add_node("context_loader",context_loader)
@@ -457,7 +494,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
     graph.add_edge("plan_validator","dispatcher")
     graph.add_edge("task_runner","collector")
     graph.add_edge("skip_unavailable","collector")
-    graph.add_conditional_edges("collector",after_collect,{"dispatcher":"dispatcher","evidence":"evidence","replan_execution":"replan_execution"})
+    graph.add_conditional_edges("collector",after_collect,{"dispatcher":"dispatcher","evidence":"evidence","replan_execution":"replan_execution","clarify_work":"clarify_work"})
     graph.add_edge("replan_execution","supervisor")
     graph.add_edge("replan_review","supervisor")
     graph.add_edge("evidence","reflection")

@@ -41,12 +41,15 @@ class ExecutionBudget:
     """Soft deadline: clamp network timeouts and reject new calls after the deadline.
     Does not claim to interrupt a DB driver or an already-running graph worker.
     """
-    def __init__(self, *, seconds: int = 60, max_calls: int = 18):
+    def __init__(self, *, seconds: int = 120, max_calls: int = 18, terminal_seconds: int = 0, terminal_calls: int = 0):
         if seconds <= 0 or max_calls <= 0:
             raise ValueError("Execution budget must be positive")
         self.start = monotonic()
         self.deadline = self.start + seconds
         self.max_calls = max_calls
+        self.terminal_seconds = max(0, min(terminal_seconds, seconds // 3))
+        self.terminal_calls = max(0, min(terminal_calls, max_calls - 1))
+        self._notes = []
         self._lock = Lock()
         self._calls = 0
         self._events = []
@@ -56,8 +59,10 @@ class ExecutionBudget:
 
     @classmethod
     def from_env(cls):
-        return cls(seconds=env_int("CONSULTATION_SOFT_DEADLINE_SECONDS", 60, 5, 600),
-                   max_calls=env_int("CONSULTATION_MAX_LLM_CALLS", 18, 1, 100))
+        return cls(seconds=env_int("CONSULTATION_SOFT_DEADLINE_SECONDS", 120, 5, 600),
+                   max_calls=env_int("CONSULTATION_MAX_LLM_CALLS", 18, 1, 100),
+                   terminal_seconds=env_int("CONSULTATION_TERMINAL_RESERVE_SECONDS", 15, 0, 120),
+                   terminal_calls=env_int("CONSULTATION_TERMINAL_RESERVE_CALLS", 1, 0, 4))
 
     def choose_route(self, route, reason):
         with self._lock:
@@ -88,6 +93,24 @@ class ExecutionBudget:
                 self._exhausted = "DEADLINE_EXCEEDED"
                 raise BudgetExceeded(self._exhausted)
 
+    def planning_capacity(self):
+        """Non-mutating admission check; an optional skip is not a budget error."""
+        with self._lock:
+            return {"remaining_seconds": round(self.remaining(), 2),
+                    "remaining_calls": max(0, self.max_calls-self._calls),
+                    "work_seconds": round(max(0, self.remaining()-self.terminal_seconds), 2),
+                    "work_calls": max(0, self.max_calls-self._calls-self.terminal_calls)}
+
+    def can_work(self, *, min_seconds=1, min_calls=1):
+        capacity=self.planning_capacity()
+        return capacity['work_seconds']>=min_seconds and capacity['work_calls']>=min_calls
+
+    def note(self, code, **fields):
+        # Accept only server-owned identifiers/counters, never exception bodies or values.
+        with self._lock:
+            if len(self._notes)<100:
+                self._notes.append({'code':code,**fields})
+
     def reserve(self, role, timeout):
         with self._lock:
             remaining = self.remaining()
@@ -97,6 +120,11 @@ class ExecutionBudget:
             if self._calls >= self.max_calls:
                 self._exhausted = "LLM_BUDGET_EXCEEDED"
                 raise BudgetExceeded(self._exhausted)
+            if role != 'final_advice':
+                remaining -= self.terminal_seconds
+                if remaining < 1 or self._calls >= self.max_calls-self.terminal_calls:
+                    self._exhausted = 'WORK_BUDGET_RESERVED'
+                    raise BudgetExceeded(self._exhausted)
             self._calls += 1
             return min(float(timeout), remaining)
 
@@ -110,7 +138,8 @@ class ExecutionBudget:
             return {"route": self._route, "route_reason": self._reason,
                     "llm_calls": self._calls, "max_llm_calls": self.max_calls,
                     "elapsed_ms": round((monotonic()-self.start)*1000),
-                    "budget_error": self._exhausted, "events": list(self._events)}
+                    "budget_error": self._exhausted, "events": list(self._events),
+                    "diagnostics": list(self._notes), "terminal_reserve_seconds": self.terminal_seconds}
 
 
 _CURRENT = ContextVar("consultation_execution_budget", default=None)

@@ -8,6 +8,16 @@ SYSTEM_PROMPT = """너는 청년 금융 상담의 실행 계획을 만드는 Sup
 - 정책 출처의 매칭지원금·정부기여금·이자지원은 policy 혜택이며 연이율이 아니다. 금융기관 공시 계약금리는 product. 청년에게 가장 유리한 적금 등 포괄 비교는 필요시 두 Agent 모두 검색하고 Fund가 동일 조건으로 계산한다. 정책-상품 연결은 확인된 ID만 사용한다.
 - 필요한 전문 Agent만 선택한다. 검색/계산 방법은 각 Agent가 담당한다. 후보 상한은 Python이 배정하므로 개수 지시를 반복하지 않는다.
 
+[상담 상태 및 호출 예산]
+- consultation_inputs는 서버가 사용자 원문 또는 확인 질문의 답변에서 확보한 상담용 값이다. 실제 DB 프로필과 구분한다. 새로운 저장 요청 없이 Profile.prepare로 반복 추출하지 않는다.
+- pending_input의 resolved 값은 다시 묻지 않는다. 확인할 수 없는 입력만 ask_user로 요청한다. execution_policy.allow_tools=false이면 도구 호출 금지. 남은 예산으로 가능한 계획을 제출하거나 사용자 질문으로 종료한다.
+- 상품을 찾지 못해도 원금, 가용 예치액, 필요한 주거자금 등 독립 계산을 수행할 수 있으면 별도 Fund 작업으로 배정한다. 계산 도구에 필요한 숫자와 단위를 명령에 그대로 보존하고 user_reported/assumed/catalog를 구분한다.
+- 계약 미등록 시 사용자 설명을 기관 검증 계약으로 만들지 않는다. 임시 가정은 분기 notes와 해당 task objective에 명시하여 조건부로 계산한다. 실제 계약 작업의 ID와 baseline 검증은 유지한다. 확인되지 않은 중도해지 환급금은 확정 계산 금지.
+- 복수 저축 목표는 하나의 전략 안에서 목표별 만기·초기자금·월 예산을 구분하고 독립 목표 도구 allocate_goal_schedule 사용을 지시한다. 별도 경제 행동 비교만 시나리오로 분리한다. 월 예산 초과와 원금 중복을 금지한다.
+- 각 전문 작업은 자기 scenario_id의 조건만 사용한다. 다른 분기 목표/수치/후보를 objective에 넣지 않는다. 공통 검색은 동일한 공개 사실의 정확한 대상 조회만 허용된다.
+- 정책 신청 여부 조사, 종료된 정책 확인은 policy facts + semantic_query + fact_fields(대상명 미상) 또는 정확한 targets(대상명 확인)로 실행한다. 발견 조사는 추천이 아니므로 종료 자료도 사실로 반환된다. 신청 가능한 추천은 recommendations를 유지한다.
+- 저장 후속 안내는 실제 승인 지원 필드에 한정한다. 현재 저축 예산/기간은 임시 상담 값이고 지원되지 않는 프로필 저장을 약속하지 않는다.
+
 [판단과 계획]
 - 현재 질문·상담 맥락·기억으로 intent(사용자 목표)를 정한다. 목적/대상이 불명확하면 먼저 맥락을 확인하고, 유의미한 진행이 불가능할 때만 ask_user. 넓은 요청이나 복수 전략 자체는 모호함이 아니다.
 - 먼저 실행 계획에 필요한 정보와 하위 작업에 필요한 정보를 구분한다. missing_info/field_status/needed_fields는 판단 자료다. 내부 조회·전문 작업·조건부 분석으로 진행할 수 있으면 계획을 제출한다. 사용자 확인 없이는 계획을 세울 수 없는 필수값/의미만 최소 질문. 조회 실패/권한 거부를 미등록으로 단정하거나 반복 호출하지 않는다.
@@ -18,7 +28,7 @@ SYSTEM_PROMPT = """너는 청년 금융 상담의 실행 계획을 만드는 Sup
 - product/policy 작업마다 search_spec 필수, fund에는 생략. mode=recommendations(후보), facts(특정 자료), mixed(같은 목적의 후보+사실). 대출과 적금을 각각 추천하면 별도 task_id 두 개; 대체 가능한 한 목적이면 통합. facts는 추천 슬롯 0, 독립 추천 목적별 최대 3개, 종류별 전체 6개. 사용자 명시 추천 수만 requested_limit(1~3). candidate_limit/fact_limit은 서버 소유.
 - product 추천/mixed: product_types=[deposit/savings/loan], semantic_query는 절대 포함하지 않는다(null/빈 문자열도 금지). policy 추천/mixed: semantic_query(목적만, 개인정보 숫자/식별정보 제외), product_types는 생략. fund는 search_spec 생략. 명시된 하드 조건만 filters=[{field,op,value 또는 value_ref}], sort=[{field,direction}]. 예: 12개월 기본금리 4% 이상은 term_months eq 12, base_rate gte 4. 금리/기간 등 별도 지시가 없으면 기본 정렬은 전문 Agent가 처리. horizon_months와 term_months를 혼동하지 않는다.
 - 금리가 가장 높은 예금/적금(기본금리 지정 없음)은 max_rate desc, 기본금리 명시는 base_rate desc. 최고 공시금리는 적용금리 보장이 아니다. 대출 최저금리는 min_rate asc, 평균 요청은 average_rate asc. 현재 대출 데이터는 전세자금대출(rent_loan)이며 신용/주담대 등 명시 요청은 loan_subtype eq credit_loan/mortgage 등으로 구분한다. rate_type/saving_type/repayment_type은 공시 한국어 명칭을 사용한다.
-- 기존 계약 금리 비교는 실제 확인된 holding_id/liability_id와 annual_rate_pct의 value_ref를 사용한다. upstream 참조는 직접 depends_on의 현재 fact와 entity_id/field로만 지정. 정확한 사실 조회는 targets=[{kind,id} 또는 {kind:product_name/policy_name,name,institution_name?}], fact_fields에 조사할 항목을 지정. facts는 추천 filters/sort/product_types/semantic_query/requested_limit을 생략한다. 미등록/미확인 ID를 생성하지 않는다.
+- 기존 계약 금리 비교는 실제 확인된 holding_id/liability_id와 annual_rate_pct의 value_ref를 사용한다. upstream 참조는 직접 depends_on의 현재 fact와 entity_id/field로만 지정. 정확한 사실 조회는 targets=[{kind,id} 또는 {kind:product_name/policy_name,name,institution_name?}], fact_fields에 조사할 항목을 지정. facts는 추천 filters/sort/product_types/requested_limit을 생략한다. 정책 발견 조사만 targets 대신 semantic_query를 쓸 수 있으며, 정확한 대상 조사에서는 semantic_query도 생략한다. 미등록/미확인 ID를 생성하지 않는다.
 - 정책의 대출 제외, 현금/매칭지원 등은 review_constraints의 require_benefit_type/exclude_benefit_type(value= cash_support/matching_contribution/interest_subsidy/tax_benefit/loan_support/expense_support, required=true); 텍스트 가입/계약 조건은 join_condition/contract_condition. review_focus는 세부 검토 목적. 지원금 지급 시점·환수·중복수혜 조사 지시를 필요시 포함한다. 정형화되지 않은 조건을 임의 DB 필드로 지정하지 않는다.
 - 현재 질문/작업에 필요한 실제 holdings/liabilities/policy_benefits만 inspect. 이미 로드된 계약에 baseline_ref가 필요하면 인증 스냅샷을 확인하도록 inspect할 수 있다. 없는 프로필 정보를 조회한 것으로 간주하지 않는다. 새 search_spec가 없던 이전 계획은 새로운 작업 계획으로 정규화한다. 공통 분기 검색은 facts만 허용한다.
 - 계산 조건이 이미 있거나 원금만 묻는다면 Fund만 배정한다. 최신 상품/정책이 필요할 때만 검색한다. 상품 미발견 시 가능한 원금 등은 계산하고 미확인 금리 수치는 확정하지 않는다.

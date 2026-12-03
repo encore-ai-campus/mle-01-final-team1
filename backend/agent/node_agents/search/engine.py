@@ -363,7 +363,7 @@ class SearchAgent:
             if len(facts)>0 and any(f['status']!='verified' for f in facts): warnings.append('FACTS_NOT_ALL_VERIFIED')
             missing_facts=False
             if mode!='recommendations':
-                for target in spec['targets']:
+                for target in spec.get('targets',[]):
                     matches=[f for f in facts if (f['entity_ref']['kind']==target['kind'] and f['entity_ref']['id']==target.get('id')) or (target['kind'].endswith('_name') and f.get('target_name')==target.get('name') and (not target.get('institution_name') or f.get('institution_name')==target['institution_name']))]
                     ids={f['entity_ref']['id'] for f in matches}
                     if len(ids)!=1: missing_facts=True
@@ -391,6 +391,7 @@ class SearchAgent:
                     if any(t.get('field')=='description' and t.get('evidence_ref')==b.get('evidence_ref') for t in h.get('review_text',[])):
                         b.pop('description',None)
         context={'domain':self.domain,'objective':payload['objective'],'profile_view':_review_profile(profile),'search_spec':spec,'search_criteria':criteria,'candidate_limit':limit,'review_limit':len(hits),'hits':review_hits}
+        if payload.get('consultation_inputs'): context['consultation_inputs']=deepcopy(payload['consultation_inputs'])
         if 'revision_feedback' in payload: context['revision_feedback']=deepcopy(payload['revision_feedback'])
         try:
             def context_size(): return len(json.dumps(context,ensure_ascii=False,default=str,allow_nan=False).encode())

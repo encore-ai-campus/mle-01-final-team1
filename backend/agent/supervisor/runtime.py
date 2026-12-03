@@ -24,7 +24,7 @@ from .supervisor_main import Supervisor
 TURN_RESET = {"scenario_state": None, "intent": None, "execution_plan": None,
               "pending_input": [], "agent_results": {}, "review_results": {},
               "superseded_results": {}, "final_advice": None, "post_response": None,
-              "basic_profile_changes": [], "financial_profile_changes": [], "memory_candidates": []}
+              "basic_profile_changes": [], "financial_profile_changes": [], "memory_candidates": [], "consultation_context": {}}
 
 
 def as_jsonable(value: Any) -> Any:

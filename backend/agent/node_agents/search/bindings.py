@@ -40,7 +40,7 @@ def _prepare(state,task):
         funds=profile_view_for_task(state,task,'fund')['financial_profile']
         for key in ('monthly_net_income_krw','monthly_living_expenses_krw','monthly_debt_payment_krw'):
             if key in funds: view['financial_profile'][key]=funds[key]
-    if agent=='product' and spec.get('review_focus'):
+    if agent=='product' and (spec.get('review_focus') or spec['mode']!='facts'):
         basic=profile_view_for_task(state,task,'policy',policy_as_of=korea_today())['basic_profile']
         for k in ('age','birth_date','region_sido','region_sigungu','employment_status','owns_home'):
             if k in basic: view['basic_profile'][k]=basic[k]
