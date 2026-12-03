@@ -24,6 +24,8 @@ export type Goal = {
   months: number
   startedAt: string
   priority: number
+  targetDate?: string | null
+  targetDatePrecision?: 'year' | 'month' | 'day' | null
 }
 
 export type HeldProduct = {
@@ -73,6 +75,19 @@ export const defaultProfile: Profile = {
   employment: '재직 중',
   age: 27,
   householdSize: 1,
+}
+
+export const emptyProfile: Profile = {
+  monthlyIncome: Number.NaN,
+  monthlyExpense: Number.NaN,
+  assets: Number.NaN,
+  debt: Number.NaN,
+  savings: Number.NaN,
+  monthlySavable: Number.NaN,
+  region: '',
+  employment: '' as Profile['employment'],
+  age: Number.NaN,
+  householdSize: Number.NaN,
 }
 
 export const defaultGoals: Goal[] = [

@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { CheckCircle2, Save } from 'lucide-react'
-import { heldProducts } from '../data/mock'
 import { compareHeld, monthsNeeded, projection } from '../data/calc'
 import { strategiesFor } from '../data/chatEngine'
 import { savingRates12 } from '../data/match'
@@ -19,7 +18,7 @@ export default function Simulation() {
       <div className="page-head">
         <div>
           <h1 className="page-title">시뮬레이션</h1>
-          <p className="page-sub">입력값은 임시 가정값이에요. 저장에 동의하기 전까지 프로필·가입상품에 반영되지 않아요.</p>
+          <p className="page-sub">로그인한 계정의 프로필·목표·가입상품을 기준으로 계산해요. 저장에 동의하기 전까지 DB에는 반영되지 않아요.</p>
         </div>
         <div className="seg">
           <button className={tab === 'goal' ? 'on' : ''} onClick={() => setTab('goal')}>목표 달성</button>
@@ -34,14 +33,19 @@ export default function Simulation() {
 function GoalSim({ strategyId }: { strategyId: string | null }) {
   const { profile, goals, upsertGoal, toast } = useStore()
   const strategy = strategiesFor(profile).find((s) => s.id === strategyId)
-  const [target, setTarget] = useState(20_000_000)
-  const [current, setCurrent] = useState(profile.savings)
+  const [target, setTarget] = useState(goals[0]?.target ?? Number.NaN)
+  const [current, setCurrent] = useState(Number.isFinite(goals[0]?.current) ? goals[0].current : profile.savings)
   const [monthly, setMonthly] = useState(strategy ? strategy.monthly.reduce((a, m) => a + m.amount, 0) : profile.monthlySavable)
   const [months, setMonths] = useState(24)
   const [rate, setRate] = useState(strategy?.rate ?? savingRates12[0]?.base ?? 3)
   const [picked, setPicked] = useState<string>('')
   const [confirm, setConfirm] = useState(false)
   const [calcing, setCalcing] = useState(false)
+
+  const missingInputs = !Number.isFinite(target) || !Number.isFinite(current) || !Number.isFinite(monthly)
+  if (missingInputs) {
+    return <div className="card"><Notice tone="info">시뮬레이션에 필요한 목표 금액, 현재 저축액, 월 저축 가능액이 DB에 없습니다. 프로필과 목표를 먼저 저장해 주세요.</Notice></div>
+  }
 
   const err = target <= 0 ? '목표 금액을 입력해 주세요.' : months < 1 || months > 120 ? '기간은 1~120개월이에요.' : monthly < 0 ? '월 저축액을 확인해 주세요.' : rate < 0 || rate > 20 ? '금리는 0~20% 범위로 입력해 주세요.' : ''
 
@@ -55,10 +59,11 @@ function GoalSim({ strategyId }: { strategyId: string | null }) {
 
   const recalc = (fn: () => void) => { fn(); setCalcing(true); setTimeout(() => setCalcing(false), 250) }
 
-  const save = () => {
-    const r = upsertGoal({ id: goals[0]?.id ?? 'g' + Date.now(), name: goals[0]?.name ?? '독립 자금', kind: '독립 자금', target, current, months, startedAt: new Date().toISOString().slice(0, 10), priority: 1 })
+  const save = async () => {
+    const r = upsertGoal({ id: goals[0]?.id ?? '', name: goals[0]?.name ?? '독립 자금', kind: '독립 자금', target, current, months, startedAt: '', priority: 1 })
+    const result = await r
     setConfirm(false)
-    toast(r.ok ? '목표 대시보드에 반영했어요' : r.message!)
+    toast(result.ok ? '목표 대시보드에 반영했어요' : result.message ?? '목표 저장에 실패했습니다.')
   }
 
   return (
@@ -135,7 +140,7 @@ function GoalSim({ strategyId }: { strategyId: string | null }) {
         <div style={{ marginTop: 12 }}><Notice tone="info">{goals.length > 0 ? `기존 목표 ‘${goals[0].name}’이(가) 이 값으로 갱신돼요.` : `새 목표로 추가돼요. (최대 ${MAX_GOALS}개)`}</Notice></div>
         <div className="row" style={{ justifyContent: 'flex-end', marginTop: 18 }}>
           <button className="btn" onClick={() => setConfirm(false)}>저장하지 않음</button>
-          <button className="btn btn-primary" onClick={save}>동의하고 저장</button>
+          <button className="btn btn-primary" onClick={() => void save()}>동의하고 저장</button>
         </div>
       </Modal>
     </div>
@@ -172,7 +177,10 @@ function RatePicker({ value, onPick }: { value: string; onPick: (label: string, 
 }
 
 function HeldSim() {
+  const { heldProducts } = useStore()
   const h = heldProducts[0]
+  if (!h) return <div className="card"><Notice tone="info">로그인한 계정에 저장된 가입 상품 정보가 없습니다. 상품을 먼저 프로필에 저장해 주세요.</Notice></div>
+  if (h.termMonths <= 0) return <div className="card"><Notice tone="info">가입 상품의 만기·납입 횟수 정보가 없어 유지·해지·교체 비교를 계산할 수 없습니다.</Notice></div>
   const [newRate, setNewRate] = useState(savingRates12[0]?.base ?? 3)
   const [picked, setPicked] = useState('')
   const [horizon, setHorizon] = useState(24)

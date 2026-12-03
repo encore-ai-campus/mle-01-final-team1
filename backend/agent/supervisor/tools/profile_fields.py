@@ -45,6 +45,7 @@ RECORD_FIELDS = {
         "goal_id",
         "goal_type",
         "target_amount_krw",
+        "current_amount_krw",
         "target_amount_type",
         "target_date",
         "target_date_precision",

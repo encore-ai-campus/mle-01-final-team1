@@ -127,6 +127,11 @@ class GoalChangeBody(BaseModel):
     operation: Literal["create", "update"] = "create"
 
 
+class GoalReplacementBody(BaseModel):
+    goals: list[dict[str, Any]]
+    expected_version: int = Field(ge=1)
+
+
 @router.post("/initial", status_code=201)
 def create_initial_profile(
     request: InitialProfileBody,
@@ -173,6 +178,22 @@ def create_goal_change(
             goal=request.goal,
             expected_version=request.expected_version,
             operation=request.operation,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+
+
+@router.post("/goals/changes/replace", status_code=201)
+def replace_goals(
+    request: GoalReplacementBody,
+    current_user: dict = Depends(get_current_user),
+):
+    service = ProfileApprovalService(current_user["user_id"])
+
+    try:
+        return service.create_goal_replacement_change_request(
+            goals=request.goals,
+            expected_version=request.expected_version,
         )
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from None

@@ -1,10 +1,20 @@
 
+import { authFetch } from './authFetch'
+
 export type LoginResponse = {
   message: string
   user_id: string
   nickname: string
   access_token: string
   token_type: string
+}
+
+export type CurrentUserResponse = {
+  user_id: string
+  email: string
+  nickname: string
+  birth_date: string
+  gender: string | null
 }
 
 export type RegisterRequest = {
@@ -101,4 +111,12 @@ export async function registerApi(
 
     throw new Error(message)
   }
+}
+
+export async function currentUserApi(): Promise<CurrentUserResponse> {
+  const response = await authFetch('/api/users/me', { method: 'GET' })
+  if (!response.ok) {
+    throw new Error('사용자 정보를 불러오지 못했습니다.')
+  }
+  return response.json() as Promise<CurrentUserResponse>
 }

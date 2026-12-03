@@ -14,7 +14,6 @@ import {
   Users,
   Wallet,
 } from 'lucide-react'
-import { heldProducts, type Profile } from '../data/mock'
 import { man, useStore } from '../store'
 import { Notice } from '../components/ui'
 import {
@@ -58,11 +57,10 @@ const regions = [
 ]
 
 export default function ProfilePage() {
-  const { profile, profileHistory, toast } = useStore()
+  const { profile, profileHistory, toast, heldProducts, refreshData, user } = useStore()
   const nav = useNavigate()
 
-  // 화면 예시 데이터: DB에 저장하지 않음
-  const [draft] = useState<Profile>(profile)
+  const draft = profile
 
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -106,7 +104,7 @@ export default function ProfilePage() {
     return () => {
       active = false
     }
-  }, [])
+  }, [user?.id])
 
   const incomeDirty =
     dbIncome !== null &&
@@ -192,6 +190,7 @@ export default function ProfilePage() {
       setIncomeDraft(latestIncome)
       setDbVersion(latestVersion)
       setEditing(false)
+      await refreshData()
 
       toast('월 소득 변경이 승인되어 DB에 저장되었어요.')
 
@@ -212,8 +211,8 @@ export default function ProfilePage() {
     }
   }
 
-  // 아래 요약 계산은 아직 예시 데이터 기반
   const surplus = draft.monthlyIncome - draft.monthlyExpense
+  const displayNumber = (value: number) => Number.isFinite(value) ? value.toLocaleString('ko-KR') : ''
 
   return (
     <div className="page">
@@ -331,7 +330,7 @@ export default function ProfilePage() {
                       value={
                         f.key === 'monthlyIncome'
                           ? incomeDraft?.toLocaleString('ko-KR') ?? ''
-                          : draft[f.key].toLocaleString('ko-KR')
+                          : displayNumber(draft[f.key])
                       }
                       onChange={(e) => {
                         if (f.key !== 'monthlyIncome') return
@@ -360,7 +359,7 @@ export default function ProfilePage() {
               <Notice tone="info">
                 월 소득은 Supabase에 저장된 실제 정보입니다.
                 수정 시 확인 후 DB에 반영됩니다.
-                다른 재무 항목은 아직 화면 예시 데이터입니다.
+                DB에 없는 항목은 “정보 없음”으로 표시하며 계산에 사용하지 않아요.
               </Notice>
             </div>
           </div>
@@ -441,7 +440,7 @@ export default function ProfilePage() {
                   className="input"
                   type="number"
                   disabled
-                  value={draft.age}
+                  value={Number.isFinite(draft.age) ? draft.age : ''}
                   readOnly
                 />
               </div>
@@ -462,7 +461,7 @@ export default function ProfilePage() {
                   type="number"
                   min={1}
                   disabled
-                  value={draft.householdSize}
+                  value={Number.isFinite(draft.householdSize) ? draft.householdSize : ''}
                   readOnly
                 />
               </div>
@@ -485,9 +484,7 @@ export default function ProfilePage() {
               </span>
             </div>
 
-            <div className="small muted">
-              아래 상품은 화면 예시 데이터입니다.
-            </div>
+            {heldProducts.length === 0 && <div className="small muted">DB에 저장된 가입 상품 정보가 없습니다.</div>}
 
             {heldProducts.map((h) => (
               <div key={h.id} className="list-row">
@@ -510,8 +507,8 @@ export default function ProfilePage() {
                   </div>
 
                   <div className="small faint num">
-                    월 {man(h.monthly)} · 연 {h.rate}% ·{' '}
-                    {h.paidMonths}/{h.termMonths}회 납입
+              월 {man(h.monthly)} · 연 {h.rate}% ·{' '}
+                    {h.termMonths > 0 ? `${h.paidMonths}/${h.termMonths}회 납입` : '납입 횟수 정보 없음'}
                     {' '}· 가입 {h.joinedAt}
                   </div>
                 </div>
@@ -536,7 +533,7 @@ export default function ProfilePage() {
             }}
           >
             <div className="stat-label">
-              월 여유 자금 (예시 계산)
+              월 여유 자금 (DB 기반 계산)
             </div>
 
             <div
@@ -554,7 +551,7 @@ export default function ProfilePage() {
             <div className="divider" />
 
             <div className="row between small">
-              <span className="muted">순자산 (예시)</span>
+              <span className="muted">순자산 (DB 기반 계산)</span>
               <span
                 className="num"
                 style={{ fontWeight: 700 }}
@@ -568,18 +565,18 @@ export default function ProfilePage() {
               style={{ marginTop: 6 }}
             >
               <span className="muted">
-                저축 가능액 / 여유자금 (예시)
+                저축 가능액 / 여유자금 (DB 기반 계산)
               </span>
 
               <span
                 className="num"
                 style={{ fontWeight: 700 }}
               >
-                {surplus > 0
+                {Number.isFinite(surplus) && surplus > 0
                   ? Math.round(
                       (draft.monthlySavable / surplus) * 100
                     )
-                  : 0}%
+                  : '정보 없음'}{Number.isFinite(surplus) && surplus > 0 ? '%' : ''}
               </span>
             </div>
 
@@ -613,13 +610,13 @@ export default function ProfilePage() {
             <div className="card-head">
               <h3 className="card-title">
                 <History size={15} />
-                변경 이력 (로컬 예시)
+                변경 이력
               </h3>
             </div>
 
             {profileHistory.length === 0 && (
               <div className="small faint">
-                변경 이력이 없어요.
+                표시할 변경 이력이 없어요.
               </div>
             )}
 

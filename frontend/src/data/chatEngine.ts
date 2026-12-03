@@ -92,6 +92,7 @@ function expect(p: Profile, monthly: number, rate: number, months = 24) {
 }
 
 export function strategiesFor(p: Profile): Strategy[] {
+  if (!Number.isFinite(p.monthlySavable) || !Number.isFinite(p.savings) || !Number.isFinite(p.age) || !p.region) return []
   const m = p.monthlySavable
   const goal = 20_000_000
   const r1 = baseRate(bankSaving)

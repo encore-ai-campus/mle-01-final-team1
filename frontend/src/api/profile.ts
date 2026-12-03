@@ -83,6 +83,27 @@ export async function createBasicChange(
   })
 }
 
+export type GoalReplacement = {
+  goal_id?: string
+  goal_type: string
+  target_amount_krw: number
+  current_amount_krw?: number | null
+  target_date: string | null
+  target_date_precision: 'year' | 'month' | 'day' | null
+  priority: number
+  status: 'active' | 'paused' | 'completed'
+}
+
+export async function replaceGoals(
+  goals: GoalReplacement[],
+  expectedVersion: number,
+): Promise<ChangeRequest> {
+  return profileRequest('/goals/changes/replace', {
+    goals,
+    expected_version: expectedVersion,
+  })
+}
+
 export async function approveProfileChange(changeId: string) {
   return profileRequest(`/changes/${encodeURIComponent(changeId)}/approve`)
 }
@@ -97,12 +118,20 @@ export async function getProfileChange(changeId: string) {
 
 
 export type MyProfileResponse = {
-  basic_profile: Record<string, unknown> | null
-  financial_profile: {
+  basic_profile: (Record<string, unknown> & {
+    version?: number
+    goals?: Record<string, unknown>[] | null
+  }) | null
+  financial_profile: (Record<string, unknown> & {
     monthly_net_income_krw: number | null
     monthly_living_expenses_krw: number | null
+    total_assets_krw?: number | null
+    available_assets_krw?: number | null
+    total_debt_krw?: number | null
+    monthly_debt_payment_krw?: number | null
+    holdings?: Record<string, unknown>[] | null
     version: number
-  } | null
+  }) | null
 }
 
 export async function getMyProfile(): Promise<MyProfileResponse> {
