@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUp, Calculator, ListChecks, Search, Sparkles, Target }
 import { strategiesFor } from '../data/chatEngine'
 import { man, pct, useStore } from '../store'
 import { Notice, Ring } from '../components/ui'
+import SavedConsultations from '../components/SavedConsultations'
 
 const goalColors = ['var(--purple)', 'var(--green)', 'var(--pink)']
 const goalEmoji: Record<string, string> = { '독립 자금': '🏠', 비상금: '🛟', '주거 마련': '🔑', 저축: '💰' }
@@ -73,6 +74,8 @@ export default function Home() {
           </Link>
         )}
       </div>
+
+      <SavedConsultations/>
 
       <div className="card" style={{ marginTop: 16 }}>
         <div className="card-head">

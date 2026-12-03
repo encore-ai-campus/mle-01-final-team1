@@ -1,0 +1,66 @@
+// Pure display selectors. Never calculate financial values or merge scenarios.
+export type Obj=Record<string,unknown>
+export const obj=(v:unknown):Obj=>v!==null&&typeof v==='object'&&!Array.isArray(v)?v as Obj:{}
+export const rows=(v:unknown):Obj[]=>Array.isArray(v)?v.filter(x=>x!==null&&typeof x==='object'&&!Array.isArray(x)) as Obj[]:[]
+export const str=(v:unknown)=>typeof v==='string'?v:''
+export const texts=(v:unknown):string[]=>Array.isArray(v)?v.filter((x):x is string=>typeof x==='string'&&!!x.trim()):[]
+export const names:Record<string,string>={deposit_total_krw:'전체 보유자금',net_interest_krw:'세후 예상 이자',net_maturity_krw:'세후 예상 만기금',tax_krw:'예상 세금',base_rate:'기본금리',max_rate:'최고금리',min_rate:'최저금리',average_rate:'평균금리',term_months:'기간',monthly_limit_krw:'월 납입한도',principal_limit_krw:'예치 한도',principal_krw:'원금',gross_interest_krw:'세전 이자',gross_maturity_krw:'세전 만기금',funding_gap_krw:'부족액',projected_goal_amount_krw:'예상 목표금액',monthly_contribution_krw:'월 납입액',monthly_budget_krw:'월 저축 예산',monthly_net_income_krw:'월 실수령액',annual_gross_income_krw:'세전 연소득',available_assets_krw:'가용 자산',emergency_reserve_krw:'비상금',fixed_principal_krw:'적립 원금',additional_liquid_savings_krw:'별도 유동 저축',target_amount_krw:'목표 금액',monthly_allocation_krw:'월 배정액',estimated_refund_krw:'조건부 예상 환급액',confirmed_refund_krw:'확인된 환급액',projected_total_assets_krw:'예상 총자산',total_assets_krw:'총자산',net_worth_krw:'순자산',total_debt_krw:'총부채',cash_krw:'현금',other_assets_krw:'기타 자산',unmatured_principal_krw:'만기 전 원금',first_month_payment_krw:'첫 달 상환액',last_month_payment_krw:'마지막 달 상환액',total_payment_krw:'총 상환액',total_interest_krw:'총 이자',total_principal_krw:'총 원금',total_cost_krw:'총 비용',remaining_debt_krw:'남은 부채',annual_rate_pct:'연 적용 가정금리',tax_rate_pct:'세율 가정',achievement_pct:'목표 달성률',required_monthly_contribution_krw:'필요 월 납입액',monthly_surplus_krw:'월 잉여자금',monthly_deficit_krw:'월 부족액',new_savings_capacity_krw:'추가 저축 가능액',total_benefit_krw:'예상 총 지원금',monthly_benefit_krw:'월 지원금',total_support_krw:'예상 총 지원금',monthly_support_krw:'월 지원금',nominal_benefit_krw:'조건부 총 지원금',cash_support_krw:'현금 지원금',expense_offset_limit_krw:'비용 상계 한도',restricted_or_noncash_krw:'사용 제한·비현금 혜택',amount_krw:'금액',payment_krw:'상환액',interest_krw:'이자',horizon_months:'평가 기간',payment_count:'지급 횟수',contribution_timing:'납입 시점',interest_type:'이자 방식',repayment_method:'상환 방식',rate_kind:'금리 유형',goal_achieved:'목표 달성 여부',feasible:'계획 가능 여부',months:'개월 수',product_type:'상품 유형',product_name:'상품명',policy_name:'정책명',institution_name:'금융기관',status:'상태',opened_at:'가입일',maturity_date:'만기일',balance_krw:'현재 잔액',original_principal_krw:'대출 원금',monthly_payment_krw:'월 상환액',liability_type:'부채 유형',start_date:'시작일',end_date:'종료일'}
+export const agentNames:Record<string,string>={product:'금융상품',policy:'청년정책',fund:'재무 계산'}
+export const label=(name:unknown)=>names[str(name)]||str(name)||'계산 항목'
+export function fmt(v:unknown,unit?:unknown) {
+  let n:string
+  if(typeof v==='number'&&Number.isFinite(v)) n=v.toLocaleString('ko-KR',{maximumFractionDigits:20})
+  else if(typeof v==='string'&&/^-?\d+(?:\.\d+)?$/.test(v)) {const [a,b]=v.split('.');n=a.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(b!==undefined?'.'+b:'')}
+  else if(typeof v==='boolean') return v?'예':'아니요'
+  else if(typeof v==='string'&&v.trim()) return v
+  else return '미확인'
+  return n+(unit==='KRW'?'원':unit==='KRW/month'?'원/월':unit==='month'?'개월':unit==='%/year'?'% (연)':unit==='%'?'%':typeof unit==='string'?' '+unit:'')
+}
+export const amount=(v:unknown)=>fmt(v,'KRW')
+export function inferUnit(k:string) {return k.endsWith('_krw')?'KRW':k.endsWith('_pct')?'%':k.endsWith('_months')||k==='months'?'month':undefined}
+export const candidateKey=(ref:unknown)=>{const r=obj(ref);return [r.source_task_id,r.source_run_id,r.candidate_id].every(x=>typeof x==='string'&&x.length>0)?`${r.source_task_id}/${r.source_run_id}/${r.candidate_id}`:''}
+export const safeUrl=(v:unknown)=>{try{const u=new URL(str(v));return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password?u.href:undefined}catch{return undefined}}
+export const kindLabel=(v:unknown)=>(({assumed:'가정',estimated:'추정',planned:'예정',actual:'실제',reported:'사용자 진술',verified:'검증값'} as Record<string,string>)[str(v)]||str(v)||'계산값')
+const primaryOrder=['net_maturity_krw','gross_maturity_krw','projected_total_assets_krw','projected_goal_amount_krw','total_payment_krw','total_benefit_krw','total_support_krw','nominal_benefit_krw','cash_support_krw','expense_offset_limit_krw','restricted_or_noncash_krw','total_assets_krw','net_worth_krw','first_month_payment_krw','estimated_refund_krw','confirmed_refund_krw','funding_gap_krw','required_monthly_contribution_krw','monthly_surplus_krw','monthly_deficit_krw','new_savings_capacity_krw','net_interest_krw','gross_interest_krw','total_interest_krw','achievement_pct','monthly_benefit_krw','monthly_support_krw','amount_krw']
+export function primaryMetrics(metrics:Obj[],tool?:unknown):Obj[]{
+  const preferred=tool==='calculate_loan_schedule'?['first_month_payment_krw','total_payment_krw','total_interest_krw']:tool==='calculate_deposit_maturity'||tool==='calculate_savings_maturity'?['net_maturity_krw','net_interest_krw','gross_maturity_krw','gross_interest_krw']:tool==='project_future_assets'?['projected_total_assets_krw','net_worth_krw','total_debt_krw']:tool==='calculate_goal_amount'||tool==='solve_savings_goal'?['projected_goal_amount_krw','funding_gap_krw','required_monthly_contribution_krw','achievement_pct']:primaryOrder
+  const sorted=[...metrics].filter(m=>m.value!==null&&m.value!==undefined&&preferred.includes(str(m.name)))
+  sorted.sort((a,b)=>preferred.indexOf(str(a.name))-preferred.indexOf(str(b.name)))
+  // Never pick one of ambiguous repeated metric names as a headline.
+  const unique=sorted.filter(m=>sorted.filter(x=>x.name===m.name).length===1)
+  return unique.slice(0,2)
+}
+export function groupCalculations(dashboard:unknown){
+  const d=obj(dashboard), metrics=rows(d.metrics), calculations=rows(d.calculations)
+  const groups=calculations.filter(c=>str(c.calculation_id)&&calculations.filter(x=>x.calculation_id===c.calculation_id).length===1).map(c=>({calc:c,metrics:metrics.filter(m=>m.dashboard_calculation_id===c.calculation_id&&(m.scenario_id??null)===(c.scenario_id??null))}))
+  const taken=new Set(groups.flatMap(g=>g.metrics))
+  const knownIds=new Set(calculations.map(c=>str(c.calculation_id)).filter(Boolean))
+  const invalid=metrics.filter(m=>!taken.has(m)&&knownIds.has(str(m.dashboard_calculation_id)))
+  return {groups,unlinked:metrics.filter(m=>!taken.has(m)&&!invalid.includes(m)),invalid}
+}
+export type CalculationGroup=ReturnType<typeof groupCalculations>['groups'][number]
+export function linkedToCard(group:CalculationGroup,card:Obj){const key=candidateKey(card.ref), c=group.calc;return !!key&&texts(c.candidate_refs).length===1&&texts(c.candidate_refs)[0]===key&&(c.scenario_id??null)===(card.scenario_id??null)&&(!Array.isArray(card.dashboard_calculation_ids)||card.dashboard_calculation_ids.includes(c.calculation_id))}
+export function scenarioName(id:unknown,dashboard:unknown){if(id===null||id===undefined)return '공통 / 단일 계산';return str(rows(obj(dashboard).scenarios).find(s=>s.id===id)?.label)||str(id)}
+
+// Exact reference joins for main's verified_comparison_view. No ranking, sums or inferred cells.
+export function verifiedComparisonRows(dashboard:unknown){
+  const d=obj(dashboard),view=obj(d.verified_comparison_view),groups=groupCalculations(dashboard).groups
+  const out:{group:Obj;cells:{candidateKey:string;metric:Obj}[]}[]=[]
+  for(const group of rows(view.candidate_metric_rows)){
+    const cells:{candidateKey:string;metric:Obj}[]=[]
+    for(const cell of rows(group.cells)){
+      const key=str(cell.candidate_ref),mid=str(cell.metric_id)
+      const calc=groups.find(g=>g.calc.calculation_id===cell.calculation_id&&(g.calc.scenario_id??null)===(group.scenario_id??null)&&texts(g.calc.candidate_refs).length===1&&texts(g.calc.candidate_refs)[0]===key&&g.calc.feasible!==false)
+      if(!key||!mid||!calc)continue
+      const ms=calc.metrics.filter(m=>m.metric_id===mid&&m.name===group.name&&m.unit==='KRW'&&m.amount_basis===group.amount_basis&&m.value!==null&&m.value!==undefined)
+      if(ms.length===1)cells.push({candidateKey:key,metric:ms[0]})
+    }
+    if(cells.length>=2&&cells.length===rows(group.cells).length&&new Set(cells.map(c=>c.candidateKey)).size===cells.length)out.push({group,cells})
+  }
+  return out
+}
+export function coverageReasons(value:unknown){
+  const labels:Record<string,string>={REQUESTED_FACT_INCOMPLETE:'요청된 조사 사실 일부 누락',SEARCH_MODE_MISMATCH:'검색 범위 재확인 필요',NO_VERIFIED_SEARCH_COVERAGE:'확인된 검색 결과 없음',NO_VERIFIED_CANDIDATE:'확인된 후보 없음',NO_VERIFIED_FACT:'확인된 조사 사실 없음',SEARCH_PARTIAL:'검색 조건 일부 확인 필요',FUND_PARTIAL_CALCULATION:'계산 일부 미완료',NO_VERIFIED_CALCULATION:'검수된 계산 없음',TASK_NOT_COMPLETED:'실행 미완료',REVIEW_NOT_PASSED:'검수 미통과'}
+  const result=[...new Set(texts(value).map(x=>labels[x]||'추가 확인 필요'))]
+  return result.length?result:['추가 확인 필요']
+}

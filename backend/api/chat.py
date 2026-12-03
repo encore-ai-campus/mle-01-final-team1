@@ -15,6 +15,7 @@ from agent.supervisor.runtime import as_jsonable
 from agent.consultation_context import field_info
 from agent.partial_followup_final import LABELS as FOLLOWUP_LABELS
 from agent.clarification_intake import ClarificationInputError
+from api.consultation_saved import router as saved_router, publish_actions
 
 router=APIRouter(prefix='/api/chat',tags=['chat']);logger=logging.getLogger(__name__)
 INCOME_FIELDS={'monthly_net_income_krw','annual_gross_income_krw'}
@@ -133,6 +134,13 @@ def chat(body:ChatRequest,current_user=Depends(get_current_user)):
                     except Exception as exc:
                         logger.warning('Optional profile suggestion skipped: %s',type(exc).__name__)
                         envelope['execution']['profile_registration']={'status':'unavailable','count':0}
+                    # Read-only, bounded, owner-scoped action references. A failure
+                    # must not replace an already verified answer.
+                    try:
+                        publish_actions(session,envelope['response'])
+                    except Exception as exc:
+                        logger.warning('Optional saved item actions skipped: %s',type(exc).__name__)
+                        envelope['response']['saved_item_actions']=[]
                 envelope['profile_registration_suggestions']=envelope['response'].get('profile_registration_suggestions',[])
             except SessionError:raise
             except Exception as exc:
@@ -184,3 +192,6 @@ def approval(body:ApprovalRequest,current_user=Depends(get_current_user)):
                 logger.warning('Profile approval failed: %s',type(exc).__name__)
                 raise HTTPException(409,'프로필 변경을 완료하지 못했습니다. 현재 프로필 버전과 승인 상태를 다시 확인해 주세요.') from None
     except SessionError as exc:raise _session_error(exc) from None
+
+# Additional endpoints share the existing authenticated chat router and prefix.
+router.include_router(saved_router)
