@@ -66,6 +66,7 @@ def required_upstream(plan: dict, results: dict, task: Mapping[str, Any]) -> dic
                 or dep["status"] != "completed"
                 or not is_current_result(result, dep, plan["revision"])
                 or result["status"] != "completed"
+                or bool((result.get("data") or {}).get("partial_calculation"))
                 or candidate_issue(dep, result) is not None):
             raise SupervisorContractError("Required upstream result is missing, stale, or invalid: " + dep_id)
         accepted[dep_id] = deepcopy(result)
@@ -74,12 +75,8 @@ def required_upstream(plan: dict, results: dict, task: Mapping[str, Any]) -> dic
 
 def resolved_task_answers(state: Mapping[str, Any], task: Mapping[str, Any]) -> dict[str, Any]:
     """The server already validates answers; select this task's resolved questions only."""
-    return {q["id"]: deepcopy(q["answers"])
-            for q in state.get("pending_input") or []
-            if isinstance(q, dict) and q.get("status") == "resolved"
-            and q.get("target") == task["task_id"] and q.get("scenario_id") == task.get("scenario_id")
-            and isinstance(q.get("id"), str) and isinstance(q.get("answers"), dict)
-            and q["answers"]}
+    from agent.consultation_recovery import resolved_answers
+    return resolved_answers(state, task)
 
 
 def review_issues(review: Any, run_id: Any) -> list[str]:
@@ -228,5 +225,7 @@ def collect_results(plan: dict, previous: dict, outbox: list, report: dict) -> t
             diagnostic["reason"] = ("adapter_prepare_failed" if any(
                 w.startswith("ADAPTER_PREPARE_ERROR:") for w in result["warnings"])
                 else "agent_execution_failed")
+        from agent.consultation_recovery import task_diagnostics
+        diagnostic.update(task_diagnostics(result, diagnostic))
         report["tasks"][tid] = diagnostic
     return plan, results, report

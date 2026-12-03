@@ -1,0 +1,427 @@
+"""Bounded public retrieval orchestration; the existing Neo4j mapper is authoritative.
+
+No profile data is included in keyword/identity Cypher parameters. Legacy structured
+and vector paths are retained. A request-scoped cache holds validated public facts
+only; the SearchAgent still emits the current task/run/revision envelope.
+"""
+from __future__ import annotations
+from contextvars import ContextVar
+from copy import deepcopy
+from functools import lru_cache
+import json
+import re
+from threading import Lock
+from time import monotonic
+from weakref import WeakKeyDictionary
+
+from agent.retrieval_contract import normal_name, route_for, discovery_requested, name_matches, lexical_requested
+from agent.search_spec import normalize_spec, RECORDS, number
+from . import neo4j_searcher as base
+from .validation import filter_and_order, validate_facts, enrich_policy_benefits
+from .retrieval_stability import region_info, known_benefit_conflict
+
+SCAN_CAP=5001
+KEYWORD_POOL=40
+DISCOVERY_LIMIT=3
+CACHE_TTL=300
+PRODUCT_IDS=ContextVar('phase2_product_ids', default=None)
+
+
+def _compact(expr):
+    # All expressions and punctuation are server literals, never user-generated Cypher.
+    result=f'toLower(coalesce({expr}, ""))'
+    for ch in (' ', '\\t', '\\n', '(', ')', '[', ']', '{', '}', '（', '）', '·', 'ㆍ', '-', '_'):
+        result=f'replace({result}, "{ch}", "")'
+    return result
+
+
+# Label-bounded, read-only fallback: limit nodes BEFORE text/relationship work.
+# Always expose limited coverage. No claim of exhaustive absence or auto-link if capped.
+NAME_QUERIES={
+    'product': f'''MATCH (p:FinancialProduct) WITH p LIMIT $scan_cap
+WITH collect(p) AS pool
+CALL {{ WITH pool UNWIND pool AS p
+ MATCH (p)-[:OFFERED_BY]->(i:Institution)
+ WITH p,i,{_compact('p.product_name')} AS n,{_compact('i.institution_name')} AS inst
+ WHERE n<>'' AND (n CONTAINS $name OR $name CONTAINS n)
+ AND ($institution='' OR inst=$institution)
+ RETURN collect(DISTINCT {{id:p.product_id,name:p.product_name,institution_name:i.institution_name}})[..4] AS rows }}
+RETURN size(pool) AS scanned,rows''',
+    'policy': f'''MATCH (p:YouthPolicy) WITH p LIMIT $scan_cap
+WITH collect(p) AS pool
+CALL {{ WITH pool UNWIND pool AS p
+ WITH p,{_compact('p.policy_name')} AS n
+ WHERE n<>'' AND (n CONTAINS $name OR $name CONTAINS n)
+ RETURN collect(DISTINCT {{id:p.policy_id,name:p.policy_name}})[..4] AS rows }}
+RETURN size(pool) AS scanned,rows''',
+}
+
+_POLICY_TEXT="coalesce(p.policy_name,'')+' '+coalesce(p.policy_description,'')+' '+coalesce(p.income_condition_note,'')+' '+coalesce(p.application_period,'')"
+_PRODUCT_TEXT="coalesce(p.product_name,'')+' '+coalesce(i.institution_name,'')+' '+coalesce(p.eligible_member,'')+' '+coalesce(p.special_condition,'')+' '+coalesce(p.additional_note,'')"
+KEYWORD_QUERIES={
+ 'policy':f'''MATCH (p:YouthPolicy) WITH p LIMIT $scan_cap
+WITH collect(p) AS pool
+CALL {{ WITH pool UNWIND pool AS p
+ OPTIONAL MATCH (p)-[:APPLIES_TO]->(r:Region)
+ WITH p,collect(DISTINCT r.region_code) AS codes
+ WITH p,codes,{_compact(_POLICY_TEXT)} AS txt,{_compact('p.policy_name')} AS title
+ WITH p,codes,txt,title,
+   CASE WHEN any(c IN codes WHERE c IN $local_codes) THEN 0
+        WHEN any(t IN $regions WHERE title CONTAINS t OR txt CONTAINS t) THEN 1
+        WHEN any(c IN codes WHERE c IN $national_codes) THEN 2 ELSE 3 END AS area
+ WHERE ($regions=[] OR area<3)
+ AND all(k IN $required WHERE txt CONTAINS k)
+ AND ($required<>[] OR $preferred=[] OR any(k IN $preferred WHERE txt CONTAINS k))
+ WITH p,codes,area, size([k IN $preferred WHERE txt CONTAINS k])+2*size([k IN $required+$preferred WHERE title CONTAINS k]) AS rank,
+ size([k IN $excluded WHERE txt CONTAINS k]) AS excluded
+ ORDER BY area,rank DESC,excluded,p.policy_id LIMIT $pool_limit
+ RETURN collect({{id:p.policy_id,name:p.policy_name,age_limit_flag:p.age_limit_flag,min_age:p.min_age,max_age:p.max_age,
+ application_start_date:p.application_start_date,application_end_date:p.application_end_date,area:area}}) AS rows }}
+RETURN size(pool) AS scanned,rows''',
+ 'product':f'''MATCH (p:FinancialProduct) WITH p LIMIT $scan_cap
+WITH collect(p) AS pool
+CALL {{ WITH pool UNWIND pool AS p
+ MATCH (p)-[:OFFERED_BY]->(i:Institution)
+ MATCH (p)-[:HAS_PRODUCT_TYPE]->(t:ProductType)
+ WHERE t.product_type_code IN $kinds
+ WITH p,{_compact(_PRODUCT_TEXT)} AS txt,{_compact('p.product_name')} AS title
+ WHERE all(k IN $required WHERE txt CONTAINS k)
+ AND ($required<>[] OR $preferred=[] OR any(k IN $preferred WHERE txt CONTAINS k))
+ WITH p,size([k IN $preferred WHERE txt CONTAINS k])+2*size([k IN $required+$preferred WHERE title CONTAINS k]) AS rank,
+ size([k IN $excluded WHERE txt CONTAINS k]) AS excluded
+ ORDER BY rank DESC,excluded,p.product_id LIMIT $pool_limit
+ RETURN collect(DISTINCT {{id:p.product_id,name:p.product_name}}) AS rows }}
+RETURN size(pool) AS scanned,rows''',
+}
+
+# One product scan restricted to IDs found by keyword; the existing option/rate
+# selection and evidence checks still run inside _products, including hard filters.
+RESTRICTED_PRODUCT_SCAN=base.PRODUCT_SCAN.replace('WHERE t.product_type_code IN $kinds',
+    'WHERE t.product_type_code IN $kinds AND p.product_id IN $phase2_ids',1)
+assert RESTRICTED_PRODUCT_SCAN!=base.PRODUCT_SCAN
+
+
+def _budget():
+    from agent.execution_policy import current_budget
+    return current_budget()
+
+
+def _ensure_time():
+    b=_budget()
+    if b is not None:
+        b.ensure_time()
+        if not b.can_work(min_seconds=1,min_calls=0):raise base.LiveSearchError('SEARCH_WORK_BUDGET_EXHAUSTED')
+
+
+def _note(code, **fields):
+    b=_budget()
+    if b is not None: b.note(code, **fields)
+
+
+def _dedup(rows):
+    good={};bad=set()
+    for row in rows:
+        if not isinstance(row,dict) or not isinstance(row.get('id'),str) or not row['id'] or not isinstance(row.get('name'),str) or not row['name']:
+            continue
+        pid=row['id']
+        if pid in good and good[pid]!=row: bad.add(pid)
+        else: good[pid]=row
+    return [v for k,v in good.items() if k not in bad],bool(bad)
+
+
+def fuse_rankings(*channels):
+    """RRF on exact public IDs only. Never merge facts, rate options or disclosures."""
+    scores={}
+    for channel in channels:
+        for rank, pid in enumerate(dict.fromkeys(channel),1): scores[pid]=scores.get(pid,0)+1/(60+rank)
+    return sorted(scores,key=lambda x:(-scores[x],x))
+
+
+def region_terms(regions,book):
+    labels=set();local=set();national=set((book or {}).get('nationwide_codes',[])) if regions else set()
+    for raw in regions:
+        terms=raw.strip().split(); labels.add(normal_name(raw))
+        if len(terms)>1 and terms[-1].endswith(('시','군','구')) and len(terms[-1])>=2: labels.add(normal_name(terms[-1]))
+        for code,entry in (book or {}).get('regions',{}).items():
+            sido=entry.get('sido','');district=entry.get('sigungu','')
+            full=normal_name(sido+' '+district)
+            if full==normal_name(raw) or (district and normal_name(district)==normal_name(raw)) or (not district and normal_name(sido)==normal_name(raw)):
+                local.add(code)
+    return sorted(t for t in labels if t),sorted(local),sorted(national)
+
+
+def _keywords(spec):
+    r=spec.get('retrieval') or {}; groups=r.get('keywords') or {}
+    return {k:list(dict.fromkeys(normal_name(t) for t in groups.get(k,[]) if normal_name(t))) for k in ('required','preferred','excluded')}
+
+
+def _fallback_words(query):
+    # Semantic query is already a public search concept. Do not copy the full
+    # user query or profile. Ignore numbers, short words and generic filler.
+    stop={'정책','청년','지원','추천','대상','신청','가능','관련','찾아','알려','조건','혜택','대한','위한','받을','현재'}
+    return list(dict.fromkeys(w for w in re.findall(r'[가-힣A-Za-z]{2,20}',query or '') if w not in stop))[:5]
+
+
+def _request_key(request):
+    spec=request['search_spec']; targets=spec.get('targets') or []
+    if spec.get('mode')!='facts' or not targets or any(t.get('kind') in RECORDS for t in targets): return None
+    if any(t.get('kind') not in {request['domain']+'_id',request['domain']+'_name'} for t in targets): return None
+    # Exclude private profile entirely. Exact public fact semantics do not use it.
+    semantic={'mode':'facts','targets':targets,'fact_fields':sorted(spec['fact_fields']),
+              'temporal_scope':(spec.get('retrieval') or {}).get('temporal_scope','include_expired')}
+    return json.dumps({'domain':request['domain'],'as_of':request['as_of'],'spec':semantic,
+        'fact_limit':request.get('fact_limit')},sort_keys=True,ensure_ascii=False,separators=(',',':'))
+
+
+_CACHES=WeakKeyDictionary();_CACHE_LOCK=Lock()
+
+
+def _cache_get(key):
+    b=_budget()
+    if b is None or key is None:return None
+    with _CACHE_LOCK:
+        try: entry=_CACHES.get(b,{}).get(key)
+        except TypeError:return None
+        if entry and monotonic()-entry[0]<CACHE_TTL:return deepcopy(entry[1])
+    return None
+
+
+def _cache_put(key, result):
+    b=_budget()
+    if b is None or key is None:return
+    with _CACHE_LOCK:
+        try: cache=_CACHES.setdefault(b,{})
+        except TypeError:return
+        if len(cache)>=24:cache.pop(next(iter(cache)))
+        cache[key]=(monotonic(),deepcopy(result))
+
+
+class Phase2Neo4jSearcher(base.Neo4jSearcher):
+    """Same SearchRequest/Response as v1, including identical public evidence mapper."""
+    def _run(self,query,**params):
+        _ensure_time()
+        ids=PRODUCT_IDS.get()
+        if ids is not None and query==base.PRODUCT_SCAN and params.get('target_id') is None and params.get('target_name') is None:
+            query=RESTRICTED_PRODUCT_SCAN;params['phase2_ids']=ids
+        budget=_budget()
+        if budget is None:return super()._run(query,**params)
+        from neo4j import READ_ACCESS, unit_of_work
+        timeout=min(25.0,max(1.0,budget.planning_capacity()['work_seconds']))
+        options={'default_access_mode':READ_ACCESS}
+        if self.database:options['database']=self.database
+        @unit_of_work(timeout=timeout)
+        def read(tx):
+            _ensure_time()
+            self.last_query_count+=1
+            return [base._plain(dict(row)) for row in tx.run(query,params)]
+        with self.driver.session(**options) as session:return session.execute_read(read)
+
+    def _identify(self,domain,target):
+        if not normal_name(target.get('name')):return [],'unavailable'
+        rows=self._run(NAME_QUERIES[domain],scan_cap=SCAN_CAP,name=normal_name(target['name']),institution=normal_name(target.get('institution_name')))
+        if len(rows)!=1 or type(rows[0].get('scanned')) is not int or not isinstance(rows[0].get('rows'),list):
+            return [],'unavailable'
+        candidates=[r for r in rows[0]['rows'] if isinstance(r,dict) and isinstance(r.get('id'),str) and isinstance(r.get('name'),str)]
+        exact=[r for r in candidates if name_matches(target,{'target_name':r['name'],'institution_name':r.get('institution_name')})]
+        if rows[0]['scanned']>=SCAN_CAP:return candidates[:3],'unavailable'
+        if len(exact)==1 and len(candidates)<4:return exact,'matched'
+        if candidates:return candidates[:3],'ambiguous'
+        return [],'not_found'
+
+    def _facts(self,request):
+        spec=request['search_spec'];domain=request['domain'];facts=[];warnings=[];partial=False
+        for target in spec.get('targets',[]):
+            if target['kind'] in RECORDS:continue
+            remaining=request['fact_limit']['max_records']-len(facts)
+            if remaining<=0:return facts,True,[*warnings,'FACT_RECORD_LIMIT']
+            one={**request,'search_spec':{**spec,'targets':[target]},'fact_limit':{**request['fact_limit'],'max_records':remaining}}
+            f,p,w=super()._facts(one)
+            # A name-only fallback is useful only when the direct lookup could
+            # not identify a record. Exact IDs never trigger ANN/keyword.
+            if not f and target['kind'].endswith('_name') and 'FACT_TARGET_MISSING_OR_AMBIGUOUS' in w:
+                try:candidates,status=self._identify(domain,target)
+                except Exception:candidates,status=[],'unavailable'
+                self._stats.identification={'status':status,'candidates':deepcopy(candidates)}
+                if status=='matched':
+                    exact={'kind':domain+'_id','id':candidates[0]['id']}
+                    f,p2,w2=super()._facts({**one,'search_spec':{**one['search_spec'],'targets':[exact]}})
+                    # Validate original name/institution and returned public ID.
+                    if f and all(name_matches(target,x) and x.get('entity_ref',{}).get('id')==exact['id'] for x in f):
+                        p=p2;w=[x for x in w if x!='FACT_TARGET_MISSING_OR_AMBIGUOUS']+w2+['FACT_TARGET_NORMALIZED_MATCH']
+                    else:f=[];p=True;w+=w2+['FACT_TARGET_NORMALIZED_UNVERIFIED']
+                else:p=True;w.append('FACT_TARGET_'+status.upper())
+            for row in f:
+                old=next((x for x in facts if x['fact_id']==row['fact_id']),None)
+                if old is None:facts.append(row)
+                elif old!=row:
+                    old.update(status='conflicting',value=None);p=True;w.append('FACT_DUPLICATE_CONFLICT')
+            partial|=p;warnings.extend(w)
+        return facts,partial,warnings
+
+    def _lexical_rows(self,request):
+        spec=request['search_spec'];domain=request['domain'];r=spec.get('retrieval') or {}
+        terms,local_codes,national_codes=region_terms(r.get('target_regions',[]),self.region_codebook)
+        params={**_keywords(spec),'scan_cap':SCAN_CAP,'pool_limit':KEYWORD_POOL+1,'regions':terms,
+                'local_codes':local_codes,'national_codes':national_codes,'kinds':spec.get('product_types') or ['deposit','savings','loan']}
+        result=self._run(KEYWORD_QUERIES[domain],**params)
+        if len(result)!=1 or not isinstance(result[0].get('rows'),list) or type(result[0].get('scanned')) is not int:
+            raise base.LiveSearchError('KEYWORD_RESPONSE_INVALID')
+        rows,conflict=_dedup(result[0]['rows']);warnings=['KEYWORD_LABEL_SCAN_BOUNDED']
+        partial=conflict or result[0]['scanned']>=SCAN_CAP or len(rows)>KEYWORD_POOL
+        if partial:warnings.append('KEYWORD_POOL_LIMITED')
+        if terms and not local_codes:warnings.append('REGION_TARGET_TEXT_ONLY_UNVERIFIED');partial=True
+        if terms:warnings.append('REGION_TARGET_NOT_RESIDENCE_ELIGIBILITY')
+        _note('SEARCH_KEYWORD',domain=domain,count=min(len(rows),KEYWORD_POOL),limited=partial)
+        return rows[:KEYWORD_POOL],partial,warnings
+
+    def _vector_rows(self,spec):
+        if not self._embedding_checked:
+            with self._embedding_lock:
+                if not self._embedding_checked:
+                    if self._run(base.POLICY_MODEL)!=[{'model':base.EMBEDDING_MODEL,'dimensions':base.DIMENSIONS}]:raise base.LiveSearchError('POLICY_EMBEDDING_MODEL_OR_DIMENSION_MISMATCH')
+                    self._embedding_checked=True
+        _ensure_time();self.last_embedding_calls+=1;vector=self.embed(spec['semantic_query'])
+        if not isinstance(vector,list) or len(vector)!=base.DIMENSIONS or not all(number(v) for v in vector) or not any(vector):raise base.LiveSearchError('INVALID_POLICY_QUERY_VECTOR')
+        rows,conflict=_dedup(self._run(base.POLICY_VECTOR,index=base.VECTOR_INDEX,pool=50,vector=vector))
+        return [r for r in rows if number(r.get('score'))],conflict
+
+    def _policy_lexical(self,request,route):
+        spec=request['search_spec'];limit=request['limit'];warnings=[];partial=False;kw=[];vector=[];errors=0
+        try:kw,partial,warnings=self._lexical_rows(request)
+        except Exception:errors+=1;partial=True;warnings=['KEYWORD_CHANNEL_FAILED']
+        if route=='hybrid':
+            try:
+                vector,conflict=self._vector_rows(spec);partial|=conflict
+            except Exception:errors+=1;partial=True;warnings.append('POLICY_VECTOR_CHANNEL_FAILED')
+        if errors==(2 if route=='hybrid' else 1):raise base.LiveSearchError('ALL_REQUESTED_SEARCH_CHANNELS_FAILED')
+        # Explicit required words/regions need lexical evidence. Vector-only
+        # candidates may be considered only if no explicit required scope.
+        lexical_required=bool(_keywords(spec)['required'] or (spec.get('retrieval') or {}).get('target_regions'))
+        ids=fuse_rankings([r['id'] for r in kw],[r['id'] for r in vector]);kwmap={r['id']:r for r in kw};vecmap={r['id']:r for r in vector}
+        if lexical_required:ids=[x for x in ids if x in kwmap]
+        if (spec.get('retrieval') or {}).get('target_regions'):
+            ids.sort(key=lambda x:kwmap.get(x,{}).get('area',3))
+        if not ids:return [],partial,False,warnings
+        fields=('name','age_limit_flag','min_age','max_age','application_start_date','application_end_date')
+        valid=[]
+        for pid in ids:
+            a=kwmap.get(pid);b=vecmap.get(pid)
+            if a and b and any(a.get(k)!=b.get(k) for k in fields):partial=True;warnings.append('CATALOG_CHANGED_DURING_READ');continue
+            valid.append(pid)
+        ids=valid[:base.POLICY_DETAIL_MAX]
+        details=base._detail_map(self._run(base.POLICY_DETAILS,ids=ids),(('evidence',list),('benefits',list),('regions',list),('institutions',list))) if ids else {}
+        hits=[]
+        for rank,pid in enumerate(ids):
+            detail=details.get(pid);row={**(kwmap.get(pid) or vecmap.get(pid))}
+            if not detail or any(row.get(k)!=detail.get(k) for k in fields):partial=True;warnings.append('CATALOG_DETAIL_MISSING_OR_CHANGED');continue
+            if pid in vecmap:row['score']=vecmap[pid]['score']
+            hit=base.policy_hit(row,request['as_of'],detail);enrich_policy_benefits(hit)
+            if known_benefit_conflict(hit,spec):continue
+            info=region_info(hit['key_attributes'].get('region_codes',[]),request['profile_view'],self.region_codebook)
+            if info:hit['key_attributes']['region_match']=info
+            hit['key_attributes']['retrieval_rank']=rank
+            if (spec.get('retrieval') or {}).get('target_regions'):
+                hit['key_attributes']['retrieval_target_area']={0:'graph_local',1:'text_hint',2:'graph_nationwide'}.get(kwmap.get(pid,{}).get('area'),'unverified')
+            hit['eligibility']=base._eligibility(hit,request['profile_view']);hits.append(base._clean(hit))
+        ordered,unknown,_=filter_and_order(hits,spec,'policy');partial|=bool(unknown)
+        if len(ordered)>limit or len(valid)>len(ids):warnings.append('POLICY_REVIEW_POOL_LIMITED');partial=True
+        return ordered[:limit],partial,False,[*warnings,'SEARCH_ROUTE_'+route.upper()]
+
+    def _products(self,request):
+        spec=request['search_spec']
+        if route_for('product',spec)!='keyword':return super()._products(request)
+        rows,partial,warnings=self._lexical_rows(request)
+        if not rows:return [],partial,False,warnings
+        token=PRODUCT_IDS.set([r['id'] for r in rows])
+        try:h,p,u,w=super()._products(request)
+        finally:PRODUCT_IDS.reset(token)
+        return h,p or partial,u,[*w,*warnings,'SEARCH_ROUTE_KEYWORD']
+
+    def _policies(self,request):
+        route=route_for('policy',request['search_spec'])
+        if route in {'keyword','hybrid','graph'}:return self._policy_lexical(request,route)
+        try:return super()._policies(request)
+        except Exception:
+            _ensure_time()
+            # A single fallback, no additional embeddings, no fabricated score.
+            spec=request['search_spec'];words=_fallback_words(spec.get('semantic_query'))
+            if not words:raise
+            fallback={**spec,'retrieval':{'strategy':'keyword','keywords':{'preferred':words},'temporal_scope':(spec.get('retrieval') or {}).get('temporal_scope','include_expired' if spec['mode']=='facts' else 'current')}}
+            h,p,u,w=self._policy_lexical({**request,'search_spec':fallback},'keyword')
+            return h,True,u,[*w,'POLICY_VECTOR_FALLBACK_KEYWORD']
+
+    def __call__(self,request):
+        self.last_query_count=0;self.last_embedding_calls=0;self._stats.identification=None
+        spec=request['search_spec'];domain=request['domain'];route=route_for(domain,spec);start=monotonic();key=_request_key(request)
+        cached=_cache_get(key)
+        if cached is not None:
+            _note('PUBLIC_FACT_CACHE_HIT',domain=domain,count=len(cached['facts']));return cached
+        try:
+            if discovery_requested(domain,spec) and lexical_requested(spec):
+                if domain=='policy':
+                    hits,p,_,w=self._policies({**request,'limit':DISCOVERY_LIMIT});ids=[h['source_id'] for h in hits]
+                else:
+                    rows,p,w=self._lexical_rows(request);ids=[r['id'] for r in rows[:DISCOVERY_LIMIT]]
+                    if len(rows)>DISCOVERY_LIMIT:p=True;w.append('FACT_DISCOVERY_POOL_LIMITED')
+                targets=[{'kind':domain+'_id','id':pid} for pid in ids]
+                facts=[]
+                if targets:
+                    exact={**spec,'targets':targets};exact.pop('retrieval',None);exact.pop('semantic_query',None)
+                    facts,p2,w2=self._facts({**request,'search_spec':exact});p|=p2;w+=w2
+                result=base.response([],facts,partial=p,warnings=[*w,'FACT_DISCOVERY_BOUNDED'])
+            else:result=super().__call__(request)
+            if key is not None and result['outcome']=='found' and result['facts'] and not result['hits']:
+                clean=validate_facts(result['facts'],spec,{},domain)
+                if all(f['status']=='verified' and f['source_kind'] in {'catalog','policy_record'} for f in clean) and set(spec['fact_fields'])=={f['field'] for f in clean} and len(spec.get('targets',[]))==1 and len({f['entity_ref']['id'] for f in clean})==1:
+                    _cache_put(key,{**result,'facts':clean})
+                    ids={f['entity_ref']['id'] for f in clean}
+                    if len(spec.get('targets',[]))==1 and len(ids)==1 and set(spec['fact_fields'])=={f['field'] for f in clean}:
+                        target={'kind':domain+'_id','id':next(iter(ids))}
+                        # Equivalent exact-ID lookup, same field list/date/scope only.
+                        _cache_put(_request_key({**request,'search_spec':{**spec,'targets':[target]}}),{**result,'facts':clean})
+            from agent.nodes.consultation_presentation_phase3 import attach_condition_source_refs
+            return attach_condition_source_refs(result)
+        finally:
+            _note('SEARCH_ROUTE',domain=domain,route=route,queries=self.last_query_count,embeddings=self.last_embedding_calls,elapsed_ms=int((monotonic()-start)*1000))
+
+
+@lru_cache(maxsize=1)
+def default_searcher():
+    return Phase2Neo4jSearcher.from_env()
+
+
+def live_search(request):
+    return default_searcher()(request)
+
+
+def lookup_contract_reference(domain,target,fields,*,searcher=None,as_of=None):
+    """Supervisor's bounded, public-only short lookup. No selector/LLM or writes."""
+    from datetime import datetime, timezone, timedelta
+    if domain not in {'product','policy'} or not isinstance(target,dict) or target.get('kind') not in {domain+'_id',domain+'_name'}:
+        raise ValueError('PUBLIC_CONTRACT_TARGET_REQUIRED')
+    public_fields={'product':{'product_name','institution_name','rate_options','eligible_member','join_method','special_condition','additional_note','min_subscription_amount_krw'},
+                   'policy':{'policy_name','benefits','application_period','application_status','application_method','application_url','policy_description','income_condition_note','min_age','max_age','application_start_date','application_end_date'}}
+    if not isinstance(fields,(list,tuple)) or any(not isinstance(f,str) or f not in public_fields[domain] for f in fields):raise ValueError('PUBLIC_CONTRACT_FIELDS_REQUIRED')
+    if any(re.search(r'@|https?://|\d{7,}|[\r\n]',target.get(k,''),re.I) for k in ('name','institution_name') if isinstance(target.get(k),str)):raise ValueError('PUBLIC_CONTRACT_NAME_INVALID')
+    name_field=domain+'_name';requested=list(dict.fromkeys([name_field,*fields]))
+    spec=normalize_spec(domain,{'mode':'facts','targets':[target],'fact_fields':requested,
+                               'retrieval':{'strategy':'auto','purpose':'identify_reported_contract'}})
+    req={'domain':domain,'objective':'public contract identification','user_query':'','profile_view':{},
+         'as_of':as_of or datetime.now(timezone(timedelta(hours=9))).date().isoformat(),'limit':0,'search_spec':spec,
+         'search_criteria':{},'fact_limit':{'max_targets':10,'max_records':30}}
+    try:
+        searcher=searcher or default_searcher();result=searcher(req)
+        facts=validate_facts(result['facts'],spec,{},domain)
+        known=[f for f in facts if f['status']=='verified' and f['source_kind'] in {'catalog','policy_record'}]
+        identities={f['entity_ref']['id'] for f in known if f['field']==name_field}
+        detail=getattr(getattr(searcher,'_stats',None),'identification',None) or {}
+        status='matched' if len(identities)==1 else 'ambiguous' if len(identities)>1 else detail.get('status','not_found' if result['outcome']=='no_match' else 'unavailable')
+        if status=='matched' and (len(identities)!=1 or {f['entity_ref']['id'] for f in known}!=identities):status='unavailable'
+        if status!='matched':known=[]
+        return {'status':status,'outcome':result['outcome'],'source_kind':'public_catalog_only','as_of':req['as_of'],
+                'entity_ref':{'kind':domain+'_id','id':next(iter(identities))} if status=='matched' else None,
+                'facts':known if status=='matched' else [],'candidates':detail.get('candidates',[])[:3],
+                'missing_fields':sorted(set(requested)-{f['field'] for f in known}), 'warnings':result['warnings']}
+    except Exception:
+        return {'status':'unavailable','outcome':'error','source_kind':'public_catalog_only','entity_ref':None,'facts':[],
+                'candidates':[],'missing_fields':requested,'warnings':['PUBLIC_CONTRACT_LOOKUP_FAILED']}

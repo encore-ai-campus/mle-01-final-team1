@@ -4,6 +4,7 @@ from copy import deepcopy
 from datetime import date
 import json
 import math
+from agent.retrieval_contract import normalize_retrieval, discovery_requested, lexical_requested, retrieval_schema
 
 MODES = {'recommendations','facts','mixed'}
 DOMAINS = {'product','policy'}
@@ -24,7 +25,7 @@ RECORDS = {'holding_id':'holdings','liability_id':'liabilities','enrollment_id':
 BENEFIT_TYPES = {'cash_support','matching_contribution','interest_subsidy','tax_benefit','loan_support','expense_support'}
 BENEFIT_ALIASES = {'loan':'loan_support','interest_support':'interest_subsidy','matching_support':'matching_contribution','지원금':'cash_support','매칭지원금':'matching_contribution'}
 REVIEW_KINDS = {'require_benefit_type','exclude_benefit_type','join_condition','contract_condition'}
-KEYS = {'mode','product_types','semantic_query','targets','fact_fields','filters','sort','review_focus','review_constraints','requested_limit'}
+KEYS = {'mode','product_types','semantic_query','targets','fact_fields','filters','sort','review_focus','review_constraints','requested_limit','retrieval'}
 
 class SearchSpecError(ValueError):
     pass
@@ -103,7 +104,10 @@ def normalize_spec(agent, raw, depends_on=()):
     mode=spec['mode']
     if mode not in MODES: raise SearchSpecError('SEARCH_SPEC_INVALID_MODE')
     rec=mode!='facts'; facts=mode!='recommendations'
-    discovery=agent=='policy' and mode=='facts' and text(spec.get('semantic_query'),600) and not spec.get('targets')
+    retrieval=normalize_retrieval(agent,spec,SearchSpecError)
+    if retrieval is not None: spec['retrieval']=retrieval
+    if 'semantic_query' in spec and agent=='policy' and not text(spec['semantic_query'],600): raise SearchSpecError('SEARCH_SPEC_POLICY_QUERY_REQUIRED')
+    discovery=discovery_requested(agent,spec)
     kinds=_list(spec.get('product_types',[]),3)
     if any(k not in PRODUCT_TYPES for k in kinds) or len(set(kinds))!=len(kinds): raise SearchSpecError('SEARCH_SPEC_INVALID_PRODUCT_TYPE')
     if agent=='product':
@@ -111,7 +115,7 @@ def normalize_spec(agent, raw, depends_on=()):
         if 'loan' in kinds and len(kinds)>1: raise SearchSpecError('SEARCH_SPEC_SPLIT_LOAN_AND_SAVINGS')
         if 'semantic_query' in spec: raise SearchSpecError('SEARCH_SPEC_WRONG_DOMAIN')
     else:
-        if kinds or (rec and not text(spec.get('semantic_query'),600)): raise SearchSpecError('SEARCH_SPEC_POLICY_QUERY_REQUIRED')
+        if kinds or (rec and not text(spec.get('semantic_query'),600) and not lexical_requested(spec)): raise SearchSpecError('SEARCH_SPEC_POLICY_QUERY_REQUIRED')
         if not rec and 'semantic_query' in spec and not discovery: raise SearchSpecError('SEARCH_SPEC_FACTS_ONLY')
     if mode=='facts' and any(k in spec for k in ('filters','sort','requested_limit','product_types')):
         raise SearchSpecError('SEARCH_SPEC_FACTS_ONLY')
@@ -221,4 +225,4 @@ def spec_schema():
         'filters':arr(obj({'field':enum(PRODUCT_FIELDS|POLICY_FIELDS),'op':enum({'eq','gt','gte','lt','lte','in'}),'value':{'anyOf':[scalar,arr(scalar,12)]},'value_ref':ref},['field','op']),12),
         'sort':arr(obj({'field':enum(PRODUCT_SORT|POLICY_SORT),'direction':enum({'asc','desc'})},['field','direction']),4),
         'review_focus':arr(s,8),'review_constraints':arr(obj({'kind':enum(REVIEW_KINDS),'value':s,'required':{'type':'boolean'}},['kind','value','required']),8),
-        'requested_limit':{'type':'integer','minimum':1,'maximum':3}},['mode'])
+        'requested_limit':{'type':'integer','minimum':1,'maximum':3},'retrieval':retrieval_schema()},['mode'])

@@ -52,6 +52,10 @@ def policy_priority(hit, spec):
     # Do not fabricate a new semantic score; use a separate stable ordering key.
     region = (attrs.get('region_match') or {}).get('status')
     area = {'matched_area': 0, 'possible_area': 1, 'unverified': 1, 'different_area': 2}.get(region, 1)
+    rank=attrs.get('retrieval_rank')
+    if type(rank) is int and rank>=0:
+        target={'graph_local':0,'text_hint':1,'graph_nationwide':2,'unverified':3}.get(attrs.get('retrieval_target_area'))
+        return (target if target is not None else area,0 if required_benefits_confirmed(hit,spec) else 1,0,rank,hit['source_id'])
     score=attrs.get('semantic_score')
     if isinstance(score,dict): score=score.get('value')
     valid=type(score) in (int,float) and math.isfinite(score)

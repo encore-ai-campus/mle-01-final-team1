@@ -26,6 +26,9 @@ def render_response(state,*,general=False):
     if not isinstance(advice,dict) or advice.get('validation')!='passed':
         raise ValueError('ADVICE_NOT_VALIDATED')
     resolved=resolve_state(state,general=general)
+    from agent.partial_fund_phase3 import mark_partial_omissions
+    from .consultation_presentation_phase3 import enrich_response
+    mark_partial_omissions(resolved)
     requested=[]; metrics=[]; comparisons=[]
     for section in advice['sections']:
         requested.extend(rows(section.get('candidate_refs'))); metrics.extend(rows(section.get('metrics')))
@@ -51,6 +54,7 @@ def render_response(state,*,general=False):
     warnings=public_warnings(advice['warnings'])
     answer='\n\n'.join([advice['summary'],*[s['title']+'\n'+s['body'] for s in advice['sections']],
                             *(['주의사항\n'+'\n'.join('- '+w for w in warnings)] if warnings else [])])
-    return {'schema_version':'consultation.v1','advice_id':advice['advice_id'],'answer':answer,
+    response={'schema_version':'consultation.v1','advice_id':advice['advice_id'],'answer':answer,
             'summary':advice['summary'],'sections':deepcopy(advice['sections']),'warnings':warnings,
             'candidate_cards':cards,'comparisons':comparisons,'dashboard':dashboard}
+    return enrich_response(state,resolved,response)

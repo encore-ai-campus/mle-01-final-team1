@@ -15,7 +15,7 @@ if __package__ in (None, ""):
 
 from agent.node_agents.search.engine import SearchAgent
 from agent.node_agents.search.selector import live_review
-from agent.node_agents.search.neo4j_searcher import live_search
+from agent.node_agents.search.retrieval_phase2 import live_search
 
 
 def build_policy_agent(searcher=None, *, selector=None):

@@ -9,6 +9,7 @@ from ..tools.profile_fields import profile_availability, source_with_reads
 from ..tools.memory import merge_memory
 from ..tools.ports import memory_key
 from .plan import execution_retry_candidates, current_review_rejections, server_profile_update_status
+from agent.consultation_recovery import blocked_fund_tasks, missing_diagnostics
 if TYPE_CHECKING:
     from ..supervisor_main import Supervisor
 
@@ -57,6 +58,9 @@ def _current_results(source: dict[str, Any]) -> tuple[dict[str, Any], dict[str, 
             current_results[tid] = {f: deepcopy(result[f]) for f in (
                 "run_id", "plan_revision", "scenario_id", "status", "summary", "needed_fields", "warnings"
             ) if f in result}
+            missing = missing_diagnostics(result)
+            if missing:
+                current_results[tid]["missing_requirements"] = missing
         review = reviews.get(tid)
         if isinstance(review, dict) and review.get("target_run_id") == run_id:
             current_reviews[tid] = deepcopy(review)
@@ -127,6 +131,12 @@ def build_context(supervisor: "Supervisor", state: SupervisorWorkingState, count
     ctx=source.get("consultation_context") or {}
     if ctx.get("original_query"): view["original_query"]=ctx["original_query"]
     if ctx.get("latest_user_message"): view["latest_user_message"]=ctx["latest_user_message"]
+    from agent.consultation_scope import registry_for
+    scoped = registry_for(source)
+    if scoped: view["scoped_consultation_inputs"] = deepcopy(scoped)
+    reported=ctx.get("reported_contracts_v2") or {}
+    if reported.get("schema_version")==2 and reported.get("source_turn_id")==source.get("turn_id") and reported.get("records"):
+        view["reported_contracts_v2"]=deepcopy(reported)
     results, reviews = _current_results(source)
     if results:
         view["agent_results"] = results
@@ -156,8 +166,11 @@ def build_context(supervisor: "Supervisor", state: SupervisorWorkingState, count
         context["loaded_planning_amounts"] = amounts
     retry_ids = execution_retry_candidates(source)
     review_ids = current_review_rejections(source)
-    if retry_ids or review_ids:
+    blocked = blocked_fund_tasks(source) if source.get("phase") == "executing" else []
+    if retry_ids or review_ids or blocked:
         context["replan_context"] = {"execution_retry_task_ids": list(retry_ids), "review_rejected_task_ids": list(review_ids)}
+        if blocked:
+            context["replan_context"]["blocked_fund_tasks"] = blocked
     update_status = server_profile_update_status(source)
     if update_status in {"pending", "waiting"}:
         context["profile_approval_pending"] = True

@@ -6,12 +6,16 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, ConfigDict
 from api.auth import get_current_user
 from api.consultation_sessions import sessions, SessionError
+from api.consultation_followup_final import prepare_turn, commit_turn
+from agent.tests.dev_evaluation.api_boundary_final import finish_turn, approval_event
 from agent.execution_policy import ExecutionBudget
 from agent.runtime import invoke_consultation
 from agent.supervisor.tools.integration import bind_authenticated_ports
 from agent.supervisor.runtime import as_jsonable
 from agent.consultation_context import field_info
+from agent.partial_followup_final import LABELS as FOLLOWUP_LABELS
 from agent.clarification_intake import ClarificationInputError
+from api.consultation_saved import router as saved_router, publish_actions
 
 router=APIRouter(prefix='/api/chat',tags=['chat']);logger=logging.getLogger(__name__)
 INCOME_FIELDS={'monthly_net_income_krw','annual_gross_income_krw'}
@@ -41,14 +45,15 @@ def _session_error(exc):
       'UNKNOWN_PROFILE_CHANGE':'이미 처리되었거나 확인할 수 없는 변경 요청입니다.'}.get(str(exc),'상담이 만료되었거나 사용할 수 없습니다. 새 대화를 시작해 주세요.'))
 
 def _failure_response(message):
-    return {'schema_version':'consultation.v1','answer':message,'questions':[],'candidate_cards':[],'comparisons':[],'dashboard':None}
+    return {'schema_version':'consultation.v1','answer':message,'questions':[],'candidate_cards':[],'comparisons':[],'dashboard':None,
+            'profile_registration_suggestions':[]}
 
 def _questions(result):
     rows=[]
     for q in result.get('pending_input') or []:
         if q.get('status')!='pending':continue
         row={k:q.get(k) for k in ('id','question','fields','target','scenario_id','status')}
-        row['field_specs']=[{'key':f,'label':field_info(f)[0],'kind':field_info(f)[1]} for f in q.get('fields',[])]
+        row['field_specs']=[{'key':f,'label':FOLLOWUP_LABELS.get(f,field_info(f)[0]),'kind':field_info(f)[1]} for f in q.get('fields',[])]
         rows.append(row)
     return rows
 
@@ -70,6 +75,7 @@ def response_envelope(result,budget):
     else:
         response=dict(response)
         if status=='waiting_for_user':advice=None;response['questions']=_questions(result)
+    response.setdefault('profile_registration_suggestions',[])
     tasks=[]
     for t in (result.get('execution_plan') or {}).get('tasks',[]):
         if not isinstance(t,dict):continue
@@ -77,7 +83,8 @@ def response_envelope(result,budget):
         tasks.append({'task_id':tid,'agent':t.get('agent'),'scenario_id':t.get('scenario_id'),'run_id':t.get('run_id'),'status':t.get('status'),'depends_on':t.get('depends_on',[]),'error_type':diag.get('error_type'),'candidate_scope':as_jsonable(t.get('candidate_scope'))})
     execution['tasks']=tasks
     # Do not return raw Profile/Memory observations, model output, or full MainState.
-    pending=_questions(result) if status=='waiting_for_user' else []
+    pending=_questions(result) if status=='waiting_for_user' or (status=='partial' and report.get('partial_followup')=='available') else []
+    if pending:response['questions']=pending
     return {'consultation_id':result.get('consultation_id'),'status':status,'error_code':error_code,'response':as_jsonable(response),'final_advice':as_jsonable(advice),'post_response':{'answer':response['answer']},'pending_input':as_jsonable(pending),'basic_profile_changes':as_jsonable(_changes(result,'basic_profile_changes')) if status=='waiting_for_user' else [],'financial_profile_changes':as_jsonable(_changes(result,'financial_profile_changes')) if status=='waiting_for_user' else [],'execution':execution}
 
 @router.post('')
@@ -90,7 +97,7 @@ def chat(body:ChatRequest,current_user=Depends(get_current_user)):
             budget=ExecutionBudget.from_env()
             if body.clarification_reply and not any(q.get('status')=='pending' for q in (session.continuation or {}).get('pending_input',[])):
                 raise HTTPException(422,ClarificationInputError('NO_PENDING_QUESTIONS','현재 답변할 추가 질문이 없습니다. 새 질문을 입력해 주세요.').detail())
-            try:state,partial=session.prepare_turn(question,answers=body.answers,budget=budget)
+            try:state,partial=prepare_turn(session,question,answers=body.answers,budget=budget,clarification_reply=body.clarification_reply)
             except ClarificationInputError as exc:
                 logger.info('Clarification intake rejected: %s',exc.code)
                 raise HTTPException(422,exc.detail()) from None
@@ -98,7 +105,9 @@ def chat(body:ChatRequest,current_user=Depends(get_current_user)):
             except Exception as exc:
                 logger.warning('Consultation intake failed: %s',type(exc).__name__)
                 raise HTTPException(422,'추가 질문의 답변 형식 또는 상담 상태를 확인해 주세요.') from None
+            captured=[];result={}
             try:
+                ports=None
                 pending=[q for q in state.get('pending_input',[]) if q.get('status')=='pending']
                 if pending and (body.clarification_reply or body.answers or partial or any(q.get('status')=='resolved' for q in state.get('pending_input',[]))):
                     # Partial input is a normal conversational state. No search,
@@ -107,19 +116,39 @@ def chat(body:ChatRequest,current_user=Depends(get_current_user)):
                         'response':{**_failure_response('확인된 답변은 반영했습니다. 남은 항목만 입력해 주세요.'),'questions':pending}}}
                 else:
                     ports=bind_authenticated_ports(authenticated_user_id=user_id,load_advice_snapshot=session.load_advice)
-                    result=invoke_consultation(state,ports=ports,budget=budget)
+                    result=invoke_consultation(state,ports=ports,budget=budget,evaluation_sink=lambda *event:captured.append(event))
                 envelope=response_envelope(result,budget);envelope['consultation_id']=session.consultation_id
-                if envelope['status']=='waiting_for_user':
+                if envelope['pending_input']:
                     for q in envelope['pending_input']:
                         q['partial_values']={f:v for f,v in partial.get(q['id'],{}).items() if f in q['fields']}
                     envelope['response']['questions']=envelope['pending_input']
                 if envelope['status'] in {'completed','partial','waiting_for_user'}:
-                    session.commit(question,as_jsonable(result),envelope['response'],partial_answers=partial)
+                    commit_turn(session,question,as_jsonable(result),envelope['response'],partial_answers=partial,clarification_reply=body.clarification_reply or bool(body.answers))
+                # Optional proposal errors never replace a valid consultation envelope.
+                if envelope['status'] in {'completed','partial'} and ports is not None:
+                    try:
+                        from api.contract_suggestions_phase3 import collect_suggestions
+                        suggestions=collect_suggestions(session,result,question,ports,budget)
+                        envelope['response']['profile_registration_suggestions']=as_jsonable(suggestions)
+                        envelope['execution']['profile_registration']={'status':'suggested' if suggestions else 'not_suggested','count':len(suggestions)}
+                    except Exception as exc:
+                        logger.warning('Optional profile suggestion skipped: %s',type(exc).__name__)
+                        envelope['execution']['profile_registration']={'status':'unavailable','count':0}
+                    # Read-only, bounded, owner-scoped action references. A failure
+                    # must not replace an already verified answer.
+                    try:
+                        publish_actions(session,envelope['response'])
+                    except Exception as exc:
+                        logger.warning('Optional saved item actions skipped: %s',type(exc).__name__)
+                        envelope['response']['saved_item_actions']=[]
+                envelope['profile_registration_suggestions']=envelope['response'].get('profile_registration_suggestions',[])
             except SessionError:raise
             except Exception as exc:
                 logger.warning('Consultation failed: %s',type(exc).__name__)
                 envelope=response_envelope({'consultation_id':session.consultation_id},budget)
             if envelope['status']=='failed':logger.warning('Consultation response unavailable: %s',envelope['error_code'])
+            envelope.setdefault('profile_registration_suggestions',[])
+            finish_turn(session,captured,state,result,envelope)
             return envelope
     except SessionError as exc:raise _session_error(exc) from None
 
@@ -128,12 +157,22 @@ def approval(body:ApprovalRequest,current_user=Depends(get_current_user)):
     user_id=_owner(current_user)
     try:
         with sessions.checkout(str(user_id),body.consultation_id) as session:
+            if body.change_id.startswith('suggestion_'):
+                try:
+                    from api.contract_suggestions_phase3 import resolve_optional
+                    receipt=resolve_optional(session,user_id,body.change_id,body.action)
+                    approval_event(session,body.change_id,'contract_approval',receipt['status'])
+                    return receipt
+                except Exception as exc:
+                    approval_event(session,body.change_id,'contract_approval','failed')
+                    logger.warning('Optional contract approval failed: %s',type(exc).__name__)
+                    raise HTTPException(409,'계약 등록 제안을 완료하지 못했습니다. 제안 만료 또는 프로필 버전·중복 여부를 확인한 뒤 새로 검토해 주세요. 상담 결과는 유지됩니다.') from None
             item=session.pending_changes().get(body.change_id)
             if item is None:raise SessionError('UNKNOWN_PROFILE_CHANGE')
             key,candidate=item
             registered=session.approval_ids.get(body.change_id)
             if body.action=='reject' and not registered:
-                session.resolve_change(body.change_id,'rejected');return {'change_id':body.change_id,'status':'rejected'}
+                session.resolve_change(body.change_id,'rejected');approval_event(session,body.change_id,'profile_approval','rejected');return {'change_id':body.change_id,'status':'rejected'}
             if key!='financial_profile_changes' or candidate.get('field') not in INCOME_FIELDS:
                 raise HTTPException(422,'이 프로필 항목은 현재 채팅 승인 API에서 지원하지 않습니다. 프로필 화면에서 관리해 주세요.')
             try:
@@ -146,8 +185,13 @@ def approval(body:ApprovalRequest,current_user=Depends(get_current_user)):
                 if row['status']=='pending':row=service.approve_change_request(registered) if body.action=='approve' else service.reject_change_request(registered)
                 if row.get('status')!=expected:raise ValueError('APPROVAL_STATE_MISMATCH')
                 session.resolve_change(body.change_id,expected)
+                approval_event(session,body.change_id,'profile_approval',expected)
                 return {'change_id':body.change_id,'status':expected,'new_version':row.get('new_version')}
             except Exception as exc:
+                approval_event(session,body.change_id,'profile_approval','failed')
                 logger.warning('Profile approval failed: %s',type(exc).__name__)
                 raise HTTPException(409,'프로필 변경을 완료하지 못했습니다. 현재 프로필 버전과 승인 상태를 다시 확인해 주세요.') from None
     except SessionError as exc:raise _session_error(exc) from None
+
+# Additional endpoints share the existing authenticated chat router and prefix.
+router.include_router(saved_router)

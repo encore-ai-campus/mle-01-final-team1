@@ -1,0 +1,115 @@
+"""Optional retrieval v2 contract. Public catalogue search only; no raw Cypher/Lucene."""
+from __future__ import annotations
+import re
+import unicodedata
+from copy import deepcopy
+
+STRATEGIES = {'auto', 'exact', 'structured', 'keyword', 'semantic', 'hybrid', 'graph'}
+PURPOSES = {'identify_reported_contract', 'identify', 'fact_lookup', 'regional_history', 'qualification', 'recommendation', 'history'}
+TEMPORAL = {'current', 'include_expired'}
+PUBLIC_KINDS = {'product_id', 'product_name', 'policy_id', 'policy_name'}
+
+
+def normal_name(s):
+    if not isinstance(s, str): return ''
+    s = unicodedata.normalize('NFKC', s).casefold()
+    return re.sub(r'[\s()\[\]{}（）［］·ㆍ\-–—_]+', '', s)
+
+
+def name_matches(target, fact):
+    name = normal_name(target.get('name'))
+    institution = normal_name(target.get('institution_name'))
+    return bool(name and name == normal_name(fact.get('target_name')) and
+                (not institution or institution == normal_name(fact.get('institution_name'))))
+
+
+
+def fact_matches_target(target, fact):
+    """Same exact domain/ID/name rule at validation, retrieval and completion."""
+    if not isinstance(target,dict) or not isinstance(fact,dict): return False
+    kind=target.get('kind'); entity=fact.get('entity_ref')
+    if not isinstance(kind,str) or not isinstance(entity,dict): return False
+    if kind.endswith('_name'):
+        return entity.get('kind')==kind.removesuffix('_name')+'_id' and bool(entity.get('id')) and name_matches(target,fact)
+    return entity.get('kind')==kind and bool(target.get('id')) and entity.get('id')==target['id']
+
+def _terms(value, *, cap, size, error):
+    if not isinstance(value, list) or len(value) > cap: raise error('SEARCH_RETRIEVAL_INVALID_LIST')
+    out=[]
+    for t in value:
+        if (not isinstance(t, str) or not 2 <= len(t.strip()) <= size or not normal_name(t)
+                or not any(c.isalpha() for c in t) or any(ord(c)<32 for c in t)
+                or re.search(r'@|https?://|\d{5,}|\b(?:sk|ghp|gho)[-_]', t, re.I)):
+            raise error('SEARCH_RETRIEVAL_INVALID_TEXT')
+        t=t.strip()
+        if t not in out: out.append(t)
+    return out
+
+
+def normalize_retrieval(agent, spec, error):
+    if 'retrieval' not in spec: return None
+    r=spec['retrieval']
+    if not isinstance(r,dict) or set(r)-{'strategy','purpose','keywords','target_regions','temporal_scope'}:
+        raise error('SEARCH_RETRIEVAL_INVALID_KEYS')
+    strategy=r.get('strategy','auto'); mode=spec['mode']; targets=spec.get('targets') or []
+    if not isinstance(strategy,str) or strategy not in STRATEGIES: raise error('SEARCH_RETRIEVAL_INVALID_STRATEGY')
+    purpose=r.get('purpose'); temporal=r.get('temporal_scope','include_expired' if mode=='facts' else 'current')
+    if purpose is not None and (not isinstance(purpose,str) or purpose not in PURPOSES): raise error('SEARCH_RETRIEVAL_INVALID_PURPOSE')
+    if not isinstance(temporal,str) or temporal not in TEMPORAL or (mode!='facts' and temporal!='current'): raise error('SEARCH_RETRIEVAL_INVALID_TEMPORAL_SCOPE')
+    if purpose in {'identify_reported_contract','identify','regional_history','history','fact_lookup'} and mode!='facts': raise error('SEARCH_RETRIEVAL_PURPOSE_MODE_CONFLICT')
+    if purpose=='recommendation' and mode=='facts': raise error('SEARCH_RETRIEVAL_PURPOSE_MODE_CONFLICT')
+    if agent=='product' and strategy in {'semantic','hybrid','graph'}: raise error('SEARCH_RETRIEVAL_WRONG_DOMAIN')
+    groups=r.get('keywords',{})
+    if not isinstance(groups,dict) or set(groups)-{'required','preferred','excluded'}: raise error('SEARCH_RETRIEVAL_INVALID_KEYWORDS')
+    keywords={k:_terms(groups.get(k,[]),cap=6,size=60,error=error) for k in ('required','preferred','excluded')}
+    if set(map(normal_name,keywords['required'])) & set(map(normal_name,keywords['excluded'])): raise error('SEARCH_RETRIEVAL_CONFLICT')
+    regions=_terms(r.get('target_regions',[]),cap=3,size=60,error=error)
+    if agent=='product' and regions: raise error('SEARCH_RETRIEVAL_WRONG_DOMAIN')
+    lexical=bool(keywords['required'] or keywords['preferred'] or regions)
+    if strategy in {'keyword','graph','hybrid'} and not lexical: raise error('SEARCH_RETRIEVAL_KEYWORDS_REQUIRED')
+    if strategy=='graph' and not regions: raise error('SEARCH_RETRIEVAL_REGION_REQUIRED')
+    if purpose in {'identify_reported_contract','identify'} and (not targets or any(t.get('kind') not in PUBLIC_KINDS for t in targets if isinstance(t,dict))): raise error('SEARCH_RETRIEVAL_EXACT_TARGET_REQUIRED')
+    if strategy=='exact' and (mode!='facts' or not targets): raise error('SEARCH_RETRIEVAL_EXACT_TARGET_REQUIRED')
+    if strategy=='structured' and (agent!='product' or mode=='facts' or lexical): raise error('SEARCH_RETRIEVAL_STRUCTURED_SCOPE')
+    if strategy in {'semantic','hybrid'} and not spec.get('semantic_query'): raise error('SEARCH_RETRIEVAL_SEMANTIC_QUERY_REQUIRED')
+    if strategy=='semantic' and lexical: raise error('SEARCH_RETRIEVAL_SEMANTIC_CONFLICT')
+    # An exact identifier or name cannot silently become discovery. Region/keywords
+    # with named targets are unsupported instead of silently ignored.
+    if targets and (lexical or strategy in {'keyword','graph','hybrid','semantic'}): raise error('SEARCH_RETRIEVAL_TARGET_CONFLICT')
+    if purpose=='regional_history' and not regions: raise error('SEARCH_RETRIEVAL_REGION_REQUIRED')
+    if agent=='policy' and strategy in {'keyword','graph'} and spec.get('semantic_query'): raise error('SEARCH_RETRIEVAL_SEMANTIC_CONFLICT')
+    if strategy=='auto' and lexical and mode=='mixed': raise error('SEARCH_RETRIEVAL_MIXED_SCOPE')
+    if mode=='mixed' and strategy not in {'auto'}: raise error('SEARCH_RETRIEVAL_MIXED_SCOPE')
+    out={'strategy':strategy,'temporal_scope':temporal}
+    if purpose: out['purpose']=purpose
+    if any(keywords.values()): out['keywords']=keywords
+    if regions: out['target_regions']=regions
+    return out
+
+
+def lexical_requested(spec):
+    r=spec.get('retrieval') or {}; k=r.get('keywords') or {}
+    return bool(k.get('required') or k.get('preferred') or r.get('target_regions'))
+
+
+def discovery_requested(agent,spec):
+    return (spec.get('mode')=='facts' and not spec.get('targets') and
+            (bool(agent=='policy' and spec.get('semantic_query')) or lexical_requested(spec)))
+
+
+def route_for(agent,spec):
+    r=spec.get('retrieval') or {}; strategy=r.get('strategy','auto')
+    if spec.get('targets') and spec.get('mode')=='facts': return 'exact'
+    if strategy!='auto': return strategy
+    if lexical_requested(spec):
+        if agent=='policy' and spec.get('semantic_query'): return 'hybrid'
+        return 'keyword'
+    return 'structured' if agent=='product' else 'semantic'
+
+
+def retrieval_schema():
+    def enum(v): return {'type':'string','enum':sorted(v)}
+    def arr(n): return {'type':'array','maxItems':n,'items':{'type':'string','minLength':2,'maxLength':60}}
+    def obj(p): return {'type':'object','properties':p,'additionalProperties':False}
+    return obj({'strategy':enum(STRATEGIES),'purpose':enum(PURPOSES),'temporal_scope':enum(TEMPORAL),
+                'keywords':obj({k:arr(6) for k in ('required','preferred','excluded')}),'target_regions':arr(3)})
