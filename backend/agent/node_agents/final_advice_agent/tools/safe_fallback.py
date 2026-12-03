@@ -5,6 +5,7 @@ import re
 from agent.search_spec import compare
 from .response_builder import _resolve_token
 from .source_text import safe_source_text
+from agent.node_agents.search.catalog_conditions import catalog_records, public_condition_summary
 
 METRIC_LABELS={
     'principal_krw':'원금','monthly_contribution_krw':'월 납입액','gross_interest_krw':'세전 이자',
@@ -133,7 +134,7 @@ def fallback_draft(resolved):
         related=[k for k,v in items.items() if v['internal'].get('candidate_key')==key and v['kind'] in ('T','M')]
         # Prefer exact policy details and known financial metrics. Full descriptions, never truncated.
         chosen=related[:8]; limited=limited or len(related)>len(chosen)
-        lines=['검토 후보입니다. 실제 가입·신청 가능 여부는 공식 안내와 본인 조건을 확인해야 합니다.']
+        lines=[public_condition_summary(item.get('internal',{}).get('candidate',{}))]
         lines.extend('- [['+k+']]' if items[k]['kind']=='T' else '- '+METRIC_LABELS.get(items[k]['payload']['name'],'자료상 지표')+': [['+k+']]' for k in chosen)
         append('[['+key+']]',lines,[key,*chosen])
     # Other accepted metrics/facts and their display-only references, separated by task/scenario.
@@ -172,7 +173,7 @@ def fallback_draft(resolved):
         sections=[{'title':'검색 범위 안내','body':'현재 검색에서 표시할 검수 후보가 확인되지 않았습니다. 조건이나 검색 범위를 확인해 주세요. 전체 상품·정책이 없다는 뜻은 아닙니다.','refs':[]}]
     warnings=['자동 문장 작성에 실패하여 검수된 원본 정보만 표시합니다. 개인별 자격이나 전략의 우열은 확정하지 않았습니다.']
     if limited: warnings.append('표시 범위 제한으로 일부 상세 정보는 생략했습니다.')
-    if any(v['kind']=='C' and v['context']['agent']=='policy' for v in items.values()):
-        warnings.append('정책별 거주 지역, 연령, 소득 산정 기준, 현재 접수 여부를 확인해 주세요.')
-    return {'summary':'확인된 범위의 정보만 정리했습니다. 추가 확인이 필요한 조건은 공식 안내에서 확인해 주세요.',
+    if any(v['kind']=='C' and v['context']['agent']=='policy' and catalog_records(v.get('internal',{}).get('candidate',{})) is None for v in items.values()):
+        warnings.append('정책의 미확인 항목은 공식 안내를 참고해 주세요.')
+    return {'summary':'검수된 후보와 계산 결과를 정리했습니다.',
             'sections':sections,'warnings':warnings}

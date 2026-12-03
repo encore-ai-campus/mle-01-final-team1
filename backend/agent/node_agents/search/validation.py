@@ -163,7 +163,7 @@ def validate_constraint_checks(hit,item,spec,domain):
         if k=='exclude_benefit_type' and v in types: decision='not_matched'
         if k=='exclude_benefit_type' and v not in types and hit['key_attributes'].get('benefits_complete') is True: decision='matched'
         if c['required'] and decision!='matched': return False,notes
-        if decision!='matched' or (i in idx and idx[i]['status']=='matched'):
+        if decision!='matched':
             notes.append(f'텍스트 조건 검토: {k} / {v} ({decision})')
     return True,notes
 

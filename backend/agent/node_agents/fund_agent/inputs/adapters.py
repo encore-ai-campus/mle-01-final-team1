@@ -9,6 +9,7 @@ from ..tools.deposits import DepositInput, SavingsInput
 from ..tools.loans import LoanInput
 from ..tools.benefits import BenefitInput
 from .search_adapter import upstream_items, normalize_product
+from agent.node_agents.search.catalog_conditions import catalog_records, rate_caveat
 
 
 def get_path(obj: Any, path: str) -> Any:
@@ -86,6 +87,8 @@ def _option(entry:dict, option_id:str|None):
 def candidate_terms(entry:dict,*,kind:str,rate_option_id:str|None=None,rate_basis:str='base_rate',**inputs) -> tuple[dict,dict]:
     """동일 상품·공시·금리 옵션의 수치만 결합한다. inputs는 사용자/프로필 기반 계산 조건이다."""
     if entry.get('issue'): raise Blocked(['evidence_refs'],entry['issue'],source='product')
+    catalog = catalog_records(entry['candidate'])
+    preferential_caveat = rate_caveat(entry['candidate']) if catalog is not None else True
     if entry.get('current_search'):
         entry=normalize_product(entry,rate_option_id,rate_basis)
     c,a,o=_option(entry,rate_option_id)
@@ -108,11 +111,11 @@ def candidate_terms(entry:dict,*,kind:str,rate_option_id:str|None=None,rate_basi
         raise Blocked(['min_rate','max_rate'],'최저·최고금리 역전',source='product')
     if kind!='loan' and o.get('base_rate') is not None and o.get('max_rate') is not None and decimal_number(o['base_rate'])>decimal_number(o['max_rate']):
         raise Blocked(['base_rate','max_rate'],'기본·최고금리 역전',source='product')
-    notes=['공시 예측값이며 실제 가입/대출 실행 금리 아님; 최신 공시/가입 가능 여부는 검색 Agent에서 확인 필요']
+    notes=['공시 금리 기준 예상 계산; 실제 계약금리 아님'] if catalog is not None else ['공시 예측값이며 실제 가입/대출 실행 금리 아님; 최신 공시/가입 가능 여부는 검색 Agent에서 확인 필요']
     assumptions=[]
-    if rate_basis=='max_rate' and kind!='loan': notes.append('우대 최고금리 충족을 전제로 한 조건부 계산')
+    if rate_basis=='max_rate' and kind!='loan' and preferential_caveat: notes.append('우대 최고금리 충족을 전제로 한 조건부 계산')
     if rate_basis=='average_rate': notes.append('과거 신규 취급 평균금리 가정; 개별 적용금리 아님')
-    if (c.get('eligibility') or {}).get('status')!='eligible': notes.append('가입 자격 미확인')
+    if (c.get('eligibility') or {}).get('status')!='eligible': notes.append('기재된 가입 조건 일부 미확인' if catalog is not None else '가입 자격 미확인')
     # 외부에서 금리나 이자 유형을 덮어쓸 수 없다.
     allowed_inputs={'deposit':{'principal_krw','tax_rate_pct','compounds_per_year'},'savings':{'monthly_contribution_krw','tax_rate_pct','compounds_per_year','contribution_timing'},'loan':{'principal_krw','term_months','fees_krw'}}[kind]
     if set(inputs)-allowed_inputs: raise Blocked(['candidate_terms'],'상품 금리/옵션을 외부 인자로 덮어쓸 수 없습니다.')
@@ -137,7 +140,11 @@ def candidate_terms(entry:dict,*,kind:str,rate_option_id:str|None=None,rate_basi
         minimum=c.get('min_subscription_amount_krw',a.get('min_subscription_amount_krw'))
         if kind=='deposit' and minimum is not None and amount<minimum: raise Blocked([amount_field],'최소 가입금액 미달')
         limit=c.get('monthly_limit_krw',a.get('monthly_limit_krw')) if kind=='savings' else c.get('principal_limit_krw',a.get('principal_limit_krw'))
-        if limit is None: notes.append('납입/예치 한도의 적용 단위 미확인; 한도 충족 확정 불가')
+        limit_field='monthly_limit_krw' if kind=='savings' else 'principal_limit_krw'
+        limit_record=next((r for r in catalog or [] if r['field']==limit_field),{})
+        if limit is None:
+            if limit_record.get('status') not in ('not_listed','no_limit'):
+                notes.append('납입/예치 한도의 적용 단위 미확인; 한도 충족 확정 불가')
         elif amount>limit: raise Blocked([amount_field],'확인된 납입/예치 한도 초과')
         values={**inputs,'annual_rate_pct':rate,'term_months':term,'interest_type':interest}
         model=DepositInput if kind=='deposit' else SavingsInput
@@ -192,7 +199,8 @@ def candidate_benefit(entry:dict,benefit_id:str)->tuple[dict,dict]:
         normalized['evidence_refs']=[ref]
         if c.get('availability')!='active' or (c.get('eligibility') or {}).get('status')!='eligible':
             normalized['status']='needs_check'
-        elif normalized.get('status')=='confirmed' and b.get('payment_confirmed') is not True:
+        elif normalized.get('status')=='confirmed' and (b.get('payment_confirmed') is not True or catalog_records(c) is not None):
+            # A catalogue-level qualification is never a verified personal payment.
             normalized['status']='assumed'
 
     # 자격 확인만으로 입금이 확정된 것은 아니다. 정책 후보는 지급확정 자료 없으면 가정만 허용.

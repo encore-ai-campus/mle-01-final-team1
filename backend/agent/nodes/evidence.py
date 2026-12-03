@@ -5,6 +5,7 @@ from __future__ import annotations
 from .review_common import (active_tasks, current_result, current_reviews, obj, rows,
                             strings, text, verdict, walk_refs, source_dependencies)
 from agent.node_agents.final_advice_agent.tools.result_resolver import Resolved, _resolve_fund
+from agent.node_agents.search.catalog_conditions import KEY as CATALOG_CONDITIONS, SCOPE as CATALOG_SCOPE, catalog_records, unresolved_eligibility
 
 
 def search_issues(output):
@@ -35,7 +36,11 @@ def search_issues(output):
         eligibility = obj(c.get('eligibility'))
         if eligibility.get('status') not in ('eligible', 'needs_check') or c.get('availability') not in ('active','unknown'):
             errors.append('신청·가입 불가/미확인 후보를 확정 추천한 결과'); continue
-        if eligibility.get('status') == 'eligible' and (eligibility.get('unverified_conditions') or eligibility.get('unmatched_conditions') or c['availability'] != 'active'):
+        catalog = catalog_records(c)
+        if (CATALOG_CONDITIONS in c['key_attributes'] or eligibility.get('assessment_scope') == CATALOG_SCOPE) and (catalog is None or eligibility.get('assessment_scope') != CATALOG_SCOPE):
+            errors.append('공시 조건 판정의 근거 또는 범위가 일치하지 않습니다.')
+        if eligibility.get('status') == 'eligible' and (eligibility.get('unverified_conditions') or eligibility.get('unmatched_conditions')
+                or (catalog is None and c['availability'] != 'active') or unresolved_eligibility(c)):
             errors.append('미확인 또는 불충족 조건이 확정 자격으로 표시되었습니다.')
         attrs = c['key_attributes']
         if 'product_type' in c:

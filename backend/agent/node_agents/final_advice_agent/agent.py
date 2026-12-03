@@ -35,7 +35,7 @@ def prepare_advice(state, *, general=False):
         context['objective_coverage']=build_coverage(state,resolved)
         context['condition_assessments']={key:{**{k:v for k,v in item.items() if k!='conditions'},
             'conditions':[{k:v for k,v in row.items() if k!='source_text'} for row in item['conditions']]} for key,item in assessments(resolved).items()}
-        context['coverage_instruction']='부분 성공은 확인된 계산만 설명하고, 누락된 목적과 추가 확인 항목을 명시하세요. 개별 무제한 조건은 전체 자격 또는 실제 적용금리 보장이 아닙니다. 수치와 원문 인용은 기존 참조 토큰 규칙을 따르세요.'
+        context['coverage_instruction']='부분 성공은 확인된 계산을 우선 설명하고 실제로 누락된 목적만 명시하세요. condition_assessments의 catalog_record 판정을 유지합니다. not_listed는 공시상 별도 조건 미기재로 상담을 진행하고, 명시적으로 없는 조건은 없음으로 전달합니다. 실제 제한·충돌·필수 미확인 항목만 구체적으로 안내하며 가입 자격과 판매 상태를 분리합니다. 수치와 원문 인용은 기존 참조 토큰 규칙을 따르세요.'
     return resolved,comparison,context
 
 

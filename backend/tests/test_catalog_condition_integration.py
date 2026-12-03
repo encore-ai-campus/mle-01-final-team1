@@ -1,0 +1,114 @@
+"""Regression checks against the actual main pipeline after applying the patch.
+No live Neo4j, LLM, API key, or DB write is used.
+"""
+from copy import deepcopy
+from types import SimpleNamespace
+import unittest
+
+from agent.node_agents.search.catalog_conditions import (
+    KEY, SCOPE, catalog_records, public_review_checks,
+)
+from agent.node_agents.search.neo4j_searcher import product_hit, policy_hit
+from agent.node_agents.search.engine import _eligibility, _candidate, _validate_hits
+from agent.node_agents.search.validation import validate_constraint_checks
+from agent.nodes.evidence import search_issues
+from agent.nodes.consultation_presentation_phase3 import condition_breakdown
+from agent.node_agents.final_advice_agent.tools.response_builder import _resolve_token
+from agent.node_agents.final_advice_agent.structured_response import public_rate_draft
+from agent.node_agents.fund_agent.inputs.adapters import candidate_terms
+from agent.node_agents.fund_agent.runtime.core import Blocked
+
+
+def product(*, end=None, member=None, special=None, note=None, code='1', detail=True):
+    row = {'id':'p1','name':'fixture','kind':'deposit','institution_id':'i1','institution_name':'fixture bank',
+           'disclosure':{'disclosure_id':'d1','disclosure_month':'202611','disclosure_start_date':'2026-11-17','disclosure_end_date':end},
+           'options':[{'rate_option_id':'r1','base_rate':4.21,'max_rate':4.21,'term_months':12,'rate_type':'복리',
+                       'base_rate_basis':'advertised_base_rate','max_rate_basis':'advertised_max_rate'}]}
+    p={'product_id':'p1','product_name':'fixture','eligible_member':member,'special_condition':special,
+       'join_restriction_code':code,'additional_note':note}
+    h=product_hit(row,'2026-12-03',{'product':p,'evidence':[]} if detail else None)
+    h['eligibility']=_eligibility(h,{})
+    h['selected_rate_option_id']='r1';h['disclosure_id']='d1'
+    return h
+
+
+def candidate(h):
+    return _candidate(h,'fixture',1)
+
+
+def envelope(c):
+    return {'data':{'mode':'recommendations','candidates':[c],'facts':[],'search_meta':{'outcome':'found'}},
+            'evidence_refs':c['evidence_refs']}
+
+
+def entry(c):
+    return {'candidate':c,'candidate_evidence_refs':c['evidence_refs'],'evidence_refs':c['evidence_refs'],
+            'current_search':True,'source_task_id':'t','source_run_id':'r','issue':None}
+
+
+class MainCatalogIntegrationTests(unittest.TestCase):
+    def test_mapper_blank_conditions_and_unknown_availability(self):
+        h=product();self.assertIsNotNone(catalog_records(h))
+        self.assertEqual(h['eligibility']['status'],'eligible')
+        self.assertEqual(h['eligibility']['assessment_scope'],SCOPE)
+        self.assertEqual(h['eligibility']['unverified_conditions'],[])
+        self.assertEqual(h['availability'],'unknown')
+        self.assertEqual(len(_validate_hits([h],'product',1)),1)
+        self.assertEqual(public_review_checks(h,'max_rate'),[])
+        c=candidate(h);self.assertEqual(search_issues(envelope(c)),[])
+        a=condition_breakdown(c,[]);self.assertTrue(a['complete']);self.assertEqual(a['availability_status'],'unknown')
+
+    def test_preview_not_misclassified_and_expired_not_recommended(self):
+        h=product(detail=False);self.assertNotIn(KEY,h['key_attributes']);self.assertEqual(h['eligibility']['status'],'needs_check')
+        h=product(end='2026-11-30');self.assertEqual(h['availability'],'expired');self.assertEqual(h['eligibility']['status'],'ineligible')
+
+    def test_policy_explicit_absence_and_real_age_limit(self):
+        row={'id':'policy1','name':'fixture policy','score':0.9}
+        p={'id':'policy1','name':'fixture policy','age_limit_flag':'N','min_age':0,'max_age':99,
+           'income_condition_note':'소득 조건 없음','evidence':[],'regions':[],'institutions':[],'benefits':[]}
+        h=policy_hit(row,'2026-12-03',p);self.assertEqual(_eligibility(h,{})['status'],'eligible')
+        h=policy_hit(row,'2026-12-03',{**p,'age_limit_flag':'Y','min_age':19,'max_age':34})
+        self.assertEqual(_eligibility(h,{'basic_profile':{'age':40}})['status'],'ineligible')
+        self.assertEqual(_eligibility(h,{})['status'],'needs_check')
+
+    def test_evidence_rejects_forged_assessment_scope(self):
+        c=candidate(product());c['key_attributes'].pop(KEY)
+        self.assertTrue(search_issues(envelope(c)))
+
+    def test_verified_required_text_match_does_not_create_unknown(self):
+        h=product(member='개인 가입 가능')
+        ref=next(t['evidence_ref'] for t in h['review_text'] if t['field']=='eligible_member')
+        spec={'review_constraints':[{'kind':'require_text','value':'개인 가입 가능','required':True}]}
+        item={'constraint_checks':[{'index':0,'status':'matched','quote':'개인 가입 가능','evidence_ref':ref}]}
+        self.assertEqual(validate_constraint_checks(h,item,spec,'product'),(True,[]))
+        self.assertFalse(validate_constraint_checks(h,{'constraint_checks':[]},spec,'product')[0])
+
+    def test_fund_warning_removed_but_arithmetic_and_tax_assumption_remain(self):
+        c=candidate(product(member='제한 없음',special='없음'))
+        values,meta=candidate_terms(entry(c),kind='deposit',rate_basis='max_rate',principal_krw=7000000,tax_rate_pct=15.4,compounds_per_year=12)
+        warnings=' '.join(meta['warnings'])
+        self.assertNotIn('한도의 적용 단위 미확인',warnings)
+        self.assertNotIn('가입 자격 미확인',warnings)
+        self.assertNotIn('우대 최고금리 충족',warnings)
+        self.assertEqual(float(values['annual_rate_pct']),4.21)
+        self.assertEqual(values['term_months'],12)
+        self.assertTrue(meta['calculation_assumptions'])
+        self.assertEqual(meta['value_kind'],'assumed')
+
+    def test_actual_limit_still_blocks(self):
+        c=candidate(product(member='제한 없음',special='없음',note='최대 가입금액 100만원'))
+        self.assertEqual(c['key_attributes']['principal_limit_krw']['value'],1000000)
+        with self.assertRaises(Blocked):
+            candidate_terms(entry(c),kind='deposit',rate_basis='base_rate',principal_krw=7000000,tax_rate_pct=15.4,compounds_per_year=12)
+
+    def test_fast_composer_no_generic_candidate_suffix(self):
+        c=candidate(product(member='제한 없음',special='없음'))
+        item={'kind':'C','payload':{'candidate_id':c['candidate_id']},'context':{'name':c['name'],'eligibility':c['eligibility'],'availability':c['availability']},'internal':{'candidate':c,'agent':'product'}}
+        self.assertEqual(_resolve_token(item),c['name'])
+        resolved=SimpleNamespace(items={'C0001':item,'M0001':{'kind':'M','payload':{'name':'base_rate'},'internal':{'candidate_key':'C0001'}}})
+        d=public_rate_draft(resolved,SimpleNamespace(product_type='deposit',sort_field='base_rate',count=1))
+        self.assertIn('가입 대상 제한 없음',d['sections'][0]['body']);self.assertNotIn('확인 필요',d['sections'][0]['body']);self.assertEqual(d['warnings'],[])
+
+
+if __name__ == '__main__':
+    unittest.main()
