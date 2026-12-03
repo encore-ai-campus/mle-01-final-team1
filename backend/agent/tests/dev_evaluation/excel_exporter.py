@@ -1,4 +1,4 @@
-"""Immutable one-turn XLSX and matching flat search CSV, UTF-8 BOM, atomic publish."""
+"""Existing turn logs plus a compact, automatically published question-chain CSV."""
 from __future__ import annotations
 import csv
 from datetime import datetime, timedelta, timezone
@@ -54,17 +54,28 @@ def expand_originals(tables):
     return out
 
 
-def write_report(tables, root=ROOT):
-    from openpyxl import Workbook
-    from openpyxl.styles import Alignment, Font, PatternFill
-    from openpyxl.utils import get_column_letter
-    from openpyxl.worksheet.datavalidation import DataValidation
+def write_report(tables, root=ROOT, *, history=None):
     date=datetime.now(timezone(timedelta(hours=9)))
     folder=Path(root)/date.strftime('%Y-%m-%d'); folder.mkdir(parents=True,exist_ok=True)
     # Unique per turn: no shared workbook lock, no overwriting manual gold labels.
     meta=tables['01_상담기록'][0]; turn=re.sub('[^a-zA-Z0-9_-]','',str(meta.get('turn_id') or 'turn'))[:55]
     stem=f"consultation_eval_{date:%H%M%S}_{turn}_{uuid4().hex[:10]}"
     dest=folder/(stem+'.xlsx'); csv_dest=folder/(stem+'_trace.csv')
+    # Intermediate clarification requests remain in the original turn logs.
+    # A terminal turn summarizes the entire available clarification chain.
+    # Publish independently before importing openpyxl, so an XLSX error cannot
+    # suppress the compact CSV (and a compact CSV error cannot block the old logs).
+    if meta.get('status') != 'waiting_for_user':
+        try:
+            from .summary_sheet import write_summary_csv
+            summary_dest=write_summary_csv(tables,folder/(stem+'_summary.csv'),history)
+            LOG.info('Development evaluation summary saved: %s',summary_dest.name)
+        except Exception as exc:
+            LOG.warning('Development evaluation summary CSV failed: %s',type(exc).__name__)
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+    from openpyxl.worksheet.datavalidation import DataValidation
     data=expand_originals(tables); workbook=Workbook(); workbook.remove(workbook.active); overflow=[]
     for name,records in data.items():
         ws=workbook.create_sheet(name); headers=ordered_headers(name,records); ws.append(headers)
@@ -103,6 +114,16 @@ def write_report(tables, root=ROOT):
             ws.append(item); ws.cell(ws.max_row,3).data_type='s'
         ws.freeze_panes='A2'; ws.column_dimensions['A'].width=45; ws.column_dimensions['B'].width=12; ws.column_dimensions['C'].width=85
         for c in ws[1]: c.fill=PatternFill('solid',fgColor='18354A'); c.font=Font(color='FFFFFF',bold=True)
+    # The summary is an additive view; raw sheets and trace CSV are untouched.
+    try:
+        from .summary_sheet import add_summary_sheet
+        add_summary_sheet(workbook, tables, history)
+    except Exception as exc:
+        # A presentation error must not prevent the existing audit files.
+        if "00_정리" in workbook.sheetnames:
+            workbook.remove(workbook["00_정리"])
+        LOG.warning("Development evaluation summary failed: %s",type(exc).__name__)
+    workbook.active=0
     def temp(suffix):
         f=tempfile.NamedTemporaryFile(dir=folder,suffix=suffix,delete=False); f.close(); return Path(f.name)
     x_tmp=temp('.xlsx'); c_tmp=temp('.csv')
