@@ -1,89 +1,135 @@
+"""Authenticated chat and explicit versioned Profile approval endpoints."""
 from uuid import UUID
 import logging
-
+from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
-
+from pydantic import BaseModel, Field, ConfigDict
 from api.auth import get_current_user
 from api.consultation_sessions import sessions, SessionError
 from agent.execution_policy import ExecutionBudget
 from agent.runtime import invoke_consultation
 from agent.supervisor.tools.integration import bind_authenticated_ports
-from agent.supervisor.runtime import make_input, as_jsonable
+from agent.supervisor.runtime import as_jsonable
+from agent.consultation_context import field_info
 
-router = APIRouter(prefix="/api/chat", tags=["chat"])
-logger = logging.getLogger(__name__)
-
+router=APIRouter(prefix='/api/chat',tags=['chat']);logger=logging.getLogger(__name__)
+INCOME_FIELDS={'monthly_net_income_krw','annual_gross_income_krw'}
 
 class ChatRequest(BaseModel):
-    message: str = Field(min_length=1, max_length=6000)
-    consultation_id: str | None = Field(default=None, pattern=r"^consultation_[0-9a-f]{32}$")
+    model_config=ConfigDict(extra='forbid')
+    message: str=Field(min_length=1,max_length=6000)
+    consultation_id: str|None=Field(default=None,pattern=r'^consultation_[0-9a-f]{32}$')
+    answers: dict[str,dict[str,str|int|float|bool]]=Field(default_factory=dict,max_length=12)
 
+class ApprovalRequest(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    consultation_id: str=Field(pattern=r'^consultation_[0-9a-f]{32}$')
+    change_id: str=Field(min_length=1,max_length=100)
+    action: Literal['approve','reject']
+
+def _owner(current_user):
+    try:return UUID(str(current_user['user_id']))
+    except (KeyError,TypeError,ValueError):raise HTTPException(401,'로그인 정보를 확인해 주세요.') from None
+
+def _session_error(exc):
+    return HTTPException(409,{'CONSULTATION_BUSY':'이 상담의 다른 요청이 처리 중입니다.',
+      'CONSULTATION_CAPACITY':'현재 상담 요청이 많습니다. 잠시 후 다시 시도해 주세요.',
+      'PROFILE_APPROVAL_PENDING':'먼저 프로필 변경 승인 또는 취소를 선택해 주세요.',
+      'CONSULTATION_STATE_TOO_LARGE':'상담 정보가 너무 많습니다. 새 상담을 시작해 주세요.',
+      'UNKNOWN_PROFILE_CHANGE':'이미 처리되었거나 확인할 수 없는 변경 요청입니다.'}.get(str(exc),'상담이 만료되었거나 사용할 수 없습니다. 새 대화를 시작해 주세요.'))
 
 def _failure_response(message):
-    return {"schema_version": "consultation.v1", "answer": message,
-            "questions": [], "candidate_cards": [], "comparisons": [], "dashboard": None}
+    return {'schema_version':'consultation.v1','answer':message,'questions':[],'candidate_cards':[],'comparisons':[],'dashboard':None}
 
+def _questions(result):
+    rows=[]
+    for q in result.get('pending_input') or []:
+        if q.get('status')!='pending':continue
+        row={k:q.get(k) for k in ('id','question','fields','target','scenario_id','status')}
+        row['field_specs']=[{'key':f,'label':field_info(f)[0],'kind':field_info(f)[1]} for f in q.get('fields',[])]
+        rows.append(row)
+    return rows
 
-def response_envelope(result, budget):
-    """Public status and Renderer contract, never raw WorkflowState or internal diagnostics."""
-    report = result.get("workflow_report") or {}
-    status = report.get("status")
-    response = report.get("response")
-    advice = result.get("final_advice")
-    execution = budget.report()
-    error_code = None
-    if (status not in {"completed", "partial", "waiting_for_user"} or not isinstance(response, dict)
-            or not isinstance(response.get("answer"), str) or not response["answer"].strip()
-            or (status in {"completed", "partial"} and (not isinstance(advice, dict) or advice.get("validation") != "passed"))):
-        status = "failed"
-        error_code = execution.get("budget_error") or "VERIFIED_RESPONSE_UNAVAILABLE"
-        message = ("상담 처리 한도에 도달하여 검증된 답변을 완성하지 못했습니다. 질문을 나누어 다시 시도해 주세요."
-                   if error_code in {"DEADLINE_EXCEEDED", "LLM_BUDGET_EXCEEDED"}
-                   else "검증된 상담 결과를 생성하지 못했습니다. 잠시 후 다시 시도해 주세요.")
-        response = _failure_response(message)
-        advice = None
-    elif status == "waiting_for_user":
-        advice = None
-    # Keep legacy clients functional without requiring them to parse final_advice.summary/sections.
-    post = {"answer": response["answer"]}
-    return {"consultation_id": result.get("consultation_id"), "status": status,
-            "error_code": error_code, "response": as_jsonable(response),
-            "final_advice": as_jsonable(advice), "post_response": post,
-            "pending_input": as_jsonable(result.get("pending_input") or []) if status != "failed" else [],
-            "basic_profile_changes": as_jsonable(result.get("basic_profile_changes") or []) if status == "waiting_for_user" else [],
-            "financial_profile_changes": as_jsonable(result.get("financial_profile_changes") or []) if status == "waiting_for_user" else [],
-            "execution": execution}
+def _changes(result,key):
+    rows=[]
+    for c in result.get(key) or []:
+        if c.get('status')!='needs_confirmation':continue
+        item={k:c.get(k) for k in ('change_id','field','value','status','expected_version')}
+        item['supported']=key=='financial_profile_changes' and c.get('field') in INCOME_FIELDS and type(c.get('expected_version')) is int
+        rows.append(item)
+    return rows
 
+def response_envelope(result,budget):
+    report=result.get('workflow_report') or {};status=report.get('status');response=report.get('response');advice=result.get('final_advice');execution=budget.report();error_code=None
+    if (status not in {'completed','partial','waiting_for_user'} or not isinstance(response,dict) or not isinstance(response.get('answer'),str) or not response['answer'].strip() or (status in {'completed','partial'} and (not isinstance(advice,dict) or advice.get('validation')!='passed'))):
+        status='failed';error_code=execution.get('budget_error') or 'VERIFIED_RESPONSE_UNAVAILABLE'
+        message='상담 처리 예산 내에 검증된 답변을 완성하지 못했습니다. 기존 상담을 유지한 상태로 다시 시도할 수 있습니다.' if error_code in {'DEADLINE_EXCEEDED','LLM_BUDGET_EXCEEDED','WORK_BUDGET_RESERVED'} else '검증된 상담 결과를 생성하지 못했습니다. 다시 시도해 주세요.'
+        response=_failure_response(message);advice=None
+    else:
+        response=dict(response)
+        if status=='waiting_for_user':advice=None;response['questions']=_questions(result)
+    tasks=[]
+    for t in (result.get('execution_plan') or {}).get('tasks',[]):
+        if not isinstance(t,dict):continue
+        tid=t.get('task_id');diag=(report.get('tasks') or {}).get(tid,{})
+        tasks.append({'task_id':tid,'agent':t.get('agent'),'scenario_id':t.get('scenario_id'),'run_id':t.get('run_id'),'status':t.get('status'),'depends_on':t.get('depends_on',[]),'error_type':diag.get('error_type')})
+    execution['tasks']=tasks
+    # Do not return raw Profile/Memory observations, model output, or full MainState.
+    pending=_questions(result) if status=='waiting_for_user' else []
+    return {'consultation_id':result.get('consultation_id'),'status':status,'error_code':error_code,'response':as_jsonable(response),'final_advice':as_jsonable(advice),'post_response':{'answer':response['answer']},'pending_input':as_jsonable(pending),'basic_profile_changes':as_jsonable(_changes(result,'basic_profile_changes')) if status=='waiting_for_user' else [],'financial_profile_changes':as_jsonable(_changes(result,'financial_profile_changes')) if status=='waiting_for_user' else [],'execution':execution}
 
-@router.post("")
-def chat(body: ChatRequest, current_user=Depends(get_current_user)):
-    question = body.message.strip()
-    if not question:
-        raise HTTPException(status_code=400, detail="질문을 입력해 주세요.")
+@router.post('')
+def chat(body:ChatRequest,current_user=Depends(get_current_user)):
+    question=body.message.strip()
+    if not question or any(len(fields)>12 for fields in body.answers.values()):raise HTTPException(400,'질문과 추가 답변을 확인해 주세요.')
+    user_id=_owner(current_user)
     try:
-        user_id = UUID(str(current_user["user_id"]))
-    except (KeyError, TypeError, ValueError):
-        raise HTTPException(status_code=401, detail="로그인 정보를 확인해 주세요.") from None
-    try:
-        with sessions.checkout(str(user_id), body.consultation_id) as session:
-            budget = ExecutionBudget.from_env()
-            try:
-                ports = bind_authenticated_ports(authenticated_user_id=user_id, load_advice_snapshot=session.load_advice)
-                state = make_input(session.input_state(), question)
-                result = invoke_consultation(state, ports=ports, budget=budget)
-                envelope = response_envelope(result, budget)
-                envelope["consultation_id"] = session.consultation_id
+        with sessions.checkout(str(user_id),body.consultation_id) as session:
+            budget=ExecutionBudget.from_env()
+            try:state,partial=session.prepare_turn(question,answers=body.answers)
+            except SessionError:raise
             except Exception as exc:
-                # Safe error type only. No DB connection info, API key, raw state or prompts.
-                logger.warning("Consultation failed: %s", type(exc).__name__)
-                envelope = response_envelope({"consultation_id": session.consultation_id}, budget)
-            if envelope["status"] in {"completed", "partial", "waiting_for_user"}:
-                session.commit(question, result, envelope["response"])
-            elif envelope["status"] == "failed":
-                logger.warning("Consultation response unavailable: %s", envelope["error_code"])
+                logger.warning('Consultation intake failed: %s',type(exc).__name__)
+                raise HTTPException(422,'추가 질문의 답변 형식 또는 상담 상태를 확인해 주세요.') from None
+            try:
+                ports=bind_authenticated_ports(authenticated_user_id=user_id,load_advice_snapshot=session.load_advice)
+                result=invoke_consultation(state,ports=ports,budget=budget)
+                envelope=response_envelope(result,budget);envelope['consultation_id']=session.consultation_id
+                if envelope['status'] in {'completed','partial','waiting_for_user'}:
+                    session.commit(question,as_jsonable(result),envelope['response'],partial_answers=partial)
+            except SessionError:raise
+            except Exception as exc:
+                logger.warning('Consultation failed: %s',type(exc).__name__)
+                envelope=response_envelope({'consultation_id':session.consultation_id},budget)
+            if envelope['status']=='failed':logger.warning('Consultation response unavailable: %s',envelope['error_code'])
             return envelope
-    except SessionError as exc:
-        detail = {"CONSULTATION_BUSY": "이 상담의 다른 요청이 처리 중입니다.",
-                  "CONSULTATION_CAPACITY": "현재 상담 요청이 많습니다. 잠시 후 다시 시도해 주세요."}.get(str(exc), "상담이 만료되었거나 사용할 수 없습니다. 새 대화를 시작해 주세요.")
-        raise HTTPException(status_code=409, detail=detail) from None
+    except SessionError as exc:raise _session_error(exc) from None
+
+@router.post('/approval')
+def approval(body:ApprovalRequest,current_user=Depends(get_current_user)):
+    user_id=_owner(current_user)
+    try:
+        with sessions.checkout(str(user_id),body.consultation_id) as session:
+            item=session.pending_changes().get(body.change_id)
+            if item is None:raise SessionError('UNKNOWN_PROFILE_CHANGE')
+            key,candidate=item
+            registered=session.approval_ids.get(body.change_id)
+            if body.action=='reject' and not registered:
+                session.resolve_change(body.change_id,'rejected');return {'change_id':body.change_id,'status':'rejected'}
+            if key!='financial_profile_changes' or candidate.get('field') not in INCOME_FIELDS:
+                raise HTTPException(422,'이 프로필 항목은 현재 채팅 승인 API에서 지원하지 않습니다. 프로필 화면에서 관리해 주세요.')
+            try:
+                from agent.profile.profile_approval_service import ProfileApprovalService
+                service=ProfileApprovalService(authenticated_user_id=user_id)
+                if not registered:
+                    row=service.register_supervisor_change(candidate,expected_version=candidate['expected_version']);registered=row['change_id'];session.approval_ids[body.change_id]=registered
+                else:row=service.get_change_request(registered)
+                expected='approved' if body.action=='approve' else 'rejected'
+                if row['status']=='pending':row=service.approve_change_request(registered) if body.action=='approve' else service.reject_change_request(registered)
+                if row.get('status')!=expected:raise ValueError('APPROVAL_STATE_MISMATCH')
+                session.resolve_change(body.change_id,expected)
+                return {'change_id':body.change_id,'status':expected,'new_version':row.get('new_version')}
+            except Exception as exc:
+                logger.warning('Profile approval failed: %s',type(exc).__name__)
+                raise HTTPException(409,'프로필 변경을 완료하지 못했습니다. 현재 프로필 버전과 승인 상태를 다시 확인해 주세요.') from None
+    except SessionError as exc:raise _session_error(exc) from None

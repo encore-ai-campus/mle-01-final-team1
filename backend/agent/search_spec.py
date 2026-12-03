@@ -8,7 +8,7 @@ import math
 MODES = {'recommendations','facts','mixed'}
 DOMAINS = {'product','policy'}
 PRODUCT_TYPES = {'deposit','savings','loan'}
-NUMERIC = {'term_months','base_rate','max_rate','min_rate','average_rate','min_subscription_amount_krw'}
+NUMERIC = {'term_months','base_rate','max_rate','min_rate','average_rate','min_subscription_amount_krw','monthly_limit_krw','principal_limit_krw'}
 OPTION_FIELDS = {'term_months','base_rate','max_rate','min_rate','average_rate','rate_type','saving_type','repayment_type'}
 PRODUCT_FIELDS = NUMERIC | {'rate_type','saving_type','repayment_type','join_method','institution_id','loan_subtype','disclosure_status'}
 POLICY_FIELDS = {'application_status','application_start_date','application_end_date'}
@@ -17,7 +17,7 @@ POLICY_SORT = {'semantic_score'}
 TARGETS = {'product': {'product_id','product_name','holding_id','liability_id'}, 'policy': {'policy_id','policy_name','enrollment_id'}}
 FACT_FIELDS = {
     'product': {'annual_rate_pct','principal_krw','original_principal_krw','balance_krw','monthly_contribution_krw','monthly_payment_krw','early_termination_terms','early_repayment_terms','repayment_method','maturity_date','opened_at','rate_type','rate_options','eligible_member','join_method','special_condition','additional_note','product_name','institution_name','min_subscription_amount_krw','contract_snapshot_ref'},
-    'policy': {'benefits','application_period','application_status','application_method','application_url','eligibility_conditions','duplication_rules','clawback_rules','amount_krw','payment_frequency','start_date','end_date','status','policy_name','contract_snapshot_ref'},
+    'policy': {'benefits','application_period','application_status','application_method','application_url','eligibility_conditions','duplication_rules','clawback_rules','amount_krw','payment_frequency','start_date','end_date','status','policy_name','contract_snapshot_ref','policy_description','income_condition_note','min_age','max_age','application_start_date','application_end_date'},
 }
 REF_FIELDS = {'holding_id': {'annual_rate_pct','principal_krw','balance_krw','monthly_contribution_krw'}, 'liability_id': {'annual_rate_pct','balance_krw','original_principal_krw','monthly_payment_krw'}, 'enrollment_id': {'amount_krw'}}
 RECORDS = {'holding_id':'holdings','liability_id':'liabilities','enrollment_id':'policy_benefits'}
@@ -103,6 +103,7 @@ def normalize_spec(agent, raw, depends_on=()):
     mode=spec['mode']
     if mode not in MODES: raise SearchSpecError('SEARCH_SPEC_INVALID_MODE')
     rec=mode!='facts'; facts=mode!='recommendations'
+    discovery=agent=='policy' and mode=='facts' and text(spec.get('semantic_query'),600) and not spec.get('targets')
     kinds=_list(spec.get('product_types',[]),3)
     if any(k not in PRODUCT_TYPES for k in kinds) or len(set(kinds))!=len(kinds): raise SearchSpecError('SEARCH_SPEC_INVALID_PRODUCT_TYPE')
     if agent=='product':
@@ -111,12 +112,12 @@ def normalize_spec(agent, raw, depends_on=()):
         if 'semantic_query' in spec: raise SearchSpecError('SEARCH_SPEC_WRONG_DOMAIN')
     else:
         if kinds or (rec and not text(spec.get('semantic_query'),600)): raise SearchSpecError('SEARCH_SPEC_POLICY_QUERY_REQUIRED')
-        if not rec and 'semantic_query' in spec: raise SearchSpecError('SEARCH_SPEC_FACTS_ONLY')
+        if not rec and 'semantic_query' in spec and not discovery: raise SearchSpecError('SEARCH_SPEC_FACTS_ONLY')
     if mode=='facts' and any(k in spec for k in ('filters','sort','requested_limit','product_types')):
         raise SearchSpecError('SEARCH_SPEC_FACTS_ONLY')
     if 'requested_limit' in spec and (type(spec['requested_limit']) is not int or not 1<=spec['requested_limit']<=3):
         raise SearchSpecError('SEARCH_SPEC_INVALID_REQUESTED_LIMIT')
-    targets=_list(spec.get('targets',[]),10,required=facts)
+    targets=_list(spec.get('targets',[]),10,required=facts and not discovery)
     fields=_list(spec.get('fact_fields',[]),30,required=facts)
     if not facts and (targets or fields): raise SearchSpecError('SEARCH_SPEC_RECOMMENDATIONS_ONLY')
     for target in targets:

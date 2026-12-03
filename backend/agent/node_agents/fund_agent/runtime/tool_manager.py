@@ -18,6 +18,13 @@ def quote_value(quote: str, key: str, texts: tuple[str,...]):
     """LLM이 추출한 수치를 원질문/상위 지시의 실제 문자열과 대조하고 코드로 단위를 환산."""
     if not isinstance(quote,str) or not quote or not any(re.search(r'(?<![0-9.,])'+re.escape(quote)+r'(?![0-9])', t) for t in texts):
         raise Blocked([key],'원질문 또는 상위 지시에서 수치의 인용문을 확인할 수 없습니다.')
+    from agent.consultation_context import parse_money, parse_duration
+    if key.endswith('_krw'):
+        amount=parse_money(quote)
+        if amount is not None:return amount
+    if key.endswith('_months') or key=='months':
+        duration=parse_duration(quote)
+        if duration is not None:return duration
     q=re.sub(r'\s|,','',quote)
     if key in ('as_of','target_date'):
         try:return date.fromisoformat(q).isoformat()
@@ -54,7 +61,7 @@ class ToolManager:
         self.candidates=candidate_index(request)
         self.facts=fact_index(request)
         self.results={};self.records=[];self.refs=[]
-        self.texts=(request['objective'],request['user_query'])
+        self.texts=tuple(request['source_quotes']) if 'source_quotes' in request else (request['objective'],request['user_query'])
         self.as_of=as_of or ((request.get('profile_view') or {}).get('holding_baseline') or {}).get('as_of')
 
     def catalog(self):
@@ -83,12 +90,22 @@ class ToolManager:
                     root={'financial_profile':self.profile,'basic_profile':(self.request.get('profile_view') or {}).get('basic_profile',{}),
                           **{k:v for k,v in (self.request.get('profile_view') or {}).items() if k not in {'financial_profile','basic_profile'}}}
                     x=get_path(root,ref.removeprefix('profile.'))
+                elif ref.startswith('consultation.'):
+                    from agent.consultation_context import canonical
+                    parts=ref.split('.')
+                    if len(parts)!=3 or parts[2]!='value' or canonical(key)!=parts[1]:
+                        raise Blocked([key],'Consultation reference field mismatch')
+                    fact=(self.request.get('consultation_inputs') or {}).get(parts[1])
+                    if not isinstance(fact,dict) or fact.get('source')!='user_reported' or 'value' not in fact:
+                        raise Blocked([key],'Missing consultation input')
+                    x=fact['value']
                 elif ref.startswith('result.'):
                     x=get_path(self.results,ref.removeprefix('result.'))
                 elif ref.startswith('extra_answers.'):
                     x=get_path(self.request.get('extra_answers') or {},ref.removeprefix('extra_answers.'))
                 else:raise Blocked([key],'허용하지 않는 입력 출처 참조')
                 meta={'field':key,'ref':ref}
+                if ref.startswith('consultation.'):meta.update(value_kind='planned',source_turn_id=fact.get('source_turn_id'))
                 if ref.startswith('result.'):
                     alias=ref.split('.')[1]
                     origin=next((row for row in self.records if row['alias']==alias and row['status']=='completed'),None)

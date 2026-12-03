@@ -11,7 +11,7 @@ from typing import Any, Mapping, NotRequired, TypedDict
 MAIN_STATE_READ_KEYS = (
     "messages", "conversation_summary", "consultation_id", "turn_id", "phase",
     "basic_profile", "financial_profile", "intent", "scenario_state", "execution_plan",
-    "pending_input", "memory", "agent_results", "review_results", "superseded_results",
+    "pending_input", "memory", "consultation_context", "agent_results", "review_results", "superseded_results",
     "final_advice", "post_response", "basic_profile_changes", "financial_profile_changes",
 )
 

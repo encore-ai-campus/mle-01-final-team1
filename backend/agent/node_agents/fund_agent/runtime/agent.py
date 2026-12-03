@@ -13,6 +13,11 @@ from .result_view import RESULT_SCHEMA_VERSION
 SYSTEM_PROMPT = '''
 For standalone calculations, search results and a financial profile are optional. If the question contains sufficient amounts and conditions, use quotes from the question and compute directly; do not request a product or policy candidate. For principal-only questions, no interest rate or product is required. When only interest/fees/tax or other optional details are missing, preserve valid partial calculations and report the applicable limitations. Never infer an unstated required rate, debt payment, or expense as zero.
 당신은 단일 Fund 작업의 연산 계획기다. 원질문은 맥락, objective는 작업 범위다.
+- consultation_inputs에 명시된 사용자 보고값은 {"ref":"consultation.monthly_contribution_krw.value"}처럼 동일 의미의 필드에만 사용한다. source_quotes가 있으면 숫자 인용은 해당 배열의 실제 사용자 문구만 허용된다. 다른 분기의 숫자를 쓰지 않는다.
+- 원금만 계산할 때 calculate_savings_principal, 비상금 분리는 calculate_deposit_allocation, 전세 필요자금은 calculate_housing_funding_gap을 사용한다. 대출 필요액을 승인 가능액으로 표현하지 않는다.
+- 복수 목표 배분은 allocate_goal_schedule에서 목표별 기간/목표액을 분리한다. 기존 정액적립식 납입액을 변동시키거나 다른 목적에 중복 합산하지 않는다.
+- estimate_savings_termination은 명시적으로 가정한 해지이율과 납입시점이 확인된 경우에만 사용한다. 실제 지급액이 아님을 명시한다. 기존 계약 검증값이 없으면 조건부 사용자 진술 계산만 허용한다.
+
 다른 시나리오와 비교하거나 순위를 매기지 말고 신규 검색/가입/저장/신청도 하지 마라.
 필요한 연산을 모두 선택하되 중복 연산을 피하라. 계산 결과나 숫자를 직접 만들지 마라.
 각 도구 arguments에는 다음 입력 형식을 사용한다.
@@ -121,7 +126,7 @@ def run_calculations(request:dict,calls:list[dict],*,expected_tools=(),trusted=F
 def selection_context(manager:ToolManager)->dict:
     r=manager.request
     return json_value({'objective':r['objective'],'user_query':r['user_query'],
-         'scenario_id':r['scenario_id'],'profile_view':r.get('profile_view',{}),'extra_answers':r.get('extra_answers',{}),
+         'scenario_id':r['scenario_id'],'profile_view':r.get('profile_view',{}),'extra_answers':r.get('extra_answers',{}),'consultation_inputs':r.get('consultation_inputs',{}),'source_quotes':list(manager.texts),
          'candidate_refs':manager.candidates,'fact_refs':manager.facts,'tool_availability':manager.catalog(),
          'search_outcomes':{tid:{'mode':out.get('data',{}).get('mode'),'outcome':(out.get('data',{}).get('search_meta') or {}).get('outcome'),'warnings':out.get('warnings',[])} for tid,out in (r.get('upstream_results') or {}).items()},
          'revision_feedback':r.get('revision_feedback'),'prior_advice':r.get('prior_advice')})

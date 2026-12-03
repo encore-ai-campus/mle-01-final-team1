@@ -43,6 +43,7 @@ class MainState(TypedDict, total=False):
     financial_profile: dict[str, Any]
     scenario_state: dict[str, Any] | None
     memory: dict[str, Any]
+    consultation_context: dict[str, Any]
     intent: dict[str, Any] | None
     execution_plan: dict[str, Any] | None
     pending_input: list[dict[str, Any]]

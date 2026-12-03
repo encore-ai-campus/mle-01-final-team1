@@ -31,6 +31,8 @@ class AgentInput(TypedDict):
     extra_answers: NotRequired[dict[str, Any]]
     prior_advice: NotRequired[dict[str, Any]]
     revision_feedback: NotRequired[RevisionFeedback]
+    consultation_inputs: NotRequired[dict[str, Any]]
+    source_quotes: NotRequired[list[str]]
 
 
 class AgentOutput(TypedDict):

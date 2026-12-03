@@ -1,6 +1,6 @@
-"""Bounded development/MVP dialogue continuation, scoped to the authenticated owner.
-Only dialogue and the last verified scenario snapshot are kept, never full financial State.
-Not a durable store, profile approval system, or distributed checkpointer.
+"""Authenticated bounded in-process consultation continuation.
+No browser-provided MainState; no saved DB profile snapshot replay across turns.
+Persisting across restarts/workers requires a separate durable owner-scoped store.
 """
 from __future__ import annotations
 from contextlib import contextmanager
@@ -9,10 +9,62 @@ from dataclasses import dataclass, field
 from threading import RLock
 from time import monotonic
 from uuid import uuid4
+import json
+import re
 
+MAX_STATE_BYTES=750_000
 
 class SessionError(RuntimeError):
     pass
+
+
+def _bounded(value):
+    # Server state may contain dates; use JSON-safe values provided by the API.
+    return len(json.dumps(value,ensure_ascii=False,default=str).encode())<=MAX_STATE_BYTES
+
+
+def _verified_snapshot(result,response):
+    advice=result.get('final_advice')
+    if not isinstance(advice,dict) or advice.get('validation')!='passed' or not advice.get('advice_id'):
+        return None
+    snapshot={'advice_ref':advice['advice_id'],'scenario_state':deepcopy(result.get('scenario_state')),
+              'candidate_cards':deepcopy(response.get('candidate_cards') or []),'summary':advice.get('summary')}
+    plan=result.get('execution_plan') or {}; tasks=plan.get('tasks') or []
+    outputs=result.get('agent_results') or {}; reviews=result.get('review_results') or {}
+    # For a historical explanation, retain only current terminal, reviewed results.
+    # No cross-turn reuse of a live contract or branch simulation. Complex followups
+    # still receive the snapshot summary and plan through the normal planner.
+    safe=True; accepted={}; checked={}
+    for t in tasks:
+        tid=t['task_id']; out=outputs.get(tid); review=reviews.get(tid)
+        if t.get('status')!='completed' or not isinstance(out,dict) or not isinstance(review,dict): safe=False;break
+        if (any(out.get(k)!=t.get(k) for k in ('task_id','run_id','scenario_id'))
+                or out.get('plan_revision')!=plan.get('revision') or out.get('status')!='completed'
+                or review.get('target_run_id')!=t.get('run_id')
+                or any((review.get(k) or {}).get('status')!='passed' for k in ('evidence','reflection'))): safe=False;break
+        # Contract facts and prior branch comparisons are not automatically replayed.
+        if any(f.get('source_kind') in ('contract_snapshot','user_report') for f in (out.get('data') or {}).get('facts',[])):
+            safe=False;break
+        accepted[tid]=deepcopy(out);checked[tid]=deepcopy(review)
+    if safe and tasks and not snapshot['scenario_state']:
+        snapshot['verified_state']={'execution_plan':deepcopy(plan),'agent_results':accepted,
+                                    'review_results':checked,'intent':deepcopy(result.get('intent'))}
+    # Keep compact verified public references even if full historical state is too large.
+    if not _bounded(snapshot): snapshot.pop('verified_state',None)
+    if not _bounded(snapshot): snapshot['candidate_cards']=[]
+    return snapshot
+
+
+def _historical_question(question,snapshot):
+    """Narrow, explicit explanation of the last answer; never a new financial action."""
+    if not snapshot or not snapshot.get('verified_state'): return False
+    q=question.strip()
+    if len(q)>400 or not re.match(r'^(?:그럼|그러면|아까|방금|앞서|이전)',q): return False
+    if re.search(r'새로|다른\s*상품|변경|해지|재가입|다시\s*검색|오늘|현재\s*금리|최신|지금\s*신청|저장|등록|계산해|추천해|신청해|가입해',q): return False
+    if not re.search(r'무조건|보장|확정|같이\s*받|합산|같은\s*날|맞는\s*거|맞나요|맞죠',q): return False
+    if not re.search(r'(?:죠|나요|까요|인가요|건가요|맞아|맞습니다)\s*\??$',q): return False
+    names=[c.get('name') for c in snapshot.get('candidate_cards',[]) if isinstance(c,dict)]
+    return any(isinstance(n,str) and len(n)>1 and n in q for n in names)
 
 
 @dataclass
@@ -20,75 +72,127 @@ class _Session:
     owner: str
     consultation_id: str
     touched: float
-    messages: list[dict] = field(default_factory=list)
-    snapshot: dict | None = None
-    busy: bool = False
+    messages: list[dict]=field(default_factory=list)
+    snapshot: dict|None=None
+    continuation: dict|None=None
+    partial_answers: dict=field(default_factory=dict)
+    approval_ids: dict=field(default_factory=dict)
+    busy: bool=False
 
     def input_state(self):
-        state = {"consultation_id": self.consultation_id, "messages": deepcopy(self.messages)}
-        if self.snapshot:
-            state["memory"] = {"last_advice_ref": self.snapshot["advice_ref"]}
+        state={'consultation_id':self.consultation_id,'messages':deepcopy(self.messages)}
+        if self.snapshot: state['memory']={'last_advice_ref':self.snapshot['advice_ref']}
         return state
 
-    def load_advice(self, ref):
-        if not self.snapshot or self.snapshot["advice_ref"] != ref:
-            return {"advice_ref": ref, "status": "unavailable"}
-        return {"status": "found", **deepcopy(self.snapshot)}
+    def load_advice(self,ref):
+        if not self.snapshot or self.snapshot['advice_ref']!=ref: return {'advice_ref':ref,'status':'unavailable'}
+        # Do not give the planner full raw calculation records through this port.
+        return {'status':'found',**deepcopy({k:v for k,v in self.snapshot.items() if k!='verified_state'})}
 
-    def commit(self, question, result, response):
-        # Only store server-generated verified/clarification text, not browser-provided history.
-        # Keep complete message boundaries; do not truncate an old answer into a new fact.
-        self.messages.extend([{"type": "human", "content": question},
-                              {"type": "ai", "content": response["answer"]}])
-        self.messages = self.messages[-8:]
-        while len(self.messages) > 2 and sum(len(m["content"]) for m in self.messages) > 32_000:
-            self.messages = self.messages[2:]
-        advice = result.get("final_advice")
-        if isinstance(advice, dict) and advice.get("validation") == "passed" and advice.get("advice_id"):
-            self.snapshot = {"advice_ref": advice["advice_id"],
-                             "scenario_state": deepcopy(result.get("scenario_state"))}
+    def prepare_turn(self,question,*,answers=None):
+        from agent.supervisor.runtime import make_input
+        from agent.consultation_context import collect_context, resolve_questions, canonical
+        from agent.supervisor.clarification import resolve_validated_answers
+        from agent.supervisor.tools.profile_fields import READ_FIELDS,validate_profile
+        state=make_input(self.input_state(),question)
+        continuation=deepcopy(self.continuation or {})
+        if answers and not continuation: raise ValueError('NO_PENDING_QUESTIONS')
+        if continuation:
+            # Profile approval is resolved only by the authenticated approval endpoint,
+            # never by interpreting a natural-language "yes" as a database write.
+            if any(continuation.get(k) for k in ('basic_profile_changes','financial_profile_changes')):
+                raise SessionError('PROFILE_APPROVAL_PENDING')
+            # Preserve exact question IDs/scopes and plan identity, not stale DB profile.
+            for k in ('intent','scenario_state','execution_plan','pending_input'):
+                if k in continuation: state[k]=deepcopy(continuation[k])
+            state['phase']='waiting_for_user'
+        context=collect_context(continuation.get('consultation_context'),question,state['turn_id'],
+                                first=not self.messages,resume=bool(continuation))
+        partial={}
+        if continuation and state.get('pending_input'):
+            done,partial=resolve_questions(state['pending_input'],context,question,state['turn_id'],
+                                           explicit=answers,previous_partial=self.partial_answers)
+            if done:
+                state.update(resolve_validated_answers(state,done))
+                intent=deepcopy(state.get('intent') or {})
+                supplied=deepcopy(intent.get('supplied_values') or {})
+                for q in state['pending_input']:
+                    if q.get('status')!='resolved' or q.get('scenario_id') is not None or q.get('target') not in ('profile','supervisor'): continue
+                    for f,val in q.get('answers',{}).items():
+                        path=f if f in READ_FIELDS else next((p for p in READ_FIELDS if p.rsplit('.',1)[1]==f),None)
+                        if path:
+                            d,k=path.split('.',1);validate_profile(d,{k:val});supplied[k]=val
+                        elif canonical(f)=='age': supplied['age']=val
+                if supplied:
+                    intent['supplied_values']=supplied;state['intent']=intent
+        elif answers: raise ValueError('NO_PENDING_QUESTIONS')
+        # An explicit historical clarification of a verified answer can reuse its exact
+        # original evidence. It is not a new search or a fresh profile/contract read.
+        if not continuation and _historical_question(question,self.snapshot):
+            state.update(deepcopy(self.snapshot['verified_state']))
+            state['phase']='planning'; context={'facts':{},'historical_advice_ref':self.snapshot['advice_ref']}
+        state['consultation_context']=context
+        return state,partial
+
+    def commit(self,question,result,response,*,partial_answers=None):
+        report=result.get('workflow_report') or {}
+        if report.get('status')=='waiting_for_user' or result.get('phase')=='waiting_for_user':
+            saved={k:deepcopy(result[k]) for k in ('intent','scenario_state','execution_plan','pending_input','consultation_context','basic_profile_changes','financial_profile_changes') if k in result}
+            # If context is too large, fail visibly rather than silently lose question IDs.
+            if not _bounded(saved): raise SessionError('CONSULTATION_STATE_TOO_LARGE')
+            self.continuation=saved;self.partial_answers=deepcopy(partial_answers or {})
+        else:
+            self.continuation=None;self.partial_answers={}
+            snapshot=_verified_snapshot(result,response)
+            if snapshot:self.snapshot=snapshot
+
+        self.messages.extend([{'type':'human','content':question},{'type':'ai','content':response['answer']}])
+        self.messages=self.messages[-8:]
+        while len(self.messages)>2 and sum(len(m['content']) for m in self.messages)>32_000:self.messages=self.messages[2:]
+
+    def pending_changes(self):
+        c=self.continuation or {}
+        return {x['change_id']:(k,x) for k in ('basic_profile_changes','financial_profile_changes')
+                for x in c.get(k) or [] if isinstance(x,dict) and x.get('status')=='needs_confirmation' and x.get('change_id')}
+
+    def resolve_change(self,change_id,status):
+        found=self.pending_changes().get(change_id)
+        if not found: raise SessionError('UNKNOWN_PROFILE_CHANGE')
+        key,_=found; c=self.continuation
+        c[key]=[x for x in c.get(key,[]) if x.get('change_id')!=change_id]
+        self.approval_ids.pop(change_id,None)
+        if not self.pending_changes():
+            # Approval questions are not free-form user answers. Other unresolved
+            # financial input questions remain pending for the next turn.
+            c['pending_input']=[q for q in c.get('pending_input',[]) if not any('approval' in str(f).lower() or 'confirm' in str(f).lower() or '승인' in str(f) for f in q.get('fields',[]))]
+            if isinstance(c.get('intent'),dict):c['intent']['profile_update_status']='not_needed'
+        self.messages.append({'type':'ai','content':'프로필 변경이 승인되었습니다.' if status=='approved' else '프로필 변경 요청을 취소했습니다.'})
+        self.messages=self.messages[-8:]
 
 
 class ConsultationSessions:
-    def __init__(self, *, max_sessions=256, ttl_seconds=1800):
-        self.max_sessions = max_sessions
-        self.ttl_seconds = ttl_seconds
-        self._lock = RLock()
-        self._sessions: dict[str, _Session] = {}
-
-    def _prune(self, now):
-        expired = [sid for sid, s in self._sessions.items() if not s.busy and now-s.touched >= self.ttl_seconds]
-        for sid in expired:
-            del self._sessions[sid]
-
+    def __init__(self,*,max_sessions=256,ttl_seconds=1800):
+        self.max_sessions=max_sessions;self.ttl_seconds=ttl_seconds;self._lock=RLock();self._sessions={}
+    def _prune(self,now):
+        for sid in [sid for sid,s in self._sessions.items() if not s.busy and now-s.touched>=self.ttl_seconds]:del self._sessions[sid]
     @contextmanager
-    def checkout(self, owner, consultation_id=None):
+    def checkout(self,owner,consultation_id=None):
         with self._lock:
-            now = monotonic()
-            self._prune(now)
+            now=monotonic();self._prune(now)
             if consultation_id:
-                session = self._sessions.get(consultation_id)
-                if session is None or session.owner != owner:
-                    # Identical error for unknown, expired, and another user's session.
-                    raise SessionError("CONSULTATION_UNAVAILABLE")
-                if session.busy:
-                    raise SessionError("CONSULTATION_BUSY")
+                session=self._sessions.get(consultation_id)
+                if session is None or session.owner!=owner:raise SessionError('CONSULTATION_UNAVAILABLE')
+                if session.busy:raise SessionError('CONSULTATION_BUSY')
             else:
-                if len(self._sessions) >= self.max_sessions:
-                    idle = [s for s in self._sessions.values() if not s.busy]
-                    if not idle:
-                        raise SessionError("CONSULTATION_CAPACITY")
-                    del self._sessions[min(idle, key=lambda s: s.touched).consultation_id]
-                consultation_id = "consultation_" + uuid4().hex
-                session = _Session(str(owner), consultation_id, now)
-                self._sessions[consultation_id] = session
-            session.busy = True
-        try:
-            yield session
+                if len(self._sessions)>=self.max_sessions:
+                    idle=[s for s in self._sessions.values() if not s.busy]
+                    if not idle:raise SessionError('CONSULTATION_CAPACITY')
+                    del self._sessions[min(idle,key=lambda s:s.touched).consultation_id]
+                consultation_id='consultation_'+uuid4().hex
+                session=_Session(str(owner),consultation_id,now);self._sessions[consultation_id]=session
+            session.busy=True
+        try:yield session
         finally:
-            with self._lock:
-                session.busy = False
-                session.touched = monotonic()
+            with self._lock:session.busy=False;session.touched=monotonic()
 
-
-sessions = ConsultationSessions()
+sessions=ConsultationSessions()

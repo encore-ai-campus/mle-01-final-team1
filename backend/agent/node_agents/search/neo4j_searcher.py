@@ -16,6 +16,7 @@ from urllib.request import Request, urlopen
 from agent.search_spec import compare, number, RECORDS
 from .contracts import rate_option_evidence_matches
 from .engine import _eligibility
+from .amount_limits import explicit_limits
 from .validation import filter_and_order, enrich_policy_benefits
 from .retrieval_stability import balanced_pool, policy_priority, region_info, known_benefit_conflict, required_benefits_confirmed, validate_region_codebook
 
@@ -39,7 +40,7 @@ OPTIONAL MATCH (d)-[:HAS_RATE_OPTION]->(r:RateOption)
 RETURN p.product_id AS id, p.product_name AS name, t.product_type_code AS kind,
        i.institution_id AS institution_id, i.institution_name AS institution_name,
        p.min_subscription_amount_krw AS min_subscription_amount_krw,
-       p.join_method AS join_method, properties(d) AS disclosure,
+       p.join_method AS join_method, p.additional_note AS additional_note, properties(d) AS disclosure,
        collect(DISTINCT properties(r)) AS options
 '''
 PRODUCT_DETAILS = '''
@@ -267,6 +268,8 @@ def product_hit(row, as_of, detail=None, rate_details=None):
     if row.get('join_method') is not None: attrs['join_method'] = row['join_method']
     if number(row.get('min_subscription_amount_krw')):
         attrs['min_subscription_amount_krw'] = metric(row['min_subscription_amount_krw'],'KRW',evidence_ref('FinancialProduct',pid,'min_subscription_amount_krw',ev),source_date)
+    for field,value in explicit_limits(p.get('additional_note',row.get('additional_note')),row['kind']).items():
+        attrs[field]=metric(value,'KRW/month' if field=='monthly_limit_krw' else 'KRW',evidence_ref('FinancialProduct',pid,'additional_note',ev),source_date)
     for r in row.get('options', []):
         rid = r.get('rate_option_id')
         if not rid: continue
@@ -464,7 +467,7 @@ class Neo4jSearcher:
                 if old!=rates[rid]['option']:
                     partial=True; warnings.append('CATALOG_CHANGED_DURING_READ'); continue
                 detail=details[pid]; p=detail['product']
-                if any(row.get(f)!=p.get(f) for f in ('join_method','min_subscription_amount_krw')) or row['name']!=p.get('product_name'):
+                if any(row.get(f)!=p.get(f) for f in ('join_method','min_subscription_amount_krw','additional_note')) or row['name']!=p.get('product_name'):
                     partial=True; warnings.append('CATALOG_CHANGED_DURING_READ'); continue
                 full=product_hit({**row,'options':[old]},as_of,detail,rates)
                 partial |= bool(full.get('_clipped')); hits.append(_clean(full))
@@ -575,7 +578,7 @@ class Neo4jSearcher:
                 detail=details[pid]; p=detail['product']
                 if any(o.get('rate_option_id') not in opts or o!=opts[o['rate_option_id']]['option'] for o in row['options']):
                     partial=True; warnings.append('CATALOG_CHANGED_DURING_READ'); continue
-                if any(row.get(f)!=p.get(f) for f in ('join_method','min_subscription_amount_krw')) or row['name']!=p.get('product_name'):
+                if any(row.get(f)!=p.get(f) for f in ('join_method','min_subscription_amount_krw','additional_note')) or row['name']!=p.get('product_name'):
                     partial=True; warnings.append('CATALOG_CHANGED_DURING_READ'); continue
                 h=product_hit(row,as_of,detail,opts)
                 values={**{f:p.get(f) for f in ('eligible_member','join_method','special_condition','additional_note','min_subscription_amount_krw')},'product_name':row['name'],'institution_name':row.get('institution_name'),'rate_options':h['key_attributes']['rate_options']}
@@ -591,6 +594,12 @@ class Neo4jSearcher:
                     partial=True; warnings.append('CATALOG_CHANGED_DURING_READ'); continue
                 h=policy_hit(row,as_of,p); enrich_policy_benefits(h)
                 values={'policy_name':row['name'],'benefits':h['key_attributes']['benefits'],'application_period':p.get('application_period'),'application_status':h['availability'] if h['availability']!='unknown' else None,'application_method':p.get('application_method'),'application_url':h.get('application_url')}
+                for f in ('policy_description','income_condition_note','application_start_date','application_end_date'):
+                    values[f]=_date(p.get(f)) if f.endswith('_date') else p.get(f)
+                if p.get('age_limit_flag')=='Y':
+                    for f in ('min_age','max_age'):
+                        v=p.get(f)
+                        if type(v) is int and 0<v<=120: values[f]=v
                 label,ev,kind,source='YouthPolicy',p['evidence'],'policy_id','policy_record'
             for field in spec['fact_fields']:
                 if len(facts)>=request['fact_limit']['max_records']: return facts,True,[*warnings,'FACT_RECORD_LIMIT']
@@ -618,7 +627,16 @@ class Neo4jSearcher:
                 if type(limit) is not int or not 1<=limit<=10: raise LiveSearchError('SEARCH_POOL_LIMIT_INVALID')
                 if request['domain'] not in ('product','policy'): raise LiveSearchError('SEARCH_DOMAIN_INVALID')
                 hits,partial,unsupported,warnings=(self._products(request) if request['domain']=='product' else self._policies(request))
-            if mode!='recommendations':
+            if mode=='facts' and request['domain']=='policy' and request['search_spec'].get('semantic_query') and not request['search_spec'].get('targets'):
+                # Discovery is a fact investigation, never a recommendation. Even ended
+                # records can be the relevant answer. Retrieve at most 3 exact policy IDs.
+                discovered,p,_,w=self._policies({**request,'limit':3}); partial|=p; warnings+=w
+                targets=[{'kind':'policy_id','id':h['source_id']} for h in discovered]
+                if targets:
+                    spec={k:v for k,v in request['search_spec'].items() if k!='semantic_query'};spec['targets']=targets
+                    facts,p,w=self._facts({**request,'search_spec':spec});partial|=p;warnings+=w
+                warnings.append('POLICY_FACT_DISCOVERY_APPROXIMATE')
+            elif mode!='recommendations':
                 facts,p,w=self._facts(request); partial|=p; warnings+=w
             if partial and mode!='facts' and hits: warnings.append('RETRIEVAL_PARTIAL')
             if any(r.startswith('neo4j:') for h in hits for r in h['evidence_refs']) or any(f.get('evidence_ref','').startswith('neo4j:') for f in facts): warnings.append('DIRECT_GRAPH_PROPERTY_EVIDENCE_REFS')

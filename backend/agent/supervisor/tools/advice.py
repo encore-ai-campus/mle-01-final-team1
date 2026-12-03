@@ -34,6 +34,11 @@ def prior_advice_observation(source: dict[str, Any], port: Any) -> dict[str, Any
                 else:
                     normalized = prepare_scenarios(scenario)["scenario_state"]
                     result = {"advice_ref": ref, "status": "found", "scenario_state": normalized}
+                # Public card identity/conditions are historical context, not a new verified run.
+                cards=raw.get("candidate_cards") or []
+                if isinstance(cards,list):
+                    result["historical_candidates"]=[{k:deepcopy(c[k]) for k in ("ref","name","agent","as_of","scenario_id","availability") if k in c} for c in cards[:12] if isinstance(c,dict)]
+                if isinstance(raw.get("summary"),str): result["historical_summary"]=raw["summary"][:1500]
         except Exception:
             # 예외 본문이나 다른 사용자의 스냅샷을 LLM에 제공하지 않는다.
             result = {"advice_ref": ref, "status": "unavailable"}

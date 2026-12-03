@@ -2,7 +2,8 @@
 Never cache a Supervisor, DB service, or profile for a particular user globally.
 """
 from functools import lru_cache
-from agent.workflow import build_workflow
+from agent.workflow import build_workflow, AgentBinding
+from agent.node_agents.fund_agent.guided import wrap_guided
 from agent.node_agents.fund_agent.fund_agent_main import build_finance_bindings
 from agent.node_agents.search.adaptive_selector import public_selector
 from agent.execution_policy import ExecutionBudget, get_budget, env_int
@@ -25,8 +26,10 @@ def _supervisor(config):
 
 @lru_cache(maxsize=1)
 def get_workflow():
-    graph = build_workflow(configured_supervisor_factory=_supervisor,
-                           agents=build_finance_bindings(product_selector=public_selector), complete=True)
+    agents = build_finance_bindings(product_selector=public_selector)
+    fund = agents["fund"]
+    agents["fund"] = AgentBinding(prepare=fund.prepare, invoke=wrap_guided(fund.invoke))
+    graph = build_workflow(configured_supervisor_factory=_supervisor, agents=agents, complete=True)
     config = {"run_name": "main_workflow", "recursion_limit": 128,
               "max_concurrency": env_int("CONSULTATION_MAX_CONCURRENCY", 4, 1, 12)}
     handler = get_langfuse_handler()

@@ -38,6 +38,10 @@ class OpenAIDecider:
     def __call__(self, context: dict[str, Any]) -> dict[str, Any]:
         context_json = json.dumps(context, ensure_ascii=False, default=str, separators=(",", ":"))
         schema = function_schema()
+        policy = context.get('execution_policy') or {}
+        if policy.get('allow_tools') is False:
+            variants=schema['properties']['decision']['anyOf']
+            schema['properties']['decision']['anyOf']=[b for b in variants if b.get('properties',{}).get('kind',{}).get('enum')!=['call_tool']]
         self.input_sizes.append({"prompt_bytes": len(SYSTEM_PROMPT.encode("utf-8")),
                                  "context_bytes": len(context_json.encode("utf-8")),
                                  "schema_bytes": len(json.dumps(schema, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))})
@@ -46,7 +50,8 @@ class OpenAIDecider:
                               "description": "Return one structured Supervisor decision, not financial advice.",
                               "parameters": schema, "strict": False}],
                    "tool_choice": {"type": "function", "name": "supervisor_decision"},
-                   "parallel_tool_calls": False, "store": False}
+                   "parallel_tool_calls": False, "store": False,
+                   "max_output_tokens": env_int("SUPERVISOR_PLANNING_MAX_OUTPUT_TOKENS", 6000, 500, 24000)}
         apply_reasoning(payload, "SUPERVISOR_PLANNING")
         request = Request("https://api.openai.com/v1/responses",
                           data=json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),

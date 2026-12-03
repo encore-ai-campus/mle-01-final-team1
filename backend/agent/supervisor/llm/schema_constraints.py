@@ -55,6 +55,12 @@ def search_schema(agent: str) -> dict[str, Any]:
             props["fact_fields"]["minItems"] = 1
         branches.append({"type": "object", "properties": props, "required": required,
                          "additionalProperties": False})
+    if agent == "policy":
+        props = {k: deepcopy(common[k]) for k in ("semantic_query", "fact_fields", "review_focus")}
+        props["mode"] = {"type": "string", "enum": ["facts"]}
+        props["fact_fields"]["minItems"] = 1
+        branches.append({"type": "object", "properties": props,
+                         "required": ["mode", "semantic_query", "fact_fields"], "additionalProperties": False})
     return {"anyOf": branches}
 
 
