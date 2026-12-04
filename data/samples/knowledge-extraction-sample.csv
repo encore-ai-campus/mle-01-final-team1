@@ -1,0 +1,5 @@
+﻿triple_id,subject,predicate,object,review_status,source_file,source_path,chunk_id,evidence_id,object_mention,quote,chunk_start,chunk_end
+TRP-63c0da50fe1d46b9ef6ccd92de0b2ce67301477dc49a44a776d558431dc927ef,YouthPolicy:20261113005400214853,HAS_BENEFIT,Benefit:20261113005400214853:001,unreviewed,data/processed/youth_policy.json,records[0].policy_benefit,CHK_46E9B41D494A193F,EVD_9488B6C804B0A142,"1회 200만원 우리카드 선포인트 지급
+지급일로부터 1년간 사용가능","지원내용은 1회 200만원 우리카드 선포인트 지급
+지급일로부터 1년간 사용가능",40,83
+TRP-9804a1d99f5f0719b7bec9569399dc01edda70f77bb9475da1fb6bee56034ed3,FinancialProduct:fss:deposit:0010001:WR0001B,OFFERED_BY,Institution:0010001,unreviewed,data/processed/deposit_products.json,records[0],CHK_E9F342EF670E744D,EVD_03F91F79ABBA4691,우리은행,금융상품 WON플러스예금은 우리은행의 예금 상품이다.,0,29

@@ -1,0 +1,5 @@
+﻿record_type,record_key,source_file,source_locator,product_name,policy_name,institution_name,product_type,disclosure_month,term_months,rate_type,base_rate,max_rate,support_content
+FinancialProduct,FinancialProduct:fss:deposit:0010001:WR0001B,data/processed/deposit_products.json,/records/0,WON플러스예금,,우리은행,,202610,,,,,
+RateOption,RateOption:fss:deposit:0010001:WR0001B:202610:S:12,data/processed/deposit_rates.json,/records/3,,,,,202610,12,단리,3.6,3.6,
+YouthPolicy,YouthPolicy:20261113005400214853,data/processed/youth_policy.json,/records/0,,2026년 전남청년미래센터 가족돌봄청(소)년 자기돌봄비 지원,,,,,,,,"1회 200만원 우리카드 선포인트 지급
+지급일로부터 1년간 사용가능"
