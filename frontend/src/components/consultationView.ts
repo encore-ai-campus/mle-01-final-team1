@@ -36,6 +36,14 @@ export const amount=(v:unknown)=>fmt(v,'KRW')
 export function inferUnit(k:string) {return k.endsWith('_krw')?'KRW':k.endsWith('_pct')?'%':k.endsWith('_months')||k==='months'?'month':undefined}
 export const candidateKey=(ref:unknown)=>{const r=obj(ref);return [r.source_task_id,r.source_run_id,r.candidate_id].every(x=>typeof x==='string'&&x.length>0)?`${r.source_task_id}/${r.source_run_id}/${r.candidate_id}`:''}
 export const safeUrl=(v:unknown)=>{try{const u=new URL(str(v));return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password?u.href:undefined}catch{return undefined}}
+export function candidateSourceNames(card:Obj):string[]{
+  const sources=new Set<string>()
+  for(const ref of texts(card.evidence_refs)){
+    const match=/^(deposit|savings|loan|youth_policy)\|[^|]+\|[^|]+\|processed$/.exec(ref)
+    if(match) sources.add(match[1]==='youth_policy'?'청년정책 API':'금융감독원 금융상품통합비교공시')
+  }
+  return [...sources]
+}
 export const kindLabel=(v:unknown)=>(({assumed:'가정',estimated:'추정',planned:'예정',actual:'실제',reported:'사용자 진술',verified:'검증값'} as Record<string,string>)[str(v)]||str(v)||'계산값')
 const primaryOrder=['net_maturity_krw','gross_maturity_krw','projected_total_assets_krw','projected_goal_amount_krw','total_payment_krw','total_benefit_krw','total_support_krw','nominal_benefit_krw','cash_support_krw','expense_offset_limit_krw','restricted_or_noncash_krw','total_assets_krw','net_worth_krw','first_month_payment_krw','estimated_refund_krw','confirmed_refund_krw','funding_gap_krw','required_monthly_contribution_krw','monthly_surplus_krw','monthly_deficit_krw','new_savings_capacity_krw','net_interest_krw','gross_interest_krw','total_interest_krw','achievement_pct','monthly_benefit_krw','monthly_support_krw','amount_krw']
 export function primaryMetrics(metrics:Obj[],tool?:unknown):Obj[]{

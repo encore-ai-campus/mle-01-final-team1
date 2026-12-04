@@ -2,6 +2,11 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const ts=require('typescript');const Module=require('node:module');
 const src=path.resolve(__dirname,'../src/components/consultationView.ts');const mod=new Module(src,module);mod._compile(ts.transpileModule(fs.readFileSync(src,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,src);const v=mod.exports;
 const m=(name,value,scenario_id,id)=>({name,value,scenario_id,dashboard_calculation_id:id,unit:'KRW'});
+test('candidate provenance names only the datasets identified by processed evidence',()=>{
+  assert.deepEqual(v.candidateSourceNames({evidence_refs:['savings|fss:s1|base_rate|processed','savings|fss:s1|eligible_member|processed']}),['금융감독원 금융상품통합비교공시']);
+  assert.deepEqual(v.candidateSourceNames({evidence_refs:['youth_policy|p1|application_period_code|processed']}),['청년정책 API']);
+  assert.deepEqual(v.candidateSourceNames({evidence_refs:['neo4j:RateOption:r1#base_rate','other|r1|base_rate|processed']}),[]);
+});
 test('exact decimal strings, zero, and missing are distinct',()=>{assert.equal(v.fmt('12345678901234567890.125','KRW'),'12,345,678,901,234,567,890.125원');assert.equal(v.fmt(0,'KRW'),'0원');assert.equal(v.fmt(null,'KRW'),'미확인')});
 test('deposit highlights net maturity and net interest; never recalculate',()=>{const metrics=[m('gross_maturity_krw',7294000),m('net_interest_krw',248724),m('net_maturity_krw',7248724)];assert.deepEqual(v.primaryMetrics(metrics,'calculate_deposit_maturity').map(x=>x.value),[7248724,248724])});
 test('loan highlights first month payment and total payment',()=>{assert.deepEqual(v.primaryMetrics([m('total_payment_krw',10000),m('first_month_payment_krw',1000)],'calculate_loan_schedule').map(x=>x.name),['first_month_payment_krw','total_payment_krw'])});

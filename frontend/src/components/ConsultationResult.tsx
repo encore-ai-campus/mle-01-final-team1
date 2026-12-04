@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { ChatResponse } from '../api/chat'
 import { saveConsultationItem, type SavedKind } from '../api/savedConsultations'
-import { obj, rows, str, texts, fmt, label, inferUnit, candidateKey, safeUrl, kindLabel, primaryMetrics, groupCalculations, linkedToCard, scenarioName, agentNames, verifiedComparisonRows, coverageReasons, conditionStatusLabel, candidateConditionHeadline, type Obj, type CalculationGroup } from './consultationView'
+import { obj, rows, str, texts, fmt, label, inferUnit, candidateKey, safeUrl, kindLabel, primaryMetrics, groupCalculations, linkedToCard, scenarioName, agentNames, verifiedComparisonRows, coverageReasons, conditionStatusLabel, candidateConditionHeadline, candidateSourceNames, type Obj, type CalculationGroup } from './consultationView'
 import './consultation-result.css'
 
 function ValueRows({values}:{values:Obj[]}) {
@@ -60,9 +60,11 @@ function CandidateCard({card,result,groups,busy,registerBlocked,onRegister}:{car
   const r=obj(result.response),a=obj(card.key_attributes),cond=obj(card.condition_assessment), url=safeUrl(card.official_url)||safeUrl(card.application_url),key=candidateKey(card.ref)
   const action=rows(r.saved_item_actions).find(x=>x.candidate_key===key)||{}
   const rates=rows(a.rate_options)
+  const sources=candidateSourceNames(card)
   return <article className="card fp-candidate"><div className="fp-candidate-title"><span className="xs muted">{str(card.institution_name)||agentNames[str(card.agent)]}</span><b>{str(card.name)}</b><span className="xs muted">{card.as_of?'자료 기준 '+str(card.as_of):'자료 기준일 미확인'}</span></div>
     {rates.length>0&&<div className="fp-rate">{rates.slice(0,3).map((rate,i)=><div key={i} className="fp-rate-preview"><span className="xs muted">{fmt(obj(rate.term_months).value,obj(rate.term_months).unit)}{rates.length>1?' · 공시 옵션 '+(i+1):''}</span>{['base_rate','max_rate','average_rate','min_rate'].filter(k=>obj(rate[k]).value!=null).map(k=><div className="fp-value-row" key={k}><span>{label(k)}</span><strong className="num">{fmt(obj(rate[k]).value,obj(rate[k]).unit)}</strong></div>)}</div>)}{rates.length>3&&<span className="xs muted">나머지 옵션은 상세 정보에서 확인</span>}{(cond.preferential_rate_caveat===true||(cond.preferential_rate_caveat===undefined&&rates.some(o=>obj(o.max_rate).value!=null)))&&<span className="xs muted">최고금리는 공시 금리이며 실제 적용금리와 다를 수 있습니다.</span>}</div>}
     <div className="fp-condition small">{candidateConditionHeadline(card)}</div>
+    {sources.length>0&&<p className="xs muted">출처 · {sources.join(' · ')}</p>}
     {groups.map(g=><Calculation key={str(g.calc.calculation_id)} group={g} dashboard={r.dashboard} compact/>)}
     <details className="fp-details"><summary>상품 상세 정보</summary>{rates.map((o,i)=><div key={i} className="fp-rate-option"><span className="xs muted">{str(o.rate_option_id)?'공시 옵션 '+(i+1):'금리 정보'}</span><ValueRows values={['term_months','base_rate','max_rate','min_rate','average_rate'].filter(k=>o[k]!==undefined).map(k=>({name:k,...obj(o[k])}))}/></div>)}<ValueRows values={['monthly_limit_krw','principal_limit_krw'].filter(k=>a[k]!==undefined).map(k=>({name:k,...obj(a[k])}))}/>{str(card.summary_reason)&&<p className="small">{str(card.summary_reason)}</p>}{rows(cond.conditions).map((c,i)=><div key={i} className="fp-condition-line"><b>{str(c.label)||str(c.field)}</b><div className="small muted">{conditionStatusLabel(c.status)}</div>{str(c.source_text)&&<p className="small">{str(c.source_text)}</p>}</div>)}{str(cond.note)&&<p className="xs muted">{str(cond.note)}</p>}{url&&<a className="btn btn-sm" href={url} target="_blank" rel="noopener noreferrer">공식 정보 확인</a>}<button type="button" className="btn btn-sm" disabled={busy||registerBlocked} onClick={()=>onRegister(card)}>이미 가입·수혜 중이라면 등록 상담</button></details>
     <div className="fp-card-actions"><SaveControls action={action} result={result} groups={groups} busy={busy}/></div>

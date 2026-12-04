@@ -60,11 +60,23 @@ RETURN r.rate_option_id AS id, properties(r) AS option,
 '''
 POLICY_MODEL = '''MATCH (p:YouthPolicy) WHERE p.semantic_embedding IS NOT NULL
  RETURN DISTINCT p.embedding_model AS model, size(p.semantic_embedding) AS dimensions LIMIT 3'''
+POLICY_WINDOW_FIELDS = ('application_start_date', 'application_end_date', 'application_period_code',
+                        'business_start_date', 'business_end_date')
+POLICY_SCHEDULE_FIELDS = ('application_period', 'application_method', 'business_period_note')
+POLICY_PREVIEW_FIELDS = ('name', 'age_limit_flag', 'min_age', 'max_age', *POLICY_WINDOW_FIELDS,
+                         *POLICY_SCHEDULE_FIELDS)
+_ROLLING_PERIODS = {'상시', '상시접수', '상시신청', '상시모집', '연중', '연중접수', '연중신청', '수시접수', '수시신청'}
+_SCHEDULE_LINE = re.compile(r'(?:신청|모집|접수)\s*(?:기간|일정|일시)[ \t]*[:：]?[ \t]*([^\r\n]*)')
+
 POLICY_VECTOR = '''
 CALL db.index.vector.queryNodes($index, $pool, $vector) YIELD node, score
 RETURN node.policy_id AS id, node.policy_name AS name, node.age_limit_flag AS age_limit_flag,
        node.min_age AS min_age, node.max_age AS max_age,
        node.application_start_date AS application_start_date, node.application_end_date AS application_end_date,
+       node.application_period_code AS application_period_code,
+       node.business_start_date AS business_start_date, node.business_end_date AS business_end_date,
+       node.application_period AS application_period,node.application_method AS application_method,
+       node.business_period_note AS business_period_note,
        score ORDER BY score DESC, id
 '''
 POLICY_TARGET = '''
@@ -73,7 +85,11 @@ WHERE ($target_id IS NOT NULL AND p.policy_id=$target_id)
    OR ($target_name IS NOT NULL AND p.policy_name=$target_name)
 RETURN p.policy_id AS id, p.policy_name AS name, p.age_limit_flag AS age_limit_flag,
        p.min_age AS min_age, p.max_age AS max_age,
-       p.application_start_date AS application_start_date, p.application_end_date AS application_end_date
+       p.application_start_date AS application_start_date, p.application_end_date AS application_end_date,
+       p.application_period_code AS application_period_code,
+       p.business_start_date AS business_start_date, p.business_end_date AS business_end_date,
+       p.application_period AS application_period,p.application_method AS application_method,
+       p.business_period_note AS business_period_note
 ORDER BY id LIMIT 11
 '''
 POLICY_DETAILS = '''
@@ -91,7 +107,10 @@ OPTIONAL MATCH (p)-[:OPERATED_BY]->(i:Institution)
 RETURN p.policy_id AS id, p.policy_name AS name, p.policy_description AS policy_description,
        p.age_limit_flag AS age_limit_flag,p.min_age AS min_age,p.max_age AS max_age,
        p.application_start_date AS application_start_date,p.application_end_date AS application_end_date,
+       p.application_period_code AS application_period_code,
+       p.business_start_date AS business_start_date,p.business_end_date AS business_end_date,
        p.application_period AS application_period,p.application_method AS application_method,
+       p.business_period_note AS business_period_note,
        p.application_url AS application_url,p.income_condition_note AS income_condition_note,
        evidence,benefits,regions,collect(DISTINCT i.institution_name) AS institutions
 '''
@@ -138,6 +157,50 @@ def availability(start, end, as_of):
     if end and end < as_of: return 'expired'
     if start and end and start <= as_of <= end: return 'active'
     return 'unknown'
+
+
+def policy_availability(record, as_of):
+    """Return the snapshot's application state and the field that supports it."""
+    code = record.get('application_period_code')
+    start_field, end_field = 'application_start_date', 'application_end_date'
+    if code != '0057002':
+        status = availability(record.get(start_field), record.get(end_field), as_of)
+        return status, start_field if status == 'upcoming' else end_field
+
+    # A rolling application can have open bounds. Explicit application and
+    # business dates both constrain it when present.
+    dates = {field: _date(record.get(field)) for field in POLICY_WINDOW_FIELDS if field.endswith('_date')}
+    if any(record.get(field) is not None and not value for field, value in dates.items()):
+        return 'unknown', None
+    starts = [(dates[field], field) for field in (start_field, 'business_start_date') if dates[field]]
+    ends = [(dates[field], field) for field in (end_field, 'business_end_date') if dates[field]]
+    start, start_source = max(starts, default=('', None))
+    end, end_source = min(ends, default=('', None))
+    if start and end and start > end:
+        return 'unknown', None
+    if start and start > as_of:
+        return 'upcoming', start_source
+    if end and end < as_of:
+        return 'expired', end_source
+    if dates[start_field] and dates[end_field]:
+        return 'active', end_field
+
+    # The code identifies the catalog category, but some rolling records
+    # describe a limited or conditional application window only in source text.
+    def rolling_text(value):
+        return isinstance(value, str) and re.sub(r'\s+', '', value).strip('()[] .') in _ROLLING_PERIODS
+
+    method = record.get('application_method')
+    schedule_lines = _SCHEDULE_LINE.findall(method) if isinstance(method, str) else []
+    if any(not rolling_text(line) for line in schedule_lines):
+        return 'unknown', None
+    if rolling_text(record.get('application_period')):
+        return 'active', 'application_period'
+    if schedule_lines:
+        return 'active', 'application_method'
+    if rolling_text(record.get('business_period_note')):
+        return 'active', 'business_period_note'
+    return 'unknown', None
 
 
 def _plain(value):
@@ -299,7 +362,7 @@ def product_hit(row, as_of, detail=None, rate_details=None):
 
 def policy_hit(row, as_of, detail=None):
     pid = row['id']; p = detail or row; ev = p.get('evidence',[])
-    status = availability(p.get('application_start_date'),p.get('application_end_date'),as_of)
+    status, _ = policy_availability(p, as_of)
     attrs = {'application_status':status,'benefits':[], 'benefits_complete':False}
     for f in ('application_start_date','application_end_date','application_period','application_method','age_limit_flag','min_age','max_age','income_condition_note'):
         if p.get(f) is not None:
@@ -332,7 +395,9 @@ def policy_hit(row, as_of, detail=None):
                 if parsed.scheme in ('https','http') and parsed.hostname and not parsed.username and not parsed.password: hit['application_url']=url
             except ValueError: pass
     refs=_refs(hit)+[property_ref('YouthPolicy',pid,'policy_name')]
-    refs.extend(evidence_ref('YouthPolicy',pid,f,ev) for f in ('application_start_date','application_end_date','application_period','application_method','application_url','income_condition_note') if p.get(f))
+    refs.extend(evidence_ref('YouthPolicy',pid,f,ev) for f in (
+        *POLICY_WINDOW_FIELDS, *POLICY_SCHEDULE_FIELDS, 'application_url', 'income_condition_note',
+    ) if p.get(f))
     if detail and p.get('regions'):
         refs.extend(property_ref('Region', code, 'region_code') for code in p['regions'] if isinstance(code,str) and code)
     hit['evidence_refs']=sorted(set(refs))
@@ -439,7 +504,10 @@ class Neo4jSearcher:
         preview=[]; row_by_id={}
         for row in rows:
             h=product_hit(row,as_of); h['eligibility']=_eligibility(h,request['profile_view']); preview.append(h); row_by_id[row['id']]=row
-        ordered,unknown,_=filter_and_order(preview,spec,'product')
+        ordered,unknown,_=filter_and_order(
+            preview, spec, 'product',
+            monthly_contribution=request.get('search_criteria', {}).get('monthly_contribution_krw'),
+        )
         # Without a cross-type sort, reserve a fair share for each requested category.
         ordered=balanced_pool(ordered,spec,'product')
         if unknown: warnings.append('PRODUCT_FILTER_OR_SORT_UNVERIFIED')
@@ -532,7 +600,7 @@ class Neo4jSearcher:
                     pid=h['source_id']; row=row_by_id[pid]; p=details.get(pid)
                     if not p:
                         partial=True; warnings.append('CATALOG_DETAIL_MISSING'); continue
-                    if any(row.get(f)!=p.get(f) for f in ('age_limit_flag','min_age','max_age','application_start_date','application_end_date','name')):
+                    if any(row.get(f)!=p.get(f) for f in POLICY_PREVIEW_FIELDS):
                         partial=True; warnings.append('CATALOG_CHANGED_DURING_READ'); continue
                     full=policy_hit(row,as_of,p); partial |= bool(full.get('_clipped')); full=_clean(full)
                     enrich_policy_benefits(full)
@@ -593,7 +661,7 @@ class Neo4jSearcher:
                 details=_detail_map(self._run(POLICY_DETAILS,ids=[pid]),(('evidence',list),('benefits',list),('regions',list),('institutions',list)))
                 if pid not in details: partial=True; warnings.append('CATALOG_DETAIL_MISSING'); continue
                 p=details[pid]
-                if any(row.get(f)!=p.get(f) for f in ('age_limit_flag','min_age','max_age','application_start_date','application_end_date','name')):
+                if any(row.get(f)!=p.get(f) for f in POLICY_PREVIEW_FIELDS):
                     partial=True; warnings.append('CATALOG_CHANGED_DURING_READ'); continue
                 h=policy_hit(row,as_of,p); enrich_policy_benefits(h)
                 values={'policy_name':row['name'],'benefits':h['key_attributes']['benefits'],'application_period':p.get('application_period'),'application_status':h['availability'] if h['availability']!='unknown' else None,'application_method':p.get('application_method'),'application_url':h.get('application_url')}
@@ -611,7 +679,9 @@ class Neo4jSearcher:
                 ref=evidence_ref(label,pid,field,ev)
                 if field=='rate_options': ref=property_ref('ProductDisclosure',row['disclosure']['disclosure_id'],'disclosure_id')
                 if field=='benefits': ref=v[0]['evidence_ref']
-                if field=='application_status': ref=evidence_ref(label,pid,'application_end_date' if p.get('application_end_date') else 'application_start_date',ev)
+                if field=='application_status':
+                    _, status_field = policy_availability(p, as_of)
+                    ref=evidence_ref(label,pid,status_field,ev)
                 if field=='institution_name': ref=property_ref('Institution',row['institution_id'],'institution_name')
                 if field in ('product_name','policy_name'): ref=property_ref(label,pid,field)
                 f={'fact_id':f'{kind}:{pid}:{field}','entity_ref':{'kind':kind,'id':pid},'field':field,'status':'verified','value':v,'source_kind':source,'evidence_ref':ref,'target_name':row['name']}

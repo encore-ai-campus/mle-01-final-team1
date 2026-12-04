@@ -1,6 +1,7 @@
 """기존 AgentBinding으로 작업 명령과 필요한 프로필만 투영한다."""
 from __future__ import annotations
 from copy import deepcopy
+from agent.consultation_context import task_inputs
 from agent.search_spec import normalize_spec, RECORDS
 from .engine import korea_today
 
@@ -19,6 +20,27 @@ def _prepare(state,task):
     refs={kind:_private_refs(spec,kind) for kind in RECORDS}
     scenario=(state.get('scenario_state') or {})
     branch=next((b for b in scenario.get('scenarios',[]) if b['id']==task.get('scenario_id')), {}) if task.get('scenario_id') else {}
+    if agent == 'policy' and spec['mode'] != 'facts':
+        facts = task_inputs(state.get('consultation_context'), task, scenario)
+        reported = {k: facts[k]['value'] for k in ('region_sido', 'region_sigungu', 'household_size')
+                    if k in facts and facts[k].get('source') == 'user_reported'}
+        age = facts.get('age') or {}
+        if age.get('source') == 'user_reported' and age.get('self_reported') is True:
+            reported['age'] = age['value']
+        if reported:
+            basic = dict(state.get('basic_profile') or {})
+            intent = dict(state.get('intent') or {})
+            supplied = dict(intent.get('supplied_values') or {})
+            # Apply explicit reports only to this search view. Stale saved details
+            # from a different location or age must not contaminate this request.
+            if 'age' in reported:
+                basic.pop('birth_date', None)
+                supplied.pop('birth_date', None)
+            if 'region_sido' in reported and 'region_sigungu' not in reported:
+                basic.pop('region_sigungu', None)
+                supplied.pop('region_sigungu', None)
+            intent['supplied_values'] = {**supplied, **reported}
+            state = {**state, 'basic_profile': basic, 'intent': intent}
     assumptions=branch.get('assumptions',{})
     for a in assumptions.get('holding_actions',[]):
         if a.get('holding_ref'): refs['holding_id'].add(a['holding_ref'])
