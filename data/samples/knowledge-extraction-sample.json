@@ -1,0 +1,123 @@
+{
+  "source_commit": "4df43e33c7eebf4f03b8cbba6cbd38a8a6744224",
+  "executed_at": "2026-12-04T15:33:48+09:00",
+  "provider": "openai",
+  "status": "partial",
+  "model": "gpt-6-luna",
+  "chunks_read": 3,
+  "chunks_called": 3,
+  "duplicate_proposals": 0,
+  "triples": [
+    {
+      "triple_id": "TRP-63c0da50fe1d46b9ef6ccd92de0b2ce67301477dc49a44a776d558431dc927ef",
+      "subject": {
+        "label": "YouthPolicy",
+        "id": "20261113005400214853"
+      },
+      "predicate": "HAS_BENEFIT",
+      "object": {
+        "label": "Benefit",
+        "id": "20261113005400214853:001"
+      },
+      "review_status": "unreviewed",
+      "evidence": [
+        {
+          "chunk_id": "CHK_46E9B41D494A193F",
+          "evidence_id": "EVD_9488B6C804B0A142",
+          "source_file": "youth_policy.json",
+          "source_path": "records[0].policy_benefit",
+          "source_record_id": "20261113005400214853",
+          "object_mention": "1회 200만원 우리카드 선포인트 지급\n지급일로부터 1년간 사용가능",
+          "quote": "지원내용은 1회 200만원 우리카드 선포인트 지급\n지급일로부터 1년간 사용가능",
+          "chunk_start": 40,
+          "chunk_end": 83
+        }
+      ]
+    },
+    {
+      "triple_id": "TRP-9804a1d99f5f0719b7bec9569399dc01edda70f77bb9475da1fb6bee56034ed3",
+      "subject": {
+        "label": "FinancialProduct",
+        "id": "fss:deposit:0010001:WR0001B"
+      },
+      "predicate": "OFFERED_BY",
+      "object": {
+        "label": "Institution",
+        "id": "0010001"
+      },
+      "review_status": "unreviewed",
+      "evidence": [
+        {
+          "chunk_id": "CHK_E9F342EF670E744D",
+          "evidence_id": "EVD_03F91F79ABBA4691",
+          "source_file": "deposit_products.json",
+          "source_path": "records[0]",
+          "source_record_id": "fss:deposit:0010001:WR0001B",
+          "object_mention": "우리은행",
+          "quote": "금융상품 WON플러스예금은 우리은행의 예금 상품이다.",
+          "chunk_start": 0,
+          "chunk_end": 29
+        }
+      ]
+    }
+  ],
+  "rejections": [
+    {
+      "chunk_id": "CHK_E9F342EF670E744D",
+      "proposal": 1,
+      "reason": "object_mention_mismatch"
+    },
+    {
+      "chunk_id": "CHK_C9F67FB32C0C3025",
+      "proposal": 1,
+      "reason": "object_mention_mismatch"
+    },
+    {
+      "chunk_id": "CHK_C9F67FB32C0C3025",
+      "proposal": 2,
+      "reason": "object_mention_mismatch"
+    }
+  ],
+  "usage": {
+    "llm_calls": 3,
+    "retry_count": 0,
+    "prompt_tokens": 1406,
+    "completion_tokens": 954,
+    "total_tokens": 2360
+  },
+  "input_chunks": [
+    {
+      "chunk_id": "CHK_46E9B41D494A193F",
+      "evidence_id": "EVD_9488B6C804B0A142",
+      "chunk_type": "policy_benefit",
+      "source_file": "youth_policy.json",
+      "source_path": "records[0].policy_benefit",
+      "source_record_id": "20261113005400214853",
+      "text": "청년정책 2026년 전남청년미래센터 가족돌봄청(소)년 자기돌봄비 지원의 지원내용은 1회 200만원 우리카드 선포인트 지급\n지급일로부터 1년간 사용가능이며, 지원 규모는 0, 지원 방식은 0042005이다.",
+      "accepted_evidence_count": 1,
+      "rejected_proposal_count": 0
+    },
+    {
+      "chunk_id": "CHK_E9F342EF670E744D",
+      "evidence_id": "EVD_03F91F79ABBA4691",
+      "chunk_type": "product_overview",
+      "source_file": "deposit_products.json",
+      "source_path": "records[0]",
+      "source_record_id": "fss:deposit:0010001:WR0001B",
+      "text": "금융상품 WON플러스예금은 우리은행의 예금 상품이다. 가입방법은 인터넷, 스마트폰, 전화(텔레뱅킹)이며, 가입대상은 실명의 개인이다. 우대조건은 해당사항 없음이다. 기타 유의사항은 - 가입기간: 1~36개월\n- 최소가입금액: 1만원 이상\n- 만기일을 일,월 단위로 자유롭게 선택 가능\n- 만기해지 시 신규일 당시 영업점과 인터넷 홈페이지에 고시된 계약기간별 금리 적용이다.",
+      "accepted_evidence_count": 1,
+      "rejected_proposal_count": 1
+    },
+    {
+      "chunk_id": "CHK_C9F67FB32C0C3025",
+      "evidence_id": "EVD_46555D7CEA828AF5",
+      "chunk_type": "rate_option",
+      "source_file": "deposit_rates.json",
+      "source_path": "records[3]",
+      "source_record_id": "fss:deposit:0010001:WR0001B",
+      "text": "금융상품 WON플러스예금(우리은행)의 상품 ID fss:deposit:0010001:WR0001B, 202610 공시 12개월 단리 금리옵션의 기본금리는 3.6%이고, 최고금리는 3.6%이다. 최고금리 상태는 미제공이다.",
+      "accepted_evidence_count": 0,
+      "rejected_proposal_count": 2
+    }
+  ]
+}
