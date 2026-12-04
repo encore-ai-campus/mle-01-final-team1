@@ -16,6 +16,10 @@ from agent.consultation_context import field_info
 from agent.partial_followup_final import LABELS as FOLLOWUP_LABELS
 from agent.clarification_intake import ClarificationInputError
 from api.consultation_saved import router as saved_router, publish_actions
+from api.consultation_intake import (
+    prepare_consultation_confirmation,
+    save_confirmed_profile_fields,
+)
 
 router=APIRouter(prefix='/api/chat',tags=['chat']);logger=logging.getLogger(__name__)
 INCOME_FIELDS={'monthly_net_income_krw','annual_gross_income_krw'}
@@ -26,6 +30,7 @@ class ChatRequest(BaseModel):
     consultation_id: str|None=Field(default=None,pattern=r'^consultation_[0-9a-f]{32}$')
     answers: dict[str,dict[str,str|int|float|bool]]=Field(default_factory=dict,max_length=12)
     clarification_reply: bool=False
+    confirmation_action: Literal['confirm'] | None = None
 
 class ApprovalRequest(BaseModel):
     model_config=ConfigDict(extra='forbid')
@@ -47,6 +52,13 @@ def _session_error(exc):
 def _failure_response(message):
     return {'schema_version':'consultation.v1','answer':message,'questions':[],'candidate_cards':[],'comparisons':[],'dashboard':None,
             'profile_registration_suggestions':[]}
+
+
+def _input_confirmation_response(confirmation):
+    return {key: confirmation[key] for key in (
+        'type', 'fields', 'labels', 'profile_candidates',
+        'consultation_only', 'save_consent_required',
+    ) if key in confirmation}
 
 def _questions(result):
     rows=[]
@@ -95,6 +107,112 @@ def chat(body:ChatRequest,current_user=Depends(get_current_user)):
     try:
         with sessions.checkout(str(user_id),body.consultation_id) as session:
             budget=ExecutionBudget.from_env()
+            # 사용자 상담 정보 확인 처리
+            if body.confirmation_action == 'confirm':
+                if (
+                    not body.consultation_id
+                    or not getattr(session, 'input_confirmation', None)
+                    or body.answers
+                    or body.clarification_reply
+                ):
+                    raise HTTPException(
+                        409,
+                        '확인할 상담 정보가 없습니다. 새 상담을 시작해 주세요.'
+                    )
+
+                if session.continuation:
+                    raise HTTPException(
+                        409,
+                        '진행 중인 추가 질문이나 프로필 승인을 먼저 처리해 주세요.'
+                    )
+
+                try:
+                    save_receipt = save_confirmed_profile_fields(
+                        session.input_confirmation,
+                        authenticated_user_id=user_id,
+                    )
+                except Exception as exc:
+                    logger.warning('Confirmed intake profile save failed: %s', type(exc).__name__)
+                    raise HTTPException(
+                        409,
+                        '프로필 저장에 실패해 상담을 재개하지 않았습니다. 잠시 후 다시 확인해 주세요.',
+                    ) from None
+
+                if save_receipt.get('status') not in {'approved', 'not_needed'}:
+                    raise HTTPException(
+                        409,
+                        '프로필 저장 결과를 확인하지 못해 상담을 재개하지 않았습니다.',
+                    )
+
+                # 클라이언트 메시지 대신 서버에 보관된 원래 질문 사용
+                question = session.input_confirmation['original_question']
+
+            elif getattr(session, 'input_confirmation', None):
+                raise HTTPException(
+                    409,
+                    '먼저 상담 정보를 확인해 주세요.'
+                )
+            # 새 상담의 풍부한 입력은 Supervisor의 intake preflight를 먼저
+            # 거친다. 기존 상담 재개 및 프로필 승인 흐름과는 분리한다.
+            if (
+                body.consultation_id is None
+                and not body.clarification_reply
+                and not body.answers
+                and hasattr(session, 'input_confirmation')
+            ):
+                try:
+                    intake_ports = bind_authenticated_ports(
+                        authenticated_user_id=user_id,
+                        load_advice_snapshot=session.load_advice,
+                    )
+                    intake = prepare_consultation_confirmation(
+                        question,
+                        turn_id="initial_input",
+                        ports=intake_ports,
+                    )
+                except Exception as exc:
+                    logger.warning('Consultation intake preflight failed: %s', type(exc).__name__)
+                    raise HTTPException(
+                        503,
+                        '상담 입력 확인을 준비하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                    ) from None
+
+                if intake is not None:
+                    confirmation = intake['confirmation']
+                    session.input_confirmation = {
+                        **confirmation,
+                        'pending_input': intake.get('pending_input', []),
+                    }
+
+                    return {
+                        "consultation_id": session.consultation_id,
+                        "status": "waiting_for_user",
+                        "error_code": None,
+                        "response": {
+                            **_failure_response(
+                                "입력하신 상담 정보를 확인해 주세요."
+                            ),
+                            "input_confirmation": _input_confirmation_response(confirmation),
+                        },
+                        "final_advice": None,
+                        "post_response": {
+                            "answer": "입력하신 상담 정보를 확인해 주세요."
+                        },
+                        "pending_input": [],
+                        "basic_profile_changes": [],
+                        "financial_profile_changes": [],
+                        "execution": {
+                            "status": "waiting_for_user",
+                            "route": "supervisor_intake",
+                            "route_reason": "Supervisor가 입력 확인과 저장 동의를 대기",
+                            "llm_calls": 0,
+                            "max_llm_calls": 0,
+                            "elapsed_ms": 0,
+                            "budget_error": None,
+                            "events": [{"name": "supervisor_intake", "elapsed_ms": 0, "status": "waiting_for_user"}],
+                            "tasks": [],
+                        },
+                    }
             if body.clarification_reply and not any(q.get('status')=='pending' for q in (session.continuation or {}).get('pending_input',[])):
                 raise HTTPException(422,ClarificationInputError('NO_PENDING_QUESTIONS','현재 답변할 추가 질문이 없습니다. 새 질문을 입력해 주세요.').detail())
             try:state,partial=prepare_turn(session,question,answers=body.answers,budget=budget,clarification_reply=body.clarification_reply)
@@ -123,7 +241,18 @@ def chat(body:ChatRequest,current_user=Depends(get_current_user)):
                         q['partial_values']={f:v for f,v in partial.get(q['id'],{}).items() if f in q['fields']}
                     envelope['response']['questions']=envelope['pending_input']
                 if envelope['status'] in {'completed','partial','waiting_for_user'}:
-                    commit_turn(session,question,as_jsonable(result),envelope['response'],partial_answers=partial,clarification_reply=body.clarification_reply or bool(body.answers))
+                    commit_turn(
+                        session,
+                        question,
+                        as_jsonable(result),
+                        envelope['response'],
+                        partial_answers=partial,
+                        clarification_reply=body.clarification_reply or bool(body.answers),
+                    )
+
+                    # 정상적으로 상담이 시작된 후 확인 대기 상태 해제
+                    if body.confirmation_action == 'confirm':
+                        session.input_confirmation = None
                 # Optional proposal errors never replace a valid consultation envelope.
                 if envelope['status'] in {'completed','partial'} and ports is not None:
                     try:

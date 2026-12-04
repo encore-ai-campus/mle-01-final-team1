@@ -1,0 +1,33 @@
+{
+  "manifest_version": "v1",
+  "limit_per_dataset": null,
+  "selected_product_ids": null,
+  "selected_policy_ids": null,
+  "evidence_count": 21355,
+  "chunk_count": 21355,
+  "dataset_counts": {
+    "deposit": 3242,
+    "savings": 1877,
+    "loan": 164,
+    "youth_policy": 16072
+  },
+  "chunk_type_counts": {
+    "product_overview": 830,
+    "rate_option": 4453,
+    "policy_overview": 4018,
+    "policy_eligibility": 4018,
+    "policy_benefit": 4018,
+    "policy_application": 4018
+  },
+  "duplicate_evidence_ids": 0,
+  "duplicate_chunk_ids": 0,
+  "duplicate_content_count": 514,
+  "source_metadata_missing": 0,
+  "source_link_status_counts": {
+    "matched": 21355
+  },
+  "missing_graph_identity_count": 0,
+  "relation_verification_status_counts": {
+    "not_verified": 21355
+  }
+}

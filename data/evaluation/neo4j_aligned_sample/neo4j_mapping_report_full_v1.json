@@ -1,0 +1,75 @@
+{
+  "chunk_file": "data\\evaluation\\chunks\\v1\\chunks.jsonl",
+  "neo4j_result_count": 4,
+  "semantic_match_count": 4,
+  "source_match_count": 4,
+  "source_value_match_count": 4,
+  "graph_path_verified_count": 4,
+  "relation_identity_basis": "from_id+relation_type+to_id",
+  "remap": {
+    "basis": "rate_option_id or policy_id + chunk_type",
+    "matched_rows": 4,
+    "changed_chunk_id_rows": 2,
+    "neo4j_ids_unchanged": true
+  },
+  "rows": [
+    {
+      "kind": "benefit",
+      "neo4j_policy_id": "20261109005400214804",
+      "neo4j_benefit_id": "20261109005400214804:001",
+      "neo4j_evidence_id": "youth_policy|20261109005400214804|description|001",
+      "chunk_id": "CHK_3F55DF6553160553",
+      "chunk_evidence_id": "EVD_3A8DAA1493E719A1",
+      "graph_path_verified": true,
+      "graph_relationship_count": 2,
+      "graph_path": [
+        {"from_label": "YouthPolicy", "from_id": "20261109005400214804", "type": "HAS_BENEFIT", "to_label": "Benefit", "to_id": "20261109005400214804:001"},
+        {"from_label": "Benefit", "from_id": "20261109005400214804:001", "type": "SUPPORTED_BY", "to_label": "Evidence", "to_id": "youth_policy|20261109005400214804|description|001"}
+      ]
+    },
+    {
+      "kind": "rate_option",
+      "neo4j_product_id": "fss:deposit:0010001:WR0001B",
+      "neo4j_disclosure_id": "fss:deposit:0010001:WR0001B:202610",
+      "neo4j_rate_option_id": "fss:deposit:0010001:WR0001B:202610:S:12",
+      "neo4j_evidence_id": "deposit|fss:deposit:0010001:WR0001B:202610:S:12|base_rate|001",
+      "chunk_id": "CHK_EBE6FB461640EE76",
+      "chunk_evidence_id": "EVD_CB243158F04545B9",
+      "graph_path_verified": true,
+      "graph_relationship_count": 3,
+      "graph_path": [
+        {"from_label": "FinancialProduct", "from_id": "fss:deposit:0010001:WR0001B", "type": "HAS_DISCLOSURE", "to_label": "ProductDisclosure", "to_id": "fss:deposit:0010001:WR0001B:202610"},
+        {"from_label": "ProductDisclosure", "from_id": "fss:deposit:0010001:WR0001B:202610", "type": "HAS_RATE_OPTION", "to_label": "RateOption", "to_id": "fss:deposit:0010001:WR0001B:202610:S:12"},
+        {"from_label": "RateOption", "from_id": "fss:deposit:0010001:WR0001B:202610:S:12", "type": "SUPPORTED_BY", "to_label": "Evidence", "to_id": "deposit|fss:deposit:0010001:WR0001B:202610:S:12|base_rate|001"}
+      ]
+    },
+    {
+      "kind": "rate_option",
+      "neo4j_product_id": "fss:deposit:0010016:10511008001166004",
+      "neo4j_disclosure_id": "fss:deposit:0010016:10511008001166004:202610",
+      "neo4j_rate_option_id": "fss:deposit:0010016:10511008001166004:202610:S:12",
+      "neo4j_evidence_id": "deposit|fss:deposit:0010016:10511008001166004:202610:S:12|base_rate|001",
+      "chunk_id": "CHK_B858C88F3C5DEBD2",
+      "chunk_evidence_id": "EVD_24DB65EBFDBD5993",
+      "graph_path_verified": true,
+      "graph_relationship_count": 3,
+      "graph_path": [
+        {"from_label": "FinancialProduct", "from_id": "fss:deposit:0010016:10511008001166004", "type": "HAS_DISCLOSURE", "to_label": "ProductDisclosure", "to_id": "fss:deposit:0010016:10511008001166004:202610"},
+        {"from_label": "ProductDisclosure", "from_id": "fss:deposit:0010016:10511008001166004:202610", "type": "HAS_RATE_OPTION", "to_label": "RateOption", "to_id": "fss:deposit:0010016:10511008001166004:202610:S:12"},
+        {"from_label": "RateOption", "from_id": "fss:deposit:0010016:10511008001166004:202610:S:12", "type": "SUPPORTED_BY", "to_label": "Evidence", "to_id": "deposit|fss:deposit:0010016:10511008001166004:202610:S:12|base_rate|001"}
+      ]
+    },
+    {
+      "kind": "youth_policy",
+      "neo4j_policy_id": "20261109005400214804",
+      "neo4j_evidence_id": "youth_policy|20261109005400214804|application_period|001",
+      "chunk_id": "CHK_476EB2EE4683829E",
+      "chunk_evidence_id": "EVD_931BF0A8251B38CE",
+      "graph_path_verified": true,
+      "graph_relationship_count": 1,
+      "graph_path": [
+        {"from_label": "YouthPolicy", "from_id": "20261109005400214804", "type": "SUPPORTED_BY", "to_label": "Evidence", "to_id": "youth_policy|20261109005400214804|application_period|001"}
+      ]
+    }
+  ]
+}

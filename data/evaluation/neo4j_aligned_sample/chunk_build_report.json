@@ -1,0 +1,34 @@
+{
+  "limit_per_dataset": null,
+  "selected_product_ids": [
+    "fss:deposit:0010001:WR0001B",
+    "fss:deposit:0010016:10511008001166004"
+  ],
+  "selected_policy_ids": [
+    "20261109005400214804"
+  ],
+  "evidence_count": 13,
+  "chunk_count": 13,
+  "dataset_counts": {
+    "deposit": 9,
+    "youth_policy": 4
+  },
+  "chunk_type_counts": {
+    "product_overview": 2,
+    "rate_option": 7,
+    "policy_overview": 1,
+    "policy_eligibility": 1,
+    "policy_benefit": 1,
+    "policy_application": 1
+  },
+  "duplicate_evidence_ids": 0,
+  "duplicate_chunk_ids": 0,
+  "source_metadata_missing": 0,
+  "source_link_status_counts": {
+    "matched": 13
+  },
+  "missing_graph_identity_count": 0,
+  "relation_verification_status_counts": {
+    "not_verified": 13
+  }
+}

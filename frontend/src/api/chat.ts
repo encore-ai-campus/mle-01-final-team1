@@ -5,7 +5,34 @@ export type Answers = Record<string, Record<string, Scalar>>
 export type Question = { id: string; question: string; target: string; scenario_id?: string | null; fields: string[]; partial_values?: Record<string, Scalar>; field_specs?: { key: string; label: string; kind: string }[] }
 export type Change = { change_id: string; field: string; value: unknown; expected_version: number | null; supported: boolean }
 export type RegistrationSuggestion = { change_id: string; suggestion_ref: string; field: 'holdings' | 'liabilities' | 'policy_benefits'; operation: 'create'; proposed_value: Record<string, unknown>; expected_version: number; status: 'suggested'; blocking: false; missing_fields?: string[]; catalog_link_status?: string }
-export type ConsultationResponse = { schema_version: string; answer: string; candidate_cards: unknown[]; comparisons: unknown[]; dashboard: unknown; questions?: Question[]; objective_coverage?: unknown; profile_registration_suggestions?: RegistrationSuggestion[] }
+export type InputConfirmation = {
+  type: 'consultation_inputs'
+  fields: Record<string, string | number>
+  labels: Record<string, string>
+  profile_candidates?: ConfirmationField[]
+  consultation_only?: ConfirmationField[]
+  save_consent_required?: boolean
+}
+export type ConfirmationField = {
+  field: string
+  value: string | number
+  label: string
+  db_field: boolean
+  db_path?: string | null
+  approval_supported: boolean
+  reason: string
+}
+export type ConsultationResponse = {
+  schema_version: string
+  answer: string
+  candidate_cards: unknown[]
+  comparisons: unknown[]
+  dashboard: unknown
+  questions?: Question[]
+  objective_coverage?: unknown
+  profile_registration_suggestions?: RegistrationSuggestion[]
+  input_confirmation?: InputConfirmation
+}
 export type ExecutionReport = { route: string; route_reason: string; llm_calls: number; max_llm_calls: number; elapsed_ms: number; budget_error: string | null; events: { name: string; elapsed_ms: number; status: string }[]; tasks?: { task_id: string; agent: string; scenario_id?: string | null; status: string; depends_on: string[]; candidate_scope?: { template_task_id: string; source_task_id: string; source_run_id: string; plan_revision: number; candidate_id: string; rate_option_id: string | null } | null }[] }
 export type ChatResponse = { consultation_id: string | null; status: ConsultationStatus; error_code: string | null; response: ConsultationResponse; final_advice: unknown; post_response: unknown; pending_input: Question[]; basic_profile_changes: Change[]; financial_profile_changes: Change[]; profile_registration_suggestions?: RegistrationSuggestion[]; execution: ExecutionReport }
 async function read(response: Response) {
@@ -14,9 +41,39 @@ async function read(response: Response) {
   if (!data || typeof data !== 'object') throw new Error('서버 응답 형식 오류')
   return data
 }
-export async function chatApi(message: string, consultationId: string | null = null, signal?: AbortSignal, answers?: Answers, clarificationReply = false): Promise<ChatResponse> {
-  const data = await read(await authFetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({message,...(consultationId ? {consultation_id:consultationId}:{}),...(answers ? {answers}:{}),...(clarificationReply ? {clarification_reply:true}:{})}),signal}))
-  if (!['completed','partial','waiting_for_user','failed'].includes(data.status) || typeof data.response?.answer !== 'string' || !data.response.answer.trim()) throw new Error('상담 응답 형식이 올바르지 않습니다. 백엔드와 프론트 버전을 확인해 주세요.')
+export async function chatApi(
+  message: string,
+  consultationId: string | null = null,
+  signal?: AbortSignal,
+  answers?: Answers,
+  clarificationReply = false,
+  confirmationAction?: 'confirm',
+): Promise<ChatResponse> {
+  const data = await read(
+    await authFetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message,
+        ...(consultationId ? { consultation_id: consultationId } : {}),
+        ...(answers ? { answers } : {}),
+        ...(clarificationReply ? { clarification_reply: true } : {}),
+        ...(confirmationAction ? { confirmation_action: confirmationAction } : {}),
+      }),
+      signal,
+    }),
+  )
+
+  if (
+    !['completed', 'partial', 'waiting_for_user', 'failed'].includes(data.status) ||
+    typeof data.response?.answer !== 'string' ||
+    !data.response.answer.trim()
+  ) {
+    throw new Error(
+      '상담 응답 형식이 올바르지 않습니다. 백엔드와 프론트 버전을 확인해 주세요.',
+    )
+  }
+
   return data as ChatResponse
 }
 export async function approveChatChange(consultationId:string,changeId:string,action:'approve'|'reject') {

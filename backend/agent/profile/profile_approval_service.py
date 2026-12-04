@@ -1,7 +1,7 @@
 
 from uuid import UUID, uuid4
 
-from sqlalchemy import MetaData, Table, insert, select
+from sqlalchemy import MetaData, Table, func, insert, select, update
 from services.database import SessionLocal, engine
 from agent.supervisor.tools.profile_fields import validate_profile
 
@@ -36,6 +36,15 @@ class ProfileApprovalService:
         "holdings",
         "liabilities",
         "policy_benefits",
+    }
+
+    CONFIRMED_INTAKE_FIELDS = {
+        "region_sido": "basic",
+        "region_sigungu": "basic",
+        "employment_status": "basic",
+        "household_size": "basic",
+        "monthly_net_income_krw": "financial",
+        "annual_gross_income_krw": "financial",
     }
 
 
@@ -339,6 +348,136 @@ class ProfileApprovalService:
             "field": field,
             "status": "pending",
             "expected_version": 1,
+        }
+
+
+    def approve_confirmed_profile_fields(
+        self,
+        candidates: list[dict],
+    ) -> dict:
+        """Atomically save explicitly confirmed scalar intake fields.
+
+        This is the server-side counterpart of the intake confirmation action.
+        It keeps the authenticated owner and optimistic version checks inside
+        the existing approval service, while updating each profile domain at
+        most once for a single consent action.
+        """
+        if not isinstance(candidates, list):
+            raise ValueError("프로필 저장 후보는 목록이어야 합니다.")
+
+        normalized: dict[str, dict] = {}
+        for candidate in candidates:
+            if not isinstance(candidate, dict):
+                raise ValueError("프로필 저장 후보 형식이 올바르지 않습니다.")
+            if candidate.get("approval_supported") is not True:
+                raise ValueError("지원되지 않는 프로필 필드는 저장할 수 없습니다.")
+
+            field = candidate.get("field")
+            value = candidate.get("value")
+            domain = self.CONFIRMED_INTAKE_FIELDS.get(field)
+            if domain is None or value is None:
+                raise ValueError("지원되지 않는 상담 프로필 필드입니다.")
+
+            schema_domain = f"{domain}_profile"
+            validate_profile(schema_domain, {field: value})
+            previous = normalized.get(field)
+            if previous is not None and previous["value"] != value:
+                raise ValueError("같은 상담 입력 필드에 충돌하는 값이 있습니다.")
+            normalized[field] = {
+                "field": field,
+                "value": value,
+                "domain": domain,
+            }
+
+        if not normalized:
+            return {"status": "approved", "fields": [], "new_versions": {}}
+
+        tables = {
+            "basic": ("basic_profile", basic_profiles),
+            "financial": ("financial_profile", financial_profiles),
+        }
+        by_domain = {
+            domain: [item for item in normalized.values() if item["domain"] == domain]
+            for domain in tables
+        }
+        saved_fields: list[str] = []
+        new_versions: dict[str, int] = {}
+
+        with SessionLocal.begin() as db:
+            for domain, items in by_domain.items():
+                if not items:
+                    continue
+
+                schema_domain, table = tables[domain]
+                current = db.execute(
+                    select(table)
+                    .where(table.c.user_id == self.user_id)
+                    .with_for_update()
+                ).mappings().one_or_none()
+
+                values = {item["field"]: item["value"] for item in items}
+                if current is None:
+                    version = 1
+                    db.execute(
+                        insert(table).values(
+                            user_id=self.user_id,
+                            version=version,
+                            snapshot_at=func.now(),
+                            **values,
+                        )
+                    )
+                    changed = values
+                    operation = "create"
+                else:
+                    version = current["version"]
+                    changed = {
+                        field: value
+                        for field, value in values.items()
+                        if current[field] != value
+                    }
+                    operation = "update"
+                    if changed:
+                        new_version = version + 1
+                        result = db.execute(
+                            update(table)
+                            .where(table.c.user_id == self.user_id)
+                            .where(table.c.version == version)
+                            .values({
+                                **changed,
+                                "version": new_version,
+                                "snapshot_at": func.now(),
+                            })
+                        )
+                        if result.rowcount != 1:
+                            raise ValueError("프로필 버전 검증에 실패했습니다.")
+                        version = new_version
+
+                new_versions[domain] = version
+                saved_fields.extend(values)
+
+                # Retain the existing change-request audit shape.  The
+                # confirmation itself is the explicit user approval, so these
+                # rows are inserted as resolved only after the profile write.
+                for field, value in changed.items():
+                    db.execute(
+                        insert(change_requests).values(
+                            change_id=uuid4(),
+                            user_id=self.user_id,
+                            domain=domain,
+                            field_name=field,
+                            operation=operation,
+                            proposed_value=value,
+                            expected_version=version - (1 if operation == "update" else 0),
+                            status="approved",
+                            resolved_at=func.now(),
+                            source_change_id=f"intake_{uuid4().hex}",
+                        )
+                    )
+
+        return {
+            "status": "approved",
+            "fields": saved_fields,
+            "new_versions": new_versions,
         }
 
 

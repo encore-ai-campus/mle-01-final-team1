@@ -1,0 +1,29 @@
+{
+  "limit_per_dataset": 1,
+  "evidence_count": 23,
+  "chunk_count": 23,
+  "dataset_counts": {
+    "deposit": 7,
+    "savings": 7,
+    "loan": 5,
+    "youth_policy": 4
+  },
+  "chunk_type_counts": {
+    "product_overview": 3,
+    "rate_option": 16,
+    "policy_overview": 1,
+    "policy_eligibility": 1,
+    "policy_benefit": 1,
+    "policy_application": 1
+  },
+  "duplicate_evidence_ids": 0,
+  "duplicate_chunk_ids": 0,
+  "source_metadata_missing": 0,
+  "source_link_status_counts": {
+    "matched": 23
+  },
+  "missing_graph_identity_count": 0,
+  "relation_verification_status_counts": {
+    "not_verified": 23
+  }
+}

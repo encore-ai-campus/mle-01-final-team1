@@ -1,0 +1,402 @@
+{
+  "manifest_version": "v1",
+  "input": {
+    "record_counts": {
+      "deposit_products": 434,
+      "deposit_rates": 2808,
+      "savings_products": 338,
+      "savings_rates": 1539,
+      "loan_products": 58,
+      "loan_rates": 106,
+      "youth_policy": 4018
+    },
+    "duplicate_id_counts": {
+      "deposit_products": 0,
+      "deposit_rates": 0,
+      "savings_products": 0,
+      "savings_rates": 0,
+      "loan_products": 0,
+      "loan_rates": 0,
+      "youth_policy": 0
+    },
+    "missing_files": []
+  },
+  "output": {
+    "evidence_count": 21355,
+    "chunk_count": 21355,
+    "dataset_counts": {
+      "deposit": 3242,
+      "savings": 1877,
+      "loan": 164,
+      "youth_policy": 16072
+    },
+    "chunk_type_counts": {
+      "product_overview": 830,
+      "rate_option": 4453,
+      "policy_overview": 4018,
+      "policy_eligibility": 4018,
+      "policy_benefit": 4018,
+      "policy_application": 4018
+    }
+  },
+  "duplicates": {
+    "evidence_id_count": 0,
+    "chunk_id_count": 0,
+    "content_count": 514,
+    "rate_option_id_count": 0,
+    "content_group_count": 496,
+    "cross_entity_content_group_count": 496,
+    "content_group_examples": [
+      {
+        "dataset": "youth_policy",
+        "chunk_type": "policy_overview",
+        "count": 3,
+        "entity_ids": [
+          "20251111005400211845",
+          "20251211005400211964",
+          "20261111005400114815"
+        ],
+        "chunk_ids": [
+          "CHK_4D853491F907750D",
+          "CHK_76CD68DB0232D557",
+          "CHK_E6CA46786C0AF2FC"
+        ],
+        "text": "청년정책 친환경청년농부 시설지원의 설명은 친환경청년농부 육성을 통한 친환경농업 구현 및 후계인력 육성"
+      },
+      {
+        "dataset": "youth_policy",
+        "chunk_type": "policy_application",
+        "count": 3,
+        "entity_ids": [
+          "20250904005400211627",
+          "20260330005400212326",
+          "20261025005400214372"
+        ],
+        "chunk_ids": [
+          "CHK_88C39ED7502AFD97",
+          "CHK_BAF89F6E0BEC68AF",
+          "CHK_B6E29E4C5E29C055"
+        ],
+        "text": "청년정책 결혼장려금 지원의 신청기간은 미제공부터 미제공까지이며, 기간 상태는 unknown이다. 신청방법은 미제공이고, 제출서류는 미제공 (not_provided)이다."
+      },
+      {
+        "dataset": "youth_policy",
+        "chunk_type": "policy_eligibility",
+        "count": 3,
+        "entity_ids": [
+          "20250905005400211660",
+          "20260331005400212371",
+          "20261020005400214100"
+        ],
+        "chunk_ids": [
+          "CHK_C57699ED0DCDF233",
+          "CHK_5BD2941EAA852771",
+          "CHK_8B79EE68E88898DE"
+        ],
+        "text": "청년정책 천원의 아침밥 지원의 대상 연령은 0세부터 0세까지이며, 소득 원천값은 최소 0 (present), 최대 0 (present)이다. 소득 제한 여부는 원천 데이터 해석이 필요하다. 적용 지역은 47111, 47113, 47130, 47150, 47170, 47190, 47210, 47230, 47250, 47280, 47290, 47730, 47750, 47760, 47770, 47820, 47830, 47840, 47850, 47900, 47920, 47930, 47940이다."
+      },
+      {
+        "dataset": "youth_policy",
+        "chunk_type": "policy_application",
+        "count": 3,
+        "entity_ids": [
+          "20250718005400211451",
+          "20260406005400212493",
+          "20261019005400214059"
+        ],
+        "chunk_ids": [
+          "CHK_60BEAC1F8AB4A52C",
+          "CHK_11613C08B48760AB",
+          "CHK_1369D33953FA5789"
+        ],
+        "text": "청년정책 청년중독관리사업의 신청기간은 미제공부터 미제공까지이며, 기간 상태는 unknown이다. 신청방법은 미제공이고, 제출서류는 미제공 (not_provided)이다."
+      },
+      {
+        "dataset": "youth_policy",
+        "chunk_type": "policy_application",
+        "count": 3,
+        "entity_ids": [
+          "20250519005400210856",
+          "20250902005400211575",
+          "20261019005400214058"
+        ],
+        "chunk_ids": [
+          "CHK_893E17B0839F0675",
+          "CHK_FCB1987D4CEAD39C",
+          "CHK_BC46FD1F054CFC3B"
+        ],
+        "text": "청년정책 자립준비청년 자립수당 지원의 신청기간은 미제공부터 미제공까지이며, 기간 상태는 unknown이다. 신청방법은 미제공이고, 제출서류는 미제공 (not_provided)이다."
+      },
+      {
+        "dataset": "youth_policy",
+        "chunk_type": "policy_application",
+        "count": 3,
+        "entity_ids": [
+          "20250904005400211628",
+          "20260330005400212327",
+          "20261007005400213924"
+        ],
+        "chunk_ids": [
+          "CHK_04ED3424EEA7D40D",
+          "CHK_411A9748DAAFBA71",
+          "CHK_C632D6EF1EF6372D"
+        ],
+        "text": "청년정책 출산장려금 지원의 신청기간은 미제공부터 미제공까지이며, 기간 상태는 unknown이다. 신청방법은 미제공이고, 제출서류는 미제공 (not_provided)이다."
+      },
+      {
+        "dataset": "youth_policy",
+        "chunk_type": "policy_application",
+        "count": 3,
+        "entity_ids": [
+          "20250718005400211452",
+          "20260406005400212488",
+          "20261004005400213841"
+        ],
+        "chunk_ids": [
+          "CHK_DEF460FDF056B5D2",
+          "CHK_AEFD7725D5E52437",
+          "CHK_345097B73906F300"
+        ],
+        "text": "청년정책 자립지원전담기관 운영의 신청기간은 미제공부터 미제공까지이며, 기간 상태는 unknown이다. 신청방법은 미제공이고, 제출서류는 미제공 (not_provided)이다."
+      },
+      {
+        "dataset": "youth_policy",
+        "chunk_type": "policy_application",
+        "count": 3,
+        "entity_ids": [
+          "20250718005400211405",
+          "20251114005400211892",
+          "20261002005400213810"
+        ],
+        "chunk_ids": [
+          "CHK_DFAB3F170953814D",
+          "CHK_EFC2E87C1E8D5F40",
+          "CHK_C163743C63C46CEE"
+        ],
+        "text": "청년정책 청년성장프로젝트의 신청기간은 미제공부터 미제공까지이며, 기간 상태는 unknown이다. 신청방법은 미제공이고, 제출서류는 미제공 (not_provided)이다."
+      },
+      {
+        "dataset": "youth_policy",
+        "chunk_type": "policy_application",
+        "count": 3,
+        "entity_ids": [
+          "20250714005400211207",
+          "20250718005400211393",
+          "20260506005400213146"
+        ],
+        "chunk_ids": [
+          "CHK_2C0C276DFD60B3AD",
+          "CHK_54CC5519BDD3A210",
+          "CHK_53523F3396FD9098"
+        ],
+        "text": "청년정책 청년농업인 영농 스타트업 지원의 신청기간은 미제공부터 미제공까지이며, 기간 상태는 unknown이다. 신청방법은 미제공이고, 제출서류는 미제공 (not_provided)이다."
+      },
+      {
+        "dataset": "youth_policy",
+        "chunk_type": "policy_eligibility",
+        "count": 3,
+        "entity_ids": [
+          "20250328005400210670",
+          "20260413005400212718",
+          "20260422005400212862"
+        ],
+        "chunk_ids": [
+          "CHK_7EB031FC50CDCA20",
+          "CHK_B47CBF622F868D06",
+          "CHK_BBA63912083BE853"
+        ],
+        "text": "청년정책 서귀포시 취업준비 청년 자격증 등 응시료 지원사업의 대상 연령은 19세부터 39세까지이며, 소득 원천값은 최소 0 (present), 최대 0 (present)이다. 소득 제한 여부는 원천 데이터 해석이 필요하다. 적용 지역은 50130이다."
+      },
+      {
+        "dataset": "youth_policy",
+        "chunk_type": "policy_eligibility",
+        "count": 3,
+        "entity_ids": [
+          "20250718005400211392",
+          "20260416005400212752",
+          "20260422005400212860"
+        ],
+        "chunk_ids": [
+          "CHK_6F5C03A92E5F3FA2",
+          "CHK_2E69128E038724EA",
+          "CHK_249661240638CBA5"
+        ],
+        "text": "청년정책 탐나는 디지털 창작소 운영사업의 대상 연령은 0세부터 0세까지이며, 소득 원천값은 최소 0 (present), 최대 0 (present)이다. 소득 제한 여부는 원천 데이터 해석이 필요하다. 적용 지역은 50110, 50130이다."
+      },
+      {
+        "dataset": "youth_policy",
+        "chunk_type": "policy_eligibility",
+        "count": 3,
+        "entity_ids": [
+          "20250715005400111251",
+          "20260410005400212675",
+          "20260413005400212701"
+        ],
+        "chunk_ids": [
+          "CHK_C7784089BC214D53",
+          "CHK_AEF484B4551CCF3C",
+          "CHK_347E9318E0B500A8"
+        ],
+        "text": "청년정책 청년마음건강센터 운영의 대상 연령은 19세부터 34세까지이며, 소득 원천값은 최소 0 (present), 최대 0 (present)이다. 소득 제한 여부는 원천 데이터 해석이 필요하다. 적용 지역은 31110, 31140, 31170, 31200, 31710이다."
+      },
+      {
+        "dataset": "youth_policy",
+        "chunk_type": "policy_overview",
+        "count": 3,
+        "entity_ids": [
+          "20250715005400111250",
+          "20260410005400212673",
+          "20260413005400212698"
+        ],
+        "chunk_ids": [
+          "CHK_1CF8306DF9B006DE",
+          "CHK_050EDCFDE90F2806",
+          "CHK_EF213BF44E25FAF1"
+        ],
+        "text": "청년정책 청년사회서비스사업단 운영의 설명은 청년이 주체가 되어 지역사회서비스를 개발·제공함으로써 청년의 사회활동 참여기회를 보장하고 지역주민 삶의 질 향상"
+      },
+      {
+        "dataset": "youth_policy",
+        "chunk_type": "policy_eligibility",
+        "count": 3,
+        "entity_ids": [
+          "20250715005400111250",
+          "20260410005400212673",
+          "20260413005400212698"
+        ],
+        "chunk_ids": [
+          "CHK_34D0862B20AA3A89",
+          "CHK_22DD191170AE99EE",
+          "CHK_608644704BBDF059"
+        ],
+        "text": "청년정책 청년사회서비스사업단 운영의 대상 연령은 19세부터 39세까지이며, 소득 원천값은 최소 0 (present), 최대 0 (present)이다. 소득 제한 여부는 원천 데이터 해석이 필요하다. 적용 지역은 31110, 31140, 31170, 31200, 31710이다."
+      },
+      {
+        "dataset": "youth_policy",
+        "chunk_type": "policy_overview",
+        "count": 3,
+        "entity_ids": [
+          "20250715005400111249",
+          "20260410005400212672",
+          "20260413005400212697"
+        ],
+        "chunk_ids": [
+          "CHK_D654037C361474D0",
+          "CHK_EE1D1CF9489957D0",
+          "CHK_E62A40376145DD75"
+        ],
+        "text": "청년정책 대학생 천원의 아침밥 사업의 설명은 아침 식사 결식률이 높은 대학생을 대상으로 아침밥 먹는 문화 확산 및 쌀소비 촉진"
+      },
+      {
+        "dataset": "youth_policy",
+        "chunk_type": "policy_overview",
+        "count": 3,
+        "entity_ids": [
+          "20250714005400111223",
+          "20260410005400212668",
+          "20260413005400212694"
+        ],
+        "chunk_ids": [
+          "CHK_996B6B0BFC9EF5EB",
+          "CHK_46BA065FED8A6B7B",
+          "CHK_F57641FABD719EA8"
+        ],
+        "text": "청년정책 전세보증금 반환보증 보증료 지원의 설명은 최근 전세사기 피해에 취약한 저소득 청년들의 피해 예방을 위해 보증보험 가입 유도를 위한 청년 임차인 납부 반환보증 보증료 지원"
+      },
+      {
+        "dataset": "youth_policy",
+        "chunk_type": "policy_application",
+        "count": 3,
+        "entity_ids": [
+          "20250714005400111223",
+          "20260410005400212668",
+          "20260413005400212694"
+        ],
+        "chunk_ids": [
+          "CHK_95EDF6D49D680B58",
+          "CHK_9F5B788449DCEE46",
+          "CHK_451999ED636D92EA"
+        ],
+        "text": "청년정책 전세보증금 반환보증 보증료 지원의 신청기간은 미제공부터 미제공까지이며, 기간 상태는 unknown이다. 신청방법은 미제공이고, 제출서류는 미제공 (not_provided)이다."
+      },
+      {
+        "dataset": "youth_policy",
+        "chunk_type": "policy_eligibility",
+        "count": 3,
+        "entity_ids": [
+          "20250714005400111208",
+          "20250714005400111209",
+          "20260407005400212543"
+        ],
+        "chunk_ids": [
+          "CHK_3BC594CB5D73755E",
+          "CHK_3211C7A2EA229483",
+          "CHK_3CFCBCB6E2C58F27"
+        ],
+        "text": "청년정책 상안지구 행복주택 건립의 대상 연령은 0세부터 0세까지이며, 소득 원천값은 최소 0 (present), 최대 0 (present)이다. 소득 제한 여부는 원천 데이터 해석이 필요하다. 적용 지역은 31110, 31140, 31170, 31200, 31710이다."
+      },
+      {
+        "dataset": "savings",
+        "chunk_type": "product_overview",
+        "count": 2,
+        "entity_ids": [
+          "fss:saving:0010388:310005",
+          "fss:saving:0010388:310011"
+        ],
+        "chunk_ids": [
+          "CHK_04A35CDD1D2FFD07",
+          "CHK_3B5721487093BC3A"
+        ],
+        "text": "금융상품 퍼스트유 정기적금은 다올저축은행의 적금 상품이다. 가입방법은 영업점이며, 가입대상은 개인 (만 7세 이하 미성년자)이다. 우대조건은 [※유의사항] -가입대상: 만7세 이하 미성년자 -1인 1계좌 / 영업점 전용상품 (부모님 내방) -필요서류: 자녀 명의 가족관계서류, 기본증명서, 도장, 부모신분증 -부모님 인터넷뱅킹가입 필수 -가입금액: 최대 월 불입액 10만원이다. 기타 유의사항은 * 중도해지이율 (입금액마다 경과기간별 차등 적용) - 1개월미만 : 가입일의 보통예금 금리 - 6개월미만 : 약정이율X50% - 9개월미만 : 약정이율X55% - 12개월미만 : 약정이율X60% - 12개월이상 : 약정이율X70%이다."
+      },
+      {
+        "dataset": "savings",
+        "chunk_type": "product_overview",
+        "count": 2,
+        "entity_ids": [
+          "fss:saving:0010388:310006",
+          "fss:saving:0010388:310012"
+        ],
+        "chunk_ids": [
+          "CHK_D95D1AE105C8356E",
+          "CHK_E84B13B3C7E895A8"
+        ],
+        "text": "금융상품 직장인YES 정기적금은 다올저축은행의 적금 상품이다. 가입방법은 영업점이며, 가입대상은 개인 (직장인)이다. 우대조건은 [※유의사항] -가입대상: 직장인 (증빙서류 제출) -1인 1계좌 / 영업점 전용상품 -인터넷뱅킹가입 필수 -가입금액: 최대 월 불입액 30만원이다. 기타 유의사항은 * 중도해지이율 (입금액마다 경과기간별 차등 적용) - 1개월미만 : 가입일의 보통예금 금리 - 6개월미만 : 약정이율X50% - 9개월미만 : 약정이율X55% - 12개월미만 : 약정이율X60% - 12개월이상 : 약정이율X70%이다."
+      }
+    ]
+  },
+  "source": {
+    "traceable_count": 21355,
+    "untraceable_count": 0,
+    "traceability_rate": 1.0,
+    "examples": [],
+    "source_link_status_counts": {
+      "matched": 21355
+    }
+  },
+  "missing_value_handling": {
+    "policy_income_unresolved_count": 4009,
+    "relation_verification_status_counts": {
+      "not_verified": 21355
+    }
+  },
+  "id_stability": {
+    "evidence_ids": true,
+    "chunk_ids": true
+  },
+  "id_stability_pass": true,
+  "known_preprocessing_warnings": {
+    "youth_policy": {},
+    "loan": {
+      "rate_range_violation_count": 27,
+      "average_rate_missing_count": 52
+    },
+    "savings": {
+      "average_rate_missing_count": 1539
+    },
+    "deposit": {
+      "average_rate_missing_count": 2808
+    }
+  },
+  "status": "review_required"
+}

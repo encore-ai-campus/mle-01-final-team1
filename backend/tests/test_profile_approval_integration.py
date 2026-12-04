@@ -125,6 +125,105 @@ def test_real_profile_approval():
             outer_transaction.rollback()
 
 
+def test_confirmed_profile_fields_update_basic_and_financial_profiles_together():
+    user_id = uuid4()
+
+    with engine.connect() as conn:
+        transaction = conn.begin()
+
+        try:
+            conn.execute(
+                text("""
+                    INSERT INTO public.users
+                        (id, email, nickname, password_hash, birth_date)
+                    VALUES (
+                        :id, :email, '일괄승인테스트',
+                        'test-only-hash', DATE '2000-01-01'
+                    )
+                """),
+                {
+                    "id": user_id,
+                    "email": f"confirmed-fields-{user_id}@example.invalid",
+                },
+            )
+            conn.execute(
+                text("""
+                    INSERT INTO public.basic_profiles
+                        (user_id, region_sido, employment_status)
+                    VALUES (:user_id, '부산광역시', 'employed')
+                """),
+                {"user_id": user_id},
+            )
+            conn.execute(
+                text("""
+                    INSERT INTO public.financial_profiles
+                        (user_id, monthly_net_income_krw)
+                    VALUES (:user_id, 2000000)
+                """),
+                {"user_id": user_id},
+            )
+
+            TestSessionLocal = sessionmaker(
+                bind=conn,
+                join_transaction_mode="create_savepoint",
+            )
+
+            with patch(
+                "agent.profile.profile_approval_service.SessionLocal",
+                TestSessionLocal,
+            ):
+                service = ProfileApprovalService(user_id)
+                result = service.approve_confirmed_profile_fields([
+                    {
+                        "field": "monthly_net_income_krw",
+                        "value": 2800000,
+                        "approval_supported": True,
+                    },
+                    {
+                        "field": "employment_status",
+                        "value": "self_employed",
+                        "approval_supported": True,
+                    },
+                    {
+                        "field": "region_sido",
+                        "value": "서울특별시",
+                        "approval_supported": True,
+                    },
+                ])
+
+                assert result["status"] == "approved"
+                assert set(result["fields"]) == {
+                    "monthly_net_income_krw",
+                    "employment_status",
+                    "region_sido",
+                }
+
+                basic = conn.execute(
+                    text("""
+                        SELECT region_sido, employment_status, version
+                        FROM public.basic_profiles
+                        WHERE user_id = :user_id
+                    """),
+                    {"user_id": user_id},
+                ).one()
+                financial = conn.execute(
+                    text("""
+                        SELECT monthly_net_income_krw, version
+                        FROM public.financial_profiles
+                        WHERE user_id = :user_id
+                    """),
+                    {"user_id": user_id},
+                ).one()
+
+                assert basic.region_sido == "서울특별시"
+                assert basic.employment_status == "self_employed"
+                assert basic.version == 2
+                assert financial.monthly_net_income_krw == 2800000
+                assert financial.version == 2
+        finally:
+            transaction.rollback()
+
+
 def test_contract_approval_preserves_existing_records():
     user_id = uuid4()
 

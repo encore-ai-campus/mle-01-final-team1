@@ -1,4 +1,3 @@
-
 from getpass import getpass
 
 from sqlalchemy import MetaData, Table, select, update
@@ -8,16 +7,13 @@ from services.database import engine
 
 
 def main():
-    # Q1은 제외하고 Q2~Q9만 변경
-    emails = [
-        f"e2e-q{i}@example.invalid"
-        for i in range(2, 10)
-    ]
+    # Q5·Q6 통합 테스트 계정만 변경
+    emails = ["e2e-q5q6@example.invalid"]
 
     metadata = MetaData()
     users = Table("users", metadata, autoload_with=engine)
 
-    # 실제 DB에 존재하는 계정인지 확인
+    # 실제 DB에 계정이 존재하는지 확인
     with engine.connect() as conn:
         existing_emails = set(
             conn.execute(
@@ -29,21 +25,18 @@ def main():
 
     if missing:
         print("존재하지 않는 계정:", missing)
-
-    emails = sorted(existing_emails)
-
-    if not emails:
-        print("변경할 계정이 없습니다.")
+        print("안전을 위해 변경하지 않았습니다.")
         return
 
-    print(f"실제 변경 대상: {len(emails)}개 계정")
-
+    print(f"\n실제 변경 대상: {len(emails)}개 계정")
     print("비밀번호 변경 대상:")
+
     for email in emails:
         print(" -", email)
 
-    print("\nQ2~Q9에 동일한 비밀번호를 설정합니다.")
+    print("\nQ5·Q6 통합 계정의 비밀번호를 재설정합니다.")
 
+    # 비밀번호 입력
     password = getpass("새 비밀번호: ")
 
     if len(password) < 8:
@@ -56,7 +49,10 @@ def main():
         print("비밀번호가 일치하지 않습니다.")
         return
 
-    answer = input("8개 계정의 비밀번호를 변경할까요? (yes): ")
+    # 최종 확인
+    answer = input(
+        "\nQ5·Q6 통합 계정 1개의 비밀번호를 변경할까요? (yes): "
+    )
 
     if answer != "yes":
         print("취소했습니다.")
@@ -64,22 +60,22 @@ def main():
 
     password_hash = hash_password(password)
 
-    # Q2~Q9의 비밀번호 해시만 변경
+    # 해당 계정의 비밀번호 해시만 변경
     with engine.begin() as conn:
         result = conn.execute(
             update(users)
-            .where(users.c.email.in_(emails))
+            .where(users.c.email == emails[0])
             .values(password_hash=password_hash)
         )
 
-        if result.rowcount != len(emails):
+        if result.rowcount != 1:
             raise RuntimeError(
                 "변경된 계정 수가 예상과 달라 작업을 취소합니다."
             )
 
     print("\n비밀번호 변경 완료!")
-    print(f"변경된 계정: {len(emails)}개")
-    print("Q1 및 다른 사용자 계정은 변경하지 않았습니다.")
+    print("변경된 계정: e2e-q5q6@example.invalid")
+    print("다른 사용자 계정과 프로필 데이터는 변경하지 않았습니다.")
 
 
 if __name__ == "__main__":

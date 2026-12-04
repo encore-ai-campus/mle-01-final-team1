@@ -152,18 +152,64 @@ def run(state: SupervisorWorkingState, *, max_repairs: int) -> dict[str, Any]:
             active_scenario = prepared["scenario_state"] if prepared else src.get("scenario_state")
             pending = merge_pending_questions(decision.get("pending_input"), src, active_scenario)
             patch = {"pending_input": pending, "phase": "waiting_for_user"}
+
             if prepared:
                 patch["scenario_state"] = active_scenario
+
             if "intent" in decision:
                 patch["intent"] = merged_intent(src, decision)
+
             profile_changes = _profile_pending_changes(state.get("observations", []), src)
             patch.update(profile_changes)
+
+            approval_fields = {
+                f"{domain}_profile.{change['field']}"
+                for domain in ("basic", "financial")
+                for change in profile_changes.get(f"{domain}_profile_changes", [])
+            }
+
+            def is_duplicate_approval_question(question):
+                if question.get("status") != "pending":
+                    return False
+
+                if question.get("target") != "supervisor":
+                    return False
+
+                fields = question.get("fields") or []
+                if len(fields) != 1 or fields[0] not in approval_fields:
+                    return False
+
+                text = question.get("question") or ""
+                return any(
+                    phrase in text
+                    for phrase in (
+                        "반영해도 될까요",
+                        "저장해도 될까요",
+                        "저장할까요",
+                        "변경해도 될까요",
+                        "승인하시겠어요",
+                        "승인할까요",
+                        "승인해 주세요",
+                    )
+                )
+
+            if approval_fields:
+                patch["pending_input"] = [
+                    question
+                    for question in pending
+                    if not is_duplicate_approval_question(question)
+                ]
+
             approval_status = server_profile_update_status(src)
+
             if profile_changes or approval_status in {"pending", "waiting"}:
                 intent = deepcopy(patch.get("intent") or src.get("intent") or {})
                 intent.setdefault("supplied_values", {})
-                intent["profile_update_status"] = "waiting" if profile_changes else approval_status
+                intent["profile_update_status"] = (
+                    "waiting" if profile_changes else approval_status
+                )
                 patch["intent"] = intent
+
             attach_memory(src, state.get("observations", []), patch)
             route = "ask_user"
         elif kind == "compose":
