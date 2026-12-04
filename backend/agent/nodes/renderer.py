@@ -21,6 +21,43 @@ def _url(value):
     except ValueError: return None
 
 
+def _independent_search_feedback(state, resolved):
+    """Explain missing catalog results independently of the generated prose."""
+    searches = [task for task in rows(obj(state.get('execution_plan')).get('tasks'))
+                if task.get('agent') in ('product', 'policy')
+                and task.get('scenario_id') is None and not task.get('depends_on')]
+    if {task['agent'] for task in searches} != {'product', 'policy'}:
+        return set(), []
+
+    outcomes = {row['source_task_id']: row['outcome'] for row in resolved.outcomes}
+    task_ids = {task['task_id'] for task in searches}
+    retained_task_ids = task_ids if any(outcomes.get(tid) != 'found' for tid in task_ids) else set()
+    notices = []
+    for agent, label in (('product', '금융상품'), ('policy', '청년정책')):
+        tasks = [task for task in searches if task['agent'] == agent]
+        agent_task_ids = {task['task_id'] for task in tasks}
+        statuses = {outcomes.get(tid) for tid in agent_task_ids}
+        if 'found' in statuses:
+            continue
+        has_candidate = any(item['kind'] == 'C' and item['payload']['source_task_id'] in agent_task_ids
+                            for item in resolved.items.values())
+        if has_candidate:
+            continue
+        if 'partial' in statuses:
+            notice = ('청년정책의 모집 상태나 신청 조건을 추가 확인해야 합니다.' if agent == 'policy'
+                      else '금융상품의 공시 상태나 가입 조건을 추가 확인해야 합니다.')
+        elif any(task.get('status') == 'failed' for task in tasks):
+            notice = f'{label} 검색 중 오류가 발생했습니다.'
+        elif 'no_match' in statuses:
+            notice = f'조건을 충족하는 {label} 후보를 찾지 못했습니다.'
+        elif 'unsupported_scope' in statuses:
+            notice = f'요청하신 조건이 현재 {label} 검색 범위에 포함되지 않습니다.'
+        else:
+            notice = f'{label} 검색 결과를 검증하지 못했습니다.'
+        notices.append(notice)
+    return retained_task_ids, notices
+
+
 def render_response(state,*,general=False):
     advice=state.get('final_advice')
     if not isinstance(advice,dict) or advice.get('validation')!='passed':
@@ -29,6 +66,7 @@ def render_response(state,*,general=False):
     from agent.partial_fund_phase3 import mark_partial_omissions
     from .consultation_presentation_phase3 import enrich_response
     mark_partial_omissions(resolved)
+    retained_task_ids, search_limits = _independent_search_feedback(state, resolved)
     requested=[]; metrics=[]; comparisons=[]
     for section in advice['sections']:
         requested.extend(rows(section.get('candidate_refs'))); metrics.extend(rows(section.get('metrics')))
@@ -38,7 +76,10 @@ def render_response(state,*,general=False):
                 requested.extend(c['candidate_ref'] for c in rows(group.get('columns')) if isinstance(c.get('candidate_ref'),dict))
     cards=[]
     for item in resolved.items.values():
-        if item['kind']!='C' or item['payload'] not in requested: continue
+        if item['kind'] != 'C':
+            continue
+        if item['payload'] not in requested and item['payload']['source_task_id'] not in retained_task_ids:
+            continue
         c=item['internal']['candidate']; p=item['payload']; source=item['internal']['source']; elig=obj(c.get('eligibility'))
         # Preserve original conditions and display-ready attributes, not arbitrary source fields.
         card={'ref':deepcopy(p),'scenario_id':source['scenario_id'],'agent':item['internal']['agent'],
@@ -51,7 +92,7 @@ def render_response(state,*,general=False):
             if url: card[k]=url
         cards.append(card)
     dashboard=build_dashboard(resolved,metrics)
-    warnings=public_warnings(advice['warnings'])
+    warnings=public_warnings([*search_limits, *advice['warnings']])
     answer='\n\n'.join([advice['summary'],*[s['title']+'\n'+s['body'] for s in advice['sections']],
                             *(['주의사항\n'+'\n'.join('- '+w for w in warnings)] if warnings else [])])
     response={'schema_version':'consultation.v1','advice_id':advice['advice_id'],'answer':answer,

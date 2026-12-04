@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from .contracts import Domain, Searcher, Selector, rate_option_evidence_matches
 from agent.tests.dev_evaluation.trace import capture as dev_evaluation_trace
 from .profile_context import project_profile
-from agent.search_spec import normalize_spec, resolve_spec, SearchSpecError, UnresolvedReference, RECORDS
+from agent.search_spec import compare, normalize_spec, resolve_spec, SearchSpecError, UnresolvedReference, RECORDS
 from agent.retrieval_contract import fact_matches_target
 from .validation import filter_and_order, enrich_policy_benefits, validate_facts, validate_constraint_checks, sort_for
 from .retrieval_stability import policy_priority
@@ -333,6 +333,21 @@ class SearchAgent:
             return result('failed','검색 지시 또는 예산 계약 오류',warnings=['INVALID_SEARCH_INPUT'])
         try:
             today=self.today(); profile=_prepare_profile(self.domain,payload,today)
+            monthly_contribution = None
+            if mode != 'facts' and spec.get('product_types') == ['savings']:
+                inputs = payload.get('consultation_inputs') or {}
+                monthly_contribution = (inputs.get('monthly_contribution_krw') or {}).get('value')
+                term = (inputs.get('term_months') or {}).get('value')
+                filters = spec.get('filters', [])
+                term_filters = [f for f in filters if f['field'] == 'term_months']
+                # The intake can describe a savings horizon. Keep explicit product
+                # terms, and refine a range only when it already accepts the horizon.
+                if type(term) is int and term > 0 and all(
+                    f['op'] != 'eq' and 'value' in f and compare(term, f['op'], f['value'])
+                    for f in term_filters
+                ):
+                    spec['filters'] = [*(f for f in filters if f['field'] != 'term_months'),
+                                       {'field': 'term_months', 'op': 'eq', 'value': term}]
             original_filters=deepcopy(spec.get('filters',[]))
             spec=resolve_spec(self.domain,spec,profile,upstream)
             resolved_filters=[{**f, **({'value_ref':old['value_ref'],'comparison_basis':'stored_or_reported_contract' if old['value_ref']['kind']!='upstream' else 'upstream_fact'} if 'value_ref' in old else {})} for old,f in zip(original_filters,spec.get('filters',[]))]
@@ -340,6 +355,8 @@ class SearchAgent:
             if self.domain=='policy': from ..policy_agent.search_conditions import build_search_conditions
             else: from ..financial_product_agent.search_conditions import build_search_conditions
             criteria=build_search_conditions(payload['objective'],profile,today.isoformat(),spec=spec)
+            if type(monthly_contribution) is int and monthly_contribution > 0:
+                criteria['monthly_contribution_krw'] = monthly_contribution
             request={'domain':self.domain,'objective':payload['objective'],'user_query':'', 'profile_view':_public_profile(profile), 'as_of':today.isoformat(), 'limit':0 if mode=='facts' else MAX_POOL,'search_spec':spec,'search_criteria':criteria}
             if mode!='recommendations': request['fact_limit']=deepcopy(payload['fact_limit'])
         except UnresolvedReference:
@@ -369,7 +386,9 @@ class SearchAgent:
             for hit in hits:
                 hit['eligibility']=_eligibility(hit,profile)
                 if self.domain=='policy': enrich_policy_benefits(hit)
-            hits,unknown,excluded=filter_and_order(hits,spec,self.domain) if mode!='facts' else ([],0,0)
+            hits,unknown,excluded=filter_and_order(
+                hits, spec, self.domain, monthly_contribution=criteria.get('monthly_contribution_krw'),
+            ) if mode!='facts' else ([],0,0)
             warnings=list(raw['warnings'])
             if unknown: warnings.append('REQUIRED_FILTER_UNVERIFIED')
             if len(facts)>0 and any(f['status']!='verified' for f in facts): warnings.append('FACTS_NOT_ALL_VERIFIED')
@@ -433,6 +452,12 @@ class SearchAgent:
                     warnings.append('REQUIRED_TEXT_CONSTRAINT_UNVERIFIED_OR_FAILED'); continue
                 c=_candidate(h,item['reason'],0)
                 checks=grounded_review_checks(h,item.get('review_checks',[])); eligibility=c['eligibility']
+                if (criteria.get('monthly_contribution_krw') and
+                        'monthly_limit_krw' not in h['key_attributes']):
+                    catalog = catalog_records(h) or []
+                    if not any(record['field'] == 'monthly_limit_krw' and record['status'] in ('no_limit', 'not_listed')
+                               for record in catalog):
+                        notes = [*notes, '월 납입 한도는 상품 공시에서 추가 확인이 필요합니다.']
                 if checks or notes:
                     eligibility['text_review_checks']=checks
                     eligibility['unverified_conditions']=list(dict.fromkeys([*eligibility['unverified_conditions'],*(x['condition'] for x in checks),*notes]))

@@ -124,7 +124,20 @@ def run_reflection(state,*,model=None,config=None,semantic=True,replay=None):
                 removed=True
         if not removed: break
     if new:
-        complex_request=(len(active_tasks(state))>1 or any(t['agent']=='fund' for t in new)
+        tasks = active_tasks(state)
+        work_count = len(tasks)
+        independent_searches = all(
+            t['agent'] in ('product', 'policy') and not t['depends_on'] and t.get('scenario_id') is None
+            for t in tasks
+        )
+        if independent_searches:
+            # An empty or unavailable independent search has nothing to compare.
+            # The surviving search still goes through evidence and projection checks.
+            work_count = sum(
+                bool(results[t['task_id']]['data'].get('candidates') or results[t['task_id']]['data'].get('facts'))
+                for t in [*reusable, *new]
+            )
+        complex_request=(work_count>1 or any(t['agent']=='fund' for t in new)
                          or obj(state.get('intent')).get('operation')=='compare')
         if semantic and complex_request:
             targets=[{'task_id':t['task_id'],'target_run_id':t['run_id']} for t in new]

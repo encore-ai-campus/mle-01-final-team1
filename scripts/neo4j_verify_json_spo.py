@@ -31,6 +31,8 @@ POLICY_REQUIRED = {
 POLICY_OPTIONAL = {
     "policy_description": "string", "region_code": "string_array", "operating_institution_id": "string",
     "operating_institution": "string", "application_period": "string", "application_period_status": "string",
+    "application_period_code": "string", "business_start_date": "date", "business_end_date": "date",
+    "business_period_note": "string",
     "application_start_date": "date", "application_end_date": "date", "application_method": "string",
     "min_age": "integer", "max_age": "integer", "age_limit_flag": "string", "income_condition_note": "string",
     "application_url": "string", "policy_provision_method_code": "string",

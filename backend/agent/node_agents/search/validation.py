@@ -53,7 +53,7 @@ def sort_for(spec,category):
     return [{'field':'semantic_score','direction':'desc'}]
 
 
-def filter_and_order(hits,spec,domain):
+def filter_and_order(hits,spec,domain,*,monthly_contribution=None):
     """One actual option must satisfy every condition. Unknown mandatory values fail closed."""
     accepted=[]; unknown=0; excluded=0
     for hit in hits:
@@ -63,6 +63,11 @@ def filter_and_order(hits,spec,domain):
         if domain=='policy' and discovery_requested(domain,spec):
             if (spec.get('retrieval') or {}).get('temporal_scope','include_expired')=='current' and h['availability'] in {'expired','upcoming'}: excluded+=1; continue
         elif h['eligibility']['status']=='ineligible': excluded+=1; continue
+        if h['category'] == 'savings' and number(monthly_contribution):
+            limit = _attribute(h, 'monthly_limit_krw')
+            if number(limit) and limit < monthly_contribution:
+                excluded += 1
+                continue
         filters=spec.get('filters',[])
         basic=[f for f in filters if domain!='product' or f['field'] not in OPTION_FIELDS]
         if any(_attribute(h,f['field']) is None or (f['field'] in {'application_status','disclosure_status'} and _attribute(h,f['field'])=='unknown' and not compare('unknown',f['op'],f['value'])) for f in basic): unknown+=1; continue

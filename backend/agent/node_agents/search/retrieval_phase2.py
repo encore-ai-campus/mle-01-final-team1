@@ -76,7 +76,11 @@ CALL {{ WITH pool UNWIND pool AS p
  size([k IN $excluded WHERE txt CONTAINS k]) AS excluded
  ORDER BY area,rank DESC,excluded,p.policy_id LIMIT $pool_limit
  RETURN collect({{id:p.policy_id,name:p.policy_name,age_limit_flag:p.age_limit_flag,min_age:p.min_age,max_age:p.max_age,
- application_start_date:p.application_start_date,application_end_date:p.application_end_date,area:area}}) AS rows }}
+ application_start_date:p.application_start_date,application_end_date:p.application_end_date,
+ application_period_code:p.application_period_code,
+ business_start_date:p.business_start_date,business_end_date:p.business_end_date,
+ application_period:p.application_period,application_method:p.application_method,
+ business_period_note:p.business_period_note,area:area}}) AS rows }}
 RETURN size(pool) AS scanned,rows''',
  'product':f'''MATCH (p:FinancialProduct) WITH p LIMIT $scan_cap
 WITH collect(p) AS pool
@@ -302,7 +306,7 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         if (spec.get('retrieval') or {}).get('target_regions'):
             ids.sort(key=lambda x:kwmap.get(x,{}).get('area',3))
         if not ids:return [],partial,False,warnings
-        fields=('name','age_limit_flag','min_age','max_age','application_start_date','application_end_date')
+        fields=base.POLICY_PREVIEW_FIELDS
         valid=[]
         for pid in ids:
             a=kwmap.get(pid);b=vecmap.get(pid)

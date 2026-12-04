@@ -16,6 +16,28 @@ AMOUNT = r'(?<![\d.,])(?:\d[\d,]*(?:\.\d+)?)(?:\s*(?:억|천만|백만|십만|�
 MONEY = rf'(?:(?:\d[\d,]*(?:\.\d+)?)\s*억\s*(?:\d[\d,]*(?:\.\d+)?)\s*(?:천만|백만|십만|만|천|백|십)\s*원|{AMOUNT})'
 DURATION = r'(?<![\d.])\d{1,3}\s*(?:개월|년|달)'
 UNITS = {'':1,'억':10**8,'천만':10**7,'백만':10**6,'십만':10**5,'만':10**4,'천':1000,'백':100,'십':10}
+_REGION = (
+    r'서울(?:특별시)?|세종(?:특별자치시)?|제주(?:특별자치도)?|'
+    r'(?:부산|대구|인천|광주|대전|울산)(?:광역시)?|경기(?:도)?|'
+    r'강원(?:특별자치도|도)?|전북(?:특별자치도)?|전라[남북]도|'
+    r'충청[남북]도|경상[남북]도|충북|충남|전남|경북|경남'
+)
+_RESIDENCE = re.compile(
+    rf'(?:^|[.!?\n])\s*(?:(?:저는|제가|저희는|저희가)\s*)?(?:현재\s*)?'
+    rf'(?P<sido>{_REGION})(?:\s+(?P<sigungu>[가-힣]{{1,12}}[시군구]))?\s*'
+    r'(?:에\s*(?:사는|살고|살아요|거주)|거주)'
+)
+_HOUSEHOLD = re.compile(
+    r'(?:^|[.!?\n])\s*(?:(?:저는|제가|저희는|저희가)\s*[^.!?\n]{0,45}?|'
+    r'(?:\d{1,3}\s*(?:세|살)\s*)?)(?<!\d)(?P<v>[1-9]\d?)\s*인\s*가구'
+    r'\s*(?:입니다|이에요|예요|이고|이며|에 해당)'
+)
+_SELF_AGE = re.compile(
+    r'(?:^|[.!?\n])\s*(?:(?:저는|제가|제\s*나이는)\s*'
+    r'(?:(?!(?:친구|부모|자녀|형제|동생|배우자|가족))[^.!?\n]){0,45}?)?'
+    r'(?<!\d)(?:만\s*)?(?P<v>\d{1,3})\s*(?:세|살)\s*'
+    r'(?=입니다|이에요|예요|이고|이며|[1-9]\d?\s*인\s*가구)'
+)
 
 
 def parse_money(text):
@@ -154,6 +176,18 @@ def extract_inputs(text, turn_id):
     for key,(pattern,parser) in patterns.items():
         pair=_unique_matches(text,pattern,parser)
         if pair: out[key]=_fact(pair[0],pair[1],turn_id)
+    self_age = _unique_matches(text, _SELF_AGE.pattern, int)
+    if self_age and self_age[0] <= 120:
+        out['age'] = {**_fact(*self_age, turn_id), 'self_reported': True}
+    residences = {(match['sido'], match['sigungu']) for match in _RESIDENCE.finditer(text)}
+    if len(residences) == 1:
+        sido, sigungu = residences.pop()
+        out['region_sido'] = _fact(sido, sido, turn_id)
+        if sigungu:
+            out['region_sigungu'] = _fact(sigungu, sigungu, turn_id)
+    household = _unique_matches(text, _HOUSEHOLD.pattern, int)
+    if household:
+        out['household_size'] = _fact(*household, turn_id)
     # Contextual amount when the user explicitly wants liquid funds preserved.
     liquid=_unique_matches(text,rf'(?P<v>{MONEY})\s*(?:정도)?(?:는|은|을)?\s*(?:언제든|언제라도|필요할\s*때)\s*(?:꺼낼|찾을|인출|사용)',parse_money)
     if liquid and 'emergency_reserve_krw' not in out: out['emergency_reserve_krw']=_fact(*liquid,turn_id)

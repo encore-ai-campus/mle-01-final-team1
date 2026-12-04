@@ -25,6 +25,7 @@ PRODUCT_EVIDENCE = (
 RATE_EVIDENCE = ("base_rate", "min_rate", "max_rate", "average_rate")
 POLICY_EVIDENCE = (
     "application_period", "application_start_date", "application_end_date",
+    "application_period_code", "business_start_date", "business_end_date", "business_period_note",
     "application_method", "min_age", "max_age", "income_condition_note", "application_url",
 )
 DISCLOSURE_FIELDS = (
@@ -156,7 +157,7 @@ def prepare(folder, sample):
             raise ValueError(f"Duplicate policy ID: {policy_id}")
         policy_ids.add(policy_id)
         values = props(row, ("policy_name", "policy_description", "application_period_status", "age_limit_flag", *POLICY_EVIDENCE))
-        verify_dates(values, "application_start_date", "application_end_date")
+        verify_dates(values, "application_start_date", "application_end_date", "business_start_date", "business_end_date")
         codes = list(dict.fromkeys(require_id(code, "region_code") for code in row.get("region_code") or []))
         region_codes.update(codes)
         relationships["APPLIES_TO"] += len(codes)
