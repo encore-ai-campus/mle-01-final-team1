@@ -1,0 +1,146 @@
+{
+  "checked_at": "2026-12-04T12:13:53+09:00",
+  "source_commit": "935ebaf3b6e5e74778f790ec7a4d3971299c827b",
+  "environment": {
+    "neo4j_version": "5.26.34",
+    "neo4j_edition": "community",
+    "python_version": "3.12.13",
+    "operating_system": "Windows",
+    "database": "neo4j",
+    "target_scope": "isolated loopback HTTP",
+    "java_version": "openjdk version \"21.0.11\" 2026-04-21 LTS"
+  },
+  "source_sha256": {
+    "data/processed/deposit_products.json": "758178b737c54333676281eb6b9c43557181dbd899b5bbe1dc26b379de1c8d6d",
+    "data/processed/deposit_rates.json": "1662bd985cc84006ddf470e05fac0107df4ddd4dbb30ca6bf2130ad2cc635a2b",
+    "data/processed/loan_products.json": "c0897552088823ac43c0c98e84f8d79c31b22de4ee724449d8c16bc85d23eabb",
+    "data/processed/loan_rates.json": "64732b522b35812b04a791d506624df2a3f2a3508dda1607b8b460e7fdbd52be",
+    "data/processed/savings_products.json": "3542d835629ab835878ecdbde78bf02d27c457dea8c8609c30cd51060aeb24cc",
+    "data/processed/savings_rates.json": "d3b55f6b2efebd82d0c56e3ee1a76ace807b6fb41922d90b06705b0f815821bd",
+    "data/processed/youth_policy.json": "21e8d0c78aebe850b4cb0513766071c9fa549ab5d56d39612913db512b4e7881",
+    "scripts/neo4j_ingest.py": "56095f1e447194c633c83ae74ee85de5561eda32aafd88007896837929ffab49",
+    "scripts/neo4j_sample_30_schema.cypher": "3ec0ee6f961cd1ee24aa6ac381724c6ac5e75c8e92c186ac4ce7babc2008d490",
+    "scripts/neo4j_sample_30_load.cypher": "43bacf91fb39ffac03094392d9ae55570d5c9846dbe4192ec25f3f7ea6aae921"
+  },
+  "expected_failures_verified": true,
+  "cases": [
+    {
+      "case": "duplicate_deposit_rate_option_id",
+      "command": [
+        "python",
+        "-X",
+        "utf8",
+        "scripts/neo4j_ingest.py",
+        "--data-dir",
+        "<임시 입력 디렉터리>",
+        "--mode",
+        "load",
+        "--batch-size",
+        "60"
+      ],
+      "loader_exit_code": 1,
+      "loader_stdout": [],
+      "loader_stderr": [
+        "Duplicate rate option ID: fss:deposit:0010001:WR0001B:202610:S:1"
+      ],
+      "database_before": {
+        "nodes": 0,
+        "relationships": 0,
+        "constraints": 0
+      },
+      "database_after": {
+        "nodes": 0,
+        "relationships": 0,
+        "constraints": 0
+      },
+      "input_change": {
+        "file": "deposit_rates.json",
+        "copied_record_index": 0,
+        "record_count_before": 2808,
+        "record_count_after": 2809,
+        "fixture_sha256": "a9342d78b7ec21b6f86d8fe5fa2d2e906ca6c3824a1229acaff4a87ec6cc9708"
+      }
+    },
+    {
+      "case": "missing_required_uniqueness_constraints",
+      "command": [
+        "python",
+        "-X",
+        "utf8",
+        "scripts/neo4j_ingest.py",
+        "--data-dir",
+        "data/processed",
+        "--mode",
+        "load",
+        "--batch-size",
+        "60"
+      ],
+      "loader_exit_code": 1,
+      "loader_stdout": [
+        "{\"expected_nodes\": {\"FinancialProduct\": 830, \"ProductDisclosure\": 830, \"RateOption\": 4453, \"ProductType\": 3, \"Institution\": 596, \"YouthPolicy\": 4018, \"Benefit\": 4018, \"Region\": 262, \"Evidence\": 48644}, \"expected_relationships\": {\"SUPPORTED_BY\": 48644, \"APPLIES_TO\": 211813, \"OPERATED_BY\": 1516, \"HAS_DISCLOSURE\": 830, \"HAS_PRODUCT_TYPE\": 830, \"OFFERED_BY\": 830, \"HAS_RATE_OPTION\": 4453, \"HAS_BENEFIT\": 4018}, \"operator_name_conflicts\": 24}",
+        "target: 127.0.0.1/neo4j"
+      ],
+      "loader_stderr": [
+        "Missing required uniqueness constraints: [('Benefit', 'benefit_id'), ('Evidence', 'evidence_id'), ('FinancialProduct', 'product_id'), ('Institution', 'institution_id'), ('ProductDisclosure', 'disclosure_id'), ('ProductType', 'product_type_code'), ('RateOption', 'rate_option_id'), ('Region', 'region_code'), ('YouthPolicy', 'policy_id')]"
+      ],
+      "database_before": {
+        "nodes": 0,
+        "relationships": 0,
+        "constraints": 0
+      },
+      "database_after": {
+        "nodes": 0,
+        "relationships": 0,
+        "constraints": 0
+      }
+    }
+  ],
+  "success_control": {
+    "case": "load_with_required_schema",
+    "command": [
+      "python",
+      "-X",
+      "utf8",
+      "scripts/neo4j_ingest.py",
+      "--data-dir",
+      "data/processed",
+      "--mode",
+      "load",
+      "--batch-size",
+      "60"
+    ],
+    "loader_exit_code": 0,
+    "loader_stdout": [
+      "{\"expected_nodes\": {\"FinancialProduct\": 830, \"ProductDisclosure\": 830, \"RateOption\": 4453, \"ProductType\": 3, \"Institution\": 596, \"YouthPolicy\": 4018, \"Benefit\": 4018, \"Region\": 262, \"Evidence\": 48644}, \"expected_relationships\": {\"SUPPORTED_BY\": 48644, \"APPLIES_TO\": 211813, \"OPERATED_BY\": 1516, \"HAS_DISCLOSURE\": 830, \"HAS_PRODUCT_TYPE\": 830, \"OFFERED_BY\": 830, \"HAS_RATE_OPTION\": 4453, \"HAS_BENEFIT\": 4018}, \"operator_name_conflicts\": 24}",
+      "target: 127.0.0.1/neo4j",
+      "institutions: 596/596",
+      "products: 600/830",
+      "products: 830/830",
+      "policies: 600/4018",
+      "policies: 1200/4018",
+      "policies: 1800/4018",
+      "policies: 2400/4018",
+      "policies: 3000/4018",
+      "policies: 3600/4018",
+      "policies: 4018/4018",
+      "write counters: {\"nodesCreated\": 63654, \"relationshipsCreated\": 272934}",
+      "{\"nodes\": {\"Institution\": 596, \"FinancialProduct\": 830, \"ProductType\": 3, \"ProductDisclosure\": 830, \"Evidence\": 48644, \"RateOption\": 4453, \"YouthPolicy\": 4018, \"Region\": 262, \"Benefit\": 4018}, \"relationships\": {\"OFFERED_BY\": 830, \"HAS_PRODUCT_TYPE\": 830, \"HAS_DISCLOSURE\": 830, \"SUPPORTED_BY\": 48644, \"HAS_RATE_OPTION\": 4453, \"OPERATED_BY\": 1516, \"APPLIES_TO\": 211813, \"HAS_BENEFIT\": 4018}, \"total_nodes\": 63654, \"total_relationships\": 272934}"
+    ],
+    "loader_stderr": [],
+    "database_before": {
+      "nodes": 0,
+      "relationships": 0,
+      "constraints": 9
+    },
+    "database_after": {
+      "nodes": 63654,
+      "relationships": 272934,
+      "constraints": 9
+    },
+    "write_counters": {
+      "nodesCreated": 63654,
+      "relationshipsCreated": 272934
+    },
+    "elapsed_seconds": 12.547
+  }
+}
