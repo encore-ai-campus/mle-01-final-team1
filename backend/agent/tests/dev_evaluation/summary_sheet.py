@@ -139,7 +139,7 @@ def diagnostic_summary(meta):
     for event in meta.get('api_events') or []:
         if isinstance(event,dict) and event.get('event') in ('profile_registration','contract_approval','profile_approval','api_response','partial_followup'):
             pieces.append(f"API {event['event']}: {event.get('status','unknown')}"+(f" / {event['count']}건" if type(event.get('count')) is int else ''))
-    for key in ('supervisor_error','supervisor_error_code','composition_code','fallback_code'):
+    for key in ('supervisor_error','supervisor_error_code','supervisor_error_detail','composition_code','fallback_code'):   
         if diag.get(key): pieces.append(f"{key}: {diag[key]}")
     for task in meta.get('tasks') or []:
         partial=task.get('partial_calculation') or {}

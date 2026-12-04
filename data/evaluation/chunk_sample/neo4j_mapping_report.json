@@ -1,0 +1,94 @@
+{
+  "neo4j_validation": {
+    "nodes": 197,
+    "relationships": 216,
+    "evidence_nodes": 4,
+    "evidence_matches": 4,
+    "mismatches": []
+  },
+  "chunk_file": "data\\evaluation\\chunk_sample\\chunks.jsonl",
+  "neo4j_result_count": 4,
+  "semantic_match_count": 1,
+  "source_match_count": 1,
+  "internal_evidence_id_equal_count": 0,
+  "rows": [
+    {
+      "kind": "benefit",
+      "neo4j_product_id": null,
+      "neo4j_disclosure_id": null,
+      "neo4j_rate_option_id": null,
+      "neo4j_policy_id": "20261109005400214804",
+      "neo4j_benefit_id": "20261109005400214804:001",
+      "neo4j_evidence_id": "youth_policy|20261109005400214804|description|001",
+      "chunk_id": null,
+      "chunk_evidence_id": null,
+      "semantic_entity_match": false,
+      "source_match": false,
+      "internal_evidence_id_equal": false,
+      "verified_relation_ids": [
+        "HAS_BENEFIT",
+        "SUPPORTED_BY"
+      ],
+      "status": "not_in_current_sample"
+    },
+    {
+      "kind": "rate_option",
+      "neo4j_product_id": "fss:deposit:0010001:WR0001B",
+      "neo4j_disclosure_id": "fss:deposit:0010001:WR0001B:202610",
+      "neo4j_rate_option_id": "fss:deposit:0010001:WR0001B:202610:S:12",
+      "neo4j_policy_id": null,
+      "neo4j_benefit_id": null,
+      "neo4j_evidence_id": "deposit|fss:deposit:0010001:WR0001B:202610:S:12|base_rate|001",
+      "chunk_id": "CHK_EBE6FB461640EE76",
+      "chunk_evidence_id": "EVD_CB243158F04545B9",
+      "semantic_entity_match": true,
+      "source_match": true,
+      "internal_evidence_id_equal": false,
+      "verified_relation_ids": [
+        "HAS_DISCLOSURE",
+        "HAS_RATE_OPTION",
+        "SUPPORTED_BY"
+      ],
+      "status": "semantic_and_source_match"
+    },
+    {
+      "kind": "rate_option",
+      "neo4j_product_id": "fss:deposit:0010016:10511008001166004",
+      "neo4j_disclosure_id": "fss:deposit:0010016:10511008001166004:202610",
+      "neo4j_rate_option_id": "fss:deposit:0010016:10511008001166004:202610:S:12",
+      "neo4j_policy_id": null,
+      "neo4j_benefit_id": null,
+      "neo4j_evidence_id": "deposit|fss:deposit:0010016:10511008001166004:202610:S:12|base_rate|001",
+      "chunk_id": null,
+      "chunk_evidence_id": null,
+      "semantic_entity_match": false,
+      "source_match": false,
+      "internal_evidence_id_equal": false,
+      "verified_relation_ids": [
+        "HAS_DISCLOSURE",
+        "HAS_RATE_OPTION",
+        "SUPPORTED_BY"
+      ],
+      "status": "not_in_current_sample"
+    },
+    {
+      "kind": "youth_policy",
+      "neo4j_product_id": null,
+      "neo4j_disclosure_id": null,
+      "neo4j_rate_option_id": null,
+      "neo4j_policy_id": "20261109005400214804",
+      "neo4j_benefit_id": null,
+      "neo4j_evidence_id": "youth_policy|20261109005400214804|application_period|001",
+      "chunk_id": null,
+      "chunk_evidence_id": null,
+      "semantic_entity_match": false,
+      "source_match": false,
+      "internal_evidence_id_equal": false,
+      "verified_relation_ids": [
+        "SUPPORTED_BY"
+      ],
+      "status": "not_in_current_sample"
+    }
+  ],
+  "interpretation": "Neo4j Evidence ID와 Work의 EVD_* ID는 체계가 다르므로 동일 문자열 매칭이 아니라 rate_option_id/policy_id와 원본 source_locator를 통한 매핑으로 관리한다."
+}

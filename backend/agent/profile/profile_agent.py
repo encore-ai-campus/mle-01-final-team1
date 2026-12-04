@@ -158,6 +158,7 @@ def run_profile_agent(request: ProfileRequest) -> ProfileResult:
         income_facts,
         change_requested=save_requested,
         is_temporary=hypothetical,
+        current_profile=current_profile,
     )
 
     result["changes"].extend(income_changes)

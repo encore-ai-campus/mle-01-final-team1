@@ -217,8 +217,25 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
                 raise
             report = record_stage(state, "supervisor", "failed", type(exc).__name__)
             report["supervisor_error"] = type(exc).__name__
+
+            from agent.supervisor.llm.openai_api import OpenAIConnectionError
+
+            if isinstance(exc, OpenAIConnectionError):
+                import re
+
+                message = str(exc)
+
+                if re.fullmatch(r"OpenAI HTTP (400|401|403|404|429): .{1,120}", message):
+                    report["supervisor_error_detail"] = message
+                elif message in {
+                    "OpenAI API 통신 또는 응답 읽기에 실패했습니다.",
+                    "OpenAI 응답이 정상 완료되지 않았습니다.",
+                }:
+                    report["supervisor_error_detail"] = message
+
             code = diagnostic_code(str(exc))
-            if code: report["supervisor_error_code"] = code
+            if code:
+                report["supervisor_error_code"] = code
             if report.get("replans") and state.get("execution_plan"):
                 return Command(update={"workflow_report": report}, goto="evidence")
             return Command(update={"workflow_report": report, "phase": "failed", "final_advice": None}, goto="renderer")

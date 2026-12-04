@@ -144,7 +144,16 @@ def fuse_rankings(*channels):
 def region_terms(regions,book):
     labels=set();local=set();national=set((book or {}).get('nationwide_codes',[])) if regions else set()
     for raw in regions:
-        terms=raw.strip().split(); labels.add(normal_name(raw))
+        raw = raw.strip()
+
+        # 서울과 서울특별시를 동일하게 처리
+        if raw == "서울":
+            raw = "서울특별시"
+        elif raw.startswith("서울 "):
+            raw = "서울특별시 " + raw[len("서울 "):]
+
+        terms = raw.split()
+        labels.add(normal_name(raw))
         if len(terms)>1 and terms[-1].endswith(('시','군','구')) and len(terms[-1])>=2: labels.add(normal_name(terms[-1]))
         for code,entry in (book or {}).get('regions',{}).items():
             sido=entry.get('sido','');district=entry.get('sigungu','')
@@ -298,11 +307,21 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
                 vector,conflict=self._vector_rows(spec);partial|=conflict
             except Exception:errors+=1;partial=True;warnings.append('POLICY_VECTOR_CHANNEL_FAILED')
         if errors==(2 if route=='hybrid' else 1):raise base.LiveSearchError('ALL_REQUESTED_SEARCH_CHANNELS_FAILED')
-        # Explicit required words/regions need lexical evidence. Vector-only
-        # candidates may be considered only if no explicit required scope.
-        lexical_required=bool(_keywords(spec)['required'] or (spec.get('retrieval') or {}).get('target_regions'))
-        ids=fuse_rankings([r['id'] for r in kw],[r['id'] for r in vector]);kwmap={r['id']:r for r in kw};vecmap={r['id']:r for r in vector}
-        if lexical_required:ids=[x for x in ids if x in kwmap]
+        required_keywords = bool(_keywords(spec)['required'])
+        target_regions = (spec.get('retrieval') or {}).get('target_regions') or []
+
+        ids = fuse_rankings(
+            [r['id'] for r in kw],
+            [r['id'] for r in vector],
+        )
+        kwmap = {r['id']: r for r in kw}
+        vecmap = {r['id']: r for r in vector}
+
+        # 필수 키워드는 기존처럼 유지한다.
+        # 지역 조건만으로 벡터 후보를 제거하지 않는다.
+        # 지역 적합성은 아래 상세 조회 결과로 검증한다.
+        if required_keywords:
+            ids = [pid for pid in ids if pid in kwmap]
         if (spec.get('retrieval') or {}).get('target_regions'):
             ids.sort(key=lambda x:kwmap.get(x,{}).get('area',3))
         if not ids:return [],partial,False,warnings
@@ -320,6 +339,22 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
             if not detail or any(row.get(k)!=detail.get(k) for k in fields):partial=True;warnings.append('CATALOG_DETAIL_MISSING_OR_CHANGED');continue
             if pid in vecmap:row['score']=vecmap[pid]['score']
             hit=base.policy_hit(row,request['as_of'],detail);enrich_policy_benefits(hit)
+            # 키워드에서 찾지 못한 벡터 후보는
+            # Neo4j의 실제 지역 관계로 검증한다.
+            if target_regions and pid not in kwmap:
+                _, local_codes, national_codes = region_terms(
+                    target_regions,
+                    self.region_codebook,
+                )
+
+                allowed_codes = set(local_codes) | set(national_codes)
+                policy_codes = set(
+                    hit['key_attributes'].get('region_codes') or []
+                )
+
+                # 검증된 지역 코드가 없거나 관계가 일치하지 않으면 제외
+                if not allowed_codes or not (allowed_codes & policy_codes):
+                    continue
             if known_benefit_conflict(hit,spec):continue
             info=region_info(hit['key_attributes'].get('region_codes',[]),request['profile_view'],self.region_codebook)
             if info:hit['key_attributes']['region_match']=info

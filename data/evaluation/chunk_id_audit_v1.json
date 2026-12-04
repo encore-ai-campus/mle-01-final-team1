@@ -1,0 +1,14 @@
+{
+  "full_manifest": "data\\evaluation\\chunks\\v1\\chunks.jsonl",
+  "sample_manifest": "data\\evaluation\\neo4j_aligned_sample\\chunks.jsonl",
+  "sample_count": 13,
+  "matched_identity_count": 13,
+  "chunk_id_equal_count_v1": 8,
+  "record_index_changed_count": 5,
+  "text_equal_count": 13,
+  "stable_v2_common_identity_count": 13,
+  "stable_v2_equal_id_count": 13,
+  "stable_v2_all_equal": true,
+  "comparison_basis": "rate_option_id or policy_id or product_id + chunk_type",
+  "interpretation": "부분 샘플과 전체 데이터에서 records[index]가 달라지면 기존 v1 ID가 달라질 수 있다. stable-v2는 원천 레코드 키로 동일 ID를 유지한다."
+}

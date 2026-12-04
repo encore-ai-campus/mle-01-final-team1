@@ -8,17 +8,26 @@ def build_income_changes(
     *,
     change_requested: bool,
     is_temporary: bool,
+    current_profile: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """
-    Create profile change proposals only when explicitly requested.
+    Create income change proposals without writing to the DB.
 
-    Never write to the database.
-    Never convert unsupported income fields.
-    Never save hypothetical information.
+    - Require an approved proposal-generation path.
+    - Never propose hypothetical values.
+    - Support only mapped income fields.
+    - Skip values already present in the profile.
     """
 
     if not change_requested or is_temporary:
         return []
+
+    financial = (current_profile or {}).get("financial_profile") or {}
+
+    supported_fields = {
+        "financial_profile.monthly_net_income_krw",
+        "financial_profile.annual_gross_income_krw",
+    }
 
     changes = []
     seen = {}
@@ -26,11 +35,7 @@ def build_income_changes(
     for fact in extracted_info:
         target_field = fact.get("target_field")
 
-        # Income without a supported DB field cannot be saved.
-        if target_field not in {
-            "financial_profile.monthly_net_income_krw",
-            "financial_profile.annual_gross_income_krw",
-        }:
+        if target_field not in supported_fields:
             continue
 
         amount = fact.get("amount_krw")
@@ -38,7 +43,6 @@ def build_income_changes(
         if type(amount) is not int or amount < 0:
             raise ValueError("Invalid income amount")
 
-        # Reject contradictory values for the same field.
         if target_field in seen:
             if seen[target_field] != amount:
                 raise ValueError("Conflicting income values")
@@ -46,10 +50,18 @@ def build_income_changes(
 
         seen[target_field] = amount
 
+        field = target_field.split(".", 1)[1]
+
+        # Skip proposals when the DB already contains the same value.
+        existing_value = financial.get(field)
+
+        if type(existing_value) is int and existing_value == amount:
+            continue
+
         changes.append({
             "change_id": f"change_{uuid4().hex}",
             "domain": "financial",
-            "field": target_field.split(".", 1)[1],
+            "field": field,
             "value": amount,
         })
 
