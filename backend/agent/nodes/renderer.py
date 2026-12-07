@@ -4,6 +4,7 @@ from collections import defaultdict
 from copy import deepcopy
 from agent.node_agents.final_advice_agent.tools.source_text import safe_public_url
 from agent.node_agents.final_advice_agent.tools.result_resolver import resolve_state
+from agent.candidate_delivery import display_reviewed_candidate
 from agent.node_agents.final_advice_agent.tools.response_builder import server_orders_policy_benefits
 from agent.node_agents.search.retrieval_stability import policy_benefit_measure
 from .dashboard_builder import build_dashboard
@@ -98,11 +99,14 @@ def render_response(state,*,general=False):
             for group in rows(cmp.get('groups')):
                 requested.extend(c['candidate_ref'] for c in rows(group.get('columns')) if isinstance(c.get('candidate_ref'),dict))
     cards=[]
+    answer_cards=[]
     policy_links=[]
     for item in resolved.items.values():
         if item['kind'] != 'C':
             continue
-        if item['payload'] not in requested and item['payload']['source_task_id'] not in retained_task_ids:
+        display, selected_for_answer, original_display = display_reviewed_candidate(
+            item, resolved, requested, retained_task_ids)
+        if not display:
             continue
         c=item['internal']['candidate']; p=item['payload']; source=item['internal']['source']; elig=obj(c.get('eligibility'))
         # Preserve original conditions and display-ready attributes, not arbitrary source fields.
@@ -110,19 +114,22 @@ def render_response(state,*,general=False):
               'name':c['name'],'institution_name':c.get('institution_name') or obj(c.get('key_attributes')).get('institution_name'),'category':c.get('product_type') or c.get('policy_category'),
               'eligibility':deepcopy(elig),'availability':c.get('availability'),'as_of':c.get('as_of'),
               'summary_reason':c.get('summary_reason'),'key_attributes':deepcopy(c.get('key_attributes',{})),
-              'evidence_refs':deepcopy(c['evidence_refs'])}
+              'evidence_refs':deepcopy(c['evidence_refs']),
+              'selected_for_answer':selected_for_answer}
         for k in ('official_url','application_url'):
             url=safe_public_url(c.get(k))
             if url: card[k]=url
-        if item['context'].get('has_application_url') and card.get('application_url'):
-            policy_links.append(f"- {card['name']}: {card['application_url']}")
+        if original_display:
+            answer_cards.append(card)
+            if item['context'].get('has_application_url') and card.get('application_url'):
+                policy_links.append(f"- {card['name']}: {card['application_url']}")
         cards.append(card)
     dashboard=build_dashboard(resolved,metrics)
     warnings=public_warnings([*search_limits, *advice['warnings']])
     sections = deepcopy(advice['sections'])
     if server_orders_policy_benefits(resolved):
         sections.append({'title': '같은 지급 기준의 정책 혜택 비교',
-                         'body': '\n\n'.join(_policy_benefit_order(cards))})
+                         'body': '\n\n'.join(_policy_benefit_order(answer_cards))})
     answer='\n\n'.join([advice['summary'],*[s['title']+'\n'+s['body'] for s in sections],
                             *(['정책 신청 링크\n'+'\n'.join(dict.fromkeys(policy_links))] if policy_links else []),
                             *(['주의사항\n'+'\n'.join('- '+w for w in warnings)] if warnings else [])])

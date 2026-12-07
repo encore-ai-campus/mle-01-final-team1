@@ -70,6 +70,7 @@ function CandidateCard({card,result,groups,busy,registerBlocked,onRegister}:{car
     <div className="fp-candidate-title">
       <span className="xs muted">{str(card.institution_name)||agentNames[str(card.agent)]}</span>
       <b>{str(card.name)}</b>
+      {card.selected_for_answer===false && <span className="xs muted">검수 통과 검색 후보 · 최종 답변에서 별도 선택하지 않음</span>}
       {displayedDate && <span className="xs muted">{displayedDate}</span>}
     </div>
     {policy && <div className="fp-policy-facts">

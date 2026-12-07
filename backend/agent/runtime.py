@@ -3,6 +3,7 @@ Never cache a Supervisor, DB service, or profile for a particular user globally.
 """
 from functools import lru_cache
 from agent.workflow import build_workflow, AgentBinding
+from agent.consultation_observability import invoke_observed, observe_profile_port
 from agent.node_agents.fund_agent.guided import wrap_guided
 from agent.node_agents.fund_agent.fund_agent_main import build_finance_bindings
 from agent.node_agents.search.adaptive_selector import public_selector
@@ -19,6 +20,7 @@ def _supervisor(config):
     # get_workflow().invoke remains a supported development entry point; production
     # calls invoke_consultation below to attach request-local controls.
     bound_ports = ports if ports is not None else bind_mvp_ports()
+    bound_ports = observe_profile_port(bound_ports)
     if budget is None:
         return Supervisor(ports=bound_ports)
     return AdaptiveSupervisor(ports=bound_ports, budget=budget)
@@ -38,10 +40,17 @@ def get_workflow():
     return graph.with_config(config)
 
 
-def invoke_consultation(state, *, ports=None, budget=None, evaluation_sink=None):
+def invoke_consultation(state, *, ports=None, budget=None, evaluation_sink=None, observation=None):
     """One request, one budget; no user-specific closure in the cached graph."""
     budget = budget or ExecutionBudget.from_env()
     # Development-only evaluation; production graph behavior is unchanged.
     from agent.tests.dev_evaluation.runtime import invoke_with_evaluation
-    return invoke_with_evaluation(get_workflow().invoke, state, {"configurable": {"supervisor_ports": ports,
+    graph = get_workflow()
+    trace_enabled = get_langfuse_handler() is not None
+
+    def invoke(state, config):
+        return invoke_observed(graph, state, config=config, observation=observation,
+                               trace_enabled=trace_enabled)
+
+    return invoke_with_evaluation(invoke, state, {"configurable": {"supervisor_ports": ports,
                                                                   "execution_budget": budget}},evaluation_sink=evaluation_sink)

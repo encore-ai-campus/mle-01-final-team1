@@ -12,6 +12,8 @@ import {
   type Change,
 } from '../api/chat'
 import ConsultationResult from '../components/ConsultationResult'
+import ChatProgress from '../components/ChatProgress'
+import { initialProgress, reduceProgress } from '../api/chatProgress'
 import SavedConsultations from '../components/SavedConsultations'
 import {
   obj,
@@ -33,7 +35,7 @@ type Msg = {
     answers?: Answers
     clarificationReply?: boolean
     displayText?: string
-    confirmationAction?: 'confirm'
+    confirmationAction?: 'confirm' | 'consult_only'
   }
 }
 
@@ -317,6 +319,7 @@ export default function Chat() {
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState(initialProgress)
   const [profile, setProfile] = useState<Obj | null>(null)
   const [profileError, setProfileError] = useState(false)
   const [handled, setHandled] = useState<Record<string, string>>({})
@@ -392,7 +395,7 @@ export default function Chat() {
     scroll.current?.scrollTo({
       top: scroll.current.scrollHeight,
     })
-  }, [msgs, busy])
+  }, [msgs, busy, progress])
 
   async function run(
     text: string,
@@ -400,7 +403,7 @@ export default function Chat() {
     retry = false,
     clarificationReply = false,
     displayText?: string,
-    confirmationAction?: 'confirm',
+    confirmationAction?: 'confirm' | 'consult_only',
   ): Promise<boolean> {
     if (
       active.current ||
@@ -415,6 +418,7 @@ export default function Chat() {
     const c = new AbortController()
 
     active.current = c
+    setProgress(initialProgress())
     setBusy(true)
     setApprovalError('')
 
@@ -441,6 +445,11 @@ export default function Chat() {
         answers,
         clarificationReply,
         confirmationAction,
+        event => {
+          if (active.current === c && !c.signal.aborted) {
+            setProgress(prev => reduceProgress(prev, event))
+          }
+        },
       )
 
       if (active.current !== c) {
@@ -502,6 +511,7 @@ export default function Chat() {
     } finally {
       if (active.current === c) {
         active.current = null
+        setProgress(initialProgress())
         setBusy(false)
       }
     }
@@ -539,6 +549,7 @@ export default function Chat() {
     active.current = null
     session.current = null
 
+    setProgress(initialProgress())
     setBusy(false)
 
     setMsgs(p => [
@@ -559,6 +570,7 @@ export default function Chat() {
 
     setMsgs([])
     setInput('')
+    setProgress(initialProgress())
     setBusy(false)
     setHandled({})
     setApprovalError('')
@@ -934,6 +946,19 @@ export default function Chat() {
                     : '맞아요, 상담 진행'}
                 </button>
 
+                {confirmation.save_consent_required && (
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={busy}
+                    onClick={() => void run(
+                      '프로필에는 저장하지 않고 상담만 진행해 주세요.',
+                      undefined, false, false, undefined, 'consult_only',
+                    )}
+                  >
+                    저장 없이 상담
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn"
@@ -945,8 +970,8 @@ export default function Chat() {
               </div>
 
               <span className="xs muted">
-                실제 DB 저장은 기존 버전 검증 승인 버튼을 눌렀을 때만 수행됩니다.
-                지원되지 않는 필드는 프로필에 자동 저장되지 않습니다.
+                저장 동의를 선택한 경우에만 기존 승인 서비스의 검증을 거쳐 지원되는 필드를 저장합니다.
+                저장 없이 상담을 선택하면 이번 상담에만 사용합니다.
                 수정 시 원래 질문을 편집해 새 상담으로 시작합니다.
               </span>
             </div>
@@ -979,12 +1004,14 @@ export default function Chat() {
             ),
           )}
 
-          {busy && (
+          {busy && (active.current ? (
+            <ChatProgress state={progress} />
+          ) : (
             <div className="row small muted">
               <Loader2 size={16} />
-              상담 요청을 처리하고 있습니다.
+              프로필 변경 요청을 처리하고 있습니다.
             </div>
-          )}
+          ))}
 
           {/* 기존 추가 질문 */}
           {pending.length > 0 &&

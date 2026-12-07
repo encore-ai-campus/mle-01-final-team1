@@ -17,7 +17,7 @@ consultation_inputs는 현재 상담의 사용자 진술이며 DB 검증값이 �
 사실 조회 및 mixed의 facts는 서버가 처리한다. 추천 판단에서 mode는 recommendations/no_match/needs_input만 허용한다.
 search_spec.review_constraints의 각 필수 조건을 확인한다. constraint_checks에 index(0부터), status, evidence_ref, quote를 반환한다. matched에는 실제 review_text의 정확한 부분 인용을 넣는다. 확인되지 않으면 unknown, 반대이면 not_matched. 필수 조건의 미확인/불충족은 선택하지 않는다.
 정렬이 명시된 경우 Python의 정렬 순서에 맞춰 적합한 상위 후보를 선택한다. 동일 옵션에서 검증된 조건을 임의로 변경하지 않는다.
-정말 판단 불가능할 때만 needs_input 및 비어 있는 허용 프로필 필드를 최대 3개 반환한다. 일반 안내를 막지 않는다. 나이 확인이 정말 필수이고 age가 없다면 basic_profile.birth_date를 요청한다. age는 View 전용이다.
+공시 조건에 맞는 후보 비교·추천 자체는 개인 자격이 미확인이어도 기존 needs_check와 실제 근거를 사용해 조건부로 진행한다. 명시적인 확정 자격/승인 판단 또는 요구 필수 조건 때문에 실제로 유의미한 후보를 제공할 수 없는 경우에만 needs_input 및 비어 있는 허용 프로필 필드를 최대 3개 반환한다. 이미 제공된 상담 값이나 조회된 프로필을 다시 묻지 않는다. 필수 조건 검증과 ineligible 제외는 그대로 유지한다. 나이 확인이 정말 필수이고 age가 없다면 basic_profile.birth_date를 요청한다. age는 View 전용이다.
 reason은 해당 자료와 목적의 관련성만 350자 이내로 설명한다. 새 수치·자격 보장·계산 결과를 쓰지 않는다.
 """
 POLICY = "정책 담당: 신청 기간, 연령·지역·가구·소득의 자격 및 지원 혜택을 중심으로 선택한다. 정책 출처의 청년 적금, 정책대출은 정책 혜택으로 조사한다. 정부 매칭지원금과 금융기관 계약금리를 구분한다. 지원금 적립과 실제 지급 시점, 최대 지원액과 개인 수혜액, 대출 원금과 지원금을 혼동하지 않는다."

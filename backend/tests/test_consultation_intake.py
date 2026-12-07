@@ -291,7 +291,7 @@ def test_chat_waits_for_supervisor_confirmation_before_workflow(monkeypatch):
 
     chat_module.sessions._sessions.clear()
     first = chat_module.chat(
-        chat_module.ChatRequest(message=question),
+        chat_module.ChatRequest(message=question, request_profile_confirmation=True),
         current_user={"user_id": str(user_id)},
     )
 
@@ -387,7 +387,7 @@ def test_chat_does_not_resume_when_confirmed_profile_save_fails(monkeypatch):
 
     chat_module.sessions._sessions.clear()
     first = chat_module.chat(
-        chat_module.ChatRequest(message=QUESTION),
+        chat_module.ChatRequest(message=QUESTION, request_profile_confirmation=True),
         current_user={"user_id": str(user_id)},
     )
 
