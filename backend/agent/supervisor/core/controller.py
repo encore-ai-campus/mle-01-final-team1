@@ -1,0 +1,139 @@
+"""Active template-first Supervisor under the original production import paths.
+
+The original adaptive support is retained as a bounded fallback and the original
+Reason/Tools/Plan/Finalize nodes remain the only publishers of MainState patches.
+No parallel v2 application, no extra MainState keys, no DB writes here.
+"""
+from copy import deepcopy
+from .contract_support import ContractAwareSupervisor as ContractSupport
+from ..state import copy_main_source, create_working_state
+from ..tools.profile_fields import FIELDS, READ_FIELDS, validate_profile, source_with_reads
+from ..tools.memory import latest_user_text
+from ..adaptive_decision import fast_decision, safe_new_turn
+from ..node_planning.registry import REGISTRY
+from ..node_planning.router import select_rule
+from ..node_planning.calculation_catalog import CALCULATIONS,parse_calculation
+from ..node_planning.lookup_catalog import LOOKUPS,parse_lookup
+from ..node_planning.flows import flow_for
+from ..planning.engine import PlanningEngine
+from ..nodes.context_load import load
+from ..nodes.template_gate import direct_decision
+from agent.execution_policy import budget_scope
+
+class TemplateSupervisor(ContractSupport):
+    """Request-local, backwards-compatible constructor for production, CLI and tests."""
+    def __init__(self,decide=None,ports=None,*,budget=None,context_model=None,adaptive=None,**kwargs):
+        super().__init__(decide=decide,ports=ports,budget=budget,context_model=context_model,adaptive=adaptive,**kwargs)
+        self.last_template_id=None;self.last_template_preview=None
+        real=self.decider
+        def guided(context):
+            p=self.last_template_preview
+            if p is not None and self.adaptive:
+                # A guidance blueprint is not a trusted fact, result, approval, or
+                # authority to publish a plan. Legacy validation remains mandatory.
+                view={k:deepcopy(p[k]) for k in ('template_id','analysis_mode','status','checks','scenario_state','execution_plan')}
+                view['instructions']='템플릿은 노드 연결 및 필수 계산의 초안. 현재 실제 State/근거/사용자 의도와 대조해 조정. 가정과 확인값 구분. 미확인 계약 ID·금리·자격·승인 생성 금지. 후보별 독립성과 기존 validator 준수.'
+                context={**context,'template_guidance':view}
+            return real(context)
+        self.decider=guided
+
+    def _preview(self,work,question,tid):
+        """Generate only local guidance using already obtained observations."""
+        self.last_template_id=tid
+        try:
+            src=source_with_reads(work);ctx=src.get('consultation_context') or {}
+            profile={d:deepcopy(src.get(d,{})) for d in FIELDS}
+            memory=(src.get('memory') or {}).get('retrieved') or []
+            p,_=PlanningEngine.from_fixture(profile,memory).run(question,template_id=tid,seed_facts=ctx.get('facts') or {},prefer_seed=True)
+            self.last_template_preview=p
+            self._emit('template_compile',{'template_id':tid,'runtime_mode':flow_for(tid).mode,'draft_tasks':len(p['execution_plan']['tasks']),'missing_count':len(p['pending_input'])},route='requirements')
+        except Exception:self._note('TEMPLATE_PREVIEW_UNAVAILABLE')
+
+    def _contract_intake(self,work):
+        # Equivalent to the existing contract-aware read-only hook, but run once
+        # after this pipeline's preflight. Do not use catalogue data as personal terms.
+        if self.budget is None or work['source'].get('phase')=='executing':return
+        try:
+            from ..tools.contract_intake_phase2 import prepare_contract_context
+            with budget_scope(self.budget):intake=prepare_contract_context(self,work)
+            if intake is not None:
+                ctx=deepcopy(work['source'].get('consultation_context') or {})
+                ctx.pop('reported_contracts_v2',None)
+                if intake.get('records'):ctx['reported_contracts_v2']=intake
+                work['source']['consultation_context']=ctx;self.phase2_context=intake
+        except Exception:self._note('CONTRACT_INTAKE_FAILED')
+
+    def initial(self,main_state):
+        self.last_template_id=None;self.last_template_preview=None;self.phase2_context=None;self._first_decision=None
+        if not self.adaptive:return super().initial(main_state)
+        source=copy_main_source(main_state)
+        latest=latest_user_text(source) or '';ctx=source.get('consultation_context') or {}
+        continuing=source.get('phase')=='waiting_for_user'
+        question=(ctx.get('original_query') or latest) if continuing else latest
+        tid=select_rule(question)
+        # Preserve old authoritative paths: historical advice, existing execution
+        # plans/retries, profile approval, explicit custom or unresolved changes.
+        protected=(ctx.get('historical_advice_ref') or source.get('execution_plan') or source.get('scenario_state') or source.get('phase')=='executing'
+                   or any(source.get(k) for k in ('basic_profile_changes','financial_profile_changes','agent_results','review_results'))
+                   or (source.get('intent') or {}).get('profile_update_status') in {'waiting','pending'}
+                   or tid in {'custom','context_correction','profile_update'})
+        # Validate any preloaded authenticated snapshot before entering a direct route.
+        for domain in FIELDS:
+            if domain in source:validate_profile(domain,source[domain])
+        # Exact user-specified calculations and public facts are independent of account data.
+        # Bypass Profile, Memory, prior advice and dynamic planning entirely.
+        # Keep the existing publisher/validator and all approval/replan guards.
+        if not protected and ((tid in CALCULATIONS and parse_calculation(question)) or (tid in LOOKUPS and parse_lookup(question))):
+            try:
+                d=direct_decision(tid,question,source)
+                if d is not None:
+                    self.last_template_id=tid
+                    self._first_decision=d
+                    source['memory']=self._skip_memory(source)
+                    work=create_working_state(source)
+                    agent=LOOKUPS[tid].agent if tid in LOOKUPS else 'fund'
+                    self._route('advanced',agent+'_only_'+d['kind'])
+                    self._emit('template_route',{'template_id':tid,'runtime_mode':flow_for(tid).mode,'resumed':continuing},route='requirements')
+                    self._emit('requirements_gate',{'template_id':tid,'decision':d['kind'],'questions':len(d.get('pending_input',[])), 'profile_reads':0,'memory_reads':0,'search_tasks':len([t for t in (d.get('execution_plan') or {}).get('tasks',[]) if t['agent'] in ('product','policy')])},route='reason')
+                    if d['kind']=='submit_plan':
+                        self._emit('template_compile',{'template_id':tid,'task_ids':[t['task_id'] for t in d['execution_plan']['tasks']],'agents':[agent]},route='plan')
+                    return work
+            except Exception:self._note('CALCULATION_PROMOTION_REJECTED')
+        # General/public direct only under the original exact-match safe boundary.
+        fast_route,fast=fast_decision(source,latest)
+        if fast is not None or protected or tid in {'general','public_rate'}:
+            work=super().initial(main_state)
+            if tid not in {'general','public_rate','custom','profile_update','context_correction'} and self._first_decision is None:self._preview(work,question,tid)
+            return work
+        # New standalone or clarification-only continuation. Do not use old
+        # original intent when the latest message explicitly changes the plan.
+        if continuing and select_rule(latest) not in {'custom',tid}:
+            return super().initial(main_state)
+        template=REGISTRY[tid]
+        fields=tuple(f for f in dict.fromkeys(template.reads) if f in READ_FIELDS)
+        # A zero dynamic-tool budget is not an authorization to make extra reads.
+        allow_prefetch=self.max_tool_calls>0 and (self.budget is None or self.budget.can_work(min_seconds=4,min_calls=1))
+        if not allow_prefetch:fields=()
+        self.last_template_id=tid
+        self._emit('template_route',{'template_id':tid,'runtime_mode':flow_for(tid).mode,'resumed':continuing},route='context_read')
+        with budget_scope(self.budget):
+            work=load(self,source,fields,question if template.memory and allow_prefetch else '')
+        if tid in {'contract_switch','deposit_switch','policy_switch','maintain_and_add','contract_maturity','loan_refinance','loan_repayment','debt_vs_savings'}:
+            self._contract_intake(work)
+        if tid=='product_policy_combination':self._preview(work,question,tid)
+        # Direct promotion only for narrowly proven simple first/resumed routes.
+        guided_kind=(work['source'].get('consultation_context') or {}).get('guided_kind')
+        plain=(safe_new_turn(source) or (continuing and not source.get('execution_plan')))
+        simple_proven=plain and ((tid=='saving_recommendation' and guided_kind=='savings') or (tid=='deposit_allocation' and guided_kind=='deposit') or (tid=='product_policy_combination' and not continuing and self.last_template_preview is not None and self.last_template_preview['status']=='ready'))
+        if plain:
+            try:
+                d=direct_decision(tid,question,source_with_reads(work),simple_proven=simple_proven)
+                if d is not None:
+                    self._first_decision=d
+                    self._route('advanced','template_'+d['kind'])
+                    self._emit('requirements_gate',{'template_id':tid,'decision':d['kind'],'questions':len(d.get('pending_input',[]))},route='reason')
+                    return work
+            except Exception:self._note('TEMPLATE_PROMOTION_REJECTED')
+        if self.last_template_preview is None:self._preview(work,question,tid)
+        self._route('advanced','template_guided_reason')
+        return work

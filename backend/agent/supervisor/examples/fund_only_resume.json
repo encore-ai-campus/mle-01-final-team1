@@ -1,0 +1,689 @@
+{
+  "description": "독립 계획 미리보기, 실제 금융계산 아님",
+  "first_turn": {
+    "schema_version": "supervisor.template.preview.v2",
+    "consultation_id": "consultation_7e75b04501e74247b63e6fc84fe21f38",
+    "turn": 1,
+    "template_id": "simple_calculation",
+    "template_version": 2,
+    "template_title": "입력 조건으로 적금·예금 이자 계산",
+    "selection": "rule",
+    "analysis_mode": "candidate_compare",
+    "status": "waiting_for_user",
+    "next_node": "ask_user",
+    "profile_reads": [],
+    "memory_query": "",
+    "context_calls": {
+      "profile": 0,
+      "memory": 0
+    },
+    "profile_status": {},
+    "memory_status": "not_requested",
+    "memory_count": 0,
+    "memory_review_required": false,
+    "memory_references": [],
+    "facts": {
+      "calculation_kind": {
+        "value": "savings",
+        "quote": "적금",
+        "source": "user_reported"
+      },
+      "calculation_amount_krw": {
+        "value": 50000,
+        "quote": "5만원",
+        "source": "user_reported"
+      },
+      "calculation_rate_pct": {
+        "value": 3.0,
+        "quote": "3%",
+        "source": "user_reported"
+      }
+    },
+    "conflicts": [],
+    "requirements": [
+      {
+        "field": "calculation_amount_krw",
+        "label": "월 납입액 또는 일시 예치금",
+        "kind": "money",
+        "stage": "intake",
+        "status": "available",
+        "required": true,
+        "blocking": false,
+        "resolution": "continue"
+      },
+      {
+        "field": "term_months",
+        "label": "계산 기간",
+        "kind": "months",
+        "stage": "intake",
+        "status": "missing",
+        "required": true,
+        "blocking": true,
+        "resolution": "ask_user"
+      },
+      {
+        "field": "calculation_rate_pct",
+        "label": "적용할 연이율(%)",
+        "kind": "rate",
+        "stage": "intake",
+        "status": "available",
+        "required": true,
+        "blocking": false,
+        "resolution": "continue"
+      },
+      {
+        "field": "calculation_kind",
+        "label": "적금 또는 예금",
+        "kind": "text",
+        "stage": "intake",
+        "status": "available",
+        "required": true,
+        "blocking": false,
+        "resolution": "continue"
+      }
+    ],
+    "pending_input": [
+      {
+        "id": "ask_9deadb9fa469",
+        "question": "계산 기간을(를) 알려주세요.",
+        "fields": [
+          "term_months"
+        ],
+        "target": "supervisor",
+        "scenario_id": null,
+        "status": "pending"
+      }
+    ],
+    "scenario_state": null,
+    "execution_plan": {
+      "tasks": [
+        {
+          "task_id": "calculation",
+          "agent": "fund",
+          "objective": "calculate_savings_maturity 사용. 월 납입액 또는 일시 예치금(calculation_amount_krw)=50000 [사용자 원문/답변: 5만원]; 계산 기간(term_months)=미확인; 적용할 연이율(%)(calculation_rate_pct)=3.0 [사용자 원문/답변: 3%]; 적금 또는 예금(calculation_kind)=savings [사용자 원문/답변: 적금]. 명목 연이율 가정, 단리, 세전 기준; 적금은 월말 정액 납입. 실제 상품 가입·약정 또는 세후 수령액을 보장하지 않음. 숫자 원문 quote 또는 검증된 extra_answers 참조만 사용. 상품 검색 없음.",
+          "depends_on": [],
+          "scenario_id": null
+        }
+      ]
+    },
+    "waves": [
+      [
+        "calculation"
+      ]
+    ],
+    "checks": [
+      "검증 근거/사용자 진술/가정 구분",
+      "가입·신청 가능성과 최고금리 보장 금지",
+      "동일 자금 중복 사용 금지",
+      "프로필 영속 변경은 별도 승인",
+      "사용자가 지정한 숫자 또는 검증된 추가 답변만 사용",
+      "상품/정책 검색 호출 없음",
+      "명목 연이율 가정, 단리, 세전 기준; 적금은 월말 정액 납입. 실제 상품 가입·약정 또는 세후 수령액을 보장하지 않음."
+    ],
+    "node_commands": [
+      {
+        "task_id": "calculation",
+        "agent": "fund",
+        "scope": "single",
+        "input_from": [],
+        "candidate_source_task_id": null,
+        "output_to": "collector",
+        "execution_contract": "agent_output",
+        "objective": "calculate_savings_maturity 사용. 월 납입액 또는 일시 예치금(calculation_amount_krw)=50000 [사용자 원문/답변: 5만원]; 계산 기간(term_months)=미확인; 적용할 연이율(%)(calculation_rate_pct)=3.0 [사용자 원문/답변: 3%]; 적금 또는 예금(calculation_kind)=savings [사용자 원문/답변: 적금]. 명목 연이율 가정, 단리, 세전 기준; 적금은 월말 정액 납입. 실제 상품 가입·약정 또는 세후 수령액을 보장하지 않음. 숫자 원문 quote 또는 검증된 extra_answers 참조만 사용. 상품 검색 없음.",
+        "fund_command": {
+          "tool_hint": "calculate_savings_maturity",
+          "arguments_from": {
+            "monthly_contribution_krw": {
+              "quote": "5만원",
+              "value": 50000
+            },
+            "term_months": {
+              "field": "term_months",
+              "status": "waiting",
+              "value": null
+            },
+            "annual_rate_pct": {
+              "quote": "3%",
+              "value": 3.0
+            }
+          },
+          "assumptions": {
+            "interest_type": "simple",
+            "tax_rate_pct": null,
+            "contribution_timing": "end"
+          },
+          "note": "계산 지시/입력 출처 매니페스트. 실제 실행은 기존 Fund 도구 검증을 사용."
+        },
+        "wave": 1
+      }
+    ],
+    "node_connections": [
+      {
+        "from": "dispatcher",
+        "to": "calculation",
+        "channel": "task_input",
+        "scenario_id": null
+      },
+      {
+        "from": "calculation",
+        "to": "collector",
+        "channel": "agent_output",
+        "scenario_id": null
+      }
+    ],
+    "scenario_mode": "single",
+    "calculation_contract": {
+      "tool_hint": "calculate_savings_maturity",
+      "bindings": {
+        "monthly_contribution_krw 또는 principal_krw": "calculation_amount_krw",
+        "term_months": "term_months",
+        "annual_rate_pct": "calculation_rate_pct"
+      },
+      "assumptions": "명목 연이율 가정, 단리, 세전 기준; 적금은 월말 정액 납입. 실제 상품 가입·약정 또는 세후 수령액을 보장하지 않음.",
+      "missing_fields": [
+        "term_months"
+      ],
+      "search_required": false,
+      "per_task": {
+        "calculation": {
+          "tool_hint": "calculate_savings_maturity",
+          "arguments_from": {
+            "monthly_contribution_krw": {
+              "quote": "5만원",
+              "value": 50000
+            },
+            "term_months": {
+              "field": "term_months",
+              "status": "waiting",
+              "value": null
+            },
+            "annual_rate_pct": {
+              "quote": "3%",
+              "value": 3.0
+            }
+          },
+          "assumptions": {
+            "interest_type": "simple",
+            "tax_rate_pct": null,
+            "contribution_timing": "end"
+          },
+          "note": "계산 지시/입력 출처 매니페스트. 실제 실행은 기존 Fund 도구 검증을 사용."
+        }
+      }
+    },
+    "control_flow": {
+      "template_id": "simple_calculation",
+      "runtime_mode": "fund_only_if_validated",
+      "nodes": [
+        "entry",
+        "route",
+        "requirements",
+        "ask_user",
+        "compile",
+        "reason",
+        "plan",
+        "finalize",
+        "plan_validator",
+        "dispatcher",
+        "fund",
+        "collector",
+        "evidence",
+        "reflection",
+        "final_advice"
+      ],
+      "edges": [
+        {
+          "from": "entry",
+          "to": "route",
+          "when": "new_or_resume"
+        },
+        {
+          "from": "route",
+          "to": "requirements",
+          "when": "strict_standalone_match_no_context_reads"
+        },
+        {
+          "from": "requirements",
+          "to": "ask_user",
+          "when": "missing_user_input"
+        },
+        {
+          "from": "ask_user",
+          "to": "entry",
+          "when": "next_request_resume"
+        },
+        {
+          "from": "requirements",
+          "to": "compile",
+          "when": "all_required_inputs_valid"
+        },
+        {
+          "from": "compile",
+          "to": "reason",
+          "when": "preselected_decision_no_llm"
+        },
+        {
+          "from": "compile",
+          "to": "reason",
+          "when": "ambiguous_or_invalid_fallback_to_bounded_planner"
+        },
+        {
+          "from": "reason",
+          "to": "plan",
+          "when": "submit_plan"
+        },
+        {
+          "from": "reason",
+          "to": "finalize",
+          "when": "ask_user"
+        },
+        {
+          "from": "plan",
+          "to": "finalize",
+          "when": "native_contract_validation"
+        },
+        {
+          "from": "finalize",
+          "to": "plan_validator",
+          "when": "verified_single_agent_dag"
+        },
+        {
+          "from": "finalize",
+          "to": "ask_user",
+          "when": "validated_questions"
+        },
+        {
+          "from": "plan_validator",
+          "to": "dispatcher",
+          "when": "valid"
+        },
+        {
+          "from": "dispatcher",
+          "to": "fund",
+          "when": "independent_specialist_task"
+        },
+        {
+          "from": "fund",
+          "to": "collector",
+          "when": "agent_output"
+        },
+        {
+          "from": "collector",
+          "to": "evidence",
+          "when": "done_or_partial"
+        },
+        {
+          "from": "collector",
+          "to": "ask_user",
+          "when": "additional_user_fields"
+        },
+        {
+          "from": "evidence",
+          "to": "reflection",
+          "when": "evidence_ready"
+        },
+        {
+          "from": "reflection",
+          "to": "final_advice",
+          "when": "verified_or_conditional"
+        }
+      ],
+      "parallel_context_reads": false,
+      "profile_reads": [],
+      "memory_required": false,
+      "skipped_on_direct_path": [
+        "profile_read",
+        "memory_read",
+        "product",
+        "policy"
+      ],
+      "note": "가능한 제어 흐름. 전문 작업 DAG는 실행계획과 waves가 결정. 검증 실패 시 기존 제한된 경로로 전환."
+    },
+    "execution_allowed": false,
+    "preview_only": true,
+    "direct_template_match": true,
+    "template_sources": {
+      "scenario": "scenario_planning/registry.py",
+      "node": "node_planning/compiler.py",
+      "recipe": "node_planning/recipes/"
+    }
+  },
+  "second_turn": {
+    "schema_version": "supervisor.template.preview.v2",
+    "consultation_id": "consultation_7e75b04501e74247b63e6fc84fe21f38",
+    "turn": 2,
+    "template_id": "simple_calculation",
+    "template_version": 2,
+    "template_title": "입력 조건으로 적금·예금 이자 계산",
+    "selection": "resume",
+    "analysis_mode": "candidate_compare",
+    "status": "ready",
+    "next_node": "plan_validator",
+    "profile_reads": [],
+    "memory_query": "",
+    "context_calls": {
+      "profile": 0,
+      "memory": 0
+    },
+    "profile_status": {},
+    "memory_status": "not_requested",
+    "memory_count": 0,
+    "memory_review_required": false,
+    "memory_references": [],
+    "facts": {
+      "calculation_kind": {
+        "value": "savings",
+        "quote": "적금",
+        "source": "user_reported"
+      },
+      "calculation_amount_krw": {
+        "value": 50000,
+        "quote": "5만원",
+        "source": "user_reported"
+      },
+      "calculation_rate_pct": {
+        "value": 3.0,
+        "quote": "3%",
+        "source": "user_reported"
+      },
+      "term_months": {
+        "value": 12,
+        "quote": "1년이요",
+        "source": "user_reported"
+      }
+    },
+    "conflicts": [],
+    "requirements": [
+      {
+        "field": "calculation_amount_krw",
+        "label": "월 납입액 또는 일시 예치금",
+        "kind": "money",
+        "stage": "intake",
+        "status": "available",
+        "required": true,
+        "blocking": false,
+        "resolution": "continue"
+      },
+      {
+        "field": "term_months",
+        "label": "계산 기간",
+        "kind": "months",
+        "stage": "intake",
+        "status": "available",
+        "required": true,
+        "blocking": false,
+        "resolution": "continue"
+      },
+      {
+        "field": "calculation_rate_pct",
+        "label": "적용할 연이율(%)",
+        "kind": "rate",
+        "stage": "intake",
+        "status": "available",
+        "required": true,
+        "blocking": false,
+        "resolution": "continue"
+      },
+      {
+        "field": "calculation_kind",
+        "label": "적금 또는 예금",
+        "kind": "text",
+        "stage": "intake",
+        "status": "available",
+        "required": true,
+        "blocking": false,
+        "resolution": "continue"
+      }
+    ],
+    "pending_input": [],
+    "scenario_state": null,
+    "execution_plan": {
+      "tasks": [
+        {
+          "task_id": "calculation",
+          "agent": "fund",
+          "objective": "calculate_savings_maturity 사용. 월 납입액 또는 일시 예치금(calculation_amount_krw)=50000 [사용자 원문/답변: 5만원]; 계산 기간(term_months)=12 [사용자 원문/답변: 1년이요]; 적용할 연이율(%)(calculation_rate_pct)=3.0 [사용자 원문/답변: 3%]; 적금 또는 예금(calculation_kind)=savings [사용자 원문/답변: 적금]. 명목 연이율 가정, 단리, 세전 기준; 적금은 월말 정액 납입. 실제 상품 가입·약정 또는 세후 수령액을 보장하지 않음. 숫자 원문 quote 또는 검증된 extra_answers 참조만 사용. 상품 검색 없음.",
+          "depends_on": [],
+          "scenario_id": null
+        }
+      ]
+    },
+    "waves": [
+      [
+        "calculation"
+      ]
+    ],
+    "checks": [
+      "검증 근거/사용자 진술/가정 구분",
+      "가입·신청 가능성과 최고금리 보장 금지",
+      "동일 자금 중복 사용 금지",
+      "프로필 영속 변경은 별도 승인",
+      "사용자가 지정한 숫자 또는 검증된 추가 답변만 사용",
+      "상품/정책 검색 호출 없음",
+      "명목 연이율 가정, 단리, 세전 기준; 적금은 월말 정액 납입. 실제 상품 가입·약정 또는 세후 수령액을 보장하지 않음."
+    ],
+    "node_commands": [
+      {
+        "task_id": "calculation",
+        "agent": "fund",
+        "scope": "single",
+        "input_from": [],
+        "candidate_source_task_id": null,
+        "output_to": "collector",
+        "execution_contract": "agent_output",
+        "objective": "calculate_savings_maturity 사용. 월 납입액 또는 일시 예치금(calculation_amount_krw)=50000 [사용자 원문/답변: 5만원]; 계산 기간(term_months)=12 [사용자 원문/답변: 1년이요]; 적용할 연이율(%)(calculation_rate_pct)=3.0 [사용자 원문/답변: 3%]; 적금 또는 예금(calculation_kind)=savings [사용자 원문/답변: 적금]. 명목 연이율 가정, 단리, 세전 기준; 적금은 월말 정액 납입. 실제 상품 가입·약정 또는 세후 수령액을 보장하지 않음. 숫자 원문 quote 또는 검증된 extra_answers 참조만 사용. 상품 검색 없음.",
+        "fund_command": {
+          "tool_hint": "calculate_savings_maturity",
+          "arguments_from": {
+            "monthly_contribution_krw": {
+              "quote": "5만원",
+              "value": 50000
+            },
+            "term_months": {
+              "quote": "1년이요",
+              "value": 12
+            },
+            "annual_rate_pct": {
+              "quote": "3%",
+              "value": 3.0
+            }
+          },
+          "assumptions": {
+            "interest_type": "simple",
+            "tax_rate_pct": null,
+            "contribution_timing": "end"
+          },
+          "note": "계산 지시/입력 출처 매니페스트. 실제 실행은 기존 Fund 도구 검증을 사용."
+        },
+        "wave": 1
+      }
+    ],
+    "node_connections": [
+      {
+        "from": "dispatcher",
+        "to": "calculation",
+        "channel": "task_input",
+        "scenario_id": null
+      },
+      {
+        "from": "calculation",
+        "to": "collector",
+        "channel": "agent_output",
+        "scenario_id": null
+      }
+    ],
+    "scenario_mode": "single",
+    "calculation_contract": {
+      "tool_hint": "calculate_savings_maturity",
+      "bindings": {
+        "monthly_contribution_krw 또는 principal_krw": "calculation_amount_krw",
+        "term_months": "term_months",
+        "annual_rate_pct": "calculation_rate_pct"
+      },
+      "assumptions": "명목 연이율 가정, 단리, 세전 기준; 적금은 월말 정액 납입. 실제 상품 가입·약정 또는 세후 수령액을 보장하지 않음.",
+      "missing_fields": [],
+      "search_required": false,
+      "per_task": {
+        "calculation": {
+          "tool_hint": "calculate_savings_maturity",
+          "arguments_from": {
+            "monthly_contribution_krw": {
+              "quote": "5만원",
+              "value": 50000
+            },
+            "term_months": {
+              "quote": "1년이요",
+              "value": 12
+            },
+            "annual_rate_pct": {
+              "quote": "3%",
+              "value": 3.0
+            }
+          },
+          "assumptions": {
+            "interest_type": "simple",
+            "tax_rate_pct": null,
+            "contribution_timing": "end"
+          },
+          "note": "계산 지시/입력 출처 매니페스트. 실제 실행은 기존 Fund 도구 검증을 사용."
+        }
+      }
+    },
+    "control_flow": {
+      "template_id": "simple_calculation",
+      "runtime_mode": "fund_only_if_validated",
+      "nodes": [
+        "entry",
+        "route",
+        "requirements",
+        "ask_user",
+        "compile",
+        "reason",
+        "plan",
+        "finalize",
+        "plan_validator",
+        "dispatcher",
+        "fund",
+        "collector",
+        "evidence",
+        "reflection",
+        "final_advice"
+      ],
+      "edges": [
+        {
+          "from": "entry",
+          "to": "route",
+          "when": "new_or_resume"
+        },
+        {
+          "from": "route",
+          "to": "requirements",
+          "when": "strict_standalone_match_no_context_reads"
+        },
+        {
+          "from": "requirements",
+          "to": "ask_user",
+          "when": "missing_user_input"
+        },
+        {
+          "from": "ask_user",
+          "to": "entry",
+          "when": "next_request_resume"
+        },
+        {
+          "from": "requirements",
+          "to": "compile",
+          "when": "all_required_inputs_valid"
+        },
+        {
+          "from": "compile",
+          "to": "reason",
+          "when": "preselected_decision_no_llm"
+        },
+        {
+          "from": "compile",
+          "to": "reason",
+          "when": "ambiguous_or_invalid_fallback_to_bounded_planner"
+        },
+        {
+          "from": "reason",
+          "to": "plan",
+          "when": "submit_plan"
+        },
+        {
+          "from": "reason",
+          "to": "finalize",
+          "when": "ask_user"
+        },
+        {
+          "from": "plan",
+          "to": "finalize",
+          "when": "native_contract_validation"
+        },
+        {
+          "from": "finalize",
+          "to": "plan_validator",
+          "when": "verified_single_agent_dag"
+        },
+        {
+          "from": "finalize",
+          "to": "ask_user",
+          "when": "validated_questions"
+        },
+        {
+          "from": "plan_validator",
+          "to": "dispatcher",
+          "when": "valid"
+        },
+        {
+          "from": "dispatcher",
+          "to": "fund",
+          "when": "independent_specialist_task"
+        },
+        {
+          "from": "fund",
+          "to": "collector",
+          "when": "agent_output"
+        },
+        {
+          "from": "collector",
+          "to": "evidence",
+          "when": "done_or_partial"
+        },
+        {
+          "from": "collector",
+          "to": "ask_user",
+          "when": "additional_user_fields"
+        },
+        {
+          "from": "evidence",
+          "to": "reflection",
+          "when": "evidence_ready"
+        },
+        {
+          "from": "reflection",
+          "to": "final_advice",
+          "when": "verified_or_conditional"
+        }
+      ],
+      "parallel_context_reads": false,
+      "profile_reads": [],
+      "memory_required": false,
+      "skipped_on_direct_path": [
+        "profile_read",
+        "memory_read",
+        "product",
+        "policy"
+      ],
+      "note": "가능한 제어 흐름. 전문 작업 DAG는 실행계획과 waves가 결정. 검증 실패 시 기존 제한된 경로로 전환."
+    },
+    "execution_allowed": true,
+    "preview_only": true,
+    "direct_template_match": true,
+    "template_sources": {
+      "scenario": "scenario_planning/registry.py",
+      "node": "node_planning/compiler.py",
+      "recipe": "node_planning/recipes/"
+    }
+  }
+}
