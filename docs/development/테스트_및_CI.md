@@ -5,7 +5,8 @@
 | 경로 | 대상 | 실행 위치 |
 |---|---|---|
 | `backend/tests/` | API, 상담 그래프, 검색·Fund·검수·최종 답변 통합 | `backend/` |
-| `backend/agent/**/testing/`, `backend/agent/**/tests/` | 각 Agent·Supervisor 단위 계약 | `backend/` |
+| `backend/agent/**/testing/`, `backend/agent/**/tests/`, `backend/agent/dev_evaluation/` | 각 Agent·Supervisor 단위 계약 | `backend/` |
+| `backend/tests/test_frontend_api_contract.py` | 프런트엔드가 호출하는 API 경로·응답 필수 키·진행 에이전트 이름 대조(`frontend/src`가 없으면 건너뜀) | `backend/` |
 | `tests/` (저장소 루트) | `scripts/`의 데이터 전처리·Neo4j 적재 검증 | 저장소 루트 |
 
 `backend/pyproject.toml`의 `testpaths`가 백엔드 범위를 정한다. 테스트 패키지에는 `__init__.py`를 두어 같은 모듈이 두 번 import되지 않게 한다.

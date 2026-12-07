@@ -1,4 +1,4 @@
-import { authFetch } from './authFetch'
+import { authFetch, readJson } from './authFetch'
 import { requestChatStream, type ProgressListener } from './chatStream'
 export type ConsultationStatus = 'completed' | 'partial' | 'waiting_for_user' | 'failed'
 export type Scalar = string | number | boolean
@@ -36,12 +36,7 @@ export type ConsultationResponse = {
 }
 export type ExecutionReport = { route: string; route_reason: string; llm_calls: number; max_llm_calls: number; elapsed_ms: number; budget_error: string | null; events: { name: string; elapsed_ms: number; status: string }[]; tasks?: { task_id: string; agent: string; scenario_id?: string | null; status: string; depends_on: string[]; candidate_scope?: { template_task_id: string; source_task_id: string; source_run_id: string; plan_revision: number; candidate_id: string; rate_option_id: string | null } | null }[] }
 export type ChatResponse = { consultation_id: string | null; status: ConsultationStatus; error_code: string | null; response: ConsultationResponse; final_advice: unknown; post_response: unknown; pending_input: Question[]; basic_profile_changes: Change[]; financial_profile_changes: Change[]; profile_registration_suggestions?: RegistrationSuggestion[]; execution: ExecutionReport }
-async function read(response: Response) {
-  const data = await response.json().catch(() => null)
-  if (!response.ok) throw new Error(typeof data?.detail === 'string' ? data.detail : typeof data?.detail?.message === 'string' ? data.detail.message : '요청을 처리하지 못했습니다.')
-  if (!data || typeof data !== 'object') throw new Error('서버 응답 형식 오류')
-  return data
-}
+const read = (response: Response) => readJson(response, '요청을 처리하지 못했습니다.')
 export async function chatApi(
   message: string,
   consultationId: string | null = null,

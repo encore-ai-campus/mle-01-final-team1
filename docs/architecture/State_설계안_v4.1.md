@@ -45,7 +45,7 @@ LangGraph 상위 그래프와 Supervisor 내부 Profile/Memory는 유지한다. 
 | `liabilities[]` | liability_id, liability_type, status; product_ref/name/institution_name/rate_option_ref, balance_krw/original_principal_krw/monthly_payment_krw, annual_rate_pct/rate_type, repayment_method/opened_at/maturity_date, contract_snapshot_ref, early_repayment_terms |
 | `policy_benefits[]` | enrollment_id, status; policy_ref/benefit_ref/policy_name, benefit_type/amount_krw/payment_frequency/start_date/end_date, contract_snapshot_ref |
 
-실제 필드명 `product_name`/`institution_name` 등은 [Profile_Agent_변경요청서.md](../agents/profile/Profile_Agent_변경요청서.md)을 따른다. 사용자 계약 정본은 인증 사용자 저장 서비스(PostgreSQL 연동 기준), 공개 카탈로그는 Neo4j. 개인 실제 금리를 현재 공시로 갱신하지 않는다. 참조가 확인되지 않으면 null. null=미확인, 키 없음=미로딩, []=등록 상세 없음, 0=확인된 영 값. 목록 비어 있음이 전체 자산/부채/수혜 0을 뜻하지 않는다. 프로필 필드 검증의 코드 패치는 포함하지만 실제 DB 마이그레이션/등록 및 저장 서비스는 담당자에게 전달한다.
+실제 필드명 `product_name`/`institution_name` 등은 [Profile_Agent_변경요청서.md](../agents/Profile_Agent_변경요청서.md)을 따른다. 사용자 계약 정본은 인증 사용자 저장 서비스(PostgreSQL 연동 기준), 공개 카탈로그는 Neo4j. 개인 실제 금리를 현재 공시로 갱신하지 않는다. 참조가 확인되지 않으면 null. null=미확인, 키 없음=미로딩, []=등록 상세 없음, 0=확인된 영 값. 목록 비어 있음이 전체 자산/부채/수혜 0을 뜻하지 않는다. 프로필 필드 검증의 코드 패치는 포함하지만 실제 DB 마이그레이션/등록 및 저장 서비스는 담당자에게 전달한다.
 
 ## 4. 의도와 분기
 

@@ -9,7 +9,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from .contracts import Domain, Searcher, Selector, rate_option_evidence_matches
-from agent.tests.dev_evaluation.trace import capture as dev_evaluation_trace
+from agent.dev_evaluation.trace import capture as dev_evaluation_trace
 from .profile_context import project_profile
 from agent.contracts.search_spec import compare, normalize_spec, resolve_spec, UnresolvedReference, RECORDS
 from agent.contracts.retrieval import fact_matches_target

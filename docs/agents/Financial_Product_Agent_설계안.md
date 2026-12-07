@@ -1,6 +1,6 @@
 # Financial Product Agent — 금융상품 에이전트 v4.1
 
-> 2026-11-30 · 구현 패치 기준. 기존 실행 식별자 `product`, 폴더 `backend/agent/node_agents/financial_product_agent/`. 공용 계약은 [Search_Agents_설계안.md](Search_Agents_설계안.md), [State_설계안_v4.1.md](../../architecture/State_설계안_v4.1.md). v4.3에서 실제 읽기 전용 Neo4j 검색기 및 기본 운영 등록을 구현한다.
+> 2026-11-30 · 구현 패치 기준. 기존 실행 식별자 `product`, 폴더 `backend/agent/node_agents/financial_product_agent/`. 공용 계약은 [Search_Agents_설계안.md](Search_Agents_설계안.md), [State_설계안_v4.1.md](../architecture/State_설계안_v4.1.md). v4.3에서 실제 읽기 전용 Neo4j 검색기 및 기본 운영 등록을 구현한다.
 
 ## 1. 책임과 데이터
 

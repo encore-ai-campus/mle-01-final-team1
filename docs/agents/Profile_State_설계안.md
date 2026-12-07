@@ -2,7 +2,7 @@
 
 > **기준일:** 2026-11-24. 기존 20개 `MainState`와 `policy/product/fund`의 최신 실행 설계를 유지하면서, 기본·금융 프로필의 세부 필드를 이 문서로 **분리한 단일 정본**이다.
 >
-> **관련 문서:** [`State_설계안.md`](../../architecture/State_설계안.md) — 20개 최상위 Key·실행·시나리오·검증 계약 / [`멀티에이전트_설계안.md`](../../architecture/멀티에이전트_설계안.md) — 노드·전문 Agent 역할과 메인 흐름.
+> **관련 문서:** [`State_설계안.md`](../architecture/State_설계안.md) — 20개 최상위 Key·실행·시나리오·검증 계약 / [`멀티에이전트_설계안.md`](../architecture/멀티에이전트_설계안.md) — 노드·전문 Agent 역할과 메인 흐름.
 >
 > **목적:** 영속 프로필과 LangGraph State의 **필드명·타입·누락 의미를 통일**하되, **Agent 입력/LLM 프롬프트에는 업무별 필요한 부분만** 전달한다. 실제 저장 DB가 원본이며 LangGraph State는 현재 상담의 스냅샷이다.
 

@@ -8,7 +8,7 @@
 - 기준 트리: `eeaedbffebcb27a884c005aa6909b96d35adb746`
 - 기준 main에 이미 적용된 Phase 1/2/3, `dashboard.v1` presentation v2, PR #57(랭그래프 수정 안정화 패치, 2026-12-03 17:20 KST)을 유지한다.
 - 이전 오버레이 기준 커밋 `e99407bf45820b07b60b14733cce1797b981d4e3`에서 main이 2커밋 앞서므로 기존 ZIP을 새 버전으로 대체한다. 이번 ZIP은 새 main에 바로 덮어쓰는 완전한 오버레이이며, 이전 ZIP을 먼저 적용할 필요가 없다.
-- main의 `frontend/src/api/chat.ts`, `backend/api/consultation_followup_final.py`, `backend/agent/tests/dev_evaluation/api_boundary_final.py`, 검색·스코프·계약 등록 안정화 파일은 ZIP에 포함하지 않는다. 현재 main에 있는 상태를 사용한다.
+- main의 `frontend/src/api/chat.ts`, `backend/api/consultation_followup_final.py`, `backend/agent/dev_evaluation/api_boundary_final.py`, 검색·스코프·계약 등록 안정화 파일은 ZIP에 포함하지 않는다. 현재 main에 있는 상태를 사용한다.
 
 ### PR #57 병합 시 보존한 기능
 

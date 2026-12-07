@@ -36,7 +36,7 @@
 ```powershell
 cd backend
 uv sync
-uv run python -m unittest agent.tests.dev_evaluation.test_dev_evaluation -v
+uv run python -m unittest agent.dev_evaluation.test_dev_evaluation -v
 ```
 
 기존 백엔드 및 웹을 실행하고, 합성 질문으로 상품 추천/정책 추천/재무 계산/추가 질문을 각각 시험한다. `backend/logs/dev_evaluation`에 두 파일이 생성되는지, 원본의 ID/금리와 추적 시트를 대조한다. `APP_ENV=production`으로 변경 후 백엔드를 재시작하여 새 로그가 생성되지 않는지도 확인한다.

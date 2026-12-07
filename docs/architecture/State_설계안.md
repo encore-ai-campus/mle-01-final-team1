@@ -2,7 +2,7 @@
 
 > **기준일:** 2026-11-25 (Supervisor v27 / main `855561c` 및 상위 그래프 연결 패치 적용 기준)  
 > **역할:** LangGraph `MainState`의 **최상위 Key, 생명주기, 실행·반환·검증·시나리오 계약**을 정의한다.  
-> **프로필 세부 정본:** [`Profile_State_설계안.md`](../agents/profile/Profile_State_설계안.md) — `BasicProfile`, `FinancialProfile`, `Goal`, `Holding`, `Liability`의 모든 세부 필드와 조회·저장 규칙.  
+> **프로필 세부 정본:** [`Profile_State_설계안.md`](../agents/Profile_State_설계안.md) — `BasicProfile`, `FinancialProfile`, `Goal`, `Holding`, `Liability`의 모든 세부 필드와 조회·저장 규칙.  
 > **실행 그래프 정본:** [`멀티에이전트_설계안.md`](멀티에이전트_설계안.md) — Supervisor 및 전문 Agent의 노드 위치·역할·흐름.
 
 **핵심 결정:** 기존 20개 최상위 Key, 병렬 `agent_outbox`, Supervisor 내부 조건부 Profile 도구, `policy/product/fund`, Evidence/Reflection, Final/Guard/Renderer, 후속 A/B를 유지한다. 프로필 DB와 MainState의 두 프로필은 **동일한 논리 스키마**를 공유하되, LLM 입력으로 전체 State를 보내지 않는다. `housing` Agent와 부동산 매물 검색은 없다.
@@ -53,8 +53,8 @@
 
 | MainState 필드 | 이 문서의 최소 계약 | 상세 정의 |
 |---|---|---|
-| `basic_profile` | 사용자의 **실제 기본 프로필 및 저장된 복수 목표**의 현재 스냅샷. 새 turn에서 저장 목표를 지우지 않는다. | [`Profile_State_설계안.md` §2](../agents/profile/Profile_State_설계안.md) |
-| `financial_profile` | 실제 금융 프로필 현재 스냅샷. 기존 요약 7개 값 유지, `holdings[]`/`liabilities[]`는 **선택적**이다. | [`Profile_State_설계안.md` §3](../agents/profile/Profile_State_설계안.md) |
+| `basic_profile` | 사용자의 **실제 기본 프로필 및 저장된 복수 목표**의 현재 스냅샷. 새 turn에서 저장 목표를 지우지 않는다. | [`Profile_State_설계안.md` §2](../agents/Profile_State_설계안.md) |
+| `financial_profile` | 실제 금융 프로필 현재 스냅샷. 기존 요약 7개 값 유지, `holdings[]`/`liabilities[]`는 **선택적**이다. | [`Profile_State_설계안.md` §3](../agents/Profile_State_설계안.md) |
 
 - **동일 스키마:** 프로필 저장 서비스와 State는 공통 `BasicProfile`·`FinancialProfile` 타입을 재사용한다(프로필 정본 §3.6). 별도 요약/상세 모델을 중복 유지하지 않으며 부분 로딩은 허용한다.
 - **다른 역할:** 서비스 DB는 실제 원본이고 MainState는 상담 당시의 복사본이다. 스키마 공유가 자동 동기화를 뜻하지는 않는다. 저장 성공 후 버전 확인·재조회로 갱신한다.

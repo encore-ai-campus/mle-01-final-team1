@@ -119,4 +119,4 @@ class ProfileResult(TypedDict):
 
 ## 8. 관련 문서
 
-[멀티에이전트 설계안](../../architecture/멀티에이전트_설계안.md) · [State 설계안](../../architecture/State_설계안.md) · [Profile State](Profile_State_설계안.md) · [Search Agents](../search/Search_Agents_설계안.md) · [Profile Agent 변경요청서](Profile_Agent_변경요청서.md)
+[멀티에이전트 설계안](../architecture/멀티에이전트_설계안.md) · [State 설계안](../architecture/State_설계안.md) · [Profile State](Profile_State_설계안.md) · [Search Agents](Search_Agents_설계안.md) · [Profile Agent 변경요청서](Profile_Agent_변경요청서.md)

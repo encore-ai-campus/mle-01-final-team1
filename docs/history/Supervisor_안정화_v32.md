@@ -3,7 +3,7 @@
 > **v33 최신 정본:** [Supervisor 안정화 v33](Supervisor_안정화_v33.md). 아래 문서는 개발 이력이다. v33에서는 `backend/agent/profile/`을 수정하지 않으며, 이전 문서의 Profile 본체·DB 서비스 수정 지시는 적용하지 않는다.
 
 - 기준: `encore-ai-campus/mle-01-final-team1` main `3b888fd9543e031bd2606891b464e43fde972d0b` (2026-12-02).
-- 적용: v31·v32 누적 변경이 반영된 완성 파일을 기존 프로젝트 루트에 그대로 덮어쓴다. 별도의 적용 스크립트는 없다. [v31](Supervisor_안정화_v31.md)의 SearchSpec/LLM 출력/도구 연동 계약은 유지한다. [개발 가이드](../agents/supervisor/Supervisor_Developer_Guide.md)와 [v30](Supervisor_개정안_v30.md)의 상충 내용보다 본 문서가 우선한다.
+- 적용: v31·v32 누적 변경이 반영된 완성 파일을 기존 프로젝트 루트에 그대로 덮어쓴다. 별도의 적용 스크립트는 없다. [v31](Supervisor_안정화_v31.md)의 SearchSpec/LLM 출력/도구 연동 계약은 유지한다. [개발 가이드](../agents/Supervisor_Developer_Guide.md)와 [v30](Supervisor_개정안_v30.md)의 상충 내용보다 본 문서가 우선한다.
 - 운영 검증: 실제 Supabase, OpenAI API 및 전체 LangGraph 통합은 적용 후 팀 환경에서 수행한다.
 
 ## 0. 덮어쓰기 ZIP 적용

@@ -4,7 +4,7 @@
 >
 > **기준 원본:** [GitHub main `803a2eb`](https://github.com/encore-ai-campus/mle-01-final-team1/tree/803a2eb018f1c969ff0b1a59d53c1bc4c1dc258e)
 >
-> **정본:** `docs/agents/supervisor/Supervisor_Developer_Guide.md`. 기존 Supervisor 내부 README와 v30~v34의 현재 적용 계약을 이 문서로 통합한다. 각 템플릿 폴더의 `TEMPLATES.md`는 코드와 함께 유지하는 개발자용 상세 카탈로그이며 실행 설정 파일은 아니다. 과거 패치의 적용 방법이나 수치는 현행 기준으로 사용하지 않는다.
+> **정본:** `docs/agents/Supervisor_Developer_Guide.md`. 기존 Supervisor 내부 README와 v30~v34의 현재 적용 계약을 이 문서로 통합한다. 각 템플릿 폴더의 `TEMPLATES.md`는 코드와 함께 유지하는 개발자용 상세 카탈로그이며 실행 설정 파일은 아니다. 과거 패치의 적용 방법이나 수치는 현행 기준으로 사용하지 않는다.
 >
 > **검증 범위:** 새 계획 및 패키징 독립 테스트는 수행되었다. 전체 교체본 조립 및 실제 프로젝트 계약 테스트는 사용자의 로컬 저장소에서 수행한다. 운영 DB·LLM·웹 통합 성공을 보장하지 않는다.
 
@@ -60,7 +60,7 @@ Expand-Archive -LiteralPath (Join-Path $downloads 'supervisor_full_builder.zip')
 2. 기존 `backend/agent/supervisor/`를 저장소 외부에 백업한다.
 3. 완성 ZIP을 별도 위치에 풀고 그 안의 `supervisor/` 폴더를 확인한다.
 4. 기존 폴더를 제거한 뒤 새 `supervisor/`를 `backend/agent/` 아래에 넣는다. 기존 파일과 병합하지 않는다.
-5. 이 문서를 프로젝트의 `docs/agents/supervisor/Supervisor_Developer_Guide.md`로 저장한다.
+5. 이 문서를 프로젝트의 `docs/agents/Supervisor_Developer_Guide.md`로 저장한다.
 6. 12절의 테스트를 실행하고 문제가 있으면 백업한 기존 폴더로 원복한다.
 
 `supervisor.zip`이라는 이전 덮어쓰기용 ZIP을 완전 교체본으로 사용하면 안 된다. 이 가이드의 완전 교체 대상은 빌더 검사를 통과한 `supervisor_full.zip`이다. `supervisor` 밖의 Profile, Memory, Product, Policy, Fund, 공용 State, API, DB 등은 현재 프로젝트의 구현을 계속 사용한다.
@@ -675,8 +675,8 @@ python backend/agent/supervisor/supervisor_main.py --regression
 
 | 유지할 문서 | 역할 |
 |---|---|
-| [시나리오 분기 템플릿](../../../backend/agent/supervisor/scenario_planning/TEMPLATES.md) | 전략 분기, 분기 ID, 비교 기준 및 검사 규칙 |
-| [노드 연결 템플릿](../../../backend/agent/supervisor/node_planning/TEMPLATES.md) | 상담별 에이전트 연결, 작업 ID, 의존성, 입력 조건 및 예시 |
+| [시나리오 분기 템플릿](../../backend/agent/supervisor/scenario_planning/TEMPLATES.md) | 전략 분기, 분기 ID, 비교 기준 및 검사 규칙 |
+| [노드 연결 템플릿](../../backend/agent/supervisor/node_planning/TEMPLATES.md) | 상담별 에이전트 연결, 작업 ID, 의존성, 입력 조건 및 예시 |
 
 두 `TEMPLATES.md`는 프로그램이 런타임에 읽는 설정이나 프롬프트가 아니다. 실제 동작의 정본은 `scenario_planning/registry.py`, `node_planning/registry.py`, 각 컴파일러 및 `node_planning/recipes/`이다. `--list` / `--describe` / `--catalog`는 Markdown이 아닌 코드에서 목록·계획을 생성한다. 문서와 실행 코드가 다르면 코드를 검증한 뒤 참고표를 갱신한다. `examples/`의 JSON, 테스트 코드, 매니페스트도 실행 및 검증 자료로 유지한다.
 

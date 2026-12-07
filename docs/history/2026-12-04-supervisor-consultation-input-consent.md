@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.12, FastAPI, existing Supervisor/LangGraph contracts, pytest, React/TypeScript/Vite.
 
-**Spec:** `docs/history/superpowers/specs/2026-12-04-supervisor-consultation-input-consent-design.md`
+**Spec:** `docs/history/2026-12-04-supervisor-consultation-input-consent-design.md`
 
 ## Global Constraints
 

@@ -1,6 +1,6 @@
 # Policy Agent — 정책 에이전트 v4.1
 
-> 2026-11-30 · 실행 ID `policy`, 폴더 `backend/agent/node_agents/policy_agent/`. 실제 Neo4j 검색기를 기본 제공하며 검색기 주입도 지원하는 전문 Agent 구현. 공통 명령/반환 계약은 [Search_Agents_설계안.md](Search_Agents_설계안.md). 프로필 담당 계약은 [Profile_Agent_변경요청서.md](../profile/Profile_Agent_변경요청서.md).
+> 2026-11-30 · 실행 ID `policy`, 폴더 `backend/agent/node_agents/policy_agent/`. 실제 Neo4j 검색기를 기본 제공하며 검색기 주입도 지원하는 전문 Agent 구현. 공통 명령/반환 계약은 [Search_Agents_설계안.md](Search_Agents_설계안.md). 프로필 담당 계약은 [Profile_Agent_변경요청서.md](Profile_Agent_변경요청서.md).
 
 ## 1. 정책 데이터의 범위
 

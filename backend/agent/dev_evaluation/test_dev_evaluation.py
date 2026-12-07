@@ -66,9 +66,9 @@ class EvaluationTest(unittest.TestCase):
     def test_production_and_error_isolation(self):
         state={'turn_id':'x'}; cfg={'configurable':{'supervisor_ports':None}}
         def invoke(s,config): return {'phase':'completed','config':config}
-        with patch.dict(os.environ,{'APP_ENV':'production'}),patch('agent.tests.dev_evaluation.collector.export_turn') as export:
+        with patch.dict(os.environ,{'APP_ENV':'production'}),patch('agent.dev_evaluation.collector.export_turn') as export:
             self.assertNotIn(CONFIG_KEY,invoke_with_evaluation(invoke,state,cfg)['config']['configurable']);export.assert_not_called()
-        with patch.dict(os.environ,{'APP_ENV':'development'}),patch('agent.tests.dev_evaluation.collector.export_turn',side_effect=OSError('private')) as export:
+        with patch.dict(os.environ,{'APP_ENV':'development'}),patch('agent.dev_evaluation.collector.export_turn',side_effect=OSError('private')) as export:
             self.assertEqual(invoke_with_evaluation(invoke,state,cfg)['phase'],'completed');export.assert_called_once()
         self.assertNotIn(CONFIG_KEY,cfg['configurable'])
     def test_missing_trace_and_failed_answer(self):
@@ -114,7 +114,7 @@ class SummaryTest(unittest.TestCase):
     def test_summary_failure_keeps_audit(self):
         from openpyxl import load_workbook
         initial,state,traces,_,_=fixture(); tables=build_tables(initial,state,traces,fake_lookup)
-        with tempfile.TemporaryDirectory() as td,patch('agent.tests.dev_evaluation.summary_sheet.add_summary_sheet',side_effect=ValueError('invalid summary')):
+        with tempfile.TemporaryDirectory() as td,patch('agent.dev_evaluation.summary_sheet.add_summary_sheet',side_effect=ValueError('invalid summary')):
             x,c=write_report(tables,Path(td)); self.assertTrue(x.exists());self.assertTrue(c.exists())
             w=load_workbook(x);self.assertEqual(w.sheetnames[0],'01_상담기록');w.close()
 
@@ -187,7 +187,7 @@ class SummaryCSVTest(unittest.TestCase):
 
     def test_summary_csv_failure_keeps_old_logs(self):
         tables=build_tables({}, {'phase':'failed'}, {}, fake_lookup)
-        with tempfile.TemporaryDirectory() as td,patch('agent.tests.dev_evaluation.summary_sheet.write_summary_csv',side_effect=OSError('mock')):
+        with tempfile.TemporaryDirectory() as td,patch('agent.dev_evaluation.summary_sheet.write_summary_csv',side_effect=OSError('mock')):
             x,c=write_report(tables,Path(td));self.assertTrue(x.exists());self.assertTrue(c.exists())
             self.assertFalse(list(Path(td).rglob('*_summary.csv')))
 
@@ -202,7 +202,7 @@ class SummaryCSVTest(unittest.TestCase):
         cfg={'configurable':{}}
         with tempfile.TemporaryDirectory() as td:
             def redirected(tables, *, history=None): return write_report(tables,Path(td),history=history)
-            with patch.dict(os.environ,{'APP_ENV':'development'}),patch('agent.tests.dev_evaluation.excel_exporter.write_report',side_effect=redirected):
+            with patch.dict(os.environ,{'APP_ENV':'development'}),patch('agent.dev_evaluation.excel_exporter.write_report',side_effect=redirected):
                 self.assertTrue(enabled())
                 self.assertIs(invoke_with_evaluation(lambda s,config:result,initial,cfg),result)
                 summaries=list(Path(td).rglob('*_summary.csv'));self.assertEqual(len(summaries),1)
@@ -210,7 +210,7 @@ class SummaryCSVTest(unittest.TestCase):
                 self.assertIn(('최초 질문','적금 추천'),[(r['구분'],r['내용 / 자료명']) for r in records])
                 self.assertIn(('추가 답변','2년'),[(r['구분'],r['내용 / 자료명']) for r in records])
                 self.assertIn(('최종 답변','최종 답변'),[(r['구분'],r['내용 / 자료명']) for r in records])
-            with patch.dict(os.environ,{'APP_ENV':'production'}),patch('agent.tests.dev_evaluation.excel_exporter.write_report',side_effect=redirected) as export:
+            with patch.dict(os.environ,{'APP_ENV':'production'}),patch('agent.dev_evaluation.excel_exporter.write_report',side_effect=redirected) as export:
                 invoke_with_evaluation(lambda s,config:result,initial,cfg);export.assert_not_called()
                 self.assertEqual(len(list(Path(td).rglob('*_summary.csv'))),1)
 

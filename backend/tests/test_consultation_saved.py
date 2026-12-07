@@ -192,7 +192,7 @@ def rebased_chat(mod,monkeypatch):
         def report(self):return {}
     class ClarificationInputError(Exception):pass
     stub('api.consultation_followup_final',prepare_turn=prepare,commit_turn=commit)
-    stub('agent.tests.dev_evaluation.api_boundary_final',finish_turn=finish,approval_event=lambda s,ref,event,status:events.append((event,status)))
+    stub('agent.dev_evaluation.api_boundary_final',finish_turn=finish,approval_event=lambda s,ref,event,status:events.append((event,status)))
     stub('agent.graph.execution_policy',ExecutionBudget=Budget)
     stub('agent.graph.runtime',invoke_consultation=invoke)
     stub('agent.supervisor.tools.integration',bind_authenticated_ports=lambda **kw:object())

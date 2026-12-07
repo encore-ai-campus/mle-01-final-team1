@@ -2,7 +2,7 @@
 
 > 2026-11-30 · 구현 패치와 잔여 통합 개발 계약 · 기준 GitHub main `ec0d0c8f4d4e3dd0558aa23c0d1b4463898f4ee4`, 검색 Agent v3 ZIP, `neo4j_search_profile(1).json`.
 > 기존 MainState 20개 Key 및 상위 LangGraph를 유지한다. 이 문서는 검색 세부 계약의 정본이며, 기존 State/멀티에이전트/Supervisor 문서의 관련 부분도 함께 개정한다.
-> 프로필 담당자: [Profile Agent 변경요청서](../profile/Profile_Agent_변경요청서.md), 프로필 공통 정의: [Profile State](../profile/Profile_State_설계안.md).
+> 프로필 담당자: [Profile Agent 변경요청서](Profile_Agent_변경요청서.md), 프로필 공통 정의: [Profile State](Profile_State_설계안.md).
 
 ## 1. 역할과 경계
 
@@ -132,7 +132,7 @@ Dispatcher의 `profile_view_for_task`와 `build_profile_view`를 재사용하되
 3. 명시 제약과 정형 State값을 Python으로 `search_criteria` 생성. 필수 불충족/선호/텍스트 검토 구분. 모르는 값은 None. 월 잉여 추정은 세후 월소득-생활비-월 부채상환액이 모두 확인된 경우만. 생활비와 상환액·기존 적금 납입액의 중복 및 기존 수혜금 포함 여부 확인 전 이를 신규 납입 한도로 확정하지 않음.
 4. Retriever: domain별 검색 및 고유 ID 상위 후보 선정, 필요한 상세/근거 일괄 조회. `facts`는 정확 ID·계약 당시 자료 조회 우선, 추천용 현재 가입 필터로 과거 계약을 제외하지 않음.
 5. Python: 타입, 금리 옵션, 기간, 명시 제약, 명백한 부적격 검증. 정량 필터는 같은 공시·같은 rate_option에서 모두 충족하는지 확인. 데이터 부족은 `needs_check`, 명백한 위반은 추천 제외. 필요한 경우에도 하드 필터는 임의 완화하지 않음.
-6. LLM: 최대 10개 후보 및 필요한 사실 텍스트를 작업별 한 번에 검토. 판단 가능한 원문/근거만 전달. `review_checks`·선택 ID·설명·필요 필드·텍스트 추출 사실(원문 위치/근거 포함) 반환. 원본 수치/링크/ID 직접 수정 금지. 정형 사실만 조회하면 생략 가능. LLM의 원문 해석 결과는 근거를 대조하고 필요한 경우 Evidence에서 검증. 정형 자격 불충족을 뒤집거나 근거 없는 적격 확정 금지. 검색기 반환도 같은 원칙으로 hit·사실·금리 옵션·혜택을 항목별로 격리한다(`SEARCH_HITS_DROPPED`, `SEARCH_FACTS_DROPPED`; 세부는 [전달 계약](../../architecture/노드_권한과_전달_계약.md) 3.1절). 선택 검증은 **모드 단위는 엄격, 항목 단위는 관대**하다: 모르는 ID·중복·부적격·근거 없는 `review_checks`를 가진 항목은 그 항목만 제외하고(`SELECTION_ITEMS_DROPPED` 경고), 너무 긴 이유는 잘라서 보존한다. 유효 항목이 하나도 없을 때만 선택 전체를 재시도/실패로 본다. `constraint_checks`의 matched 인용은 공백을 정규화해 원문과 대조하며, 근거 없는 인용은 그 조건을 `unknown`으로 남길 뿐 선택 전체를 거부하지 않는다.
+6. LLM: 최대 10개 후보 및 필요한 사실 텍스트를 작업별 한 번에 검토. 판단 가능한 원문/근거만 전달. `review_checks`·선택 ID·설명·필요 필드·텍스트 추출 사실(원문 위치/근거 포함) 반환. 원본 수치/링크/ID 직접 수정 금지. 정형 사실만 조회하면 생략 가능. LLM의 원문 해석 결과는 근거를 대조하고 필요한 경우 Evidence에서 검증. 정형 자격 불충족을 뒤집거나 근거 없는 적격 확정 금지. 검색기 반환도 같은 원칙으로 hit·사실·금리 옵션·혜택을 항목별로 격리한다(`SEARCH_HITS_DROPPED`, `SEARCH_FACTS_DROPPED`; 세부는 [전달 계약](../architecture/노드_권한과_전달_계약.md) 3.1절). 선택 검증은 **모드 단위는 엄격, 항목 단위는 관대**하다: 모르는 ID·중복·부적격·근거 없는 `review_checks`를 가진 항목은 그 항목만 제외하고(`SELECTION_ITEMS_DROPPED` 경고), 너무 긴 이유는 잘라서 보존한다. 유효 항목이 하나도 없을 때만 선택 전체를 재시도/실패로 본다. `constraint_checks`의 matched 인용은 공백을 정규화해 원문과 대조하며, 근거 없는 인용은 그 조건을 `unknown`으로 남길 뿐 선택 전체를 거부하지 않는다.
 7. Python: 최종 지시 준수, 동일 금리 옵션, 순위, 근거·참조, 모드별 한도 검사. 원본 필드 결합. 명시된 필수 정량 필터의 충족을 확인하지 못하면 확정 추천군에서 제외한다. 사용자에게 조건부 탐색이 허용된 경우에만 같은 후보 상한 안에서 `needs_check`로 표시하며 조건을 충족했다고 주장하지 않는다. 일반 자격 정보 부족은 `needs_check`로 보존한다. 정량 순위 명시 시 서버 재정렬/동률 처리; LLM은 명시 정렬을 뒤집지 않는다.
 8. Collector에 AgentOutput 반환. Agent는 다른 Agent를 직접 호출/State 수정하지 않는다. Fund/Evidence/Reflection에 필요한 최신 선행 결과만 연결한다.
 
@@ -280,7 +280,7 @@ Fact 최소 계약: `fact_id`, `entity_ref:{kind,id}`, `field`, `status` (`verif
 
 ## 10. v4.1 구현 범위 및 개별 문서
 
-- [금융상품 에이전트](Financial_Product_Agent_설계안.md), [정책 에이전트](Policy_Agent_설계안.md), [Supervisor 개정](../../history/Supervisor_개정안_v30.md), [State 개정](../../architecture/State_설계안_v4.1.md).
+- [금융상품 에이전트](Financial_Product_Agent_설계안.md), [정책 에이전트](Policy_Agent_설계안.md), [Supervisor 개정](../history/Supervisor_개정안_v30.md), [State 개정](../architecture/State_설계안_v4.1.md).
 - 완성 코드는 agent/contracts/search_spec.py, 두 Agent, 공통 engine/validation/selector/bindings 및 Supervisor 개정 파일을 포함한다. searcher는 주입 포트이고 v4.3에 실제 Neo4j 기본 구현을 추가했다. 인증 DB baseline 생성/실제 저장과 Fund/Evidence의 세부 소비 로직은 담당자 연동이 필요하다.
 - 검색 전 LLM 0회. LLM은 전체 통과 후보에서 적합 ID를 review_limit(최대 10)까지 반환하고 Python이 정렬 후 candidate_limit까지 선택한다. facts 모드는 LLM 없이 조회 결과를 사용. 필요한 사실의 원문 해석/추출은 검색기 또는 후속 Evidence의 책임이며 불확실한 값은 partial.
 - 매칭지원금은 단순 명시 원문만 구조화하는 제한적 규칙이 포함되어 있다. 복합 구간/최대/차등 지원 등은 원문 유지 후 추가 검증. 정량 조건 및 실제 quote 연결을 검사해도 LLM 의미 판단 자체는 완전하게 보장하지 않는다.

@@ -11,7 +11,7 @@ from uuid import uuid4
 from .collector import safe
 
 LOG=logging.getLogger(__name__)
-ROOT=Path(__file__).resolve().parents[3] / 'logs' / 'dev_evaluation'
+ROOT=Path(__file__).resolve().parents[2] / 'logs' / 'dev_evaluation'
 COMMON=['consultation_id','turn_id']
 HEADERS={
  '01_상담기록': COMMON+['recorded_at','status','question','final_answer','validation','tasks','route','llm_calls','elapsed_ms','notice'],

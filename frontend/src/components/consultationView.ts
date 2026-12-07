@@ -128,7 +128,7 @@ export function verifiedComparisonRows(dashboard:unknown){
   return out
 }
 export function coverageReasons(value:unknown){
-  const labels:Record<string,string>={REQUESTED_FACT_INCOMPLETE:'요청된 조사 사실 일부 누락',SEARCH_MODE_MISMATCH:'검색 범위 재확인 필요',NO_VERIFIED_SEARCH_COVERAGE:'확인된 검색 결과 없음',NO_VERIFIED_CANDIDATE:'확인된 후보 없음',NO_VERIFIED_FACT:'확인된 조사 사실 없음',SEARCH_PARTIAL:'검색 조건 일부 확인 필요',FUND_PARTIAL_CALCULATION:'계산 일부 미완료',NO_VERIFIED_CALCULATION:'검수된 계산 없음',TASK_NOT_COMPLETED:'실행 미완료',REVIEW_NOT_PASSED:'검수 미통과'}
+  const labels:Record<string,string>={REQUESTED_FACT_INCOMPLETE:'요청된 조사 사실 일부 누락',SEARCH_MODE_MISMATCH:'검색 범위 재확인 필요',NO_VERIFIED_SEARCH_COVERAGE:'확인된 검색 결과 없음',NO_VERIFIED_CANDIDATE:'확인된 후보 없음',NO_VERIFIED_FACT:'확인된 조사 사실 없음',SEARCH_PARTIAL:'검색 조건 일부 확인 필요',FUND_PARTIAL_CALCULATION:'계산 일부 미완료',NO_VERIFIED_CALCULATION:'검수된 계산 없음',TASK_NOT_COMPLETED:'실행 미완료',REVIEW_NOT_PASSED:'검수 미통과',TASK_UNVERIFIED:'검수 미완료',UNVERIFIED_DEPENDENCY:'선행 결과 미검증',STALE_OR_INVALID_RESULT:'최신 결과 아님'}
   const result=[...new Set(texts(value).map(x=>labels[x]||'추가 확인 필요'))]
   return result.length?result:['추가 확인 필요']
 }

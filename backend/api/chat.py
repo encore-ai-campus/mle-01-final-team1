@@ -10,7 +10,7 @@ from api.auth import get_current_user
 from api.consultation_sessions import sessions, SessionError
 from api.consultation_stream import stream_chat
 from api.consultation_followup_final import prepare_turn, commit_turn
-from agent.tests.dev_evaluation.api_boundary_final import finish_turn, approval_event
+from agent.dev_evaluation.api_boundary_final import finish_turn, approval_event
 from agent.graph.execution_policy import ExecutionBudget
 from agent.graph.runtime import invoke_consultation
 from agent.supervisor.tools.integration import bind_authenticated_ports

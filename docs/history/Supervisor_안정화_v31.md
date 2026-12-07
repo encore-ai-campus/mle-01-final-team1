@@ -3,7 +3,7 @@
 > **v33 최신 정본:** [Supervisor 안정화 v33](Supervisor_안정화_v33.md). 아래 문서는 개발 이력이다. v33에서는 `backend/agent/profile/`을 수정하지 않으며, 이전 문서의 Profile 본체·DB 서비스 수정 지시는 적용하지 않는다.
 
 - 기준 GitHub main: `3b888fd9543e031bd2606891b464e43fde972d0b` (2026-12-02 조회)
-- 기존 정본: [Supervisor 검색 연동 개정안 v30](Supervisor_개정안_v30.md), [Supervisor 개발 가이드](../agents/supervisor/Supervisor_Developer_Guide.md)
+- 기존 정본: [Supervisor 검색 연동 개정안 v30](Supervisor_개정안_v30.md), [Supervisor 개발 가이드](../agents/Supervisor_Developer_Guide.md)
 - 적용 범위: Supervisor LLM 출력, 인증 Profile 읽기 포트, Profile 준비 결과, 관련 테스트. 이 문서는 v30에서 변경되는 항목만 다룬다.
 
 ## 1. 변경하지 않는 계약

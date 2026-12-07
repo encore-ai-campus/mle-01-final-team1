@@ -42,7 +42,7 @@ def invoke_consultation(state, *, ports=None, budget=None, evaluation_sink=None,
     """One request, one budget; no user-specific closure in the cached graph."""
     budget = budget or ExecutionBudget.from_env()
     # Development-only evaluation; production graph behavior is unchanged.
-    from agent.tests.dev_evaluation.runtime import invoke_with_evaluation
+    from agent.dev_evaluation.runtime import invoke_with_evaluation
     graph = get_workflow()
     trace_enabled = get_langfuse_handler() is not None
 

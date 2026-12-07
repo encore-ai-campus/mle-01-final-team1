@@ -218,4 +218,4 @@ $agent = ".\backend\agent\node_agents\final_advice_agent\final_advice_agent_main
 
 실제 OpenAI/Neo4j 재호출, 팀 저장소의 전체 LangGraph 통합 테스트 9개, Langfuse Cloud 수신, 실제 모델의 문장 품질과 프론트 연동은 이번 패치에서 검증하지 못했다. 신규 통합 테스트는 로컬 의존성 설치 후 실행한다. 규칙으로 검증 가능한 비교 지표와 참조 범위를 우선 구현했으며, 지원되지 않는 계산 유형의 종합 비교는 개별 설명 또는 비교 보류로 처리한다.
 
-통합 패치에서 Fund 등록, Evidence/Reflection, Final Advice 내부 비교, Output Guard, Renderer, 일반 설명 경로를 실제 최상위 그래프에 연결했다. 구체적인 실행·재계획·Langfuse 연결은 [LangGraph_Langfuse_개발안내.md](../../architecture/LangGraph_Langfuse_개발안내.md)와 [LangGraph_노드_개발안내.md](../../architecture/LangGraph_노드_개발안내.md)를 따른다. 실제 외부 API/Neo4j/Cloud 실행 검증은 팀 환경에서 수행한다.
+통합 패치에서 Fund 등록, Evidence/Reflection, Final Advice 내부 비교, Output Guard, Renderer, 일반 설명 경로를 실제 최상위 그래프에 연결했다. 구체적인 실행·재계획·Langfuse 연결은 [LangGraph_Langfuse_개발안내.md](../architecture/LangGraph_Langfuse_개발안내.md)와 [LangGraph_노드_개발안내.md](../architecture/LangGraph_노드_개발안내.md)를 따른다. 실제 외부 API/Neo4j/Cloud 실행 검증은 팀 환경에서 수행한다.

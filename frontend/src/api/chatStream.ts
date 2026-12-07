@@ -1,3 +1,4 @@
+import { errorMessage } from './authFetch'
 import { parseProgress, type ProgressEvent } from './chatProgress'
 
 // The POST stream uses the existing bearer-authenticated fetch, not EventSource.
@@ -5,12 +6,6 @@ import { parseProgress, type ProgressEvent } from './chatProgress'
 export type ProgressListener = (event: ProgressEvent) => void
 const MAX_EVENT_CHARS = 16 * 1024 * 1024
 const interrupted = () => new Error('상담 응답 연결이 끊겼습니다. 서버에서 상담이 완료되었을 수 있습니다. 결과를 확인한 후 다시 시도해 주세요.')
-
-function detailMessage(value: unknown, fallback: string) {
-  if (typeof value === 'string' && value.trim()) return value
-  if (value && typeof value === 'object' && 'message' in value && typeof value.message === 'string') return value.message
-  return fallback
-}
 
 export async function readChatStream(response: Response, onProgress: ProgressListener, signal?: AbortSignal): Promise<unknown> {
   if (!response.ok || !/^text\/event-stream(?:\s*;|$)/i.test(response.headers.get('content-type') || '') || !response.body) {
@@ -38,7 +33,7 @@ export async function readChatStream(response: Response, onProgress: ProgressLis
       if (type === 'result') { result = { value: payload }; return }
       if (type === 'error') {
         const detail = payload && typeof payload === 'object' && 'detail' in payload ? payload.detail : null
-        throw new Error(detailMessage(detail, '상담 요청을 처리하지 못했습니다.'))
+        throw new Error(errorMessage(detail, '상담 요청을 처리하지 못했습니다.'))
       }
       const progress = parseProgress(type, payload)
       if (progress) onProgress(progress)

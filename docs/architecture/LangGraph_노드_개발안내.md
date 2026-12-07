@@ -68,7 +68,7 @@
 
 ## 5. Final Advice + Comparison
 
-폴더: `agent/node_agents/final_advice_agent/`. 통합 v2에서는 기존 기능을 유지하며 원문 T 참조와 안전한 대체 작성 기능을 추가했다. 운영 노드에서 실제 `run_final_advice(state, config=...)`를 사용한다. 자세한 규칙은 [Final_Advice_Agent_설계안.md](../agents/final_advice/Final_Advice_Agent_설계안.md).
+폴더: `agent/node_agents/final_advice_agent/`. 통합 v2에서는 기존 기능을 유지하며 원문 T 참조와 안전한 대체 작성 기능을 추가했다. 운영 노드에서 실제 `run_final_advice(state, config=...)`를 사용한다. 자세한 규칙은 [Final_Advice_Agent_설계안.md](../agents/Final_Advice_Agent_설계안.md).
 
 - `Result Resolver`: 현재 유효한 검수 결과 및 선행 의존 참조만 선별한다. 불량 결과를 버리고 부분 답변 또는 답변 불가 상태를 반환한다.
 - `Comparison Tool`: 복수 시나리오 또는 명시 후보 비교의 경우만 실행. 같은 기준일, 평가 기간, 시작 자산, 세전/세후, 단위·출처 등을 맞춘 뒤 원본 차이를 표시한다. 기준 미확인, 일부 시나리오 누락, 실행 불가 전망은 정량 우열을 보류한다. 같은 전략 내 상품 공시금리를 비교하되 공시금리와 실제 적용금리는 다르다.

@@ -6,7 +6,7 @@
 
 기존 v3의 19개 결정론적 연산 도구와 `fund.v3` 결과 스키마를 유지한다. 신규 진입점은 `backend/agent/node_agents/fund_agent/fund_agent_main.py`이다. `build_fund_agent().invoke(payload, config)`와 `build_fund_binding()`은 현재의 `financial_product_agent_main.py`, `policy_agent_main.py` 연결 방식과 동일하다. 검색, 프로필 저장, 시나리오 비교, UI 구성은 Fund가 수행하지 않는다.
 
-v4.3은 v4.2의 역할별 내부 구조를 유지하면서 패키지명을 `fund`에서 `fund_agent`로 통일한 버전이다. Supervisor의 작업 식별자 `fund`, AgentBinding 등록 키 `fund`, 결과 스키마 `fund.v3`은 그대로 유지한다. 금융 계산 알고리즘, 결과 스키마, 검색 반환 규격, 호출 횟수 정책은 변경하지 않는다. 압축을 프로젝트 루트에 풀어 `backend/agent/node_agents/fund_agent/`, `backend/tests/test_fund*.py`, `docs/agents/fund/Fund_Agent_설계안.md`를 갱신한다. 기존 두 검색기, Supervisor, workflow, MainState 및 공통 contracts.py는 덮어쓰지 않는다. 추가 라이브러리 설치 없이 기존 백엔드 환경(Pydantic v2, python-dotenv)에서 실행한다.
+v4.3은 v4.2의 역할별 내부 구조를 유지하면서 패키지명을 `fund`에서 `fund_agent`로 통일한 버전이다. Supervisor의 작업 식별자 `fund`, AgentBinding 등록 키 `fund`, 결과 스키마 `fund.v3`은 그대로 유지한다. 금융 계산 알고리즘, 결과 스키마, 검색 반환 규격, 호출 횟수 정책은 변경하지 않는다. 압축을 프로젝트 루트에 풀어 `backend/agent/node_agents/fund_agent/`, `backend/tests/test_fund*.py`, `docs/agents/Fund_Agent_설계안.md`를 갱신한다. 기존 두 검색기, Supervisor, workflow, MainState 및 공통 contracts.py는 덮어쓰지 않는다. 추가 라이브러리 설치 없이 기존 백엔드 환경(Pydantic v2, python-dotenv)에서 실행한다.
 
 ### 폴더 구조
 
@@ -42,7 +42,7 @@ backend/agent/node_agents/fund_agent/
     └── eval_cases.json     # 가상 입력 및 정답 기준
 
 backend/tests/test_fund*.py  # 독립 단위 검사
-docs/agents/fund/Fund_Agent_설계안.md   # 정식 문서(현재 파일)
+docs/agents/Fund_Agent_설계안.md   # 정식 문서(현재 파일)
 ```
 
 ### 기존 설치본 갱신 시
