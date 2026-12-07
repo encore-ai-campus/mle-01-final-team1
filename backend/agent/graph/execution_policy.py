@@ -130,6 +130,20 @@ class ExecutionBudget:
         capacity=self.planning_capacity()
         return capacity['work_seconds']>=min_seconds and capacity['work_calls']>=min_calls
 
+    def can_replan(self):
+        """Admit a replan only if the work budget can pay for running the work again.
+
+        A changed plan is a new revision: results of the old revision are not reused,
+        so the planner call and every task run again. What this request has spent so
+        far is the observed cost of that work. A replan that cannot finish only
+        discards already verified results, so without that budget the graph keeps the
+        current results and answers with them (partial) instead.
+        """
+        with self._lock:
+            spent_seconds = monotonic() - self.start
+            spent_calls = self._calls
+        return self.can_work(min_seconds=max(1, spent_seconds), min_calls=max(1, spent_calls))
+
     def note(self, code, **fields):
         # Accept only server-owned identifiers/counters, never exception bodies or values.
         with self._lock:

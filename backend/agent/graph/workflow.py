@@ -399,8 +399,11 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         targets = [tid for tid in _repairable_work(state)
                    if not covered_goal_requirement(state,tid) and not any(shared_question_applies(q, tasks[tid], tasks) for q in questions)]
         blocked = [b for b in blocked_fund_tasks(state) if not covered_blocker(state,b["task_id"])]
-        if (targets or blocked) and attempts < max_execution_replans and budget.can_work():
-            return "replan_execution"
+        if (targets or blocked) and attempts < max_execution_replans:
+            if budget.can_replan():
+                return "replan_execution"
+            # Too late to run a new revision: keep the current results (partial answer).
+            budget.note("REPLAN_SKIPPED_BUDGET", reason="execution_blocked")
         if questions:
             # Existing blocking questions retain the old path. New questions can
             # accompany a verified partial answer; review before making that choice.
@@ -484,9 +487,11 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         plan = state.get("execution_plan") or {}
         budget = get_budget(config)
         if (review_replan_tasks(state) and plan.get("review_retry_count", 0) < 1
-                and not any(r["reason"] == "review_rejected" for r in state["workflow_report"]["replans"])
-                and (budget is None or budget.can_work())):
-            return "replan_review"
+                and not any(r["reason"] == "review_rejected" for r in state["workflow_report"]["replans"])):
+            if budget is None or budget.can_replan():
+                return "replan_review"
+            # Answer with the passed results; the rejected ones stay excluded.
+            budget.note("REPLAN_SKIPPED_BUDGET", reason="review_rejected")
         if not complete:
             return "comparison" if len((state.get("scenario_state") or {}).get("scenarios", [])) > 1 else "final_advice_stage"
         if _clarification_drafts(state):

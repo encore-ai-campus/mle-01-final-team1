@@ -1,0 +1,137 @@
+"""A late replan must not discard verified results it cannot afford to recompute.
+
+Live failure: product search and principal check completed, per-candidate Fund
+calculations returned needs_input, the Supervisor replanned with a changed plan
+(new revision -> every task runs again) and the re-run search hit
+SEARCH_WORK_BUDGET_EXHAUSTED, so the answer had no verified result at all.
+"""
+from __future__ import annotations
+
+import json
+from datetime import date
+from types import SimpleNamespace
+
+import pytest
+
+from agent.graph.execution_policy import ExecutionBudget
+from agent.graph.workflow import build_workflow
+from agent.node_agents.final_advice_agent.testing.fixtures import ReplayModel
+from agent.node_agents.fund_agent.fund_agent_main import build_fund_binding
+from agent.node_agents.search.bindings import build_search_bindings
+from agent.node_agents.search.neo4j_searcher import product_hit
+from agent.supervisor.supervisor_main import Supervisor
+
+AS_OF = date.today().isoformat()
+QUESTION = '매달 30만원씩 12개월 적금 상품 추천해줘. 모아둔 돈은 없어요.'
+SPEC = {'mode': 'recommendations', 'product_types': ['savings'], 'requested_limit': 2,
+        'filters': [{'field': 'term_months', 'op': 'eq', 'value': 12}]}
+PLAN = [
+    {'task_id': 'product_search', 'agent': 'product', 'objective': '적금 후보', 'depends_on': [],
+     'scenario_id': None, 'search_spec': SPEC},
+    {'task_id': 'principal_check', 'agent': 'fund', 'objective': '월 납입 예정액과 기간으로 총 납입 원금 계산',
+     'depends_on': [], 'scenario_id': None},
+    {'task_id': 'candidate_calculation', 'agent': 'fund', 'objective': '후보별 만기금', 'depends_on': ['product_search'],
+     'scenario_id': None, 'candidate_source_task_id': 'product_search'},
+]
+# The replanner changes a task, so the next revision re-runs everything.
+REPLAN = PLAN[:2] + [{**PLAN[2], 'objective': '후보별 만기금. 납입 시점은 후보 계약 조건 확인 후 적용'}]
+
+
+def _row(i):
+    pid = f'fss:saving:{i:03d}'
+    return {'id': pid, 'name': f'청년적금{i}', 'kind': 'savings', 'institution_id': f'bank{i}',
+            'institution_name': f'은행{i}', 'additional_note': '월 납입 한도 50만원',
+            'disclosure': {'disclosure_id': pid + ':202612', 'disclosure_month': '202612',
+                           'disclosure_start_date': '2026-12-01', 'disclosure_end_date': '2026-12-31'},
+            'options': [{'rate_option_id': pid + ':S:12:S', 'term_months': 12, 'base_rate': 3 + i / 10,
+                         'max_rate': 4 + i / 10, 'base_rate_basis': 'advertised_base_rate', 'rate_type': '단리',
+                         'rate_type_code': 'S', 'saving_type': '정액적립식', 'saving_type_code': 'S'}]}
+
+
+class FundModel:
+    """Omits contribution_timing for candidates, so each candidate returns needs_input."""
+    def bind_tools(self, tools, tool_choice=None):
+        return self
+
+    def invoke(self, messages, config=None):
+        ctx = json.loads(messages[1][1])
+        refs = list(ctx.get('candidate_refs') or {})
+        if refs:
+            option = ctx['candidate_refs'][refs[0]]['candidate'].get('selected_rate_option_id')
+            calls = [{'name': 'calculate_savings_maturity', 'alias': 'm', 'args': {'arguments': {'candidate_terms': {
+                'candidate_ref': refs[0], 'kind': 'savings', 'rate_option_id': option, 'rate_basis': 'base_rate',
+                'monthly_contribution_krw': {'quote': '30만원'}}}}}]
+        else:
+            calls = [{'name': 'calculate_savings_principal', 'alias': 'p', 'args': {'arguments': {
+                'monthly_contribution_krw': {'quote': '30만원'}, 'term_months': {'quote': '12개월'}}}}]
+        return SimpleNamespace(tool_calls=calls, invalid_tool_calls=[])
+
+
+class PassingReflection:
+    def invoke(self, context, config=None):
+        return {'reviews': [{'task_id': t['task_id'], 'target_run_id': t['target_run_id'], 'status': 'passed',
+                             'issues': []} for t in context['targets']]}
+
+
+def _elapse(budget, seconds):
+    budget.start -= seconds
+    budget.deadline -= seconds
+
+
+def _run(search_seconds):
+    budget = ExecutionBudget(seconds=30, max_calls=18, terminal_seconds=5, review_seconds=5,
+                             terminal_calls=1, review_calls=1)
+
+    def retrieve(request):
+        from agent.node_agents.search.retrieval import _ensure_time
+        _ensure_time()
+        _elapse(budget, search_seconds)  # a slow live retriever
+        _ensure_time()
+        return {'outcome': 'found', 'facts': [], 'warnings': [],
+                'hits': [product_hit(_row(i), AS_OF) for i in (1, 2, 3)]}
+
+    def select(context):
+        return {'mode': 'recommendations', 'needed_fields': [],
+                'selected': [{'source_id': h['source_id'], 'reason': '조건 부합'} for h in context['hits']]}
+
+    plans = iter([PLAN, REPLAN, REPLAN])
+
+    def decide(_):
+        return {'kind': 'submit_plan', 'reason': 't', 'execution_plan': {'tasks': next(plans)},
+                'intent': {'purpose': QUESTION, 'operation': 'new', 'supplied_values': {}}}
+
+    agents = build_search_bindings(product_searcher=retrieve, policy_searcher=retrieve,
+                                   product_selector=select, policy_selector=select)
+    agents['fund'] = build_fund_binding(FundModel())
+    graph = build_workflow(configured_supervisor_factory=lambda cfg: Supervisor(
+        decide=decide, budget=cfg['configurable']['execution_budget']),
+        agents=agents, complete=True, advice_model=ReplayModel(), reflection_model=PassingReflection())
+    out = graph.invoke({'messages': [{'role': 'user', 'content': QUESTION}], 'turn_id': 't1', 'consultation_id': 'c1'},
+                       config={'configurable': {'execution_budget': budget}})
+    return out, budget
+
+
+def test_unaffordable_replan_keeps_verified_results():
+    out, budget = _run(search_seconds=12)  # 20s work budget, 12s already spent
+    report = out['workflow_report']
+    assert report['replans'] == []
+    assert {'code': 'REPLAN_SKIPPED_BUDGET', 'reason': 'execution_blocked'} in budget.report()['diagnostics']
+    tasks = {t['task_id']: t['status'] for t in out['execution_plan']['tasks']}
+    assert tasks['product_search'] == tasks['principal_check'] == 'completed'
+    assert report['status'] == 'partial'
+    assert len(report['response']['candidate_cards']) == 2
+
+
+def test_affordable_replan_still_runs():
+    out, _ = _run(search_seconds=0)
+    assert [r['reason'] for r in out['workflow_report']['replans']] == ['execution_blocked']
+    assert out['workflow_report']['status'] == 'partial'
+    assert out['workflow_report']['response']['candidate_cards']
+
+
+@pytest.mark.parametrize('spent, expected', [(0, True), (9, True), (11, False)])
+def test_can_replan_requires_budget_for_the_work_done_so_far(spent, expected):
+    budget = ExecutionBudget(seconds=30, max_calls=18, terminal_seconds=5, review_seconds=5,
+                             terminal_calls=1, review_calls=1)
+    _elapse(budget, spent)  # 20s work budget: spent <= remaining work time to redo it
+    assert budget.can_replan() is expected
