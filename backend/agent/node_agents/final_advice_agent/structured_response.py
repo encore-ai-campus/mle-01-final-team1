@@ -31,7 +31,9 @@ def public_rate_draft(resolved, query):
     if len(sections) > query.count:
         return None
     warnings = []
-    if any(rate_caveat(v.get('internal',{}).get('candidate',{})) for v in resolved.items.values() if v.get('kind') == 'C'):
+    if query.product_type == "loan":
+        warnings.append("공시 검색 범위는 전세자금대출입니다. 실제 적용금리는 개인별 심사와 우대조건에 따라 달라질 수 있습니다.")
+    elif any(rate_caveat(v.get('internal',{}).get('candidate',{})) for v in resolved.items.values() if v.get('kind') == 'C'):
         warnings.append("최고금리는 공시 금리이며 개인 적용금리와 다를 수 있습니다.")
     if len(sections) < query.count:
         warnings.append("요청 수만큼의 검증된 후보를 확보하지 못했습니다.")

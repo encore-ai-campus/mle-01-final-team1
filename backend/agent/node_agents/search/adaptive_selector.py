@@ -12,10 +12,19 @@ def public_selector(context):
     spec = context.get("search_spec") or {}
     if (budget is None or budget.route != "public_rate" or context.get("domain") != "product"
             or spec.get("mode") != "recommendations" or len(spec.get("product_types", [])) != 1
-            or spec["product_types"][0] not in {"deposit", "savings"}
-            or spec.get("review_constraints") or spec.get("review_focus") or context.get("revision_feedback")
-            or spec.get("sort") not in ([{"field": "max_rate", "direction": "desc"}], [{"field": "base_rate", "direction": "desc"}])
-            or any(f.get("field") != "term_months" or f.get("op") != "eq" or "value_ref" in f for f in spec.get("filters", []))):
+            or spec.get("review_constraints") or spec.get("review_focus") or context.get("revision_feedback")):
+        return live_review(context)
+
+    kind = spec["product_types"][0]
+    sort = spec.get("sort")
+    filters = spec.get("filters", [])
+    if kind == "loan":
+        if (sort != [{"field": "min_rate", "direction": "asc"}]
+                or filters != [{"field": "loan_subtype", "op": "eq", "value": "rent_loan"}]):
+            return live_review(context)
+    elif (kind not in {"deposit", "savings"}
+          or sort not in ([{"field": "max_rate", "direction": "desc"}], [{"field": "base_rate", "direction": "desc"}])
+          or any(f.get("field") != "term_months" or f.get("op") != "eq" or "value_ref" in f for f in filters)):
         return live_review(context)
     selected = []
     for hit in context.get("hits", []):
@@ -23,7 +32,7 @@ def public_selector(context):
                 or hit.get("availability") not in {"active", "unknown"} or not hit.get("evidence_refs")):
             continue
         selected.append({"source_id": hit["source_id"], "reason": "확인된 공시 금리 정렬 기준에 해당하는 후보입니다.",
-                         "review_checks": public_review_checks(hit, spec["sort"][0]["field"]),
+                         "review_checks": public_review_checks(hit, sort[0]["field"]),
                          "constraint_checks": []})
         if len(selected) >= context["candidate_limit"]:
             break

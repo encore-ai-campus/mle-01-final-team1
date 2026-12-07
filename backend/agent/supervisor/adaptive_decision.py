@@ -20,9 +20,11 @@ class PublicRateQuery:
 
     def spec(self):
         result = {"mode": "recommendations", "product_types": [self.product_type],
-                  "sort": [{"field": self.sort_field, "direction": "desc"}],
+                  "sort": [{"field": self.sort_field, "direction": "asc" if self.product_type == "loan" else "desc"}],
                   "requested_limit": self.count}
-        if self.term_months is not None:
+        if self.product_type == "loan":
+            result["filters"] = [{"field": "loan_subtype", "op": "eq", "value": "rent_loan"}]
+        elif self.term_months is not None:
             result["filters"] = [{"field": "term_months", "op": "eq", "value": self.term_months}]
         return result
 
@@ -35,26 +37,41 @@ class PublicRateQuery:
 
 
 # FULL match, never substring/keyword routing. A new qualifier must use the legacy planner.
-# No loan, subsidy, personalized eligibility, negation, action, or comparison fast path.
+# No subsidy, personalized eligibility, negation, action, or total-cost comparison fast path.
 _RATE = r"(?P<rate>최고금리|기본금리|금리)"
 _TERM = r"(?:(?P<term>[1-9]|1[0-9]|2[0-4])(?P<unit>개월|년)(?:짜리|만기)?(?:중(?:에|에서)?)?)?"
-_COUNT = r"(?:(?P<count>[123]|한|두|세)개)?"
-_END = r"(?:추천(?:해줘|해주세요|해|좀해줘)?|알려(?:줘|주세요|줄래|줘요)|보여(?:줘|주세요|줄래)|찾아(?:줘|주세요|줄래))"
+_COUNT = r"(?:(?P<count>[123]|한|두|세)개(?:를|을)?)?"
+_ORDER = r"(?:가|이)?(?:(?:가장|제일)?높은(?:순(?:서)?(?:으로)?)?|상위)"
+_END = r"(?:추천(?:해줘|해주세요|해|좀해줘)?|정렬(?:해줘|해주세요)|알려(?:줘|주세요|줄래|줘요)|보여(?:줘|주세요|줄래)|찾아(?:줘|주세요|줄래))"
+_LOAN = r"(?P<product>전세자금대출|전세대출|대출)"
+_LOW_RATE = r"(?:최저금리|대출금리|금리|이자율|이자)(?:가|이)?(?:가장|제일)?(?:낮은|적은)"
+_ASCENDING_ORDER = r"(?:순(?:으로|대로)?|순서(?:로|대로)?)"
+_LOAN_ORDER = rf"(?:{_LOW_RATE}{_ASCENDING_ORDER}?|최저금리{_ASCENDING_ORDER})"
 _PATTERNS = [
-    re.compile(_TERM + _RATE + r"(?:가|이)?(?:높은|높은순|상위)(?P<product>정기적금|적금|정기예금|예금)" + _COUNT + _END),
-    re.compile(_TERM + r"(?P<product>정기적금|적금|정기예금|예금)(?:중(?:에|에서)?)?" + _RATE + r"(?:가|이)?(?:높은|높은순|상위)" + r"(?:상품)?" + _COUNT + _END),
+    re.compile(_TERM + _RATE + _ORDER + r"(?P<product>정기적금|적금|정기예금|예금)" + _COUNT + _END),
+    re.compile(_TERM + r"(?P<product>정기적금|적금|정기예금|예금)(?:중(?:에|에서)?)?" + _RATE + _ORDER + r"(?:상품)?" + _COUNT + _END),
+    re.compile(_LOAN_ORDER + _LOAN + r"(?:상품)?" + _COUNT + _END),
+    re.compile(_LOAN + r"(?:상품)?(?:중(?:에|에서)?|을|은)?" + _LOAN_ORDER + r"(?:상품)?" + _COUNT + _END),
 ]
+_DISPLAY_FIELD = r"(?:은행명|은행이름|금융기관명|상품명|가입기간|기간|기본금리|최저금리|최고금리|금리|출처|공시기준일)"
+_DISPLAY_REQUEST = re.compile(
+    rf"[.!?。]{_DISPLAY_FIELD}(?:(?:[,，·]|와|과|및){_DISPLAY_FIELD})*"
+    r"(?:도|을|를)?(?:같이|함께)?(?:보여줘|보여주세요|알려줘|알려주세요)$"
+)
 
 
 def public_rate_query(question: str) -> PublicRateQuery | None:
     if not isinstance(question, str) or len(question) > 100:
         return None
     q = re.sub(r"\s+", "", question.strip()).rstrip("?!.。")
+    q = _DISPLAY_REQUEST.sub("", q)
     for p in _PATTERNS:
         m = p.fullmatch(q)
         if m:
             g = m.groupdict()
             count = {"한": 1, "두": 2, "세": 3}.get(g["count"], g["count"] or 3)
+            if g["product"].endswith("대출"):
+                return PublicRateQuery("loan", "min_rate", int(count))
             term = int(g["term"]) * (12 if g["unit"] == "년" else 1) if g["term"] else None
             return PublicRateQuery("savings" if g["product"].endswith("적금") else "deposit",
                                    "base_rate" if g["rate"] == "기본금리" else "max_rate",
@@ -69,23 +86,26 @@ def general_question(question):
     return isinstance(question, str) and bool(_GENERAL.fullmatch(re.sub(r"\s+", "", question).rstrip("?!.。")))
 
 
-def safe_new_turn(source):
+def _can_start_standalone_query(source):
     # An existing plan or approval/pending context must always go through the full planner.
-    if any(source.get(k) for k in ("execution_plan", "scenario_state", "agent_results", "review_results", "pending_input", "basic_profile_changes", "financial_profile_changes")):
-        return False
-    if source.get("phase") != "planning":
-        return False
-    # A standalone first question is the initial rollout's only fast-path boundary.
-    return len(source.get("messages") or []) == 1 and not source.get("conversation_summary") and not (source.get("memory") or {}).get("last_advice_ref")
+    return (source.get("phase") == "planning"
+            and not any(source.get(k) for k in ("execution_plan", "scenario_state", "agent_results", "review_results", "pending_input", "basic_profile_changes", "financial_profile_changes"))
+            and not (source.get("consultation_context") or {}).get("historical_advice_ref")
+            and (source.get("intent") or {}).get("profile_update_status") not in {"waiting", "pending"})
+
+
+def safe_new_turn(source):
+    return (_can_start_standalone_query(source) and len(source.get("messages") or []) == 1
+            and not source.get("conversation_summary") and not (source.get("memory") or {}).get("last_advice_ref"))
 
 
 def fast_decision(source, question):
-    if not safe_new_turn(source):
+    if not _can_start_standalone_query(source):
         return None, None
     query = public_rate_query(question)
     if query is not None:
         return "public_rate", query.decision(question)
-    if general_question(question):
+    if safe_new_turn(source) and general_question(question):
         return "direct", {"kind": "compose", "reason": "일반 금융 개념 설명", "intent": {"purpose": question, "operation": "explain"}}
     return None, None
 
