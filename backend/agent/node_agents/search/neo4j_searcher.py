@@ -19,7 +19,10 @@ from .engine import _eligibility
 from .amount_limits import explicit_limits
 from .catalog_conditions import capture_catalog_conditions
 from .validation import filter_and_order, enrich_policy_benefits
-from .retrieval_stability import balanced_pool, order_policy_hits, region_info, known_benefit_conflict, required_benefits_confirmed, use_policy_benefit_priority, validate_region_codebook
+from .retrieval_stability import (
+    VERIFIED_NATIONWIDE_POLICIES, balanced_pool, known_benefit_conflict, order_policy_hits,
+    region_info, required_benefits_confirmed, use_policy_benefit_priority, validate_region_codebook,
+)
 
 EMBEDDING_MODEL = 'text-embedding-3-small'
 VECTOR_INDEX = 'youth_policy_semantic_embedding'
@@ -460,6 +463,9 @@ def policy_hit(row, as_of, detail=None):
     ) if p.get(f))
     if detail:
         refs.extend(_policy_source_metadata(hit, detail))
+        if coverage_source := VERIFIED_NATIONWIDE_POLICIES.get(pid):
+            attrs['reference_urls'] = list(dict.fromkeys([coverage_source, *attrs.get('reference_urls', [])]))
+            refs.append(coverage_source)
     if detail and p.get('regions'):
         refs.extend(property_ref('Region', code, 'region_code') for code in p['regions'] if isinstance(code,str) and code)
     hit['evidence_refs']=sorted(set(refs))
@@ -672,7 +678,7 @@ class Neo4jSearcher:
                     full=policy_hit(row,as_of,p); partial |= bool(full.get('_clipped')); full=_clean(full)
                     enrich_policy_benefits(full)
                     if known_benefit_conflict(full,spec): continue
-                    info=region_info(full['key_attributes'].get('region_codes',[]),profile,self.region_codebook)
+                    info=region_info(full['key_attributes'].get('region_codes',[]),profile,self.region_codebook,policy_id=pid)
                     if info:
                         full['key_attributes']['region_match']=info
                         if info['status']=='different_area':

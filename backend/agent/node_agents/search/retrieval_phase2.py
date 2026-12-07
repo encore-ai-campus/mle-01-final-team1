@@ -18,7 +18,9 @@ from agent.retrieval_contract import normal_name, route_for, discovery_requested
 from agent.search_spec import normalize_spec, RECORDS, number
 from . import neo4j_searcher as base
 from .validation import filter_and_order, validate_facts, enrich_policy_benefits
-from .retrieval_stability import region_info, known_benefit_conflict
+from .retrieval_stability import (
+    VERIFIED_NATIONWIDE_POLICIES, _SIDO, known_benefit_conflict, parent_city, region_info, region_sido,
+)
 
 SCAN_CAP=5001
 KEYWORD_POOL=40
@@ -67,6 +69,7 @@ CALL {{ WITH pool UNWIND pool AS p
  WITH p,codes,{_compact(_POLICY_TEXT)} AS txt,{_compact('p.policy_name')} AS title
  WITH p,codes,txt,title,
    CASE WHEN any(c IN codes WHERE c IN $local_codes) THEN 0
+        WHEN p.policy_id IN $national_policy_ids THEN 2
         WHEN any(t IN $regions WHERE title CONTAINS t OR txt CONTAINS t) THEN 1
         WHEN any(c IN codes WHERE c IN $national_codes) THEN 2 ELSE 3 END AS area
  WHERE ($regions=[] OR area<3)
@@ -145,22 +148,30 @@ def fuse_rankings(*channels):
 def region_terms(regions,book):
     labels=set();local=set();national=set((book or {}).get('nationwide_codes',[])) if regions else set()
     for raw in regions:
-        raw = raw.strip()
-
-        # 서울과 서울특별시를 동일하게 처리
-        if raw == "서울":
-            raw = "서울특별시"
-        elif raw.startswith("서울 "):
-            raw = "서울특별시 " + raw[len("서울 "):]
-
         terms = raw.split()
-        labels.add(normal_name(raw))
+        if not terms:
+            continue
+        terms[0] = _SIDO.get(terms[0], terms[0])
+        name = normal_name(' '.join(terms))
+        labels.add(name)
         if len(terms)>1 and terms[-1].endswith(('시','군','구')) and len(terms[-1])>=2: labels.add(normal_name(terms[-1]))
+        entries = {}
+        requested_districts = set()
+        requested_parents = set()
         for code,entry in (book or {}).get('regions',{}).items():
             sido=entry.get('sido','');district=entry.get('sigungu','')
-            full=normal_name(sido+' '+district)
-            if full==normal_name(raw) or (district and normal_name(district)==normal_name(raw)) or (len(terms)==1 and normal_name(sido)==normal_name(raw)):
+            sido=region_sido(sido,district,terms[0])
+            entries[code] = (sido, district)
+            if name in (normal_name(sido+' '+district), normal_name(district)) or (len(terms)==1 and normal_name(sido)==name):
                 local.add(code)
+                requested_districts.add((sido, district))
+                if city := parent_city(district):
+                    requested_parents.add((sido, city))
+        # City searches include their boroughs. Borough searches include city-wide
+        # policies without expanding through the parent to sibling boroughs.
+        local.update(code for code, (sido, district) in entries.items()
+                     if (sido, district) in requested_parents
+                     or (sido, parent_city(district)) in requested_districts)
     return sorted(t for t in labels if t),sorted(local),sorted(national)
 
 
@@ -297,7 +308,9 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         terms,local_codes,national_codes=region_terms(r.get('target_regions',[]),self.region_codebook)
         params={**_keywords(spec,domain),'scan_cap':SCAN_CAP,'pool_limit':KEYWORD_POOL+1,'regions':terms,
                 'local_codes':local_codes,'national_codes':national_codes,'kinds':spec.get('product_types') or ['deposit','savings','loan']}
-        if domain=='policy':params['boost']=_policy_boost(spec)
+        if domain=='policy':
+            params['boost']=_policy_boost(spec)
+            params['national_policy_ids']=list(VERIFIED_NATIONWIDE_POLICIES) if local_codes else []
         result=self._run(KEYWORD_QUERIES[domain],**params)
         if len(result)!=1 or not isinstance(result[0].get('rows'),list) or type(result[0].get('scanned')) is not int:
             raise base.LiveSearchError('KEYWORD_RESPONSE_INVALID')
@@ -342,6 +355,8 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         if errors==(2 if route=='hybrid' else 1):raise base.LiveSearchError('ALL_REQUESTED_SEARCH_CHANNELS_FAILED')
         required_keywords = bool(_keywords(spec,'policy')['required'])
         target_regions = (spec.get('retrieval') or {}).get('target_regions') or []
+        _, local_codes, national_codes = region_terms(target_regions, self.region_codebook)
+        allowed_codes = set(local_codes) | set(national_codes)
 
         ids = fuse_rankings(
             [r['id'] for r in kw],
@@ -372,15 +387,10 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
             if not detail or any(row.get(k)!=detail.get(k) for k in fields):partial=True;warnings.append('CATALOG_DETAIL_MISSING_OR_CHANGED');continue
             if pid in vecmap:row['score']=vecmap[pid]['score']
             hit=base.policy_hit(row,request['as_of'],detail);enrich_policy_benefits(hit)
+            verified_nationwide = bool(local_codes) and pid in VERIFIED_NATIONWIDE_POLICIES
             # 키워드에서 찾지 못한 벡터 후보는
             # Neo4j의 실제 지역 관계로 검증한다.
-            if target_regions and pid not in kwmap:
-                _, local_codes, national_codes = region_terms(
-                    target_regions,
-                    self.region_codebook,
-                )
-
-                allowed_codes = set(local_codes) | set(national_codes)
+            if target_regions and pid not in kwmap and not verified_nationwide:
                 policy_codes = set(
                     hit['key_attributes'].get('region_codes') or []
                 )
@@ -393,11 +403,12 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
                 elif not (allowed_codes & policy_codes):
                     continue
             if known_benefit_conflict(hit,spec):continue
-            info=region_info(hit['key_attributes'].get('region_codes',[]),request['profile_view'],self.region_codebook)
+            info=region_info(hit['key_attributes'].get('region_codes',[]),request['profile_view'],self.region_codebook,policy_id=pid)
             if info:hit['key_attributes']['region_match']=info
             hit['key_attributes']['retrieval_rank']=rank
-            if (spec.get('retrieval') or {}).get('target_regions'):
-                hit['key_attributes']['retrieval_target_area']={0:'graph_local',1:'text_hint',2:'graph_nationwide'}.get(kwmap.get(pid,{}).get('area'),'unverified')
+            if target_regions:
+                area = kwmap.get(pid, {}).get('area', 2 if verified_nationwide else None)
+                hit['key_attributes']['retrieval_target_area']={0:'graph_local',1:'text_hint',2:'graph_nationwide'}.get(area,'unverified')
             hit['eligibility']=base._eligibility(hit,request['profile_view']);hits.append(base._clean(hit))
         ordered,unknown,_=filter_and_order(hits,spec,'policy');partial|=bool(unknown)
         if len(ordered)>limit or len(valid)>len(ids):warnings.append('POLICY_REVIEW_POOL_LIMITED');partial=True
