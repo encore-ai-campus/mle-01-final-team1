@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { BookOpen, Calculator, Database, Home, ListChecks, LogOut, Menu, MessageCircle, Moon, Sun, Target, UserRound, Monitor } from 'lucide-react'
+import { BookOpen, Calculator, Database, Home, ListChecks, LogOut, Menu, MessageCircle, Moon, Sun, Target, UserRound, Monitor, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useStore } from '../store'
 import { LogoMark, Wordmark } from './Logo'
 
@@ -17,6 +17,7 @@ const nav = [
 export default function Layout() {
   const { user, logout, theme, setTheme } = useStore()
   const [open, setOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
   const loc = useLocation()
   const ThemeIcon = theme === 'dark' ? Moon : theme === 'light' ? Sun : Monitor
   const nextTheme = theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system'
@@ -29,7 +30,8 @@ export default function Layout() {
         <Link to="/welcome" className="brand" style={{ padding: 0 }} aria-label="Y:Fin 서비스 소개"><LogoMark size={30} /><Wordmark height={20} /></Link>
         <div style={{ width: 38 }} />
       </div>
-      <aside className={`sidebar ${open ? 'open' : ''}`} onClick={() => setOpen(false)}>
+      <aside className={`sidebar ${open ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`} onClick={() => setOpen(false)}>
+        <button className="sidebar-collapse" type="button" onClick={(e) => { e.stopPropagation(); setOpen(false); setCollapsed(true) }} aria-label="메뉴 접기" title="메뉴 접기"><PanelLeftClose size={20} /></button>
         <Link to="/welcome" className="brand" aria-label="Y:Fin 서비스 소개" title="서비스 소개 보기">
           <LogoMark size={36} />
           <div><Wordmark height={22} /><small>YOUTH × FINANCE 청년 금융 설계</small></div>
@@ -61,6 +63,7 @@ export default function Layout() {
         </div>
       </aside>
       <main className="main" key={loc.pathname}>
+        {collapsed && <button className="sidebar-expand" type="button" onClick={() => setCollapsed(false)} aria-label="메뉴 펼치기" title="메뉴 펼치기"><PanelLeftOpen size={20} /></button>}
         <Outlet />
       </main>
     </div>
