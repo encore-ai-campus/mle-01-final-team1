@@ -243,7 +243,11 @@ def _validate_decision(decision: Any, hits: dict, limit: int, domain: Domain, pr
     if mode in ("no_match", "needs_input") and raw or mode in ("recommendations", "facts") and not raw:
         raise ValueError("selection inconsistent with mode")
     if mode == "needs_input":
-        if not needed or len(needed) > 3 or any(f not in CLARIFICATION_FIELDS[domain] or _get(profile, "basic_profile.age" if f == "basic_profile.birth_date" else f) is not None for f in needed):
+        # Ask only for allowed fields that are still empty; a field already known
+        # (e.g. stated in this consultation) is dropped instead of re-asked.
+        needed = [f for f in dict.fromkeys(needed) if f in CLARIFICATION_FIELDS[domain]
+                  and _get(profile, "basic_profile.age" if f == "basic_profile.birth_date" else f) is None][:3]
+        if not needed:
             raise ValueError("invalid clarification field")
     elif needed:
         raise ValueError("unexpected clarification")

@@ -157,14 +157,14 @@ def candidate_terms(entry:dict,*,kind:str,rate_option_id:str|None=None,rate_basi
         amount_field='principal_krw' if kind=='deposit' else 'monthly_contribution_krw'
         amount=_required(inputs,amount_field,'input')
         minimum=c.get('min_subscription_amount_krw',a.get('min_subscription_amount_krw'))
-        if kind=='deposit' and minimum is not None and amount<minimum: raise Blocked([amount_field],'최소 가입금액 미달')
+        if kind=='deposit' and minimum is not None and amount<minimum: raise Blocked([amount_field],'최소 가입금액 미달',source='product')
         limit=c.get('monthly_limit_krw',a.get('monthly_limit_krw')) if kind=='savings' else c.get('principal_limit_krw',a.get('principal_limit_krw'))
         limit_field='monthly_limit_krw' if kind=='savings' else 'principal_limit_krw'
         limit_record=next((r for r in catalog or [] if r['field']==limit_field),{})
         if limit is None:
             if limit_record.get('status') not in ('not_listed','no_limit'):
                 notes.append('납입/예치 한도의 적용 단위 미확인; 한도 충족 확정 불가')
-        elif amount>limit: raise Blocked([amount_field],'확인된 납입/예치 한도 초과')
+        elif amount>limit: raise Blocked([amount_field],'확인된 납입/예치 한도 초과',source='product')
         values={**inputs,'annual_rate_pct':rate,'term_months':term,'interest_type':interest}
         model=DepositInput if kind=='deposit' else SavingsInput
     else:
@@ -177,7 +177,7 @@ def candidate_terms(entry:dict,*,kind:str,rate_option_id:str|None=None,rate_basi
             if inputs.get('term_months') not in (None,term): raise Blocked(['term_months'],'금리 옵션 기간과 요청 기간 불일치')
             inputs['term_months']=term
         if c.get('loan_limit_krw',a.get('loan_limit_krw')) is not None:
-            if _required(inputs,'principal_krw','input')>c.get('loan_limit_krw',a.get('loan_limit_krw')): raise Blocked(['principal_krw'],'확인된 대출 한도 초과')
+            if _required(inputs,'principal_krw','input')>c.get('loan_limit_krw',a.get('loan_limit_krw')): raise Blocked(['principal_krw'],'확인된 대출 한도 초과',source='product')
         else: notes.append('개인별 대출 가능 한도 미확인')
         values={**inputs,'annual_rate_pct':rate,'repayment_method':method,'rate_kind':rate_kind};model=LoanInput
     effect_ids=o.get('included_effect_ids',[])

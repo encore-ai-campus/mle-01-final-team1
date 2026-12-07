@@ -89,7 +89,8 @@ def _elapse(budget, seconds):
     budget.deadline -= seconds
 
 
-def _run(search_seconds=0, rows=None, bad_terms=False):
+def _run(search_seconds=0, rows=None, bad_terms=False, *, question=QUESTION, plans=(PLAN, REPLAN, REPLAN),
+         fund_model=None):
     budget = ExecutionBudget(seconds=30, max_calls=18, terminal_seconds=5, review_seconds=5,
                              terminal_calls=1, review_calls=1)
 
@@ -105,19 +106,19 @@ def _run(search_seconds=0, rows=None, bad_terms=False):
         return {'mode': 'recommendations', 'needed_fields': [],
                 'selected': [{'source_id': h['source_id'], 'reason': '조건 부합'} for h in context['hits']]}
 
-    plans = iter([PLAN, REPLAN, REPLAN])
+    plans = iter(plans)
 
     def decide(_):
         return {'kind': 'submit_plan', 'reason': 't', 'execution_plan': {'tasks': next(plans)},
-                'intent': {'purpose': QUESTION, 'operation': 'new', 'supplied_values': {}}}
+                'intent': {'purpose': question, 'operation': 'new', 'supplied_values': {}}}
 
     agents = build_search_bindings(product_searcher=retrieve, policy_searcher=retrieve,
                                    product_selector=select, policy_selector=select)
-    agents['fund'] = build_fund_binding(FundModel(bad_terms))
+    agents['fund'] = build_fund_binding(fund_model or FundModel(bad_terms))
     graph = build_workflow(configured_supervisor_factory=lambda cfg: Supervisor(
         decide=decide, budget=cfg['configurable']['execution_budget']),
         agents=agents, complete=True, advice_model=ReplayModel(), reflection_model=PassingReflection())
-    out = graph.invoke({'messages': [{'role': 'user', 'content': QUESTION}], 'turn_id': 't1', 'consultation_id': 'c1'},
+    out = graph.invoke({'messages': [{'role': 'user', 'content': question}], 'turn_id': 't1', 'consultation_id': 'c1'},
                        config={'configurable': {'execution_budget': budget}})
     return out, budget
 
@@ -180,3 +181,43 @@ def test_disclosure_gap_excludes_only_that_candidate_without_replan():
     assert {i['source'] for i in result['data']['missing_requirements']} == {'product'}
     assert candidates['fss:saving:001:S:12:S'][0] == 'completed'
     assert out['workflow_report']['status'] == 'partial'
+
+
+def _deposit_row(i, note):
+    pid = f'fss:deposit:{i:03d}'
+    row = _row(i)
+    option = {k: v for k, v in row['options'][0].items() if not k.startswith('saving_type')}
+    return {**row, 'id': pid, 'kind': 'deposit', 'additional_note': note,
+            'disclosure': {**row['disclosure'], 'disclosure_id': pid + ':202612'},
+            'options': [{**option, 'rate_option_id': f'{pid}:S:12'}]}
+
+
+class DepositModel:
+    def bind_tools(self, tools, tool_choice=None):
+        return self
+
+    def invoke(self, messages, config=None):
+        ctx = json.loads(messages[1][1])
+        ref = next(iter(ctx['candidate_refs']))
+        terms = {'candidate_ref': ref, 'kind': 'deposit', 'rate_basis': 'base_rate', 'principal_krw': {'quote': '1억원'},
+                 'rate_option_id': ctx['candidate_refs'][ref]['candidate'].get('selected_rate_option_id')}
+        return SimpleNamespace(tool_calls=[{'name': 'calculate_deposit_maturity', 'alias': 'm',
+                                            'args': {'arguments': {'candidate_terms': terms}}}], invalid_tool_calls=[])
+
+
+def test_amount_over_disclosed_limit_excludes_candidate_without_question_or_replan():
+    """The user's stated amount exceeds one candidate's disclosed limit. The amount is
+    not missing, so it is not asked again, and a new plan cannot change the
+    disclosure: only that candidate is left out."""
+    spec = {**SPEC, 'product_types': ['deposit']}
+    plan = [{**PLAN[0], 'search_spec': spec}, PLAN[2]]
+    out, _ = _run(rows=[_deposit_row(1, '가입한도 5천만원'), _deposit_row(2, '특이사항 없음')],
+                  question='1억원을 12개월 예금에 넣고 싶어요. 예금 상품 추천해줘.', plans=[plan] * 3,
+                  fund_model=DepositModel())
+    assert out['workflow_report']['replans'] == []
+    assert not out.get('pending_input')
+    candidates = _candidates(out)
+    status, result = candidates['fss:deposit:001:S:12']
+    assert status == 'needs_input'
+    assert {i['source'] for i in result['data']['missing_requirements']} == {'product'}
+    assert candidates['fss:deposit:002:S:12'][0] == 'completed'

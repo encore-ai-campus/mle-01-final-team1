@@ -31,7 +31,7 @@ For standalone calculations, search results and a financial profile are optional
 - 배정된 적금/예금 후보의 만기 계산은 candidate_terms로 이미 선택된 옵션의 term_months/금리/단복리를 읽는다. 사용자의 신규 희망기간이 없더라도 옵션 기간으로 계산 가능하면 request_missing_inputs를 호출하지 않는다. 기존 계약기간/경과/평가 기간을 신규 옵션 기간으로 복사하지 않는다. 실제 신규 월 납입액과 기존 계약 납입액은 구분하고 세율·납입시점·복리주기의 미확인 조건은 임의 확정하지 않고 생략한다. 생략한 적금 납입시점은 서버가 문서화된 기본 가정(월말 납입)을 적용해 가정으로 표시하므로, 이것만으로 request_missing_inputs를 호출하지 않는다.
 - extra_answers에 있는 서버 검증 답변은 {"ref":"extra_answers.<question_id>.<field>"}로 같은 의미의 입력에만 참조한다. 질문 ID와 필드를 실제 전달된 키에서 선택하고 다른 분기의 답변이나 다른 기간 의미를 대입하지 않는다.
 - facts의 계약값은 {"fact_ref":"task/run/fact_id"}로 참조한다. 계약별 식별자 및 스냅샷이 일치해야 한다. unknown/conflicting과 불명확한 분할상환 방식, 중도해지 원문은 확정 계산하지 않는다.
-- 검색 outcome이 partial/no_match/unsupported_scope인 것은 실제 혜택이나 상품이 없다는 확정이 아니다. 필요한 경우 정보 확인을 요청한다.
+- 검색 outcome이 partial/no_match/unsupported_scope인 것은 실제 혜택이나 상품이 없다는 확정이 아니다. partial은 일부 조건 미확인일 뿐이므로 배정된 후보나 참조 가능한 결과가 있으면 그대로 계산한다. 계산에 필수인 결과 자체가 없을 때만 정보 확인을 요청한다.
 - 정책 matching_contribution의 support_amount_krw는 조건부 적립 금액이지 지급 확정액이 아니다. 지급 시점/기간/수단이 불명확하면 해당 도구를 차단하거나 request_missing_inputs를 호출한다. 후보 상품들을 모두 동시에 가입한다고 가정하지 않는다.
 - 동일 선택 응답에서 선행 계산을 먼저 호출하고 alias를 정한 뒤 {"ref":"result.alias.funding_gap_krw"}처럼 숫자를 참조한다.
 - 열거형/부울/고유 ID는 계획 선택값이다. 가정은 명시적이고 확인된 근거만 사용하라. 실제 지급 확정은 후보/서버가 확인한 경우만 허용.
