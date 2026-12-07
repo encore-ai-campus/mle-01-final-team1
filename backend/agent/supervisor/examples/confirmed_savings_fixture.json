@@ -1,0 +1,11 @@
+{
+  "profile": {
+    "basic_profile": {"birth_date": "2000-01-01"},
+    "financial_profile": {"monthly_net_income_krw": 2500000, "holdings": []}
+  },
+  "memory": [],
+  "facts": {
+    "monthly_contribution_krw": {"value": 500000, "quote": "확인한 월 저축액", "source": "user_reported"},
+    "term_months": {"value": 24, "quote": "확인한 희망 기간", "source": "user_reported"}
+  }
+}

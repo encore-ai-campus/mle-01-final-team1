@@ -161,7 +161,13 @@ def main(argv: list[str] | None = None) -> int:
                 return deepcopy(snapshot) if ref == snapshot["advice_ref"] else {"status": "unavailable", "advice_ref": ref}
         ports = bind_mvp_ports(memory_service=service, authenticated_user_id=namespace,
                                load_advice_snapshot=advice_loader)
-        supervisor = Supervisor(decider, ports, trace_sink=trace)
+        from agent.execution_policy import ExecutionBudget
+        if not state.get("consultation_context") and question:
+            from agent.consultation_context import collect_context
+            from agent.consultation_scope import update_context
+            state["consultation_context"] = collect_context({}, question, state.get("turn_id"), first=True)
+            state["consultation_context"] = update_context(state, question)
+        supervisor = Supervisor(decider, ports, trace_sink=trace, adaptive=True, budget=ExecutionBudget.from_env())
         original = as_jsonable(state)
         result = supervisor.run(state, use_graph=True)
         if as_jsonable(state) != original:

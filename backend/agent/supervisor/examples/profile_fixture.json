@@ -1,0 +1,19 @@
+{
+  "profile": {
+    "basic_profile": {
+      "birth_date": "2000-01-01",
+      "employment_status": "employed",
+      "region_sido": "서울특별시",
+      "region_sigungu": "성동구"
+    },
+    "financial_profile": {
+      "monthly_net_income_krw": 2500000,
+      "available_assets_krw": 10000000,
+      "holdings": [],
+      "liabilities": [],
+      "policy_benefits": []
+    }
+  },
+  "memory": [],
+  "facts": {}
+}

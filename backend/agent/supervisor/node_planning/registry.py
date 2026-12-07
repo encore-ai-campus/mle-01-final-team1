@@ -1,0 +1,67 @@
+"""Declarative requirements, not golden answers. All money/rates come from inputs."""
+from dataclasses import dataclass
+from .calculation_catalog import CALCULATIONS
+from .lookup_catalog import LOOKUPS
+
+@dataclass(frozen=True)
+class Requirement:
+    field: str
+    label: str
+    kind: str = 'money'
+    # Hard requirements block only their consuming stage; others are conditional.
+    stage: str = 'intake'
+    required: bool = True
+    source: str = 'user'
+
+@dataclass(frozen=True)
+class Template:
+    id: str
+    title: str
+    pattern: str
+    reads: tuple[str, ...] = ()
+    requirements: tuple[Requirement, ...] = ()
+    mode: str = 'candidate_compare'
+    memory: bool = True
+    version: int = 1
+
+B = 'basic_profile.'
+F = 'financial_profile.'
+PERSON = (B+'birth_date', B+'employment_status', F+'monthly_net_income_krw')
+POLICY = (B+'birth_date', B+'region_sido', B+'region_sigungu', B+'employment_status', B+'household_size', F+'annual_gross_income_krw', F+'policy_benefits')
+HOLD = (F+'holdings', F+'available_assets_krw', F+'monthly_net_income_krw')
+DEBT = (F+'liabilities', F+'available_assets_krw', F+'monthly_net_income_krw', F+'monthly_debt_payment_krw')
+R = Requirement
+SAVING = (R('monthly_contribution_krw','월 신규 저축 가능액'), R('term_months','희망 저축 기간','months'))
+DEPOSIT = (R('deposit_total_krw','운용할 보유자금'), R('emergency_reserve_krw','별도 비상금'), R('term_months','희망 예치 기간','months'))
+# Contract identity is separate from catalogue information. User-reported contracts are allowed.
+CONTRACT = (R('contract_name','기존 계약 상품명','text'), R('contract_principal_krw','현재 납입 원금'), R('contract_term_months','기존 계약 전체 기간','months'), R('contract_elapsed_months','이미 납입한 기간','months'), R('contract_monthly_krw','기존 월 납입액'), R('contract_rate_pct','기존 약정금리(연 %)','rate',required=False))
+SWITCH = CONTRACT + (R('horizon_months','비교 기간','months'), R('early_termination_terms','실제 해지 이율·환급 규칙','text','evidence',False,'catalog'))
+TEMPLATES = (
+    Template('general','금융 개념 설명',r'금융 용어/개념에 관한 일반 질문',memory=False),
+    Template('public_rate','공개 금융상품 금리 조회',r'개인화 없는 금리 순위/상품 조회',memory=False),
+    Template('saving_recommendation','맞춤 적금 추천',r'새로운 적금 추천 및 저축 계획',PERSON+(F+'holdings',),SAVING),
+    Template('deposit_allocation','목돈·비상금 분리 예금',r'보유 현금의 예금 운용',PERSON+(F+'available_assets_krw',),DEPOSIT),
+    Template('loan_eligibility','전세/기타 대출 자격 검토',r'필요액 및 대출 자격 검토',PERSON+(B+'owns_home',B+'region_sido',B+'region_sigungu',F+'annual_gross_income_krw',F+'liabilities'),(R('jeonse_deposit_krw','전세보증금',required=False),R('own_funds_krw','전세에 사용할 자기자금',required=False),R('loan_amount_krw','필요 대출액',required=False))),
+    Template('policy_eligibility','정책 검색·자격 판단',r'개인화 정책 지원 검색',POLICY,()),
+    Template('product_policy_combination','상품·정책 병행 활용',r'금융상품과 정책을 함께 활용',tuple(dict.fromkeys(PERSON+POLICY+(F+'holdings',))),SAVING),
+    Template('context_correction','이전 상담 설명·오해 정정',r'직전 답변·추천 조건 재확인',(),(),mode='followup'),
+    Template('multi_goal_planning','다중 목표 저축',r'서로 다른 금액/기간 목표를 동시에 달성',PERSON+(B+'goals',F+'available_assets_krw',F+'holdings'),(R('goals','목표별 이름·금액·기한','goals'),R('monthly_budget_krw','전체 월 저축 예산'),R('initial_savings_krw','목표에 배정 가능한 초기 저축액')),mode='roadmap'),
+    Template('maintain_and_add','기존 계약 유지 및 추가 가입',r'기존 계약 변경 금지, 신규 예산 사용',HOLD,CONTRACT[:-1]+(R('additional_monthly_krw','추가 월 저축 가능액'),R('new_term_months','신규 적금 희망 기간','months',required=False))),
+    Template('contract_switch','적금 유지 vs 해지 후 전환',r'기존 적금 유지와 중도해지 재운용 비교',HOLD,SWITCH,mode='strategy_compare'),
+    Template('deposit_switch','예금 유지 vs 해지 후 재예치',r'기존 예금의 중도해지 비교',HOLD,tuple(r for r in SWITCH if r.field!='contract_monthly_krw'),mode='strategy_compare'),
+    Template('policy_switch','기존 계약 vs 정책금융 전환',r'기존 계약과 정책형 금융상품 전환/병행 비교',tuple(dict.fromkeys(HOLD+POLICY)),CONTRACT+(R('horizon_months','비교 기간','months'),),mode='strategy_compare'),
+    Template('loan_repayment','대출 유지 vs 조기 상환',r'기존 대출의 부분/전액 조기 상환',DEBT,(R('loan_balance_krw','남은 대출 원금'),R('repayment_budget_krw','상환에 사용할 자금'),R('horizon_months','비교 기간','months')),mode='strategy_compare'),
+    Template('loan_refinance','대출 유지 vs 대환',r'대환 대출과 기존 대출 비교',DEBT,(R('loan_balance_krw','남은 대출 원금'),R('horizon_months','비교 기간','months')),mode='strategy_compare'),
+    Template('debt_vs_savings','부채 상환 vs 저축',r'저축과 부채 상환 중 선택',DEBT,(R('monthly_budget_krw','월 여유자금'),R('horizon_months','비교 기간','months')),mode='strategy_compare'),
+    Template('financial_goal','단일 금융 목표 계획',r'목표 금액과 기한에 맞는 납입 계획',PERSON+(B+'goals',F+'available_assets_krw'),(R('target_amount_krw','목표 금액'),R('horizon_months','목표까지 남은 기간','months'),R('initial_savings_krw','목표에 사용할 현재 저축액')),mode='roadmap'),
+    Template('liquidity_crisis','긴급 유동자금 마련',r'급한 자금의 확보 수단 비교',HOLD+DEBT,(R('target_amount_krw','필요한 긴급 자금'),),mode='strategy_compare'),
+    Template('contract_maturity','만기 후 재운용',r'만기 수령액 재예치 또는 보관',HOLD,(R('contract_name','만기 대상 계약','text'),R('horizon_months','재운용 기간','months')),mode='strategy_compare'),
+    Template('budget_reallocation','소득·지출 변화와 재배분',r'소득 감소 후 계약 유지/조정',HOLD+DEBT,(R('monthly_budget_krw','현재 월 가용자금'),R('horizon_months','비교 기간','months')),mode='strategy_compare'),
+    Template('policy_portfolio','복수 정책 활용',r'복수 정책 지원의 자격 및 중복수혜 판단',POLICY,()),
+    Template('profile_update','프로필 변경 요청',r'사용자가 프로필 저장·변경 명시',PERSON+HOLD,(),mode='approval'),
+    Template('custom','비정형·혼합 상담',r'명확한 기존 템플릿으로 안전하게 결정할 수 없음',(),(),mode='adaptive'),
+)
+TEMPLATES += tuple(Template(k,s.title,'사용자가 직접 지정한 조건의 계산; 상품/정책 추천 아님',(),tuple(R(f.key,f.label,f.kind) for f in s.fields),mode='strategy_compare' if k=='fixed_rate_comparison' else 'candidate_compare',memory=False,version=2) for k,s in CALCULATIONS.items())
+TEMPLATES += tuple(Template(k,s.title,'명시된 공개 상품/정책의 특정 사실만 조회',(),(),memory=False,version=2) for k,s in LOOKUPS.items())
+REGISTRY = {t.id:t for t in TEMPLATES}
+assert len(REGISTRY) == len(TEMPLATES)

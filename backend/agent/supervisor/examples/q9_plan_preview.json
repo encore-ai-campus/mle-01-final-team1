@@ -1,0 +1,661 @@
+{
+  "schema_version": "supervisor.template.preview.v2",
+  "consultation_id": "consultation_cb45d07d2e544d9bb8e7cddd45a4760d",
+  "turn": 1,
+  "template_id": "contract_switch",
+  "template_version": 1,
+  "template_title": "적금 유지 vs 해지 후 전환",
+  "selection": "rule",
+  "analysis_mode": "strategy_compare",
+  "status": "ready",
+  "next_node": "plan_validator",
+  "profile_reads": [
+    "financial_profile.holdings",
+    "financial_profile.available_assets_krw",
+    "financial_profile.monthly_net_income_krw"
+  ],
+  "memory_query": "서울 송파구에 사는 31살 직장인이에요. 지금 푸른 정기적금에 매달 30만 원씩 1년 동안 납입해서 원금 360만 원을 모았어요. 원래 2년짜리 적금이고, 가입 당시 약정금리는 연 4.2%였어요. 그런데 지금은 더 높은 금리의 적금도 있는 것 같아서 고민이에요. 기존 적금을 계속 유지하는 게 좋을까요? 아니면 중도해지하고 새로운 상품으로 옮기는 게 유리할까요? 앞으로 1년 뒤에 보유하게 될 총자산을 기준으로 두 전략을 비교해 주세요.",
+  "context_calls": {
+    "profile": 1,
+    "memory": 1
+  },
+  "profile_status": {
+    "financial_profile.holdings": "missing",
+    "financial_profile.available_assets_krw": "missing",
+    "financial_profile.monthly_net_income_krw": "missing"
+  },
+  "memory_status": "no_match",
+  "memory_count": 0,
+  "memory_review_required": false,
+  "memory_references": [],
+  "facts": {
+    "contract_name": {
+      "value": "푸른 정기적금",
+      "quote": "푸른 정기적금",
+      "source": "user_reported"
+    },
+    "contract_principal_krw": {
+      "value": 3600000,
+      "quote": "360만 원",
+      "source": "user_reported"
+    },
+    "contract_term_months": {
+      "value": 24,
+      "quote": "2년",
+      "source": "user_reported"
+    },
+    "contract_elapsed_months": {
+      "value": 12,
+      "quote": "1년",
+      "source": "user_reported"
+    },
+    "contract_monthly_krw": {
+      "value": 300000,
+      "quote": "30만 원",
+      "source": "user_reported"
+    },
+    "contract_rate_pct": {
+      "value": 4.2,
+      "quote": "4.2",
+      "source": "user_reported"
+    },
+    "horizon_months": {
+      "value": 12,
+      "quote": "1년",
+      "source": "user_reported"
+    },
+    "age": {
+      "value": 31,
+      "quote": "31",
+      "source": "user_reported"
+    },
+    "basic_profile.region_sigungu": {
+      "value": "송파구",
+      "quote": "송파구",
+      "source": "user_reported"
+    }
+  },
+  "conflicts": [],
+  "requirements": [
+    {
+      "field": "contract_name",
+      "label": "기존 계약 상품명",
+      "kind": "text",
+      "stage": "intake",
+      "status": "available",
+      "required": true,
+      "blocking": false,
+      "resolution": "continue"
+    },
+    {
+      "field": "contract_principal_krw",
+      "label": "현재 납입 원금",
+      "kind": "money",
+      "stage": "intake",
+      "status": "available",
+      "required": true,
+      "blocking": false,
+      "resolution": "continue"
+    },
+    {
+      "field": "contract_term_months",
+      "label": "기존 계약 전체 기간",
+      "kind": "months",
+      "stage": "intake",
+      "status": "available",
+      "required": true,
+      "blocking": false,
+      "resolution": "continue"
+    },
+    {
+      "field": "contract_elapsed_months",
+      "label": "이미 납입한 기간",
+      "kind": "months",
+      "stage": "intake",
+      "status": "available",
+      "required": true,
+      "blocking": false,
+      "resolution": "continue"
+    },
+    {
+      "field": "contract_monthly_krw",
+      "label": "기존 월 납입액",
+      "kind": "money",
+      "stage": "intake",
+      "status": "available",
+      "required": true,
+      "blocking": false,
+      "resolution": "continue"
+    },
+    {
+      "field": "contract_rate_pct",
+      "label": "기존 약정금리(연 %)",
+      "kind": "rate",
+      "stage": "intake",
+      "status": "available",
+      "required": false,
+      "blocking": false,
+      "resolution": "continue"
+    },
+    {
+      "field": "horizon_months",
+      "label": "비교 기간",
+      "kind": "months",
+      "stage": "intake",
+      "status": "available",
+      "required": true,
+      "blocking": false,
+      "resolution": "continue"
+    },
+    {
+      "field": "early_termination_terms",
+      "label": "실제 해지 이율·환급 규칙",
+      "kind": "text",
+      "stage": "evidence",
+      "status": "missing",
+      "required": false,
+      "blocking": false,
+      "resolution": "retrieve_evidence"
+    }
+  ],
+  "pending_input": [],
+  "scenario_state": {
+    "scenarios": [
+      {
+        "id": "keep",
+        "label": "기존 계약 유지",
+        "overrides": {},
+        "assumptions": {
+          "notes": "기존 계약(사용자 진술 또는 확인된 스냅샷): {'contract_name': '푸른 정기적금', 'contract_principal_krw': 3600000, 'contract_term_months': 24, 'contract_elapsed_months': 12, 'contract_monthly_krw': 300000, 'contract_rate_pct': 4.2}. 실제 약정과 공시 구분. 비교시점까지 기존 계약 유지",
+          "horizon_months": 12
+        }
+      },
+      {
+        "id": "switch",
+        "label": "해지 후 재운용",
+        "overrides": {},
+        "assumptions": {
+          "notes": "기존 계약(사용자 진술 또는 확인된 스냅샷): {'contract_name': '푸른 정기적금', 'contract_principal_krw': 3600000, 'contract_term_months': 24, 'contract_elapsed_months': 12, 'contract_monthly_krw': 300000, 'contract_rate_pct': 4.2}. 실제 약정과 공시 구분. 해지 환급금과 미래 월납입금 분리 재운용",
+          "horizon_months": 12
+        }
+      }
+    ]
+  },
+  "execution_plan": {
+    "tasks": [
+      {
+        "task_id": "keep_projection",
+        "agent": "fund",
+        "objective": "기존 계약(사용자 진술 또는 확인된 스냅샷): {'contract_name': '푸른 정기적금', 'contract_principal_krw': 3600000, 'contract_term_months': 24, 'contract_elapsed_months': 12, 'contract_monthly_krw': 300000, 'contract_rate_pct': 4.2}. 실제 약정과 공시 구분. 동일 12개월 시점 자산가치; 만기 이후 현금 보유 가정 명시; 과세 기준 동일.",
+        "depends_on": [],
+        "scenario_id": "keep"
+      },
+      {
+        "task_id": "early_terms",
+        "agent": "product",
+        "objective": "실제 계약 정보와 공시 조건 구분; 해지·상환 규칙 확인. 공시를 약정으로 대체 금지.",
+        "depends_on": [],
+        "scenario_id": "switch",
+        "search_spec": {
+          "mode": "facts",
+          "targets": [
+            {
+              "kind": "product_name",
+              "name": "푸른 정기적금"
+            }
+          ],
+          "fact_fields": [
+            "early_termination_terms",
+            "additional_note",
+            "rate_options",
+            "eligible_member"
+          ]
+        }
+      },
+      {
+        "task_id": "replacement_deposit",
+        "agent": "product",
+        "objective": "해지 환급금 재예치 후보 1개. 실제 가입 한도 검증; 해지환급금은 신규 정액적립식에 일시납 금지.",
+        "depends_on": [],
+        "scenario_id": "switch",
+        "search_spec": {
+          "mode": "recommendations",
+          "product_types": [
+            "deposit"
+          ],
+          "requested_limit": 1,
+          "review_focus": [
+            "가입 대상·한도·판매 상태 검증",
+            "공시 기본/최고금리와 실제 약정금리 구분"
+          ],
+          "filters": [
+            {
+              "field": "term_months",
+              "op": "eq",
+              "value": 12
+            }
+          ]
+        }
+      },
+      {
+        "task_id": "replacement_saving",
+        "agent": "product",
+        "objective": "향후 월 300000원 신규 적금 후보 1개; 해지환급금과 분리.",
+        "depends_on": [],
+        "scenario_id": "switch",
+        "search_spec": {
+          "mode": "recommendations",
+          "product_types": [
+            "savings"
+          ],
+          "requested_limit": 1,
+          "review_focus": [
+            "가입 대상·한도·판매 상태 검증",
+            "공시 기본/최고금리와 실제 약정금리 구분"
+          ],
+          "filters": [
+            {
+              "field": "term_months",
+              "op": "eq",
+              "value": 12
+            }
+          ]
+        }
+      },
+      {
+        "task_id": "switch_projection",
+        "agent": "fund",
+        "objective": "기존 계약(사용자 진술 또는 확인된 스냅샷): {'contract_name': '푸른 정기적금', 'contract_principal_krw': 3600000, 'contract_term_months': 24, 'contract_elapsed_months': 12, 'contract_monthly_krw': 300000, 'contract_rate_pct': 4.2}. 실제 약정과 공시 구분. 기존 해지 환급액과 재예치 만기금 및 미래 납입 적금 만기금 계산. 동일 12개월·동일 과세·동일 미래 납입. 실제 해지율 미확인 시 가정으로 명시 또는 손익분기점/판단 유보.",
+        "depends_on": [
+          "early_terms",
+          "replacement_deposit",
+          "replacement_saving"
+        ],
+        "scenario_id": "switch"
+      }
+    ]
+  },
+  "waves": [
+    [
+      "keep_projection",
+      "early_terms",
+      "replacement_deposit",
+      "replacement_saving"
+    ],
+    [
+      "switch_projection"
+    ]
+  ],
+  "checks": [
+    "동일 비교 시점·투입금·과세 기준",
+    "시나리오별 독립 실행; 종합 전 결과 혼용 금지",
+    "실제 해지 실행 없음",
+    "기존 약정금리를 해지율로 대체 금지",
+    "검증 근거/사용자 진술/가정 구분",
+    "가입·신청 가능성과 최고금리 보장 금지",
+    "동일 자금 중복 사용 금지",
+    "프로필 영속 변경은 별도 승인",
+    "시나리오별 독립 실행 및 동일 비교 시점/총투입금/과세 기준",
+    "기존 약정금리를 중도해지율로 사용하지 않음",
+    "공시 해지율의 산식·적용 구간 불명확 시 확정 수령액 금지"
+  ],
+  "node_commands": [
+    {
+      "task_id": "keep_projection",
+      "agent": "fund",
+      "scope": "keep",
+      "input_from": [],
+      "candidate_source_task_id": null,
+      "output_to": "collector",
+      "execution_contract": "agent_output",
+      "objective": "기존 계약(사용자 진술 또는 확인된 스냅샷): {'contract_name': '푸른 정기적금', 'contract_principal_krw': 3600000, 'contract_term_months': 24, 'contract_elapsed_months': 12, 'contract_monthly_krw': 300000, 'contract_rate_pct': 4.2}. 실제 약정과 공시 구분. 동일 12개월 시점 자산가치; 만기 이후 현금 보유 가정 명시; 과세 기준 동일.",
+      "wave": 1
+    },
+    {
+      "task_id": "early_terms",
+      "agent": "product",
+      "scope": "switch",
+      "input_from": [],
+      "candidate_source_task_id": null,
+      "output_to": "collector",
+      "execution_contract": "agent_output",
+      "objective": "실제 계약 정보와 공시 조건 구분; 해지·상환 규칙 확인. 공시를 약정으로 대체 금지.",
+      "search_spec": {
+        "mode": "facts",
+        "targets": [
+          {
+            "kind": "product_name",
+            "name": "푸른 정기적금"
+          }
+        ],
+        "fact_fields": [
+          "early_termination_terms",
+          "additional_note",
+          "rate_options",
+          "eligible_member"
+        ]
+      },
+      "wave": 1
+    },
+    {
+      "task_id": "replacement_deposit",
+      "agent": "product",
+      "scope": "switch",
+      "input_from": [],
+      "candidate_source_task_id": null,
+      "output_to": "collector",
+      "execution_contract": "agent_output",
+      "objective": "해지 환급금 재예치 후보 1개. 실제 가입 한도 검증; 해지환급금은 신규 정액적립식에 일시납 금지.",
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "deposit"
+        ],
+        "requested_limit": 1,
+        "review_focus": [
+          "가입 대상·한도·판매 상태 검증",
+          "공시 기본/최고금리와 실제 약정금리 구분"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 12
+          }
+        ]
+      },
+      "wave": 1
+    },
+    {
+      "task_id": "replacement_saving",
+      "agent": "product",
+      "scope": "switch",
+      "input_from": [],
+      "candidate_source_task_id": null,
+      "output_to": "collector",
+      "execution_contract": "agent_output",
+      "objective": "향후 월 300000원 신규 적금 후보 1개; 해지환급금과 분리.",
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "requested_limit": 1,
+        "review_focus": [
+          "가입 대상·한도·판매 상태 검증",
+          "공시 기본/최고금리와 실제 약정금리 구분"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 12
+          }
+        ]
+      },
+      "wave": 1
+    },
+    {
+      "task_id": "switch_projection",
+      "agent": "fund",
+      "scope": "switch",
+      "input_from": [
+        "early_terms",
+        "replacement_deposit",
+        "replacement_saving"
+      ],
+      "candidate_source_task_id": null,
+      "output_to": "collector",
+      "execution_contract": "agent_output",
+      "objective": "기존 계약(사용자 진술 또는 확인된 스냅샷): {'contract_name': '푸른 정기적금', 'contract_principal_krw': 3600000, 'contract_term_months': 24, 'contract_elapsed_months': 12, 'contract_monthly_krw': 300000, 'contract_rate_pct': 4.2}. 실제 약정과 공시 구분. 기존 해지 환급액과 재예치 만기금 및 미래 납입 적금 만기금 계산. 동일 12개월·동일 과세·동일 미래 납입. 실제 해지율 미확인 시 가정으로 명시 또는 손익분기점/판단 유보.",
+      "wave": 2
+    }
+  ],
+  "node_connections": [
+    {
+      "from": "dispatcher",
+      "to": "keep_projection",
+      "channel": "task_input",
+      "scenario_id": "keep"
+    },
+    {
+      "from": "keep_projection",
+      "to": "collector",
+      "channel": "agent_output",
+      "scenario_id": "keep"
+    },
+    {
+      "from": "dispatcher",
+      "to": "early_terms",
+      "channel": "task_input",
+      "scenario_id": "switch"
+    },
+    {
+      "from": "early_terms",
+      "to": "collector",
+      "channel": "agent_output",
+      "scenario_id": "switch"
+    },
+    {
+      "from": "dispatcher",
+      "to": "replacement_deposit",
+      "channel": "task_input",
+      "scenario_id": "switch"
+    },
+    {
+      "from": "replacement_deposit",
+      "to": "collector",
+      "channel": "agent_output",
+      "scenario_id": "switch"
+    },
+    {
+      "from": "dispatcher",
+      "to": "replacement_saving",
+      "channel": "task_input",
+      "scenario_id": "switch"
+    },
+    {
+      "from": "replacement_saving",
+      "to": "collector",
+      "channel": "agent_output",
+      "scenario_id": "switch"
+    },
+    {
+      "from": "early_terms",
+      "to": "switch_projection",
+      "channel": "verified_upstream_result",
+      "scenario_id": "switch"
+    },
+    {
+      "from": "replacement_deposit",
+      "to": "switch_projection",
+      "channel": "verified_upstream_result",
+      "scenario_id": "switch"
+    },
+    {
+      "from": "replacement_saving",
+      "to": "switch_projection",
+      "channel": "verified_upstream_result",
+      "scenario_id": "switch"
+    },
+    {
+      "from": "switch_projection",
+      "to": "collector",
+      "channel": "agent_output",
+      "scenario_id": "switch"
+    }
+  ],
+  "scenario_mode": "strategy_compare",
+  "control_flow": {
+    "template_id": "contract_switch",
+    "runtime_mode": "direct_if_validated",
+    "nodes": [
+      "entry",
+      "route",
+      "profile_read",
+      "memory_read",
+      "context_join",
+      "requirements",
+      "ask_user",
+      "compile",
+      "reason",
+      "plan",
+      "tools",
+      "finalize",
+      "plan_validator",
+      "final_advice",
+      "dispatcher",
+      "collector",
+      "evidence",
+      "reflection"
+    ],
+    "edges": [
+      {
+        "from": "entry",
+        "to": "route",
+        "when": "new_or_resume"
+      },
+      {
+        "from": "route",
+        "to": "profile_read",
+        "when": "profile_needed"
+      },
+      {
+        "from": "route",
+        "to": "memory_read",
+        "when": "memory_needed"
+      },
+      {
+        "from": "profile_read",
+        "to": "context_join",
+        "when": "read_finished_or_failed"
+      },
+      {
+        "from": "memory_read",
+        "to": "context_join",
+        "when": "read_finished_or_failed"
+      },
+      {
+        "from": "context_join",
+        "to": "requirements",
+        "when": "both_requested_reads_terminal"
+      },
+      {
+        "from": "requirements",
+        "to": "ask_user",
+        "when": "user_blocking_fields"
+      },
+      {
+        "from": "ask_user",
+        "to": "entry",
+        "when": "next_request_resume"
+      },
+      {
+        "from": "requirements",
+        "to": "compile",
+        "when": "required_inputs_ready"
+      },
+      {
+        "from": "compile",
+        "to": "reason",
+        "when": "unsafe_or_unsupported_direct_submission"
+      },
+      {
+        "from": "compile",
+        "to": "plan",
+        "when": "verified_direct_decision"
+      },
+      {
+        "from": "reason",
+        "to": "tools",
+        "when": "bounded_tool_request"
+      },
+      {
+        "from": "tools",
+        "to": "reason",
+        "when": "observation"
+      },
+      {
+        "from": "reason",
+        "to": "plan",
+        "when": "submit_plan"
+      },
+      {
+        "from": "plan",
+        "to": "finalize",
+        "when": "contract_validation"
+      },
+      {
+        "from": "reason",
+        "to": "finalize",
+        "when": "ask_or_compose"
+      },
+      {
+        "from": "finalize",
+        "to": "plan_validator",
+        "when": "validated_specialist_dag"
+      },
+      {
+        "from": "finalize",
+        "to": "ask_user",
+        "when": "validated_questions"
+      },
+      {
+        "from": "finalize",
+        "to": "final_advice",
+        "when": "validated_compose"
+      },
+      {
+        "from": "plan_validator",
+        "to": "dispatcher",
+        "when": "valid"
+      },
+      {
+        "from": "dispatcher",
+        "to": "collector",
+        "when": "specialist_wave"
+      },
+      {
+        "from": "collector",
+        "to": "dispatcher",
+        "when": "next_ready_wave"
+      },
+      {
+        "from": "collector",
+        "to": "ask_user",
+        "when": "additional_user_fields"
+      },
+      {
+        "from": "collector",
+        "to": "evidence",
+        "when": "done_or_partial"
+      },
+      {
+        "from": "evidence",
+        "to": "reflection",
+        "when": "evidence_ready"
+      },
+      {
+        "from": "reflection",
+        "to": "final_advice",
+        "when": "verified_or_conditional"
+      }
+    ],
+    "parallel_context_reads": true,
+    "profile_reads": [
+      "financial_profile.holdings",
+      "financial_profile.available_assets_krw",
+      "financial_profile.monthly_net_income_krw"
+    ],
+    "memory_required": true,
+    "skipped_on_direct_path": [],
+    "note": "가능한 제어 흐름. 전문 작업 DAG는 실행계획과 waves가 결정. 검증 실패 시 기존 제한된 경로로 전환."
+  },
+  "execution_allowed": true,
+  "preview_only": true,
+  "template_sources": {
+    "scenario": "scenario_planning/registry.py",
+    "node": "node_planning/compiler.py",
+    "recipe": "node_planning/recipes/"
+  }
+}
