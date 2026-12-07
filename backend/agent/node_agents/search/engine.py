@@ -123,63 +123,77 @@ def _url(value: Any) -> bool:
     return parsed.scheme in {"http", "https"} and bool(parsed.hostname) and not parsed.username and not parsed.password
 
 
-def _validate_hits(raw: Any, domain: Domain, limit: int) -> list[dict]:
+def _validate_hit(row: Any, domain: Domain) -> dict:
+    """One retriever hit, normalized; raises ValueError when it cannot be grounded."""
+    if not isinstance(row, dict) or row.get("domain") != domain:
+        raise ValueError("wrong search domain")
+    if not all(_text(row.get(k)) for k in ("source_id", "name", "category")):
+        raise ValueError("missing hit identity")
+    if not _strings(row.get("evidence_refs")) or not row["evidence_refs"]:
+        raise ValueError("missing evidence")
+    if row.get("availability") not in ("active", "expired", "upcoming", "unknown") or type(row.get("conditions_complete")) is not bool:
+        raise ValueError("invalid eligibility metadata")
+    refs = set(row["evidence_refs"])
+    if not isinstance(row.get("key_attributes"), dict) or not isinstance(row.get("conditions"), list):
+        raise ValueError("invalid attributes or conditions")
+    _metric_refs(row["key_attributes"], refs)
+    if CATALOG_CONDITIONS in row["key_attributes"] and catalog_records(row) is None:
+        raise ValueError("invalid catalog condition assessment")
+    if domain == "policy" and not isinstance(row["key_attributes"].get("benefits"), list):
+        raise ValueError("policy benefits must be a list (empty if unknown)")
+    for c in row["conditions"]:
+        if (not isinstance(c, dict) or not all(k in c for k in ("field", "op", "value", "label", "evidence_ref"))
+            or not _text(c["field"]) or not _text(c["label"]) or not _text(c["evidence_ref"]) or c["evidence_ref"] not in refs
+            or c["op"] not in ("eq", "in", "min", "max", "manual")):
+            raise ValueError("invalid condition")
+        if c["op"] != "manual" and c["field"] not in PROFILE_FIELDS[domain]:
+            raise ValueError("unsupported automatic condition; use manual")
+        if c["op"] in ("min", "max") and not _number(c["value"]):
+            raise ValueError("invalid numeric condition")
+        if c["op"] == "eq" and type(c["value"]) not in (str, int, float, bool):
+            raise ValueError("invalid equality condition")
+        if c["op"] == "in" and (not isinstance(c["value"], list) or not c["value"] or any(type(v) not in (str, int, float, bool) for v in c["value"])):
+            raise ValueError("invalid membership condition")
+    if "review_text" in row:
+        if not isinstance(row["review_text"], list) or any(
+            not isinstance(t, dict) or not _text(t.get("field")) or not _text(t.get("text"))
+            or t.get("evidence_ref") not in refs for t in row["review_text"]):
+            raise ValueError("invalid review text or evidence")
+    if "as_of" in row:
+        date.fromisoformat(row["as_of"])
+    if "linked_ids" in row and not _strings(row["linked_ids"]):
+        raise ValueError("invalid linked IDs")
+    allowed = ("domain", "source_id", "name", "category", "key_attributes", "evidence_refs",
+               "availability", "conditions", "conditions_complete", "official_url", "application_url", "as_of", "linked_ids", "review_text")
+    clean = {k: deepcopy(row[k]) for k in allowed if k in row}
+    # An unsafe link is withheld, not a reason to lose the source record.
+    for key in ("official_url", "application_url"):
+        if key in clean and not _url(clean[key]):
+            clean.pop(key)
+    json.dumps(clean, ensure_ascii=False, allow_nan=False)
+    return clean
+
+
+def _validate_hits(raw: Any, domain: Domain, limit: int) -> tuple[list[dict], int]:
+    """Strict pool contract, per-hit isolation.
+
+    The pool itself (type, size) must be valid. A malformed, ungrounded or duplicate
+    hit is dropped and counted; one bad source record no longer fails the search.
+    """
     if not isinstance(raw, list) or len(raw) > limit:
         raise ValueError("invalid search pool")
     seen = set()
     hits = []
     for row in raw:
-        if not isinstance(row, dict) or row.get("domain") != domain:
-            raise ValueError("wrong search domain")
-        if not all(_text(row.get(k)) for k in ("source_id", "name", "category")):
-            raise ValueError("missing hit identity")
-        sid = row["source_id"]
-        if sid in seen:
-            raise ValueError("duplicate source ID; group options in the retriever adapter")
-        seen.add(sid)
-        if not _strings(row.get("evidence_refs")) or not row["evidence_refs"]:
-            raise ValueError("missing evidence")
-        if row.get("availability") not in ("active", "expired", "upcoming", "unknown") or type(row.get("conditions_complete")) is not bool:
-            raise ValueError("invalid eligibility metadata")
-        refs = set(row["evidence_refs"])
-        if not isinstance(row.get("key_attributes"), dict) or not isinstance(row.get("conditions"), list):
-            raise ValueError("invalid attributes or conditions")
-        _metric_refs(row["key_attributes"], refs)
-        if CATALOG_CONDITIONS in row["key_attributes"] and catalog_records(row) is None:
-            raise ValueError("invalid catalog condition assessment")
-        if domain == "policy" and not isinstance(row["key_attributes"].get("benefits"), list):
-            raise ValueError("policy benefits must be a list (empty if unknown)")
-        for c in row["conditions"]:
-            if (not isinstance(c, dict) or not all(k in c for k in ("field", "op", "value", "label", "evidence_ref"))
-                or not _text(c["field"]) or not _text(c["label"]) or not _text(c["evidence_ref"]) or c["evidence_ref"] not in refs
-                or c["op"] not in ("eq", "in", "min", "max", "manual")):
-                raise ValueError("invalid condition")
-            if c["op"] != "manual" and c["field"] not in PROFILE_FIELDS[domain]:
-                raise ValueError("unsupported automatic condition; use manual")
-            if c["op"] in ("min", "max") and not _number(c["value"]):
-                raise ValueError("invalid numeric condition")
-            if c["op"] == "eq" and type(c["value"]) not in (str, int, float, bool):
-                raise ValueError("invalid equality condition")
-            if c["op"] == "in" and (not isinstance(c["value"], list) or not c["value"] or any(type(v) not in (str, int, float, bool) for v in c["value"])):
-                raise ValueError("invalid membership condition")
-        if "review_text" in row:
-            if not isinstance(row["review_text"], list) or any(
-                not isinstance(t, dict) or not _text(t.get("field")) or not _text(t.get("text"))
-                or t.get("evidence_ref") not in refs for t in row["review_text"]):
-                raise ValueError("invalid review text or evidence")
-        for key in ("official_url", "application_url"):
-            if key in row and not _url(row[key]):
-                raise ValueError("invalid source URL")
-        if "as_of" in row:
-            date.fromisoformat(row["as_of"])
-        if "linked_ids" in row and not _strings(row["linked_ids"]):
-            raise ValueError("invalid linked IDs")
-        allowed = ("domain", "source_id", "name", "category", "key_attributes", "evidence_refs",
-                   "availability", "conditions", "conditions_complete", "official_url", "application_url", "as_of", "linked_ids", "review_text")
-        clean = {k: deepcopy(row[k]) for k in allowed if k in row}
-        json.dumps(clean, ensure_ascii=False, allow_nan=False)
+        try:
+            clean = _validate_hit(row, domain)
+        except (ValueError, TypeError, KeyError, AttributeError):
+            continue
+        if clean["source_id"] in seen:
+            continue
+        seen.add(clean["source_id"])
         hits.append(clean)
-    return hits
+    return hits, len(raw) - len(hits)
 
 
 MAX_REASON_CHARS = 350
@@ -400,11 +414,12 @@ class SearchAgent:
         try:
             if isinstance(raw,list) and mode=='recommendations': raw={'hits':raw,'facts':[],'outcome':'found' if raw else 'no_match','warnings':[]}
             if not isinstance(raw,dict) or set(raw)!={'hits','facts','outcome','warnings'} or raw['outcome'] not in {'found','partial','no_match','unsupported_scope'} or not _strings(raw['warnings']): raise ValueError('search response contract')
-            hits=_validate_hits(raw['hits'],self.domain,request['limit']); retrieved=len(hits)
+            hits,dropped_hits=_validate_hits(raw['hits'],self.domain,request['limit']); retrieved=len(hits)
             dev_evaluation_trace(config,identity,self.domain,'retrieved',hits)
             if raw['outcome'] in {'no_match','unsupported_scope'} and (hits or raw['facts']): raise ValueError('inconsistent search outcome')
             if mode=='recommendations' and raw['facts']: raise ValueError('facts not requested')
             remote_facts=validate_facts(raw['facts'],spec,profile,self.domain)
+            dropped_facts=len(raw['facts'])-len(remote_facts)
             by_key={(f['entity_ref']['kind'],f['entity_ref']['id'],f['field']):f for f in local_facts}
             for f in remote_facts:
                 key=(f['entity_ref']['kind'],f['entity_ref']['id'],f['field'])
@@ -421,6 +436,8 @@ class SearchAgent:
             ) if mode!='facts' else ([],0,0)
             warnings=list(raw['warnings'])
             if unknown: warnings.append('REQUIRED_FILTER_UNVERIFIED')
+            if dropped_hits: warnings.append('SEARCH_HITS_DROPPED')
+            if dropped_facts: warnings.append('SEARCH_FACTS_DROPPED')
             if len(facts)>0 and any(f['status']!='verified' for f in facts): warnings.append('FACTS_NOT_ALL_VERIFIED')
             missing_facts=False
             if mode!='recommendations':

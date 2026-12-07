@@ -74,11 +74,12 @@ def filter_and_order(hits,spec,domain,*,monthly_contribution=None):
         if not all(_match_attribute(h,f) for f in basic): excluded+=1; continue
         if domain=='product':
             options=h['key_attributes'].get('rate_options',[])
-            if not isinstance(options,list): raise ValueError('rate_options must be list')
+            if not isinstance(options,list): unknown+=1; continue
             option_filters=[f for f in filters if f['field'] in OPTION_FIELDS]
             sorts=sort_for(spec,h['category']); matching=[]; indeterminate=False
             for o in options:
-                if not isinstance(o,dict) or not isinstance(o.get('rate_option_id'),str) or not o['rate_option_id']: raise ValueError('missing rate option identity')
+                # An option without identity cannot be cited; it only makes the hit indeterminate.
+                if not isinstance(o,dict) or not isinstance(o.get('rate_option_id'),str) or not o['rate_option_id']: indeterminate=True; continue
                 values=[(_option_value(o,f['field']),_basis_compatible(h,o,f['field'])) for f in option_filters]
                 if any(v is None or not b for v,b in values): indeterminate=True; continue
                 if not all(compare(v,f['op'],f['value']) for (v,_),f in zip(values,option_filters)): continue
@@ -93,7 +94,7 @@ def filter_and_order(hits,spec,domain,*,monthly_contribution=None):
                 else: excluded+=1
                 continue
             ids=[o[1] for o in matching]
-            if len(ids)!=len(set(ids)): raise ValueError('duplicate rate option ID')
+            if len(ids)!=len(set(ids)): unknown+=1; continue  # ambiguous option identity
             matching.sort(key=lambda x:(x[0],x[1])); selected=matching[0][2]
             h['selected_rate_option_id']=selected['rate_option_id']
             if selected.get('disclosure_id'): h['disclosure_id']=selected['disclosure_id']
@@ -115,8 +116,9 @@ def filter_and_order(hits,spec,domain,*,monthly_contribution=None):
 
 def enrich_policy_benefits(hit):
     """Only extract unambiguous, source-backed amounts. No inferred tiers/caps or payment dates."""
+    # A malformed benefit entry carries no usable fact; drop it, keep the policy.
+    hit['key_attributes']['benefits']=[b for b in hit['key_attributes']['benefits'] if isinstance(b,dict)]
     for b in hit['key_attributes']['benefits']:
-        if not isinstance(b,dict): raise ValueError('invalid benefit')
         if b.get('benefit_type'):
             b['benefit_type']=benefit_type(b['benefit_type'])
         text=b.get('description') or b.get('text')
@@ -181,30 +183,52 @@ def validate_constraint_checks(hit,item,spec,domain):
     return True,notes
 
 
-def validate_facts(raw,spec,profile,domain):
+FACT_KEYS=frozenset({'fact_id','entity_ref','field','status','value','unit','as_of','evidence_ref','source_kind','baseline_ref','target_name','institution_name'})
+PERSONAL_CONTRACT_FIELDS=frozenset({'annual_rate_pct','principal_krw','balance_krw','monthly_contribution_krw','monthly_payment_krw','original_principal_krw','contract_snapshot_ref','amount_krw','opened_at','maturity_date','early_termination_terms','early_repayment_terms'})
+
+
+def _fact_error(f,spec,profile,domain,discovery):
+    """Reason one fact is unusable, or None. Never repairs a value."""
     from agent.search_spec import FACT_FIELDS
+    if not isinstance(f,dict) or set(f)-FACT_KEYS: return 'fact keys'
+    if not isinstance(f.get('fact_id'),str) or not f['fact_id']: return 'fact id'
+    entity=f.get('entity_ref'); status=f.get('status'); source=f.get('source_kind')
+    if not isinstance(entity,dict) or set(entity)!={'kind','id'} or not isinstance(entity['id'],str) or not entity['id'] or f.get('field') not in spec.get('fact_fields',[]) or f['field'] not in FACT_FIELDS[domain]: return 'fact entity or field'
+    matched=any(fact_matches_target(t,f) for t in spec.get('targets',[]))
+    if not (matched or (discovery and entity['kind']==domain+'_id' and source==('policy_record' if domain=='policy' else 'catalog') and status=='verified' and isinstance(f.get('target_name'),str) and f['target_name'].strip())): return 'unrequested fact target'
+    if status not in {'verified','user_reported','unknown','conflicting'} or source not in {'contract_snapshot','catalog','policy_record','user_report'} or 'value' not in f: return 'fact status'
+    if status in {'unknown','conflicting'} and f['value'] is not None: return 'unknown fact has value'
+    if status in {'verified','user_reported'} and f['value'] is None: return 'known fact lacks value'
+    if status=='verified' and (not isinstance(f.get('evidence_ref'),str) or not f['evidence_ref']): return 'verified fact lacks evidence'
+    if entity['kind'] in RECORDS:
+        if source not in {'contract_snapshot','user_report'} or not any(r.get(entity['kind'])==entity['id'] for r in profile.get('financial_profile',{}).get(RECORDS[entity['kind']],[]) or []): return 'private fact source or identity'
+        if source=='contract_snapshot' and (not f.get('baseline_ref') or f['baseline_ref']!=profile.get('baseline_ref')): return 'snapshot mismatch'
+        if status=='verified' and source=='user_report': return 'user report not institution verified'
+    elif entity['kind']!=domain+'_id' or source!=('catalog' if domain=='product' else 'policy_record'): return 'catalog fact source'
+    elif f['field'] in PERSONAL_CONTRACT_FIELDS and status in {'verified','user_reported'}: return 'public catalog cannot verify personal contract'
+    if number(f['value']) and not f.get('unit'): return 'numeric fact unit missing'
+    return None
+
+
+def validate_facts(raw,spec,profile,domain):
+    """Strict list contract, per-fact isolation.
+
+    A malformed or unauthorised fact is dropped (its target then counts as missing,
+    so the search is `partial`); it never fails the whole search and is never
+    repaired into a value. Two different values for one entity/field become a
+    single `conflicting` fact. Only a broken list or too many entities raise.
+    """
     if not isinstance(raw,list) or len(raw)>30: raise ValueError('fact limit')
-    ids=set(); targets=spec.get('targets',[]); result=[]
     discovery=discovery_requested(domain,spec)
+    ids=set(); by_key={}
     for f in raw:
-        if not isinstance(f,dict) or set(f)-{'fact_id','entity_ref','field','status','value','unit','as_of','evidence_ref','source_kind','baseline_ref','target_name','institution_name'}: raise ValueError('fact keys')
-        if not isinstance(f.get('fact_id'),str) or not f['fact_id'] or f['fact_id'] in ids: raise ValueError('fact id')
-        entity=f.get('entity_ref'); status=f.get('status'); source=f.get('source_kind')
-        if not isinstance(entity,dict) or set(entity)!={'kind','id'} or not isinstance(entity['id'],str) or not entity['id'] or f.get('field') not in spec.get('fact_fields',[]) or f['field'] not in FACT_FIELDS[domain]: raise ValueError('fact entity or field')
-        matched=any(fact_matches_target(t,f) for t in targets)
-        if not (matched or (discovery and entity['kind']==domain+'_id' and source==('policy_record' if domain=='policy' else 'catalog') and status=='verified' and isinstance(f.get('target_name'),str) and f['target_name'].strip())): raise ValueError('unrequested fact target')
-        if status not in {'verified','user_reported','unknown','conflicting'} or source not in {'contract_snapshot','catalog','policy_record','user_report'} or 'value' not in f: raise ValueError('fact status')
-        if status in {'unknown','conflicting'} and f['value'] is not None: raise ValueError('unknown fact has value')
-        if status in {'verified','user_reported'} and f['value'] is None: raise ValueError('known fact lacks value')
-        if status=='verified' and (not isinstance(f.get('evidence_ref'),str) or not f['evidence_ref']): raise ValueError('verified fact lacks evidence')
-        if entity['kind'] in RECORDS:
-            if source not in {'contract_snapshot','user_report'} or not any(r.get(entity['kind'])==entity['id'] for r in profile.get('financial_profile',{}).get(RECORDS[entity['kind']],[]) or []): raise ValueError('private fact source or identity')
-            if source=='contract_snapshot' and (not f.get('baseline_ref') or f['baseline_ref']!=profile.get('baseline_ref')): raise ValueError('snapshot mismatch')
-            if status=='verified' and source=='user_report': raise ValueError('user report not institution verified')
-        elif entity['kind']!=domain+'_id' or source!=('catalog' if domain=='product' else 'policy_record'): raise ValueError('catalog fact source')
-        elif f['field'] in {'annual_rate_pct','principal_krw','balance_krw','monthly_contribution_krw','monthly_payment_krw','original_principal_krw','contract_snapshot_ref','amount_krw','opened_at','maturity_date','early_termination_terms','early_repayment_terms'} and status in {'verified','user_reported'}: raise ValueError('public catalog cannot verify personal contract')
-        if number(f['value']) and not f.get('unit'): raise ValueError('numeric fact unit missing')
-        ids.add(f['fact_id']); result.append(deepcopy(f))
+        if _fact_error(f,spec,profile,domain,discovery) or f['fact_id'] in ids: continue
+        ids.add(f['fact_id'])
+        key=(f['entity_ref']['kind'],f['entity_ref']['id'],f['field'])
+        old=by_key.get(key)
+        if old is None: by_key[key]=deepcopy(f)
+        elif old['value']!=f['value'] or old['status']!=f['status']:
+            by_key[key]={**old,'status':'conflicting','value':None}
+    result=list(by_key.values())
     if len({(f['entity_ref']['kind'],f['entity_ref']['id']) for f in result})>(3 if discovery else 10): raise ValueError('too many fact entities')
-    if len({(f['entity_ref']['kind'],f['entity_ref']['id'],f['field']) for f in result})!=len(result): raise ValueError('ambiguous fact values')
     return result

@@ -1,8 +1,9 @@
-"""Search selection keeps every grounded pick: an invalid item drops only itself."""
+"""Search keeps every grounded record: an invalid hit, fact or pick drops only itself."""
 import unittest
 
-from agent.node_agents.search.engine import MAX_REASON_CHARS, _validate_decision
-from agent.node_agents.search.validation import validate_constraint_checks
+from agent.node_agents.search.engine import MAX_REASON_CHARS, _validate_decision, _validate_hits
+from agent.node_agents.search.validation import validate_constraint_checks, validate_facts
+from agent.search_spec import normalize_spec
 
 
 def hit(sid, status='eligible'):
@@ -54,6 +55,36 @@ class SelectionToleranceTests(unittest.TestCase):
         self.assertEqual(notes, ['텍스트 조건 검토: text / 소득 (unknown)'])
         ok, _ = validate_constraint_checks(target, {'constraint_checks':checks[1:]}, spec, 'product')
         self.assertFalse(ok)
+
+def source_hit(sid, **extra):
+    return {'domain':'product','source_id':sid,'name':'적금 '+sid,'category':'savings','key_attributes':{},
+            'evidence_refs':[f'src|{sid}'],'availability':'active','conditions':[],'conditions_complete':True,**extra}
+
+
+def catalog_fact(pid, value, **extra):
+    return {'fact_id':f'product_id:{pid}:product_name:{value}','entity_ref':{'kind':'product_id','id':pid},'field':'product_name',
+            'status':'verified','value':value,'source_kind':'catalog','evidence_ref':f'src|{pid}','target_name':'푸른 적금',**extra}
+
+
+class RetrievalToleranceTests(unittest.TestCase):
+    def test_bad_hits_are_dropped_individually(self):
+        raw = [source_hit('a'), source_hit('a'), source_hit('b', evidence_refs=[]), {'domain':'policy'},
+               source_hit('c', official_url='javascript:alert(1)')]
+        hits, dropped = _validate_hits(raw, 'product', 10)
+        self.assertEqual([h['source_id'] for h in hits], ['a', 'c'])
+        self.assertEqual(dropped, 3)
+        self.assertNotIn('official_url', hits[1])  # unsafe link withheld, record kept
+        with self.assertRaises(ValueError):
+            _validate_hits(raw, 'product', 2)  # pool-level contract stays strict
+
+    def test_bad_facts_are_dropped_and_conflicts_marked(self):
+        spec = normalize_spec('product', {'mode':'facts','targets':[{'kind':'product_name','name':'푸른 적금'}],'fact_fields':['product_name']})
+        good = catalog_fact('p1', '푸른 적금')
+        forged = catalog_fact('p2', '푸른 적금', source_kind='policy_record')
+        self.assertEqual(validate_facts([good, forged], spec, {}, 'product'), [good])
+        conflict = validate_facts([good, catalog_fact('p1', '파란 적금')], spec, {}, 'product')
+        self.assertEqual([(f['status'], f['value']) for f in conflict], [('conflicting', None)])
+
 
 if __name__ == '__main__':
     unittest.main()

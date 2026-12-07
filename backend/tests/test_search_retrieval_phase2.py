@@ -250,7 +250,8 @@ class SearchRetrievalTests(unittest.TestCase):
     def test_validated_public_source(self):
         s=request()['search_spec'];self.assertEqual(validate_facts([fact()],s,{},'product')[0]['entity_ref']['id'],'p1')
         forged={**fact(),'source_kind':'policy_record'}
-        with self.assertRaises(ValueError):validate_facts([forged],s,{},'product')
+        # A forged source is dropped (target stays missing), never accepted or repaired.
+        self.assertEqual(validate_facts([forged],s,{},'product'),[])
 
     def test_discovery_does_not_exclude_expired(self):
         hit={'category':'youth_policy','source_id':'a','key_attributes':{'benefits':[]},'availability':'expired','eligibility':{'status':'ineligible'}}

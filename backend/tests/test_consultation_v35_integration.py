@@ -11,7 +11,7 @@ class Contracts(unittest.TestCase):
         spec=normalize_spec('policy',{'mode':'facts','semantic_query':'영암 청년 자격증 응시료 지원 모집 여부','fact_fields':['application_status','min_age','max_age']})
         row={'fact_id':'policy_id:p:application_status','entity_ref':{'kind':'policy_id','id':'p'},'field':'application_status','status':'verified','source_kind':'policy_record','value':'expired','evidence_ref':'neo4j:YouthPolicy:p#application_end_date','target_name':'응시료 지원'}
         self.assertEqual(validate_facts([row],spec,{},'policy')[0]['value'],'expired')
-        with self.assertRaises(ValueError):validate_facts([dict(row,source_kind='user_report')],spec,{},'policy')
+        self.assertEqual(validate_facts([dict(row,source_kind='user_report')],spec,{},'policy'),[])
     def test_tools_registered_and_principal(self):
         self.assertTrue({'calculate_savings_principal','calculate_deposit_allocation','calculate_housing_funding_gap','allocate_goal_schedule','estimate_savings_termination'}<=set(discover_tools()))
         req={'task_id':'fund','run_id':'r','plan_revision':1,'scenario_id':None,'objective':'저축 원금','user_query':'매달 50만 원씩 2년','profile_view':{'basic_profile':{},'financial_profile':{}},'consultation_inputs':{'monthly_contribution_krw':{'value':500000,'source':'user_reported','source_turn_id':'t'},'term_months':{'value':24,'source':'user_reported','source_turn_id':'t'}}}

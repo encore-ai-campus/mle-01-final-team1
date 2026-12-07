@@ -52,7 +52,7 @@ class MainCatalogIntegrationTests(unittest.TestCase):
         self.assertEqual(h['eligibility']['assessment_scope'],SCOPE)
         self.assertEqual(h['eligibility']['unverified_conditions'],[])
         self.assertEqual(h['availability'],'unknown')
-        self.assertEqual(len(_validate_hits([h],'product',1)),1)
+        hits,dropped=_validate_hits([h],'product',1);self.assertEqual((len(hits),dropped),(1,0))
         self.assertEqual(public_review_checks(h,'max_rate'),[])
         c=candidate(h);self.assertEqual(search_issues(envelope(c)),[])
         a=condition_breakdown(c,[]);self.assertTrue(a['complete']);self.assertEqual(a['availability_status'],'unknown')
