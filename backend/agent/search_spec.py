@@ -131,6 +131,18 @@ def normalize_spec(agent, raw, depends_on=()):
         if kind.endswith('_name'):
             if not text(target.get('name'),200) or 'id' in target or ('institution_name' in target and (kind!='product_name' or not text(target['institution_name'],200))): raise SearchSpecError('SEARCH_SPEC_INVALID_TARGET_NAME')
         elif not text(target.get('id'),200) or set(target)!={'kind','id'}: raise SearchSpecError('SEARCH_SPEC_INVALID_TARGET_ID')
+            # 추천 후보 ID를 실제 Neo4j 상품 ID로 정규화한다.
+        for target in targets:
+            if target['kind'] == 'product_id':
+                product_id = target['id']
+
+                if product_id.startswith('product:'):
+                    product_id = product_id[len('product:'):]
+
+                    if not product_id:
+                        raise SearchSpecError('SEARCH_SPEC_INVALID_TARGET_ID')
+
+                    target['id'] = product_id
     if any(f not in FACT_FIELDS[agent] for f in fields): raise SearchSpecError('SEARCH_SPEC_INVALID_FACT_FIELD')
     _unique(targets); _unique(fields)
     filters=_list(spec.get('filters',[]),12); allowed=PRODUCT_FIELDS if agent=='product' else POLICY_FIELDS

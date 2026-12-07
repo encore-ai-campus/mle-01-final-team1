@@ -141,18 +141,41 @@ def run_reflection(state,*,model=None,config=None,semantic=True,replay=None):
                          or any(t['agent']=='fund' for t in new)
                          or obj(state.get('intent')).get('operation')=='compare')
         if semantic and complex_request:
-            targets=[{'task_id':t['task_id'],'target_run_id':t['run_id']} for t in new]
+            targets = [
+                {'task_id': t['task_id'], 'target_run_id': t['run_id']}
+                for t in new
+            ]
             try:
                 # Reused current results provide context but are not independently promoted.
-                context=_context(state,[*reusable,*new],targets)
-                if model is None: model=OpenAIReflectionModel.from_env()
-                stats['model_calls']=1
-                checked=_validate_model(model.invoke(context,config=config),targets)
-                for t in new: reviews[t['task_id']]['reflection']=checked[t['task_id']]
-                stats['semantic_status']='completed'
+                context = _context(state, [*reusable, *new], targets)
+                if model is None:
+                    model = OpenAIReflectionModel.from_env()
+
+                stats['model_calls'] = 1
+                checked = _validate_model(
+                    model.invoke(context, config=config), targets
+                )
+
+                for t in new:
+                    reviews[t['task_id']]['reflection'] = checked[t['task_id']]
+
+                stats['semantic_status'] = 'completed'
+
             except Exception as exc:
-                stats['semantic_status']='failed'; stats['error_type']=type(exc).__name__
-                for t in new: reviews[t['task_id']]['reflection']=verdict('needs_check',['의미 검수를 완료하지 못했습니다.'])
+                import logging
+                logging.getLogger(__name__).exception(
+                    'Reflection semantic review failed: %s',
+                    type(exc).__name__,
+                )
+
+                stats['semantic_status'] = 'failed'
+                stats['error_type'] = type(exc).__name__
+
+                for t in new:
+                    reviews[t['task_id']]['reflection'] = verdict(
+                        'needs_check',
+                        ['의미 검수를 완료하지 못했습니다.']
+                    )
         else:
             stats['semantic_status']='disabled' if not semantic and complex_request else 'not_required'
             for t in new: reviews[t['task_id']]['reflection']=verdict('passed')

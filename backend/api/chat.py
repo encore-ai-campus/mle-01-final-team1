@@ -348,6 +348,20 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     [(event.get('name'), event.get('elapsed_ms')) for event in execution.get('events', [])],
                 )
                 plan = result.get('execution_plan') or {}
+                for task in plan.get('tasks', []):
+                    if not isinstance(task, dict):
+                        continue
+
+                    if task.get('agent') == 'product':
+                        spec = task.get('search_spec') or {}
+                        logger.warning(
+                            'Product task debug: task_id=%s mode=%s targets=%s fact_fields=%s status=%s',
+                            task.get('task_id'),
+                            spec.get('mode'),
+                            spec.get('targets'),
+                            spec.get('fact_fields'),
+                            task.get('status'),
+                        )
                 outputs = result.get('agent_results') or {}
                 reviews = result.get('review_results') or {}
                 for task_id, review in reviews.items():
