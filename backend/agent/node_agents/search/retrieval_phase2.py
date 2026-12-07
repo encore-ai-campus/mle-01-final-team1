@@ -72,7 +72,8 @@ CALL {{ WITH pool UNWIND pool AS p
  WHERE ($regions=[] OR area<3)
  AND all(k IN $required WHERE txt CONTAINS k)
  AND ($required<>[] OR $preferred=[] OR any(k IN $preferred WHERE txt CONTAINS k))
- WITH p,codes,area, size([k IN $preferred WHERE txt CONTAINS k])+2*size([k IN $required+$preferred WHERE title CONTAINS k]) AS rank,
+ WITH p,codes,area, size([k IN $preferred WHERE txt CONTAINS k])+2*size([k IN $required+$preferred WHERE title CONTAINS k])
+   +4*size([k IN $boost WHERE title CONTAINS k OR txt CONTAINS k]) AS rank,
  size([k IN $excluded WHERE txt CONTAINS k]) AS excluded
  ORDER BY area,rank DESC,excluded,p.policy_id LIMIT $pool_limit
  RETURN collect({{id:p.policy_id,name:p.policy_name,age_limit_flag:p.age_limit_flag,min_age:p.min_age,max_age:p.max_age,
@@ -158,14 +159,34 @@ def region_terms(regions,book):
         for code,entry in (book or {}).get('regions',{}).items():
             sido=entry.get('sido','');district=entry.get('sigungu','')
             full=normal_name(sido+' '+district)
-            if full==normal_name(raw) or (district and normal_name(district)==normal_name(raw)) or (not district and normal_name(sido)==normal_name(raw)):
+            if full==normal_name(raw) or (district and normal_name(district)==normal_name(raw)) or (len(terms)==1 and normal_name(sido)==normal_name(raw)):
                 local.add(code)
     return sorted(t for t in labels if t),sorted(local),sorted(national)
 
 
-def _keywords(spec):
+def _keywords(spec, domain=None):
     r=spec.get('retrieval') or {}; groups=r.get('keywords') or {}
-    return {k:list(dict.fromkeys(normal_name(t) for t in groups.get(k,[]) if normal_name(t))) for k in ('required','preferred','excluded')}
+    result={k:list(dict.fromkeys(normal_name(t) for t in groups.get(k,[]) if normal_name(t))) for k in ('required','preferred','excluded')}
+    if domain=='policy' and r.get('target_regions'):
+        # The graph relation carries geography; policy prose need not repeat it.
+        locations=set()
+        for region in r['target_regions']:
+            parts=region.split()
+            locations.add(normal_name(region))
+            locations.update(normal_name(part) for part in parts)
+            if parts and parts[0] in {'서울','서울특별시'}:
+                locations.update({'서울','서울특별시'})
+                locations.add(normal_name('서울특별시 '+' '.join(parts[1:])))
+        result['required']=[term for term in result['required'] if term not in locations]
+        result['preferred']=[term for term in result['preferred'] if term not in locations]
+    return result
+
+
+def _policy_boost(spec):
+    """Rank explicit housing intent without making it an eligibility filter."""
+    query=normal_name(spec.get('semantic_query'))
+    if '전월세' in query:return ['전월세']
+    return [term for term in ('월세','전세','안심계약') if term in query]
 
 
 def _fallback_words(query):
@@ -274,13 +295,25 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
     def _lexical_rows(self,request):
         spec=request['search_spec'];domain=request['domain'];r=spec.get('retrieval') or {}
         terms,local_codes,national_codes=region_terms(r.get('target_regions',[]),self.region_codebook)
-        params={**_keywords(spec),'scan_cap':SCAN_CAP,'pool_limit':KEYWORD_POOL+1,'regions':terms,
+        params={**_keywords(spec,domain),'scan_cap':SCAN_CAP,'pool_limit':KEYWORD_POOL+1,'regions':terms,
                 'local_codes':local_codes,'national_codes':national_codes,'kinds':spec.get('product_types') or ['deposit','savings','loan']}
+        if domain=='policy':params['boost']=_policy_boost(spec)
         result=self._run(KEYWORD_QUERIES[domain],**params)
         if len(result)!=1 or not isinstance(result[0].get('rows'),list) or type(result[0].get('scanned')) is not int:
             raise base.LiveSearchError('KEYWORD_RESPONSE_INVALID')
         rows,conflict=_dedup(result[0]['rows']);warnings=['KEYWORD_LABEL_SCAN_BOUNDED']
+        if domain=='policy' and not rows and params['required']:
+            # Discovery may recover from an overly literal planner phrase. The
+            # recovered pool remains unverified until normal detail/review gates.
+            relaxed={**params,'required':[],
+                     'preferred':list(dict.fromkeys([*params['required'],*params['preferred'],*params['boost']]))}
+            retry=self._run(KEYWORD_QUERIES[domain],**relaxed)
+            if len(retry)==1 and isinstance(retry[0].get('rows'),list) and type(retry[0].get('scanned')) is int:
+                rows,more_conflict=_dedup(retry[0]['rows'])
+                conflict|=more_conflict
+                warnings.append('POLICY_KEYWORD_RELAXED_FOR_REVIEW')
         partial=conflict or result[0]['scanned']>=SCAN_CAP or len(rows)>KEYWORD_POOL
+        partial|='POLICY_KEYWORD_RELAXED_FOR_REVIEW' in warnings
         if partial:warnings.append('KEYWORD_POOL_LIMITED')
         if terms and not local_codes:warnings.append('REGION_TARGET_TEXT_ONLY_UNVERIFIED');partial=True
         if terms:warnings.append('REGION_TARGET_NOT_RESIDENCE_ELIGIBILITY')
@@ -307,7 +340,7 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
                 vector,conflict=self._vector_rows(spec);partial|=conflict
             except Exception:errors+=1;partial=True;warnings.append('POLICY_VECTOR_CHANNEL_FAILED')
         if errors==(2 if route=='hybrid' else 1):raise base.LiveSearchError('ALL_REQUESTED_SEARCH_CHANNELS_FAILED')
-        required_keywords = bool(_keywords(spec)['required'])
+        required_keywords = bool(_keywords(spec,'policy')['required'])
         target_regions = (spec.get('retrieval') or {}).get('target_regions') or []
 
         ids = fuse_rankings(
@@ -352,8 +385,12 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
                     hit['key_attributes'].get('region_codes') or []
                 )
 
-                # 검증된 지역 코드가 없거나 관계가 일치하지 않으면 제외
-                if not allowed_codes or not (allowed_codes & policy_codes):
+                # 코드 매핑이 없으면 지역 적합성을 미확인으로 남긴다.
+                # 검증된 코드가 양쪽에 있고 서로 다를 때만 제외한다.
+                if not allowed_codes or not policy_codes:
+                    partial=True
+                    warnings.append('POLICY_REGION_CODE_MAPPING_UNVERIFIED')
+                elif not (allowed_codes & policy_codes):
                     continue
             if known_benefit_conflict(hit,spec):continue
             info=region_info(hit['key_attributes'].get('region_codes',[]),request['profile_view'],self.region_codebook)
@@ -378,16 +415,32 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
 
     def _policies(self,request):
         route=route_for('policy',request['search_spec'])
-        if route in {'keyword','hybrid','graph'}:return self._policy_lexical(request,route)
-        try:return super()._policies(request)
-        except Exception:
-            _ensure_time()
-            # A single fallback, no additional embeddings, no fabricated score.
-            spec=request['search_spec'];words=_fallback_words(spec.get('semantic_query'))
-            if not words:raise
-            fallback={**spec,'retrieval':{'strategy':'keyword','keywords':{'preferred':words},'temporal_scope':(spec.get('retrieval') or {}).get('temporal_scope','include_expired' if spec['mode']=='facts' else 'current')}}
-            h,p,u,w=self._policy_lexical({**request,'search_spec':fallback},'keyword')
-            return h,True,u,[*w,'POLICY_VECTOR_FALLBACK_KEYWORD']
+        error=None
+        try:
+            if route in {'keyword','hybrid','graph'}:
+                result=self._policy_lexical(request,route)
+            else:
+                result=super()._policies(request)
+        except Exception as exc:
+            if route in {'keyword','graph'}:raise
+            error=exc;result=None
+        if result is not None and result[0]:return result
+        _ensure_time()
+        # One bounded public-catalogue retry on an empty result or vector error.
+        # Preserve region, temporal scope, and structured eligibility filters.
+        spec=request['search_spec'];words=_fallback_words(spec.get('semantic_query'))
+        if not words:
+            if error is not None:raise error
+            return result
+        prior=spec.get('retrieval') or {}
+        fallback={**spec,'retrieval':{**prior,'strategy':'keyword',
+            'keywords':{'preferred':words}}}
+        recovered=self._policy_lexical({**request,'search_spec':fallback},'keyword')
+        if not recovered[0]:
+            if error is not None:raise error
+            return result
+        h,p,u,w=recovered
+        return h,True,u,[*w,'POLICY_EMPTY_SEARCH_FALLBACK_KEYWORD']
 
     def __call__(self,request):
         self.last_query_count=0;self.last_embedding_calls=0;self._stats.identification=None

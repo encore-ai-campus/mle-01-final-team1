@@ -137,7 +137,8 @@ def run_reflection(state,*,model=None,config=None,semantic=True,replay=None):
                 bool(results[t['task_id']]['data'].get('candidates') or results[t['task_id']]['data'].get('facts'))
                 for t in [*reusable, *new]
             )
-        complex_request=(work_count>1 or any(t['agent']=='fund' for t in new)
+        complex_request=((work_count>1 and not independent_searches)
+                         or any(t['agent']=='fund' for t in new)
                          or obj(state.get('intent')).get('operation')=='compare')
         if semantic and complex_request:
             targets=[{'task_id':t['task_id'],'target_run_id':t['run_id']} for t in new]

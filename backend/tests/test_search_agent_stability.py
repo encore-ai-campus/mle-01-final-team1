@@ -159,6 +159,22 @@ def test_policy_agent_expands_for_matching_benefit_and_region_once():
     assert db.last_query_count<=5
 
 
+def test_policy_review_uses_citable_refs_without_losing_output_provenance():
+    db=FakeNeo4j(policies=[policy('policy-a',0.9,'local-a')],book=BOOK)
+    extra=[f'neo4j:Region:district-{i:04d}#region_code' for i in range(3000)]
+    def search(req):
+        found=db(req)
+        found['hits'][0]['evidence_refs'].extend(extra)
+        return found
+    def review(ctx):
+        assert len(ctx['hits'][0]['evidence_refs'])<100
+        return review_all(ctx)
+    agent=fixed_agent(build_policy_agent,search,review)
+    result=agent.invoke(payload('policy',{'mode':'recommendations','semantic_query':'주거 지원'},limit=1))
+    assert result['status']=='completed',result
+    assert len(result['data']['candidates'][0]['evidence_refs'])>3000
+
+
 def test_policy_simple_retrieval_stays_ranked_and_cheap():
     db=FakeNeo4j(policies=[policy(f'p{i:02}',1-i/1000) for i in range(20)])
     r=db(request('policy',{'mode':'recommendations','semantic_query':'청년 정책'},limit=5))

@@ -1,5 +1,6 @@
 """Read-only search routing and fact cache tests. Live driver is never called."""
 import unittest
+import os
 from unittest.mock import patch
 from types import SimpleNamespace
 from copy import deepcopy
@@ -19,13 +20,131 @@ def fact(pid='p1',name='푸른 적금',field='product_name',value=None):
 
 
 class SearchRetrievalTests(unittest.TestCase):
+    def test_checked_in_region_book_is_loaded_without_local_configuration(self):
+        fake_connection = {
+            'NEO4J_URI': 'bolt://example.invalid',
+            'NEO4J_USERNAME': 'test',
+            'NEO4J_PASSWORD': 'test',
+            'POLICY_REGION_CODEBOOK': '',
+        }
+        with patch.dict(os.environ, fake_connection), \
+             patch.object(r.base, '_env'), \
+             patch('neo4j.GraphDatabase.driver'):
+            searcher = r.base.Neo4jSearcher.from_env()
+        self.assertEqual(searcher.region_codebook['regions']['11440']['sigungu'], '마포구')
+
     def test_rrf_identity_dedup(self):self.assertEqual(r.fuse_rankings(['a','b','a'],['b','c']),['b','a','c'])
 
     def test_region_scope_from_book(self):
         terms,codes,national=r.region_terms(['전남 영암군'],{'regions':{'a':{'sido':'전남','sigungu':'영암군'},'b':{'sido':'전남','sigungu':'목포시'}},'nationwide_codes':['n']})
         self.assertIn('영암군',terms);self.assertEqual(codes,['a']);self.assertEqual(national,['n'])
 
+    def test_city_region_scope_includes_its_district_codes(self):
+        book = {'regions': {
+            '11110': {'sido': '서울특별시', 'sigungu': '종로구'},
+            '11440': {'sido': '서울특별시', 'sigungu': '마포구'},
+            '26110': {'sido': '부산광역시', 'sigungu': '중구'},
+        }, 'nationwide_codes': []}
+        self.assertEqual(r.region_terms(['서울'], book)[1], ['11110', '11440'])
+
+    def test_policy_region_is_not_required_in_policy_prose(self):
+        spec = {'retrieval': {'target_regions': ['서울 마포구'],
+                              'keywords': {'required': ['마포구', '주거'], 'preferred': ['서울']}}}
+        self.assertEqual(r._keywords(spec, 'policy'),
+                         {'required': ['주거'], 'preferred': [], 'excluded': []})
+        self.assertEqual(r._keywords(spec, 'product')['required'], ['마포구', '주거'])
+
+    def test_policy_housing_intent_boosts_ranking_without_extra_filter(self):
+        searcher = r.Phase2Neo4jSearcher(None)
+        spec = {'semantic_query': '서울 전월세 주거 정책',
+                'retrieval': {'target_regions': ['서울 마포구'],
+                              'keywords': {'required': ['주거']}}}
+        req = {'domain': 'policy', 'search_spec': spec}
+        with patch.object(searcher, '_run', return_value=[{'scanned': 100, 'rows': []}]) as run:
+            searcher._lexical_rows(req)
+        self.assertEqual(run.call_args_list[0].kwargs['required'], ['주거'])
+        self.assertEqual(run.call_args_list[0].kwargs['boost'], ['전월세'])
+
+    def test_empty_policy_keyword_pool_retries_for_review(self):
+        searcher = r.Phase2Neo4jSearcher(None)
+        spec = {'semantic_query': '서울 전월세 주거 정책',
+                'retrieval': {'target_regions': ['서울 마포구'],
+                              'keywords': {'required': ['주거', '1인가구']}}}
+        req = {'domain': 'policy', 'search_spec': spec}
+        results = [[{'scanned': 100, 'rows': []}],
+                   [{'scanned': 100, 'rows': [{'id': 'policy-1', 'name': '전월세 안심계약'}]}]]
+        with patch.object(searcher, '_run', side_effect=results) as run:
+            rows, partial, warnings = searcher._lexical_rows(req)
+        self.assertEqual([row['id'] for row in rows], ['policy-1'])
+        self.assertEqual(run.call_args_list[1].kwargs['required'], [])
+        self.assertIn('전월세', run.call_args_list[1].kwargs['preferred'])
+        self.assertTrue(partial)
+        self.assertIn('POLICY_KEYWORD_RELAXED_FOR_REVIEW', warnings)
+
+    def test_empty_hybrid_policy_search_retries_keyword_with_region(self):
+        searcher = r.Phase2Neo4jSearcher(None)
+        spec = {'mode': 'recommendations', 'semantic_query': '서울 전월세 주거 정책',
+                'retrieval': {'strategy': 'hybrid', 'target_regions': ['서울 마포구'],
+                              'temporal_scope': 'current'}}
+        req = {'domain': 'policy', 'search_spec': spec, 'limit': 3}
+        recovered = ([{'source_id': 'policy-1'}], False, False, ['SEARCH_ROUTE_KEYWORD'])
+        with patch.object(searcher, '_policy_lexical', side_effect=[([], False, False, []), recovered]) as lexical:
+            hits, partial, _, warnings = searcher._policies(req)
+        self.assertEqual(hits[0]['source_id'], 'policy-1')
+        self.assertTrue(partial)
+        self.assertEqual(lexical.call_args_list[1].args[0]['search_spec']['retrieval']['target_regions'], ['서울 마포구'])
+        self.assertIn('POLICY_EMPTY_SEARCH_FALLBACK_KEYWORD', warnings)
+
+    def test_empty_semantic_policy_search_retries_without_second_embedding(self):
+        searcher = r.Phase2Neo4jSearcher(None)
+        spec = {'mode': 'recommendations', 'semantic_query': '서울 전월세 주거 정책',
+                'retrieval': {'strategy': 'semantic'}}
+        req = {'domain': 'policy', 'search_spec': spec, 'limit': 3}
+        recovered = ([{'source_id': 'policy-1'}], False, False, [])
+        with patch.object(r.base.Neo4jSearcher, '_policies', return_value=([], False, False, [])) as vector, \
+             patch.object(searcher, '_policy_lexical', return_value=recovered) as lexical:
+            hits, partial, _, _ = searcher._policies(req)
+        self.assertEqual(hits[0]['source_id'], 'policy-1')
+        self.assertTrue(partial)
+        vector.assert_called_once()
+        self.assertEqual(lexical.call_args.args[1], 'keyword')
+
+    def test_existing_policy_hits_do_not_trigger_retry(self):
+        searcher = r.Phase2Neo4jSearcher(None)
+        spec = {'mode': 'recommendations', 'semantic_query': '전월세 정책',
+                'retrieval': {'strategy': 'semantic'}}
+        req = {'domain': 'policy', 'search_spec': spec, 'limit': 3}
+        found = ([{'source_id': 'policy-1'}], False, False, [])
+        with patch.object(r.base.Neo4jSearcher, '_policies', return_value=found), \
+             patch.object(searcher, '_policy_lexical') as lexical:
+            self.assertEqual(searcher._policies(req), found)
+        lexical.assert_not_called()
+
     def test_region_does_not_guess_numeric_codes(self):self.assertEqual(r.region_terms(['영암군'],None)[1:],([],[]))
+
+    def test_unmapped_region_keeps_vector_policy_for_review(self):
+        searcher = r.Phase2Neo4jSearcher(None)
+        row = {key: None for key in r.base.POLICY_PREVIEW_FIELDS}
+        row.update(id='policy-1', name='청년 주거 지원', min_age=19, max_age=39,
+                   age_limit_flag='Y', application_start_date='2026-01-01',
+                   application_end_date='2026-12-31', score=0.9)
+        detail = {**row, 'policy_description': '월세 지원', 'evidence': [],
+                  'benefits': [], 'regions': ['region-1'], 'institutions': []}
+        spec = normalize_spec('policy', {
+            'mode': 'recommendations', 'semantic_query': '청년 주거 지원',
+            'retrieval': {'strategy': 'hybrid', 'target_regions': ['서울특별시']},
+        })
+        req = {'domain': 'policy', 'objective': '주거 지원', 'user_query': '',
+               'profile_view': {}, 'as_of': '2026-12-06', 'limit': 3,
+               'search_spec': spec, 'search_criteria': {}}
+        with patch.object(searcher, '_lexical_rows', return_value=([], False, [])), \
+             patch.object(searcher, '_vector_rows', return_value=([row], False)), \
+             patch.object(searcher, '_run', return_value=[detail]):
+            hits, partial, _, warnings = searcher._policy_lexical(req, 'hybrid')
+        self.assertEqual([hit['source_id'] for hit in hits], ['policy-1'])
+        self.assertEqual(hits[0]['key_attributes']['retrieval_target_area'], 'unverified')
+        self.assertTrue(partial)
+        self.assertIn('POLICY_REGION_CODE_MAPPING_UNVERIFIED', warnings)
 
     def test_normalized_identity_single_match(self):
         s=r.Phase2Neo4jSearcher(None)

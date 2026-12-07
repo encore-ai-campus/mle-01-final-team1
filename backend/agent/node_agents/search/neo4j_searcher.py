@@ -443,7 +443,11 @@ class Neo4jSearcher:
         uri=os.getenv('NEO4J_URI','').strip(); user=(os.getenv('NEO4J_USERNAME') or os.getenv('NEO4J_USER') or '').strip(); password=os.getenv('NEO4J_PASSWORD','')
         if not uri or not user or not password: raise LiveSearchError('NEO4J_ENV_MISSING: NEO4J_URI, NEO4J_USERNAME, NEO4J_PASSWORD 필요')
         try:
-            codebook=load_region_codebook(os.getenv('POLICY_REGION_CODEBOOK'))
+            codebook_path = os.getenv('POLICY_REGION_CODEBOOK') or (
+                Path(__file__).resolve().parents[3]
+                / 'config/policy_regions_seoul_2026.json'
+            )
+            codebook=load_region_codebook(codebook_path)
         except (OSError,ValueError,TypeError):
             raise LiveSearchError('POLICY_REGION_CODEBOOK_INVALID') from None
         try:

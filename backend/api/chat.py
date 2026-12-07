@@ -1,6 +1,8 @@
 """Authenticated chat and explicit versioned Profile approval endpoints."""
 from uuid import UUID
 import logging
+import os
+import re
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, ConfigDict
@@ -183,6 +185,8 @@ def chat(body:ChatRequest,current_user=Depends(get_current_user)):
                         **confirmation,
                         'pending_input': intake.get('pending_input', []),
                     }
+                    if os.getenv('APP_ENV') == 'development':
+                        logger.warning('Consultation intake timing: elapsed_ms=%s', budget.report()['elapsed_ms'])
 
                     return {
                         "consultation_id": session.consultation_id,
@@ -275,7 +279,57 @@ def chat(body:ChatRequest,current_user=Depends(get_current_user)):
             except Exception as exc:
                 logger.warning('Consultation failed: %s',type(exc).__name__)
                 envelope=response_envelope({'consultation_id':session.consultation_id},budget)
-            if envelope['status']=='failed':logger.warning('Consultation response unavailable: %s',envelope['error_code'])
+            if envelope['status']=='failed':
+                report = result.get('workflow_report') or {}
+                composition = report.get('composition') or {}
+                raw_code = composition.get('code')
+                code = raw_code if isinstance(raw_code, str) and re.fullmatch(r'[A-Z][A-Z0-9_:]{0,79}', raw_code) else 'unavailable'
+                logger.warning(
+                    'Consultation response unavailable: %s; composition=%s code=%s accepted=%s references=%s fallback=%s',
+                    envelope['error_code'],
+                    report.get('composition_status') if report.get('composition_status') in {'blocked', 'failed', 'needs_input', 'partial', 'draft_ready'} else 'unavailable',
+                    code,
+                    len(composition.get('accepted_task_ids') or []),
+                    composition.get('reference_count') if type(composition.get('reference_count')) is int else 0,
+                    bool(report.get('fallback_attempted')),
+                )
+            if os.getenv('APP_ENV') == 'development' and envelope.get('execution'):
+                execution = envelope['execution']
+                logger.warning(
+                    'Consultation timing: status=%s elapsed_ms=%s stages=%s',
+                    envelope['status'],
+                    execution.get('elapsed_ms'),
+                    [(event.get('name'), event.get('elapsed_ms')) for event in execution.get('events', [])],
+                )
+                plan = result.get('execution_plan') or {}
+                outputs = result.get('agent_results') or {}
+                reviews = result.get('review_results') or {}
+                policy_routes = [note.get('route') for note in execution.get('diagnostics', [])
+                                 if isinstance(note, dict) and note.get('code') == 'SEARCH_ROUTE'
+                                 and note.get('domain') == 'policy'
+                                 and note.get('route') in {'semantic', 'keyword', 'hybrid', 'graph', 'exact', 'auto'}]
+                for task in plan.get('tasks', []):
+                    if not isinstance(task, dict) or task.get('agent') != 'policy':
+                        continue
+                    task_id = task.get('task_id')
+                    output = outputs.get(task_id) or {}
+                    meta = (output.get('data') or {}).get('search_meta') or {}
+                    review = reviews.get(task_id) or {}
+                    def count(key):
+                        value = meta.get(key)
+                        return value if type(value) is int else 0
+                    def stage_status(value):
+                        return value if value in {'passed', 'revise', 'needs_check', 'rejected', 'pending', 'skipped'} else 'unavailable'
+                    logger.warning(
+                        'Policy pipeline: route=%s task=%s search=%s retrieved=%s reviewed=%s selected=%s unknown=%s excluded=%s evidence=%s reflection=%s',
+                        policy_routes[-1] if policy_routes else 'unavailable',
+                        task.get('status') if task.get('status') in {'completed', 'failed', 'needs_input', 'skipped'} else 'unavailable',
+                        meta.get('outcome') if meta.get('outcome') in {'found', 'partial', 'no_match', 'unsupported_scope', 'error', 'insufficient_input'} else 'unavailable',
+                        count('retrieved_count'), count('reviewed_count'), count('selected_count'),
+                        count('unknown_filter_count'), count('excluded_count'),
+                        stage_status((review.get('evidence') or {}).get('status')),
+                        stage_status((review.get('reflection') or {}).get('status')),
+                    )
             envelope.setdefault('profile_registration_suggestions',[])
             finish_turn(session,captured,state,result,envelope)
             return envelope

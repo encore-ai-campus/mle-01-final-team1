@@ -3,6 +3,7 @@ from copy import deepcopy
 import unittest
 from unittest.mock import patch
 from agent.node_agents.final_advice_agent.testing.fixtures import case,ReplayModel,DATE
+from agent.node_agents.final_advice_agent.testing.fixtures import task, product, policy, state
 from agent.node_agents.final_advice_agent.agent import run_final_advice
 from agent.nodes.evidence import run_evidence
 from agent.node_agents.reflection_agent.agent import run_reflection,replay_fund
@@ -84,6 +85,25 @@ class NodeTests(unittest.TestCase):
         model=ReviewModel();s=reviewed('mixed',model);self.assertEqual(model.calls,1);self.assertEqual(len(model.context['targets']),3)
         self.assertNotIn('schedule',str(model.context));self.assertNotIn('financial_profile',model.context)
         self.assertTrue(all(r['reflection']['status']=='passed' for r in s['review_results'].values()))
+
+    def test_independent_product_and_policy_do_not_block_on_joint_model(self):
+        product_task=task('product','product')
+        policy_task=task('policy','policy')
+        s=state('적금과 주거 정책을 알려줘.',[product_task,policy_task],
+                [product(product_task),policy(policy_task)])
+        s['review_results']={}
+        s['review_results'],_=run_evidence(s)
+        class Unavailable:
+            def invoke(self,*args,**kwargs):
+                raise AssertionError('independent searches need no joint model')
+        reviews,stats=run_reflection(s,model=Unavailable())
+        self.assertEqual(stats['model_calls'],0)
+        self.assertEqual(reviews['product']['reflection']['status'],'passed')
+        self.assertEqual(reviews['policy']['reflection']['status'],'passed')
+        s['review_results']=reviews
+        advice=run_final_advice(s,model=ReplayModel())
+        self.assertIn(advice['status'],{'draft_ready','partial'})
+        self.assertIsNotNone(advice['final_advice'])
 
     def test_reflection_bad_replay(self):
         s=case('scenario');s['review_results']={};s['review_results'],_=run_evidence(s);m=ReviewModel();r,stats=run_reflection(s,model=m,replay=lambda _:['재현 실패'])

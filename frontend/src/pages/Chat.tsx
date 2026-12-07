@@ -515,13 +515,19 @@ export default function Chat() {
       return
     }
 
-    if (sentQ.current === q) {
-      return
-    }
+    // React StrictMode runs mount effects once more in development. Start the
+    // request after that cleanup so it cannot abort the first chat request.
+    const timer = window.setTimeout(() => {
+      if (sentQ.current === q) {
+        return
+      }
 
-    sentQ.current = q
-    setParams({}, { replace: true })
-    void run(q)
+      sentQ.current = q
+      setParams({}, { replace: true })
+      void run(q)
+    }, 0)
+
+    return () => window.clearTimeout(timer)
   }, [params])
 
   function stop() {
@@ -558,7 +564,7 @@ export default function Chat() {
     setApprovalError('')
   }
 
-  // 수정할게요: 기존 질문을 입력창으로 불러오고 새 상담으로 시작
+  // 기존 대화는 남기고, 수정한 질문으로 새 상담을 시작한다.
   function editConfirmation() {
     if (busy || !confirmation) {
       return
@@ -572,7 +578,10 @@ export default function Chat() {
 
     session.current = null
 
-    setMsgs([])
+    setMsgs(p => [
+      ...p,
+      { id: uid(), role: 'user', text: '수정할게요' },
+    ])
     setHandled({})
     setApprovalError('')
     setInput(original)
@@ -825,65 +834,18 @@ export default function Chat() {
                       }
                     />
                   ) : (
-                    <div
-                      className="card"
-                      style={{
-                        padding: 12,
-                        whiteSpace: 'pre-wrap',
-                        overflowWrap: 'anywhere',
-                      }}
-                    >
-                      {m.text}
-
+                    <div className="card fp-summary">
                       {m.result && (
-                        <div
-                          className="xs muted"
-                          style={{
-                            marginTop: 8,
-                          }}
-                        >
+                        <div className="xs muted">
                           {statusNames[m.result.status]}
                         </div>
                       )}
+                      <div className="fp-summary-text">{m.text}</div>
                     </div>
                   )}
 
-                  {m.error &&
-                    m.request &&
-                    m === msgs[msgs.length - 1] && (
-                      <button
-                        className="btn btn-sm"
-                        disabled={busy}
-                        onClick={() =>
-                          void run(
-                            m.request!.text,
-                            m.request!.answers,
-                            true,
-                            m.request!
-                              .clarificationReply,
-                            m.request!.displayText,
-                            m.request!
-                              .confirmationAction,
-                          )
-                        }
-                      >
-                        다시 시도
-                      </button>
-                    )}
-                </div>
-              </div>
-            ),
-          )}
-
-          {busy && (
-            <div className="row small muted">
-              <Loader2 size={16} />
-              상담 요청을 처리하고 있습니다.
-            </div>
-          )}
-
           {/* 입력 정보 확인 카드 */}
-          {confirmation && (
+          {confirmation && m.result === last && (
             <div
               className="card stack"
               style={{
@@ -987,6 +949,40 @@ export default function Chat() {
                 지원되지 않는 필드는 프로필에 자동 저장되지 않습니다.
                 수정 시 원래 질문을 편집해 새 상담으로 시작합니다.
               </span>
+            </div>
+          )}
+
+                  {m.error &&
+                    m.request &&
+                    m === msgs[msgs.length - 1] && (
+                      <button
+                        className="btn btn-sm"
+                        disabled={busy}
+                        onClick={() =>
+                          void run(
+                            m.request!.text,
+                            m.request!.answers,
+                            true,
+                            m.request!
+                              .clarificationReply,
+                            m.request!.displayText,
+                            m.request!
+                              .confirmationAction,
+                          )
+                        }
+                      >
+                        다시 시도
+                      </button>
+                    )}
+                </div>
+              </div>
+            ),
+          )}
+
+          {busy && (
+            <div className="row small muted">
+              <Loader2 size={16} />
+              상담 요청을 처리하고 있습니다.
             </div>
           )}
 
