@@ -8,6 +8,7 @@ from copy import deepcopy
 from hashlib import sha256
 from json import dumps
 from math import isfinite
+import logging
 from time import monotonic
 from typing import Literal
 from uuid import UUID, uuid4
@@ -18,6 +19,7 @@ from api.auth import get_current_user
 from api.consultation_sessions import sessions, SessionError
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 ORIGIN = 'finpath_consultation_saved_v1'
 TTL = 1800
 MAX_ACTIONS = 48
@@ -246,7 +248,17 @@ def save_item(body: SaveRequest, current_user=Depends(get_current_user)):
 def get_saved(current_user=Depends(get_current_user)):
     user_id = owner(current_user)
     try: return {'items': list_saved(user_id)}
-    except Exception: raise HTTPException(503, '기억 저장소에 연결하지 못했습니다.') from None
+    except Exception as exc:
+        # Exception messages may contain connection details. Log only a bounded
+        # exception class and SQLSTATE for diagnostics.
+        error_type = type(exc).__name__
+        sqlstate = getattr(exc, 'sqlstate', None)
+        logger.warning(
+            'Saved items lookup failed: type=%s sqlstate=%s',
+            error_type if error_type.isidentifier() else 'unknown',
+            sqlstate if isinstance(sqlstate, str) and len(sqlstate) == 5 and sqlstate.isalnum() else 'unavailable',
+        )
+        raise HTTPException(503, '기억 저장소에 연결하지 못했습니다.') from None
 
 
 @router.post('/saved-items/remove')

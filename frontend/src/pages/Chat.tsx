@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Activity, ArrowUp, Loader2, Square, UserRound } from 'lucide-react'
+import { Activity, ArrowUp, Check, Loader2, RotateCcw, Square, UserRound, X } from 'lucide-react'
 import { Finy } from '../components/Finy'
+import { Notice } from '../components/ui'
 import {
   chatApi,
   approveChatChange,
@@ -62,6 +63,26 @@ const stageNames: Record<string, string> = {
   evidence: '근거 검증',
   reflection: '분석 검수',
   final_advice: '답변 구성',
+}
+
+// 답변 상단에 표시할 에이전트 실행 칩 (표시 순서 = 키 순서)
+const traceChipNames: Record<string, string> = {
+  supervisor: 'Supervisor',
+  'context.memory': 'Memory',
+  'agent.product': 'Product',
+  'agent.policy': 'Policy',
+  'agent.fund': 'Fund',
+}
+
+function traceChips(result?: ChatResponse) {
+  const events = result?.execution?.events || []
+  return Object.keys(traceChipNames)
+    .filter(name => events.some(e => e.name === name))
+    .map(name => ({
+      name,
+      label: traceChipNames[name],
+      failed: events.some(e => e.name === name && e.status === 'failed'),
+    }))
 }
 
 const suggestions = [
@@ -126,10 +147,14 @@ function Clarifications({
     )
   }, [questionKey])
 
-  const editable = questions.filter(
-    q =>
-      Array.isArray(q.field_specs) &&
-      q.field_specs.some(f => f.kind !== 'unsupported')
+  const uniqueQuestions = questions.filter((q, index, all) =>
+    all.findIndex(other =>
+      other.fields.join('|') === q.fields.join('|') &&
+      (other.scenario_id || '') === (q.scenario_id || '')
+    ) === index
+  )
+  const editable = uniqueQuestions.filter(
+    q => Array.isArray(q.field_specs) && q.field_specs.some(f => f.kind !== 'unsupported')
   )
 
   const filled: Answers = {}
@@ -182,24 +207,16 @@ function Clarifications({
   }
 
   return (
-    <div
-      className="card stack"
-      style={{ padding: 12, marginTop: 8, gap: 10 }}
-    >
+    <div className="clarification-card">
       <b className="small">추가 정보 입력</b>
 
-      <span className="xs muted">
+      <span className="small muted">
         개별 항목, 자연어 또는 두 방식을 함께 사용할 수 있어요.
         아직 모르는 항목은 비워 두세요.
       </span>
 
       {editable.map(q => (
         <div key={q.id}>
-          <div className="small">
-            {q.question}
-            {q.scenario_id ? ` (${q.scenario_id})` : ''}
-          </div>
-
           {q.field_specs
             ?.filter(f => f.kind !== 'unsupported')
             .map(f => (
@@ -297,7 +314,7 @@ function Clarifications({
 
       <button
         type="button"
-        className="btn btn-primary"
+        className="btn btn-primary clarification-submit"
         disabled={
           busy ||
           (!Object.keys(filled).length && !natural.trim())
@@ -331,6 +348,7 @@ export default function Chat() {
   const active = useRef<AbortController | null>(null)
   const session = useRef<string | null>(null)
   const scroll = useRef<HTMLDivElement>(null)
+  const endOfChat = useRef<HTMLDivElement>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
 
   const last = [...msgs]
@@ -392,10 +410,11 @@ export default function Chat() {
   }, [])
 
   useEffect(() => {
-    scroll.current?.scrollTo({
-      top: scroll.current.scrollHeight,
+    requestAnimationFrame(() => {
+      const pane = scroll.current
+      if (pane) pane.scrollTo({ top: pane.scrollHeight, behavior: 'smooth' })
     })
-  }, [msgs, busy, progress])
+  }, [msgs, busy, progress, pending.length])
 
   async function run(
     text: string,
@@ -637,32 +656,10 @@ export default function Chat() {
           ? '프로필 변경이 승인되어 저장되었습니다.'
           : '프로필 변경 요청을 취소했습니다.'
 
-      setMsgs(prev => {
-        const messages = [...prev]
-
-        const index = messages.findIndex(
-          (m: Msg) =>
-            m.role === 'bot' &&
-            m.result?.consultation_id === sid &&
-            m.result?.status === 'waiting_for_user',
-        )
-
-        if (index !== -1) {
-          messages[index] = {
-            id: messages[index].id,
-            role: 'bot',
-            text,
-          }
-        } else {
-          messages.push({
-            id: uid(),
-            role: 'bot',
-            text,
-          })
-        }
-
-        return messages
-      })
+      setMsgs(prev => [
+        ...prev,
+        { id: uid(), role: 'bot', text },
+      ])
 
       if (r.status === 'approved') {
         void refresh()
@@ -736,20 +733,25 @@ export default function Chat() {
             />
 
             <div>
-              <b>피니 · 청년 금융상담</b>
-              <div className="xs muted">
+              <div style={{ fontWeight: 700 }}>피니 · 청년 금융상담</div>
+              <div className="xs faint row" style={{ gap: 5 }}>
+                <span className="dot" style={{ color: 'var(--green)' }} />
                 검증된 상담 결과 기반
               </div>
             </div>
           </div>
 
-          <button
-            className="btn btn-sm"
-            disabled={busy && !active.current}
-            onClick={reset}
-          >
-            새 대화
-          </button>
+          <div className="row">
+            {msgs.length > 0 && (
+              <button
+                className="btn btn-sm"
+                disabled={busy && !active.current}
+                onClick={reset}
+              >
+                새 대화
+              </button>
+            )}
+          </div>
         </header>
 
         <div
@@ -762,21 +764,28 @@ export default function Chat() {
               style={{
                 margin: 'auto 0',
                 textAlign: 'center',
+                padding: '20px 0',
               }}
             >
               <Finy
-                size={90}
+                size={96}
                 mood="float"
                 hello
+                style={{ display: 'block', margin: '0 auto 12px' }}
               />
 
-              <h2>무엇을 도와드릴까요?</h2>
+              <h2 style={{ margin: 0, fontSize: 24, letterSpacing: '-0.03em' }}>
+                무엇을 도와드릴까요?
+              </h2>
 
-              <p className="muted">
+              <p className="muted" style={{ margin: '8px auto 22px', maxWidth: 460 }}>
                 저축·목표·금융상품과 청년 정책을 상담해 보세요.
               </p>
 
-              <div className="chips">
+              <div
+                className="chips"
+                style={{ justifyContent: 'center', maxWidth: 640, margin: '0 auto' }}
+              >
                 {suggestions.map(s => (
                   <button
                     key={s}
@@ -804,22 +813,28 @@ export default function Chat() {
               <div
                 className="msg"
                 key={m.id}
-                style={{
-                  alignItems: 'flex-start',
-                  gap: 8,
-                }}
               >
                 <Finy
-                  size={30}
-                  mood="idle"
+                  size={34}
+                  mood="still"
                 />
 
-                <div
-                  style={{
-                    minWidth: 0,
-                    flex: 1,
-                  }}
-                >
+                <div className="bot-body">
+                  {traceChips(m.result).length > 0 && (
+                    <div className="agent-trace" aria-label="Agent 처리 상태">
+                      {traceChips(m.result).map(c => (
+                        <span
+                          key={c.name}
+                          className="agent-step done"
+                          style={c.failed ? { color: 'var(--red)' } : undefined}
+                        >
+                          {c.failed ? <X size={12} /> : <Check size={12} />}
+                          {c.label}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
                   {m.result &&
                   ['completed', 'partial'].includes(
                     m.result.status,
@@ -845,28 +860,36 @@ export default function Chat() {
                         )
                       }
                     />
-                  ) : (
-                    <div className="card fp-summary">
+                  ) : m.error ? (
+                    <Notice tone="danger">
                       {m.result && (
-                        <div className="xs muted">
+                        <div className="xs">
                           {statusNames[m.result.status]}
                         </div>
                       )}
-                      <div className="fp-summary-text">{m.text}</div>
-                    </div>
+                      <div style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
+                    </Notice>
+                  ) : (
+                    <>
+                      {m.result && (
+                        <div className="xs faint">
+                          {statusNames[m.result.status]}
+                        </div>
+                      )}
+                      <div className="bot-text">{m.text}</div>
+                    </>
                   )}
 
           {/* 입력 정보 확인 카드 */}
           {confirmation && m.result === last && (
             <div
-              className="card stack"
+              className="card-flat stack"
               style={{
                 padding: 16,
-                marginTop: 8,
                 gap: 12,
               }}
             >
-              <b>상담 정보를 확인해 주세요</b>
+              <div className="card-title">상담 정보를 확인해 주세요</div>
 
               <span className="small muted">
                 입력하신 조건이 맞나요?
@@ -982,6 +1005,7 @@ export default function Chat() {
                     m === msgs[msgs.length - 1] && (
                       <button
                         className="btn btn-sm"
+                        style={{ alignSelf: 'flex-start' }}
                         disabled={busy}
                         onClick={() =>
                           void run(
@@ -996,6 +1020,7 @@ export default function Chat() {
                           )
                         }
                       >
+                        <RotateCcw size={13} />
                         다시 시도
                       </button>
                     )}
@@ -1039,10 +1064,10 @@ export default function Chat() {
           {/* 기존 프로필 저장 승인 */}
           {changes.length > 0 && (
             <div
-              className="card stack"
-              style={{ padding: 12 }}
+              className="card-flat stack"
+              style={{ padding: 16, marginLeft: 46 }}
             >
-              <b>프로필 변경 확인</b>
+              <div className="card-title">프로필 변경 확인</div>
 
               {changes.map(c => (
                 <div key={c.change_id}>
@@ -1093,7 +1118,7 @@ export default function Chat() {
 
           {approvalError && (
             <p
-              className="small"
+              className="clarification-field"
               role="alert"
             >
               {approvalError}
@@ -1107,6 +1132,7 @@ export default function Chat() {
                 다른 질문은 아래 채팅창에서 입력하세요.
               </p>
             )}
+          <div ref={endOfChat} aria-hidden="true" />
         </div>
 
         <div className="composer">
@@ -1144,7 +1170,7 @@ export default function Chat() {
                 onClick={stop}
                 disabled={!active.current}
               >
-                <Square size={15} />
+                <Square size={14} fill="currentColor" />
               </button>
             ) : (
               <button
@@ -1163,7 +1189,7 @@ export default function Chat() {
           </div>
 
           <div
-            className="xs muted"
+            className="xs faint"
             style={{
               textAlign: 'center',
               marginTop: 8,
@@ -1175,20 +1201,20 @@ export default function Chat() {
         </div>
       </section>
 
-      <aside className="side-panel">
+      <aside className="side-panel" aria-label="상담 정보">
         <div
           className="card"
-          style={{ padding: 16 }}
+          style={{ padding: 18 }}
         >
-          <div className="row between">
-            <b>
+          <div className="card-head" style={{ marginBottom: 10 }}>
+            <h3 className="card-title">
               <UserRound size={15} />
               내 금융 프로필
-            </b>
+            </h3>
 
             <Link
               to="/profile"
-              className="btn btn-sm"
+              className="btn btn-sm btn-ghost"
             >
               관리
             </Link>
@@ -1236,9 +1262,10 @@ export default function Chat() {
                 <div
                   key={k}
                   className="row between small"
+                  style={{ padding: '5px 0' }}
                 >
-                  <span>{k}</span>
-                  <b>{v}</b>
+                  <span className="muted">{k}</span>
+                  <span className="num" style={{ fontWeight: 600 }}>{v}</span>
                 </div>
               ))}
             </>
@@ -1259,12 +1286,12 @@ export default function Chat() {
         <div
           className="card stack"
           style={{
-            padding: 16,
+            padding: 18,
             gap: 8,
           }}
         >
           <details>
-            <summary className="small">
+            <summary className="card-title" style={{ cursor: 'pointer' }}>
               <Activity size={15} />
               개발자용 실행 정보
             </summary>

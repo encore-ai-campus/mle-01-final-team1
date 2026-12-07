@@ -249,6 +249,24 @@ def resolve_intake(pending, context, question, turn_id, explicit=None, previous_
                     quote = str(explicit[qid][f]) if supplied else pair[1]
                     context.setdefault('facts', {})[key] = _fact(value, quote, turn_id)
     merge(natural)
+    # A previously issued duplicate timing question can be satisfied by one
+    # explicit month-start/month-end reply within the same scenario only.
+    timing_values = {'월초': 'beginning', '월말': 'end'}
+    timing_reply = re.search(r'(?:^|[:：])\s*(월초|월말)\s*$', question or '')
+    timing_value = timing_values[timing_reply.group(1)] if timing_reply else None
+    if timing_value:
+        for q in rows:
+            if q.get('fields') == ['contribution_timing']:
+                partial.setdefault(q['id'], {})['contribution_timing'] = timing_value
+    for scenario in {q.get('scenario_id') for q in rows if q.get('fields') == ['contribution_timing']}:
+        supplied = {explicit.get(q['id'], {}).get('contribution_timing') for q in rows
+                    if q.get('fields') == ['contribution_timing'] and q.get('scenario_id') == scenario
+                    and explicit.get(q['id'], {}).get('contribution_timing') in ('beginning', 'end')}
+        if len(supplied) == 1:
+            value = supplied.pop()
+            for peer in rows:
+                if peer.get('fields') == ['contribution_timing'] and peer.get('scenario_id') == scenario:
+                    partial.setdefault(peer['id'], {})['contribution_timing'] = value
     derive_deposit(context, turn_id, strict=True)
     def inject_derived():
         for q in rows:

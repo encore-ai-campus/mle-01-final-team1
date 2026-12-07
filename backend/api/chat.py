@@ -73,6 +73,10 @@ def _questions(result):
         if q.get('status')!='pending':continue
         row={k:q.get(k) for k in ('id','question','fields','target','scenario_id','status')}
         row['field_specs']=[{'key':f,'label':FOLLOWUP_LABELS.get(f,field_info(f)[0]),'kind':field_info(f)[1]} for f in q.get('fields',[])]
+        if isinstance(row['question'],str):
+            for spec in row['field_specs']:
+                if spec['label']!=spec['key']:
+                    row['question']=row['question'].replace(spec['key'],spec['label'])
         rows.append(row)
     return rows
 
@@ -93,7 +97,13 @@ def response_envelope(result,budget):
         response=_failure_response(message);advice=None
     else:
         response=dict(response)
-        if status=='waiting_for_user':advice=None;response['questions']=_questions(result)
+        if status=='waiting_for_user':
+            advice=None
+            response['questions']=_questions(result)
+            for question in response['questions']:
+                for spec in question['field_specs']:
+                    if spec['label']!=spec['key']:
+                        response['answer']=response['answer'].replace(spec['key'],spec['label'])
     response.setdefault('profile_registration_suggestions',[])
     tasks=[]
     for t in (result.get('execution_plan') or {}).get('tasks',[]):
@@ -315,14 +325,19 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                 composition = report.get('composition') or {}
                 raw_code = composition.get('code')
                 code = raw_code if isinstance(raw_code, str) and re.fullmatch(r'[A-Z][A-Z0-9_:]{0,79}', raw_code) else 'unavailable'
+                blocked_reasons = {}
+                for reason in (composition.get('blocked_tasks') or {}).values():
+                    if isinstance(reason, str) and re.fullmatch(r'[A-Z][A-Z0-9_]{0,79}', reason):
+                        blocked_reasons[reason] = blocked_reasons.get(reason, 0) + 1
                 logger.warning(
-                    'Consultation response unavailable: %s; composition=%s code=%s accepted=%s references=%s fallback=%s',
+                    'Consultation response unavailable: %s; composition=%s code=%s accepted=%s references=%s fallback=%s blocked_reasons=%s',
                     envelope['error_code'],
                     report.get('composition_status') if report.get('composition_status') in {'blocked', 'failed', 'needs_input', 'partial', 'draft_ready'} else 'unavailable',
                     code,
                     len(composition.get('accepted_task_ids') or []),
                     composition.get('reference_count') if type(composition.get('reference_count')) is int else 0,
                     bool(report.get('fallback_attempted')),
+                    blocked_reasons,
                 )
             if os.getenv('APP_ENV') == 'development' and envelope.get('execution'):
                 execution = envelope['execution']

@@ -19,6 +19,11 @@ class ChangeRequestBody(BaseModel):
     field: Literal[
         "monthly_net_income_krw",
         "annual_gross_income_krw",
+        "monthly_living_expenses_krw",
+        "total_assets_krw",
+        "available_assets_krw",
+        "total_debt_krw",
+        "monthly_debt_payment_krw",
         "holdings",
         "liabilities",
         "policy_benefits",
