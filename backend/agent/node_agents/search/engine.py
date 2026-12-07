@@ -422,6 +422,15 @@ class SearchAgent:
                 for b in attrs.get('benefits',[]):
                     if any(t.get('field')=='description' and t.get('evidence_ref')==b.get('evidence_ref') for t in h.get('review_text',[])):
                         b.pop('description',None)
+                # The full policy may cite every district and source field. The
+                # selector only needs refs it can cite from the displayed review
+                # text and conditions; the original hit keeps all refs for output.
+                relevant={t.get('evidence_ref') for t in h.get('review_text',[])}
+                relevant.update(c.get('evidence_ref') for c in h.get('conditions',[]))
+                relevant.update(c.get('evidence_ref') for c in
+                                (attrs.get('catalog_conditions') or {}).get('records',[]))
+                relevant.update(b.get('evidence_ref') for b in attrs.get('benefits',[]))
+                h['evidence_refs']=[ref for ref in h['evidence_refs'] if ref in relevant]
         context={'domain':self.domain,'objective':payload['objective'],'profile_view':_review_profile(profile),'search_spec':spec,'search_criteria':criteria,'candidate_limit':limit,'review_limit':len(hits),'hits':review_hits}
         if payload.get('consultation_inputs'): context['consultation_inputs']=deepcopy(payload['consultation_inputs'])
         if 'revision_feedback' in payload: context['revision_feedback']=deepcopy(payload['revision_feedback'])
