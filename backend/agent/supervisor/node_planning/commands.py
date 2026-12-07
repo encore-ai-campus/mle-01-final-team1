@@ -104,7 +104,6 @@ class Builder:
         return self.task(tid,'product','실제 계약 정보와 공시 조건 구분; 해지·상환 규칙 확인. 공시를 약정으로 대체 금지.',sid=sid,spec={'mode':'facts','targets':[{'kind':'product_name','name':name}],'fact_fields':['early_repayment_terms' if loan else 'early_termination_terms','additional_note','rate_options','eligible_member']})
     def result(self):
         wave_list=validate(self.tasks,self.scenarios)
-        by_id={t['task_id']:t for t in self.tasks}
         links=[]
         for task in self.tasks:
             tid=task['task_id'];sid=task['scenario_id']

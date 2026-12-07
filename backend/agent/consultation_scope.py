@@ -7,15 +7,12 @@ Ambiguous or corrected input falls back to the existing Supervisor path.
 from __future__ import annotations
 
 from copy import deepcopy
-from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 import json
 import re
+from agent.korean_amounts import DURATION, MONEY, parse_money as _money, parse_months as _months
 from agent.reported_contract_state import has_existing_statement, existing_contract_text
 
-MONEY = r'(?<![\d.,])\d[\d,]*(?:\.\d+)?\s*(?:억|천만|백만|십만|만|천|백|십)?\s*원'
-DURATION = r'(?<![\d.])\d{1,3}\s*(?:개월|년|달)'
-UNITS = {'':1, '억':10**8,'천만':10**7,'백만':10**6,'십만':10**5,'만':10**4,'천':1000,'백':100,'십':10}
 LABEL = r'(?:여행|독립|이사|결혼|주거|전세|비상금|학비|교육|자동차|차량|유학|은퇴|[가-힣A-Za-z]{1,12}(?=\s*(?:자금|비용|목표)))'
 SYNTHETIC = {'추가 질문에 대한 답변입니다.', '추가 질문에 답변했습니다.', '추가 답변'}
 CORRECTION = r'아니라|아닌데|정정|수정|바꾸|취소|말고|하지\s*않|하지\s*못|만약|가정하면|가입한다면|가입할\s*예정'
@@ -23,24 +20,6 @@ ROADMAP_MARKER = '[principal_roadmap]'
 KEEP_MARKER = '[reported_keep_projection]'
 CANDIDATE_MARKER = '[independent_candidate_maturity]'
 TASK_PREFIX = 'intake__'
-
-
-def _money(quote):
-    compact=re.sub(r'\s','',quote)
-    m=re.fullmatch(r'(\d[\d,]*(?:\.\d+)?)(억|천만|백만|십만|만|천|백|십)?원',compact)
-    if not m:return None
-    if ',' in m[1] and not re.fullmatch(r'\d{1,3}(?:,\d{3})+(?:\.\d+)?',m[1]):return None
-    try:
-        n=Decimal(m[1].replace(',',''))*UNITS[m[2] or '']
-        return int(n) if 0<=n<=10**15 and n==n.to_integral_value() else None
-    except (InvalidOperation,ValueError):return None
-
-
-def _months(quote):
-    m=re.fullmatch(r'(\d{1,3})\s*(년|개월|달)',quote.strip())
-    if not m:return None
-    n=int(m[1])*(12 if m[2]=='년' else 1)
-    return n if 1<=n<=600 else None
 
 
 def _ref(*parts):

@@ -4,8 +4,7 @@ import json
 import re
 from copy import deepcopy
 from uuid import uuid4
-from decimal import Decimal
-from .result_resolver import require, number, text, obj, rows
+from .result_resolver import require, number, text
 from ..contracts import AdviceContractError
 from .source_text import RAW_LINK, safe_source_text
 from agent.node_agents.search.retrieval_stability import policy_amount_order_requested

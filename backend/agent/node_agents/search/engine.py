@@ -11,9 +11,9 @@ from urllib.parse import urlsplit
 from .contracts import Domain, Searcher, Selector, rate_option_evidence_matches
 from agent.tests.dev_evaluation.trace import capture as dev_evaluation_trace
 from .profile_context import project_profile
-from agent.search_spec import compare, normalize_spec, resolve_spec, SearchSpecError, UnresolvedReference, RECORDS
+from agent.search_spec import compare, normalize_spec, resolve_spec, UnresolvedReference, RECORDS
 from agent.retrieval_contract import fact_matches_target
-from .validation import filter_and_order, enrich_policy_benefits, validate_facts, validate_constraint_checks, sort_for
+from .validation import filter_and_order, enrich_policy_benefits, validate_facts, validate_constraint_checks
 from .retrieval_stability import order_policy_hits, policy_amount_order_requested
 from .catalog_conditions import KEY as CATALOG_CONDITIONS, SCOPE as CATALOG_SCOPE, catalog_records, unresolved_eligibility, grounded_review_checks
 
@@ -182,36 +182,63 @@ def _validate_hits(raw: Any, domain: Domain, limit: int) -> list[dict]:
     return hits
 
 
-def _validate_decision(decision: Any, hits: dict, limit: int, domain: Domain, profile: dict) -> tuple[str, list[dict], list[str]]:
+MAX_REASON_CHARS = 350
+MAX_REVIEW_CHECKS = 8
+
+
+def _selected_item(item: Any, hits: dict, seen: set, mode: str) -> dict | None:
+    """One selected item, normalized, or None when it cannot be grounded in `hits`.
+
+    Item-level problems never invalidate the other, valid selections: an unknown,
+    duplicate or ineligible ID, or a caveat citing evidence the hit does not have,
+    removes only that candidate (it is not recommended without grounded caveats).
+    """
+    if not isinstance(item, dict) or not _text(item.get("source_id")) or not _text(item.get("reason")):
+        return None
+    sid = item["source_id"]
+    if sid not in hits or sid in seen:
+        return None
+    notes = item.get("review_checks", [])
+    if not isinstance(notes, list) or len(notes) > MAX_REVIEW_CHECKS or any(
+            not isinstance(n, dict) or not _text(n.get("condition"))
+            or n.get("evidence_ref") not in hits[sid]["evidence_refs"] for n in notes):
+        return None
+    if mode == "recommendations" and hits[sid]["eligibility"]["status"] == "ineligible":
+        return None
+    reason = item["reason"].strip()
+    if len(reason) > MAX_REASON_CHARS:
+        reason = reason[:MAX_REASON_CHARS - 1].rstrip() + "…"
+    clean = {**item, "reason": reason,
+             "review_checks": [{**n, "condition": n["condition"].strip()[:MAX_REASON_CHARS]} for n in notes]}
+    seen.add(sid)
+    return clean
+
+
+def _validate_decision(decision: Any, hits: dict, limit: int, domain: Domain, profile: dict) -> tuple[str, list[dict], list[str], int]:
+    """Strict mode-level contract, tolerant item-level filtering.
+
+    Returns (mode, selected, needed_fields, dropped_count). Raises only when the
+    decision itself is unusable: bad mode/fields, or every selected item invalid.
+    """
     if not isinstance(decision, dict) or decision.get("mode") not in ("recommendations", "facts", "no_match", "needs_input"):
         raise ValueError("invalid selection mode")
     mode = decision["mode"]
-    selected, needed = decision.get("selected"), decision.get("needed_fields")
-    if not isinstance(selected, list) or len(selected) > limit or not _strings(needed):
+    raw, needed = decision.get("selected"), decision.get("needed_fields")
+    if not isinstance(raw, list) or not _strings(needed):
         raise ValueError("invalid selection list")
-    if mode in ("no_match", "needs_input") and selected or mode in ("recommendations", "facts") and not selected:
+    if mode in ("no_match", "needs_input") and raw or mode in ("recommendations", "facts") and not raw:
         raise ValueError("selection inconsistent with mode")
     if mode == "needs_input":
         if not needed or len(needed) > 3 or any(f not in CLARIFICATION_FIELDS[domain] or _get(profile, "basic_profile.age" if f == "basic_profile.birth_date" else f) is not None for f in needed):
             raise ValueError("invalid clarification field")
     elif needed:
         raise ValueError("unexpected clarification")
-    seen = set()
-    for item in selected:
-        if not isinstance(item, dict) or not _text(item.get("source_id")) or not _text(item.get("reason")) or len(item["reason"]) > 350:
-            raise ValueError("invalid selected ID or reason")
-        sid = item["source_id"]
-        if sid not in hits or sid in seen:
-            raise ValueError("unknown or duplicate source ID")
-        seen.add(sid)
-        notes = item.get("review_checks", [])
-        if not isinstance(notes, list) or len(notes) > 8 or any(
-            not isinstance(n, dict) or not _text(n.get("condition")) or len(n["condition"]) > 350
-            or n.get("evidence_ref") not in hits[sid]["evidence_refs"] for n in notes):
-            raise ValueError("invalid text review references")
-        if mode == "recommendations" and hits[sid]["eligibility"]["status"] == "ineligible":
-            raise ValueError("ineligible recommendation")
-    return mode, selected, list(dict.fromkeys(needed))
+    seen: set = set()
+    valid = [x for x in (_selected_item(item, hits, seen, mode) for item in raw) if x is not None]
+    if raw and not valid:
+        raise ValueError("no valid selected item")
+    # `dropped` counts only ungrounded items, not those trimmed by the limit.
+    return mode, valid[:limit], list(dict.fromkeys(needed)), len(raw) - len(valid)
 
 
 def _candidate(hit: dict, reason: str, rank: int) -> dict:
@@ -453,8 +480,9 @@ class SearchAgent:
             return result('failed','검색 후보 판단 실패',warnings=['SELECTOR_FAILED']+([str(exc)] if isinstance(exc,LiveReviewError) else []))
         try:
             by_id={h['source_id']:h for h in hits}
-            decision_mode,selected,needed=_validate_decision(decision,by_id,len(hits),self.domain,profile)
+            decision_mode,selected,needed,dropped=_validate_decision(decision,by_id,len(hits),self.domain,profile)
             if decision_mode=='facts': raise ValueError('LLM cannot switch mode')
+            if dropped: warnings.append('SELECTION_ITEMS_DROPPED')
             if decision_mode=='needs_input': return result('needs_input','필수 프로필 정보가 부족합니다.',outcome='insufficient_input',facts=(),needed=needed,warnings=warnings)
             chosen=[]
             for item in selected:

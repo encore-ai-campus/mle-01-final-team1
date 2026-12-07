@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from typing import Any, Literal, NotRequired, TypedDict
 
 # Legacy imports remain valid; the actual internal State is defined in state.py.
-from .state import SupervisorWorkingState, ToolObservation
 from agent.search_spec import normalize_spec
 import json
 

@@ -28,8 +28,11 @@ class FinalAdviceTests(unittest.TestCase):
         self.assertEqual(self.run_case('scenario',general=True)['status'],'failed')
 
     def test_mixed(self):
+        # The policy fixture search is `partial` (conditional eligibility): the answer is
+        # drafted from all verified tasks and reported as partial coverage (phase3).
         model=ReplayModel(); out=self.run_case('mixed',model)
-        self.assertEqual(out['status'],'draft_ready'); self.assertEqual(model.calls,1)
+        self.assertEqual(out['status'],'partial'); self.assertEqual(model.calls,1)
+        self.assertEqual(model.context['objective_coverage']['status'],'partial')
         self.assertEqual(len(out['diagnostics']['accepted_task_ids']),3)
         self.assertNotIn('schedule',json.dumps(model.context,ensure_ascii=False).replace('"field": "schedule"',''))
         self.assertNotIn('https://example.invalid',json.dumps(model.context))
@@ -88,7 +91,8 @@ class FinalAdviceTests(unittest.TestCase):
         self.assertEqual(prepare_advice(s)[1]['status'],'not_comparable')
 
     def test_no_match_not_blocked(self):
-        out=self.run_case('no_match'); self.assertEqual(out['status'],'draft_ready')
+        # no_match is not a failure: a draft is produced; coverage is partial (phase3).
+        out=self.run_case('no_match'); self.assertEqual(out['status'],'partial'); self.assertIsNotNone(out['final_advice'])
         self.assertTrue(any('존재 여부' in w for w in out['final_advice']['warnings']))
 
     def test_unreviewed_blocks(self):
@@ -175,6 +179,8 @@ class FinalAdviceTests(unittest.TestCase):
         s = case('candidate')
         s['intent'].update(operation='new', analysis_mode=None)
         out = s['agent_results']['product']
+        product_id = 'fss:saving:0010001:fixture'
+        s['execution_plan']['tasks'][0]['search_spec'] = {'mode': 'facts', 'targets': [{'kind': 'product_id', 'id': product_id}], 'fact_fields': ['rate_options']}
         out['data'].update(mode='facts', candidates=[])
         parent_ref = 'fixture:disclosure'
         product_id = 'fss:saving:0010001:fixture'

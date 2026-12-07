@@ -1,11 +1,10 @@
 import unittest
-from copy import deepcopy
 from hashlib import sha256
 from types import SimpleNamespace
 from uuid import uuid4
 from agent.supervisor.tools.contract_intake_phase2 import extract_report
 from agent.profile.contract_registration_phase3 import proposal_draft,make_suggestion,_prepare_payload,_same_request
-from api.contract_suggestions_phase3 import collect_suggestions,resolve_optional,_store,TTL
+from api.contract_suggestions_phase3 import resolve_optional,_store,TTL
 
 TEXT='저는 푸른 적금에 가입해서 월 30만원씩 납입하고 있습니다.'
 

@@ -3,14 +3,13 @@ LLM은 필요한 연산/대상/명시된 조건의 참조만 선택하고 산술
 """
 from __future__ import annotations
 import json
-from copy import deepcopy
 from datetime import date, datetime, timezone, timedelta
 from typing import Any, Callable
 from .core import Blocked, json_value
 from .tool_manager import ToolManager
 from .result_view import RESULT_SCHEMA_VERSION
 from agent.consultation_recovery import bind_maturity_candidate
-from agent.consultation_scope import deterministic_calls, KEEP_MARKER, ROADMAP_MARKER, CANDIDATE_MARKER
+from agent.consultation_scope import deterministic_calls, KEEP_MARKER
 
 SYSTEM_PROMPT = '''
 For standalone calculations, search results and a financial profile are optional. If the question contains sufficient amounts and conditions, use quotes from the question and compute directly; do not request a product or policy candidate. For principal-only questions, no interest rate or product is required. When only interest/fees/tax or other optional details are missing, preserve valid partial calculations and report the applicable limitations. Never infer an unstated required rate, debt payment, or expense as zero.

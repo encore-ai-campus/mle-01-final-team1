@@ -1,7 +1,6 @@
 """현재 계획 및 검수 외피 공통 규칙. DB/LLM/State 변경 없음."""
 from __future__ import annotations
 from copy import deepcopy
-from typing import Any
 
 IDENTITY = ('task_id', 'run_id', 'plan_revision', 'scenario_id')
 STAGES = ('evidence', 'reflection')

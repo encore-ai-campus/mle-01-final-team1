@@ -2,14 +2,13 @@
 from __future__ import annotations
 import argparse
 import json
-import os
 from pathlib import Path
 import sys
 
 if not __package__:
     sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
     __package__='agent.supervisor.console'
-from ..planning.engine import PlanningEngine,Session
+from ..planning.engine import PlanningEngine
 from ..node_planning.registry import REGISTRY
 from ..node_planning.router import ModelSelector
 from ..node_planning.catalog_view import describe,all_templates

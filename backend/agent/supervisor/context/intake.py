@@ -1,28 +1,7 @@
 """Conservative explicit input extraction for standalone preview. No inferred rates."""
 import re
-from decimal import Decimal, InvalidOperation
-from typing import Any
 
-MONEY = r'(?:\d[\d,]*(?:\.\d+)?\s*억\s*\d[\d,]*(?:\.\d+)?\s*(?:천만|백만|십만|만|천)\s*원|\d[\d,]*(?:\.\d+)?\s*(?:억|천만|백만|십만|만|천|백|십)?\s*원)'
-DURATION = r'\d{1,3}\s*(?:개월|년|달)'
-UNITS = {'':1,'억':10**8,'천만':10**7,'백만':10**6,'십만':10**5,'만':10**4,'천':1000,'백':100,'십':10}
-
-def money(text):
-    s=re.sub(r'\s','',text).removesuffix('원'); total=Decimal(0)
-    parts=list(re.finditer(r'(\d[\d,]*(?:\.\d+)?)(억|천만|백만|십만|만|천|백|십)?',s))
-    if not parts or ''.join(m[0] for m in parts)!=s:return None
-    try:
-        for m in parts:
-            if ',' in m[1] and not re.fullmatch(r'\d{1,3}(?:,\d{3})+(?:\.\d+)?',m[1]):return None
-            total+=Decimal(m[1].replace(',',''))*UNITS[m[2] or '']
-        return int(total) if 0<=total<=10**15 and total==total.to_integral_value() else None
-    except (InvalidOperation,ValueError):return None
-
-def months(text):
-    m=re.fullmatch(r'(\d{1,3})\s*(년|개월|달)',text.strip())
-    if not m:return None
-    n=int(m[1])*(12 if m[2]=='년' else 1)
-    return n if 1<=n<=600 else None
+from agent.korean_amounts import DURATION, MONEY, parse_money as money, parse_months as months
 
 def fact(value, quote, source='user_reported'):
     return {'value':value,'quote':quote,'source':source}

@@ -1,6 +1,5 @@
 """계획의 독립 검색 목적별 후보 예산. facts는 별도 한도만 사용한다."""
 from copy import deepcopy
-from typing import Any
 from .contracts import SupervisorContractError, validate_plan
 from agent.search_spec import normalize_spec, SearchSpecError
 

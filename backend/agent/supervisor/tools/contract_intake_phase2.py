@@ -9,7 +9,7 @@ from hashlib import sha256
 import re
 from agent.retrieval_contract import normal_name
 from agent.reported_contract_state import split_clauses, state_blocked, existing_contract_text
-from agent.consultation_scope import MONEY, DURATION, SYNTHETIC, _money, _ref, extract_registry
+from agent.consultation_scope import MONEY, SYNTHETIC, _money, _ref, extract_registry
 
 COLLECTIONS={'savings':('holdings','holding_id','product'), 'deposit':('holdings','holding_id','product'),
              'loan':('liabilities','liability_id','product'), 'policy':('policy_benefits','enrollment_id','policy')}

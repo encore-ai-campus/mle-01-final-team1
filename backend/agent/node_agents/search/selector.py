@@ -54,7 +54,6 @@ class OpenAISelector:
 
     def __call__(self, context: dict) -> dict:
         from .engine import CLARIFICATION_FIELDS, _validate_decision
-        from .validation import validate_constraint_checks
         domain = context["domain"]
         instructions = COMMON + (POLICY if domain == "policy" else PRODUCT)
         instructions += "\n허용 프로필 필드: " + ", ".join(sorted(CLARIFICATION_FIELDS[domain]))
@@ -103,11 +102,11 @@ class OpenAISelector:
                 code='REVIEW_SELECTION_CONTRACT_INVALID'
                 if not isinstance(decision,dict) or set(decision)!={'mode','selected','needed_fields'}: raise ValueError(code)
                 hits={h['source_id']:h for h in context['hits']}
-                mode,selected,_=_validate_decision(decision,hits,len(hits),domain,context['profile_view'])
+                # Repair only when the decision as a whole is unusable. Individual
+                # invalid items are filtered by the engine; constraint quotes that
+                # cannot be grounded count as unverified there, not as a failure.
+                mode,_,_,_=_validate_decision(decision,hits,len(hits),domain,context['profile_view'])
                 if mode=='facts': raise ValueError(code)
-                for item in selected:
-                    if set(item)!={'source_id','reason','review_checks','constraint_checks'}: raise ValueError(code)
-                    validate_constraint_checks(hits[item['source_id']],item,context['search_spec'],domain)
                 return decision
             except (ValueError,TypeError,KeyError,AttributeError,IndexError):
                 self.last_error_codes.append(code)

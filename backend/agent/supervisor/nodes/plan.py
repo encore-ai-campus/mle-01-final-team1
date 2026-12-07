@@ -125,10 +125,6 @@ def current_review_rejections(source: dict[str, Any]) -> tuple[str, ...]:
     return tuple(ids)
 
 
-def has_current_review_rejection(source: dict[str, Any]) -> bool:
-    return bool(current_review_rejections(source))
-
-
 def execution_retry_candidates(source: dict[str, Any]) -> tuple[str, ...]:
     """Parent workflow requests a replan while executing; no automatic retry on ordinary revisit.
 

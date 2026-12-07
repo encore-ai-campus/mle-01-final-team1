@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import random
 import unittest
-from copy import deepcopy
 from decimal import Decimal as D, ROUND_HALF_UP, localcontext
 from types import SimpleNamespace
 from pydantic import ValidationError
@@ -18,7 +17,6 @@ from agent.node_agents.fund_agent.tools.benefits import *
 from agent.node_agents.fund_agent.tools.goals import *
 from agent.node_agents.fund_agent.tools.projection import *
 from agent.node_agents.fund_agent.inputs.adapters import candidate_index, candidate_terms, candidate_benefit, profile_fields
-from agent.node_agents.fund_agent.runtime.tool_manager import ToolManager
 
 
 def rounded(x):return int(D(x).quantize(D(1),rounding=ROUND_HALF_UP))
@@ -253,7 +251,13 @@ class ProjectionTests(unittest.TestCase):
 
 class AdapterAndAgentTests(unittest.TestCase):
     def test_tool_discovery(self):
-        specs=discover_tools();self.assertEqual(len(specs),19);self.assertTrue(all(s.description and s.schema.model_fields for s in specs.values()))
+        specs=discover_tools()
+        expected={'allocate_goal_budget','allocate_goal_schedule','calculate_cashflow','calculate_debt_burden','calculate_deposit_allocation',
+                  'calculate_deposit_maturity','calculate_early_repayment','calculate_early_termination','calculate_funding_gap','calculate_goal_amount',
+                  'calculate_housing_funding_gap','calculate_loan_schedule','calculate_net_worth','calculate_policy_benefit','calculate_principal',
+                  'calculate_savings_capacity','calculate_savings_maturity','calculate_savings_principal','calculate_target_horizon',
+                  'estimate_savings_termination','project_future_assets','solve_goal_period','solve_loan_capacity','solve_savings_goal'}
+        self.assertEqual(set(specs),expected);self.assertTrue(all(s.description and s.schema.model_fields for s in specs.values()))
     def test_document_candidate_rate(self):
         r=req(upstream_results=candidate_result([deposit_candidate()]));idx=candidate_index(r);values,meta=candidate_terms(idx['product/r_product/c1'],kind='deposit',principal_krw=5000000)
         self.assertEqual(values['annual_rate_pct'],D('3.6'));self.assertEqual(calculate_deposit_maturity(values)['gross_interest_krw'],180000);self.assertEqual(meta['evidence_refs'],['doc_example_base'])

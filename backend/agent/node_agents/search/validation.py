@@ -140,15 +140,32 @@ def enrich_policy_benefits(hit):
     return hit
 
 
+def _norm_text(value):
+    return ' '.join(value.split()) if isinstance(value,str) else ''
+
+
+def _grounded_quote(hit,check):
+    quote=_norm_text(check.get('quote'))
+    return bool(quote) and any(check.get('evidence_ref')==t.get('evidence_ref') and quote in _norm_text(t.get('text'))
+                               for t in hit.get('review_text',[]) if isinstance(t,dict))
+
+
 def validate_constraint_checks(hit,item,spec,domain):
-    """Structured conflicts take precedence; require a grounded quote for text checks."""
+    """Structured conflicts take precedence; a text match needs a grounded quote.
+
+    A malformed, duplicate or ungrounded model check is ignored (the constraint stays
+    'unknown'); it never invalidates the whole selection. Required constraints that
+    are not matched still exclude the candidate.
+    """
     constraints=spec.get('review_constraints',[])
     checks=item.get('constraint_checks',[])
-    if not isinstance(checks,list) or len(checks)>len(constraints): raise ValueError('invalid constraint checks')
     idx={}
-    for c in checks:
-        if not isinstance(c,dict) or type(c.get('index')) is not int or not 0<=c['index']<len(constraints) or c['index'] in idx or c.get('status') not in {'matched','not_matched','unknown'}: raise ValueError('invalid constraint check')
-        if c.get('status')=='matched' and (not isinstance(c.get('quote'),str) or not c['quote'] or not any(c.get('evidence_ref')==t.get('evidence_ref') and c['quote'] in t.get('text','') for t in hit.get('review_text',[]))): raise ValueError('constraint quote not grounded')
+    for c in checks if isinstance(checks,list) else []:
+        if (not isinstance(c,dict) or type(c.get('index')) is not int or not 0<=c['index']<len(constraints)
+                or c['index'] in idx or c.get('status') not in {'matched','not_matched','unknown'}):
+            continue
+        if c['status']=='matched' and not _grounded_quote(hit,c):
+            continue
         idx[c['index']]=c
     benefits=hit['key_attributes'].get('benefits',[]) if domain=='policy' else []
     types={b.get('benefit_type') for b in benefits if isinstance(b,dict)}

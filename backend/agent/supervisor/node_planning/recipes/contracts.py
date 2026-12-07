@@ -1,7 +1,4 @@
 """Financial node command recipes: contracts."""
-from ..commands import Builder, value
-from ...planning.allocation import allocate_goals
-from ...context.intake import months, DURATION
 
 def recipe_contract_switch(b, tid, question, facts, v, term, h, amount, name, monthly, context, ctext):
     a,z=b.require_branches('keep','switch')

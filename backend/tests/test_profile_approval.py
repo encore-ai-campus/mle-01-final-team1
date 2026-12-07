@@ -56,6 +56,7 @@ def test_reject_invalid_approval_id():
         service.approve_change_request("invalid-id")
 
 
+@pytest.mark.postgres
 def test_reject_already_approved_request():
     service = ProfileApprovalService(uuid4())
 

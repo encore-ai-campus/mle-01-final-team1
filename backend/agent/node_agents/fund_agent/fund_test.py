@@ -17,7 +17,7 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 from .llm.openai_api import OpenAIFundModel
-from .testing.evaluator import CASES_PATH,QUESTIONS_PATH,EVAL_VERSION,load_cases,load_questions,run_case,write_reports
+from .testing.evaluator import QUESTIONS_PATH,EVAL_VERSION,load_cases,load_questions,run_case,write_reports
 
 
 def main(argv=None):

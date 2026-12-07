@@ -4,7 +4,7 @@
 from __future__ import annotations
 from copy import deepcopy
 from typing import Any
-from ..runtime.core import Blocked, D, decimal_number
+from ..runtime.core import Blocked, decimal_number
 from ..tools.deposits import DepositInput, SavingsInput
 from ..tools.loans import LoanInput
 from ..tools.benefits import BenefitInput

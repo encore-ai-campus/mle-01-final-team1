@@ -123,6 +123,23 @@ class AdaptiveExecutionTests(unittest.TestCase):
         self.assertEqual(budget.report()['llm_calls'],3)
         self.assertEqual(budget.report()['budget_error'],'LLM_BUDGET_EXCEEDED')
 
+    def test_stage_reserves_are_tiered(self):
+        # work < reflection < final_advice: each stage keeps the reserve of the stages after it.
+        budget = ExecutionBudget(seconds=60,max_calls=4,terminal_calls=1,review_calls=1)
+        budget.reserve('fund',30); budget.reserve('fund',30)
+        with self.assertRaises(BudgetExceeded):
+            budget.reserve('fund',30)
+        self.assertEqual(budget.report()['budget_error'],'WORK_BUDGET_RESERVED')
+        budget.reserve('reflection',30)
+        with self.assertRaises(BudgetExceeded):
+            budget.reserve('reflection',30)
+        budget.reserve('final_advice',30)
+        self.assertEqual(budget.report()['llm_calls'],4)
+        self.assertFalse(ExecutionBudget(seconds=60,max_calls=4,terminal_calls=1,review_calls=1).can_work(min_calls=3))
+        # Reserves are clamped so work always keeps at least one call.
+        tiny = ExecutionBudget(seconds=30,max_calls=2,terminal_calls=1,review_calls=4)
+        self.assertEqual((tiny.terminal_calls,tiny.review_calls),(1,0))
+
     def test_deadline_and_scope(self):
         b = ExecutionBudget(seconds=10,max_calls=1)
         @contextmanager

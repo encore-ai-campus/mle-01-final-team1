@@ -9,8 +9,6 @@ from agent.supervisor.node_planning.calculation_catalog import CALCULATIONS,pars
 from agent.supervisor.node_planning.lookup_catalog import LOOKUPS,parse_lookup
 from agent.supervisor.node_planning.catalog_view import all_templates
 from agent.supervisor.node_planning.registry import REGISTRY
-from agent.supervisor.node_planning.router import select_rule
-from agent.supervisor.node_planning.compiler import compile_template
 from agent.supervisor.node_planning.commands import validate
 from agent.supervisor.scenario_planning.registry import scenario_recipe
 from agent.supervisor.nodes.calculation_gate import calculation_decision

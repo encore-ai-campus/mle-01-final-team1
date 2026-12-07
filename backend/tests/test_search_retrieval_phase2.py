@@ -2,7 +2,6 @@
 import unittest
 import os
 from unittest.mock import patch
-from types import SimpleNamespace
 from copy import deepcopy
 from agent.node_agents.search import retrieval_phase2 as r
 from agent.node_agents.search.validation import filter_and_order, validate_facts

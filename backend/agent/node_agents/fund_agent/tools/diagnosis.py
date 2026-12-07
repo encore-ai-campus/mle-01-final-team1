@@ -1,7 +1,7 @@
 """금융 프로필의 대표값 기반 진단 및 단순 원금 계산."""
 from __future__ import annotations
 from decimal import Decimal as D
-from ..runtime.core import Input, Money, Months, fund_tool, Blocked, won
+from ..runtime.core import Input, Money, Months, fund_tool
 
 
 class PrincipalInput(Input):

@@ -5,17 +5,12 @@ clarification response rather than a repeat Profile/Memory lookup.
 """
 from __future__ import annotations
 from copy import deepcopy
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 import re
 from datetime import date
+from .korean_amounts import DURATION, MONEY, MONEY_MAX, parse_money, parse_months as parse_duration
 from .clarification_intake import plain_money, extend_inputs, derive_deposit, resolve_intake, actual_text
 
-MONEY_MAX = 10**15
-AMOUNT = r'(?<![\d.,])(?:\d[\d,]*(?:\.\d+)?)(?:\s*(?:억|천만|백만|십만|만|천|백|십))?\s*원'
-# Also accept the common compound Korean expression (1억 5천만 원).
-MONEY = rf'(?:(?:\d[\d,]*(?:\.\d+)?)\s*억\s*(?:\d[\d,]*(?:\.\d+)?)\s*(?:천만|백만|십만|만|천|백|십)\s*원|{AMOUNT})'
-DURATION = r'(?<![\d.])\d{1,3}\s*(?:개월|년|달)'
-UNITS = {'':1,'억':10**8,'천만':10**7,'백만':10**6,'십만':10**5,'만':10**4,'천':1000,'백':100,'십':10}
 _REGION = (
     r'서울(?:특별시)?|세종(?:특별자치시)?|제주(?:특별자치도)?|'
     r'(?:부산|대구|인천|광주|대전|울산)(?:광역시)?|경기(?:도)?|'
@@ -38,28 +33,6 @@ _SELF_AGE = re.compile(
     r'(?<!\d)(?:만\s*)?(?P<v>\d{1,3})\s*(?:세|살)\s*'
     r'(?=입니다|이에요|예요|이고|이며|[1-9]\d?\s*인\s*가구)'
 )
-
-
-def parse_money(text):
-    if not isinstance(text,str): return None
-    if ',' in text and any(not re.fullmatch(r'\d{1,3}(?:,\d{3})+', m.group()) for m in re.finditer(r'[0-9,]*,[0-9,]*',text)): return None
-    q=re.sub(r'[\s,]','',text)
-    compound=re.fullmatch(r'(\d+(?:\.\d+)?)억(\d+(?:\.\d+)?)(천만|백만|십만|만|천|백|십)원',q)
-    simple=re.fullmatch(r'(\d+(?:\.\d+)?)(억|천만|백만|십만|만|천|백|십)?원',q)
-    try:
-        if compound: n=Decimal(compound[1])*10**8+Decimal(compound[2])*UNITS[compound[3]]
-        elif simple: n=Decimal(simple[1])*UNITS[simple[2] or '']
-        else: return None
-        return int(n) if 0<=n<=MONEY_MAX and n==n.to_integral_value() else None
-    except (InvalidOperation,ValueError): return None
-
-
-def parse_duration(text):
-    if not isinstance(text,str): return None
-    m=re.fullmatch(r'\s*(\d{1,3})\s*(개월|년|달)\s*',text)
-    if not m: return None
-    n=int(m[1])*(12 if m[2]=='년' else 1)
-    return n if 1<=n<=600 else None
 
 
 FIELDS = {

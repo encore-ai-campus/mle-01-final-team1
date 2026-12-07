@@ -9,7 +9,6 @@ from agent.node_agents.final_advice_agent.contracts import AdviceContractError
 from agent.node_agents.final_advice_agent.tools.response_builder import build_advice
 
 
-from agent.shared.routing import general_route
 
 
 def validate_advice(state,draft,*,general=False):

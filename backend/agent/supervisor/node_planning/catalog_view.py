@@ -4,7 +4,6 @@ Examples are synthetic plan fixtures. Nothing in this file authorizes runtime
 promotion, supplies a user's facts, or queries a financial institution.
 """
 from .registry import REGISTRY
-from .flows import flow_view
 from .calculation_catalog import CALCULATIONS
 from .lookup_catalog import LOOKUPS
 from ..scenario_planning.registry import scenario_recipe

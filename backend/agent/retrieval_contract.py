@@ -2,7 +2,6 @@
 from __future__ import annotations
 import re
 import unicodedata
-from copy import deepcopy
 
 STRATEGIES = {'auto', 'exact', 'structured', 'keyword', 'semantic', 'hybrid', 'graph'}
 PURPOSES = {'identify_reported_contract', 'identify', 'fact_lookup', 'regional_history', 'qualification', 'recommendation', 'history'}

@@ -13,7 +13,7 @@ from time import monotonic
 from uuid import uuid4
 
 from services.state_observability import (
-    STATE_FIELDS, GRAPH_NODES, NODE_AGENTS, AGENT_STATUSES, PHASES, COUNT_STATUSES, REPORT_STATUSES,
+    STATE_FIELDS, NODE_AGENTS, AGENT_STATUSES, PHASES, COUNT_STATUSES, REPORT_STATUSES,
     clean_trace_event, enqueue_trace, trace_scope,
 )
 

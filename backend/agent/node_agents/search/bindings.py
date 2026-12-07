@@ -16,7 +16,6 @@ def _prepare(state,task):
     from agent.workflow import profile_view_for_task
     agent=task['agent']; spec=normalize_spec(agent,task.get('search_spec'),task.get('depends_on',[]))
     kinds=spec.get('product_types',[])
-    contract=spec['mode']!='recommendations' or bool(spec.get('filters'))
     refs={kind:_private_refs(spec,kind) for kind in RECORDS}
     scenario=(state.get('scenario_state') or {})
     branch=next((b for b in scenario.get('scenarios',[]) if b['id']==task.get('scenario_id')), {}) if task.get('scenario_id') else {}

@@ -1,13 +1,12 @@
 """도구 자체 스키마 기반 검증, 신뢰된 값 해석, 결과 및 차단 사유 수집."""
 from __future__ import annotations
-import json
 import re
 from copy import deepcopy
 from decimal import Decimal
 from datetime import date
 from typing import Any
 from pydantic import ValidationError
-from .core import Blocked, Input, json_value, validate, decimal_number
+from .core import Blocked, json_value, validate
 from ..inputs.adapters import profile_fields, candidate_index, candidate_terms, candidate_benefit, get_path
 from ..inputs.search_adapter import fact_index, resolve_fact, metric
 from ..tools import discover_tools

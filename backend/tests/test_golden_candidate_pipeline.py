@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 
 from services.golden_candidate_pipeline import (
     TemplateGenerator,

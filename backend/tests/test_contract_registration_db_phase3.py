@@ -29,7 +29,7 @@ class RegistrationDBTests(unittest.TestCase):
         md.create_all(self.engine);self.owner=uuid4();self.other=uuid4()
         with self.engine.begin() as db:
             db.execute(insert(self.profiles),[{'user_id':u,'version':3,'holdings':[],'liabilities':[],'policy_benefits':[]} for u in (self.owner,self.other)])
-        service=ModuleType('agent.profile.profile_approval_service');service.change_requests=self.requests;service.financial_profiles=self.profiles;service.SessionLocal=sessionmaker(bind=self.engine)
+        service=ModuleType('agent.profile.profile_approval_service');service.change_requests=lambda:self.requests;service.financial_profiles=lambda:self.profiles;service.SessionLocal=sessionmaker(bind=self.engine)
         policy=ModuleType('agent.profile.profile_change_policy')
         def merge(existing,value,operation):
             existing=deepcopy(existing);idx=next((i for i,r in enumerate(existing) if r.get('holding_id')==value.get('holding_id')),None)

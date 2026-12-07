@@ -1,7 +1,6 @@
 """Regression checks against the actual main pipeline after applying the patch.
 No live Neo4j, LLM, API key, or DB write is used.
 """
-from copy import deepcopy
 from types import SimpleNamespace
 import unittest
 

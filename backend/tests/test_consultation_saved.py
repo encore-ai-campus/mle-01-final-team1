@@ -202,6 +202,8 @@ def rebased_chat(mod,monkeypatch):
     stub('agent.clarification_intake',ClarificationInputError=ClarificationInputError)
     stub('api.consultation_saved',router=mod.router,publish_actions=publish)
     stub('api.contract_suggestions_phase3',collect_suggestions=collect,resolve_optional=resolve)
+    # Profile confirmation intake is a separate API boundary (covered by test_consultation_intake).
+    stub('api.consultation_intake',prepare_consultation_confirmation=lambda *a,**k:None,save_confirmed_profile_fields=lambda *a,**k:None)
     path=Path(__file__).resolve().parents[1]/'api'/'chat.py'
     spec=spec_from_file_location('_finpath_rebased_chat_test',path)
     chat=module_from_spec(spec);monkeypatch.setitem(sys.modules,spec.name,chat);spec.loader.exec_module(chat)

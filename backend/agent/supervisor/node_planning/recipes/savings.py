@@ -1,7 +1,4 @@
 """Financial node command recipes: savings."""
-from ..commands import Builder, value
-from ...planning.allocation import allocate_goals
-from ...context.intake import months, DURATION
 
 def recipe_saving_recommendation(b, tid, question, facts, v, term, h, amount, name, monthly, context, ctext):
     deposit=tid=='deposit_allocation' or (tid=='product_policy_combination' and '예금' in question and '적금' not in question)

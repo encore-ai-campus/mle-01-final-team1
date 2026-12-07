@@ -4,12 +4,10 @@ Preview-extracted amounts, contract identity guesses and arbitrary memory text
 never authorize an executable plan. Only authenticated/source-validated values
 and existing API clarification fields can be promoted.
 """
-from copy import deepcopy
 from ..node_planning.flows import DIRECT_TYPES
 from ..node_planning.compiler import compile_template
 from ..contracts import validate_decision, validate_questions, validate_intent_scenarios, normalize_plan
 from ..candidate_budget import apply_candidate_limits, validate_candidate_limits
-from ..tools.profile_fields import canonical_profile_path, validate_overlay
 from ..tools.scenarios import prepare_scenarios
 from .scoped_template_gate import scoped_decision
 from .calculation_gate import calculation_decision

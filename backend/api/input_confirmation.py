@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import re
 
-from agent.consultation_context import extract_inputs, parse_money
+from agent.consultation_context import extract_inputs
+from agent.korean_amounts import MONEY, parse_money
 
 
 CONFIRMATION_FIELDS = (
@@ -44,7 +45,7 @@ LABELS = {
     "initial_savings_krw": "현재 저축액",
 }
 
-MONEY = r"\d[\d,]*(?:\.\d+)?\s*(?:억|천만|백만|만|천)?\s*원"
+# Tenure/goal periods may combine years and months (1년 6개월), unlike task terms.
 DURATION = r"\d+\s*년(?:\s*\d+\s*개월)?|\d+\s*개월"
 
 PERSONAL_FIELDS = {

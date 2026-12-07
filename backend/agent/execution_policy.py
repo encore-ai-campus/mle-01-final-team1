@@ -37,11 +37,23 @@ def enabled(name: str, default: bool = True) -> bool:
     raise ValueError(f"Invalid {name}")
 
 
+# Stages that run after all work. Each tier may use the reserve of the tiers above it
+# in this order, but never the reserve kept for the tiers after it:
+#   work (search/fund/planner...) -> reflection (review) -> final_advice (answer)
+REVIEW_ROLE = "reflection"
+ANSWER_ROLE = "final_advice"
+
+
 class ExecutionBudget:
     """Soft deadline: clamp network timeouts and reject new calls after the deadline.
     Does not claim to interrupt a DB driver or an already-running graph worker.
+
+    Two stage reserves protect the end of the pipeline: `terminal_*` keeps time/calls
+    for the final answer, `review_*` keeps them for Reflection's semantic review.
+    Work roles cannot spend either; Reflection cannot spend the answer reserve.
     """
-    def __init__(self, *, seconds: int = 120, max_calls: int = 18, terminal_seconds: int = 0, terminal_calls: int = 0):
+    def __init__(self, *, seconds: int = 120, max_calls: int = 18, terminal_seconds: int = 0, terminal_calls: int = 0,
+                 review_seconds: int = 0, review_calls: int = 0):
         if seconds <= 0 or max_calls <= 0:
             raise ValueError("Execution budget must be positive")
         self.start = monotonic()
@@ -49,6 +61,8 @@ class ExecutionBudget:
         self.max_calls = max_calls
         self.terminal_seconds = max(0, min(terminal_seconds, seconds // 3))
         self.terminal_calls = max(0, min(terminal_calls, max_calls - 1))
+        self.review_seconds = max(0, min(review_seconds, seconds // 3))
+        self.review_calls = max(0, min(review_calls, max_calls - 1 - self.terminal_calls))
         self._notes = []
         self._lock = Lock()
         self._calls = 0
@@ -62,7 +76,17 @@ class ExecutionBudget:
         return cls(seconds=env_int("CONSULTATION_SOFT_DEADLINE_SECONDS", 120, 5, 600),
                    max_calls=env_int("CONSULTATION_MAX_LLM_CALLS", 18, 1, 100),
                    terminal_seconds=env_int("CONSULTATION_TERMINAL_RESERVE_SECONDS", 15, 0, 120),
-                   terminal_calls=env_int("CONSULTATION_TERMINAL_RESERVE_CALLS", 1, 0, 4))
+                   terminal_calls=env_int("CONSULTATION_TERMINAL_RESERVE_CALLS", 1, 0, 4),
+                   review_seconds=env_int("CONSULTATION_REVIEW_RESERVE_SECONDS", 20, 0, 120),
+                   review_calls=env_int("CONSULTATION_REVIEW_RESERVE_CALLS", 1, 0, 4))
+
+    def reserved_for(self, role):
+        """(seconds, calls) that `role` must leave for the stages after it."""
+        if role == ANSWER_ROLE:
+            return 0, 0
+        if role == REVIEW_ROLE:
+            return self.terminal_seconds, self.terminal_calls
+        return self.terminal_seconds + self.review_seconds, self.terminal_calls + self.review_calls
 
     def choose_route(self, route, reason):
         with self._lock:
@@ -95,11 +119,12 @@ class ExecutionBudget:
 
     def planning_capacity(self):
         """Non-mutating admission check; an optional skip is not a budget error."""
+        seconds, calls = self.reserved_for("work")
         with self._lock:
             return {"remaining_seconds": round(self.remaining(), 2),
                     "remaining_calls": max(0, self.max_calls-self._calls),
-                    "work_seconds": round(max(0, self.remaining()-self.terminal_seconds), 2),
-                    "work_calls": max(0, self.max_calls-self._calls-self.terminal_calls)}
+                    "work_seconds": round(max(0, self.remaining()-seconds), 2),
+                    "work_calls": max(0, self.max_calls-self._calls-calls)}
 
     def can_work(self, *, min_seconds=1, min_calls=1):
         capacity=self.planning_capacity()
@@ -120,9 +145,10 @@ class ExecutionBudget:
             if self._calls >= self.max_calls:
                 self._exhausted = "LLM_BUDGET_EXCEEDED"
                 raise BudgetExceeded(self._exhausted)
-            if role != 'final_advice':
-                remaining -= self.terminal_seconds
-                if remaining < 1 or self._calls >= self.max_calls-self.terminal_calls:
+            seconds, calls = self.reserved_for(role)
+            if seconds or calls:
+                remaining -= seconds
+                if remaining < 1 or self._calls >= self.max_calls-calls:
                     self._exhausted = 'WORK_BUDGET_RESERVED'
                     raise BudgetExceeded(self._exhausted)
             self._calls += 1
@@ -139,7 +165,8 @@ class ExecutionBudget:
                     "llm_calls": self._calls, "max_llm_calls": self.max_calls,
                     "elapsed_ms": round((monotonic()-self.start)*1000),
                     "budget_error": self._exhausted, "events": list(self._events),
-                    "diagnostics": list(self._notes), "terminal_reserve_seconds": self.terminal_seconds}
+                    "diagnostics": list(self._notes), "terminal_reserve_seconds": self.terminal_seconds,
+                    "review_reserve_seconds": self.review_seconds}
 
 
 _CURRENT = ContextVar("consultation_execution_budget", default=None)

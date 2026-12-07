@@ -7,7 +7,7 @@ from importlib import import_module
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from time import perf_counter
-from typing import Any, Callable
+from typing import Callable
 
 BACKEND=Path(__file__).resolve().parents[1]
 if __name__=='__main__' and not __package__:

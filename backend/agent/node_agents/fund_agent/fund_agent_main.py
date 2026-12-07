@@ -9,7 +9,7 @@ if __package__ in (None, ''):
     sys.path.insert(0, str(here.parents[2]))
     __package__ = 'agent.node_agents.fund_agent'
 
-from .runtime.agent import run_fund_agent, run_calculations
+from .runtime.agent import run_fund_agent
 from .llm.openai_api import OpenAIFundModel
 
 

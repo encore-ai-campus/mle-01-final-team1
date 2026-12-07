@@ -161,14 +161,14 @@ def register_contract_suggestion(user_id,suggestion):
     field,op,version,source,proposed=_prepare_payload(user_id,suggestion)
     merge={'holdings':merge_holding_records,'liabilities':merge_liability_records,'policy_benefits':merge_policy_benefit_records}[field]
     def find(db):
-        return db.execute(select(change_requests).where(change_requests.c.user_id==user_id,change_requests.c.source_change_id==source)).mappings().one_or_none()
+        return db.execute(select(change_requests()).where(change_requests().c.user_id==user_id,change_requests().c.source_change_id==source)).mappings().one_or_none()
     def answer(row):
         if not _same_request(row,field,op,version,proposed):raise ValueError('SUGGESTION_PAYLOAD_CONFLICT')
         return {'change_id':str(row['change_id']),'status':row['status'],'expected_version':version,'field':field,'operation':op}
     with SessionLocal.begin() as db:
         previous=find(db)
         if previous is not None:return answer(previous)
-        current=db.execute(select(financial_profiles.c.version,financial_profiles.c[field]).where(financial_profiles.c.user_id==user_id).with_for_update()).mappings().one_or_none()
+        current=db.execute(select(financial_profiles().c.version,financial_profiles().c[field]).where(financial_profiles().c.user_id==user_id).with_for_update()).mappings().one_or_none()
         # A simultaneous first registration may have committed while waiting on the lock.
         previous=find(db)
         if previous is not None:return answer(previous)
@@ -179,7 +179,7 @@ def register_contract_suggestion(user_id,suggestion):
         merged=merge(records,proposed,operation=op)  # also proves update record belongs to authenticated user
         validate_profile('financial_profile',{field:merged})
         change_id=uuid5(NAMESPACE_URL,'finpath:change:'+str(user_id)+':'+source)
-        stmt=pg_insert(change_requests).values(change_id=change_id,user_id=user_id,domain='financial',field_name=field,operation=op,proposed_value=proposed,expected_version=version,source_change_id=source,status='pending').on_conflict_do_nothing(index_elements=[change_requests.c.user_id,change_requests.c.source_change_id],index_where=change_requests.c.source_change_id.is_not(None))
+        stmt=pg_insert(change_requests()).values(change_id=change_id,user_id=user_id,domain='financial',field_name=field,operation=op,proposed_value=proposed,expected_version=version,source_change_id=source,status='pending').on_conflict_do_nothing(index_elements=[change_requests().c.user_id,change_requests().c.source_change_id],index_where=change_requests().c.source_change_id.is_not(None))
         db.execute(stmt)
         row=find(db)
         if row is None:raise ValueError('CHANGE_REGISTRATION_FAILED')

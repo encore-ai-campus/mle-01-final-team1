@@ -96,7 +96,7 @@ class _Session:
     def prepare_turn(self,question,*,answers=None,budget=None):
         from agent.supervisor.runtime import make_input
         from agent.consultation_context import collect_context, resolve_questions, canonical
-        from agent.clarification_intake import ClarificationInputError, derive_deposit
+        from agent.clarification_intake import ClarificationInputError
         from agent.resume_search import restore
         from agent.supervisor.clarification import resolve_validated_answers
         from agent.supervisor.tools.profile_fields import READ_FIELDS,validate_profile

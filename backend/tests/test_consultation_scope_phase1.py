@@ -5,8 +5,8 @@ import unittest
 from agent.consultation_scope import (
     extract_registry, update_context, project_inputs, roadmap_ready,
     add_independent_work, add_candidate_fallbacks, deterministic_calls,
-    projected_quotes, completed_independent, covered_goal_requirement,
-    covered_blocker, ROADMAP_MARKER, KEEP_MARKER, CANDIDATE_MARKER,
+    projected_quotes, covered_goal_requirement,
+    covered_blocker, ROADMAP_MARKER,
 )
 
 GOALS = '월 실수령은 270만원이고 매달 최대 100만원 저축할 수 있습니다. 지금 모아둔 돈은 없어요. 여행 1년 뒤 300만원, 독립 2년 뒤 2,000만원을 모으고 싶어요.'

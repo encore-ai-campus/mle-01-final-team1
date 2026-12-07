@@ -8,7 +8,6 @@ from agent.node_agents.fund_agent.guided import wrap_guided
 from agent.node_agents.fund_agent.fund_agent_main import build_finance_bindings
 from agent.node_agents.search.adaptive_selector import public_selector
 from agent.execution_policy import ExecutionBudget, get_budget, env_int
-from agent.supervisor.contract_aware import ContractAwareSupervisor as AdaptiveSupervisor
 from agent.supervisor.supervisor_main import Supervisor
 from agent.supervisor.tools.integration import bind_mvp_ports
 from services.observability import get_langfuse_handler
@@ -21,9 +20,8 @@ def _supervisor(config):
     # calls invoke_consultation below to attach request-local controls.
     bound_ports = ports if ports is not None else bind_mvp_ports()
     bound_ports = observe_profile_port(bound_ports)
-    if budget is None:
-        return Supervisor(ports=bound_ports)
-    return AdaptiveSupervisor(ports=bound_ports, budget=budget)
+    # One template-first Supervisor class; the budget is request-local (None in dev invokes).
+    return Supervisor(ports=bound_ports, budget=budget)
 
 
 @lru_cache(maxsize=1)

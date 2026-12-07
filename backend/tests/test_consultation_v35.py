@@ -5,7 +5,6 @@ from agent.consultation_context import (collect_context, guided_plan, guided_que
     task_inputs, scoped_question, scoped_quotes, scoped_answers, validate_dispatch_scope)
 from agent.finance_arithmetic import savings_principal, deposit_allocation, housing_gap, schedule_goals, termination_estimate
 from agent.node_agents.search.amount_limits import explicit_limits
-from agent.execution_policy import ExecutionBudget, BudgetExceeded
 from api.consultation_sessions import ConsultationSessions, SessionError
 
 Q1='취업한 지 얼마 안 됐는데, 앞으로 목돈을 좀 모으고 싶어요. 저한테 맞는 적금 상품을 추천해 줄 수 있나요?'

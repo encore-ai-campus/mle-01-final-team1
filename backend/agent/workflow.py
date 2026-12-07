@@ -22,11 +22,11 @@ from agent.supervisor.candidate_budget import SEARCH_AGENTS, validate_candidate_
 from agent.supervisor.tools.profile_fields import build_profile_view, merge_goals, PROFILE_FIELD_SETS
 from agent.supervisor.graph import build_main_supervisor_node
 from agent.supervisor.tools.memory import latest_user_text
-from agent.execution_policy import BudgetExceeded, budget_scope, get_budget, measured
+from agent.execution_policy import budget_scope, get_budget, measured
 from agent.consultation_context import task_inputs, scoped_question, scoped_quotes, validate_dispatch_scope, scoped_answers
 from agent.clarification_intake import combined_query
 from agent.resume_search import fingerprint, validate_resume
-from agent.candidate_fanout import expand_ready, project_candidate_input, SOURCE, SCOPE
+from agent.candidate_fanout import expand_ready, project_candidate_input, SCOPE
 from agent.consultation_recovery import (blocked_fund_tasks, catalog_period_not_user_input,
                                          shared_question_applies, task_index, diagnostic_code)
 from agent.consultation_scope import (update_context, registry_for, project_inputs, projected_quotes,
@@ -514,7 +514,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
             return {"phase":"composing","final_advice":None,
                     "workflow_report":record_stage(state,"final_advice","skipped","stage_not_implemented")}
         from agent.node_agents.final_advice_agent import run_final_advice
-        from agent.guardrails.output_guard import general_route
+        from agent.shared.routing import general_route
         general=general_route(state)
         captured=[]
         prior=state['workflow_report']

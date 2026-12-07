@@ -1,16 +1,16 @@
 """새 노드의 계약/실패 경계. 외부 API, LangGraph, Neo4j 없이 실행 가능."""
 from copy import deepcopy
 import unittest
-from unittest.mock import patch
-from agent.node_agents.final_advice_agent.testing.fixtures import case,ReplayModel,DATE
+from agent.node_agents.final_advice_agent.testing.fixtures import case,ReplayModel
 from agent.node_agents.final_advice_agent.testing.fixtures import task, product, policy, state
 from agent.node_agents.final_advice_agent.agent import run_final_advice
 from agent.nodes.evidence import run_evidence
-from agent.node_agents.reflection_agent.agent import run_reflection,replay_fund
-from agent.guardrails.output_guard import validate_advice,general_route
+from agent.node_agents.reflection_agent.agent import run_reflection
+from agent.guardrails.output_guard import validate_advice
+from agent.shared.routing import general_route
 from agent.nodes.renderer import render_response
 from agent.nodes.post_delivery import after_delivery
-from agent.workflow_input import show_update,run_stream,result_view
+from agent.workflow_input import run_stream,result_view
 
 
 class ReviewModel:
@@ -63,7 +63,8 @@ class NodeTests(unittest.TestCase):
         self.assertEqual(r['product']['evidence']['status'],'revise')
 
     def test_no_match_is_not_failure(self):
-        s=reviewed('no_match');r,d=compose(s);self.assertEqual(r['status'],'draft_ready');self.assertTrue(d)
+        # A draft is still produced; coverage is partial for an empty search (phase3).
+        s=reviewed('no_match');r,d=compose(s);self.assertEqual(r['status'],'partial');self.assertTrue(d)
 
     def test_bad_fund_metric(self):
         s=case('scenario');s['review_results']={};s['agent_results']['keep']['data']['metrics'][0]['value']=1;r,_=run_evidence(s)
@@ -82,9 +83,18 @@ class NodeTests(unittest.TestCase):
         rev,_=run_evidence(s);self.assertEqual(rev['fund']['evidence']['status'],'revise')
 
     def test_reflection_one_batched_call(self):
-        model=ReviewModel();s=reviewed('mixed',model);self.assertEqual(model.calls,1);self.assertEqual(len(model.context['targets']),3)
+        # Only Fund work is a semantic target; its upstream searches are context.
+        model=ReviewModel();s=reviewed('mixed',model);self.assertEqual(model.calls,1)
+        self.assertEqual([t['task_id'] for t in model.context['targets']],['fund'])
+        self.assertEqual({r['task_id'] for r in model.context['results']},{'product','policy','fund'})
         self.assertNotIn('schedule',str(model.context));self.assertNotIn('financial_profile',model.context)
         self.assertTrue(all(r['reflection']['status']=='passed' for r in s['review_results'].values()))
+
+    def test_search_only_compare_needs_no_semantic_model(self):
+        class Unavailable:
+            def invoke(self,*args,**kwargs):raise AssertionError('search results are reviewed by Search and Evidence')
+        s=reviewed('candidate',Unavailable())
+        self.assertEqual(s['review_results']['product']['reflection']['status'],'passed')
 
     def test_independent_product_and_policy_do_not_block_on_joint_model(self):
         product_task=task('product','product')
@@ -110,21 +120,49 @@ class NodeTests(unittest.TestCase):
         self.assertEqual(stats['revise'],2);self.assertEqual(m.calls,0)
 
     def test_reflection_wrong_run_rejected(self):
-        m=ReviewModel({'product':{'target_run_id':'other'}});s=reviewed('candidate',m)
-        self.assertEqual(s['review_results']['product']['reflection']['status'],'needs_check')
+        # A verdict for another run is ignored; only that target stays unchecked.
+        m=ReviewModel({'keep':{'target_run_id':'other'}});s=reviewed('scenario',m)
+        self.assertEqual(s['review_results']['keep']['reflection']['status'],'needs_check')
+        self.assertEqual(s['review_results']['switch']['reflection']['status'],'passed')
+
+    def test_reflection_missing_target_is_isolated(self):
+        class Omit(ReviewModel):
+            def invoke(self,context,config=None):
+                out=super().invoke(context,config);out['reviews']=[r for r in out['reviews'] if r['task_id']!='switch'];return out
+        s=reviewed('scenario',Omit())
+        self.assertEqual(s['review_results']['keep']['reflection']['status'],'passed')
+        self.assertEqual(s['review_results']['switch']['reflection']['status'],'needs_check')
+
+    def test_reflection_repairs_malformed_response_once(self):
+        class Malformed(ReviewModel):
+            def invoke(self,context,config=None):
+                out=super().invoke(context,config);return {'bad':True} if self.calls==1 else out
+        m=Malformed();s=reviewed('scenario',m)
+        self.assertEqual(m.calls,2)
+        self.assertTrue(all(r['reflection']['status']=='passed' for r in s['review_results'].values()))
 
     def test_reflection_semantic_failure(self):
         class Fail:
-            def invoke(self,*args,**kwargs):raise RuntimeError('private details')
-        s=reviewed('candidate',Fail());r,_=compose(s);self.assertEqual(r['status'],'blocked')
+            def __init__(self):self.calls=0
+            def invoke(self,*args,**kwargs):self.calls+=1;raise RuntimeError('private details')
+        m=Fail();s=reviewed('mixed',m);self.assertEqual(m.calls,1)
         self.assertNotIn('private details',str(s['review_results']))
+        self.assertEqual(s['review_results']['fund']['reflection']['status'],'needs_check')
+        # Verified search evidence survives a semantic review outage.
+        self.assertEqual(s['review_results']['product']['reflection']['status'],'passed')
+        r,_=compose(s);self.assertEqual(r['status'],'partial')
+        self.assertIn('product',r['diagnostics']['accepted_task_ids']);self.assertNotIn('fund',r['diagnostics']['accepted_task_ids'])
 
     def test_reflection_dependency_rejection(self):
-        s=reviewed('mixed',ReviewModel({'product':{'status':'revise','issues':['후보 조건 재확인']}}))
-        self.assertEqual(s['review_results']['product']['reflection']['status'],'revise');self.assertEqual(s['review_results']['fund']['reflection']['status'],'needs_check')
+        # A search rejected by Evidence blocks its Fund consumer without a semantic call.
+        s=case('mixed');s['review_results']={};s['agent_results']['product']['evidence_refs']=[]
+        s['review_results'],_=run_evidence(s);m=ReviewModel()
+        s['review_results'],_=run_reflection(s,model=m,replay=lambda _:[])
+        self.assertEqual(s['review_results']['product']['evidence']['status'],'revise')
+        self.assertEqual(s['review_results']['fund']['reflection']['status'],'needs_check');self.assertEqual(m.calls,0)
 
     def test_reflection_reuse_unchanged_run(self):
-        m=ReviewModel();s=reviewed('candidate',m);r,stats=run_reflection(s,model=m,replay=lambda _:[])
+        m=ReviewModel();s=reviewed('fund',m);r,stats=run_reflection(s,model=m,replay=lambda _:[])
         self.assertEqual(m.calls,1);self.assertEqual(stats['reused'],1)
 
     def test_projection_horizon(self):
