@@ -284,27 +284,64 @@ _SIDO = {'서울':'서울특별시','부산':'부산광역시','대구':'대구�
          '강원도':'강원특별자치도','충북':'충청북도','충남':'충청남도','전북':'전북특별자치도','전라북도':'전북특별자치도',
          '전남':'전라남도','경북':'경상북도','경남':'경상남도','제주':'제주특별자치도','제주도':'제주특별자치도'}
 
+# Official coverage can outlast the administrative codes in a catalog snapshot.
+# Keep the catalog's original APPLIES_TO codes and record the separate source.
+VERIFIED_NATIONWIDE_POLICIES = {
+    '20250123005400110393': 'https://www.work24.go.kr/hr/h/a/1100/selectIssuGudn.do',
+}
 
-def region_info(codes, profile, book):
-    """Geographic coverage hint, NEVER a verified residence/eligibility decision."""
+
+def region_sido(sido, district, requested):
+    """Match legacy labels to the current integrated province and districts."""
+    sido = _SIDO.get(sido, sido)
+    if sido == '전남광주통합특별시':
+        if requested == '광주광역시' and district in {'동구','서구','남구','북구','광산구'}:
+            return requested
+        if requested == '전라남도' and district not in {'동구','서구','남구','북구','광산구'}:
+            return requested
+    return sido
+
+
+def parent_city(district):
+    city, separator, borough = (district or '').partition(' ')
+    if separator and city.endswith('시') and borough.endswith('구'):
+        return city
+    return None
+
+
+def region_info(codes, profile, book, *, policy_id=None):
+    """Geographic coverage hint from graph relationships or an official source."""
     if not book: return None
     basic=profile.get('basic_profile', {}); sido=basic.get('region_sido'); district=basic.get('region_sigungu')
     if not isinstance(sido,str) or not sido.strip(): return None
+    if source := VERIFIED_NATIONWIDE_POLICIES.get(policy_id):
+        return {'status': 'matched_area', 'region_labels': ['전국'],
+                'coverage_source_url': source, 'interpretation': 'official_coverage_only_not_eligibility'}
     sido=_SIDO.get(sido.strip(),sido.strip())
     district=district.strip() if isinstance(district,str) and district.strip() else None
     codes=list(dict.fromkeys(c for c in codes if isinstance(c,str) and c))
     labels=[]; matches=False; possible=False; unresolved=not codes
+    covered_boroughs = set()
     for code in codes:
         if code in book.get('nationwide_codes', []):
             labels.append('전국'); matches=True; continue
         entry=book['regions'].get(code)
         if not entry:
             unresolved=True; continue
-        city=_SIDO.get(entry['sido'],entry['sido']); sub=entry.get('sigungu')
+        sub=entry.get('sigungu'); city=region_sido(entry['sido'],sub,sido)
         labels.append(' '.join(v for v in (city,sub) if v))
         if city==sido:
-            if not sub or (district and district==sub): matches=True
+            if not sub or (district and sub in (district, parent_city(district))): matches=True
             elif not district: possible=True
+            elif parent_city(sub) == district: covered_boroughs.add(code)
+    if covered_boroughs and not matches:
+        city_boroughs = {
+            code for code, entry in book['regions'].items()
+            if parent_city(entry.get('sigungu')) == district
+            and region_sido(entry['sido'], entry['sigungu'], sido) == sido
+        }
+        matches = covered_boroughs == city_boroughs
+        possible = True
     status='matched_area' if matches else 'possible_area' if possible else 'unverified' if unresolved else 'different_area'
     return {'status':status,'region_labels':sorted(set(labels)),'codebook_source':book['source'],
             'interpretation':'graph_coverage_only_not_residence_eligibility'}
