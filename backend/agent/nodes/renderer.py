@@ -4,7 +4,7 @@ from collections import defaultdict
 from copy import deepcopy
 from agent.node_agents.final_advice_agent.tools.source_text import safe_public_url
 from agent.node_agents.final_advice_agent.tools.result_resolver import resolve_state
-from agent.candidate_delivery import display_reviewed_candidate
+from agent.candidates.delivery import display_reviewed_candidate
 from agent.node_agents.final_advice_agent.tools.response_builder import server_orders_policy_benefits
 from agent.node_agents.search.retrieval_stability import policy_benefit_measure
 from .dashboard_builder import build_dashboard
@@ -87,8 +87,8 @@ def render_response(state,*,general=False):
     if not isinstance(advice,dict) or advice.get('validation')!='passed':
         raise ValueError('ADVICE_NOT_VALIDATED')
     resolved=resolve_state(state,general=general)
-    from agent.partial_fund_phase3 import mark_partial_omissions
-    from .consultation_presentation_phase3 import enrich_response
+    from agent.candidates.partial_fund import mark_partial_omissions
+    from agent.nodes.presentation import enrich_response
     mark_partial_omissions(resolved)
     retained_task_ids, search_limits = _independent_search_feedback(state, resolved)
     requested=[]; metrics=[]; comparisons=[]

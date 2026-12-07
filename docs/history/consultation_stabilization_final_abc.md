@@ -63,21 +63,21 @@ git diff --stat
 9. 원 계획의 T01~T08 및 R01~R51을 실제 Neo4j, 제한된 LLM, mock 실패 주입, API 및 UI로 전체 수행.
 
 ## 변경 파일
-- `backend/agent/consultation_scope.py`
+- `backend/agent/consultation/scope.py`
 - `backend/agent/node_agents/search/engine.py`
 - `backend/agent/node_agents/search/validation.py`
-- `backend/agent/nodes/consultation_presentation_phase3.py`
-- `backend/agent/partial_followup_final.py`
-- `backend/agent/profile/contract_registration_phase3.py`
-- `backend/agent/reported_contract_state.py`
-- `backend/agent/retrieval_contract.py`
-- `backend/agent/runtime.py`
-- `backend/agent/supervisor/tools/contract_intake_phase2.py`
+- `backend/agent/nodes/presentation.py`
+- `backend/agent/candidates/partial_fund.py`
+- `backend/agent/profile/contract_registration.py`
+- `backend/agent/consultation/reported_contracts.py`
+- `backend/agent/contracts/retrieval.py`
+- `backend/agent/graph/runtime.py`
+- `backend/agent/supervisor/tools/contract_intake.py`
 - `backend/agent/tests/dev_evaluation/api_boundary_final.py`
 - `backend/agent/tests/dev_evaluation/collector.py`
 - `backend/agent/tests/dev_evaluation/runtime.py`
 - `backend/agent/tests/dev_evaluation/summary_sheet.py`
-- `backend/agent/workflow.py`
+- `backend/agent/graph/workflow.py`
 - `backend/api/chat.py`
 - `backend/api/consultation_followup_final.py`
 - `backend/tests/test_final_stabilization.py`

@@ -29,13 +29,13 @@ def _profile_path(field):
 
 
 def _name(field):
-    from agent.consultation_context import canonical
+    from agent.consultation.context import canonical
     return _profile_path(field) or (field if field in _EXACT_SCOPED_FIELDS else canonical(field))
 
 
 def _scalar(field, value):
     """Zero and False are valid; absence, null, blank, records are not scalars."""
-    from agent.consultation_context import checked_answer, field_info
+    from agent.consultation.context import checked_answer, field_info
     if value is None or isinstance(value, (list, tuple, dict, set)):
         return False
     if isinstance(value, str) and not value.strip():
@@ -65,7 +65,7 @@ def _scalar(field, value):
 
 
 def _valid_consultation(field, row, facts):
-    from agent.clarification_intake import valid_fact
+    from agent.consultation.clarification import valid_fact
     if field in ('age', 'basic_profile.age') and _mapping(row).get('self_reported') is not True:
         return False
     return valid_fact(field, row, facts) and _scalar(field, row.get('value'))

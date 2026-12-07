@@ -1,7 +1,7 @@
 """계획의 독립 검색 목적별 후보 예산. facts는 별도 한도만 사용한다."""
 from copy import deepcopy
 from .contracts import SupervisorContractError, validate_plan
-from agent.search_spec import normalize_spec, SearchSpecError
+from agent.contracts.search_spec import normalize_spec, SearchSpecError
 
 SEARCH_AGENTS = frozenset({'product','policy'})
 DEFAULT_CANDIDATE_LIMIT = 3

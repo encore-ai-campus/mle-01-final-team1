@@ -14,7 +14,7 @@ from ..contracts import SupervisorContractError, validate_decision
 from ..tools.profile_fields import READ_FIELDS, overlay_json_schema
 from ..tools.ports import MEMORY_TYPES, validate_profile_request, validate_memory_request
 from ..tools.scenarios import assumption_json_schema
-from agent.search_spec import normalize_spec
+from agent.contracts.search_spec import normalize_spec
 
 SuppliedValuesSchema = Annotated[dict[str, Any], WithJsonSchema(overlay_json_schema(supplied=True))]
 OverrideSchema = Annotated[dict[str, Any], WithJsonSchema(overlay_json_schema(supplied=False))]

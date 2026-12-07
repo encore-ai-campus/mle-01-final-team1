@@ -222,7 +222,7 @@ class FinalAdviceTests(unittest.TestCase):
         result = run_final_advice(s, model=RateModel(), draft_sink=drafts.append)
         self.assertEqual(result['status'], 'draft_ready', result['diagnostics'])
         s['final_advice'] = result['final_advice']
-        from agent.guardrails.output_guard import validate_advice
+        from agent.nodes.output_guard import validate_advice
         verified, issues = validate_advice(s, drafts[0])
         self.assertEqual(issues, [])
         section = verified['sections'][0]

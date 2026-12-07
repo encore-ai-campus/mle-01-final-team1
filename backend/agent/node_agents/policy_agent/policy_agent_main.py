@@ -15,7 +15,7 @@ if __package__ in (None, ""):
 
 from agent.node_agents.search.engine import SearchAgent
 from agent.node_agents.search.selector import live_review
-from agent.node_agents.search.retrieval_phase2 import live_search
+from agent.node_agents.search.retrieval import live_search
 
 
 def build_policy_agent(searcher=None, *, selector=None):
@@ -26,7 +26,7 @@ def build_policy_agent(searcher=None, *, selector=None):
 
 def build_policy_binding(searcher=None, *, selector=None):
     """상위 LangGraph Dispatcher/Collector와 연결되는 공개 진입점."""
-    from agent.workflow import AgentBinding
+    from agent.graph.workflow import AgentBinding
     from agent.node_agents.search.bindings import _prepare_policy
     agent = build_policy_agent(searcher, selector=selector)
     return AgentBinding(prepare=_prepare_policy, invoke=agent.invoke)

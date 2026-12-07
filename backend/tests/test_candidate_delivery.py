@@ -2,7 +2,7 @@
 from copy import deepcopy
 from types import SimpleNamespace
 import pytest
-from agent.candidate_delivery import candidate_delivery_summary, display_reviewed_candidate
+from agent.candidates.delivery import candidate_delivery_summary, display_reviewed_candidate
 
 
 def _task(tid='p', sid=None, run='r1'):
@@ -81,7 +81,7 @@ def _real_render(*, invalid=None):
     # No live searcher, LLM, DB or fake validation flag is required.
     from agent.node_agents.final_advice_agent.testing.fixtures import task, product, fund, state, ReplayModel
     from agent.node_agents.final_advice_agent.agent import prepare_advice, run_final_advice
-    from agent.guardrails.output_guard import validate_advice
+    from agent.nodes.output_guard import validate_advice
     from agent.nodes.renderer import render_response
     p=task('product','product'); f=task('fund','fund')
     s=state('적금 추천과 별도의 자산 전망을 알려줘.',[p,f],[product(p,count=1),fund(f)])

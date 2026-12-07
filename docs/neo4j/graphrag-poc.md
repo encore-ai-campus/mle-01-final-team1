@@ -1,6 +1,6 @@
 # Vector DB 연계 및 GraphRAG PoC 실행 결과
 
-2026년 12월 4일, 팀 저장소 `6affa4d`의 백엔드 상담 진입점 [`invoke_consultation`](../../backend/agent/runtime.py)을 합성 질문 두 건으로 실행했습니다. 실제 팀 Neo4j AuraDB와 OpenAI를 사용해 검색부터 최종 답변 렌더링까지 확인했습니다. [실행 기록 JSON](graphrag-poc-2026-12-04.json)
+2026년 12월 4일, 팀 저장소 `6affa4d`의 백엔드 상담 진입점 [`invoke_consultation`](../../backend/agent/graph/runtime.py)을 합성 질문 두 건으로 실행했습니다. 실제 팀 Neo4j AuraDB와 OpenAI를 사용해 검색부터 최종 답변 렌더링까지 확인했습니다. [실행 기록 JSON](graphrag-poc-2026-12-04.json)
 
 ## 실행 결과
 
@@ -32,9 +32,9 @@ $env:LANGFUSE_ENABLED = 'false'
 from dotenv import load_dotenv
 load_dotenv()
 
-from agent.execution_policy import ExecutionBudget
+from agent.graph.execution_policy import ExecutionBudget
 from agent.nodes.context import prepare_input
-from agent.runtime import invoke_consultation
+from agent.graph.runtime import invoke_consultation
 
 questions = [
     "청년 월세 부담을 줄여주는 지원사업을 찾아서, 지원 내용과 출처를 알려줘.",

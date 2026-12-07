@@ -3,10 +3,10 @@ import unittest
 import os
 from unittest.mock import patch
 from copy import deepcopy
-from agent.node_agents.search import retrieval_phase2 as r
+import agent.node_agents.search.retrieval as r
 from agent.node_agents.search.validation import filter_and_order, validate_facts
 from agent.node_agents.search.retrieval_stability import policy_priority, region_info
-from agent.search_spec import normalize_spec
+from agent.contracts.search_spec import normalize_spec
 
 
 def request(target=None,fields=None):

@@ -2,7 +2,7 @@
 
 ## 설치 및 활성화
 
-이 덮어쓰기 패키지는 GitHub `main` 커밋 `026eafc6ca59eeca2d606b49171f1e3ea3d7937a`의 기존 파일을 기준으로 작성했다. 압축을 풀어 루트의 `.gitignore`, `backend/`, `docs/`를 저장소 루트에 병합하고 같은 이름의 파일을 덮어쓴다. 적용 스크립트나 Git 브랜치 생성은 필요하지 않다. 기존 파일은 `backend/agent/runtime.py`, `backend/agent/node_agents/search/engine.py`, `.gitignore`, `backend/pyproject.toml`만 수정했다. 해당 파일에 아직 커밋하지 않은 변경이 있다면 먼저 백업하거나 비교 병합한다. 이 기준 이후 main에 추가 변경이 들어온 경우에도 비교 병합한다.
+이 덮어쓰기 패키지는 GitHub `main` 커밋 `026eafc6ca59eeca2d606b49171f1e3ea3d7937a`의 기존 파일을 기준으로 작성했다. 압축을 풀어 루트의 `.gitignore`, `backend/`, `docs/`를 저장소 루트에 병합하고 같은 이름의 파일을 덮어쓴다. 적용 스크립트나 Git 브랜치 생성은 필요하지 않다. 기존 파일은 `backend/agent/graph/runtime.py`, `backend/agent/node_agents/search/engine.py`, `.gitignore`, `backend/pyproject.toml`만 수정했다. 해당 파일에 아직 커밋하지 않은 변경이 있다면 먼저 백업하거나 비교 병합한다. 이 기준 이후 main에 추가 변경이 들어온 경우에도 비교 병합한다.
 
 `cd backend` 후 `uv sync`로 개발 의존성인 openpyxl을 설치하고 로컬 uv.lock을 갱신한다. 기존 백엔드 `.env`의 `APP_ENV=development`를 사용한다. 운영 모드, 미설정 또는 다른 값에서는 조회/저장을 하지 않는다. API 스키마, 프런트, Supervisor 명령, State 및 LLM 입력은 변경하지 않는다.
 

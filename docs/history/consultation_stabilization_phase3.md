@@ -109,16 +109,16 @@
 
 | 파일 | 기준 main blob |
 |---|---|
-| `backend/agent/workflow.py` | `55e5d42f295d0ebf52d5d8c748e802cebe2f07a0` |
-| `backend/agent/workflow_control.py` | `7268a3b3b28228e7b75018d882bbcdeaf197023a` |
+| `backend/agent/graph/workflow.py` | `55e5d42f295d0ebf52d5d8c748e802cebe2f07a0` |
+| `backend/agent/graph/control.py` | `7268a3b3b28228e7b75018d882bbcdeaf197023a` |
 | `backend/agent/nodes/renderer.py` | `55b39c510aafb2cc8d4c34c593996587aaa348e2` |
 | `backend/agent/node_agents/final_advice_agent/agent.py` | `0ea7f364cf4677b32755cd1217508925fa35a457` |
-| `backend/agent/node_agents/search/retrieval_phase2.py` | `5fd6893588098a75d470012b23fb160c1c742dce` |
+| `backend/agent/node_agents/search/retrieval.py` | `5fd6893588098a75d470012b23fb160c1c742dce` |
 | `backend/api/chat.py` | `80f71f2b88357aa36b3d9106e24bb2b89c9101b7` |
-| `backend/agent/consultation_recovery.py` | `bb08fb19a98f799cf2ea1c59a7c1448097e5f8cf` |
+| `backend/agent/consultation/recovery.py` | `bb08fb19a98f799cf2ea1c59a7c1448097e5f8cf` |
 | `backend/agent/tests/dev_evaluation/summary_sheet.py` | `26da3f6ba7ffb4d304262904493cf08063b29c03` |
 
-신규 구현: `partial_fund_phase3.py`, `nodes/consultation_presentation_phase3.py`, `profile/contract_registration_phase3.py`, `api/contract_suggestions_phase3.py`. 신규 테스트 4개. 기존 개발 로그의 원본 시트 및 trace CSV 계약 유지, 요약에 coverage/partial 원인 코드 추가. 승인 제안 처리 결과는 기존 API execution에 status/count만 추가하며 영구 approval 이벤트 전체 trace는 아직 추가하지 않는다.
+신규 구현: `partial_fund_phase3.py`, `nodes/consultation_presentation_phase3.py`, `profile/contract_registration_phase3.py`, `api/contract_suggestions.py`. 신규 테스트 4개. 기존 개발 로그의 원본 시트 및 trace CSV 계약 유지, 요약에 coverage/partial 원인 코드 추가. 승인 제안 처리 결과는 기존 API execution에 status/count만 추가하며 영구 approval 이벤트 전체 trace는 아직 추가하지 않는다.
 
 ### 수행된 검증
 

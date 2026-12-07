@@ -2,7 +2,7 @@
 from copy import deepcopy
 import unittest
 
-from agent.workflow_control import (collect_results, is_current_result, new_report, normalize_current,
+from agent.graph.control import (collect_results, is_current_result, new_report, normalize_current,
                                     select_wave, required_upstream, resolved_task_answers,
                                     archive_review_feedback, revision_feedback, work_replan_tasks,
                                     review_replan_tasks)

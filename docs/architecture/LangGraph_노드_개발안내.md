@@ -79,7 +79,7 @@
 
 ## 6. Output Guard 및 재작성
 
-파일: `agent/guardrails/output_guard.py`. `validate_advice(state, draft, general=...)`.
+파일: `agent/nodes/output_guard.py`. `validate_advice(state, draft, general=...)`.
 
 현재 검수 결과에서 참조와 비교를 재해석하고 **실제 모델 초안 또는 결정론적 대체 초안을 원본 데이터로 다시 조립**한다. `advice_id`를 제외하고 생성된 상담 초안과 정본이 동일한지 확인한다. 같으면 `validation=passed`, 다르거나 현재 검수 원본이 없으면 폐기한다. LLM의 잘못된 토큰/직접 숫자·URL/함수 반환 또는 무결성 오류에 한해 오류 코드·실패 필드·종류·허용 참조 키를 전달하고 Final Advice 재작성 최대 1회. 최초/재작성 진단은 `composition_history`에 유지한다. 실패가 남으면 아래 제한 답변을 시도한다. 네트워크 실패/미확인 검수/필수 정보 부족은 자동 무한 재시도하지 않는다.
 

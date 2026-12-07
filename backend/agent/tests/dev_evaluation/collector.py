@@ -7,7 +7,7 @@ import json
 import logging
 import re
 from .neo4j_lookup import add_ref, lookup, parse_ref
-from agent.consultation_recovery import execution_diagnostics, task_diagnostics
+from agent.consultation.recovery import execution_diagnostics, task_diagnostics
 
 LOG=logging.getLogger(__name__)
 YES='YES'; NO='NO'; UNKNOWN='UNKNOWN'; NA='N/A'

@@ -8,7 +8,7 @@ import re
 
 from ..node_planning.compiler import compile_template
 from ..tools.scenarios import prepare_scenarios
-from agent.consultation_scope import registry_for, roadmap_ready, ROADMAP_MARKER, KEEP_MARKER, TASK_PREFIX
+from agent.consultation.scope import registry_for, roadmap_ready, ROADMAP_MARKER, KEEP_MARKER, TASK_PREFIX
 
 
 def _row(reg, ref):

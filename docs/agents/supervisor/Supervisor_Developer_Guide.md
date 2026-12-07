@@ -488,7 +488,7 @@ class TaskDraft(TypedDict):
 
 ### 8.3 SearchSpec과 후보 예산
 
-`agent/search_spec.py::normalize_spec()`가 검색 명령의 런타임 정본이다. `product`와 `policy`는 구조화 `search_spec`이 필요하고 `fund`에는 금지한다. Product 추천은 `product_types`와 필터·정렬 등 허용 필드를 사용하며 **`semantic_query`는 null인 경우에도 금지**한다. Policy 추천은 허용된 의미 검색을 사용한다. `facts`/`mixed`는 허용 대상, 사실 필드 및 선행 사실 참조를 사용한다. 조건이 잘못되면 삭제하거나 무시하는 대신 검증·복구 경로로 보낸다.
+`agent/contracts/search_spec.py::normalize_spec()`가 검색 명령의 런타임 정본이다. `product`와 `policy`는 구조화 `search_spec`이 필요하고 `fund`에는 금지한다. Product 추천은 `product_types`와 필터·정렬 등 허용 필드를 사용하며 **`semantic_query`는 null인 경우에도 금지**한다. Policy 추천은 허용된 의미 검색을 사용한다. `facts`/`mixed`는 허용 대상, 사실 필드 및 선행 사실 참조를 사용한다. 조건이 잘못되면 삭제하거나 무시하는 대신 검증·복구 경로로 보낸다.
 
 | 검색 모드 | 배정 기준 |
 |---|---|
@@ -517,13 +517,13 @@ class SupervisorOutcome:
 | `ask_user` | 필수 사용자 입력 또는 변경 승인 대기 |
 | `final_advice` | 기존 검증 결과 설명 또는 일반 응답 종합 |
 
-부분 업데이트만 반환하며 전문 Agent 결과를 직접 만들지 않는다. `agent.runtime`은 기존 공개 import 및 인증 바인딩 경로를 유지한다. 운영 `invoke_consultation()`은 요청별 ExecutionBudget과 포트를 주입하며, 컴파일된 상위 그래프가 캐시되더라도 사용자별 서비스·프로필·Supervisor 인스턴스를 전역으로 공유하지 않는다.
+부분 업데이트만 반환하며 전문 Agent 결과를 직접 만들지 않는다. `agent.graph.runtime`은 기존 공개 import 및 인증 바인딩 경로를 유지한다. 운영 `invoke_consultation()`은 요청별 ExecutionBudget과 포트를 주입하며, 컴파일된 상위 그래프가 캐시되더라도 사용자별 서비스·프로필·Supervisor 인스턴스를 전역으로 공유하지 않는다.
 
 ## 9. 실제 계약·프로필 변경·재계획
 
 ### 9.1 실제 계약 및 가상 전략
 
-현재 사용자 진술에 실제 등록 계약이 없는 경우 `tools/contract_intake_phase2.py`의 읽기 전용 확인 절차를 통해 임시 계약 사실을 보존한다. 임의 실제 ID 생성, 공개 약관을 개인의 실제 약정 조건으로 확정하는 행동은 금지한다. `baseline_ref`, `holding_actions`, `liability_actions`, `allocation_pct`의 기존 검증을 유지한다. 가상 배분은 퍼센트 범위 및 합계를 검사하고 실제 금액과 구분한다.
+현재 사용자 진술에 실제 등록 계약이 없는 경우 `tools/contract_intake.py`의 읽기 전용 확인 절차를 통해 임시 계약 사실을 보존한다. 임의 실제 ID 생성, 공개 약관을 개인의 실제 약정 조건으로 확정하는 행동은 금지한다. `baseline_ref`, `holding_actions`, `liability_actions`, `allocation_pct`의 기존 검증을 유지한다. 가상 배분은 퍼센트 범위 및 합계를 검사하고 실제 금액과 구분한다.
 
 적금 해약 비교의 예시 DAG:
 
@@ -575,7 +575,7 @@ flowchart TD
 
 ## 10. 호출 한도 및 운영 관측
 
-기존 `agent/execution_policy.py`를 그대로 사용한다. 기본 설정은 다음과 같다(기존 환경변수로 변경 가능).
+기존 `agent/graph/execution_policy.py`를 그대로 사용한다. 기본 설정은 다음과 같다(기존 환경변수로 변경 가능).
 
 | 환경변수 | 기본값 | 역할 |
 |---|---:|---|

@@ -6,11 +6,11 @@ from agent.node_agents.final_advice_agent.testing.fixtures import task, product,
 from agent.node_agents.final_advice_agent.agent import run_final_advice
 from agent.nodes.evidence import run_evidence
 from agent.node_agents.reflection_agent.agent import run_reflection
-from agent.guardrails.output_guard import validate_advice
-from agent.shared.routing import general_route
+from agent.nodes.output_guard import validate_advice
+from agent.graph.control import general_route
 from agent.nodes.renderer import render_response
 from agent.nodes.post_delivery import after_delivery
-from agent.workflow_input import run_stream,result_view
+from agent.graph.cli import run_stream,result_view
 
 
 class ReviewModel:

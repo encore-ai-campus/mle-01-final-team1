@@ -1,6 +1,6 @@
 """Conservative explicit limit extraction. Never infer limits from arbitrary numbers."""
 import re
-from agent.consultation_context import MONEY, parse_money
+from agent.consultation.context import MONEY, parse_money
 
 
 def explicit_limits(note, kind):

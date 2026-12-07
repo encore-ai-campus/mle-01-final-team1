@@ -2,8 +2,9 @@
 import re
 import unittest
 
-from agent import consultation_context, consultation_scope
-from agent.korean_amounts import DURATION, MONEY, parse_money, parse_months
+import agent.consultation.context as consultation_context
+import agent.consultation.scope as consultation_scope
+from agent.consultation.amounts import DURATION, MONEY, parse_money, parse_months
 from agent.supervisor.context import intake
 
 

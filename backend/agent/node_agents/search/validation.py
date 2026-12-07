@@ -2,8 +2,8 @@
 from __future__ import annotations
 from copy import deepcopy
 import re
-from agent.search_spec import OPTION_FIELDS, NUMERIC, compare, number, benefit_type, RECORDS
-from agent.retrieval_contract import discovery_requested, fact_matches_target
+from agent.contracts.search_spec import OPTION_FIELDS, NUMERIC, compare, number, benefit_type, RECORDS
+from agent.contracts.retrieval import discovery_requested, fact_matches_target
 from .retrieval_stability import balanced_pool, known_benefit_conflict, order_policy_hits, parse_krw
 
 
@@ -189,7 +189,7 @@ PERSONAL_CONTRACT_FIELDS=frozenset({'annual_rate_pct','principal_krw','balance_k
 
 def _fact_error(f,spec,profile,domain,discovery):
     """Reason one fact is unusable, or None. Never repairs a value."""
-    from agent.search_spec import FACT_FIELDS
+    from agent.contracts.search_spec import FACT_FIELDS
     if not isinstance(f,dict) or set(f)-FACT_KEYS: return 'fact keys'
     if not isinstance(f.get('fact_id'),str) or not f['fact_id']: return 'fact id'
     entity=f.get('entity_ref'); status=f.get('status'); source=f.get('source_kind')

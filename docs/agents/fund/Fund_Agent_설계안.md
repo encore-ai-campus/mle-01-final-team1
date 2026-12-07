@@ -66,7 +66,7 @@ if (Test-Path -LiteralPath $old -PathType Container) {
 ```python
 from agent.node_agents.search.bindings import build_search_bindings
 from agent.node_agents.fund_agent.fund_agent_main import build_fund_binding
-from agent.workflow import build_workflow
+from agent.graph.workflow import build_workflow
 
 workflow = build_workflow(agents={
     **build_search_bindings(),

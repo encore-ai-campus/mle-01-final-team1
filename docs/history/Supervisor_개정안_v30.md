@@ -12,7 +12,7 @@ Supervisor는 Reason/Tools/Plan/Finalize 내부 흐름, 조건부 Profile/Memory
 
 | 위치 | 내용 |
 |---|---|
-| `agent/search_spec.py` 신규 | 도메인/모드별 명령 스키마, 범위·연산자·단위·대상·선행참조 검증 |
+| `agent/contracts/search_spec.py` 신규 | 도메인/모드별 명령 스키마, 범위·연산자·단위·대상·선행참조 검증 |
 | `supervisor/contracts.py` | TaskDraft에 search_spec; 정규화 및 계획 서명, 공통 facts 제한 |
 | `supervisor/llm/adapter.py`, `prompts.py` | 기존 LLM 호출에 구조화 지시 스키마와 영역 분류/후보 예산 지침 추가 |
 | `supervisor/candidate_budget.py` | 목적별 배정, facts 0, fact_limit, Dispatcher/Collector 검증 |

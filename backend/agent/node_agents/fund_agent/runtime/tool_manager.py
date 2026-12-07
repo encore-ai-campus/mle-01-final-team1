@@ -17,7 +17,7 @@ def quote_value(quote: str, key: str, texts: tuple[str,...]):
     """LLM이 추출한 수치를 원질문/상위 지시의 실제 문자열과 대조하고 코드로 단위를 환산."""
     if not isinstance(quote,str) or not quote or not any(re.search(r'(?<![0-9.,])'+re.escape(quote)+r'(?![0-9])', t) for t in texts):
         raise Blocked([key],'원질문 또는 상위 지시에서 수치의 인용문을 확인할 수 없습니다.')
-    from agent.consultation_context import parse_money, parse_duration
+    from agent.consultation.context import parse_money, parse_duration
     if key.endswith('_krw'):
         amount=parse_money(quote)
         if amount is not None:return amount
@@ -90,19 +90,19 @@ class ToolManager:
                           **{k:v for k,v in (self.request.get('profile_view') or {}).items() if k not in {'financial_profile','basic_profile'}}}
                     x=get_path(root,ref.removeprefix('profile.'))
                 elif ref.startswith('consultation.'):
-                    from agent.consultation_context import canonical
+                    from agent.consultation.context import canonical
                     parts=ref.split('.')
                     if len(parts)!=3 or parts[2]!='value' or canonical(key)!=parts[1]:
                         raise Blocked([key],'Consultation reference field mismatch')
                     fact=(self.request.get('consultation_inputs') or {}).get(parts[1])
-                    from agent.clarification_intake import valid_fact
+                    from agent.consultation.clarification import valid_fact
                     if not valid_fact(parts[1],fact,self.request.get('consultation_inputs') or {}):
                         raise Blocked([key],'Missing or invalid consultation input')
                     x=fact['value']
                 elif ref.startswith('result.'):
                     x=get_path(self.results,ref.removeprefix('result.'))
                 elif ref.startswith('extra_answers.'):
-                    from agent.consultation_requirements import read_scoped_answer
+                    from agent.consultation.requirements import read_scoped_answer
                     try:
                         x=read_scoped_answer(self.request.get('extra_answers'),ref.removeprefix('extra_answers.'))
                     except (KeyError,ValueError,TypeError):

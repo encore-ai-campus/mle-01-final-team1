@@ -2,7 +2,7 @@
 from copy import deepcopy
 import unittest
 
-from agent.consultation_scope import (
+from agent.consultation.scope import (
     extract_registry, update_context, project_inputs, roadmap_ready,
     add_independent_work, add_candidate_fallbacks, deterministic_calls,
     projected_quotes, covered_goal_requirement,

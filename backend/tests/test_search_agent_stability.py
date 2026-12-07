@@ -12,7 +12,7 @@ from agent.node_agents.search.retrieval_stability import region_info, validate_r
 from agent.node_agents.search.validation import enrich_policy_benefits
 from agent.node_agents.financial_product_agent.financial_product_agent_main import build_financial_product_agent
 from agent.node_agents.policy_agent.policy_agent_main import build_policy_agent
-from agent.search_spec import normalize_spec
+from agent.contracts.search_spec import normalize_spec
 
 AS_OF = '2026-12-02'
 BOOK = {'source':'test-fixture-only','regions':{'local-a':{'sido':'서울특별시','sigungu':'종로구'},'local-b':{'sido':'부산광역시'}},'nationwide_codes':['all-test']}

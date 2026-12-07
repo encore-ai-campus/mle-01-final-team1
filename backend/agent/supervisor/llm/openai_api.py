@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from typing import Any
-from agent.execution_policy import model_open, apply_reasoning, env_int
+from agent.graph.execution_policy import model_open, apply_reasoning, env_int
 from .adapter import function_schema, parse_decision
 from .prompts import SYSTEM_PROMPT
 from ..contracts import SupervisorContractError

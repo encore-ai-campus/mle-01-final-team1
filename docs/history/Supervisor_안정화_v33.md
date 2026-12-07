@@ -8,7 +8,7 @@
 
 `backend/agent/profile/`, 기존 Profile 테스트, 승인 서비스/라우터/DB 스키마를 수정하지 않는다. Profile Agent는 기존 `ProfileRequest`와 `ProfileResult`를 제공하며 Supervisor 내부 Adapter가 계약 차이를 처리한다. 실제 저장 및 승인 등록은 팀 Profile/API 담당자가 맡는다.
 
-변경하지 않는 계약: MainState 최상위 구조, 전문 Agent 실행 ID 및 입출력, DAG·시나리오·후보 예산, 상위 Validator/Dispatcher/Collector 및 Evidence/Reflection/Final Advice. `product`, `policy`, `fund`를 변경하지 않는다. `agent/search_spec.py`를 기존 런타임 정본으로 유지한다.
+변경하지 않는 계약: MainState 최상위 구조, 전문 Agent 실행 ID 및 입출력, DAG·시나리오·후보 예산, 상위 Validator/Dispatcher/Collector 및 Evidence/Reflection/Final Advice. `product`, `policy`, `fund`를 변경하지 않는다. `agent/contracts/search_spec.py`를 기존 런타임 정본으로 유지한다.
 
 | 구성 | 책임 |
 |---|---|

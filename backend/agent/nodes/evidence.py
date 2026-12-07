@@ -84,7 +84,7 @@ def _check_provenance(state, task, output):
             if not isinstance(p,dict):
                 errors.append('Fund 계산 입력 근거 형식 오류'); continue
             if p.get('input_source')=='derived':
-                from agent.clarification_intake import valid_fact
+                from agent.consultation.clarification import valid_fact
                 facts=(state.get('consultation_context') or {}).get('facts') or {}
                 fact=facts.get('emergency_reserve_krw')
                 if (task.get('scenario_id') is not None or p.get('ref')!='consultation.emergency_reserve_krw.value'
@@ -117,7 +117,7 @@ def _check_provenance(state, task, output):
 
 def fund_issues(state, task, output):
     errors=_check_provenance(state,task,output)
-    from agent.candidate_fanout import scope_issues
+    from agent.candidates.fanout import scope_issues
     errors.extend(scope_issues(task,source_dependencies(state,task),output,(state.get("execution_plan") or {}).get("revision")))
     if errors: return errors
     data=output['data']

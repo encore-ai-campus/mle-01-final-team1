@@ -10,8 +10,8 @@ from copy import deepcopy
 from hashlib import sha256
 import json
 import re
-from agent.korean_amounts import DURATION, MONEY, parse_money as _money, parse_months as _months
-from agent.reported_contract_state import has_existing_statement, existing_contract_text
+from agent.consultation.amounts import DURATION, MONEY, parse_money as _money, parse_months as _months
+from agent.consultation.reported_contracts import has_existing_statement, existing_contract_text
 
 LABEL = r'(?:여행|독립|이사|결혼|주거|전세|비상금|학비|교육|자동차|차량|유학|은퇴|[가-힣A-Za-z]{1,12}(?=\s*(?:자금|비용|목표)))'
 SYNTHETIC = {'추가 질문에 대한 답변입니다.', '추가 질문에 답변했습니다.', '추가 답변'}

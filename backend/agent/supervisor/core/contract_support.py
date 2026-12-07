@@ -1,8 +1,8 @@
 """Production-only read-only contract intake; legacy Supervisor stays untouched."""
 from copy import deepcopy
 from .adaptive_support import AdaptiveSupervisor
-from ..tools.contract_intake_phase2 import prepare_contract_context
-from agent.execution_policy import budget_scope
+from agent.supervisor.tools.contract_intake import prepare_contract_context
+from agent.graph.execution_policy import budget_scope
 
 
 class ContractAwareSupervisor(AdaptiveSupervisor):

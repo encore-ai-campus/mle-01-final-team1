@@ -3,7 +3,7 @@ import unittest
 
 from agent.node_agents.search.engine import MAX_REASON_CHARS, _validate_decision, _validate_hits
 from agent.node_agents.search.validation import validate_constraint_checks, validate_facts
-from agent.search_spec import normalize_spec
+from agent.contracts.search_spec import normalize_spec
 
 
 def hit(sid, status='eligible'):

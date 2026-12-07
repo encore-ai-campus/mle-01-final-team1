@@ -23,10 +23,10 @@ git diff --stat
 
 | 파일 | 변경 내용 |
 |---|---|
-| `agent/consultation_recovery.py` | 같은 후보 작업군의 질문 공유, 현재 공시 옵션 기간 확인, 제한적 후보 바인딩 복구, 안전한 진단 투영 |
-| `agent/consultation_scope.py` | 명시적인 사용자 진술의 의미별 레지스트리, 목표/기간/계약별 투영, 독립 계산 작업 추가, 공개 facts 실패 시 별도 신규 후보 작업, 완료 근거 확인 |
-| `agent/workflow.py` | 진입 시 상담 레지스트리 구성, 계획 검증 후 독립 작업 추가, Dispatcher 투영, Collector 복구, 질문 전 재계획, 명시 실패 응답 |
-| `agent/workflow_control.py` | 같은 작업군의 검증 답변 투영, 작업 실패 진단 |
+| `agent/consultation/recovery.py` | 같은 후보 작업군의 질문 공유, 현재 공시 옵션 기간 확인, 제한적 후보 바인딩 복구, 안전한 진단 투영 |
+| `agent/consultation/scope.py` | 명시적인 사용자 진술의 의미별 레지스트리, 목표/기간/계약별 투영, 독립 계산 작업 추가, 공개 facts 실패 시 별도 신규 후보 작업, 완료 근거 확인 |
+| `agent/graph/workflow.py` | 진입 시 상담 레지스트리 구성, 계획 검증 후 독립 작업 추가, Dispatcher 투영, Collector 복구, 질문 전 재계획, 명시 실패 응답 |
+| `agent/graph/control.py` | 같은 작업군의 검증 답변 투영, 작업 실패 진단 |
 | `agent/supervisor/nodes/reason.py` | 의미별 입력 및 누락 도구/출처, 차단 Fund 작업 힌트 전달 |
 | `agent/supervisor/llm/prompts.py` | 목표와 시나리오·후보 분리, 독립 DAG, 원금 및 만기 계산의 공개 사실 조회 종속 최소화 |
 | `agent/node_agents/fund_agent/runtime/agent.py` | 후보 옵션 기반 만기 호출 보정, 좁은 서버 생성 순수 계산은 기존 ToolManager로 직접 호출 |

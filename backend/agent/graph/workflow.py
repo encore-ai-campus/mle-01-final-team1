@@ -13,26 +13,26 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, Send
 
-from agent.contracts import AgentInput, AgentOutput
-from agent.consultation_observability import observe_node
-from agent.consultation_requirements import (delivery_manifest, input_state, project_reported_profile, normalize_followup_field)
-from agent.state import MainState, RESET_OUTBOX
+from agent.contracts.agent_io import AgentInput, AgentOutput
+from agent.graph.observability import observe_node
+from agent.consultation.requirements import (delivery_manifest, input_state, project_reported_profile, normalize_followup_field)
+from agent.graph.state import MainState, RESET_OUTBOX
 from agent.supervisor.contracts import SupervisorContractError, execution_waves, validate_intent_scenarios
 from agent.supervisor.candidate_budget import SEARCH_AGENTS, validate_candidate_limits, search_agent_input
 from agent.supervisor.tools.profile_fields import build_profile_view, merge_goals, PROFILE_FIELD_SETS
 from agent.supervisor.graph import build_main_supervisor_node
 from agent.supervisor.tools.memory import latest_user_text
-from agent.execution_policy import budget_scope, get_budget, measured
-from agent.consultation_context import task_inputs, scoped_question, scoped_quotes, validate_dispatch_scope, scoped_answers
-from agent.clarification_intake import combined_query
-from agent.resume_search import fingerprint, validate_resume
-from agent.candidate_fanout import expand_ready, project_candidate_input, SCOPE
-from agent.consultation_recovery import (blocked_fund_tasks, catalog_period_not_user_input,
+from agent.graph.execution_policy import budget_scope, get_budget, measured
+from agent.consultation.context import task_inputs, scoped_question, scoped_quotes, validate_dispatch_scope, scoped_answers
+from agent.consultation.clarification import combined_query
+from agent.consultation.resume_search import fingerprint, validate_resume
+from agent.candidates.fanout import expand_ready, project_candidate_input, SCOPE
+from agent.consultation.recovery import (blocked_fund_tasks, catalog_period_not_user_input,
                                          shared_question_applies, task_index, diagnostic_code)
-from agent.consultation_scope import (update_context, registry_for, project_inputs, projected_quotes,
+from agent.consultation.scope import (update_context, registry_for, project_inputs, projected_quotes,
                                      add_independent_work, add_candidate_fallbacks, roadmap_ready, ROADMAP_MARKER, candidate_quotes_isolated,
                                      covered_blocker, covered_goal_requirement, completed_independent)
-from agent.workflow_control import (
+from agent.graph.control import (
     collect_results, failed_output, is_current_result, candidate_issue,
     normalize_current, record_stage, select_wave, required_upstream, resolved_task_answers,
     archive_review_feedback, revision_feedback, work_replan_tasks, review_replan_tasks,
@@ -364,7 +364,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         outbox = state.get("agent_outbox") or []
         partial_diagnostics = {}
         if complete:
-            from agent.partial_fund_phase3 import preserve_terminal_outputs
+            from agent.candidates.partial_fund import preserve_terminal_outputs
             outbox, partial_diagnostics = preserve_terminal_outputs(state, outbox)
         plan, results, report = collect_results(state["execution_plan"], state.get("agent_results") or {},
                                                outbox, state["workflow_report"])
@@ -418,9 +418,9 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
                     for t in tasks.values())]
 
     def _clarification_drafts(state):
-        from agent.consultation_context import FIELDS, canonical, field_info
+        from agent.consultation.context import FIELDS, canonical, field_info
         from agent.supervisor.tools.profile_fields import READ_FIELDS
-        from agent.partial_followup_final import missing_user_fields, FUND_USER_FIELDS, LABELS
+        from agent.candidates.partial_fund import missing_user_fields, FUND_USER_FIELDS, LABELS
         drafts=[]; prior=state.get('pending_input') or []
         plan=state.get('execution_plan') or {}; tasks=task_index(state)
         for task in plan.get('tasks',[]):
@@ -490,7 +490,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         if not complete:
             return "comparison" if len((state.get("scenario_state") or {}).get("scenarios", [])) > 1 else "final_advice_stage"
         if _clarification_drafts(state):
-            from agent.partial_followup_final import has_reviewed_display
+            from agent.candidates.partial_fund import has_reviewed_display
             if not has_reviewed_display(state):return "clarify_work"
         return "final_advice_stage"
 
@@ -514,7 +514,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
             return {"phase":"composing","final_advice":None,
                     "workflow_report":record_stage(state,"final_advice","skipped","stage_not_implemented")}
         from agent.node_agents.final_advice_agent import run_final_advice
-        from agent.shared.routing import general_route
+        from agent.graph.control import general_route
         general=general_route(state)
         captured=[]
         prior=state['workflow_report']
@@ -538,7 +538,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
                 "final_advice":result['final_advice'],"advice_draft":captured[0] if captured else None,"workflow_report":report}
 
     def output_guard(state: WorkflowState):
-        from agent.guardrails.output_guard import validate_advice
+        from agent.nodes.output_guard import validate_advice
         prior=state['workflow_report']; draft=state.get('advice_draft'); advice=state.get('final_advice')
         if advice is None:
             report=record_stage(state,"output_guard","skipped","no_draft")
@@ -555,7 +555,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         return {"final_advice":verified,"advice_draft":None,"workflow_report":report}
 
     def after_guard(state: WorkflowState, config: RunnableConfig):
-        from agent.guardrails.output_guard import next_advice_stage
+        from agent.nodes.output_guard import next_advice_stage
         budget=get_budget(config)
         return next_advice_stage(state, max_advice_repairs if budget is None or budget.can_call() else 0)
 

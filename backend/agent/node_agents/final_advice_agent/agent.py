@@ -18,7 +18,7 @@ def _diagnostics(resolved=None, *, code=None, model_calls=0, comparison=None):
 def resolve_for_advice(state, *, general=False):
     """DB/LLM 호출 없이 준비. 검수 노드가 없는 경우 임의 통과 처리하지 않는다."""
     resolved=resolve_state(state,general=general)
-    from agent.partial_fund_phase3 import mark_partial_omissions
+    from agent.candidates.partial_fund import mark_partial_omissions
     mark_partial_omissions(resolved)
     if not general and not resolved.accepted:
         return resolved,None
@@ -31,7 +31,7 @@ def prepare_advice(state, *, general=False):
     resolved,comparison=resolve_for_advice(state,general=general)
     context=make_context(resolved,comparison) if general or resolved.accepted else None
     if context is not None and not general:
-        from agent.nodes.consultation_presentation_phase3 import build_coverage, assessments
+        from agent.nodes.presentation import build_coverage, assessments
         context['objective_coverage']=build_coverage(state,resolved)
         context['condition_assessments']={key:{**{k:v for k,v in item.items() if k!='conditions'},
             'conditions':[{k:v for k,v in row.items() if k!='source_text'} for row in item['conditions']]} for key,item in assessments(resolved).items()}

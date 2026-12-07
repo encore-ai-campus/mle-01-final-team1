@@ -10,7 +10,7 @@ from uuid import uuid4
 from copy import deepcopy
 from sqlalchemy import create_engine, MetaData, Table, Column, Uuid, String, Integer, JSON, Index, select, update, insert
 from sqlalchemy.orm import sessionmaker
-from agent.profile.contract_registration_phase3 import register_contract_suggestion
+from agent.profile.contract_registration import register_contract_suggestion
 
 
 def proposal(ref=None):

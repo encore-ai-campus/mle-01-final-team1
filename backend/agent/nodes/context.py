@@ -2,7 +2,7 @@
 인증 DB 프로필과 Memory는 Supervisor factory에 서버 포트를 주입해야 한다.
 """
 from __future__ import annotations
-from agent.guardrails.input_guard import validate_input
+from agent.nodes.input_guard import validate_input
 
 
 def prepare_input(raw,question):

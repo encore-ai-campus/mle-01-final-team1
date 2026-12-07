@@ -17,7 +17,7 @@
 | `financial_product_agent/agent.py` | 이전 import 호환 전용 |
 | `financial_product_agent/search_conditions.py` | State 기반 금액·목표/검색 지시 변환 |
 | `search/bindings.py` | Dispatcher가 선택한 `profile_view` 구성 |
-| `agent/search_spec.py` | Supervisor와 공유하는 명령 스키마/조건 검증 |
+| `agent/contracts/search_spec.py` | Supervisor와 공유하는 명령 스키마/조건 검증 |
 | `search/engine.py` | 1회 검색, 검토, 반환 조립 |
 | `search/validation.py` | 동일 RateOption 필터·금리 basis 검증, 명시 정렬, 사실/근거 검사 |
 | `search/selector.py` | 구조화 LLM 검토. 프로필·명령 재해석과 계산 금지 |

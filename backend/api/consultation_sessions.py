@@ -95,9 +95,9 @@ class _Session:
 
     def prepare_turn(self,question,*,answers=None,budget=None):
         from agent.supervisor.runtime import make_input
-        from agent.consultation_context import collect_context, resolve_questions, canonical
-        from agent.clarification_intake import ClarificationInputError
-        from agent.resume_search import restore
+        from agent.consultation.context import collect_context, resolve_questions, canonical
+        from agent.consultation.clarification import ClarificationInputError
+        from agent.consultation.resume_search import restore
         from agent.supervisor.clarification import resolve_validated_answers
         from agent.supervisor.tools.profile_fields import READ_FIELDS,validate_profile
         state=make_input(self.input_state(),question)
@@ -159,7 +159,7 @@ class _Session:
         report=result.get('workflow_report') or {}
         if report.get('status')=='waiting_for_user' or result.get('phase')=='waiting_for_user':
             saved={k:deepcopy(result[k]) for k in ('intent','scenario_state','execution_plan','pending_input','consultation_context','basic_profile_changes','financial_profile_changes') if k in result}
-            from agent.resume_search import snapshot
+            from agent.consultation.resume_search import snapshot
             cached=snapshot(result)
             if cached is None and report.get('intake_only') and (self.continuation or {}).get('execution_plan')==saved.get('execution_plan'):
                 cached=deepcopy((self.continuation or {}).get('search_resume'))

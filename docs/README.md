@@ -2,6 +2,19 @@
 
 기능별로 정리했다. 현재 동작은 **아키텍처 → 노드 권한과 전달 계약**을 먼저 보고, 세부는 각 기능 문서를 본다. 문서와 코드가 다르면 코드와 테스트가 기준이다.
 
+## 코드 구조 (`backend/agent/`)
+
+| 폴더 | 역할 |
+|---|---|
+| `graph/` | 최상위 LangGraph 조립(`workflow`), 작업 DAG 제어·라우팅(`control`), MainState(`state`), 실행 진입점(`runtime`), 실행 예산(`execution_policy`), 관측(`observability`), 개발용 실행기(`cli`: `python -m agent.graph.cli`) |
+| `contracts/` | 노드 간 데이터 계약: 전문 Agent 입출력(`agent_io`), 검색 명령(`search_spec`), 검색기 v2(`retrieval`) |
+| `consultation/` | 요청 단위 상담 입력: 금액·기간 해석(`amounts`), 상담 입력(`context`), 독립 작업 범위(`scope`), 추가 질문(`clarification`), 입력 충족(`requirements`), 복구(`recovery`), 진술 계약(`reported_contracts`), 검색 재사용(`resume_search`) |
+| `candidates/` | 후보별 분석 작업 생성(`fanout`), 말단 Fund 결과 보존·추가 질문(`partial_fund`), 검증 후보 전달 진단(`delivery`) |
+| `supervisor/` | 계획 수립과 Profile·Memory 도구 |
+| `node_agents/` | 전문 Agent: `search/`(공용 검색 엔진), `financial_product_agent/`, `policy_agent/`, `fund_agent/`, `reflection_agent/`, `final_advice_agent/` |
+| `nodes/` | 그래프 일반 노드: 입력·출력 가드, Evidence, 컨텍스트 로더, 렌더러·대시보드·화면 표현 |
+| `profile/`, `memory/` | 프로필 조회·변경 승인, 상담 기억 |
+
 ## 아키텍처
 
 | 문서 | 내용 |

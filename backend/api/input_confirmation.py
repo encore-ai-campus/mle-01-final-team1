@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import re
 
-from agent.consultation_context import extract_inputs
-from agent.korean_amounts import MONEY, parse_money
+from agent.consultation.context import extract_inputs
+from agent.consultation.amounts import MONEY, parse_money
 
 
 CONFIRMATION_FIELDS = (

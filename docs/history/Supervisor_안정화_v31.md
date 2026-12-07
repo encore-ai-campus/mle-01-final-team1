@@ -12,7 +12,7 @@ MainState 및 AgentInput/AgentOutput, 실행 노드 ID `product`, `policy`, `fun
 
 ## 2. LLM 출력 계약
 
-현재 v30의 `agent/search_spec.py::normalize_spec()`를 정본으로 사용한다. `supervisor/llm/schema_constraints.py`는 기존 `spec_schema()`와 도메인 상수를 사용해 모델 노출 스키마를 분리한다. `adapter.py`의 Product/Policy/Fund 작업 모델과 PlanDraft의 union은 모델이 올바른 분기를 선택하도록 한다. Product/Policy는 검색 명령 필수, Fund는 검색 명령 금지. Product의 `semantic_query`는 값이 null이어도 거절한다. 금리, 필터, 사실 필드, value_ref 및 대출/적금 조합 등 런타임 제약은 기존 정본을 그대로 사용한다.
+현재 v30의 `agent/contracts/search_spec.py::normalize_spec()`를 정본으로 사용한다. `supervisor/llm/schema_constraints.py`는 기존 `spec_schema()`와 도메인 상수를 사용해 모델 노출 스키마를 분리한다. `adapter.py`의 Product/Policy/Fund 작업 모델과 PlanDraft의 union은 모델이 올바른 분기를 선택하도록 한다. Product/Policy는 검색 명령 필수, Fund는 검색 명령 금지. Product의 `semantic_query`는 값이 null이어도 거절한다. 금리, 필터, 사실 필드, value_ref 및 대출/적금 조합 등 런타임 제약은 기존 정본을 그대로 사용한다.
 
 | 도메인 | recommendations | facts | mixed |
 |---|---|---|---|
@@ -95,8 +95,8 @@ Set-Location backend
 
 | 위치 | 판단 |
 |---|---|
-| `agent/search_spec.py` | 원본 변경 없음. 도메인 및 정규화 검증 그대로 사용. |
-| `agent/workflow.py` 및 검색 Agent | 기존 flat task/search_spec, 후보 상한, 실행 ID 유지. 코드 변경 필요 없음(실행 검증 별도). |
+| `agent/contracts/search_spec.py` | 원본 변경 없음. 도메인 및 정규화 검증 그대로 사용. |
+| `agent/graph/workflow.py` 및 검색 Agent | 기존 flat task/search_spec, 후보 상한, 실행 ID 유지. 코드 변경 필요 없음(실행 검증 별도). |
 | Fund/Final/Reflection/Evidence | 공개 실행·결과 계약 변경 없음. 실 통합 회귀 필요. |
 | Profile Agent/DB Port | 이 개정에 포함. 직접 호출에서 적금 등록 누락 정보는 missing_inputs로 소비해야 함. |
 | `api/chat.py` | 인증 포트 연결은 공통 adapter를 통해 개선. 기존 `make_input(None, body.message)`는 다중 턴 State 복원하지 않으므로 API 담당자와 별도 협의. 이전 상담 복원/질문 답변 재개/승인 연결은 아직 구현 범위 밖. |

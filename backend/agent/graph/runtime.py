@@ -2,12 +2,12 @@
 Never cache a Supervisor, DB service, or profile for a particular user globally.
 """
 from functools import lru_cache
-from agent.workflow import build_workflow, AgentBinding
-from agent.consultation_observability import invoke_observed, observe_profile_port
+from agent.graph.workflow import build_workflow, AgentBinding
+from agent.graph.observability import invoke_observed, observe_profile_port
 from agent.node_agents.fund_agent.guided import wrap_guided
 from agent.node_agents.fund_agent.fund_agent_main import build_finance_bindings
 from agent.node_agents.search.adaptive_selector import public_selector
-from agent.execution_policy import ExecutionBudget, get_budget, env_int
+from agent.graph.execution_policy import ExecutionBudget, get_budget, env_int
 from agent.supervisor.supervisor_main import Supervisor
 from agent.supervisor.tools.integration import bind_mvp_ports
 from services.observability import get_langfuse_handler

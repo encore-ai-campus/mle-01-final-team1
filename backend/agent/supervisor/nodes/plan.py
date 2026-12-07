@@ -177,7 +177,7 @@ def run(supervisor: "Supervisor", state: SupervisorWorkingState) -> dict[str, An
             for task in draft["tasks"]:
                 if isinstance(task, dict) and isinstance(task.get("objective"), str) and suffix not in task["objective"]:
                     task["objective"] += suffix
-        from agent.candidate_fanout import prepare_draft
+        from agent.candidates.fanout import prepare_draft
         draft = prepare_draft(draft, intent, scenario)
         requested = decision.get("retry_task_ids", [])
         allowed = set(execution_retry_candidates(src))

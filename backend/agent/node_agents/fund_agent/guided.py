@@ -1,5 +1,5 @@
 """Guided Fund: one candidate, one independent task, no extra LLM call."""
-from agent.execution_policy import current_budget
+from agent.graph.execution_policy import current_budget
 from .runtime.agent import run_calculations, _envelope_error
 from .runtime.tool_manager import ToolManager
 from .runtime.core import Blocked

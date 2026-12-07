@@ -8,8 +8,8 @@ from typing import Any, Callable
 from .core import Blocked, json_value
 from .tool_manager import ToolManager
 from .result_view import RESULT_SCHEMA_VERSION
-from agent.consultation_recovery import bind_maturity_candidate
-from agent.consultation_scope import deterministic_calls, KEEP_MARKER
+from agent.consultation.recovery import bind_maturity_candidate
+from agent.consultation.scope import deterministic_calls, KEEP_MARKER
 
 SYSTEM_PROMPT = '''
 For standalone calculations, search results and a financial profile are optional. If the question contains sufficient amounts and conditions, use quotes from the question and compute directly; do not request a product or policy candidate. For principal-only questions, no interest rate or product is required. When only interest/fees/tax or other optional details are missing, preserve valid partial calculations and report the applicable limitations. Never infer an unstated required rate, debt payment, or expense as zero.
@@ -188,7 +188,7 @@ def make_fund_binding(model:Any=None,*,prepare=None,include_holdings=False,inclu
     """구 버전 이름 호환. 신규 운영 연결점은 fund_agent_main.build_fund_binding."""
     from ..fund_agent_main import build_fund_binding
     if prepare is None and (include_holdings or include_liabilities):
-        from agent.workflow import profile_view_for_task
+        from agent.graph.workflow import profile_view_for_task
         def prepare(state,task):
             return {'profile_view':profile_view_for_task(state,task,'fund',include_holdings=include_holdings,include_liabilities=include_liabilities)}
     return build_fund_binding(model,prepare=prepare)

@@ -2,7 +2,7 @@
 import unittest
 from copy import deepcopy
 
-from agent.consultation_recovery import (
+from agent.consultation.recovery import (
     bind_maturity_candidate, blocked_fund_tasks, catalog_period_not_user_input,
     diagnostic_code, execution_diagnostics, resolved_answers,
     selected_option_period, shared_question_applies, task_diagnostics, task_index,

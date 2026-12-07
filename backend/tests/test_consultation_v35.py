@@ -1,9 +1,9 @@
 """Pure regression tests. No API keys, network or database required."""
 import unittest
-from agent.consultation_context import (collect_context, guided_plan, guided_questions, values,
+from agent.consultation.context import (collect_context, guided_plan, guided_questions, values,
     resolve_questions, parse_money, parse_duration, checked_answer, extract_inputs,
     task_inputs, scoped_question, scoped_quotes, scoped_answers, validate_dispatch_scope)
-from agent.finance_arithmetic import savings_principal, deposit_allocation, housing_gap, schedule_goals, termination_estimate
+from agent.node_agents.fund_agent.runtime.arithmetic import savings_principal, deposit_allocation, housing_gap, schedule_goals, termination_estimate
 from agent.node_agents.search.amount_limits import explicit_limits
 from api.consultation_sessions import ConsultationSessions, SessionError
 

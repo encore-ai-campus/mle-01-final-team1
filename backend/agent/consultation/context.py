@@ -8,8 +8,8 @@ from copy import deepcopy
 from decimal import Decimal
 import re
 from datetime import date
-from .korean_amounts import DURATION, MONEY, MONEY_MAX, parse_money, parse_months as parse_duration
-from .clarification_intake import plain_money, extend_inputs, derive_deposit, resolve_intake, actual_text
+from agent.consultation.amounts import DURATION, MONEY, MONEY_MAX, parse_money, parse_months as parse_duration
+from agent.consultation.clarification import plain_money, extend_inputs, derive_deposit, resolve_intake, actual_text
 
 _REGION = (
     r'서울(?:특별시)?|세종(?:특별자치시)?|제주(?:특별자치도)?|'

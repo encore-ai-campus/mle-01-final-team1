@@ -4,15 +4,15 @@
 
 ## 1. 개발 범위
 
-`backend/agent/runtime.py:get_workflow()`는 실제 Supervisor, Product/Policy/Fund와 Evidence/Reflection, Final Advice, Output Guard, Renderer를 연결하고 한 번 컴파일한다. 입력 질문으로부터 최종 상담 답변과 MainState를 출력하는 **로컬 개발 실행 경로**다. 운영 HTTP API, 로그인 사용자 DB 연결, 프론트 화면 연결은 별도 서비스 통합 범위다. 기존 공용 State 및 전문 Agent Envelope, 의존성 선언·잠금 파일, Langfuse 개인정보 마스킹은 변경하지 않는다.
+`backend/agent/graph/runtime.py:get_workflow()`는 실제 Supervisor, Product/Policy/Fund와 Evidence/Reflection, Final Advice, Output Guard, Renderer를 연결하고 한 번 컴파일한다. 입력 질문으로부터 최종 상담 답변과 MainState를 출력하는 **로컬 개발 실행 경로**다. 운영 HTTP API, 로그인 사용자 DB 연결, 프론트 화면 연결은 별도 서비스 통합 범위다. 기존 공용 State 및 전문 Agent Envelope, 의존성 선언·잠금 파일, Langfuse 개인정보 마스킹은 변경하지 않는다.
 
 | 파일 | 기능 |
 |---|---|
-| `agent/workflow_input.py` | 사용자 질문 직접 입력, 노드 실행 진행, 최종 답변과 State JSON 출력 |
-| `agent/runtime.py` | 실제 Agent Registry, 컴파일/캐싱, Langfuse 콜백 |
-| `agent/workflow.py` | 전체 그래프, 동적 병렬 Send, 검수/재계획/출력 분기 |
-| `agent/workflow_control.py` | 기존 계획·의존성·최신 결과 검증 및 Collector(유지) |
-| `agent/nodes/`, `agent/guardrails/` | 새 일반 노드, 검증 도구, 화면 데이터 변환 |
+| `agent/graph/cli.py` | 사용자 질문 직접 입력, 노드 실행 진행, 최종 답변과 State JSON 출력 |
+| `agent/graph/runtime.py` | 실제 Agent Registry, 컴파일/캐싱, Langfuse 콜백 |
+| `agent/graph/workflow.py` | 전체 그래프, 동적 병렬 Send, 검수/재계획/출력 분기 |
+| `agent/graph/control.py` | 기존 계획·의존성·최신 결과 검증 및 Collector(유지) |
+| `agent/nodes/` | 새 일반 노드, 검증 도구, 화면 데이터 변환 |
 | `agent/node_agents/reflection_agent/` | 계산 재현 및 조건부 의미 검수 |
 | `agent/node_agents/final_advice_agent/` | 최종 답변 작성·내부 Comparison |
 | `services/observability.py` | 기존 Langfuse 클라이언트 및 안전한 속성 마스킹(유지) |
@@ -68,7 +68,7 @@ flowchart TD
 # 저장소 루트 (Windows PowerShell)
 cd backend
 uv sync --locked
-uv run --locked python -m agent.workflow_input
+uv run --locked python -m agent.graph.cli
 ```
 
 또는 저장소 루트에서 다음과 같이 기존 인터프리터로 직접 실행한다.
@@ -77,7 +77,7 @@ uv run --locked python -m agent.workflow_input
 & .\backend\.venv\Scripts\python.exe .\backend\agent\workflow_input.py
 ```
 
-VSCode에서 `backend/.venv`를 선택하고 `backend/agent/workflow_input.py`를 직접 실행해도 된다. 터미널 질문 한 건당 실제 API 요청이 발생하며 별도 `invoke` 반복은 하지 않는다.
+VSCode에서 `backend/.venv`를 선택하고 `backend/agent/graph/cli.py`를 직접 실행해도 된다. 터미널 질문 한 건당 실제 API 요청이 발생하며 별도 `invoke` 반복은 하지 않는다.
 
 | 옵션 | 기능 |
 |---|---|
@@ -90,10 +90,10 @@ VSCode에서 `backend/.venv`를 선택하고 `backend/agent/workflow_input.py`�
 | `--no-langfuse` | 이번 프로세스 추적 끄기 |
 
 ```powershell
-uv run --locked python -m agent.workflow_input --check-env
-uv run --locked python -m agent.workflow_input --question "예금과 적금의 차이를 설명해줘."
-uv run --locked python -m agent.workflow_input --question "매월 50만원을 12개월 모으면 원금이 얼마야?" --state-output .\local_state.json
-uv run --locked python -m agent.workflow_input --question "12개월 적금 중 기본금리가 높은 상품을 찾아 비교해줘." --summary-only
+uv run --locked python -m agent.graph.cli --check-env
+uv run --locked python -m agent.graph.cli --question "예금과 적금의 차이를 설명해줘."
+uv run --locked python -m agent.graph.cli --question "매월 50만원을 12개월 모으면 원금이 얼마야?" --state-output .\local_state.json
+uv run --locked python -m agent.graph.cli --question "12개월 적금 중 기본금리가 높은 상품을 찾아 비교해줘." --summary-only
 ```
 
 `--state-file`의 JSON은 로컬 개발자가 신뢰하는 서버 형식만 사용한다. 인증된 사용자와 권한은 Runtime Context/서비스 계층의 책임이다. `--state-file`만 전달하면 해당 State의 질문·turn을 재실행한다. 실제 서비스의 추가 질문 답변 매핑/승인·재개는 별도 검증 서비스에서 `pending_input`을 갱신해야 한다. 이 CLI는 대화형 무한 루프가 아니라 질문 한 건 실행 및 반환 검증용이다.

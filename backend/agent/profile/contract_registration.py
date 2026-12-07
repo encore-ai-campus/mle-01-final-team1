@@ -20,7 +20,7 @@ def _hash(value):
 
 
 def _name(value):
-    from agent.retrieval_contract import normal_name
+    from agent.contracts.retrieval import normal_name
     return normal_name(value)
 
 
@@ -40,7 +40,7 @@ def _same_or_unresolved(record, value, field):
 
 
 def _status_quote(kind,question):
-    from agent.reported_contract_state import current_status_quote
+    from agent.consultation.reported_contracts import current_status_quote
     return current_status_quote(kind,question)
 
 
@@ -49,7 +49,7 @@ def proposal_draft(result,question):
     One named, ongoing, non-ambiguous contract, already inspected by Phase 2.
     No automatic update of a merely possible match.
     """
-    from agent.supervisor.tools.contract_intake_phase2 import extract_report
+    from agent.supervisor.tools.contract_intake import extract_report
     ctx=result.get('consultation_context') or {}; intake=ctx.get('reported_contracts_v2') or {}; turn=result.get('turn_id')
     if not isinstance(question,str) or not turn or intake.get('source_turn_id')!=turn or intake.get('source_digest')!=sha256(question.encode()).hexdigest(): return None
     if any(result.get(k) for k in ('basic_profile_changes','financial_profile_changes')): return None

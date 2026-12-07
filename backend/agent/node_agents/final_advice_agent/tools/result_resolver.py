@@ -56,7 +56,7 @@ def latest_question(state):
             if isinstance(content, list):
                 content = '\n'.join(x['text'] for x in content if isinstance(x, dict) and isinstance(x.get('text'), str) and x.get('type') in ('text', 'input_text'))
             require(text(content) and len(content) <= 16000, 'INVALID_USER_QUESTION')
-            from agent.clarification_intake import combined_query
+            from agent.consultation.clarification import combined_query
             return combined_query(state.get('consultation_context'),content.strip())
     raise AdviceContractError('MISSING_USER_QUESTION')
 

@@ -11,15 +11,15 @@ from api.consultation_sessions import sessions, SessionError
 from api.consultation_stream import stream_chat
 from api.consultation_followup_final import prepare_turn, commit_turn
 from agent.tests.dev_evaluation.api_boundary_final import finish_turn, approval_event
-from agent.execution_policy import ExecutionBudget
-from agent.runtime import invoke_consultation
+from agent.graph.execution_policy import ExecutionBudget
+from agent.graph.runtime import invoke_consultation
 from agent.supervisor.tools.integration import bind_authenticated_ports
 from agent.supervisor.runtime import as_jsonable
-from agent.consultation_context import field_info
-from agent.consultation_requirements import clarification_origin
-from agent.partial_followup_final import LABELS as FOLLOWUP_LABELS
-from agent.candidate_delivery import candidate_delivery_summary
-from agent.clarification_intake import ClarificationInputError
+from agent.consultation.context import field_info
+from agent.consultation.requirements import clarification_origin
+from agent.candidates.partial_fund import LABELS as FOLLOWUP_LABELS
+from agent.candidates.delivery import candidate_delivery_summary
+from agent.consultation.clarification import ClarificationInputError
 from api.consultation_saved import router as saved_router, publish_actions
 from api.consultation_intake import (
     prepare_consultation_confirmation,
@@ -301,7 +301,7 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                 # Optional proposal errors never replace a valid consultation envelope.
                 if envelope['status'] in {'completed','partial'} and ports is not None:
                     try:
-                        from api.contract_suggestions_phase3 import collect_suggestions
+                        from api.contract_suggestions import collect_suggestions
                         suggestions=collect_suggestions(session,result,question,ports,budget)
                         envelope['response']['profile_registration_suggestions']=as_jsonable(suggestions)
                         envelope['execution']['profile_registration']={'status':'suggested' if suggestions else 'not_suggested','count':len(suggestions)}
@@ -414,7 +414,7 @@ def approval(body:ApprovalRequest,current_user=Depends(get_current_user)):
         with sessions.checkout(str(user_id),body.consultation_id) as session:
             if body.change_id.startswith('suggestion_'):
                 try:
-                    from api.contract_suggestions_phase3 import resolve_optional
+                    from api.contract_suggestions import resolve_optional
                     receipt=resolve_optional(session,user_id,body.change_id,body.action)
                     approval_event(session,body.change_id,'contract_approval',receipt['status'])
                     return receipt

@@ -11,7 +11,7 @@ from agent.node_agents.search.neo4j_searcher import product_hit, policy_hit
 from agent.node_agents.search.engine import _eligibility, _candidate, _validate_hits
 from agent.node_agents.search.validation import validate_constraint_checks
 from agent.nodes.evidence import search_issues
-from agent.nodes.consultation_presentation_phase3 import condition_breakdown
+from agent.nodes.presentation import condition_breakdown
 from agent.node_agents.final_advice_agent.tools.response_builder import _resolve_token
 from agent.node_agents.final_advice_agent.structured_response import public_rate_draft
 from agent.node_agents.fund_agent.inputs.adapters import candidate_terms

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any, Literal, NotRequired, TypedDict
 
 # Legacy imports remain valid; the actual internal State is defined in state.py.
-from agent.search_spec import normalize_spec
+from agent.contracts.search_spec import normalize_spec
 import json
 
 
@@ -370,7 +370,7 @@ def validate_plan(plan: Any, scenario: dict[str, Any] | None) -> None:
         if signature in signatures:
             raise SupervisorContractError("동일 목적·분기·선행 조건의 중복 작업입니다.")
         signatures.add(signature)
-    from agent.candidate_fanout import validate_candidate_plan
+    from agent.candidates.fanout import validate_candidate_plan
     validate_candidate_plan(plan, MAX_TASKS)
 
 
@@ -441,7 +441,7 @@ def normalize_plan(
     tasks = raw.get("tasks")
     if not isinstance(tasks, list):
         raise SupervisorContractError("계획의 tasks[]가 필요합니다.")
-    from agent.candidate_fanout import inherit_scope, validate_inherited_families
+    from agent.candidates.fanout import inherit_scope, validate_inherited_families
     old = previous if isinstance(previous, dict) else {}
     previous_tasks = {t["task_id"]: t for t in old.get("tasks", []) if isinstance(t, dict) and isinstance(t.get("task_id"), str)}
     cleaned_tasks = []

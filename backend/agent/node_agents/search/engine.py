@@ -11,8 +11,8 @@ from urllib.parse import urlsplit
 from .contracts import Domain, Searcher, Selector, rate_option_evidence_matches
 from agent.tests.dev_evaluation.trace import capture as dev_evaluation_trace
 from .profile_context import project_profile
-from agent.search_spec import compare, normalize_spec, resolve_spec, UnresolvedReference, RECORDS
-from agent.retrieval_contract import fact_matches_target
+from agent.contracts.search_spec import compare, normalize_spec, resolve_spec, UnresolvedReference, RECORDS
+from agent.contracts.retrieval import fact_matches_target
 from .validation import filter_and_order, enrich_policy_benefits, validate_facts, validate_constraint_checks
 from .retrieval_stability import order_policy_hits, policy_amount_order_requested
 from .catalog_conditions import KEY as CATALOG_CONDITIONS, SCOPE as CATALOG_SCOPE, catalog_records, unresolved_eligibility, grounded_review_checks

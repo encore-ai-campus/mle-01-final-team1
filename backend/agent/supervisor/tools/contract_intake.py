@@ -7,9 +7,9 @@ from __future__ import annotations
 from copy import deepcopy
 from hashlib import sha256
 import re
-from agent.retrieval_contract import normal_name
-from agent.reported_contract_state import split_clauses, state_blocked, existing_contract_text
-from agent.consultation_scope import MONEY, SYNTHETIC, _money, _ref, extract_registry
+from agent.contracts.retrieval import normal_name
+from agent.consultation.reported_contracts import split_clauses, state_blocked, existing_contract_text
+from agent.consultation.scope import MONEY, SYNTHETIC, _money, _ref, extract_registry
 
 COLLECTIONS={'savings':('holdings','holding_id','product'), 'deposit':('holdings','holding_id','product'),
              'loan':('liabilities','liability_id','product'), 'policy':('policy_benefits','enrollment_id','policy')}
@@ -188,7 +188,7 @@ def prepare_contract_context(supervisor,work,*,inspect_fn=None,lookup_fn=None,la
             work['tool_calls']=work.get('tool_calls',0)+1
             try:
                 if inspect_fn is None:
-                    from .profile_inspection import inspect_fields
+                    from agent.supervisor.tools.profile_inspection import inspect_fields
                     inspect_fn=inspect_fields
                 read=inspect_fn(supervisor,work,[path])
             except Exception:read={'status':'failed','field_status':{path:'failed'},'profile':{}}
@@ -212,7 +212,7 @@ def prepare_contract_context(supervisor,work,*,inspect_fn=None,lookup_fn=None,la
         work['tool_calls']=work.get('tool_calls',0)+1
         try:
             if lookup_fn is None:
-                from agent.node_agents.search.retrieval_phase2 import lookup_contract_reference
+                from agent.node_agents.search.retrieval import lookup_contract_reference
                 lookup_fn=lookup_contract_reference
             public=lookup_fn(domain,target,FIELDS[domain])
             if target['kind'].endswith('_id') and public.get('status')=='matched':

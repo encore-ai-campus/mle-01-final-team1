@@ -45,7 +45,7 @@ def plain_money(value):
 
 
 def extend_inputs(text, turn_id, out):
-    from .consultation_context import MONEY, DURATION, parse_money, parse_duration, _unique_matches, _fact
+    from agent.consultation.context import MONEY, DURATION, parse_money, parse_duration, _unique_matches, _fact
     # The old parser deliberately rejects explicit negation/correction. Never
     # reintroduce values on such an early-return path.
     if not isinstance(text, str) or len(text) > 6000:
@@ -106,7 +106,7 @@ def valid_fact(key, fact, facts):
 
 
 def _quote_value(field, quote):
-    from .consultation_context import field_info, checked_answer, parse_money, parse_duration
+    from agent.consultation.context import field_info, checked_answer, parse_money, parse_duration
     _, kind = field_info(field)
     quote = quote.strip()
     if kind == 'money':
@@ -139,7 +139,7 @@ def model_quotes(question, allowed, *, context=None, budget=None):
     model = (os.getenv('SUPERVISOR_DECISION_MODEL') or os.getenv('SUPERVISOR_PLANNING_MODEL') or os.getenv('OPENAI_MODEL', '')).strip()
     if not key or not model:
         return {}
-    from agent.execution_policy import model_open, budget_scope
+    from agent.graph.execution_policy import model_open, budget_scope
     schema = {'type': 'object', 'additionalProperties': False, 'required': ['answers'], 'properties': {
         'answers': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False,
             'required': ['question_id', 'field', 'quote'], 'properties': {k: {'type': 'string'} for k in ('question_id', 'field', 'quote')}}}}}
@@ -173,7 +173,7 @@ def model_quotes(question, allowed, *, context=None, budget=None):
 def validate_model_quotes(raw, question, allowed):
     if not isinstance(raw, dict) or set(raw) != {'answers'} or not isinstance(raw['answers'], list) or len(raw['answers']) > 24:
         return {}
-    from .consultation_context import checked_answer
+    from agent.consultation.context import checked_answer
     result = {}
     conflicts = set()
     for row in raw['answers']:
@@ -200,7 +200,7 @@ def validate_model_quotes(raw, question, allowed):
 
 
 def resolve_intake(pending, context, question, turn_id, explicit=None, previous_partial=None, *, budget=None):
-    from .consultation_context import canonical, checked_answer, field_info, FIELDS, extract_inputs, _answer_natural, _fact
+    from agent.consultation.context import canonical, checked_answer, field_info, FIELDS, extract_inputs, _answer_natural, _fact
     rows = [q for q in pending or [] if q.get('status') == 'pending']
     explicit = explicit or {}
     ids = {q['id'] for q in rows}

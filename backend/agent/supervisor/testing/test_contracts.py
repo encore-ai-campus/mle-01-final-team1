@@ -1841,9 +1841,9 @@ class V29StabilityTests(unittest.TestCase):
 
     def test_parent_normalize_current_compatibility_if_available(self):
         try:
-            from agent.workflow_control import normalize_current, required_upstream, select_wave
+            from agent.graph.control import normalize_current, required_upstream, select_wave
         except ModuleNotFoundError as exc:
-            if exc.name != "agent.workflow_control":
+            if exc.name != "agent.graph.control":
                 raise
             self.skipTest("최신 상위 workflow_control.py가 있는 프로젝트에서 실행")
         src = self._executing(); d = self._decision(); d["retry_task_ids"] = ["product"]

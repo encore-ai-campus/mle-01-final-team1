@@ -18,7 +18,7 @@
 | `search/engine.py` | 공통 실행/모드/후보 검토/반환 |
 | `search/validation.py` | 정량 조건 및 텍스트 제약, 단순 매칭지원 원문 구조화 |
 | `search/bindings.py` | 작업별 profile_view |
-| `agent/search_spec.py` | Supervisor 공유 명령 계약 |
+| `agent/contracts/search_spec.py` | Supervisor 공유 명령 계약 |
 
 ```json
 {

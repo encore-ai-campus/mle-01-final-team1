@@ -12,7 +12,7 @@ from agent.supervisor.planning.adapter import validate_against_repo
 from agent.supervisor.planning.engine import PlanningEngine
 from agent.supervisor.nodes.template_gate import direct_decision
 from agent.supervisor.nodes.context_load import load
-from agent.consultation_context import collect_context
+from agent.consultation.context import collect_context
 from agent.supervisor.node_planning.calculation_catalog import CALCULATIONS
 from agent.supervisor.node_planning.lookup_catalog import LOOKUPS
 from agent.supervisor.clarification import resolve_validated_answers

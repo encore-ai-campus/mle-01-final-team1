@@ -193,15 +193,15 @@ def rebased_chat(mod,monkeypatch):
     class ClarificationInputError(Exception):pass
     stub('api.consultation_followup_final',prepare_turn=prepare,commit_turn=commit)
     stub('agent.tests.dev_evaluation.api_boundary_final',finish_turn=finish,approval_event=lambda s,ref,event,status:events.append((event,status)))
-    stub('agent.execution_policy',ExecutionBudget=Budget)
-    stub('agent.runtime',invoke_consultation=invoke)
+    stub('agent.graph.execution_policy',ExecutionBudget=Budget)
+    stub('agent.graph.runtime',invoke_consultation=invoke)
     stub('agent.supervisor.tools.integration',bind_authenticated_ports=lambda **kw:object())
     stub('agent.supervisor.runtime',as_jsonable=lambda x:deepcopy(x))
-    stub('agent.consultation_context',field_info=lambda f:(f,'money'))
-    stub('agent.partial_followup_final',LABELS={'principal_krw':'확인할 원금'})
-    stub('agent.clarification_intake',ClarificationInputError=ClarificationInputError)
+    stub('agent.consultation.context',field_info=lambda f:(f,'money'))
+    stub('agent.candidates.partial_fund',LABELS={'principal_krw':'확인할 원금'})
+    stub('agent.consultation.clarification',ClarificationInputError=ClarificationInputError)
     stub('api.consultation_saved',router=mod.router,publish_actions=publish)
-    stub('api.contract_suggestions_phase3',collect_suggestions=collect,resolve_optional=resolve)
+    stub('api.contract_suggestions',collect_suggestions=collect,resolve_optional=resolve)
     # Profile confirmation intake is a separate API boundary (covered by test_consultation_intake).
     stub('api.consultation_intake',prepare_consultation_confirmation=lambda *a,**k:None,save_confirmed_profile_fields=lambda *a,**k:None)
     path=Path(__file__).resolve().parents[1]/'api'/'chat.py'

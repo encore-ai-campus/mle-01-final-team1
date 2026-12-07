@@ -70,7 +70,7 @@ def validate_resume(state, plan, registry, build_input):
     if not resume:
         return results, []
     reused = []
-    from agent.workflow_control import is_current_result, candidate_issue
+    from agent.graph.control import is_current_result, candidate_issue
     current = {t['task_id']: t for t in plan.get('tasks', [])}
     for tid, sig in resume['hashes'].items():
         task = current.get(tid); out = results.get(tid)

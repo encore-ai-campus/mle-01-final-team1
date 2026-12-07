@@ -40,7 +40,7 @@ MVP에서는 서버 프로세스 내부의 사용자별 제한 세션을 사용�
 
 ```python
 from agent.supervisor.runtime import make_input
-from agent.runtime import invoke_consultation
+from agent.graph.runtime import invoke_consultation
 
 state = make_input(None, "금리 높은 적금 3개 추천해줘")
 result = invoke_consultation(state)

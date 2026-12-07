@@ -36,7 +36,7 @@ def build_fund_agent(model=None):
 
 def prepare_fund(state, task):
     """기존 Dispatcher의 분기별 투영을 사용. 실제 DB 조회는 Supervisor 담당."""
-    from agent.workflow import profile_view_for_task
+    from agent.graph.workflow import profile_view_for_task
     # 최신 Fund 작업은 계약 변경/현금흐름 계산도 수행하므로 이미 확보된 상세 내역을 포함한다.
     # 이 목록이 전체 내역이라고 가정하지 않는다. holdings_complete를 발급하지 않는다.
     view = profile_view_for_task(state, task, 'fund', include_holdings=True, include_liabilities=True)
@@ -50,7 +50,7 @@ def prepare_fund(state, task):
 
 def build_fund_binding(model=None, *, prepare=None):
     """build_financial_product_binding/build_policy_binding과 동일한 연결점."""
-    from agent.workflow import AgentBinding
+    from agent.graph.workflow import AgentBinding
     return AgentBinding(prepare=prepare or prepare_fund, invoke=build_fund_agent(model).invoke)
 
 

@@ -82,7 +82,7 @@ def _fact_coverage(task,data,items):
     Check against both raw result and surviving verified F references. A discovery
     query without explicit IDs is covered only by a complete entity's requested fields.
     """
-    from agent.retrieval_contract import fact_matches_target
+    from agent.contracts.retrieval import fact_matches_target
     spec=obj(task.get('search_spec')); targets=rows(spec.get('targets'))
     required={x for x in rows(spec.get('fact_fields')) if isinstance(x,str)}
     visible={(i['payload'].get('fact_id'),i['payload'].get('field'),

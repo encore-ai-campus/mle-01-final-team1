@@ -4,7 +4,7 @@ from copy import deepcopy
 from datetime import date
 import json
 import math
-from agent.retrieval_contract import normalize_retrieval, discovery_requested, lexical_requested, retrieval_schema
+from agent.contracts.retrieval import normalize_retrieval, discovery_requested, lexical_requested, retrieval_schema
 
 MODES = {'recommendations','facts','mixed'}
 DOMAINS = {'product','policy'}

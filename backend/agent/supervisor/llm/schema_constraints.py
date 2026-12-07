@@ -5,7 +5,7 @@ No additional model calls; normalize_spec remains the authoritative runtime vali
 from copy import deepcopy
 from typing import Any
 
-from agent.search_spec import (
+from agent.contracts.search_spec import (
     FACT_FIELDS, POLICY_FIELDS, POLICY_SORT, PRODUCT_FIELDS, PRODUCT_SORT,
     TARGETS, spec_schema,
 )

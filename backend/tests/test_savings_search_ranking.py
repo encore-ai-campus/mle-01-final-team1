@@ -3,7 +3,7 @@
 from agent.node_agents.search.engine import _eligibility
 from agent.node_agents.search.neo4j_searcher import product_hit
 from agent.node_agents.search.validation import filter_and_order
-from agent.search_spec import normalize_spec
+from agent.contracts.search_spec import normalize_spec
 
 
 AS_OF = "2026-10-31"

@@ -4,7 +4,7 @@ Never placed in continuation/pending_input; expiry and rejection do not block ad
 from __future__ import annotations
 from copy import deepcopy
 from time import monotonic
-from agent.profile.contract_registration_phase3 import proposal_draft,make_suggestion,register_contract_suggestion
+from agent.profile.contract_registration import proposal_draft,make_suggestion,register_contract_suggestion
 
 TTL=900
 MAX_ITEMS=8

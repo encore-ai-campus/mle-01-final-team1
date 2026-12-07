@@ -160,9 +160,9 @@ git diff --stat
 | `backend/agent/node_agents/policy_agent/policy_agent_main.py` | `e2308283ce4b79d4a5573d81a0766a6719622c01` |
 | `backend/agent/node_agents/search/retrieval_stability.py` | `611ea532d8a9fa8ad431d962f44e68f09e9a7e7a` |
 | `backend/agent/node_agents/search/validation.py` | `2ae037d5df64204ce3c598b7d6324a52ea995382` |
-| `backend/agent/runtime.py` | `2fc357c6c837d90a33adcb909b4cc90a876092cf` |
-| `backend/agent/search_spec.py` | `2f8163cee92fe8f0eecfb6c9633de2f1ba653858` |
+| `backend/agent/graph/runtime.py` | `2fc357c6c837d90a33adcb909b4cc90a876092cf` |
+| `backend/agent/contracts/search_spec.py` | `2f8163cee92fe8f0eecfb6c9633de2f1ba653858` |
 | `backend/agent/supervisor/llm/prompts.py` | `afc8ddc2f0e69faa02eb97a32584ce771d524fa1` |
 | `backend/agent/supervisor/llm/schema_constraints.py` | `30901af0e8c6cfcf5c8e1b8b6c2ad990af33c7d0` |
 | `backend/agent/supervisor/nodes/reason.py` | `e81f7af2cb380d72ef40337b4ad808fadbfb41f8` |
-| `backend/agent/workflow.py` | `daf0eaefa0253b326c0a6fe0395b6ee65ddc3b3d` |
+| `backend/agent/graph/workflow.py` | `daf0eaefa0253b326c0a6fe0395b6ee65ddc3b3d` |

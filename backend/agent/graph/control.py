@@ -75,7 +75,7 @@ def required_upstream(plan: dict, results: dict, task: Mapping[str, Any]) -> dic
 
 def resolved_task_answers(state: Mapping[str, Any], task: Mapping[str, Any]) -> dict[str, Any]:
     """The server already validates answers; select this task's resolved questions only."""
-    from agent.consultation_recovery import resolved_answers
+    from agent.consultation.recovery import resolved_answers
     return resolved_answers(state, task)
 
 
@@ -225,7 +225,20 @@ def collect_results(plan: dict, previous: dict, outbox: list, report: dict) -> t
             diagnostic["reason"] = ("adapter_prepare_failed" if any(
                 w.startswith("ADAPTER_PREPARE_ERROR:") for w in result["warnings"])
                 else "agent_execution_failed")
-        from agent.consultation_recovery import task_diagnostics
+        from agent.consultation.recovery import task_diagnostics
         diagnostic.update(task_diagnostics(result, diagnostic))
         report["tasks"][tid] = diagnostic
     return plan, results, report
+
+
+# --- Routing: direct Final Advice is allowed only for general explanations.
+def general_route(state):
+    intent=state.get('intent') or {}
+    return (isinstance(intent,dict) and intent.get('operation')=='explain'
+            and isinstance(intent.get('purpose'),str) and bool(intent['purpose'].strip())
+            and not intent.get('analysis_mode') and not intent.get('supplied_values')
+            and not intent.get('target_advice_ref') and intent.get('profile_update_status')=='not_needed'
+            and not any(state.get(k) for k in ('execution_plan','scenario_state','agent_results','review_results'))
+            and not any(isinstance(q,dict) and q.get('status')=='pending' for q in state.get('pending_input') or [])
+            and not any(isinstance(c,dict) and c.get('status')=='needs_confirmation'
+                        for k in ('basic_profile_changes','financial_profile_changes') for c in state.get(k) or []))

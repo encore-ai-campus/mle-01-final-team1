@@ -1,6 +1,6 @@
 """Run inside the actual backend after applying v35. No live credentials needed."""
 import unittest
-from agent.search_spec import normalize_spec
+from agent.contracts.search_spec import normalize_spec
 from agent.node_agents.search.validation import validate_facts
 from agent.node_agents.fund_agent.tools import discover_tools
 from agent.node_agents.fund_agent.runtime.agent import run_calculations

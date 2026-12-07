@@ -8,14 +8,14 @@ import csv
 import sys
 import unittest
 
-from agent.reported_contract_state import split_clauses, current_status_quote
-from agent.supervisor.tools.contract_intake_phase2 import extract_report
-from agent.profile.contract_registration_phase3 import proposal_draft
-from agent.consultation_scope import extract_registry, update_context, project_inputs, candidate_quotes_isolated
-from agent.partial_fund_phase3 import preserve_terminal_outputs
-from agent.partial_followup_final import missing_user_fields
-from agent.retrieval_contract import fact_matches_target
-from agent.nodes.consultation_presentation_phase3 import build_coverage
+from agent.consultation.reported_contracts import split_clauses, current_status_quote
+from agent.supervisor.tools.contract_intake import extract_report
+from agent.profile.contract_registration import proposal_draft
+from agent.consultation.scope import extract_registry, update_context, project_inputs, candidate_quotes_isolated
+from agent.candidates.partial_fund import preserve_terminal_outputs
+from agent.candidates.partial_fund import missing_user_fields
+from agent.contracts.retrieval import fact_matches_target
+from agent.nodes.presentation import build_coverage
 from api.consultation_followup_final import prepare_turn, commit_turn, is_optional
 from agent.tests.dev_evaluation import api_boundary_final as audit
 from agent.tests.dev_evaluation.runtime import invoke_with_evaluation

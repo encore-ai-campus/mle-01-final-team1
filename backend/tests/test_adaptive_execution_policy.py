@@ -5,7 +5,7 @@ from threading import Barrier
 import unittest
 from unittest.mock import patch
 
-from agent.execution_policy import ExecutionBudget, BudgetExceeded, budget_scope, current_budget, model_open
+from agent.graph.execution_policy import ExecutionBudget, BudgetExceeded, budget_scope, current_budget, model_open
 from agent.node_agents.search.adaptive_selector import public_selector
 from agent.supervisor.adaptive_decision import public_rate_query, fast_decision, parse_context_decision
 from api.consultation_sessions import ConsultationSessions, SessionError

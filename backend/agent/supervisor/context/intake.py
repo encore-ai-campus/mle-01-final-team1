@@ -1,7 +1,7 @@
 """Conservative explicit input extraction for standalone preview. No inferred rates."""
 import re
 
-from agent.korean_amounts import DURATION, MONEY, parse_money as money, parse_months as months
+from agent.consultation.amounts import DURATION, MONEY, parse_money as money, parse_months as months
 
 def fact(value, quote, source='user_reported'):
     return {'value':value,'quote':quote,'source':source}

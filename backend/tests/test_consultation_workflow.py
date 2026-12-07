@@ -9,8 +9,8 @@ import unittest
 
 from agent.supervisor import Supervisor
 from agent.supervisor.runtime import make_input
-from agent.workflow import AgentBinding,build_workflow
-from agent.workflow_input import run_stream
+from agent.graph.workflow import AgentBinding,build_workflow
+from agent.graph.cli import run_stream
 from agent.node_agents.fund_agent import run_calculations
 from agent.node_agents.final_advice_agent.testing.fixtures import ReplayModel
 

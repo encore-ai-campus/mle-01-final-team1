@@ -14,11 +14,11 @@ from threading import Lock
 from time import monotonic
 from weakref import WeakKeyDictionary
 
-from agent.retrieval_contract import normal_name, route_for, discovery_requested, name_matches, lexical_requested
-from agent.search_spec import normalize_spec, RECORDS, number
-from . import neo4j_searcher as base
-from .validation import filter_and_order, validate_facts, enrich_policy_benefits
-from .retrieval_stability import (
+from agent.contracts.retrieval import normal_name, route_for, discovery_requested, name_matches, lexical_requested
+from agent.contracts.search_spec import normalize_spec, RECORDS, number
+import agent.node_agents.search.neo4j_searcher as base
+from agent.node_agents.search.validation import filter_and_order, validate_facts, enrich_policy_benefits
+from agent.node_agents.search.retrieval_stability import (
     VERIFIED_NATIONWIDE_POLICIES, _SIDO, known_benefit_conflict, parent_city, region_info, region_sido,
 )
 
@@ -110,7 +110,7 @@ assert RESTRICTED_PRODUCT_SCAN!=base.PRODUCT_SCAN
 
 
 def _budget():
-    from agent.execution_policy import current_budget
+    from agent.graph.execution_policy import current_budget
     return current_budget()
 
 
@@ -482,7 +482,7 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
                         target={'kind':domain+'_id','id':next(iter(ids))}
                         # Equivalent exact-ID lookup, same field list/date/scope only.
                         _cache_put(_request_key({**request,'search_spec':{**spec,'targets':[target]}}),{**result,'facts':clean})
-            from agent.nodes.consultation_presentation_phase3 import attach_condition_source_refs
+            from agent.nodes.presentation import attach_condition_source_refs
             return attach_condition_source_refs(result)
         finally:
             _note('SEARCH_ROUTE',domain=domain,route=route,queries=self.last_query_count,embeddings=self.last_embedding_calls,elapsed_ms=int((monotonic()-start)*1000))

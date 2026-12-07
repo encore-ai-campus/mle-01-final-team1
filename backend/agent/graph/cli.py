@@ -1,5 +1,5 @@
 """직접 입력으로 실제 Supervisor/전체 LangGraph/LLM을 실행하고 답변과 State를 출력한다.
-VSCode 파일 직접 실행 및 python -m agent.workflow_input을 지원한다.
+VSCode 파일 직접 실행 및 python -m agent.graph.cli를 지원한다.
 """
 from __future__ import annotations
 import argparse, json, os, sys, traceback
@@ -9,7 +9,7 @@ from pathlib import Path
 from time import perf_counter
 from typing import Callable
 
-BACKEND=Path(__file__).resolve().parents[1]
+BACKEND=Path(__file__).resolve().parents[2]
 if __name__=='__main__' and not __package__:
     script_dir=Path(__file__).resolve().parent
     sys.path[:]=[p for p in sys.path if Path(p or os.getcwd()).resolve()!=script_dir]
@@ -29,10 +29,10 @@ def check_environment():
     from dotenv import load_dotenv
     load_dotenv(BACKEND/'.env',override=False)
     info=environment_info(); checks={}
-    for name in ('agent.runtime','agent.supervisor.llm.openai_api','agent.supervisor.tools.integration',
+    for name in ('agent.graph.runtime','agent.supervisor.llm.openai_api','agent.supervisor.tools.integration',
                  'agent.profile.profile_agent','agent.node_agents.fund_agent.fund_agent_main','agent.nodes.evidence',
                  'agent.node_agents.reflection_agent','agent.node_agents.final_advice_agent','agent.nodes.renderer',
-                 'agent.guardrails.output_guard','services.observability','langfuse.langchain'):
+                 'agent.nodes.output_guard','services.observability','langfuse.langchain'):
         try: import_module(name); checks[name]='ok'
         except Exception as exc: checks[name]={'error_type':type(exc).__name__,'missing_module':getattr(exc,'name',None)}
     info['imports']=checks
@@ -134,8 +134,8 @@ def main(argv=None):
     def emit(line):
         if not a.quiet: print(line,file=sys.stderr,flush=True)
     try:
-        from agent.runtime import get_workflow
-        from agent.state import MainState
+        from agent.graph.runtime import get_workflow
+        from agent.graph.state import MainState
         from agent.supervisor.runtime import as_jsonable, read_json
         from agent.nodes.context import prepare_input
         from services.observability import is_langfuse_enabled
