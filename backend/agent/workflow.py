@@ -14,6 +14,8 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, Send
 
 from agent.contracts import AgentInput, AgentOutput
+from agent.consultation_observability import observe_node
+from agent.consultation_requirements import (delivery_manifest, input_state, project_reported_profile, normalize_followup_field)
 from agent.state import MainState, RESET_OUTBOX
 from agent.supervisor.contracts import SupervisorContractError, execution_waves, validate_intent_scenarios
 from agent.supervisor.candidate_budget import SEARCH_AGENTS, validate_candidate_limits, search_agent_input
@@ -120,6 +122,7 @@ def _build_input(binding: AgentBinding, state: WorkflowState, task: dict) -> Age
     for key in ("agent_outbox", "review_results", "superseded_results", "final_advice", "post_response",
                 "memory_candidates", "basic_profile_changes", "financial_profile_changes"):
         snapshot.pop(key, None)
+    snapshot = project_reported_profile(snapshot, task, branched=bool((state.get('scenario_state') or {}).get('scenarios')))
     selected = binding.prepare(snapshot, deepcopy(task))
     optional = {"profile_view", "upstream_results", "extra_answers", "prior_advice", "revision_feedback"}
     if not isinstance(selected, dict) or set(selected) - optional:
@@ -329,6 +332,11 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
                                          "reason": "adapter_prepare_failed", "error_type": type(exc).__name__}
                 continue
             report["tasks"][tid] = {"status": "running", "run_id": task["run_id"]}
+            # Names only, bound to this actual task/run/revision/scenario. Never
+            # duplicate the full AgentInput or expose financial values in diagnostics.
+            availability = delivery_manifest(payload, task["agent"])
+            if availability is not None:
+                report.setdefault("input_availability", {})[tid] = availability
             sends.append(Send("task_runner", {"agent": task["agent"], "agent_input": payload}))
         update = {"execution_plan": plan, "workflow_report": report}
         if preparation_failures:
@@ -419,10 +427,17 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
             if task.get('status') not in ('needs_input','completed') or covered_goal_requirement(state,task['task_id']):continue
             out=(state.get('agent_results') or {}).get(task['task_id']) or {}
             if not is_current_result(out,task,plan['revision']):continue
-            known=(state.get('consultation_context') or {}).get('facts',{}) if task.get('scenario_id') is None else {}
-            known=project_inputs(state,task,known)
+            known=project_inputs(state,task,task_inputs(state.get('consultation_context'),task,state.get('scenario_state')))
+            answered=scoped_answers(state,task,resolved_task_answers(state,task))
             for f in missing_user_fields(task,out):
-                if canonical(f) in known:continue
+                # The actual delivered payload, authenticated profile and exact
+                # scoped answers are authoritative. A known-but-unusable value
+                # goes through the existing bounded replan/partial-answer path;
+                # it is not a new question to the user. Invalid input can still
+                # be corrected. Never use facts from another scenario.
+                availability=input_state(state,task,f,out,scoped_facts=known,scoped_answers=answered)
+                if availability in ('delivered','available_upstream'):continue
+                f=normalize_followup_field(f)
                 if canonical(f) not in FIELDS and f not in READ_FIELDS and not (task.get('agent')=='fund' and f in FUND_USER_FIELDS):continue
                 if catalog_period_not_user_input(f,out,task,state,current_result=is_current_result,candidate_issue=candidate_issue):continue
                 # Multiple named goal deadlines are not one global term. An already
@@ -430,7 +445,8 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
                 if canonical(f)=='term_months' and task.get('scenario_id') is None and task.get('agent')=='fund' and not task.get('candidate_source_task_id') and roadmap_ready(registry_for(state)) and completed_independent(state,ROADMAP_MARKER):
                     issues=[i for i in (out.get('data') or {}).get('missing_requirements',[]) if isinstance(i,dict) and i.get('field')==f]
                     if issues and all(i.get('tool')=='allocate_goal_schedule' for i in issues):continue
-                if any(isinstance(q,dict) and f in q.get('fields',[]) and shared_question_applies(q,task,tasks)
+                if any(isinstance(q,dict) and f in [normalize_followup_field(k) for k in q.get('fields',[])] and shared_question_applies(q,task,tasks)
+                       and (q.get('status')!='resolved' or availability!='invalid')
                        for q in [*prior,*drafts]):continue
                 label,kind=field_info(f)
                 label=LABELS.get(f,label)
@@ -623,29 +639,32 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         if budget is not None: report['execution']=budget.report()
         return {"phase":"waiting_for_user","final_advice":None,"advice_draft":None,"workflow_report":report}
 
-    graph.add_node("entry", entry)
-    graph.add_node("supervisor", supervisor)
-    graph.add_node("plan_validator", plan_validator)
-    graph.add_node("dispatcher", dispatcher)
-    graph.add_node("task_runner", task_runner)
-    graph.add_node("skip_unavailable", skip_unavailable)
-    graph.add_node("collector", collector)
-    graph.add_node("replan_execution", replan_node("execution_blocked"))
-    graph.add_node("replan_review", replan_node("review_rejected"))
-    graph.add_node("evidence", evidence if complete else skipped_stage("evidence"))
-    graph.add_node("reflection", reflection if complete else skipped_stage("reflection"))
-    graph.add_node("final_advice_stage", final_advice)
-    graph.add_node("output_guard", output_guard if complete else skipped_stage("output_guard"))
-    graph.add_node("renderer", renderer)
-    graph.add_node("ask_user", ask_user)
-    graph.add_node("clarify_work", clarify_work)
+    def add_observed_node(name, action):
+        graph.add_node(name, observe_node(name)(action))
+
+    add_observed_node("entry", entry)
+    add_observed_node("supervisor", supervisor)
+    add_observed_node("plan_validator", plan_validator)
+    add_observed_node("dispatcher", dispatcher)
+    add_observed_node("task_runner", task_runner)
+    add_observed_node("skip_unavailable", skip_unavailable)
+    add_observed_node("collector", collector)
+    add_observed_node("replan_execution", replan_node("execution_blocked"))
+    add_observed_node("replan_review", replan_node("review_rejected"))
+    add_observed_node("evidence", evidence if complete else skipped_stage("evidence"))
+    add_observed_node("reflection", reflection if complete else skipped_stage("reflection"))
+    add_observed_node("final_advice_stage", final_advice)
+    add_observed_node("output_guard", output_guard if complete else skipped_stage("output_guard"))
+    add_observed_node("renderer", renderer)
+    add_observed_node("ask_user", ask_user)
+    add_observed_node("clarify_work", clarify_work)
     graph.add_edge("clarify_work", "ask_user")
     graph.add_edge(START,"entry")
     if complete:
-        graph.add_node("context_loader",context_loader)
+        add_observed_node("context_loader",context_loader)
         graph.add_edge("entry","context_loader"); graph.add_edge("context_loader","supervisor")
     else:
-        graph.add_node("comparison",skipped_stage("comparison"))
+        add_observed_node("comparison",skipped_stage("comparison"))
         graph.add_edge("entry","supervisor")
     graph.add_edge("plan_validator","dispatcher")
     graph.add_edge("task_runner","collector")
@@ -660,7 +679,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
     graph.add_conditional_edges("reflection",after_reflection,routes)
     graph.add_edge("final_advice_stage","output_guard")
     if complete:
-        graph.add_node("safe_fallback",safe_fallback)
+        add_observed_node("safe_fallback",safe_fallback)
         graph.add_conditional_edges("output_guard",after_guard,{"final_advice_stage":"final_advice_stage","safe_fallback":"safe_fallback","renderer":"renderer"})
         graph.add_edge("safe_fallback","output_guard")
     else: graph.add_edge("output_guard","renderer")

@@ -1,4 +1,5 @@
 import { authFetch } from './authFetch'
+import { requestChatStream, type ProgressListener } from './chatStream'
 export type ConsultationStatus = 'completed' | 'partial' | 'waiting_for_user' | 'failed'
 export type Scalar = string | number | boolean
 export type Answers = Record<string, Record<string, Scalar>>
@@ -47,24 +48,27 @@ export async function chatApi(
   signal?: AbortSignal,
   answers?: Answers,
   clarificationReply = false,
-  confirmationAction?: 'confirm',
+  confirmationAction?: 'confirm' | 'consult_only',
+  onProgress?: ProgressListener,
 ): Promise<ChatResponse> {
-  const data = await read(
-    await authFetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        message,
-        ...(consultationId ? { consultation_id: consultationId } : {}),
-        ...(answers ? { answers } : {}),
-        ...(clarificationReply ? { clarification_reply: true } : {}),
-        ...(confirmationAction ? { confirmation_action: confirmationAction } : {}),
-      }),
-      signal,
+  const init: RequestInit = {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      message,
+      ...(consultationId ? { consultation_id: consultationId } : {}),
+      ...(answers ? { answers } : {}),
+      ...(clarificationReply ? { clarification_reply: true } : {}),
+      ...(confirmationAction ? { confirmation_action: confirmationAction } : {}),
     }),
-  )
+    signal,
+  }
+  const data = (onProgress
+    ? await requestChatStream(authFetch, init, onProgress, read)
+    : await read(await authFetch('/api/chat', init))) as ChatResponse | null
 
   if (
+    !data ||
     !['completed', 'partial', 'waiting_for_user', 'failed'].includes(data.status) ||
     typeof data.response?.answer !== 'string' ||
     !data.response.answer.trim()

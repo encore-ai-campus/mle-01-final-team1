@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from dotenv import load_dotenv
+from services.state_observability import STATE_EVENT_ATTRIBUTE, clean_trace_attribute
 
 if TYPE_CHECKING:
     from langfuse.langchain import CallbackHandler
@@ -109,6 +110,11 @@ def _mask_otel_spans(*, params: MaskOtelSpansParams) -> MaskOtelSpansResult | No
         for key, value in span.attributes.items():
             if _safe_attribute(key, value):
                 continue
+            if key == STATE_EVENT_ATTRIBUTE:
+                clean = clean_trace_attribute(value)
+                if clean is not None:
+                    replace[key] = clean
+                    continue
             if key in _SAFE_JSON_METRIC_FIELDS:
                 clean = _clean_metric_json(value)
                 if clean is not None:

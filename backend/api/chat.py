@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, ConfigDict
 from api.auth import get_current_user
 from api.consultation_sessions import sessions, SessionError
+from api.consultation_stream import stream_chat
 from api.consultation_followup_final import prepare_turn, commit_turn
 from agent.tests.dev_evaluation.api_boundary_final import finish_turn, approval_event
 from agent.execution_policy import ExecutionBudget
@@ -15,7 +16,9 @@ from agent.runtime import invoke_consultation
 from agent.supervisor.tools.integration import bind_authenticated_ports
 from agent.supervisor.runtime import as_jsonable
 from agent.consultation_context import field_info
+from agent.consultation_requirements import clarification_origin
 from agent.partial_followup_final import LABELS as FOLLOWUP_LABELS
+from agent.candidate_delivery import candidate_delivery_summary
 from agent.clarification_intake import ClarificationInputError
 from api.consultation_saved import router as saved_router, publish_actions
 from api.consultation_intake import (
@@ -32,7 +35,9 @@ class ChatRequest(BaseModel):
     consultation_id: str|None=Field(default=None,pattern=r'^consultation_[0-9a-f]{32}$')
     answers: dict[str,dict[str,str|int|float|bool]]=Field(default_factory=dict,max_length=12)
     clarification_reply: bool=False
-    confirmation_action: Literal['confirm'] | None = None
+    confirmation_action: Literal['confirm', 'consult_only'] | None = None
+    # Explicit UI/API opt-in only; ordinary natural-language 상담 goes to the main Supervisor.
+    request_profile_confirmation: bool = False
 
 class ApprovalRequest(BaseModel):
     model_config=ConfigDict(extra='forbid')
@@ -96,13 +101,28 @@ def response_envelope(result,budget):
         tid=t.get('task_id');diag=(report.get('tasks') or {}).get(tid,{})
         tasks.append({'task_id':tid,'agent':t.get('agent'),'scenario_id':t.get('scenario_id'),'run_id':t.get('run_id'),'status':t.get('status'),'depends_on':t.get('depends_on',[]),'error_type':diag.get('error_type'),'candidate_scope':as_jsonable(t.get('candidate_scope'))})
     execution['tasks']=tasks
+    # Counts and bounded status codes only; never send raw agent results.
+    execution['candidate_delivery']=candidate_delivery_summary(result,response,status)
     # Do not return raw Profile/Memory observations, model output, or full MainState.
     pending=_questions(result) if status=='waiting_for_user' or (status=='partial' and report.get('partial_followup')=='available') else []
     if pending:response['questions']=pending
+    origin=clarification_origin(result,status)
+    if origin:execution['clarification_origin']=origin
     return {'consultation_id':result.get('consultation_id'),'status':status,'error_code':error_code,'response':as_jsonable(response),'final_advice':as_jsonable(advice),'post_response':{'answer':response['answer']},'pending_input':as_jsonable(pending),'basic_profile_changes':as_jsonable(_changes(result,'basic_profile_changes')) if status=='waiting_for_user' else [],'financial_profile_changes':as_jsonable(_changes(result,'financial_profile_changes')) if status=='waiting_for_user' else [],'execution':execution}
 
 @router.post('')
 def chat(body:ChatRequest,current_user=Depends(get_current_user)):
+    return _chat_impl(body,current_user)
+
+
+@router.post('/stream')
+async def chat_stream(body:ChatRequest,current_user=Depends(get_current_user)):
+    # Validate the authenticated owner before streaming headers are sent.
+    _owner(current_user)
+    return stream_chat(body,current_user,_chat_impl)
+
+
+def _chat_impl(body:ChatRequest,current_user,*,observation=None):
     question=body.message.strip()
     if not question or any(len(fields)>12 for fields in body.answers.values()):raise HTTPException(400,'질문과 추가 답변을 확인해 주세요.')
     user_id=_owner(current_user)
@@ -110,7 +130,7 @@ def chat(body:ChatRequest,current_user=Depends(get_current_user)):
         with sessions.checkout(str(user_id),body.consultation_id) as session:
             budget=ExecutionBudget.from_env()
             # 사용자 상담 정보 확인 처리
-            if body.confirmation_action == 'confirm':
+            if body.confirmation_action in ('confirm', 'consult_only'):
                 if (
                     not body.consultation_id
                     or not getattr(session, 'input_confirmation', None)
@@ -128,23 +148,29 @@ def chat(body:ChatRequest,current_user=Depends(get_current_user)):
                         '진행 중인 추가 질문이나 프로필 승인을 먼저 처리해 주세요.'
                     )
 
-                try:
-                    save_receipt = save_confirmed_profile_fields(
-                        session.input_confirmation,
-                        authenticated_user_id=user_id,
-                    )
-                except Exception as exc:
-                    logger.warning('Confirmed intake profile save failed: %s', type(exc).__name__)
-                    raise HTTPException(
-                        409,
-                        '프로필 저장에 실패해 상담을 재개하지 않았습니다. 잠시 후 다시 확인해 주세요.',
-                    ) from None
+                # The stored snapshot is server-owned. A normal retry after a
+                # failed graph must not submit the already successful DB save twice.
+                if (body.confirmation_action == 'confirm'
+                        and session.input_confirmation.get('_save_completed') is not True):
+                    try:
+                        save_receipt = save_confirmed_profile_fields(
+                            session.input_confirmation,
+                            authenticated_user_id=user_id,
+                        )
+                    except Exception as exc:
+                        logger.warning('Confirmed intake profile save failed: %s', type(exc).__name__)
+                        raise HTTPException(
+                            409,
+                            '프로필 저장에 실패해 상담을 재개하지 않았습니다. 잠시 후 다시 확인해 주세요.',
+                        ) from None
 
-                if save_receipt.get('status') not in {'approved', 'not_needed'}:
-                    raise HTTPException(
-                        409,
-                        '프로필 저장 결과를 확인하지 못해 상담을 재개하지 않았습니다.',
-                    )
+                    if save_receipt.get('status') not in {'approved', 'not_needed'}:
+                        raise HTTPException(
+                            409,
+                            '프로필 저장 결과를 확인하지 못해 상담을 재개하지 않았습니다.',
+                        )
+                    session.input_confirmation['_save_completed'] = True
+                # consult_only resumes the same original question without a DB write.
 
                 # 클라이언트 메시지 대신 서버에 보관된 원래 질문 사용
                 question = session.input_confirmation['original_question']
@@ -154,10 +180,13 @@ def chat(body:ChatRequest,current_user=Depends(get_current_user)):
                     409,
                     '먼저 상담 정보를 확인해 주세요.'
                 )
-            # 새 상담의 풍부한 입력은 Supervisor의 intake preflight를 먼저
-            # 거친다. 기존 상담 재개 및 프로필 승인 흐름과는 분리한다.
+            # Ordinary consultation facts are passed unchanged to prepare_turn
+            # and the main graph. A separate save-confirmation workflow is explicit
+            # opt-in, never triggered solely by the amount of personal information.
             if (
-                body.consultation_id is None
+                body.request_profile_confirmation
+                and body.confirmation_action is None
+                and body.consultation_id is None
                 and not body.clarification_reply
                 and not body.answers
                 and hasattr(session, 'input_confirmation')
@@ -208,6 +237,7 @@ def chat(body:ChatRequest,current_user=Depends(get_current_user)):
                         "execution": {
                             "status": "waiting_for_user",
                             "route": "supervisor_intake",
+                            "clarification_origin": "api_profile_confirmation",
                             "route_reason": "Supervisor가 입력 확인과 저장 동의를 대기",
                             "llm_calls": 0,
                             "max_llm_calls": 0,
@@ -238,7 +268,8 @@ def chat(body:ChatRequest,current_user=Depends(get_current_user)):
                         'response':{**_failure_response('확인된 답변은 반영했습니다. 남은 항목만 입력해 주세요.'),'questions':pending}}}
                 else:
                     ports=bind_authenticated_ports(authenticated_user_id=user_id,load_advice_snapshot=session.load_advice)
-                    result=invoke_consultation(state,ports=ports,budget=budget,evaluation_sink=lambda *event:captured.append(event))
+                    observation_kwargs={'observation':observation} if observation is not None else {}
+                    result=invoke_consultation(state,ports=ports,budget=budget,evaluation_sink=lambda *event:captured.append(event),**observation_kwargs)
                 envelope=response_envelope(result,budget);envelope['consultation_id']=session.consultation_id
                 if envelope['pending_input']:
                     for q in envelope['pending_input']:
@@ -255,7 +286,7 @@ def chat(body:ChatRequest,current_user=Depends(get_current_user)):
                     )
 
                     # 정상적으로 상담이 시작된 후 확인 대기 상태 해제
-                    if body.confirmation_action == 'confirm':
+                    if body.confirmation_action in ('confirm', 'consult_only'):
                         session.input_confirmation = None
                 # Optional proposal errors never replace a valid consultation envelope.
                 if envelope['status'] in {'completed','partial'} and ports is not None:

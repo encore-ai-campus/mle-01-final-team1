@@ -165,7 +165,11 @@ def prepare_consultation_confirmation(
 ) -> dict[str, Any] | None:
     """Return a Supervisor-backed confirmation payload for a rich first turn."""
     confirmation = build_input_confirmation(question, turn_id)
-    if confirmation is None:
+    if confirmation is None or not any(
+        item.get('approval_supported') is True
+        for item in confirmation.get('profile_candidates') or []
+    ):
+        # No supported persistence candidate: no save-consent gate is needed.
         return None
 
     trace: list[dict[str, Any]] = []
@@ -186,6 +190,9 @@ def prepare_consultation_confirmation(
         raise SupervisorContractError("상담 입력 확인이 Supervisor ask_user 상태로 전환되지 않았습니다.")
 
     confirmation = _apply_profile_agent_classification(confirmation, trace)
+    if not any(item.get('approval_supported') is True
+               for item in confirmation.get('profile_candidates') or []):
+        return None
 
     return {
         "status": "waiting_for_user",

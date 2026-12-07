@@ -1,0 +1,13 @@
+/* Scoped to the existing chat loading indicator; reuse the current theme. */
+.chat-progress { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.chat-progress-heading { gap: 8px; line-height: 1.5; }
+.chat-progress-heading svg, .chat-progress-agent svg { flex-shrink: 0; }
+.chat-progress-heading span { min-width: 0; overflow-wrap: anywhere; }
+.chat-progress-agents { display: flex; flex-wrap: wrap; gap: 6px; max-width: 100%; }
+.chat-progress-agent { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0; max-width: 100%; padding: 5px 9px; border: 1px solid var(--border); border-radius: 10px; font-size: 12px; line-height: 1.35; background: var(--bg-elev); }
+.chat-progress-agent.running { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
+.chat-progress-agent.completed > svg { color: var(--green); }
+.chat-progress-count { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.chat-progress-spin { animation: chat-progress-rotate 1.2s linear infinite; }
+@keyframes chat-progress-rotate { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .chat-progress-spin { animation: none; } }

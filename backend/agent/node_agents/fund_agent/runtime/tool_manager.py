@@ -103,7 +103,11 @@ class ToolManager:
                 elif ref.startswith('result.'):
                     x=get_path(self.results,ref.removeprefix('result.'))
                 elif ref.startswith('extra_answers.'):
-                    x=get_path(self.request.get('extra_answers') or {},ref.removeprefix('extra_answers.'))
+                    from agent.consultation_requirements import read_scoped_answer
+                    try:
+                        x=read_scoped_answer(self.request.get('extra_answers'),ref.removeprefix('extra_answers.'))
+                    except (KeyError,ValueError,TypeError):
+                        raise Blocked([key],'해당 작업에 제공된 추가 답변을 확인할 수 없습니다.',source='input') from None
                 else:raise Blocked([key],'허용하지 않는 입력 출처 참조')
                 meta={'field':key,'ref':ref}
                 if ref.startswith('consultation.'):

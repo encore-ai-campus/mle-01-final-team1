@@ -32,21 +32,8 @@ def _question(field):
     return {'question':f'{label}을(를) 알려주세요.','fields':[field],'target':'supervisor'}
 
 def _reported_profile(ctx):
-    supplied={}
-    for field,row in (ctx.get('facts') or {}).items():
-        if not isinstance(row,dict) or row.get('source')!='user_reported' or row.get('value') is None:continue
-        # Only existing profile field names and validated types. Age is explicitly
-        # allowed by the existing overlay contract; uncertain age extraction is not.
-        if field=='age':
-            if row.get('self_reported') is not True:continue
-            key='age'
-        else:
-            try:key=canonical_profile_path(field).split('.',1)[1]
-            except (ValueError,TypeError,KeyError):continue
-        try:validate_overlay({key:row['value']},supplied=True)
-        except (ValueError,TypeError,KeyError):continue
-        supplied[key]=deepcopy(row['value'])
-    return supplied
+    from agent.consultation_requirements import reported_profile_values
+    return reported_profile_values(ctx)
 
 def direct_decision(template_id,question,source,*,simple_proven=False):
     if template_id in LOOKUPS:
