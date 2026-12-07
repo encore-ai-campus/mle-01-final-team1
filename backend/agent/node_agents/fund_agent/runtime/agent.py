@@ -24,11 +24,11 @@ For standalone calculations, search results and a financial profile are optional
 각 도구 arguments에는 다음 입력 형식을 사용한다.
 - 금융 프로필의 동일 이름 필드는 생략하면 서버가 읽는다. 목표일은 calculate_target_horizon에 저장된 목표일 참조와 서버 기준일을 사용한다. 다른 키는 {"ref":"profile.financial_profile.available_assets_krw"}처럼 참조한다.
 - 원질문/상위 지시의 수치는 {"quote":"50만 원"}, {"quote":"24개월"}, {"quote":"3.5%"}처럼 실제 문구를 인용한다. 수치를 직접 입력하지 마라.
-- 검색 후보의 금리와 계약조건은 {"candidate_terms":{"candidate_ref":"task/run/candidate","kind":"deposit|savings|loan","rate_option_id":"...","rate_basis":"base_rate","principal_krw":{"quote":"500만 원"}}}로 읽는다. 적금은 monthly_contribution_krw 및 contribution_timing, 대출은 필요 시 term_months/fees_krw를 지정한다.
+- 검색 후보의 금리와 계약조건은 {"candidate_terms":{"candidate_ref":"task/run/candidate","kind":"deposit|savings|loan","rate_option_id":"...","rate_basis":"base_rate","principal_krw":{"quote":"500만 원"}}}로 읽는다. 적금은 monthly_contribution_krw를 지정하고 contribution_timing은 사용자가 납입 시점을 말한 경우에만 지정한다. 대출은 필요 시 term_months/fees_krw를 지정한다.
 - solve_savings_goal에서 후보를 쓸 때는 candidate_goal_terms와 목표·예산을 같은 arguments에 넣는다. 후보의 금리/기간/한도를 직접 복사하지 마라.
 - 프로젝트 예측의 deposits/savings/loans 각 terms에는 candidate_terms 객체, benefits 항목에는 {"candidate_benefit":{"candidate_ref":"task/run/candidate","benefit_id":"..."}} 객체를 사용할 수 있다.
 - 최신 검색 결과의 rate_options는 value/unit/evidence_ref 객체다. 원래 숫자를 직접 복사하지 말고 candidate_terms에 검색기가 선택한 selected_rate_option_id 및 rate_basis를 지정한다.
-- 배정된 적금/예금 후보의 만기 계산은 candidate_terms로 이미 선택된 옵션의 term_months/금리/단복리를 읽는다. 사용자의 신규 희망기간이 없더라도 옵션 기간으로 계산 가능하면 request_missing_inputs를 호출하지 않는다. 기존 계약기간/경과/평가 기간을 신규 옵션 기간으로 복사하지 않는다. 실제 신규 월 납입액과 기존 계약 납입액은 구분하고 세율·납입시점·복리주기의 미확인 조건은 임의 확정하지 않는다.
+- 배정된 적금/예금 후보의 만기 계산은 candidate_terms로 이미 선택된 옵션의 term_months/금리/단복리를 읽는다. 사용자의 신규 희망기간이 없더라도 옵션 기간으로 계산 가능하면 request_missing_inputs를 호출하지 않는다. 기존 계약기간/경과/평가 기간을 신규 옵션 기간으로 복사하지 않는다. 실제 신규 월 납입액과 기존 계약 납입액은 구분하고 세율·납입시점·복리주기의 미확인 조건은 임의 확정하지 않고 생략한다. 생략한 적금 납입시점은 서버가 문서화된 기본 가정(월말 납입)을 적용해 가정으로 표시하므로, 이것만으로 request_missing_inputs를 호출하지 않는다.
 - extra_answers에 있는 서버 검증 답변은 {"ref":"extra_answers.<question_id>.<field>"}로 같은 의미의 입력에만 참조한다. 질문 ID와 필드를 실제 전달된 키에서 선택하고 다른 분기의 답변이나 다른 기간 의미를 대입하지 않는다.
 - facts의 계약값은 {"fact_ref":"task/run/fact_id"}로 참조한다. 계약별 식별자 및 스냅샷이 일치해야 한다. unknown/conflicting과 불명확한 분할상환 방식, 중도해지 원문은 확정 계산하지 않는다.
 - 검색 outcome이 partial/no_match/unsupported_scope인 것은 실제 혜택이나 상품이 없다는 확정이 아니다. 필요한 경우 정보 확인을 요청한다.

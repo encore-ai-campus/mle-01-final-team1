@@ -167,8 +167,20 @@ def _repairable_work(state):
     results = state.get("agent_results") or {}
     tasks = {t["task_id"]: t for t in (state.get("execution_plan") or {}).get("tasks", [])}
     return [tid for tid in work_replan_tasks(state)
-            if tasks[tid].get("status") == "needs_input"
+            if (tasks[tid].get("status") == "needs_input" and not _catalog_only_gap(results.get(tid)))
             or bool(set((results.get(tid) or {}).get("warnings") or []) & {"INVALID_SEARCH_INPUT", "INVALID_PROFILE_VIEW"})]
+
+
+CATALOG_SOURCES = frozenset({"product", "policy"})
+
+
+def _catalog_only_gap(result):
+    """needs_input caused only by the candidate's disclosed data (e.g. an unsupported
+    rate option). A new plan cannot change a disclosure, so it is not repairable:
+    the task stays unavailable and the answer reports it (partial)."""
+    issues = ((result or {}).get("data") or {}).get("missing_requirements")
+    return (isinstance(issues, list) and bool(issues)
+            and all(isinstance(i, dict) and i.get("source") in CATALOG_SOURCES for i in issues))
 
 
 def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,

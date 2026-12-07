@@ -1,8 +1,9 @@
-"""A late replan must not discard verified results it cannot afford to recompute.
+"""Savings recommendation in one pass, and no replan that discards verified results.
 
-Live failure: product search and principal check completed, per-candidate Fund
-calculations returned needs_input, the Supervisor replanned with a changed plan
-(new revision -> every task runs again) and the re-run search hit
+Live failure ("적금 추천, 매달 50만 원, 2년"): product search and principal check
+completed, but every candidate calculation returned needs_input (unstated payment
+timing; free-installment option blocked). The Supervisor replanned with a changed
+plan (new revision -> every task runs again) and the re-run search hit
 SEARCH_WORK_BUDGET_EXHAUSTED, so the answer had no verified result at all.
 """
 from __future__ import annotations
@@ -37,19 +38,26 @@ PLAN = [
 REPLAN = PLAN[:2] + [{**PLAN[2], 'objective': '후보별 만기금. 납입 시점은 후보 계약 조건 확인 후 적용'}]
 
 
-def _row(i):
+def _row(i, rate_type='S', saving_type='S'):
     pid = f'fss:saving:{i:03d}'
     return {'id': pid, 'name': f'청년적금{i}', 'kind': 'savings', 'institution_id': f'bank{i}',
             'institution_name': f'은행{i}', 'additional_note': '월 납입 한도 50만원',
             'disclosure': {'disclosure_id': pid + ':202612', 'disclosure_month': '202612',
                            'disclosure_start_date': '2026-12-01', 'disclosure_end_date': '2026-12-31'},
-            'options': [{'rate_option_id': pid + ':S:12:S', 'term_months': 12, 'base_rate': 3 + i / 10,
-                         'max_rate': 4 + i / 10, 'base_rate_basis': 'advertised_base_rate', 'rate_type': '단리',
-                         'rate_type_code': 'S', 'saving_type': '정액적립식', 'saving_type_code': 'S'}]}
+            'options': [{'rate_option_id': f'{pid}:{rate_type}:12:{saving_type}', 'term_months': 12,
+                         'base_rate': 3 + i / 10, 'max_rate': 4 + i / 10, 'base_rate_basis': 'advertised_base_rate',
+                         'rate_type': {'S': '단리', 'M': '복리'}[rate_type], 'rate_type_code': rate_type,
+                         'saving_type': {'S': '정액적립식', 'F': '자유적립식'}[saving_type],
+                         'saving_type_code': saving_type}]}
 
 
 class FundModel:
-    """Omits contribution_timing for candidates, so each candidate returns needs_input."""
+    """Like the live model: no payment timing (not stated by the user). With
+    bad_terms it also overrides the disclosed rate, a call error only a new plan
+    can repair (it is not a question for the user)."""
+    def __init__(self, bad_terms=False):
+        self.bad_terms = bad_terms
+
     def bind_tools(self, tools, tool_choice=None):
         return self
 
@@ -58,9 +66,12 @@ class FundModel:
         refs = list(ctx.get('candidate_refs') or {})
         if refs:
             option = ctx['candidate_refs'][refs[0]]['candidate'].get('selected_rate_option_id')
-            calls = [{'name': 'calculate_savings_maturity', 'alias': 'm', 'args': {'arguments': {'candidate_terms': {
-                'candidate_ref': refs[0], 'kind': 'savings', 'rate_option_id': option, 'rate_basis': 'base_rate',
-                'monthly_contribution_krw': {'quote': '30만원'}}}}}]
+            terms = {'candidate_ref': refs[0], 'kind': 'savings', 'rate_option_id': option, 'rate_basis': 'base_rate',
+                     'monthly_contribution_krw': {'quote': '30만원'}}
+            if self.bad_terms:
+                terms['annual_rate_pct'] = {'quote': '3.5%'}
+            calls = [{'name': 'calculate_savings_maturity', 'alias': 'm',
+                      'args': {'arguments': {'candidate_terms': terms}}}]
         else:
             calls = [{'name': 'calculate_savings_principal', 'alias': 'p', 'args': {'arguments': {
                 'monthly_contribution_krw': {'quote': '30만원'}, 'term_months': {'quote': '12개월'}}}}]
@@ -78,7 +89,7 @@ def _elapse(budget, seconds):
     budget.deadline -= seconds
 
 
-def _run(search_seconds):
+def _run(search_seconds=0, rows=None, bad_terms=False):
     budget = ExecutionBudget(seconds=30, max_calls=18, terminal_seconds=5, review_seconds=5,
                              terminal_calls=1, review_calls=1)
 
@@ -88,7 +99,7 @@ def _run(search_seconds):
         _elapse(budget, search_seconds)  # a slow live retriever
         _ensure_time()
         return {'outcome': 'found', 'facts': [], 'warnings': [],
-                'hits': [product_hit(_row(i), AS_OF) for i in (1, 2, 3)]}
+                'hits': [product_hit(r, AS_OF) for r in rows or [_row(i) for i in (1, 2, 3)]]}
 
     def select(context):
         return {'mode': 'recommendations', 'needed_fields': [],
@@ -102,7 +113,7 @@ def _run(search_seconds):
 
     agents = build_search_bindings(product_searcher=retrieve, policy_searcher=retrieve,
                                    product_selector=select, policy_selector=select)
-    agents['fund'] = build_fund_binding(FundModel())
+    agents['fund'] = build_fund_binding(FundModel(bad_terms))
     graph = build_workflow(configured_supervisor_factory=lambda cfg: Supervisor(
         decide=decide, budget=cfg['configurable']['execution_budget']),
         agents=agents, complete=True, advice_model=ReplayModel(), reflection_model=PassingReflection())
@@ -112,7 +123,7 @@ def _run(search_seconds):
 
 
 def test_unaffordable_replan_keeps_verified_results():
-    out, budget = _run(search_seconds=12)  # 20s work budget, 12s already spent
+    out, budget = _run(search_seconds=12, bad_terms=True)  # 20s work budget, 12s already spent
     report = out['workflow_report']
     assert report['replans'] == []
     assert {'code': 'REPLAN_SKIPPED_BUDGET', 'reason': 'execution_blocked'} in budget.report()['diagnostics']
@@ -123,7 +134,7 @@ def test_unaffordable_replan_keeps_verified_results():
 
 
 def test_affordable_replan_still_runs():
-    out, _ = _run(search_seconds=0)
+    out, _ = _run(bad_terms=True)
     assert [r['reason'] for r in out['workflow_report']['replans']] == ['execution_blocked']
     assert out['workflow_report']['status'] == 'partial'
     assert out['workflow_report']['response']['candidate_cards']
@@ -135,3 +146,37 @@ def test_can_replan_requires_budget_for_the_work_done_so_far(spent, expected):
                              terminal_calls=1, review_calls=1)
     _elapse(budget, spent)  # 20s work budget: spent <= remaining work time to redo it
     assert budget.can_replan() is expected
+
+
+def _candidates(out):
+    results = out.get('agent_results') or {}
+    return {t['candidate_scope']['rate_option_id']: (t['status'], results.get(t['task_id'], {}))
+            for t in out['execution_plan']['tasks'] if t.get('candidate_scope')}
+
+
+def test_savings_recommendation_completes_in_one_pass():
+    """Unstated timing -> documented month-end assumption; a free-installment option
+    uses the user's monthly amount as its schedule. No replan is needed."""
+    out, _ = _run(rows=[_row(1), _row(2, saving_type='F')])
+    assert out['workflow_report']['replans'] == []
+    candidates = _candidates(out)
+    assert {status for status, _ in candidates.values()} == {'completed'}
+    # What the user sees: the dashboard calculation of each candidate.
+    dashboard = out['workflow_report']['response']['dashboard']
+    assumptions = {ref.split(':')[-1]: c.get('assumptions') or [] for c in dashboard['calculations']
+                   for ref in c.get('candidate_refs') or []}
+    assert '정액 적립 및 월말 납입 가정' in assumptions['001']
+    assert {'자유적립식: 매월 같은 금액을 납입한다고 가정', '월말 납입 가정'} <= set(assumptions['002'])
+
+
+def test_disclosure_gap_excludes_only_that_candidate_without_replan():
+    """A compound option without a disclosed period cannot be computed; a new plan
+    cannot change the disclosure, so no replan: the other candidates still answer."""
+    out, _ = _run(rows=[_row(1), _row(2, rate_type='M')])
+    assert out['workflow_report']['replans'] == []
+    candidates = _candidates(out)
+    status, result = candidates['fss:saving:002:M:12:S']
+    assert status == 'needs_input'
+    assert {i['source'] for i in result['data']['missing_requirements']} == {'product'}
+    assert candidates['fss:saving:001:S:12:S'][0] == 'completed'
+    assert out['workflow_report']['status'] == 'partial'

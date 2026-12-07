@@ -11,6 +11,13 @@ from ..tools.benefits import BenefitInput
 from .search_adapter import upstream_items, normalize_product
 from agent.node_agents.search.catalog_conditions import catalog_records, rate_caveat
 
+# Documented calculation defaults (Supervisor guide: savings are month-end fixed
+# installments; v36 guided path: monthly compounding when the disclosure has no
+# period). The LLM path applies only the timing default, when the user did not state
+# it, and always reports it as an assumption. The guided path uses both constants.
+DEFAULT_CONTRIBUTION_TIMING = 'end'
+DEFAULT_COMPOUNDS_PER_YEAR = 12
+
 
 def get_path(obj: Any, path: str) -> Any:
     for key in path.split('.'):
@@ -122,19 +129,31 @@ def candidate_terms(entry:dict,*,kind:str,rate_option_id:str|None=None,rate_basi
     if kind in ('deposit','savings'):
         interest={'단리':'simple','S':'simple','simple':'simple','복리':'compound','M':'compound','compound':'compound'}.get(o.get('rate_type',o.get('rate_type_code')))
         if interest is None: raise Blocked(['rate_type'],'단리/복리 구분 필요',source='product')
-        if kind=='savings' and o.get('saving_type',o.get('saving_type_code')) not in ('정액적립식','S','fixed','fixed_installment'):
-            raise Blocked(['saving_type'],'정액적립식만 지원; 자유적립식은 실제 납입 일정이 필요합니다.',source='product')
+        saving_type=o.get('saving_type',o.get('saving_type_code'))
+        fixed_installment=saving_type in ('정액적립식','S','fixed','fixed_installment')
+        if kind=='savings' and not fixed_installment:
+            if saving_type not in ('자유적립식','F','free','free_installment'):
+                raise Blocked(['saving_type'],'적립 방식(정액/자유) 확인 필요',source='product')
+            # A free-installment product has no fixed schedule of its own; the user's
+            # monthly amount (required below) is the schedule. Shown as an assumption.
+            assumptions.append('자유적립식: 매월 같은 금액을 납입한다고 가정')
         term=_required(o,'term_months')
         cp=o.get('compounds_per_year')
         if cp is not None:
             if inputs.get('compounds_per_year') not in (None,cp): raise Blocked(['compounds_per_year'],'공시 복리 주기와 입력 충돌')
             inputs['compounds_per_year']=cp
-        elif interest=='compound' and inputs.get('compounds_per_year') is not None:
+        elif interest=='compound':
+            if inputs.get('compounds_per_year') is None:
+                # The period is a disclosure fact: never assumed here, and a new plan
+                # cannot supply it, so it is reported as a product-side gap.
+                raise Blocked(['compounds_per_year'],'공시에 복리 적용 주기가 없어 복리 계산 불가',source='product')
             assumptions.append(f'복리 적용 주기 미확인: 연 {inputs["compounds_per_year"]}회 가정')
         if inputs.get('tax_rate_pct') is not None:
             assumptions.append(f'개인 과세 조건 미확인: 세율 {inputs["tax_rate_pct"]}% 가정')
         if kind=='savings':
-            assumptions.append('정액 적립 및 '+('월초' if inputs.get('contribution_timing')=='beginning' else '월말')+' 납입 가정')
+            # Documented default (month-end) unless the user stated the timing.
+            inputs.setdefault('contribution_timing',DEFAULT_CONTRIBUTION_TIMING)
+            assumptions.append(('정액 적립 및 ' if fixed_installment else '')+('월초' if inputs['contribution_timing']=='beginning' else '월말')+' 납입 가정')
         amount_field='principal_krw' if kind=='deposit' else 'monthly_contribution_krw'
         amount=_required(inputs,amount_field,'input')
         minimum=c.get('min_subscription_amount_krw',a.get('min_subscription_amount_krw'))

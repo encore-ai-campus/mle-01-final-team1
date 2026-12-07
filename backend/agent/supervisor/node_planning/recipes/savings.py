@@ -10,11 +10,7 @@ def recipe_saving_recommendation(b, tid, question, facts, v, term, h, amount, na
     b.fund('principal_check',principal_objective+obj+
            ' 이미 확보된 정보로 가능하면 납입/예치 여력도 검토하되, 요청되지 않은 소득·생활비·자산 확인 때문에 독립 원금 계산을 중단하지 말 것.'+
            (f' 비상금 {v("emergency_reserve_krw")}원은 예치하지 않음.' if deposit else ''))
-    # Same documented assumption as the guided path and simple savings calculation:
-    # month-end contribution unless the user stated otherwise, shown as an assumption.
-    # Without it an unstated timing makes every candidate needs_input and costs a replan.
-    timing='' if deposit else ' 납입 시점이 명시되지 않았으면 월말 납입으로 가정하고 가정임을 표시.'
-    b.fund('candidate_calculation',f'배정된 단일 후보의 예상 세전·세후 만기금. {obj}{timing}',('product_search',),source='product_search')
+    b.fund('candidate_calculation',f'배정된 단일 후보의 예상 세전·세후 만기금. {obj}',('product_search',),source='product_search')
     if tid=='product_policy_combination':
         b.policy('policy_search',question);b.checks+=['상품과 정책은 상호보완 요소이며 경쟁 시나리오 아님','정책 지원금을 적금 만기금에 자동 합산하지 않음']
 
