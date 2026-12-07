@@ -335,6 +335,18 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                 plan = result.get('execution_plan') or {}
                 outputs = result.get('agent_results') or {}
                 reviews = result.get('review_results') or {}
+                for task_id, review in reviews.items():
+                    if not isinstance(review, dict):
+                        continue
+
+                    reflection = review.get('reflection') or {}
+                    if reflection.get('status') in ('revise', 'needs_check'):
+                        logger.warning(
+                            'Reflection review: task=%s status=%s issues=%s',
+                            task_id,
+                            reflection.get('status'),
+                            reflection.get('issues', []),
+                        )
                 policy_routes = [note.get('route') for note in execution.get('diagnostics', [])
                                  if isinstance(note, dict) and note.get('code') == 'SEARCH_ROUTE'
                                  and note.get('domain') == 'policy'
