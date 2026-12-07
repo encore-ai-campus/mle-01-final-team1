@@ -122,6 +122,16 @@ LABELS={'financial_profile.monthly_net_income_krw':'월 실수령액',
     'target_amount_krw':'목표 금액','monthly_budget_krw':'월 저축 예산','initial_goal_assets_krw':'현재 목표 자금',
     'contribution_timing':'납입 시점(beginning: 월초, end: 월말)'}
 CATALOG_ONLY=frozenset({'annual_rate_pct','term_months'})
+CATALOG_SOURCES=frozenset({'product','policy'})
+
+
+def catalog_only_gap(result):
+    """needs_input caused only by the candidate's own disclosed data (e.g. no
+    compounding period, or the stated amount is outside its disclosed limit).
+    A new plan or a user answer cannot change a disclosure."""
+    issues=((result or {}).get('data') or {}).get('missing_requirements')
+    return (isinstance(result,dict) and result.get('status')=='needs_input' and isinstance(issues,list) and bool(issues)
+            and all(isinstance(i,dict) and i.get('source') in CATALOG_SOURCES for i in issues))
 
 
 def missing_user_fields(task,output):

@@ -88,6 +88,32 @@ def _meta(out, row, keys):
     return {**_source(out), **{k: deepcopy(row[k]) for k in keys if k in row}}
 
 
+def _exclude_candidate_disclosure_gaps(resolved, tasks, results):
+    """A per-candidate calculation that its own disclosure cannot support (e.g. no
+    compounding period, amount outside the disclosed limit) is an excluded
+    alternative, not missing work, while another candidate of the same template
+    answered. Its reason is stated next to the candidate name."""
+    from agent.candidates.partial_fund import catalog_only_gap
+    for t in tasks:
+        tid, scope, out = t['task_id'], t.get('candidate_scope'), results.get(t['task_id'])
+        if (resolved.blocked.get(tid) != 'TASK_NOT_COMPLETED' or t.get('status') != 'needs_input'
+                or not isinstance(scope, dict) or obj(out).get('run_id') != t.get('run_id')
+                or not catalog_only_gap(out) or any(tid in s['depends_on'] for s in tasks)):
+            continue
+        siblings = [s['task_id'] for s in tasks if s is not t and s.get('scenario_id') == t.get('scenario_id')
+                    and obj(s.get('candidate_scope')).get('template_task_id') == scope.get('template_task_id')]
+        if not any(s in resolved.accepted for s in siblings):
+            continue
+        reasons = list(dict.fromkeys(i['reason'] for i in out['data']['missing_requirements'] if text(i.get('reason'))))
+        source = obj(obj(resolved.accepted.get(scope.get('source_task_id'))).get('data'))
+        name = next((c.get('name') for c in rows(source.get('candidates'))
+                     if isinstance(c, dict) and c.get('candidate_id') == scope.get('candidate_id') and text(c.get('name'))), None)
+        del resolved.blocked[tid]
+        resolved.excluded[tid] = reasons
+        resolved.warnings.append(f"{name or '일부 후보'}: 공시 조건상 계산에서 제외했습니다"
+                                 + (f" ({', '.join(reasons)})." if reasons else '.'))
+
+
 class Resolved:
     def __init__(self, question, intent, scenarios, baseline, *, general=False):
         self.question = question
@@ -98,6 +124,7 @@ class Resolved:
         self.items = {}
         self.accepted = {}
         self.blocked = {}
+        self.excluded = {}  # candidate tasks left out by their own disclosure, not missing work
         self.warnings = []
         self.omissions = []
         self.outcomes = []
@@ -434,6 +461,7 @@ def resolve_state(state: Mapping[str, Any], *, general=False):
                     resolved.warnings.extend(review[k]['issues'])
     if any(t.get('status')=='running' for t in tasks):
         raise AdviceBlocked('ACTIVE_TASKS_RUNNING')
+    _exclude_candidate_disclosure_gaps(resolved,tasks,results)
     if not resolved.accepted:
         return resolved
     for tid,out in resolved.accepted.items():

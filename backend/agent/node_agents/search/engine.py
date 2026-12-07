@@ -552,5 +552,11 @@ class SearchAgent:
         if incomplete_review: warnings.append('REVIEW_POOL_EXHAUSTED')
         if self.domain=='product' and len(spec.get('product_types',[]))>1 and not spec.get('sort') and limit>=len(spec['product_types']) and set(spec['product_types'])-{c['product_type'] for c in items}:
             warnings.append('PRODUCT_TYPE_COVERAGE_INCOMPLETE')
-        outcome='partial' if unknown or missing_facts or raw['outcome']=='partial' or incomplete_review or 'PRODUCT_TYPE_COVERAGE_INCOMPLETE' in warnings or 'REQUIRED_TEXT_CONSTRAINT_UNVERIFIED_OR_FAILED' in warnings or 'REVIEW_TEXT_CLIPPED' in warnings or any(c['eligibility']['status']=='needs_check' for c in items) else 'found' if items or facts else 'no_match'
+        # `partial` means the requested result itself is short: missing facts, a missing
+        # product type, or fewer candidates than the slot while some hits could not be
+        # verified. A delivered candidate with conditions to confirm (needs_check) is a
+        # complete, conditional recommendation; its card and warnings carry the conditions.
+        shortfall=len(items)<limit and bool(unknown or raw['outcome']=='partial' or incomplete_review
+                                              or 'REQUIRED_TEXT_CONSTRAINT_UNVERIFIED_OR_FAILED' in warnings or 'REVIEW_TEXT_CLIPPED' in warnings)
+        outcome='partial' if missing_facts or shortfall or 'PRODUCT_TYPE_COVERAGE_INCOMPLETE' in warnings else 'found' if items or facts else 'no_match'
         return result('completed',f'추천 후보 {len(items)}개 및 조사 사실 {len(facts)}건을 반환했습니다.',outcome=outcome,items=items,facts=facts,warnings=warnings)

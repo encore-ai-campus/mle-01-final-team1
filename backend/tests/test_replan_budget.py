@@ -172,7 +172,8 @@ def test_savings_recommendation_completes_in_one_pass():
 
 def test_disclosure_gap_excludes_only_that_candidate_without_replan():
     """A compound option without a disclosed period cannot be computed; a new plan
-    cannot change the disclosure, so no replan: the other candidates still answer."""
+    cannot change the disclosure, so no replan. The other candidate answers, so the
+    gap is an excluded alternative (reason shown by name), not an incomplete answer."""
     out, _ = _run(rows=[_row(1), _row(2, rate_type='M')])
     assert out['workflow_report']['replans'] == []
     candidates = _candidates(out)
@@ -180,6 +181,29 @@ def test_disclosure_gap_excludes_only_that_candidate_without_replan():
     assert status == 'needs_input'
     assert {i['source'] for i in result['data']['missing_requirements']} == {'product'}
     assert candidates['fss:saving:001:S:12:S'][0] == 'completed'
+    report = out['workflow_report']
+    assert report['status'] == 'completed'
+    coverage = report['response']['objective_coverage']
+    assert coverage['status'] == 'covered'
+    assert [t['reason_codes'] for t in coverage['tasks'] if t['status'] == 'excluded'] == [['CANDIDATE_DISCLOSURE_GAP']]
+    assert any(w.startswith('청년적금2: 공시 조건상 계산에서 제외') for w in report['response']['warnings'])
+
+
+def test_conditional_eligibility_is_a_complete_recommendation():
+    """Candidates whose eligibility is only to be confirmed are delivered with their
+    conditions; that alone does not make the answer partial."""
+    out, _ = _run()
+    report = out['workflow_report']
+    search = out['agent_results']['product_search']
+    assert 'ELIGIBILITY_OR_AVAILABILITY_UNVERIFIED' in search['warnings']
+    assert search['data']['search_meta']['outcome'] == 'found'
+    assert report['status'] == 'completed'
+    assert report['response']['objective_coverage']['status'] == 'covered'
+
+
+def test_every_candidate_excluded_is_still_partial():
+    """With no candidate calculation left, the requested result really is missing."""
+    out, _ = _run(rows=[_row(1, rate_type='M'), _row(2, rate_type='M')])
     assert out['workflow_report']['status'] == 'partial'
 
 

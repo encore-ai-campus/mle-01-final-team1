@@ -116,12 +116,14 @@ def _fact_coverage(task,data,items):
 def build_coverage(state,resolved):
     """Structural coverage only; it does not prove semantic satisfaction of a question."""
     plan=obj(state.get('execution_plan')); items=list(resolved.items.values()); results=[]; group={}
+    excluded=getattr(resolved,'excluded',None) or {}
     for t in rows(plan.get('tasks')):
         if not isinstance(t,dict):continue
         tid=t.get('task_id'); out=resolved.accepted.get(tid); data=obj(obj(out).get('data'))
         used=[i for i in items if obj(i.get('payload')).get('source_task_id')==tid]
         reasons=[]; outcome=None; marker=obj(data.get('partial_calculation'))
-        if not out: reasons.append(resolved.blocked.get(tid,'TASK_UNVERIFIED'))
+        if tid in excluded: reasons.append('CANDIDATE_DISCLOSURE_GAP')
+        elif not out: reasons.append(resolved.blocked.get(tid,'TASK_UNVERIFIED'))
         elif t.get('agent') in ('policy','product'):
             outcome=obj(data.get('search_meta')).get('outcome','unknown')
             if outcome in ('no_match','unsupported_scope','unknown'): reasons.append('NO_VERIFIED_SEARCH_COVERAGE')
@@ -134,7 +136,7 @@ def build_coverage(state,resolved):
         if marker: reasons.append('FUND_PARTIAL_CALCULATION')
         reasons.extend(o.get('code','OMISSION') for o in resolved.omissions if o.get('task_id')==tid)
         row={'task_id':tid,'run_id':t.get('run_id'),'scenario_id':t.get('scenario_id'),'agent':t.get('agent'),
-             'status':'partial' if out and reasons else 'covered' if out else 'unavailable','reason_codes':list(dict.fromkeys(reasons)),
+             'status':'excluded' if tid in excluded else 'partial' if out and reasons else 'covered' if out else 'unavailable','reason_codes':list(dict.fromkeys(reasons)),
              'reference_count':len(used)}
         if outcome: row['search_outcome']=outcome
         if marker: row['partial_calculation']=deepcopy(marker)
@@ -142,7 +144,7 @@ def build_coverage(state,resolved):
         results.append(row); group.setdefault(t.get('scenario_id'),[]).append(row)
     scenario_rows=[]
     for s in resolved.scenarios:
-        own=group.get(s['id'],[])
+        own=[x for x in group.get(s['id'],[]) if x['status']!='excluded']
         status='covered' if own and all(x['status']=='covered' for x in own) else 'partial' if any(x['status']!='unavailable' for x in own) else 'unavailable'
         scenario_rows.append({'scenario_id':s['id'],'label':s['label'],'status':status,'task_ids':[x['task_id'] for x in own]})
     goals=[]
@@ -154,10 +156,10 @@ def build_coverage(state,resolved):
             ref=g['goal_ref']; matched=[i for i in items if i['kind'] in ('G','R','M') and i['payload'].get('goal_ref')==ref]
             goals.append({'goal_ref':ref,'status':'covered' if matched else 'unavailable',
                           'source_task_ids':list(dict.fromkeys(i['payload']['source_task_id'] for i in matched))})
-    status='not_applicable' if resolved.general else 'partial' if not results or any(t['status']!='covered' for t in results) or any(s['status']!='covered' for s in scenario_rows) or any(g['status']!='covered' for g in goals) else 'covered'
+    status='not_applicable' if resolved.general else 'partial' if not results or any(t['status'] not in ('covered','excluded') for t in results) or any(s['status']!='covered' for s in scenario_rows) or any(g['status']!='covered' for g in goals) else 'covered'
     return {'schema_version':'coverage.v1','status':status,'basis':'reviewed_task_and_reference_coverage_not_semantic_guarantee',
             'tasks':results,'scenarios':scenario_rows,'goals':goals,'verified_task_count':len(resolved.accepted),
-            'unresolved_task_count':sum(t['status']!='covered' for t in results)}
+            'unresolved_task_count':sum(t['status'] not in ('covered','excluded') for t in results)}
 
 
 def enrich_response(state,resolved,response):

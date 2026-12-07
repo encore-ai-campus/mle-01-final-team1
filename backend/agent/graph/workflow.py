@@ -24,6 +24,7 @@ from agent.supervisor.graph import build_main_supervisor_node
 from agent.supervisor.tools.memory import latest_user_text
 from agent.graph.execution_policy import budget_scope, get_budget, measured
 from agent.consultation.context import task_inputs, scoped_question, scoped_quotes, validate_dispatch_scope, scoped_answers
+from agent.candidates.partial_fund import catalog_only_gap
 from agent.consultation.clarification import combined_query
 from agent.consultation.resume_search import fingerprint, validate_resume
 from agent.candidates.fanout import expand_ready, project_candidate_input, SCOPE
@@ -160,27 +161,16 @@ def _build_input(binding: AgentBinding, state: WorkflowState, task: dict) -> Age
 
 
 def _repairable_work(state):
-    """Only missing input/plan-correctable errors warrant another planning call.
+    """A catalog-only gap (see catalog_only_gap) is not repairable by a new plan.
+    Only missing input/plan-correctable errors warrant another planning call.
     No automatic replan for exhausted budgets, transport/auth failures, invalid retriever
     envelopes or arbitrary code errors. Existing legacy tests use their old policy.
     """
     results = state.get("agent_results") or {}
     tasks = {t["task_id"]: t for t in (state.get("execution_plan") or {}).get("tasks", [])}
     return [tid for tid in work_replan_tasks(state)
-            if (tasks[tid].get("status") == "needs_input" and not _catalog_only_gap(results.get(tid)))
+            if (tasks[tid].get("status") == "needs_input" and not catalog_only_gap(results.get(tid)))
             or bool(set((results.get(tid) or {}).get("warnings") or []) & {"INVALID_SEARCH_INPUT", "INVALID_PROFILE_VIEW"})]
-
-
-CATALOG_SOURCES = frozenset({"product", "policy"})
-
-
-def _catalog_only_gap(result):
-    """needs_input caused only by the candidate's disclosed data (e.g. an unsupported
-    rate option). A new plan cannot change a disclosure, so it is not repairable:
-    the task stays unavailable and the answer reports it (partial)."""
-    issues = ((result or {}).get("data") or {}).get("missing_requirements")
-    return (isinstance(issues, list) and bool(issues)
-            and all(isinstance(i, dict) and i.get("source") in CATALOG_SOURCES for i in issues))
 
 
 def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
@@ -607,7 +597,9 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
             coverage=response.get('objective_coverage') or {}
             partial=prior.get('composition_status')=='partial' or bool((response.get('dashboard') or {}).get('warnings')) or coverage.get('status')=='partial'
             report['objective_coverage']={k:coverage[k] for k in ('status','verified_task_count','unresolved_task_count') if k in coverage}
-            if prior.get('independent_work') and any(t.get('status') in ('failed','skipped','needs_input') for t in (state.get('execution_plan') or {}).get('tasks',[])):
+            excluded={t.get('task_id') for t in coverage.get('tasks') or [] if t.get('status')=='excluded'}
+            if prior.get('independent_work') and any(t.get('status') in ('failed','skipped','needs_input') and t.get('task_id') not in excluded
+                                                     for t in (state.get('execution_plan') or {}).get('tasks',[])):
                 partial=True
             report.update(status='partial' if partial else 'completed',financial_advice_available=True,response=response,
                           message='확인된 범위의 상담 결과입니다.' if partial else '검증된 상담 답변을 생성했습니다.')
