@@ -12,7 +12,9 @@ FUND_USER_FIELDS=frozenset({'annual_rate_pct','principal_krw','balance_krw','ori
     'monthly_payment_krw','remaining_months','elapsed_months','horizon_months',
     'target_amount_krw','monthly_budget_krw','initial_goal_assets_krw','monthly_contribution_krw',
     'deposit_principal_krw','term_months','contribution_timing'})
-LABELS={'annual_rate_pct':'현재 계약의 약정금리(연 %)', 'principal_krw':'원금',
+LABELS={'financial_profile.monthly_net_income_krw':'월 실수령액',
+    'financial_profile.monthly_living_expenses_krw':'월 생활비',
+    'annual_rate_pct':'현재 계약의 약정금리(연 %)', 'principal_krw':'원금',
     'balance_krw':'현재 잔액','original_principal_krw':'최초 계약 원금','monthly_payment_krw':'월 상환액',
     'remaining_months':'남은 계약 기간','elapsed_months':'이미 경과한 기간','horizon_months':'비교할 평가 기간',
     'target_amount_krw':'목표 금액','monthly_budget_krw':'월 저축 예산','initial_goal_assets_krw':'현재 목표 자금',
@@ -32,6 +34,9 @@ def missing_user_fields(task,output):
     result=[]
     for f in fields:
         if not isinstance(f,str):continue
+        # Savings projections may state a month-end assumption; this is not a
+        # user eligibility fact required to search or compare products.
+        if task.get('agent')=='fund' and f=='contribution_timing':continue
         matching=[i for i in issues if isinstance(i,dict) and i.get('field')==f]
         if any(i.get('source') not in ('input','profile',None) for i in matching):continue
         if task.get('candidate_source_task_id') and f in CATALOG_ONLY:

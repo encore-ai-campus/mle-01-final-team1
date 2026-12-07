@@ -9,7 +9,7 @@ const employmentLabels: Record<string, Profile['employment']> = {
   unemployed: '미재직',
 }
 
-function ageFromBirthDate(value: unknown): number | null {
+export function ageFromBirthDate(value: unknown): number | null {
   if (typeof value !== 'string') return null
   const birth = new Date(`${value}T00:00:00`)
   if (Number.isNaN(birth.getTime())) return null
@@ -46,16 +46,19 @@ export function mapProfile(data: MyProfileResponse): Profile {
   const income = financial?.monthly_net_income_krw ?? null
   const expenses = financial?.monthly_living_expenses_krw ?? null
   const debtPayment = financial?.monthly_debt_payment_krw ?? null
+  const totalDebt = financial?.total_debt_krw ?? null
+  // 총부채가 0원이면 별도 월 상환액이 없어도 상환 부담은 0원이다.
+  const effectiveDebtPayment = totalDebt === 0 ? 0 : debtPayment
 
   return {
     monthlyIncome: income ?? Number.NaN,
     monthlyExpense: expenses ?? Number.NaN,
     assets: financial?.total_assets_krw ?? Number.NaN,
-    debt: financial?.total_debt_krw ?? Number.NaN,
+    debt: totalDebt ?? Number.NaN,
     savings: financial?.available_assets_krw ?? Number.NaN,
     monthlySavable:
-      income !== null && expenses !== null && debtPayment !== null
-        ? Math.max(0, income - expenses - debtPayment)
+      income !== null && expenses !== null && effectiveDebtPayment !== null
+        ? Math.max(0, income - expenses - effectiveDebtPayment)
         : Number.NaN,
     region:
       [basic?.region_sido, basic?.region_sigungu]

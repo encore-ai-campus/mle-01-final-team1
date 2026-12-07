@@ -33,6 +33,11 @@ class ProfileApprovalService:
     ALLOWED_FIELDS = {
         "monthly_net_income_krw",
         "annual_gross_income_krw",
+        "monthly_living_expenses_krw",
+        "total_assets_krw",
+        "available_assets_krw",
+        "total_debt_krw",
+        "monthly_debt_payment_krw",
         "holdings",
         "liabilities",
         "policy_benefits",
@@ -495,6 +500,11 @@ class ProfileApprovalService:
         scalar_fields = {
             "monthly_net_income_krw",
             "annual_gross_income_krw",
+            "monthly_living_expenses_krw",
+            "total_assets_krw",
+            "available_assets_krw",
+            "total_debt_krw",
+            "monthly_debt_payment_krw",
         }
 
         record_fields = {
@@ -514,10 +524,10 @@ class ProfileApprovalService:
 
         if field in scalar_fields:
             if operation != "update":
-                raise ValueError("소득 필드는 update만 지원합니다.")
+                raise ValueError("금액 필드는 update만 지원합니다.")
 
             if type(value) is not int or value < 0:
-                raise ValueError("올바른 소득 금액이 필요합니다.")
+                raise ValueError("올바른 금액이 필요합니다.")
 
             validate_profile("financial_profile", {field: value})
             proposed_value = value
@@ -610,6 +620,11 @@ class ProfileApprovalService:
         scalar_fields = {
             "monthly_net_income_krw",
             "annual_gross_income_krw",
+            "monthly_living_expenses_krw",
+            "total_assets_krw",
+            "available_assets_krw",
+            "total_debt_krw",
+            "monthly_debt_payment_krw",
         }
 
         merge_functions = {
@@ -992,10 +1007,10 @@ class ProfileApprovalService:
             # 3. 변경값을 결정한다.
             if field in scalar_fields:
                 if operation != "update":
-                    raise ValueError("소득은 update만 지원합니다.")
+                    raise ValueError("금액 필드는 update만 지원합니다.")
 
                 if type(value) is not int or value < 0:
-                    raise ValueError("올바르지 않은 소득 금액입니다.")
+                    raise ValueError("올바르지 않은 금액입니다.")
 
                 updated_value = value
 
@@ -1022,9 +1037,23 @@ class ProfileApprovalService:
                 "financial_profile",
                 {field: updated_value},
             )
+            if (
+                field == "monthly_debt_payment_krw"
+                and current["total_debt_krw"] == 0
+                and updated_value != 0
+            ):
+                raise ValueError("총부채가 0원이면 월 부채 상환액도 0원이어야 합니다.")
 
             # 4. 기존 버전 조건으로 금융 프로필을 수정한다.
             new_version = current["version"] + 1
+
+            updates = {
+                field: updated_value,
+                "version": new_version,
+                "snapshot_at": func.now(),
+            }
+            if field == "total_debt_krw" and updated_value == 0:
+                updates["monthly_debt_payment_krw"] = 0
 
             result = db.execute(
                 update(financial_profiles)
@@ -1032,11 +1061,7 @@ class ProfileApprovalService:
                 .where(
                     financial_profiles.c.version == current["version"]
                 )
-                .values({
-                    field: updated_value,
-                    "version": new_version,
-                    "snapshot_at": func.now(),
-                })
+                .values(updates)
             )
 
             if result.rowcount != 1:

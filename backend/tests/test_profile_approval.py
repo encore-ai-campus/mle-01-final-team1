@@ -23,6 +23,21 @@ def test_reject_invalid_income():
         )
 
 
+@pytest.mark.parametrize("field", [
+    "monthly_living_expenses_krw",
+    "total_assets_krw",
+    "available_assets_krw",
+    "total_debt_krw",
+    "monthly_debt_payment_krw",
+])
+def test_financial_amounts_are_editable_fields(field):
+    from api.profile import ChangeRequestBody
+
+    request = ChangeRequestBody(field=field, value=100000, expected_version=1)
+    assert request.field == field
+    assert field in ProfileApprovalService.ALLOWED_FIELDS
+
+
 def test_reject_invalid_version():
     service = ProfileApprovalService(uuid4())
 
