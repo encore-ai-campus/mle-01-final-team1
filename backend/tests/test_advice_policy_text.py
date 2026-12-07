@@ -61,6 +61,65 @@ class PolicyTextTests(unittest.TestCase):
         self.assertIn('자격·모집 상태 확인 필요',view['answer'])
         self.assertEqual(len(view['sections'][0]['source_text_refs']),8)
 
+    def test_policy_description_is_available_as_a_cited_benefit_source(self):
+        s = policy_state()
+        out = s['agent_results']['youth_benefits']
+        candidate = out['data']['candidates'][1]
+        description = '월 임차료 지원(최대 20만원/서울시 12개월, 국토부 24개월)'
+        candidate['key_attributes']['policy_description'] = description
+        ref = 'neo4j:YouthPolicy:b#policy_description'
+        candidate['evidence_refs'].append(ref)
+        out['evidence_refs'].append(ref)
+        resolved, _, _ = prepare_advice(s)
+        matches = [key for key, item in resolved.items.items()
+                   if item['kind'] == 'T' and item['payload'].get('evidence_ref') == ref]
+        self.assertEqual(len(matches), 1)
+        result, capture = compose(s, draft('[[' + matches[0] + ']]', matches))
+        self.assertIn(description, verified_view(s, result, capture)['answer'])
+
+    def test_verified_policy_application_link_is_rendered_by_server(self):
+        s = policy_state()
+        out = s['agent_results']['youth_benefits']
+        candidate = out['data']['candidates'][1]
+        candidate['application_url'] = 'https://example.invalid/verified-policy'
+        ref = 'neo4j:YouthPolicy:b#application_url'
+        candidate['evidence_refs'].append(ref)
+        out['evidence_refs'].append(ref)
+        _, _, ctx = prepare_advice(s)
+        info = next(row for row in ctx['references'] if row.get('ref') == 'C0002')
+        self.assertTrue(info.get('has_application_url'))
+        self.assertNotIn('https://example.invalid/verified-policy', str(ctx))
+        result, capture = compose(s, draft('[[C0002]]', ['C0002']))
+        view = verified_view(s, result, capture)
+        self.assertIn('정책 신청 링크', view['answer'])
+        self.assertIn(candidate['application_url'], view['answer'])
+
+    def test_policy_amount_order_rejects_a_rank_without_comparable_source_data(self):
+        s = policy_state()
+        s['messages'][0]['content'] = '지급 기준이 같으면 지원 한도가 큰 순으로 정리해줘.'
+        rejected, _ = compose(s, draft('[[C0002]]', ['C0002'], summary='두 후보는 월 지원 한도 기준으로 공동 상위입니다.'))
+        self.assertEqual(rejected['status'], 'failed')
+        self.assertEqual(rejected['diagnostics']['error_details']['reason'], 'unverified_policy_benefit_order')
+        accepted, capture = compose(s, draft('[[C0002]]의 지원 조건은 추가 확인이 필요합니다.', ['C0002']))
+        result = verified_view(s, accepted, capture)
+        self.assertIn('같은 지급 기준으로 비교할 수 있는 정책 한도가 확인되지 않았습니다.', result['answer'])
+
+    def test_policy_amount_order_renders_only_comparable_caps_in_descending_order(self):
+        s = policy_state()
+        s['messages'][0]['content'] = '월세 지원 한도가 큰 순으로 정리해줘.'
+        low, high = s['agent_results']['youth_benefits']['data']['candidates'][1:]
+        for candidate, amount in ((low, 10), (high, 30)):
+            candidate['availability'] = 'active'
+            candidate['key_attributes']['benefits'][0]['description'] = f'월세 지원금 월 최대 {amount}만원 최대 24개월 지원'
+        result, capture = compose(s, draft('[[C0002]]과 [[C0003]]의 기준을 안내합니다.', ['C0002', 'C0003']))
+        view = verified_view(s, result, capture)
+        answer = view['answer']
+        self.assertTrue(any(section['title'] == '같은 지급 기준의 정책 혜택 비교' for section in view['sections']))
+        high_line = '- 가상 지역 월세 지원: 월 300,000원'
+        low_line = '- 가상 청년월세 지원: 월 100,000원'
+        self.assertLess(answer.index(high_line), answer.index(low_line))
+        self.assertNotIn('가상 청년 1인가구 안심계약 지원: 월', answer)
+
     def test_exact_numeric_name_and_numbered_heading(self):
         r,capture=compose(policy_state(),draft('1. 가상 청년 1인가구 안심계약 지원\n2. 자격을 확인하세요.',['C0001'],title='1. 가상 청년 1인가구 안심계약 지원'))
         self.assertEqual(r['status'],'draft_ready');self.assertIn('1인가구',r['final_advice']['sections'][0]['title']);self.assertTrue(r['final_advice']['sections'][0]['body'].startswith('- '))

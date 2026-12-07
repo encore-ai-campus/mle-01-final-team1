@@ -23,6 +23,7 @@ def test_policy_vector_search_returns_ranked_hits_with_source_evidence():
     spec = normalize_spec("policy", {
         "mode": "recommendations",
         "semantic_query": QUERY,
+        "sort": [{"field": "semantic_score", "direction": "desc"}],
     })
     request: SearchRequest = {
         "domain": "policy",

@@ -14,7 +14,7 @@ from .profile_context import project_profile
 from agent.search_spec import compare, normalize_spec, resolve_spec, SearchSpecError, UnresolvedReference, RECORDS
 from agent.retrieval_contract import fact_matches_target
 from .validation import filter_and_order, enrich_policy_benefits, validate_facts, validate_constraint_checks, sort_for
-from .retrieval_stability import policy_priority
+from .retrieval_stability import order_policy_hits, policy_amount_order_requested
 from .catalog_conditions import KEY as CATALOG_CONDITIONS, SCOPE as CATALOG_SCOPE, catalog_records, unresolved_eligibility, grounded_review_checks
 
 IDENTITY = ("task_id", "run_id", "plan_revision", "scenario_id")
@@ -327,6 +327,9 @@ class SearchAgent:
             upstream=payload.get('upstream_results',{})
             spec=normalize_spec(self.domain,payload.get('search_spec'),upstream.keys())
             mode=spec['mode']
+            if (self.domain == 'policy' and mode in ('recommendations', 'mixed')
+                    and spec.get('sort') and policy_amount_order_requested(payload['user_query'])):
+                spec.pop('sort')
             if type(limit) is not int or (limit!=0 if mode=='facts' else not 1<=limit<=spec.get('requested_limit',3)): raise ValueError('invalid limit')
             if mode!='recommendations' and payload.get('fact_limit')!={'max_targets':10,'max_records':30}: raise ValueError('invalid fact_limit')
         except Exception:
@@ -480,8 +483,13 @@ class SearchAgent:
                 ordered=sorted(chosen,key=lambda x:(x[0]['category'],x[0]['_rank_key'],x[0]['source_id']))
                 candidates_by_id={h['source_id']:c for h,c in ordered}
                 chosen=[(h,candidates_by_id[h['source_id']]) for h in balanced_pool([h for h,c in ordered],spec,'product')]
-            elif any('region_match' in h['key_attributes'] for h,c in chosen) or any(r.get('required') and r.get('kind')=='require_benefit_type' for r in spec.get('review_constraints',[])):
-                chosen.sort(key=lambda x:policy_priority(x[0],spec))
+            else:
+                candidates_by_id = {hit['source_id']: candidate for hit, candidate in chosen}
+                ranked = order_policy_hits(
+                    [{**hit, 'eligibility': candidate['eligibility']} for hit, candidate in chosen],
+                    spec,
+                )
+                chosen = [(hit, candidates_by_id[hit['source_id']]) for hit in ranked]
             items=[c for _,c in chosen[:limit]]
             for i,c in enumerate(items,1): c['rank']=i
         except Exception: return result('failed','검색 후보 판단 계약 오류',warnings=['INVALID_SELECTION'])

@@ -4,7 +4,7 @@ from copy import deepcopy
 import re
 from agent.search_spec import OPTION_FIELDS, NUMERIC, compare, number, benefit_type, RECORDS
 from agent.retrieval_contract import discovery_requested, fact_matches_target
-from .retrieval_stability import balanced_pool, policy_priority, known_benefit_conflict
+from .retrieval_stability import balanced_pool, known_benefit_conflict, order_policy_hits, parse_krw
 
 
 def val(v):
@@ -108,18 +108,9 @@ def filter_and_order(hits,spec,domain,*,monthly_contribution=None):
         accepted.sort(key=lambda h:(h['category'],h['_rank_key'],h['source_id']))
         accepted=balanced_pool(accepted,spec,domain)
     elif domain=='policy' and not spec.get('sort'):
-        # With no structured coverage or required-benefit signal this is ordinary semantic ordering.
-        accepted.sort(key=lambda h:policy_priority(h,spec))
+        accepted = order_policy_hits(accepted, spec)
     else: accepted.sort(key=lambda h:(h['_rank_key'],h['source_id']))
     return accepted,unknown,excluded
-
-
-def _money(text):
-    m=re.fullmatch(r'\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(만\s*원|원)\s*',text)
-    if not m: return None
-    from decimal import Decimal
-    v=Decimal(m[1].replace(',',''))*(10000 if '만' in m[2] else 1)
-    return int(v) if v==int(v) else None
 
 
 def enrich_policy_benefits(hit):
@@ -137,7 +128,7 @@ def enrich_policy_benefits(hit):
         matches=list(re.finditer(pattern,text))
         if len(matches)!=1 or len(text)>=2400: continue
         m=matches[0]
-        required,support=_money(m[2]),_money(m[3]); monthly=bool(m[1])
+        required,support=parse_krw(m[2]),parse_krw(m[3]); monthly=bool(m[1])
         if required is None or support is None: continue
         if b.get('benefit_type') not in (None,'matching_contribution'): continue
         b['benefit_type']='matching_contribution'
