@@ -19,7 +19,7 @@ from .engine import _eligibility
 from .amount_limits import explicit_limits
 from .catalog_conditions import capture_catalog_conditions
 from .validation import filter_and_order, enrich_policy_benefits
-from .retrieval_stability import balanced_pool, policy_priority, region_info, known_benefit_conflict, required_benefits_confirmed, validate_region_codebook
+from .retrieval_stability import balanced_pool, order_policy_hits, region_info, known_benefit_conflict, required_benefits_confirmed, use_policy_benefit_priority, validate_region_codebook
 
 EMBEDDING_MODEL = 'text-embedding-3-small'
 VECTOR_INDEX = 'youth_policy_semantic_embedding'
@@ -112,6 +112,7 @@ RETURN p.policy_id AS id, p.policy_name AS name, p.policy_description AS policy_
        p.application_period AS application_period,p.application_method AS application_method,
        p.business_period_note AS business_period_note,
        p.application_url AS application_url,p.income_condition_note AS income_condition_note,
+       p['updated_at'] AS updated_at,p['reference_url_1'] AS reference_url_1,p['reference_url_2'] AS reference_url_2,
        evidence,benefits,regions,collect(DISTINCT i.institution_name) AS institutions
 '''
 PRODUCT_CHECK = '''
@@ -360,11 +361,70 @@ def product_hit(row, as_of, detail=None, rate_details=None):
                                       ref_for_field=lambda f: evidence_ref('FinancialProduct',pid,f,ev))
 
 
+_POLICY_METADATA_FIELDS = ('updated_at', 'reference_url_1', 'reference_url_2')
+
+
+@lru_cache(maxsize=1)
+def _policy_metadata_catalog():
+    path = Path(__file__).resolve().parents[4] / 'data' / 'processed' / 'youth_policy.json'
+    try:
+        source = json.loads(path.read_text(encoding='utf-8-sig'))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(source, dict) or not isinstance(source.get('records'), list):
+        return {}
+    fields = ('policy_name', 'policy_description', 'support_content', *_POLICY_METADATA_FIELDS)
+    return {row['policy_id']: {field: row.get(field) for field in fields}
+            for row in source['records'] if isinstance(row, dict) and isinstance(row.get('policy_id'), str)}
+
+
+def _policy_source_metadata(hit, detail):
+    attrs = hit['key_attributes']
+    policy_id = hit['source_id']
+    snapshot = {}
+    if any(not detail.get(field) for field in _POLICY_METADATA_FIELDS):
+        source = _policy_metadata_catalog().get(policy_id, {})
+        benefits = [r['benefit'].get('description') for r in detail.get('benefits', [])
+                    if isinstance(r, dict) and isinstance(r.get('benefit'), dict)]
+        if (source.get('policy_name') == hit['name'] and source.get('policy_description') == detail.get('policy_description')
+                and source.get('support_content') and benefits == [source['support_content']]):
+            snapshot = source
+
+    def value_and_ref(field):
+        if detail.get(field):
+            return detail[field], property_ref('YouthPolicy', policy_id, field)
+        return snapshot.get(field), f'youth_policy|{policy_id}|{field}|processed'
+
+    refs = []
+    updated_at, ref = value_and_ref('updated_at')
+    if isinstance(updated_at, str) and re.match(r'^\d{4}-\d{2}-\d{2}(?:$|T| )', updated_at):
+        if updated_on := _date(updated_at[:10]):
+            attrs['source_updated_on'] = updated_on
+            refs.append(ref)
+
+    urls = []
+    for field in ('reference_url_1', 'reference_url_2'):
+        url, ref = value_and_ref(field)
+        if not isinstance(url, str) or len(url) > 2048 or any(c.isspace() or ord(c) < 32 for c in url):
+            continue
+        try:
+            parsed = urlsplit(url)
+            if parsed.scheme in {'http', 'https'} and parsed.hostname and not parsed.username and not parsed.password:
+                urls.append(url)
+                refs.append(ref)
+        except ValueError:
+            continue
+    if urls:
+        attrs['reference_urls'] = list(dict.fromkeys(urls))
+    return refs
+
+
 def policy_hit(row, as_of, detail=None):
     pid = row['id']; p = detail or row; ev = p.get('evidence',[])
     status, _ = policy_availability(p, as_of)
     attrs = {'application_status':status,'benefits':[], 'benefits_complete':False}
-    for f in ('application_start_date','application_end_date','application_period','application_method','age_limit_flag','min_age','max_age','income_condition_note'):
+    for f in ('policy_description', 'application_start_date', 'application_end_date', 'application_period',
+              'application_method', 'age_limit_flag', 'min_age', 'max_age', 'income_condition_note'):
         if p.get(f) is not None:
             attrs[f] = _date(p[f]) if f in ('application_start_date','application_end_date') else p[f][:2400] if isinstance(p[f],str) else p[f]
     if number(row.get('score')): attrs['semantic_score'] = row['score']
@@ -398,6 +458,8 @@ def policy_hit(row, as_of, detail=None):
     refs.extend(evidence_ref('YouthPolicy',pid,f,ev) for f in (
         *POLICY_WINDOW_FIELDS, *POLICY_SCHEDULE_FIELDS, 'application_url', 'income_condition_note',
     ) if p.get(f))
+    if detail:
+        refs.extend(_policy_source_metadata(hit, detail))
     if detail and p.get('regions'):
         refs.extend(property_ref('Region', code, 'region_code') for code in p['regions'] if isinstance(code,str) and code)
     hit['evidence_refs']=sorted(set(refs))
@@ -568,10 +630,11 @@ class Neo4jSearcher:
         self.last_embedding_calls+=1; vector=self.embed(spec['semantic_query'])
         if not isinstance(vector,list) or len(vector)!=DIMENSIONS or not all(number(v) for v in vector) or not any(vector): raise LiveSearchError('INVALID_POLICY_QUERY_VECTOR')
         seen=set(); hits=[]; partial=False; invalid=0; inspected=0
-        # For uncomplicated searches preserve existing top-score ranking and query cost.
+        # Compare a bounded batch of relevant recommendations before applying the result limit.
         has_region=bool(self.region_codebook and profile.get('basic_profile',{}).get('region_sido'))
         has_constraints=bool(spec.get('review_constraints'))
         deeper=has_region or has_constraints
+        compare_benefits=use_policy_benefit_priority(spec)
         for pool in (50,100):
             rows=self._run(POLICY_VECTOR,index=VECTOR_INDEX,pool=pool,vector=vector)
             row_by_id={}; duplicates=set()
@@ -594,7 +657,7 @@ class Neo4jSearcher:
             if unknown: partial=True
             remaining=[h for h in ordered if h['source_id'] not in seen]
             # Expand detail reads before the LLM, never repeat embeddings or send >10 hits.
-            budget=min(POLICY_DETAIL_MAX-inspected, POLICY_DETAIL_BATCH if deeper else max(limit-len(hits),0))
+            budget=min(POLICY_DETAIL_MAX-inspected, POLICY_DETAIL_BATCH if deeper or compare_benefits else max(limit-len(hits),0))
             # Simple search may refill a bad snapshot on the second ANN pass.
             selected=remaining[:budget]
             if selected:
@@ -615,21 +678,27 @@ class Neo4jSearcher:
                         if info['status']=='different_area':
                             # APPLIES_TO does not prove a residence requirement: deprioritize, never reject on code alone.
                             warnings.append('POLICY_REGION_APPLICABILITY_REQUIRES_REVIEW')
+                    if compare_benefits:
+                        full['eligibility'] = _eligibility(full, profile)
                     hits.append(full)
-            preferred = sum((not has_region or h['key_attributes'].get('region_match',{}).get('status')=='matched_area')
-                            and required_benefits_confirmed(h,spec) for h in hits)
-            enough = len(hits)>=limit and (not deeper or preferred>=limit)
+            preferred = [h for h in hits
+                         if (not has_region or h['key_attributes'].get('region_match', {}).get('status') == 'matched_area')
+                         and required_benefits_confirmed(h, spec)]
+            open_count = sum(h['availability'] == 'active' for h in preferred)
+            requested = min(limit, spec.get('requested_limit', 3))
+            enough = (len(hits) >= limit and (not deeper or len(preferred) >= limit)
+                      and (not compare_benefits or open_count >= requested))
             if enough or (len(rows)<pool and not any(h['source_id'] not in seen for h in ordered)) or inspected>=POLICY_DETAIL_MAX:
                 break
         if invalid: warnings.append(f'POLICY_INVALID_VECTOR_ROWS:{invalid}'); partial=True
         # Prefer known graph region / safely extracted requested matching benefits before taking a review pool.
         # Explicit semantic sort is authoritative; relevance is not a factual eligibility decision.
-        if deeper and not spec.get('sort'):
-            hits.sort(key=lambda h:policy_priority(h,spec))
+        if compare_benefits or (deeper and not spec.get('sort')):
+            hits = order_policy_hits(hits, spec)
         else:
             reverse=not spec.get('sort') or spec['sort'][0]['direction']=='desc'
             hits.sort(key=lambda h:((-1 if reverse else 1)*h['key_attributes']['semantic_score'],h['source_id']))
-        if deeper and preferred<limit and inspected>=POLICY_DETAIL_MAX:
+        if deeper and len(preferred) < limit and inspected >= POLICY_DETAIL_MAX:
             partial=True; warnings.append('POLICY_DETAIL_BUDGET_EXHAUSTED')
         if len(hits)>limit or any(h['source_id'] not in seen for h in ordered) or len(rows)>=pool:
             warnings.append('POLICY_REVIEW_POOL_LIMITED')

@@ -6,7 +6,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping
 from agent.node_agents.search.contracts import rate_option_evidence_matches
 from ..contracts import AdviceContractError, AdviceBlocked
-from .source_text import add_source_texts, safe_source_text
+from .source_text import add_source_texts, policy_field_evidence, safe_public_url, safe_source_text
 
 MAX_TASKS = 12
 MAX_ITEMS = 1000
@@ -252,6 +252,11 @@ def _resolve_search(resolved, out, agent):
                    'availability': c['availability'], 'summary_reason': str(c.get('summary_reason',''))[:500],
                    'as_of': c.get('as_of'), 'benefit_descriptions': [str(b.get('description',''))[:400] for b in rows(attrs.get('benefits'))[:10] if isinstance(b,dict)],
                    'selected_rate_option_id': c.get('selected_rate_option_id')}
+        if agent == 'policy':
+            context['has_application_url'] = bool(
+                safe_public_url(c.get('application_url'))
+                and policy_field_evidence(c, 'application_url', refs.intersection(c['evidence_refs']))
+            )
         key = resolved.add('C', ref, context=context, internal={'candidate': c, 'source': _source(out), 'agent': agent})
         # Canonical condition details are carried to cards and the composer;
         # avoid a second generic warning per candidate. Keep legacy fail-closed.

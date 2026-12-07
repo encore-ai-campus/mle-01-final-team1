@@ -202,3 +202,161 @@ def test_review_pool_exhaustion_is_partial_not_global_no_match():
     db=FakeNeo4j([product(f'p{i:02}') for i in range(15)])
     r=fixed_agent(build_financial_product_agent,db,lambda _: {'mode':'no_match','selected':[],'needed_fields':[]}).invoke(payload('product',{'mode':'recommendations','product_types':['savings']}))
     assert r['data']['search_meta']['outcome']=='partial' and 'REVIEW_POOL_EXHAUSTED' in r['warnings']
+
+
+def test_policy_vector_compares_relevant_benefits_before_trimming():
+    low = policy('low', .99, benefit='매월 본인이 10만 원을 저축하면 정부가 10만 원을 지원')
+    high = policy('high', .95, benefit='매월 본인이 10만 원을 저축하면 정부가 30만 원을 지원')
+    db = FakeNeo4j(policies=[low, high])
+    spec = {'mode': 'recommendations', 'semantic_query': '청년 매칭 지원'}
+    result = db(request('policy', spec, limit=1))
+    assert [hit['source_id'] for hit in result['hits']] == ['high']
+    assert db.last_embedding_calls == 1
+
+
+@pytest.mark.parametrize('description', ['현금 지원금', '월세 지원금', '이자 지원금'])
+def test_policy_ranks_comparable_published_amounts_after_review(description):
+    rows = [
+        policy('low', .99, benefit=f'{description} 월 10만 원 지급 (12개월)'),
+        policy('one-off', .98, benefit=f'{description} 일시금 100만 원 지급'),
+        policy('cap', .97, benefit=f'{description} 월 최대 90만 원 지급 (12개월)'),
+        policy('longer', .96, benefit=f'{description} 월 95만 원 지급 (24개월)'),
+        policy('high', .95, benefit=f'{description} 월 30만 원 지급 (12개월)'),
+    ]
+    db = FakeNeo4j(policies=rows)
+    spec = {'mode': 'recommendations', 'semantic_query': '청년 지원'}
+    result = fixed_agent(build_policy_agent, db).invoke(payload('policy', spec))
+    assert [item['policy_id'] for item in result['data']['candidates']] == ['high', 'one-off', 'cap']
+
+
+def test_policy_benefit_does_not_override_application_status_or_eligibility():
+    active = policy('active', .95, benefit='월세 지원금 월 10만 원 지급 (12개월)')
+    unknown = policy('unknown', .99, benefit='월세 지원금 월 50만 원 지급 (12개월)')
+    for record in unknown:
+        record.pop('application_start_date')
+        record.pop('application_end_date')
+    ineligible = policy('ineligible', .98, benefit='월세 지원금 월 90만 원 지급 (12개월)')
+    for record in ineligible:
+        record['min_age'] = 30
+        record['max_age'] = 35
+    db = FakeNeo4j(policies=[unknown, ineligible, active])
+    spec = {'mode': 'recommendations', 'semantic_query': '청년 주거비 지원'}
+    view = {'basic_profile': {'age': 24}, 'financial_profile': {}}
+    result = db(request('policy', spec, limit=3, profile=view))
+    assert [hit['source_id'] for hit in result['hits']] == ['active', 'unknown']
+
+
+def test_explicit_policy_semantic_sort_overrides_benefit_priority():
+    low = policy('low', .99, benefit='월세 지원금 월 10만 원 지급 (12개월)')
+    high = policy('high', .95, benefit='월세 지원금 월 30만 원 지급 (12개월)')
+    db = FakeNeo4j(policies=[low, high])
+    spec = {'mode': 'recommendations', 'semantic_query': '청년 주거비 지원',
+            'sort': [{'field': 'semantic_score', 'direction': 'desc'}]}
+    result = db(request('policy', spec, limit=2))
+    assert [hit['source_id'] for hit in result['hits']] == ['low', 'high']
+
+def test_policy_ranks_fixed_cash_on_a_labeled_line_of_the_source():
+    low = policy('low', .99, benefit='○ 사업대상: 보호 종료 청년\n- 지원내용: 매월 30만원 현금 지급(본인 명의 계좌 이체)')
+    high = policy('high', .95, benefit='○ 사업대상: 보호 종료 청년\n- 지원내용: 매월 50만원 현금 지급(본인 명의 계좌 이체)')
+    db = FakeNeo4j(policies=[low, high])
+    spec = {'mode': 'recommendations', 'semantic_query': '청년 자립 지원수당'}
+    result = db(request('policy', spec, limit=1))
+    assert [hit['source_id'] for hit in result['hits']] == ['high']
+
+
+def test_policy_parses_labeled_matching_clause_without_adding_other_benefits():
+    low = policy('low', .99, benefit='○ 근로소득장려금 지원\n· 매월 10만원 저축 시 정부가 월 10만원 지원')
+    high = policy('high', .95, benefit='○ 근로소득장려금 지원\n· 매월 10만원 저축 시 정부가 월 30만원 지원\n○ 정책대상별 추가지원금 (해당자)\n· 근로소득공제금(월 10만원)')
+    db = FakeNeo4j(policies=[low, high])
+    spec = {'mode': 'recommendations', 'semantic_query': '청년 매칭 지원'}
+    result = db(request('policy', spec, limit=1))
+    assert [hit['source_id'] for hit in result['hits']] == ['high']
+
+def test_policy_ranks_published_caps_only_against_caps_with_the_same_period():
+    low = policy('A 청년 월세 지원', .99, benefit='ㅇ (주요내용) 월 최대 15만원 최대 24개월간 지원')
+    fixed = policy('B 청년 월세 지원', .98, benefit='월세 지원금 월 20만원 지급 (24개월)')
+    short = policy('C 청년 월세 지원', .97, benefit='ㅇ (주요내용) 월 최대 60만원 최대 12개월간 지원')
+    high = policy('D 청년 월세 지원', .96, benefit='ㅇ (주요내용) 월 최대 30만원 최대 24개월간 지원')
+    db = FakeNeo4j(policies=[low, fixed, short, high])
+    spec = {'mode': 'recommendations', 'semantic_query': '청년 월세 지원'}
+    result = db(request('policy', spec, limit=4))
+    assert [hit['source_id'][0] for hit in result['hits']] == ['D', 'B', 'C', 'A']
+
+def test_user_requested_benefit_order_overrides_planner_relevance_sort():
+    low = policy('low', .99, benefit='월세 지원금 월 10만 원 지급 (12개월)')
+    high = policy('high', .95, benefit='월세 지원금 월 30만 원 지급 (12개월)')
+    db = FakeNeo4j(policies=[low, high])
+    spec = {'mode': 'recommendations', 'semantic_query': '청년 월세 지원',
+            'sort': [{'field': 'semantic_score', 'direction': 'desc'}]}
+    question = '청년 월세 지원 정책을 찾아줘. 지급 기준이 같은 경우 지원 한도가 큰 순으로 정리해줘.'
+    agent = fixed_agent(build_policy_agent, db)
+    result = agent.invoke({**payload('policy', spec), 'user_query': question})
+    assert [c['policy_id'] for c in result['data']['candidates']] == ['high', 'low']
+
+    relevance = agent.invoke({**payload('policy', spec), 'user_query': '청년 월세 정책을 관련도순으로 보여줘.'})
+    assert [c['policy_id'] for c in relevance['data']['candidates']] == ['low', 'high']
+
+
+def test_policy_ranks_explicit_monthly_reimbursement_caps():
+    low = policy('A 청년 월세 지원', .99, benefit='○ 지원내용 : 임차료 월 최대 20만원씩 최대 24개월간 지원(실비지급)')
+    high = policy('B 청년 월세 지원', .95, benefit='○ 지원내용 : 임차료 월 최대 30만원씩 최대 24개월간 지원(실비 지급)')
+    spec = {'mode': 'recommendations', 'semantic_query': '청년 월세 지원'}
+    db = FakeNeo4j(policies=[low, high])
+    result = db(request('policy', spec, limit=2))
+    assert [h['source_id'][0] for h in result['hits']] == ['B', 'A']
+
+def test_policy_recommendation_preserves_cited_catalog_description():
+    row, detail = policy('rent-support', .99, benefit='청년 주거비 부담을 완화하는 사업')
+    original = '월 임차료 지원(최대 20만원/서울시 12개월, 국토부 24개월)'
+    detail['policy_description'] = original
+    spec = {'mode': 'recommendations', 'semantic_query': '청년 월세 지원'}
+    agent = fixed_agent(build_policy_agent, FakeNeo4j(policies=[(row, detail)]))
+    result = agent.invoke(payload('policy', spec))
+    candidate, = result['data']['candidates']
+    assert candidate['key_attributes']['policy_description'] == original
+    assert 'neo4j:YouthPolicy:rent-support#policy_description' in candidate['evidence_refs']
+
+
+def test_policy_refills_when_first_pool_has_too_few_open_candidates():
+    policies = [policy(f'p{i:02}', .99-i/1000) for i in range(60)]
+    for index, pair in enumerate(policies):
+        if index not in (0, 1, 55):
+            for record in pair:
+                record.pop('application_start_date')
+                record.pop('application_end_date')
+    db = FakeNeo4j(policies=policies)
+    spec = {'mode': 'recommendations', 'semantic_query': '청년 월세 지원', 'requested_limit': 3}
+    result = db(request('policy', spec, limit=3))
+    assert [hit['source_id'] for hit in result['hits']] == ['p00', 'p01', 'p55']
+    assert db.last_embedding_calls == 1
+
+def test_policy_conditions_use_evidenced_original_when_fields_are_blank_or_conflicting():
+    row, detail = policy('monthly-rent', .95, benefit='○ 지원대상 : 19~34세 이하 별도 거주 무주택 청년\n- 청년 본인소득 기준 중위소득 60%이하, 원가구 소득 100%이하')
+    for item in (row, detail):
+        item['age_limit_flag'] = 'N'
+    hit = n.policy_hit(row, AS_OF, detail)
+    from agent.node_agents.search.catalog_conditions import catalog_presentation, unresolved_eligibility
+    data = {c['field']:c for c in catalog_presentation(hit)['conditions']}
+    assert data['age_limit_flag']['status'] == 'ambiguous'
+    assert '19~34세' in data['age_limit_flag']['source_text']
+    assert '중위소득 60%이하' in data['income_condition_note']['source_text']
+    assert data['income_condition_note']['status'] == 'needs_check'
+    assert unresolved_eligibility(hit) == ['소득 조건 확인 필요', '연령 조건 확인 필요']
+
+
+def test_policy_metadata_uses_only_the_matching_checked_in_snapshot():
+    policy_id = '20260409005400212654'
+    catalog = n._policy_metadata_catalog()
+    snapshot = catalog[policy_id]
+    row = {'id': policy_id, 'name': '청년 월세 지원'}
+    detail = {**row, 'policy_description': snapshot['policy_description'], 'benefits': [
+        {'benefit': {'benefit_id':policy_id+':001','description':snapshot['support_content']}, 'evidence':[]}],
+        'evidence':[], 'regions':[], 'institutions':[]}
+    hit = n.policy_hit(row, AS_OF, detail)
+    attrs = hit['key_attributes']
+    assert attrs['source_updated_on'] == '2026-04-09'
+    assert attrs['reference_urls'][0].startswith('https://www.ulsan.go.kr/')
+    assert 'youth_policy|'+policy_id+'|reference_url_1|processed' in hit['evidence_refs']
+    assert 'application_url' not in hit
+    detail['benefits'][0]['benefit']['description'] = '다른 공고 버전'
+    assert 'source_updated_on' not in n.policy_hit(row, AS_OF, detail)['key_attributes']

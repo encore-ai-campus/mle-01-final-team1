@@ -51,6 +51,8 @@ def run_final_advice(state, *, model=None, config=None, general=False, draft_sin
             context['repair_feedback']={'code':str(repair_code)[:120],
                 'instruction':'실패한 필드에서 원본 C/M/F/T/D 토큰을 사용하고 해당 refs에 선언하세요. 자료의 숫자를 직접 복사하거나 근거 없는 수치·링크를 넣지 마세요. 토큰 없는 summary/warnings는 정성적인 문장만 작성하세요.',
                 'details':repair_details or {}}
+            if repair_code == 'UNVERIFIED_POLICY_BENEFIT_ORDER':
+                context['repair_feedback']['instruction'] = '순위·우열을 삭제하고 각 후보의 공시 금액과 지급 조건을 참조로 설명하세요. 검증된 비교는 서버가 붙입니다.'
         if model is None: model=OpenAIAdviceModel.from_env()
         calls=1
         draft=model.invoke(context,config=config)

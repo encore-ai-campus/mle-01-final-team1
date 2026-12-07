@@ -2,7 +2,7 @@
 from __future__ import annotations
 import re
 from copy import deepcopy
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 RAW_LINK = re.compile(r'(?i)(?:https?://|www\.|javascript:|data:|mailto:)')
 LABELS = {
@@ -14,6 +14,7 @@ LABELS = {
     'min_age': '자료상 최소 연령',
     'max_age': '자료상 최대 연령',
     'benefit_description': '자료상 지원 내용 및 조건',
+    'policy_description': '정책 공시 설명',
     'eligible_member': '공시상 가입 대상',
     'special_condition': '공시상 우대 및 특별 조건',
     'additional_note': '공시상 추가 유의사항',
@@ -28,6 +29,18 @@ def safe_source_text(value):
     return (isinstance(value,str) and 0 < len(value.strip()) <= 2400
             and not RAW_LINK.search(value) and not any(s in value for s in ('[[', ']]', '<', '>'))
             and all(ord(c)>=32 or c in '\n\r\t' for c in value))
+
+
+def safe_public_url(value):
+    if not isinstance(value, str) or len(value) > 2048 or any(c.isspace() or ord(c) < 32 for c in value):
+        return None
+    try:
+        parsed = urlsplit(value)
+        if parsed.scheme in ('http', 'https') and parsed.hostname and parsed.username is None and parsed.password is None:
+            return value
+    except ValueError:
+        pass
+    return None
 
 
 def policy_field_evidence(candidate, field, refs):
@@ -79,7 +92,8 @@ def add_source_texts(resolved, out, candidate, candidate_key):
         if i>=30: break
         if isinstance(b,dict):
             add('benefit_description',b.get('description'),f'key_attributes.benefits.{i}.description',b.get('evidence_ref'))
-    for field in ('application_start_date','application_end_date','application_period','application_method','income_condition_note'):
+    for field in ('policy_description', 'application_start_date', 'application_end_date',
+                  'application_period', 'application_method', 'income_condition_note'):
         # If both exact dates are available, avoid a duplicate unformatted period string.
         if field=='application_period' and all(safe_source_text(attrs.get(f)) and policy_field_evidence(candidate,f,refs)
                                                for f in ('application_start_date','application_end_date')):

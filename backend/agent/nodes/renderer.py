@@ -1,8 +1,11 @@
 """검증된 최종 답변을 UI/터미널 응답으로 변환한다. DB 쓰기나 LLM 없음."""
 from __future__ import annotations
+from collections import defaultdict
 from copy import deepcopy
-from urllib.parse import urlsplit
+from agent.node_agents.final_advice_agent.tools.source_text import safe_public_url
 from agent.node_agents.final_advice_agent.tools.result_resolver import resolve_state
+from agent.node_agents.final_advice_agent.tools.response_builder import server_orders_policy_benefits
+from agent.node_agents.search.retrieval_stability import policy_benefit_measure
 from .dashboard_builder import build_dashboard
 from .review_common import obj,rows
 import re
@@ -11,14 +14,6 @@ import re
 def public_warnings(values):
     # Internal diagnostic identifiers remain available in validated advice / execution logs.
     return list(dict.fromkeys(w for w in values if isinstance(w,str) and w.strip() and not re.fullmatch(r"[A-Z][A-Z0-9_]+(?::[^\n]*)?",w.strip())))
-
-
-def _url(value):
-    if not isinstance(value,str) or len(value)>2048 or any(ord(c)<32 or c.isspace() for c in value): return None
-    try:
-        u=urlsplit(value)
-        return value if u.scheme in ('http','https') and u.hostname and u.username is None and u.password is None else None
-    except ValueError: return None
 
 
 def _independent_search_feedback(state, resolved):
@@ -58,6 +53,34 @@ def _independent_search_feedback(state, resolved):
     return retained_task_ids, notices
 
 
+def _policy_benefit_order(cards):
+    groups = defaultdict(list)
+    for card in cards:
+        if card['agent'] != 'policy' or not (measure := policy_benefit_measure(card)):
+            continue
+        basis, amount = measure
+        region = obj(card['key_attributes'].get('region_match')).get('status')
+        key = (basis, card['availability'], card['eligibility'].get('status'), region)
+        groups[key].append((card['name'], amount))
+
+    sections = []
+    for (basis, *_), candidates in groups.items():
+        if len(candidates) < 2:
+            continue
+        label, cadence, months, kind = basis
+        cadence_label = {'monthly':'월', 'yearly':'연', 'once':'일시금', 'KRW/month':'월', 'KRW':'지원금'}[cadence]
+        if label == 'matching_contribution':
+            heading = f'정부 매칭지원금 · 본인 납입 {kind:,}원 기준'
+        else:
+            heading = {'published_cap':f'{label} 지원 상한',
+                       'expense_reimbursement_cap':f'{label} 실비 지원 상한'}.get(kind, f'{label} 지원액')
+        if months is not None:
+            heading += f' · {months}개월 기준'
+        entries = sorted(candidates, key=lambda candidate: -candidate[1])
+        sections.append('\n'.join([heading, *(f'- {name}: {cadence_label} {amount:,}원' for name, amount in entries)]))
+    return sections or ['같은 지급 기준으로 비교할 수 있는 정책 한도가 확인되지 않았습니다.']
+
+
 def render_response(state,*,general=False):
     advice=state.get('final_advice')
     if not isinstance(advice,dict) or advice.get('validation')!='passed':
@@ -75,6 +98,7 @@ def render_response(state,*,general=False):
             for group in rows(cmp.get('groups')):
                 requested.extend(c['candidate_ref'] for c in rows(group.get('columns')) if isinstance(c.get('candidate_ref'),dict))
     cards=[]
+    policy_links=[]
     for item in resolved.items.values():
         if item['kind'] != 'C':
             continue
@@ -88,14 +112,21 @@ def render_response(state,*,general=False):
               'summary_reason':c.get('summary_reason'),'key_attributes':deepcopy(c.get('key_attributes',{})),
               'evidence_refs':deepcopy(c['evidence_refs'])}
         for k in ('official_url','application_url'):
-            url=_url(c.get(k))
+            url=safe_public_url(c.get(k))
             if url: card[k]=url
+        if item['context'].get('has_application_url') and card.get('application_url'):
+            policy_links.append(f"- {card['name']}: {card['application_url']}")
         cards.append(card)
     dashboard=build_dashboard(resolved,metrics)
     warnings=public_warnings([*search_limits, *advice['warnings']])
-    answer='\n\n'.join([advice['summary'],*[s['title']+'\n'+s['body'] for s in advice['sections']],
+    sections = deepcopy(advice['sections'])
+    if server_orders_policy_benefits(resolved):
+        sections.append({'title': '같은 지급 기준의 정책 혜택 비교',
+                         'body': '\n\n'.join(_policy_benefit_order(cards))})
+    answer='\n\n'.join([advice['summary'],*[s['title']+'\n'+s['body'] for s in sections],
+                            *(['정책 신청 링크\n'+'\n'.join(dict.fromkeys(policy_links))] if policy_links else []),
                             *(['주의사항\n'+'\n'.join('- '+w for w in warnings)] if warnings else [])])
     response={'schema_version':'consultation.v1','advice_id':advice['advice_id'],'answer':answer,
-            'summary':advice['summary'],'sections':deepcopy(advice['sections']),'warnings':warnings,
+            'summary':advice['summary'],'sections':sections,'warnings':warnings,
             'candidate_cards':cards,'comparisons':comparisons,'dashboard':dashboard}
     return enrich_response(state,resolved,response)

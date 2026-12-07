@@ -4,9 +4,11 @@ No guessed region/benefit mappings, external calls or State mutation.
 """
 from __future__ import annotations
 
-from collections import deque
+from collections import defaultdict, deque
+from decimal import Decimal
 import math
 import json
+import re
 from pathlib import Path
 
 
@@ -61,6 +63,192 @@ def policy_priority(hit, spec):
     valid=type(score) in (int,float) and math.isfinite(score)
     return (area, 0 if required_benefits_confirmed(hit, spec) else 1,
             0 if valid else 1, -score if valid else 0, hit['source_id'])
+
+
+def parse_krw(text):
+    match = re.fullmatch(r'\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(만\s*원|원)\s*', text)
+    if not match:
+        return None
+    value = Decimal(match[1].replace(',', '')) * (10000 if match[2].startswith('만') else 1)
+    return int(value) if value == int(value) else None
+
+
+_KRW_PATTERN = r'[0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?\s*(?:만\s*원|원)'
+
+_PUBLISHED_PAYMENT = re.compile(
+    r'(?P<label>현금\s*(?:지원금)?|월세\s*(?:지원금|를)?|임대료|임차료|이자\s*지원금)\s*[:：]?\s*'
+    r'(?:(?P<prefix_months>[1-9]\d*)\s*개월간\s*)?'
+    r'(?P<frequency>매월|월|일시금)\s*'
+    rf'(?P<amount>{_KRW_PATTERN})\s*(?:을|를)?\s*'
+    r'(?:지원|지급)(?:\s*\(\s*(?P<months>[1-9]\d*)\s*개월(?:간)?\s*\))?\.?'
+)
+_CASH_PAYMENT = re.compile(
+    rf'(?P<frequency>매월|월|일시금)\s*(?P<amount>{_KRW_PATTERN})\s*현금\s*지급'
+    r'(?:\s*\(본인\s*명의\s*계좌\s*이체\))?\.?'
+)
+_MONTHLY_MATCH = re.compile(
+    rf'(?:매월|월)\s*(?P<contribution>{_KRW_PATTERN})\s*(?:을|를)?\s*'
+    r'(?:저축|납입)\s*(?:시|하면)\s*[,，]?\s*'
+    rf'정부(?:가|에서)?\s*(?:매월|월)\s*(?P<amount>{_KRW_PATTERN})\s*(?:을|를)?\s*'
+    r'(?:지원|적립|매칭)\.?'
+)
+_PAYMENT_PREFIX = re.compile(
+    r'^(?:ㅇ|[○❍□ㆍ·\-\s])*\s*'
+    r'(?:\(\s*(?:지원\s*(?:내용|금액)|주요\s*내용)\s*\)\s*|'
+    r'(?:지원\s*(?:내용|금액)|주요\s*내용)\s*[:：]\s*)?'
+)
+
+
+_PUBLISHED_CAP = re.compile(
+    r'(?P<actual>실제\s*납부하는\s*)?'
+    r'(?:(?P<label>월세(?:\s*\(임대료\))?|임대료|임차료|대출\s*이자|이자)\s*(?:지원금\s*)?)?'
+    r'(?P<frequency>매월|월|연간|연)?\s*최대\s*'
+    rf'(?P<amount>{_KRW_PATTERN})\s*(?:까지|씩)?\s*'
+    r'(?:[,，]?\s*(?:최대\s*)?(?P<months>[1-9]\d*)\s*개월(?:간|\(회\))?\s*)?'
+    r'(?:(?P<suffix>월세|임대료|임차료|대출\s*이자|이자)\s*)?'
+    r'(?:지원|지급)'
+    r'(?:\s*\(\s*(?:※?\s*생애\s*1회\s*,\s*)?(?:최대\s*)?(?P<after_months>[1-9]\d*)\s*개월(?:간)?\s*\))?'
+    r'(?:\s*\(\s*(?P<reimbursement>실비\s*지급)\s*\))?\.?'
+)
+
+
+def _source_cap_amount(line, policy_name):
+    match = _PUBLISHED_CAP.fullmatch(line)
+    if not match or (match['months'] and match['after_months']):
+        return None
+    topic = match['label'] or match['suffix'] or policy_name
+    if '이자' in topic:
+        label = '이자'
+    elif re.search(r'월\s*세|임대료|임차료', topic) and not re.search(r'대출|보증', topic):
+        label = '월세'
+    else:
+        return None
+
+    frequency = match['frequency']
+    if not frequency and label == '월세' and (match['label'] or match['suffix']):
+        frequency = '월'
+    if not frequency:
+        return None
+    cadence = 'yearly' if frequency.startswith('연') else 'monthly'
+    months = match['months'] or match['after_months']
+    amount = parse_krw(match['amount'])
+    if not amount:
+        return None
+    basis = 'expense_reimbursement_cap' if match['actual'] or match['reimbursement'] else 'published_cap'
+    return (label, cadence, int(months) if months else None, basis), amount
+
+
+def _source_payment_amount(line, policy_name):
+    line = _PAYMENT_PREFIX.sub('', line).strip()
+    matching = _MONTHLY_MATCH.fullmatch(line)
+    if matching:
+        contribution = parse_krw(matching['contribution'])
+        amount = parse_krw(matching['amount'])
+        if contribution and amount:
+            return ('matching_contribution', 'KRW/month', None, contribution), amount
+        return None
+
+    match = _PUBLISHED_PAYMENT.fullmatch(line) or _CASH_PAYMENT.fullmatch(line)
+    if not match:
+        return _source_cap_amount(line, policy_name)
+    fields = match.groupdict()
+    if fields.get('prefix_months') and fields.get('months'):
+        return None
+    months = fields.get('prefix_months') or fields.get('months')
+    cadence = 'once' if match['frequency'] == '일시금' else 'monthly'
+    amount = parse_krw(match['amount'])
+    if not amount or (cadence == 'once' and months):
+        return None
+    label = fields.get('label', '현금')
+    label = '현금' if label.startswith('현금') else '이자' if label.startswith('이자') else '월세'
+    return (label, cadence, int(months) if months else None, None), amount
+
+
+def _published_metric(metric, refs):
+    if not isinstance(metric, dict):
+        return None
+    value = metric.get('value')
+    if (type(value) is int and value > 0 and metric.get('evidence_ref') in refs
+            and metric.get('value_kind') == 'published_condition'):
+        return value
+    return None
+
+
+def _policy_benefit_amount(benefit, refs, policy_name):
+    """Return one published component and its comparison basis."""
+    if not isinstance(benefit, dict):
+        return None
+    if benefit.get('benefit_type') == 'matching_contribution':
+        support = benefit.get('support_amount_krw')
+        contribution = benefit.get('required_contribution_krw')
+        amount = _published_metric(support, refs)
+        required = _published_metric(contribution, refs)
+        unit = (support or {}).get('unit') if amount else None
+        months = benefit.get('duration_months')
+        if (benefit.get('amount_kind') == 'conditional' and amount and required
+                and unit in {'KRW', 'KRW/month'} and unit == contribution.get('unit')
+                and (months is None or (type(months) is int and months > 0))):
+            return ('matching_contribution', unit, months, required), amount
+        return None
+
+    description = benefit.get('description') or benefit.get('text')
+    if (not isinstance(description, str) or len(description) >= 2400
+            or benefit.get('evidence_ref') not in refs):
+        return None
+    if re.search(r'차등|소득\s*(?:별|구간)|대상자?별\s*차이', description):
+        return None
+    measures = [measure for line in description.splitlines()
+                if (measure := _source_payment_amount(line, policy_name)) is not None]
+    return measures[0] if len(measures) == 1 else None
+
+
+_POLICY_AMOUNT_ORDER = re.compile(
+    r'(?:지원\s*(?:한도|금액|액|금)|혜택|이자\s*절감액)'
+    r'(?:\s*(?:이|가|은|는|을|를|기준(?:으로)?))*\s*'
+    r'(?:(?:큰|많은|높은)\s*순|순(?:위|으로)?|우선)'
+)
+_POLICY_RELEVANCE_ORDER = re.compile(r'(?:유사도|관련도|관련성)\s*(?:순|기준|우선)')
+
+
+def policy_amount_order_requested(question):
+    return bool(_POLICY_AMOUNT_ORDER.search(question) and not _POLICY_RELEVANCE_ORDER.search(question))
+
+
+def policy_benefit_measure(hit):
+    refs = set(hit.get('evidence_refs', ()))
+    measures = [measure for benefit in hit['key_attributes'].get('benefits', [])
+                if (measure := _policy_benefit_amount(benefit, refs, hit['name'])) is not None]
+    return measures[0] if len(measures) == 1 else None
+
+
+def use_policy_benefit_priority(spec):
+    return spec.get('mode') in ('recommendations', 'mixed') and not spec.get('sort')
+
+
+def order_policy_hits(hits, spec):
+    if not use_policy_benefit_priority(spec):
+        return sorted(hits, key=lambda hit: policy_priority(hit, spec))
+
+    def applicability(hit):
+        eligibility = (hit.get('eligibility') or {}).get('status')
+        return (0 if hit['availability'] == 'active' else 1,
+                0 if eligibility == 'eligible' else 1)
+
+    ordered = sorted(hits, key=lambda hit: (*applicability(hit), *policy_priority(hit, spec)))
+    groups = defaultdict(list)
+    for index, hit in enumerate(ordered):
+        if measure := policy_benefit_measure(hit):
+            basis, amount = measure
+            priority = (*applicability(hit), *policy_priority(hit, spec)[:2])
+            groups[priority, basis].append((index, amount))
+
+    # Only exchange slots within the same eligibility, coverage and payment basis.
+    for group in groups.values():
+        ranked = sorted(group, key=lambda item: -item[1])
+        matching = [ordered[index] for index, _ in ranked]
+        for (index, _), hit in zip(group, matching):
+            ordered[index] = hit
+    return ordered
 
 
 def load_region_codebook(path):

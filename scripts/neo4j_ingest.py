@@ -28,6 +28,7 @@ POLICY_EVIDENCE = (
     "application_period_code", "business_start_date", "business_end_date", "business_period_note",
     "application_method", "min_age", "max_age", "income_condition_note", "application_url",
 )
+POLICY_METADATA = ("updated_at", "reference_url_1", "reference_url_2")
 DISCLOSURE_FIELDS = (
     "product_id", "disclosure_month", "disclosure_start_date", "disclosure_end_date", "disclosure_end_date_status",
 )
@@ -156,7 +157,8 @@ def prepare(folder, sample):
         if policy_id in policy_ids:
             raise ValueError(f"Duplicate policy ID: {policy_id}")
         policy_ids.add(policy_id)
-        values = props(row, ("policy_name", "policy_description", "application_period_status", "age_limit_flag", *POLICY_EVIDENCE))
+        values = props(row, ("policy_name", "policy_description", "application_period_status", "age_limit_flag",
+                             *POLICY_EVIDENCE, *POLICY_METADATA))
         verify_dates(values, "application_start_date", "application_end_date", "business_start_date", "business_end_date")
         codes = list(dict.fromkeys(require_id(code, "region_code") for code in row.get("region_code") or []))
         region_codes.update(codes)

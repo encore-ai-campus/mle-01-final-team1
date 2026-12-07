@@ -8,6 +8,7 @@ from decimal import Decimal
 from .result_resolver import require, number, text, obj, rows
 from ..contracts import AdviceContractError
 from .source_text import RAW_LINK, safe_source_text
+from agent.node_agents.search.retrieval_stability import policy_amount_order_requested
 
 TOKEN = re.compile(r'\[\[([CMFDTSGAR][0-9]{4})\]\]')
 TEXT_KINDS = frozenset('CMFDT')
@@ -161,6 +162,18 @@ def add_difference_refs(resolved, comparison):
             difference['difference_ref']=key
 
 
+_POLICY_RANK_CLAIM = re.compile(
+    r'공동\s*(?:상위|최고|[일이삼]\s*위)|그\s*다음(?:입니다|이|으?로)|'
+    r'(?:가장|상대적으로)\s*(?:높|크|많|낮)|보다\s*(?:더\s*)?(?:높|크|많|낮)|'
+    r'(?:상위|하위)(?:입니다|이[며고]|에\s*해당)|(?:최상|최하)위'
+)
+
+
+def server_orders_policy_benefits(resolved):
+    return ({row['agent'] for row in resolved.outcomes} == {'policy'}
+            and policy_amount_order_requested(resolved.question))
+
+
 def make_context(resolved, comparison):
     items=[]
     candidate_keys={f"{v['payload']['source_task_id']}/{v['payload']['source_run_id']}/{v['payload']['candidate_id']}":k for k,v in resolved.items.items() if v['kind']=='C'}
@@ -171,6 +184,8 @@ def make_context(resolved, comparison):
             selected={k:c.get(k) for k in ('name','agent','category','scenario_id','availability','as_of')}
             # No full eligibility records, private profile, arbitrary metadata, or source URLs in model context.
             selected['search_reason']=c.get('summary_reason')
+            if 'has_application_url' in c:
+                selected['has_application_url'] = c['has_application_url']
             selected['eligibility']={k:deepcopy(elig.get(k)) for k in ('status','matched_conditions','unverified_conditions','assessment_scope')}
         elif kind=='M':
             selected={k:p[k] for k in ('name','value','unit','value_kind','scenario_id','as_of','amount_basis','feasible','rate_basis','goal_ref') if k in p}
@@ -202,6 +217,8 @@ def make_context(resolved, comparison):
              'scenarios':resolved.scenarios,'references':items,'comparison':compact_comparison,
              'search_outcomes':resolved.outcomes,'blocked_tasks':resolved.blocked,'omissions':resolved.omissions,
              'warnings':unique(resolved.warnings)}
+    if server_orders_policy_benefits(resolved):
+        context['policy_amount_order'] = 'server_verified_groups'
     # Fail clearly instead of silently dropping relevant evidence. Schedules never enter this context.
     require(len(json.dumps(context,ensure_ascii=False,allow_nan=False,separators=(',',':')).encode())<=MAX_CONTEXT_BYTES,'CONTEXT_LIMIT_EXCEEDED')
     return context
@@ -228,6 +245,9 @@ def build_advice(resolved, draft, comparison):
     summary=_plain(draft['summary'],1200,'summary')
     raw_sections=draft['sections']; raw_warnings=draft['warnings']
     require(isinstance(raw_sections,list) and 1<=len(raw_sections)<=12 and isinstance(raw_warnings,list) and len(raw_warnings)<=12,'INVALID_DRAFT_SECTIONS')
+    server_order = server_orders_policy_benefits(resolved)
+    if server_order and _POLICY_RANK_CLAIM.search(summary):
+        _invalid('UNVERIFIED_POLICY_BENEFIT_ORDER', 'summary', 'unverified_policy_benefit_order')
     sections=[]; all_keys=[]
     for i,s in enumerate(raw_sections):
         require(isinstance(s,dict) and set(s)=={'title','body','refs'},'INVALID_SECTION_FIELDS')
@@ -235,6 +255,10 @@ def build_advice(resolved, draft, comparison):
         if not isinstance(s['refs'],list) or len(s['refs'])>80 or not all(isinstance(k,str) and k in resolved.items for k in s['refs']):
             _invalid('INVALID_SECTION_REFERENCES',field+'.refs','unknown_or_invalid_reference')
         keys=unique(s['refs'])
+        if server_order:
+            for part in ('title', 'body'):
+                if isinstance(s[part], str) and _POLICY_RANK_CLAIM.search(s[part]):
+                    _invalid('UNVERIFIED_POLICY_BENEFIT_ORDER', field+'.'+part, 'unverified_policy_benefit_order', keys)
         title=_section_text(resolved,s['title'],keys,field=field+'.title',max_len=160,title=True)
         body=_section_text(resolved,s['body'],keys,field=field+'.body',max_len=6000)
         sections.append({'title':title,'body':body,**_section_refs(resolved,keys)})
