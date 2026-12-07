@@ -112,6 +112,7 @@ RETURN p.policy_id AS id, p.policy_name AS name, p.policy_description AS policy_
        p.application_period AS application_period,p.application_method AS application_method,
        p.business_period_note AS business_period_note,
        p.application_url AS application_url,p.income_condition_note AS income_condition_note,
+       p['updated_at'] AS updated_at,p['reference_url_1'] AS reference_url_1,p['reference_url_2'] AS reference_url_2,
        evidence,benefits,regions,collect(DISTINCT i.institution_name) AS institutions
 '''
 PRODUCT_CHECK = '''
@@ -360,6 +361,64 @@ def product_hit(row, as_of, detail=None, rate_details=None):
                                       ref_for_field=lambda f: evidence_ref('FinancialProduct',pid,f,ev))
 
 
+_POLICY_METADATA_FIELDS = ('updated_at', 'reference_url_1', 'reference_url_2')
+
+
+@lru_cache(maxsize=1)
+def _policy_metadata_catalog():
+    path = Path(__file__).resolve().parents[4] / 'data' / 'processed' / 'youth_policy.json'
+    try:
+        source = json.loads(path.read_text(encoding='utf-8-sig'))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(source, dict) or not isinstance(source.get('records'), list):
+        return {}
+    fields = ('policy_name', 'policy_description', 'support_content', *_POLICY_METADATA_FIELDS)
+    return {row['policy_id']: {field: row.get(field) for field in fields}
+            for row in source['records'] if isinstance(row, dict) and isinstance(row.get('policy_id'), str)}
+
+
+def _policy_source_metadata(hit, detail):
+    attrs = hit['key_attributes']
+    policy_id = hit['source_id']
+    snapshot = {}
+    if any(not detail.get(field) for field in _POLICY_METADATA_FIELDS):
+        source = _policy_metadata_catalog().get(policy_id, {})
+        benefits = [r['benefit'].get('description') for r in detail.get('benefits', [])
+                    if isinstance(r, dict) and isinstance(r.get('benefit'), dict)]
+        if (source.get('policy_name') == hit['name'] and source.get('policy_description') == detail.get('policy_description')
+                and source.get('support_content') and benefits == [source['support_content']]):
+            snapshot = source
+
+    def value_and_ref(field):
+        if detail.get(field):
+            return detail[field], property_ref('YouthPolicy', policy_id, field)
+        return snapshot.get(field), f'youth_policy|{policy_id}|{field}|processed'
+
+    refs = []
+    updated_at, ref = value_and_ref('updated_at')
+    if isinstance(updated_at, str) and re.match(r'^\d{4}-\d{2}-\d{2}(?:$|T| )', updated_at):
+        if updated_on := _date(updated_at[:10]):
+            attrs['source_updated_on'] = updated_on
+            refs.append(ref)
+
+    urls = []
+    for field in ('reference_url_1', 'reference_url_2'):
+        url, ref = value_and_ref(field)
+        if not isinstance(url, str) or len(url) > 2048 or any(c.isspace() or ord(c) < 32 for c in url):
+            continue
+        try:
+            parsed = urlsplit(url)
+            if parsed.scheme in {'http', 'https'} and parsed.hostname and not parsed.username and not parsed.password:
+                urls.append(url)
+                refs.append(ref)
+        except ValueError:
+            continue
+    if urls:
+        attrs['reference_urls'] = list(dict.fromkeys(urls))
+    return refs
+
+
 def policy_hit(row, as_of, detail=None):
     pid = row['id']; p = detail or row; ev = p.get('evidence',[])
     status, _ = policy_availability(p, as_of)
@@ -399,6 +458,8 @@ def policy_hit(row, as_of, detail=None):
     refs.extend(evidence_ref('YouthPolicy',pid,f,ev) for f in (
         *POLICY_WINDOW_FIELDS, *POLICY_SCHEDULE_FIELDS, 'application_url', 'income_condition_note',
     ) if p.get(f))
+    if detail:
+        refs.extend(_policy_source_metadata(hit, detail))
     if detail and p.get('regions'):
         refs.extend(property_ref('Region', code, 'region_code') for code in p['regions'] if isinstance(code,str) and code)
     hit['evidence_refs']=sorted(set(refs))

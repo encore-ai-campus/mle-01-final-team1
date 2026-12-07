@@ -88,6 +88,36 @@ def _positive_age(v):
     return type(v) is int and 0 < v <= 120
 
 
+_POLICY_AGE_TEXT = re.compile(
+    r'(?:만\s*)?[1-9][0-9]?(?:\s*세)?\s*[~∼～–-]\s*(?:만\s*)?[1-9][0-9]?\s*세'
+    r'|(?:만\s*)?[1-9][0-9]?\s*세\s*(?:이하|이상|미만|초과)'
+)
+_POLICY_INCOME_TEXT = re.compile(
+    r'중위\s*소득|(?:소득|연봉)\s*(?:기준|요건|구간)|(?:부부\s*합산|본인|가구)\s*소득'
+)
+
+
+def _policy_benefit_lines(attrs):
+    for benefit in _rows(attrs.get('benefits')):
+        if not isinstance(benefit, dict):
+            continue
+        raw = benefit.get('description')
+        ref = benefit.get('evidence_ref')
+        if not isinstance(raw, str) or len(raw) >= 2400 or not isinstance(ref, str):
+            continue
+        for line in raw.splitlines():
+            excerpt = line.strip()
+            if 0 < len(excerpt) <= 360:
+                yield excerpt, ref
+
+
+def _policy_condition_source(hit, pattern):
+    refs = set(_rows(hit.get('evidence_refs')))
+    matches = [(excerpt, ref) for excerpt, ref in _policy_benefit_lines(hit['key_attributes'])
+               if ref in refs and pattern.search(excerpt)]
+    return matches[0] if matches else (None, None)
+
+
 def capture_catalog_conditions(hit, record, *, detail_loaded, ref_for_field):
     """Call only at the mapper boundary, after normal evidence_refs are created.
 
@@ -179,6 +209,15 @@ def capture_catalog_conditions(hit, record, *, detail_loaded, ref_for_field):
             age = _record('age_limit_flag', 'not_listed', age_ref)
         else:
             age = _record('age_limit_flag', 'unknown', age_ref or ref('min_age', lo) or ref('max_age', hi))
+        age_text, age_text_ref = _policy_condition_source(hit, _POLICY_AGE_TEXT)
+        if age_text and age['status'] in {'no_restriction', 'not_listed', 'unknown'}:
+            age = (_record('age_limit_flag', 'ambiguous', age_text_ref, source_text=age_text)
+                   if flag == 'N' else _record('age_limit_flag', 'disclosed', age_text_ref, source_text=age_text, unresolved=True))
+        income_text, income_text_ref = _policy_condition_source(hit, _POLICY_INCOME_TEXT)
+        if income_text and income['status'] in {'not_listed', 'unknown', 'no_restriction'}:
+            income = (_record('income_condition_note', 'ambiguous', income_text_ref, source_text=income_text)
+                      if income['status'] == 'no_restriction' else
+                      _record('income_condition_note', 'disclosed', income_text_ref, source_text=income_text, unresolved=True))
         regions = record.get('regions')
         if isinstance(regions, list) and not regions:
             region = _record('region_codes', 'not_listed')
@@ -221,6 +260,10 @@ def catalog_records(item):
         ev = r.get('evidence_ref')
         if ev is not None and (not isinstance(ev, str) or ev not in refs):
             return None
+        if 'source_text' in r:
+            if field not in {'age_limit_flag', 'income_condition_note'} or (
+                    r['source_text'], ev) not in _policy_benefit_lines(_obj(item.get('key_attributes'))):
+                return None
         if r['status'] in {'no_restriction', 'no_preferential_condition', 'no_limit'} and not ev:
             return None
         if r['status'] in {'disclosed', 'ambiguous'} and field != 'region_codes' and not ev:
@@ -327,7 +370,7 @@ def catalog_presentation(candidate):
             row['status'] = 'needs_check'
         raw = attrs.get(field)
         # Never duplicate huge source text or invent a source for absent fields.
-        if row.get('evidence_ref') and isinstance(raw, str) and raw.strip() and len(raw) < 2400:
+        if 'source_text' not in row and row.get('evidence_ref') and isinstance(raw, str) and raw.strip() and len(raw) < 2400:
             row['source_text'] = raw
         result.append(row)
         if row.get('evidence_ref') and row['status'] == 'needs_check':

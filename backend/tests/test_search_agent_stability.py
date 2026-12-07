@@ -329,3 +329,34 @@ def test_policy_refills_when_first_pool_has_too_few_open_candidates():
     result = db(request('policy', spec, limit=3))
     assert [hit['source_id'] for hit in result['hits']] == ['p00', 'p01', 'p55']
     assert db.last_embedding_calls == 1
+
+def test_policy_conditions_use_evidenced_original_when_fields_are_blank_or_conflicting():
+    row, detail = policy('monthly-rent', .95, benefit='○ 지원대상 : 19~34세 이하 별도 거주 무주택 청년\n- 청년 본인소득 기준 중위소득 60%이하, 원가구 소득 100%이하')
+    for item in (row, detail):
+        item['age_limit_flag'] = 'N'
+    hit = n.policy_hit(row, AS_OF, detail)
+    from agent.node_agents.search.catalog_conditions import catalog_presentation, unresolved_eligibility
+    data = {c['field']:c for c in catalog_presentation(hit)['conditions']}
+    assert data['age_limit_flag']['status'] == 'ambiguous'
+    assert '19~34세' in data['age_limit_flag']['source_text']
+    assert '중위소득 60%이하' in data['income_condition_note']['source_text']
+    assert data['income_condition_note']['status'] == 'needs_check'
+    assert unresolved_eligibility(hit) == ['소득 조건 확인 필요', '연령 조건 확인 필요']
+
+
+def test_policy_metadata_uses_only_the_matching_checked_in_snapshot():
+    policy_id = '20260409005400212654'
+    catalog = n._policy_metadata_catalog()
+    snapshot = catalog[policy_id]
+    row = {'id': policy_id, 'name': '청년 월세 지원'}
+    detail = {**row, 'policy_description': snapshot['policy_description'], 'benefits': [
+        {'benefit': {'benefit_id':policy_id+':001','description':snapshot['support_content']}, 'evidence':[]}],
+        'evidence':[], 'regions':[], 'institutions':[]}
+    hit = n.policy_hit(row, AS_OF, detail)
+    attrs = hit['key_attributes']
+    assert attrs['source_updated_on'] == '2026-04-09'
+    assert attrs['reference_urls'][0].startswith('https://www.ulsan.go.kr/')
+    assert 'youth_policy|'+policy_id+'|reference_url_1|processed' in hit['evidence_refs']
+    assert 'application_url' not in hit
+    detail['benefits'][0]['benefit']['description'] = '다른 공고 버전'
+    assert 'source_updated_on' not in n.policy_hit(row, AS_OF, detail)['key_attributes']

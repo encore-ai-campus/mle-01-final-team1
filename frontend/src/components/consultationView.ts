@@ -9,16 +9,19 @@ export const agentNames:Record<string,string>={product:'금융상품',policy:'�
 export const conditionStatusLabel=(status:unknown)=>({no_restriction:'제한 없음 (공시)',no_preferential_condition:'별도 우대조건 없음',no_limit:'한도 제한 없음 (공시)',not_listed:'별도 조건 기재 없음',disclosed:'조건 기재됨',satisfied:'해당 항목 충족',not_satisfied:'해당 항목 불충족',not_disclosed:'미공시',source_unresolved:'근거 확인 필요',ambiguous:'조건 상충 · 확인 필요',needs_check:'기재 조건 미확인'} as Record<string,string>)[str(status)]||'미확인'
 export function candidateConditionHeadline(card:Obj){
   const e=obj(card.eligibility),cond=obj(card.condition_assessment),cs=rows(cond.conditions)
-  const availability=({active:'공시상 유효',expired:'판매·모집 종료',upcoming:'판매·모집 시작 전',unknown:'판매·모집 상태 미확인'} as Record<string,string>)[str(card.availability)]||'판매·모집 상태 미확인'
+  const availabilityLabels:Record<string,string> = card.agent === 'policy'
+    ? {active:'공고상 신청 기간 내',expired:'신청 종료',upcoming:'신청 시작 전',unknown:'신청 상태 확인 필요'}
+    : {active:'공시상 유효',expired:'판매·모집 종료',upcoming:'판매·모집 시작 전',unknown:'판매·모집 상태 미확인'}
+  const availability = availabilityLabels[str(card.availability)] || availabilityLabels.unknown
   if(cond.assessment_scope!=='catalog_record')return [e.status==='eligible'?'확인된 조건 충족':e.status==='ineligible'?'가입·신청 조건 불충족':'가입·신청 조건 미확인',availability].join(' · ')
   const parts:string[]=[]
-  const add=(field:string,label:string)=>{const r=cs.find(c=>c.field===field);if(!r)return;const s=str(r.status);if(s==='no_restriction')parts.push(label+' 제한 없음');else if(s==='no_preferential_condition')parts.push('별도 우대조건 없음');else if(s==='not_listed')parts.push(field==='eligible_member'?'별도 가입 제한 기재 없음':field==='special_condition'?'별도 우대조건 기재 없음':label+' 조건 기재 없음');else if(s==='disclosed')parts.push(label+' 기재됨');else if(['needs_check','ambiguous','source_unresolved'].includes(s))parts.push(label+' 미확인')}
+  const add=(field:string,label:string)=>{const r=cs.find(c=>c.field===field);if(!r)return;const s=str(r.status);if(s==='no_restriction')parts.push(label+' 제한 없음');else if(s==='no_preferential_condition')parts.push('별도 우대조건 없음');else if(s==='not_listed')parts.push(field==='eligible_member'?'별도 가입 제한 기재 없음':field==='special_condition'?'별도 우대조건 기재 없음':label+' 조건 기재 없음');else if(s==='disclosed')parts.push(label+' 기재됨');else if(s==='ambiguous'&&card.agent==='policy')parts.push(label+' 조건 상충 · 공고 확인');else if(s==='needs_check'&&card.agent==='policy'&&str(r.source_text))parts.push(label+' 자격 확인 필요');else if(['needs_check','ambiguous','source_unresolved'].includes(s))parts.push(label+' 미확인')}
   if(card.agent==='product'){
     const code=cs.find(c=>c.field==='join_restriction_code'),member=cs.find(c=>c.field==='eligible_member')
     if(code&&['needs_check','ambiguous'].includes(str(code.status))&&member?.status==='not_listed')parts.push('가입 제한 조건 미확인');else add('eligible_member','가입 대상')
     add('special_condition','우대조건')
   }else if(card.agent==='policy'){add('age_limit_flag','연령');add('income_condition_note','소득')}
-  if(e.status==='needs_check'&&!parts.some(p=>p.includes('미확인')))parts.push('기재 조건 일부 미확인')
+  if(e.status==='needs_check'&&!parts.some(p=>p.includes('미확인')||p.includes('상충')))parts.push('기재 조건 일부 미확인')
   if(!parts.length&&e.status==='eligible')parts.push('공시 조건 검토 완료')
   return [...new Set([...parts,availability])].join(' · ')
 }
@@ -36,6 +39,47 @@ export const amount=(v:unknown)=>fmt(v,'KRW')
 export function inferUnit(k:string) {return k.endsWith('_krw')?'KRW':k.endsWith('_pct')?'%':k.endsWith('_months')||k==='months'?'month':undefined}
 export const candidateKey=(ref:unknown)=>{const r=obj(ref);return [r.source_task_id,r.source_run_id,r.candidate_id].every(x=>typeof x==='string'&&x.length>0)?`${r.source_task_id}/${r.source_run_id}/${r.candidate_id}`:''}
 export const safeUrl=(v:unknown)=>{try{const u=new URL(str(v));return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password?u.href:undefined}catch{return undefined}}
+export function policyCardDetails(card:Obj) {
+  const attrs = obj(card.key_attributes)
+  const conditions = rows(obj(card.condition_assessment).conditions)
+  const policyDescription = str(attrs.policy_description).trim()
+  const benefits = [...new Set(rows(attrs.benefits).map(benefit => str(benefit.description).trim()).filter(Boolean))]
+  const lines = [...benefits, policyDescription].flatMap(raw => raw.split(/\r?\n/).map(line => line.trim()).filter(Boolean))
+  const supportWithAmount = lines.find(line => /\d[\d,.]*\s*(?:만\s*원|천\s*원|원)/.test(line)
+    && /지원|지급|매칭/.test(line) && !/^[-○·\s]*(?:지원\s*대상|자격|소득\s*기준)/.test(line))
+  const support = (supportWithAmount || lines.find(line => /지원\s*(?:내용|금액)|주요\s*내용/.test(line)) || benefits[0] || policyDescription)
+    .replace(/^\s*(?:[-○❍·]\s*)?(?:지원\s*(?:내용|금액)|주요\s*내용)\s*[:：]\s*/, '')
+  const ageCondition = conditions.find(row => row.field === 'age_limit_flag')
+  const incomeCondition = conditions.find(row => row.field === 'income_condition_note')
+  const validAge = (value:unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 120
+  const min = validAge(attrs.min_age) ? attrs.min_age : null
+  const max = validAge(attrs.max_age) ? attrs.max_age : null
+  const canShowAge = attrs.age_limit_flag === 'Y' && ageCondition?.status !== 'ambiguous'
+  const ageRange = min !== null && max !== null
+    ? min <= max ? (min === max ? `만 ${min}세` : `만 ${min}~${max}세`) : ''
+    : min !== null ? `만 ${min}세 이상` : max !== null ? `만 ${max}세 이하` : ''
+  const ageSource = str(ageCondition?.source_text).trim()
+  const ageExcerpt = ageCondition?.status !== 'no_restriction' && !/^[YN]$/i.test(ageSource) ? ageSource : ''
+  const age = (canShowAge ? ageRange : '') || ageExcerpt
+  const income = str(incomeCondition?.source_text) || str(attrs.income_condition_note)
+  const start = str(attrs.application_start_date)
+  const end = str(attrs.application_end_date)
+  const applicationPeriod = start && end ? `${start} ~ ${end}`
+    : str(attrs.application_period).trim() || (start ? `${start}부터` : end ? `${end}까지` : '')
+  const referenceUrls = [...new Set(texts(attrs.reference_urls).flatMap(url => safeUrl(url) || []))]
+  return {
+    updatedOn: str(attrs.source_updated_on),
+    applicationPeriod,
+    support: support.length > 210 ? `${support.slice(0, 209)}…` : support,
+    age,
+    income,
+    applicationMethod: str(attrs.application_method),
+    benefits,
+    policyDescription,
+    referenceUrls,
+  }
+}
+
 export function candidateSourceNames(card:Obj):string[]{
   const sources=new Set<string>()
   for(const ref of texts(card.evidence_refs)){
