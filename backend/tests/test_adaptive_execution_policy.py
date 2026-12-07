@@ -3,8 +3,10 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from threading import Barrier
 import unittest
+from unittest.mock import patch
 
 from agent.execution_policy import ExecutionBudget, BudgetExceeded, budget_scope, current_budget, model_open
+from agent.node_agents.search.adaptive_selector import public_selector
 from agent.supervisor.adaptive_decision import public_rate_query, fast_decision, parse_context_decision
 from api.consultation_sessions import ConsultationSessions, SessionError
 
@@ -19,24 +21,82 @@ class AdaptiveExecutionTests(unittest.TestCase):
         self.assertEqual(q.sort_field, 'base_rate')
         self.assertEqual(q.count, 2)
 
+    def test_public_rate_with_superlative_and_display_fields(self):
+        question = ('12개월 정기적금 중 기본금리가 가장 높은 상품 3개를 찾아줘. '
+                    '은행명, 가입 기간, 기본금리, 출처도 같이 보여줘.')
+        query = public_rate_query(question)
+        self.assertIsNotNone(query)
+        self.assertEqual(query.spec(), {
+            'mode': 'recommendations', 'product_types': ['savings'],
+            'sort': [{'field': 'base_rate', 'direction': 'desc'}],
+            'filters': [{'field': 'term_months', 'op': 'eq', 'value': 12}],
+            'requested_limit': 3,
+        })
+        self.assertEqual(public_rate_query('금리가 가장 높은 예금 3개 추천해줘').sort_field, 'max_rate')
+
+    def test_public_loan_ranks_by_lowest_disclosed_rate(self):
+        questions = (
+            '대출 중 이자가 가장 적은 상품 3개를 찾아줘. 은행명, 최저금리, 출처도 같이 보여줘.',
+            '전세자금대출을 이자가 적은 순서대로 추천해줘',
+            '금리가 가장 낮은 전세대출 세 개 추천해줘',
+            '대출 금리가 낮은 순서로 보여줘',
+            '금리 낮은 대출 추천해줘',
+            '대출 최저금리 순으로 3개 정렬해줘',
+        )
+        for question in questions:
+            with self.subTest(question=question):
+                query = public_rate_query(question)
+                self.assertIsNotNone(query)
+                self.assertEqual(query.spec(), {
+                    'mode': 'recommendations', 'product_types': ['loan'],
+                    'sort': [{'field': 'min_rate', 'direction': 'asc'}],
+                    'filters': [{'field': 'loan_subtype', 'op': 'eq', 'value': 'rent_loan'}],
+                    'requested_limit': 3,
+                })
+
+    def test_public_loan_selector_uses_only_the_catalog_rate_path(self):
+        budget = ExecutionBudget()
+        budget.choose_route('public_rate', 'test')
+        hit = {'source_id': 'loan-1', 'eligibility': {'status': 'eligible'},
+               'availability': 'active', 'evidence_refs': ['test-ref']}
+        spec = {'mode': 'recommendations', 'product_types': ['loan'],
+                'sort': [{'field': 'min_rate', 'direction': 'asc'}],
+                'filters': [{'field': 'loan_subtype', 'op': 'eq', 'value': 'rent_loan'}]}
+        context = {'domain': 'product', 'search_spec': spec, 'hits': [hit], 'candidate_limit': 1}
+        with budget_scope(budget), patch('agent.node_agents.search.adaptive_selector.live_review') as review:
+            self.assertEqual(public_selector(context)['selected'][0]['source_id'], 'loan-1')
+            review.assert_not_called()
+            context['search_spec'] = {**spec, 'filters': [{'field': 'loan_subtype', 'op': 'eq', 'value': 'credit_loan'}]}
+            public_selector(context)
+            review.assert_called_once_with(context)
+
     def test_qualifiers_never_shortcut(self):
         for q in ['나에게 맞는 금리 높은 적금 3개 추천해줘', '청년 정책 적금 추천해줘',
                   '금리 높은 적금 3개 추천해줘 그리고 대출도 찾아줘',
-                  '금리 높은 적금 3개 추천하지 마', '금리 낮은 대출 추천해줘',
+                  '금리 높은 적금 3개 추천하지 마',
                   '아까 추천한 적금 중 최고금리 높은 상품 알려줘', '우대조건 없는 적금 3개 추천해줘',
-                  '금리 높은 적금 4개 추천해줘', '기존 적금 해지하고 금리 높은 적금 3개 추천해줘']:
+                  '금리 높은 적금 4개 추천해줘', '기존 적금 해지하고 금리 높은 적금 3개 추천해줘',
+                  '총이자가 가장 적은 대출 3개 추천해줘', '금리가 가장 낮은 신용대출 추천해줘',
+                  '이자가 적은 대출을 내 소득에 맞춰 추천해줘', '이자가 적은 대출로 갈아타게 추천해줘']:
             self.assertIsNone(public_rate_query(q), q)
 
-    def test_first_turn_only(self):
+    def test_fast_route_guards_and_repeat_public_rate(self):
         q = '금리 높은 적금 3개 추천해줘'
         state = {'phase':'planning','messages':[{'type':'human','content':q}]}
         route, decision = fast_decision(state, q)
         self.assertEqual(route, 'public_rate')
         self.assertEqual(decision['execution_plan']['tasks'][0]['agent'], 'product')
-        for change in [{'phase':'executing'}, {'messages':state['messages']*2},
-                       {'pending_input':[{'question':'확인'}]}, {'memory':{'last_advice_ref':'old'}}]:
+        for change in [{'phase':'executing'}, {'phase':'waiting_for_user'},
+                       {'pending_input':[{'question':'확인'}]},
+                       {'consultation_context':{'historical_advice_ref':'old'}},
+                       {'intent':{'profile_update_status':'waiting'}},
+                       {'execution_plan':{'tasks':[{}]}}]:
             self.assertEqual(fast_decision({**state,**change},q), (None,None))
+        repeat = {**state, 'messages': [*state['messages'], {'type':'ai','content':'이전 답변'}, *state['messages']],
+                  'memory': {'last_advice_ref':'old'}}
+        self.assertEqual(fast_decision(repeat, q), (route, decision))
         self.assertEqual(fast_decision(state,'예금과 적금의 차이가 뭐야?')[0], 'direct')
+        self.assertEqual(fast_decision(repeat,'예금과 적금의 차이가 뭐야?'), (None,None))
 
     def test_read_only_context_contract(self):
         allowed = {'financial_profile.monthly_net_income_krw'}
