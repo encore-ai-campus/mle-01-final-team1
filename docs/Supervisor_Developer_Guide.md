@@ -1,711 +1,698 @@
-# Supervisor 개발 및 연동 가이드 (v29 · 2차 안정화)
+# Supervisor 개발 및 연동 가이드
 
-> **기준:** 2026-11-25, GitHub main `d7338a749e00cd8e578aa0e941357fbd8f280092`에 v28 Memory 연동 및 v29 Supervisor 안정화 누적 패치를 적용한 상태.
-> **정본 범위:** Supervisor의 내부 판단·입출력 계약과 상위 그래프 연동.
-> **관련 문서:** [멀티에이전트 설계안](./멀티에이전트_설계안.md) · [State 설계안](./State_설계안.md) · [Profile Agent 설계안](./Profile_Agent_설계안.md) · [LangGraph/Langfuse 개발 안내](./LangGraph_Langfuse_개발안내.md).
-> **이력:** [기존 누적 개발 가이드(v14~v27의 상세 변경 및 평가 이력)](https://github.com/encore-ai-campus/mle-01-final-team1/blob/855561ccddf9baa8b380138561de566c5ef3caf7/docs/Supervisor_Developer_Guide.md). 현재 운영 계약과 연동 방법을 본문으로 정리했으며, 과거 버전별 상세 로그는 해당 커밋을 참조한다.
+> **기준:** 2026-12-07 · 템플릿 기반 완전 교체본 (`supervisor_full_builder.zip` → `supervisor_full.zip`)
+>
+> **기준 원본:** [GitHub main `803a2eb`](https://github.com/encore-ai-campus/mle-01-final-team1/tree/803a2eb018f1c969ff0b1a59d53c1bc4c1dc258e)
+>
+> **정본:** `docs/Supervisor_Developer_Guide.md`. 기존 Supervisor 내부 README와 v30~v34의 현재 적용 계약을 이 문서로 통합한다. 각 템플릿 폴더의 `TEMPLATES.md`는 코드와 함께 유지하는 개발자용 상세 카탈로그이며 실행 설정 파일은 아니다. 과거 패치의 적용 방법이나 수치는 현행 기준으로 사용하지 않는다.
+>
+> **검증 범위:** 새 계획 및 패키징 독립 테스트는 수행되었다. 전체 교체본 조립 및 실제 프로젝트 계약 테스트는 사용자의 로컬 저장소에서 수행한다. 운영 DB·LLM·웹 통합 성공을 보장하지 않는다.
 
-v29 ZIP은 프로젝트 루트에 압축을 풀어 포함된 상대 경로만 덮어쓴다. v28을 별도 적용할 필요가 없다. Supervisor 내부 코드와 이 가이드만 갱신한다. 상위 LangGraph, 공용 MainState/AgentInput/AgentOutput, Profile/Memory/개별 Agent, 환경 설정 및 잠금 파일은 유지한다. 최신 main의 상위 그래프 연동 가이드를 보존하여 갱신했다.
+## 1. 목적과 책임
 
-## 1. 목적과 책임 범위
+Supervisor는 사용자의 상담 목적을 파악하고 필요한 정보를 확보한 뒤, 기존 전문 Agent에 전달할 **시나리오별 작업 명령과 실행 의존성(DAG)**을 준비하는 제어 계층이다. 기존처럼 모든 상담에서 LLM이 처음부터 계획을 작성하게 하지 않고, 검증된 상담 유형은 사전 정의된 시나리오 및 노드 연결 템플릿을 활용한다.
 
-Supervisor는 사용자 질문을 해석하고 필요한 정보를 확인한 뒤, `policy`, `product`, `fund`가 수행할 **시나리오별 전체 작업 계획(DAG)과 개별 작업 지시**를 생성하는 Workflow Planner이다. 직접 금융상품 검색·재무 계산·금융 거래·최종 답변 생성을 하지 않는다.
+설계 원칙은 다음과 같다.
 
-- 정상 경로에서는 최초 계획에 후속 작업까지 포함하고 전문 작업마다 Supervisor를 반복 호출하지 않는다.
-- Profile과 Memory는 Supervisor 판단을 위한 정보 제공 도구이며, Scenario Tool은 실제 정보와 가상 조건을 구분한다.
-- LLM은 의도와 계획을 결정하고, Python은 형식·DAG·실행 상태·검증 및 안전 규칙을 강제한다.
-- 상위 그래프의 Validator/Dispatcher/Collector가 계획을 소비한다. Evidence/Reflection/Final은 별도 책임이다.
+- 단순 질문은 불필요한 프로필·메모리 조회, 상품·정책 검색을 생략한다.
+- 개인화 상담은 필요한 Profile/Memory 조회를 병렬 처리하고, 이미 확인된 값과 실제 필수 누락을 구분한다.
+- 경제적 대안을 비교할 때만 독립 시나리오를 생성한다. 상품 후보, 여러 금융 목표, 상호보완적 작업을 경제적 대안과 혼동하지 않는다.
+- 노드 연결은 전문 Agent의 작업 목적, 입력 범위, 선행 결과, 실행 순서를 구조화한다. 금융계산은 Fund의 검증된 도구가 담당한다.
+- 템플릿은 질문·답변·금융상품·금리·지원금의 고정 정답이 아니다. 실제 입력 및 검증된 근거를 사용한다.
+- 직접 계획 발행에 필요한 검증을 통과하지 못하면 기존 제한된 LLM 계획 경로로 전환한다. 승인·재계획·이전 상담 복원 등 안전성이 중요한 기존 경로를 보존한다.
 
-| 구성 요소 | 책임 |
+| 구성 | 책임 |
 |---|---|
-| Supervisor | 의도·필수 정보·사용자 질문·시나리오·계획 및 재계획 |
-| Profile | 지정 사용자 필드 조회·검증·추출 및 변경 후보 준비 |
-| Memory | 기본 기억 및 필요한 상세 기억 조회 |
-| Policy / Product / Fund | 작업별 정책, 금융상품, 계산 결과 반환 |
-| Validator / Dispatcher / Collector | 계획 검증, 실행 가능 작업 배정, 최신 결과 수락 |
-| Evidence / Reflection / Final | 근거·품질 검증, 비교 및 답변 종합(현재 미연결) |
+| Supervisor | 의도 분류, 정보 요구사항, 템플릿 선택 및 작업 계획, 추가 질문, 예외 판단 |
+| Profile | 사용자 필드 조회·검증·추출, 실제 프로필 변경 후보 준비 |
+| Memory | 이전 상담, 사용자 선호 및 결정 등 맥락 조회 |
+| Product | 금융상품 검색 및 공시·가입 조건 확인 |
+| Policy | 정책 검색 및 신청·수혜 조건 확인 |
+| Fund | 사용자 입력·검증된 참조에 근거한 재무계산 |
+| 상위 Validator / Dispatcher / Collector | 계획 검증, 작업별 독립 실행 및 최신 결과 수집 |
+| Evidence / Reflection / Final Advice | 근거·결과 검증, 전략 비교 및 최종 답변 종합 |
 
-## 2. 전체 작동 흐름
+Supervisor가 금융상품 가입이나 해지, 대출 실행, 실제 프로필 저장을 직접 수행하지 않는다. 새 템플릿도 기존 MainGraph의 공개 실행 계약을 사용하며, 별도의 운영 그래프나 새로운 MainState 최상위 필드를 만들지 않는다.
 
-### 2.1 Supervisor 내부
+## 2. 적용 및 실행
+
+### 2.1 완전 교체본 생성
+
+`supervisor_full_builder.zip`은 완성 폴더 자체가 아니라 원본 Git 객체와 신규 코드로 완전 교체용 ZIP을 생성하는 키트다. 기존 작업 폴더에서 파일을 복사하거나 병합하지 않는다. 기준 커밋의 원본 45개 파일은 Git blob SHA와 크기로, 신규 payload는 SHA256으로 검증한다.
+
+프로젝트 루트에서 기존 backend 가상환경을 사용하는 PowerShell 예시:
+
+```powershell
+$downloads = Join-Path $env:USERPROFILE 'Downloads'
+$builder = Join-Path $downloads 'supervisor_full_builder'
+Expand-Archive -LiteralPath (Join-Path $downloads 'supervisor_full_builder.zip') `
+    -DestinationPath $builder -Force
+& .\backend\.venv\Scripts\python.exe (Join-Path $builder 'build_supervisor.py') --repo . --fetch
+```
+
+기준 커밋이 로컬에 없을 때만 `--fetch`가 `git fetch origin main`을 수행한다. 브랜치 전환·커밋·리셋·기존 작업 폴더 삭제는 하지 않는다. 기존 ZIP과 출력 경로가 충돌하면 중단하며 `--output`으로 다른 경로를 선택할 수 있다. 의도적으로 출력 ZIP을 교체하는 경우에만 `--force`를 사용한다.
+
+생성 성공 후 Downloads의 `supervisor_full.zip`을 확인한다. ZIP에는 `supervisor/` 하나가 들어 있다. `BUILD_MANIFEST.json`의 `source_commit`, 파일 해시, `stage_test_status: passed`를 확인한다. 기존 supervisor 작업 폴더에 직접 수정한 내용은 자동으로 포함되지 않으므로 교체 전 팀원 변경과 로컬 diff를 확인해야 한다.
+
+### 2.2 완전 교체 절차
+
+1. 백엔드 실행을 종료한다.
+2. 기존 `backend/agent/supervisor/`를 저장소 외부에 백업한다.
+3. 완성 ZIP을 별도 위치에 풀고 그 안의 `supervisor/` 폴더를 확인한다.
+4. 기존 폴더를 제거한 뒤 새 `supervisor/`를 `backend/agent/` 아래에 넣는다. 기존 파일과 병합하지 않는다.
+5. 이 문서를 프로젝트의 `docs/Supervisor_Developer_Guide.md`로 저장한다.
+6. 12절의 테스트를 실행하고 문제가 있으면 백업한 기존 폴더로 원복한다.
+
+`supervisor.zip`이라는 이전 덮어쓰기용 ZIP을 완전 교체본으로 사용하면 안 된다. 이 가이드의 완전 교체 대상은 빌더 검사를 통과한 `supervisor_full.zip`이다. `supervisor` 밖의 Profile, Memory, Product, Policy, Fund, 공용 State, API, DB 등은 현재 프로젝트의 구현을 계속 사용한다.
+
+### 2.3 실행 환경과 CLI
+
+기존 Python 가상환경과 프로젝트 의존성을 사용한다. 실제 계획 모드 및 선택적 LLM 분류에 필요한 키와 모델은 기존 `backend/.env` 또는 환경변수에서 읽는다. 키를 문서·코드·Git에 저장하지 않는다. `OPENAI_MODEL`은 기존 API 계약과 호환되고 접근 권한이 있는 모델을 사용한다.
+
+```powershell
+# 저장소 루트에서 실행 (가상환경이 활성화된 상태)
+python backend/agent/supervisor/supervisor_main.py --list
+python backend/agent/supervisor/supervisor_main.py --describe contract_switch
+python backend/agent/supervisor/supervisor_main.py --preview
+python backend/agent/supervisor/supervisor_main.py --preview --validate-repo
+python backend/agent/supervisor/supervisor_main.py
+```
+
+| 방식 | 의미 |
+|---|---|
+| 기본 실행 또는 `--live-plan` | 기존 실제 Supervisor 계획 모드. 필요 시 실제 LLM 호출. 전문 Agent 실행이나 최종 상담 전체의 테스트는 아님 |
+| `--preview` | 로컬 계획 미리보기. 기본적으로 LLM·실제 DB·검색·Fund 실행 없음 |
+| `--preview --validate-repo` | 로컬 미리보기 + 현재 저장소의 실제 계약 검증기 적용 |
+| `--preview --llm-select` | 모호한 질문에서 기존 모델을 이용한 템플릿 선택 허용. API 비용 발생 가능 |
+| `--list`, `--describe ID`, `--catalog` | 코드에서 직접 생성하는 템플릿 목록 및 연결 상세. API 없음 |
+
+일반 계획 실행에서는 API 키나 모델 설정 오류를 가짜 응답으로 대체하지 않는다. 직접 경로에서 계획용 모델 호출을 생략하더라도 기본 CLI 초기화는 기존 모델 설정을 요구할 수 있다.
+
+미리보기 모드에서 `--question`, `--json`, `--output`, `--template`, `--state-file`을 사용할 수 있다. `--state-file`은 `profile`, `memory`, `facts`를 담은 테스트 fixture이며 운영 인증 State가 아니다. 대화형 입력에서는 `/new`, `/answer {질문ID: 값}`(유효 JSON), `/json`, `/templates`, `/describe ID`, `/quit`를 지원한다.
+
+```powershell
+python backend/agent/supervisor/supervisor_main.py --preview --question "5만원씩 3%에 1년 적금하면 얼마야?" --json --output plan.json
+python backend/agent/supervisor/supervisor_main.py --catalog --output supervisor_templates.json
+```
+
+실제 계획 모드는 `--question`, `--state-file`(MainState JSON), `--memory-file`(로컬 MemoryWriteRequest 배열), `--advice-file`(이전 상담 스냅샷), `--output`, `--state-output`, `--quiet`, `--regression`을 기존대로 지원한다. 실제 계획 CLI의 `--question`은 새 turn을 초기화한다. 검증된 상담 재개는 서버에서 만든 State를 전달해야 하며 `--preview`의 가상 세션과 다르다.
+
+## 3. 전체 구조
+
+### 3.1 처리 흐름
 
 ```mermaid
 flowchart TD
-    A[사용자 질문과 MainState] --> I[초기화 및 연결된 기본 Memory 조회]
-    I --> R[Reason: OpenAI API 판단]
-    subgraph S[Supervisor Subgraph]
-        R -->|call_tool| T[Tools: Profile / Memory / Scenario]
-        T --> R
-        R -->|submit_plan| P[Plan: 시나리오와 DAG 정규화]
-        P --> F[Finalize: 계약 및 안전 검증]
-        R -->|ask_user / compose| F
-        F -->|검증 반려, 복구 한도 내| R
-    end
+    A[사용자 질문 또는 검증된 추가 답변] --> B[TemplateSupervisor 초기 제어 및 의도 분류]
+    B --> C{보호된 기존 경로인가}
+    C -->|승인·기존 계획·이전 결과·비정형| R[기존 제한된 Reason 경로]
+    C -->|신규·안전한 재개| D{엄격한 직접 경로}
+    D -->|계산·공개 사실 조회| G[입력 검증 및 직접 결정]
+    D -->|개인화·복합| P[Profile inspect]
+    D -->|개인화·복합| M[Memory retrieve]
+    P --> J[조회 결과·상담 Context 통합]
+    M --> J
+    J --> T[요구사항 검사·시나리오/노드 템플릿]
+    G --> K{계획 직접 발행 가능 여부}
+    T --> K
+    K -->|필수 입력 부족| Q[ask_user 결정]
+    K -->|안전한 계획| S[submit_plan 결정]
+    K -->|모호·검증 실패| R
+    R -->|도구 요청| U[Tools]
+    U --> R
+    R -->|계획| S
+    R -->|질문·종합| F[Finalize]
+    S --> V[Plan: 기존 정규화·검증]
+    V --> F
+    Q --> F
+    F -->|제한적 복구| R
     F --> O[SupervisorOutcome]
-    O --> V[plan_validator]
-    O --> Q[ask_user]
-    O --> C[final_advice_stage]
+    O -->|ask_user| W[상위 질문 UI 및 상태 보존]
+    W --> A
+    O -->|plan_validator| X[상위 Validator / Dispatcher]
+    X --> Y[전문 Agent 작업 / Collector]
+    Y --> Z[Evidence / Reflection / Final Advice]
+    O -->|final_advice| Z
 ```
 
-`Supervisor.initial()`에서 기본 Memory와 필요한 이전 상담 스냅샷을 조회한다. 내부 Graph는 `reason`, `tools`, `plan`, `finalize` 네 노드다. Reason만 LLM을 호출한다. 추가 사실 조회가 없으면 `submit_plan` 한 번에 intent, 분기 초안, 전체 execution_plan을 제출할 수 있다. Plan의 정규화 및 참조 검증과 별도 `prepare_scenarios` 도구 경로는 유지한다.
+이 그림은 책임 및 가능 경로를 나타낸다. `flows.py`의 제어 노드 목록은 조건부 연결 명세이지, 독립적으로 실행되는 새 LangGraph가 아니다. 실제 내부 Graph의 `reason → tools / plan → finalize` 구조는 유지된다. 직접 경로에서는 초기 제어부가 안전한 Decision을 미리 설정하고 Reason이 이를 소비하므로 계획용 LLM 호출을 줄인다. `general`·`public_rate`는 기존 안전한 fast_decision 경계를 사용한다.
 
-| 단계 | 처리 | 주요 내부 출력 |
+### 3.2 폴더 구성
+
+```text
+backend/agent/supervisor/
+├── __init__.py / __main__.py
+├── supervisor_main.py             # 공개 Supervisor 및 CLI 진입점
+├── adaptive.py / contract_aware.py # 기존 운영 import 경로
+├── runtime.py                     # 실제 계획 단독 실행
+├── core/
+│   ├── controller.py              # TemplateSupervisor, 우선 경로 결정
+│   ├── executor.py                # 기존 노드 실행 본체
+│   ├── adaptive_support.py         # 기존 적응형 판단·호출 한도
+│   └── contract_support.py         # 기존 계약 인입 지원
+├── scenario_planning/
+│   ├── registry.py                # 경제적 분기 정의
+│   ├── compiler.py                # 시나리오 상태 생성
+│   └── TEMPLATES.md               # 분기 규칙과 비교 조건 참고표
+├── node_planning/
+│   ├── registry.py                # 상담 유형, 필수 입력, 조회 필드
+│   ├── router.py                  # 의도 분류
+│   ├── flows.py                   # 경로 유형, 제어 연결 명세
+│   ├── commands.py                # TaskDraft, 작업 연결 매니페스트
+│   ├── compiler.py                # 전문 작업 DAG 생성
+│   ├── calculation_catalog.py     # 계산 전용 입력·도구 힌트
+│   ├── lookup_catalog.py          # 공개 사실 조회 입력·필드
+│   ├── catalog_view.py            # 코드 기반 상세 카탈로그
+│   ├── TEMPLATES.md               # 35종 연결 명령 및 예시 참고표
+│   └── recipes/                   # control/savings/contracts/goals/
+│                                  # calculations/lookups
+├── context/
+│   ├── collector.py               # 읽기/출처 통합(미리보기 지원)
+│   ├── intake.py                  # 자연어 입력 해석(미리보기 지원)
+│   └── requirements.py            # 정보 요구사항 검증(미리보기 지원)
+├── nodes/
+│   ├── context_load.py            # 운영 Profile/Memory 읽기
+│   ├── calculation_gate.py        # 계산·추가 답변 직접 경로 검사
+│   ├── template_gate.py           # 실제 계획 발행 조건 및 계약 검사
+│   ├── scoped_template_gate.py    # 계약/목표 범위 검증
+│   └── reason.py / tools.py / plan.py / finalize.py
+├── planning/
+│   ├── engine.py                  # 독립 계획 미리보기
+│   ├── allocation.py              # 목표 배분 미리보기
+│   └── adapter.py                 # 기존 계약 검증 연결
+├── console/preview.py             # 미리보기·목록·상세 조회
+├── tools/                         # 기존 Profile/Memory/Scenario 포트
+├── llm/                           # 기존 API·프롬프트·구조화 스키마
+├── testing/                       # 기존 평가셋·평가기·계약 테스트
+├── tests/                         # 신규 계획 및 연동 회귀 테스트
+├── examples/                      # JSON 예시 및 fixture
+├── contracts.py / graph.py / state.py / state_policy.py
+├── adaptive_decision.py / candidate_budget.py / clarification.py
+├── supervisor_test.py
+└── BUILD_MANIFEST.json
+```
+
+내부 문서 파일과 `__init__.py` 등의 세부 파일은 설명에서 일부 생략했다. 문서 삭제와 실행 코드 삭제는 구별한다. 기존 공개 클래스·함수의 import 경로는 보존한다. `Supervisor`, `AdaptiveSupervisor`, `ContractAwareSupervisor`는 새 `TemplateSupervisor`를 가리키며, 기존 실행 및 예외 처리 지원 클래스는 내부에서 재사용한다.
+
+## 4. 상담 경로와 직접 발행 기준
+
+등록된 35개 템플릿은 동일한 수준으로 자동 실행되지 않는다. `flow_for()`의 분류는 다음과 같다.
+
+| 경로 | 개수 | 설명 |
+|---|---:|---|
+| `direct_if_validated` | 9 | 기존 안전한 빠른 판단 또는 필수 사실·범위 검증을 통과하면 직접 결정 |
+| `fund_only_if_validated` | 10 | 전체 문장의 엄격한 계산 문법 및 입력 검증을 통과하면 Fund 작업만 발행 |
+| `product_only_if_validated` | 1 | 명시된 상품명·허용 사실 필드의 공개 조회 |
+| `policy_only_if_validated` | 1 | 명시된 정책명·허용 사실 필드의 공개 조회 |
+| `recipe_guided` | 11 | 사전 연결 계획을 LLM에 제공하고 현재 사실 및 기존 계약으로 조정·검증 |
+| `protected_adaptive` | 3 | 승인·이전 상담·비정형 처리의 기존 안전 경로 |
+| **합계** | **35** | 직접 발행은 실제 게이트 통과 조건이며, 35종 모두의 무LLM 실행을 뜻하지 않음 |
+
+직접 경로는 기존 승인 대기, 이미 발행한 실행계획·시나리오, 기존 실행/검수 결과, 과거 검증 답변 설명, 조건 정정 등 보호할 상태를 덮어쓰지 않는다. 일부 개인화 경로는 관련 Memory가 발견되면 기존 제한된 판단으로 넘긴다. 단순 적금·예금의 직접 계획은 검증된 `consultation_context.facts` 및 `guided_kind` 등을 이용한다. 미리보기에서 추출하거나 fixture로 보충한 값, 확인되지 않은 기억을 실제 실행의 권위 있는 데이터로 간주하지 않는다.
+
+복합 경로의 직접 발행에는 다음과 같은 추가 제약이 있다.
+
+- `multi_goal_planning`: 실제 사용자 원문에서 목표 금액·기한·월 예산이 확인된 원금 배분 전용 요청에 한해 기존 Fund 도구를 연결할 수 있다. 상품 추천까지 요청한 경우 예시 DAG를 참고하는 일반 계획을 사용한다.
+- `maintain_and_add`: 기존 계약 유지 의사와 독립적인 신규 월 예산 및 추천 요청이 확인되면 신규 검색·후보별 Fund 계산을 발행할 수 있다. 기존 계약 만기금을 반드시 계산하는 경로는 아니다.
+- `contract_switch`: 사용자 진술 적금의 전체 기간·경과 기간·월 납입액·납입원금·약정금리·비교 기간이 원문과 일치하고, 인증 조회에서 기존 계약이 미등록임이 확인되는 등 `scoped_template_gate.py`의 좁은 요건을 통과해야 직접 발행한다. 기존 등록 계약, 충돌, 미확인 조건은 기존 계약 검증 경로를 따른다.
+- `context_correction`, `profile_update`, `custom`: 강제로 미리보기 계획을 발행하지 않는다.
+
+이런 게이트를 통과하지 못하는 것은 상담 실패가 아니다. 기존 Reason/Tools/Plan/Finalize에서 허용된 추가 조회·확인·계획 보완을 수행한다.
+
+## 5. 시나리오 분기 템플릿
+
+`scenario_planning/`은 무엇을 비교하고 어떤 범위로 분리할지를 관리한다. 어떤 전문 Agent를 실행할지는 `node_planning/`이 담당한다.
+
+| 모드 | 등록 유형 수 | 의미 |
+|---|---:|---|
+| `single` | 21 | 단일 목적, 단일 전략 또는 상품 후보 조회 |
+| `strategy_compare` | 10 | 서로 다른 경제적 행동·가정 비교 |
+| `roadmap` | 2 | 목표별 기간·예산 계획 |
+| `complementary` | 2 | 함께 활용할 상품·정책 또는 기존 계약+신규 저축 |
+
+### 5.1 경제적 전략 비교 10종
+
+| 템플릿 | 시나리오 A | 시나리오 B |
 |---|---|---|
-| 초기화 | 허용 MainState 복사, 프로필 검사, 기본 기억 조회 | `source` |
-| Reason | 현재 질문·정보 상태·도구 결과·계획을 바탕으로 다음 행동 결정 | `decision`, `reason_calls` |
-| Tools | 실제 연결 서비스 호출 및 결과 정규화 | `observations`, `tool_calls` |
-| Plan | 의도·분기·작업 ID·DAG 정규화, 후보 예산 배정 | `candidate_patch`, `candidate_error` |
-| Finalize | 계획·질문·변경 후보·현재 결과의 계약 검사 | `main_patch`, `next_node` 또는 `issues`, `retry` |
-| 반환 | 내부 실행 종료 | `SupervisorOutcome` |
+| `contract_switch` | `keep`: 기존 계약 유지 | `switch`: 해지 후 재운용 |
+| `deposit_switch` | `keep`: 기존 계약 유지 | `switch`: 해지 후 재운용 |
+| `policy_switch` | `keep`: 기존 계약 유지 | `switch`: 정책금융상품으로 전환 |
+| `loan_repayment` | `baseline`: 기존 상환 유지 | `alternative`: 조기상환 |
+| `loan_refinance` | `baseline`: 기존 대출 유지 | `alternative`: 대환 대출 |
+| `debt_vs_savings` | `baseline`: 저축 우선 | `alternative`: 부채 상환 우선 |
+| `liquidity_crisis` | `baseline`: 가용 현금 사용 | `alternative`: 기존 계약 해지 등 자금 마련 |
+| `contract_maturity` | `baseline`: 만기 후 유동자금 보관 | `alternative`: 만기 후 재예치 |
+| `budget_reallocation` | `baseline`: 기존 계약 유지 | `alternative`: 허용 범위 내 납입·예산 조정 |
+| `fixed_rate_comparison` | `rate_a`: 금리 A | `rate_b`: 금리 B |
 
-### 2.2 Reason의 네 가지 판단 유형
+### 5.2 목표별 배분과 상호보완
 
-| `decision.kind` | 의미 | 다음 경로 |
-|---|---|---|
-| `call_tool` | 필요한 사실 확인 또는 분기 준비 | Tools → Reason |
-| `submit_plan` | 전체 DAG 및 intent, 필요한 분기 초안과 선택적 재실행 대상 제출 | Plan → Finalize |
-| `ask_user` | 진행에 필요한 최소 사용자 입력 또는 변경 승인 요청 | Finalize |
-| `compose` | 이미 실행·검증된 전문 결과의 최종 종합 요청 | Finalize |
-
-`compose`는 Supervisor가 답변을 작성한다는 의미가 아니다. 최신 전문 결과 및 검수 통과 여부를 확인한 뒤 `final_advice`를 반환한다. 상위 그래프에서는 State 키와 노드명 충돌을 피하기 위해 `final_advice_stage`로 매핑한다.
-
-내부 기본 상한은 Reason 12회, Tools 6회, 계약 오류 복구 1회이다. 외부 검수 반려는 `execution_plan.review_retry_count`(최대 1회), 실제 실행 실패/needs_input은 상위 개발 그래프의 실행당 별도 재계획 한도(0~1회)로 관리한다. 미등록 Agent의 생략만으로는 재계획하지 않는다.
-
-### 2.3 정보 부족과 의도 모호함
-
-| 상황 | 처리 |
+| 템플릿 | 처리 기준 |
 |---|---|
-| 목적/대상 불명확 | Supervisor가 대화 및 기억으로 해소, 불가할 때 target=supervisor 질문 |
-| 필요한 사용자 값 미확인 | 필요한 정규 필드만 Profile inspect |
-| 소득 세전/세후 모호·충돌 | Profile 관찰 및 field_status 참고, 목적에 필요한 경우만 질문 |
-| 선택값 부족, 여러 전략 가능 | 조건부 분석 또는 시나리오 계획; 자동 질문 금지 |
-| 전문 결과 needs_input | 현재 run의 needed_fields로 해결 가능 여부 판단, 필요 시 추가 계획 또는 질문 |
-| 읽기 실패/권한 거부 | 미등록과 구별하고 동일 실패를 반복 호출하지 않음 |
+| `financial_goal` | 단일 목표의 금액·기간·초기 자금에서 필요한 납입 및 전망 산정 |
+| `multi_goal_planning` | 목표별 금액·기한·예산 분리, 공통 자금 중복 배정 방지 |
+| `product_policy_combination` | 상품과 정책을 경쟁 대안이 아닌 병행 구성 요소로 취급 |
+| `maintain_and_add` | 기존 계약의 보호와 신규 가용예산 분리 |
 
-예시:
+서로 다른 목표나 상품 후보에 별도 작업을 배정하더라도 반드시 경제적 전략 분기를 생성하는 것은 아니다. 여러 상품 후보의 독립 계산은 기존 candidate fan-out 계약을 사용한다.
+
+### 5.3 비교·격리 규칙
+
+- 경제적 전략 비교는 기존 계약상 2~3개 독립 시나리오를 허용한다. 현재 정형 전략 템플릿은 기본 두 분기를 제공한다. 필요하지 않은 세 번째 시나리오를 강제로 만들지 않는다.
+- 비교 기간(horizon)과 계약 만기(term), 현재 원금과 미래 납입액을 구분한다. 같은 비교 시점·투입 가능 자금·과세 및 이자 가정을 사용한다.
+- 분기마다 최소 한 개의 독립 작업이 있어야 한다. 서로 다른 분기의 검색/계산 결과에 교차 의존하지 않는다. 공통 조회는 두 분기 이상이 그대로 사용할 동일한 분기 무관 사실 조회에 한한다. 공통 Fund와 공통 추천 작업은 금지한다.
+- 해지·대환 비교에서는 환급금, 손실되는 약정 이자·지원금, 수수료, 남은 자금 및 이후 현금흐름을 구분한다. 실제 중도해지율을 약정금리로 대체하지 않는다.
+- 실제 계약의 `holding_ref` / `liability_ref`는 인증된 사용자의 계약 ID이며 공개 카탈로그의 상품 ID와 구분한다. 실제 행동은 상담 시나리오의 가상 가정일 뿐 실행되지 않는다.
+- 실제 조건 확인이 부족하면 조건부 계산·추가 확인 또는 우위 판단 유보로 처리한다. 결과는 종합 단계에서만 비교한다.
+
+## 6. 노드 연결 템플릿 카탈로그 (35종)
+
+아래 연결표는 현재 `examples/template_catalog.json`의 컴파일러 생성 예시를 기준으로 정리했다. `+`는 같은 정적 Wave에서 실행 가능한 독립 작업, `→`는 다음 Wave이다. 실제 운영의 작업 순서와 데이터 의존성은 `depends_on`을 정본으로 한다. Wave 표의 모든 작업이 항상 발행되거나 실제 실행된다는 의미는 아니다.
+
+경로 표기: **직접** = direct_if_validated, **보조** = recipe_guided, **보호** = protected_adaptive. 계산 및 공개 조회 전용 경로는 별도로 표기한다.
+
+### 6.1 기본·개인화·복합 상담 (23종)
+
+| 템플릿 ID / 유형 | 경로 | 전문 작업 연결 예시 | 주요 공통 필수 입력 |
+|---|---|---|---|
+| `general` — 금융 개념 설명 | 직접 | 일반 설명 종합 | 공통 필수 입력 없음(개별 조건 확인) |
+| `public_rate` — 공개 금융상품 금리 조회 | 직접 | `product:rate_search` | 공통 필수 입력 없음(개별 조건 확인) |
+| `saving_recommendation` — 맞춤 적금 추천 | 직접 | `product:product_search` + `fund:principal_check` → `fund:candidate_calculation` | 월 신규 저축 가능액 · 희망 저축 기간 |
+| `deposit_allocation` — 목돈·비상금 분리 예금 | 직접 | `product:product_search` + `fund:principal_check` → `fund:candidate_calculation` | 운용할 보유자금 · 별도 비상금 · 희망 예치 기간 |
+| `loan_eligibility` — 전세/기타 대출 자격 검토 | 보조 | `product:loan_search` + `fund:loan_need` | 전세보증금·자기자금·필요 대출액(요청에 따라) |
+| `policy_eligibility` — 정책 검색·자격 판단 | 직접 | `policy:policy_search` | 공통 필수 입력 없음(개별 조건 확인) |
+| `product_policy_combination` — 상품·정책 병행 활용 | 직접 | `product:product_search` + `fund:principal_check` + `policy:policy_search` → `fund:candidate_calculation` | 월 신규 저축 가능액 · 희망 저축 기간 |
+| `context_correction` — 이전 상담 설명·오해 정정 | 보호 | 검증된 이전 상담 복원·설명 | 공통 필수 입력 없음(개별 조건 확인) |
+| `multi_goal_planning` — 다중 목표 저축 | 직접 | `product:goal_1_search` + `product:goal_2_search` → `fund:goal_1_fund` + `fund:goal_2_fund` | 목표별 이름·금액·기한 · 전체 월 저축 예산 · 목표에 배정 가능한 초기 저축액 |
+| `maintain_and_add` — 기존 계약 유지 및 추가 가입 | 직접 | `fund:existing_keep` + `product:new_search` → `fund:new_candidate` | 기존 계약 상품명 · 현재 납입 원금 · 기존 계약 전체 기간 · 이미 납입한 기간 · 기존 월 납입액 · 추가 월 저축 가능액 |
+| `contract_switch` — 적금 유지 vs 해지 후 전환 | 직접 | `fund:keep_projection` + `product:early_terms` + `product:replacement_deposit` + `product:replacement_saving` → `fund:switch_projection` | 기존 계약 상품명 · 현재 납입 원금 · 기존 계약 전체 기간 · 이미 납입한 기간 · 기존 월 납입액 · 비교 기간 |
+| `deposit_switch` — 예금 유지 vs 해지 후 재예치 | 보조 | `fund:keep_projection` + `product:early_terms` + `product:replacement_deposit` → `fund:switch_projection` | 기존 계약 상품명 · 현재 납입 원금 · 기존 계약 전체 기간 · 이미 납입한 기간 · 비교 기간 |
+| `policy_switch` — 기존 계약 vs 정책금융 전환 | 보조 | `fund:keep_projection` + `product:early_terms` + `policy:replacement_policy` → `fund:switch_projection` | 기존 계약 상품명 · 현재 납입 원금 · 기존 계약 전체 기간 · 이미 납입한 기간 · 기존 월 납입액 · 비교 기간 |
+| `loan_repayment` — 대출 유지 vs 조기 상환 | 보조 | `fund:baseline_fund` + `fund:alternative_fund` | 남은 대출 원금 · 상환에 사용할 자금 · 비교 기간 |
+| `loan_refinance` — 대출 유지 vs 대환 | 보조 | `fund:baseline_fund` + `product:alternative_search` → `fund:alternative_fund` | 남은 대출 원금 · 비교 기간 |
+| `debt_vs_savings` — 부채 상환 vs 저축 | 보조 | `product:baseline_search` + `fund:alternative_fund` → `fund:baseline_fund` | 월 여유자금 · 비교 기간 |
+| `financial_goal` — 단일 금융 목표 계획 | 보조 | `fund:goal_plan` | 목표 금액 · 목표까지 남은 기간 · 목표에 사용할 현재 저축액 |
+| `liquidity_crisis` — 긴급 유동자금 마련 | 보조 | `fund:baseline_fund` + `fund:alternative_fund` | 필요한 긴급 자금 |
+| `contract_maturity` — 만기 후 재운용 | 보조 | `fund:baseline_fund` + `product:alternative_search` → `fund:alternative_fund` | 만기 대상 계약 · 재운용 기간 |
+| `budget_reallocation` — 소득·지출 변화와 재배분 | 보조 | `fund:baseline_fund` + `fund:alternative_fund` | 현재 월 가용자금 · 비교 기간 |
+| `policy_portfolio` — 복수 정책 활용 | 보조 | `policy:policy_search` | 공통 필수 입력 없음(개별 조건 확인) |
+| `profile_update` — 프로필 변경 요청 | 보호 | Profile 변경 후보·승인 | 공통 필수 입력 없음(개별 조건 확인) |
+| `custom` — 비정형·혼합 상담 | 보호 | 기존 제한된 LLM 계획 | 공통 필수 입력 없음(개별 조건 확인) |
+
+`maintain_and_add`, `multi_goal_planning`, `contract_switch`는 4절의 운영 직접 경로와 위 예시 DAG가 달라질 수 있다. `product_policy_combination`의 예시는 적금 기준이며 실제 요청에 따라 예금 입력/검색으로 전환한다. `loan_eligibility`의 보증금·자기자금·필요 대출액은 조건부 입력이다. 정책의 자격 필드는 검색된 실제 정책의 요건에 따라 추가 확인한다. 공통 필수 입력이 없다는 것은 무조건 자격을 판단할 수 있다는 뜻이 아니다.
+
+### 6.2 계산 전용 (10종)
+
+다음 경로는 안전한 독립 계산 문장으로 분류되면 Profile, Memory, Product, Policy를 생략한다. 누락 필드가 있는 허용 문장은 해당 입력을 확인한 뒤 발행한다. 다른 문장 형태나 복리·세후·실제 계약·추천 등의 복합 의도가 포함되면 일반 경로로 넘어갈 수 있다.
+
+| 템플릿 ID | 필수 입력 | Fund 도구 힌트 |
+|---|---|---|
+| `simple_calculation` | `calculation_amount_krw`, `term_months`, `calculation_rate_pct`, `calculation_kind` | `calculate_savings_maturity` / `calculate_deposit_maturity` |
+| `savings_principal` | `monthly_contribution_krw`, `term_months` | `calculate_savings_principal` |
+| `deposit_allocation_calculation` | `deposit_total_krw`, `emergency_reserve_krw` | `calculate_deposit_allocation` |
+| `loan_payment_calculation` | `loan_principal_krw`, `term_months`, `calculation_rate_pct`, `repayment_method` | `calculate_loan_schedule` |
+| `cashflow_calculation` | `monthly_net_income_krw`, `monthly_living_expenses_krw`, `monthly_debt_payment_krw` | `calculate_cashflow` |
+| `net_worth_calculation` | `total_assets_krw`, `total_debt_krw` | `calculate_net_worth` |
+| `debt_burden_calculation` | `monthly_net_income_krw`, `monthly_debt_payment_krw` | `calculate_debt_burden` |
+| `housing_gap_calculation` | `jeonse_deposit_krw`, `own_funds_krw` | `calculate_housing_funding_gap` |
+| `goal_gap_calculation` | `target_amount_krw`, `available_assets_krw` | `calculate_funding_gap` |
+| `fixed_rate_comparison` | `calculation_amount_krw`, `term_months`, `rate_a_pct`, `rate_b_pct`, `calculation_kind` | 금리별 독립 `calculate_savings_maturity` / `calculate_deposit_maturity` |
+
+금액은 원 단위, 기간은 개월, 금리는 연 퍼센트로 전달한다. 단순 예금·적금 계산의 기본 명시 가정은 명목 연이율·단리·세전이며 적금은 월말 정액 납입이다. 가정 대출은 고정 명목 연이율 및 월말 상환을 사용한다. 원금 계산은 이자를 제외한다. 부채 부담률 계산은 실수령액 대비 상환액의 산술 비율이며 규제상 DSR이나 대출 승인 판단이 아니다. 자금 부족액과 실제 대출 가능액도 구분한다.
+
+`fund_command`의 입력 매핑과 도구 이름은 계획 설명용 힌트이다. 운영 Fund가 해당 도구를 무조건 자동 실행하거나 LLM을 호출하지 않는다는 의미는 아니다. 실제 Fund 실행·도구 인수·수치 근거 검증은 기존 Fund 계약을 따른다.
+
+### 6.3 공개 사실 조회 전용 (2종)
+
+| 템플릿 ID | 예시 | 연결 |
+|---|---|---|
+| `product_facts_lookup` | 상품 "e-정기예금"의 금리와 가입조건 알려줘 | Product `public_facts` / `facts` |
+| `policy_facts_lookup` | 정책 "청년 지원사업"의 신청기간과 신청방법 알려줘 | Policy `public_facts` / `facts` |
+
+엄격한 직접 경로에서는 공개 대상 이름을 따옴표로 명시하고 허용된 사실 항목만 요청한다. 상품은 금리·가입조건·중도해지조건·중도상환조건·상환방식·판매조건, 정책은 신청기간·신청방법·지원내용·자격조건·중복수혜조건을 조회할 수 있다. 이 경로는 개인의 가입·신청 자격 판정이 아니다. 대상 이름은 검색 힌트이며 실제 계약 ID가 아니다.
+
+### 6.4 연결 명령의 상세 조회
+
+`node_planning/catalog_view.py`는 레지스트리와 실제 컴파일러로 상세 설명을 생성한다. 이 문서의 요약표와 달리 다음 명령은 필수 입력, Profile 조회 목록, Memory 여부, 시나리오 및 노드별 실제 초안, 의존성, `search_spec`, 계산 매핑을 전부 JSON으로 확인할 수 있다.
+
+```powershell
+python backend/agent/supervisor/supervisor_main.py --describe saving_recommendation
+python backend/agent/supervisor/supervisor_main.py --describe contract_switch
+python backend/agent/supervisor/supervisor_main.py --describe simple_calculation
+python backend/agent/supervisor/supervisor_main.py --catalog --output supervisor_templates.json
+```
+
+추가 정보가 필요한지에 대한 문서용 예시와 fixture는 실제 사용자의 정보가 아니다. 카탈로그의 `sample_fixture_fields`를 확인한다. `--describe`에서 출력되는 계획은 별도의 실제 상담 승인이나 검색 결과가 아니다.
+
+## 7. Profile / Memory 및 추가 질문
+
+### 7.1 병렬 조회와 역할 분담
+
+Profile은 현재 실제 사용자 정보와 저장된 계약의 조회·검증·추출을 담당한다. Memory는 과거 상담·추천·선호·결정 등을 제공한다. Profile/Memory 모두 질문 창을 직접 발행하지 않으며, 사용자 질문이 필요한지에 대한 최종 판단은 Supervisor와 상위 상담 흐름의 책임이다.
+
+`core/controller.py`는 새 템플릿의 조회 목록을 정규 필드 allowlist와 대조한다. `nodes/context_load.py::load()`는 필요한 읽기 작업을 최대 2개의 스레드로 병렬 실행한다. 이미 요청된 조회의 안전한 재사용 여부도 확인한다. 읽기 권한, 실제 현재 값, 조회 실패 상태를 보존하고 두 결과를 내부 State/관찰에 전달한다. 기본 wait 제한은 12초이다. 실행 중인 스레드를 강제 종료할 수 없으므로 실제 DB 서비스의 연결·쿼리 타임아웃도 필요하다. 직접 계산/공개 조회는 이 읽기 단계를 생략한다. 승인·기존 계획 등 보호 경로에는 기존 조회 정책이 적용될 수 있다.
+
+| 정보 | 처리 원칙 |
+|---|---|
+| 현재 사용자 진술 | 검증 후 이번 상담에 사용. 저장된 프로필 변경과 구분 |
+| 인증된 Profile | 현재 실제 정보 및 계약 근거 |
+| 이전 Memory | 관련 맥락 및 선호. 과거 금액·계약을 현재 확인값으로 자동 채택하지 않음 |
+| 공개 카탈로그 | 일반 상품·정책 조건. 개인의 실제 약정·수혜 근거와 구분 |
+| 계산 또는 시나리오 가정 | 출처와 가정 표시. 실제 자산이나 실행된 계약으로 저장 금지 |
+
+현재 대화의 명시된 조건을 우선 사용하되, 실제 계약이나 저장 정보와 충돌하는 경우 신뢰도와 상담 결과의 영향을 검사한다. 프로필과 메모리 조회 결과에 값이 있다는 이유만으로 모든 값을 `consultation_context.facts`로 자동 합성하지 않는다. 운영 직접 계획은 기존 서버가 검증한 `user_reported` / `derived` 등의 허용 입력을 사용한다. 미리보기의 `context/` 모듈은 별도 테스트 계층이다.
+
+### 7.2 Profile 포트 및 조회 상태
+
+- `inspect`: 읽기 전용 `operation="inspect"`, `is_temporary=true`, 정규 `fields`를 사용한다. `get_profile_fields`와 계약 스냅샷 연동은 기존 어댑터에서 처리한다.
+- `prepare`: 기존 `run_profile_agent()`에 `instruction`, `is_temporary`, 서버가 주입한 `current_profile`, 선택 `required_fields`, `change_requested`를 전달한다. 새 정보 추출·변경 후보와 기존 실제 스냅샷은 구분한다.
+- `ProfileResult.missing_info`, `field_status`, `missing_inputs`, `extracted_info`, `ambiguities`는 부족·모호·변경 사항에 대한 관찰이다. 목록 자체가 곧 사용자에게 질문할 필드라는 의미는 아니다.
+
+| `field_status` | 의미 및 처리 |
+|---|---|
+| `available` | 확인된 값. 0, false, 빈 목록도 해당 필드에서 유효할 수 있음 |
+| `missing` | 실제 확인 후 미등록/미확인 |
+| `not_loaded` | 미조회 또는 응답에 포함되지 않음 |
+| `ambiguous`, `conflict`, `invalid` | 모호, 충돌, 검증 오류. 중요도에 따라 확인 |
+| `unavailable`, `failed`, `access_denied` | 서비스 불가, 조회 실패, 권한 거부. 미등록으로 간주하지 않음 |
+
+기존 어댑터의 소득 기간·세전/세후 구분을 유지한다. 월 세후 순소득은 `financial_profile.monthly_net_income_krw`, 연 세전 소득은 `financial_profile.annual_gross_income_krw`에 대응한다. 기타 미지원/모호한 소득값은 임의 환산하거나 실제 값으로 저장하지 않는다. 기존 계약 조회의 누락과 신규 계약 등록 정보 부족(`missing_inputs`)도 구별한다.
+
+### 7.3 Memory 포트
+
+기존 `SupervisorPorts`의 `retrieve_memory`, `load_memory_context` 및 필요 시 `load_advice_snapshot`을 사용한다. 인증된 사용자에만 연결하며 요청은 `query`, `limit`, `memory_types`를 포함한다. 주요 기억 유형은 `consultation_summary`, `recommendation`, `user_decision`, `user_preference`이다.
+
+새 컨텍스트 로더의 기본 요청은 최대 10개 기억을 사용한다. 기존 읽기 정책 및 실제 포트 내부의 검색 횟수는 경로별로 다를 수 있다. `retrieval_status`는 `found`, `no_match`, `failed`, `access_denied`, `not_requested` 등을 구분한다. 권한 거부 시 읽은 내용을 노출하지 않고, `no_match`는 전체 기억이 없다는 의미가 아니다. 같은 turn의 검증된 조회는 재사용할 수 있다. 같은 상담의 추가 질문 재개에서 원래 질의 digest와 상태가 일치하는 경우 메모리 결과를 재사용할 수 있으나, API가 이전 조회를 보존하지 않는다면 다시 조회할 수 있다. 프로필의 최신성은 서버/API가 관리한다.
+
+로컬 미리보기는 명시적 fixture를 사용한다. 실제 CLI의 Memory MVP도 기본 빈 로컬 서비스이며 `--memory-file`에 명시한 기록만 적재한다. 운영 PostgreSQL과 동일한 영속 저장으로 간주하지 않는다.
+
+### 7.4 추가 질문 및 재개 계약
+
+템플릿의 `Requirement`는 필드, 라벨, 입력 종류, 단계, 필수 여부 및 정보 출처를 표현한다. 필수 값이 없더라도 DB 검색·계산·이전 상태로 해소할 수 있는지 먼저 판단한다. 단순 선택적 정보가 부족하다는 이유만으로 모든 상담을 중단하지 않는다.
+
+실제 질문은 기존 `ask_user` Decision과 `pending_input` 계약을 사용한다. `target`은 `supervisor`, `profile` 또는 실제 전문 작업 ID이며, 분기별 정보는 `scenario_id`로 구분한다. Finalize는 질문 ID, 허용 필드, 중복 및 충돌을 검사한다. 모델이 답변 또는 resolved 상태를 직접 만들어서는 안 된다.
+
+```mermaid
+sequenceDiagram
+    participant UI as Chat UI
+    participant API as 상담 API·세션
+    participant S as Supervisor
+    UI->>API: 최초 질문
+    API->>S: MainState + 인증 포트
+    S-->>API: ask_user + pending_input
+    API-->>UI: 입력 폼·자연어 응답 요청
+    UI->>API: 질문 ID별 입력 또는 자연어 답변
+    API->>API: 기존 상담 복원·답변 해석·값 검증
+    API->>S: 검증된 답변·원래 목적·기존 상태
+    S-->>API: 검증된 다음 실행계획 또는 실제 추가 누락
+```
+
+현재 `api/consultation_sessions.py`는 같은 상담의 대기 상태, 질문 ID, 계획 및 분기를 복원하고 `collect_context`, `resolve_questions`, `resolve_validated_answers`로 답변을 연결한다. API 재요청에서 `turn_id`는 새로 발급될 수 있다. 동일 상담의 질문·답변 연결과 원래 목적·분기 범위를 보존해야 하며, turn ID가 항상 고정된다고 가정하지 않는다. 검증된 조건 및 검색 재사용은 기존 상위 서비스의 지원 범위에서만 허용한다. 기존 계산·조회 결과를 무조건 재사용하는 구조는 아니다.
+
+예시: `5만원씩 3%에 적금하면` → `term_months` 질문 → `1년이요` → 단일 Fund 작업 발행. 원래 질의, 질문 ID·필드, 검증된 답변 및 새 조건 충돌이 없는지 `calculation_gate.py`가 검사한다. 이 좁은 재개 경로에서는 추가 Profile/Memory/Product/Policy 조회 없이 진행할 수 있다. 금리 정정·새 추천 요청·범위 변경은 기존 판단 경로로 돌아간다. 실제 웹 폼·자연어 응답의 E2E는 별도 검증 대상이다.
+
+## 8. 실행 명령과 공용 계약
+
+### 8.1 Decision 및 State
+
+`core/controller.py`는 템플릿 선택, 초기 관찰, 직접 결정 또는 보조 계획을 준비한다. 기존 `contracts.py`, `nodes/plan.py`, `nodes/finalize.py`, `tools/scenarios.py`는 최종 발행의 권위 있는 검사 계층이다.
+
+| Decision.kind | 처리 |
+|---|---|
+| `call_tool` | 기존 도구 조회 후 Reason 재진입 |
+| `submit_plan` | 전체 전문 작업 DAG 제출 → Plan → Finalize |
+| `ask_user` | 기존 질문 계약으로 필요한 정보 요청 |
+| `compose` | 일반 설명 또는 기존 검증 자료 기반 종합 경로 |
+
+`SupervisorWorkingState`는 `source`, `decision`, `observations`, 내부 호출 횟수, `candidate_patch` / `candidate_error`, `issues`, `repair_count`, `main_patch`, `next_node` 등을 사용한다. 새로운 템플릿 내부 데이터와 미리보기 JSON은 공용 MainState의 새로운 최상위 필드가 아니다.
+
+`intent`는 `purpose`, `operation`, 필요 시 `analysis_mode`, 검증된 `supplied_values`를 사용한다. 최종 `profile_update_status`는 Python/서버가 기존 승인 상태에 따라 관리한다. `strategy_compare` 등 비교의 분기 요구사항은 기존 검증기를 따른다. 실제 프로필 저장과 일회성 상담값, 가상 시나리오 조건을 구분하며 가상 조건으로 실제 데이터 덮어쓰기 금지.
+
+### 8.2 TaskDraft와 작업 입력
+
+```python
+class TaskDraft(TypedDict):
+    task_id: str
+    agent: Literal['policy', 'product', 'fund']
+    objective: str
+    depends_on: list[str]
+    scenario_id: str | None
+    search_spec: NotRequired[dict[str, Any]]
+    candidate_source_task_id: NotRequired[str]
+```
+
+- `task_id`는 계획 내 고유 ID이며 `depends_on`은 실제 필요한 직접 선행 작업이다. TaskDraft는 최대 작업 수·시나리오 수 등 기존 계약을 따른다(기준 원본 최대 12개 작업, 3개 시나리오).
+- `scenario_id`가 있는 작업은 해당 시나리오 범위에서 실행한다. 순환 의존·존재하지 않는 작업·분기 간 금지 연결을 반려한다.
+- `candidate_source_task_id`는 지정 검색 후보를 독립 Fund 작업으로 분리하는 상위 candidate fan-out 계약이다.
+- `status`, `run_id`, `revision`, `candidate_limit`, `fact_limit`은 서버가 관리·검증한다. 모델 또는 미리보기에서 임의 발행하지 않는다.
+- `node_commands`, `node_connections`, `control_flow`, `calculation_contract`, `waves`는 진단/미리보기 매니페스트이다. 실제 MainGraph는 검증된 `execution_plan.tasks`를 소비한다. Evidence, Reflection, Final Advice 등을 가짜 전문 작업으로 삽입하지 않는다.
+
+예시: 맞춤 적금 추천의 연결 구조(간략 TaskDraft 예시).
 
 ```json
 {
-  "phase": "waiting_for_user",
-  "pending_input": [
+  "tasks": [
     {
-      "id": "ask_01",
-      "question": "현재 평균 월 생활비는 얼마인가요?",
-      "fields": ["financial_profile.monthly_living_expenses_krw"],
-      "target": "profile",
+      "task_id": "product_search",
+      "agent": "product",
       "scenario_id": null,
-      "status": "pending"
+      "depends_on": [],
+      "objective": "사용자 조건에 맞는 12개월 적금 후보 조회",
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": ["savings"],
+        "requested_limit": 3,
+        "filters": [{"field": "term_months", "op": "eq", "value": 12}]
+      }
+    },
+    {
+      "task_id": "principal_check",
+      "agent": "fund",
+      "scenario_id": null,
+      "depends_on": [],
+      "objective": "사용자 월 납입액 및 기간으로 원금 검증"
+    },
+    {
+      "task_id": "candidate_calculation",
+      "agent": "fund",
+      "scenario_id": null,
+      "depends_on": ["product_search"],
+      "candidate_source_task_id": "product_search",
+      "objective": "배정된 단일 후보의 세전·세후 예상 만기금 계산"
     }
   ]
 }
 ```
 
-- `profile` 대상은 등록된 정규 프로필 경로를 사용한다. 의미 확인은 `target="supervisor"`와 의미 키, 작업 전용은 실제 `task_id`와 해당 시나리오를 사용한다.
-- 동일한 실제 정보는 공통 질문으로 한 번만 묻는다. 질문 ID·대상·필드·분기 및 중복을 Python이 검증한다. LLM의 임의 answers/해결 선언은 금지한다.
-- Entry Router/서비스의 검증된 답변 연결 예시:
+이 예시는 사용자 금액·기간 확인이 끝난 상황의 설명용 구조다. 실제 코드에는 사용자 조건과 원문/서버 검증 근거가 포함되며 계산 결과를 여기에서 생성하지 않는다. 실제 후보별 Fund 실행은 Dispatcher가 각 후보에 대해 별도 task/run/candidate scope를 발급하고 기존 상위 검사와 함께 수행한다. 단일 Fund 작업에 경쟁 후보 전체를 넘겨 비교 계산하지 않는다.
 
-```python
-from agent.supervisor.clarification import resolve_validated_answers
+### 8.3 SearchSpec과 후보 예산
 
-patch = resolve_validated_answers(state, {
-    "ask_01": {"financial_profile.monthly_living_expenses_krw": 1200000}
-})
-resumed = {**state, **patch}
-# 서버는 같은 consultation_id/turn_id, 대기 상태, 계획 및 분기를 보존한다.
-# 인증된 사용자의 새 메시지를 messages에 추가한 뒤 재실행한다.
-outcome = supervisor.run(resumed)
-```
+`agent/search_spec.py::normalize_spec()`가 검색 명령의 런타임 정본이다. `product`와 `policy`는 구조화 `search_spec`이 필요하고 `fund`에는 금지한다. Product 추천은 `product_types`와 필터·정렬 등 허용 필드를 사용하며 **`semantic_query`는 null인 경우에도 금지**한다. Policy 추천은 허용된 의미 검색을 사용한다. `facts`/`mixed`는 허용 대상, 사실 필드 및 선행 사실 참조를 사용한다. 조건이 잘못되면 삭제하거나 무시하는 대신 검증·복구 경로로 보낸다.
 
-이 함수는 질문별 검증된 완전한 답변을 `answers`에 연결하고 resolved 상태를 반환한다. 자연어 부분 답변 해석·인증·동의·실제 저장은 상위 서비스의 책임이다. 답변이 추가되어 재계획되면 구 revision/run을 재사용하지 않는다. 현재 개발 그래프는 ask_user로 종료하고 pending_input을 표시하며, 서비스의 자동 동일 turn 재개는 아직 연결하지 않았다.
-
-## 3. 코드 구조 및 파일별 역할
-
-```text
-backend/agent/
-├── state.py / contracts.py          # 공용 State 및 전문 Agent 입출력
-├── runtime.py                      # 상위 그래프 컴파일·캐시·Langfuse
-├── workflow.py                     # 상위 실행 구조, AgentBinding
-├── workflow_control.py             # 최신 결과 검증, 의존성, 재계획
-├── workflow_input.py               # 전체 그래프 개발 실행점
-├── supervisor/
-│   ├── supervisor_main.py          # Supervisor 본체, 실행 상한
-│   ├── graph.py / state.py
-│   ├── contracts.py / state_policy.py
-│   ├── clarification.py / candidate_budget.py
-│   ├── runtime.py / supervisor_test.py
-│   ├── nodes/
-│   │   ├── reason.py / tools.py
-│   │   └── plan.py / finalize.py
-│   ├── llm/
-│   │   ├── openai_api.py
-│   │   ├── adapter.py
-│   │   └── prompts.py
-│   ├── tools/
-│   │   ├── integration.py / ports.py / memory.py
-│   │   ├── profile_inspection.py / profile_fields.py
-│   │   └── advice.py / scenarios.py
-│   └── testing/
-│       ├── test_contracts.py / test_evaluator.py
-│       ├── eval_questions.json / eval_cases.json
-│       └── evaluator.py / semantic_judge.py
-└── memory/memory_integration.py    # 인증 UUID 기반 PostgreSQL Memory 포트
-```
-
-| 수정 목적 | 파일 |
+| 검색 모드 | 배정 기준 |
 |---|---|
-| Supervisor 구조화 판단 | `supervisor/llm/adapter.py`, `contracts.py`, `nodes/reason.py` |
-| 의미 판단 및 업무 목적 | `supervisor/llm/prompts.py` |
-| State 쓰기/읽기 경계 | `supervisor/state.py`, `state_policy.py`, `nodes/finalize.py` |
-| DAG와 분기 검증 | `supervisor/contracts.py`, `nodes/plan.py`, `tools/scenarios.py` |
-| 질문·검증 답변 연결 | `supervisor/clarification.py` |
-| 조회·준비 포트 및 외부 결과 | `supervisor/tools/ports.py`, `integration.py`, `profile_inspection.py` |
-| 실제/가상 필드, 목표 병합 | `supervisor/tools/profile_fields.py` |
-| 후보 수 | `supervisor/candidate_budget.py` |
-| 이전 상담과 기억 | `supervisor/tools/advice.py`, `tools/memory.py` |
-| 상위 실행/최신 결과 | `workflow.py`, `workflow_control.py` |
-| 실행 출력 및 관측 | `workflow_input.py`, `runtime.py`, `services/observability.py` |
+| `recommendations` | 작업당 요청 cap 1~3, 전체 계획에서 Product 최대 6개, Policy 최대 6개 |
+| `facts` | `candidate_limit=0`; `fact_limit={"max_targets":10,"max_records":30}` |
+| `mixed` | 추천 후보와 사실 조회의 두 한도를 각각 적용 |
+| Fund | 검색 관련 한도 및 `search_spec` 없음 |
 
-## 4. State 및 입출력 계약
+`candidate_budget.py`는 각 Agent 종류별 추천 목적에 최소 슬롯 1개를 배정하고, `task_id` 순서로 요청 상한까지 라운드로빈 배정한다. 7개 이상의 추천 목적은 반려/간소화한다. 이전의 분기별 고정 2~3개 배정 공식은 사용하지 않는다. 적합한 후보가 부족할 때 억지로 채우지 않는다. 여기에서 6개는 각 검색 Agent 종류별 후보 상한이지 두 종류 합계 6개나 DB 원문 검색 수의 제한이 아니다.
 
-### 4.1 상위 MainState와 내부 State 분리
+Dispatcher의 `search_agent_input()`은 검증된 spec과 한도를 전달하고 Collector의 `validate_candidate_output()`은 모드, 후보/사실 배열, 상한, 식별자, 검색 상태 및 허용 조건을 재검사한다. 정상 `no_match`/`unsupported_scope`와 실행 실패를 구분한다. 공식 조건이 없음, 조건 미확인, 조건 충족, 조건 미충족도 구분해야 한다. 미확인을 조건 없음으로 바꾸거나 부적격 후보를 추천하지 않는다.
 
-`Supervisor.run(main_state)`는 부모 State의 필요한 필드만 복사한다. 기존 20개 공용 MainState 키 및 `agent_outbox` 내부 채널을 유지한다. v29의 `retry_task_ids`는 `decision` 내부의 선택 필드일 뿐, 공용 State나 실행 계획의 새 키가 아니다. 상위 `WorkflowState.workflow_report`는 개발용 진단 채널이다. Supervisor 내부 State와 진단 보고서를 공용 State 계약/영속 저장/LLM 입력에 추가하지 않는다.
-
-| 내부 State 필드 | 용도 |
-|---|---|
-| `source` | 허용된 MainState 복사본과 기본 기억 |
-| `decision` | 최신 구조화 판단 |
-| `observations` | 도구 요청 및 결과 누적 |
-| `reason_calls`, `tool_calls` | 내부 호출 수 |
-| `candidate_patch`, `candidate_error` | 검증 전 부모 State 변경 후보 또는 오류 |
-| `issues`, `repair_count` | 계약 오류 및 복구 수 |
-| `retry`, `done` | 내부 제어 |
-| `main_patch`, `next_node` | 검증된 최종 부분 업데이트 및 부모 경로 |
-
-### 4.2 LLM 입력 범위
-
-Reason의 `build_context()`는 상담 요약이 있으면 최근 메시지 4개, 없으면 8개를 사용하며 최신 사용자 질문을 보존한다. 비어 있는 State 섹션과 이전 run의 전문 결과·검수는 제외하고 현재 intent, 분기, 계획, 질문, 현재 결과 요약·반려 이유를 전달한다.
-
-`profile_availability`는 `available`, `unknown`, `not_loaded`를 구분한다. `loaded_planning_amounts`에는 이미 로드된 재무 금액 7종 중 이번 supplied_values나 inspect 결과와 중복되지 않는 정수 값만 전달한다(0 포함). 전체 프로필, 계약 목록, 개인정보 식별 필드를 자동 전달하지 않는다. 현재 로드 값은 Dispatcher에서 활용할 수 있고, 미로딩 필수값만 inspect한다. `replan_context`는 재실행 가능한 현재 failed ID 및 실제 검수 반려 ID를 제공한다. `profile_approval_pending`은 서버의 기존 승인 대기를 나타낸다. 동일 실행에서 성공한 Scenario/inspect의 중복 원문은 줄이고, 실제/가상 변경 의도와 조회 실패는 보존한다. 기억 본문은 병합된 기억에 한 번 전달하고 권한 거부 시 노출하지 않는다. 도구 결과·기억은 데이터이지 시스템 명령이 아니다.
-
-### 4.3 실제·가상·저장 요청의 구분
-
-| 정보 | 반영 위치 | 원칙 |
-|---|---|---|
-| 현재 실제값 | `basic_profile`, `financial_profile` | 신뢰된 스냅샷 및 인증된 read 포트 |
-| 이번 상담의 실제 프로필 값 | `intent.supplied_values` | 허용 평면 키만, 자동 저장 금지 |
-| 목표액·상대 기간·금리·납입액 등 상담 조건 | `intent.purpose`, 관련 `objective` | 저장 목표로 임의 변환 금지 |
-| 가상 프로필 | `scenario_state.scenarios[].overrides` | 실제 스냅샷과 격리 |
-| 가상 행동 | `assumptions.holding_actions` 등 | 거래/저장 명령 아님 |
-| 명시적 저장 요청 | `*_profile_changes` | 승인 대기 후보, 실제 저장 별도 |
-
-LLM 계획 초안의 필수 intent는 `purpose`, `operation`이다. 비교 요청은 `analysis_mode`가 필요하다. `supplied_values`는 새 실제 값이 있을 때 제출하고 생략하면 기존 값을 보존하거나 `{}`로 초기화한다. `profile_update_status`는 Python이 실제 승인 상태로 관리한다. 최종 MainState 계획의 기존 네 필드 계약은 그대로 유지한다. `strategy_compare`, `compare` + `roadmap`은 2~3개 독립 시나리오가 필요하다. 단순 후보 비교나 개념 설명만으로 분기를 만들지 않는다. 실제 계약 유지·해지의 `holding_ref`는 인증된 동일 `baseline_ref`에서 검증한다.
-
-#### 상담 목표와 프로필 반환 계약 (v24 이후 유지)
-
-- 실제 프로필 키의 허용 목록은 `tools/profile_fields.py::SUPPLIED_FIELDS`를 따른다. 조회용 도메인 경로와 평면 반환 키를 구분한다.
-- 목표액·상대 기간을 `goals[]`에 넣는 것은 구조화 목표 관리가 필요한 경우만 허용한다. 실제 소득과 상담 가정은 구별하고 날짜를 임의 생성하지 않는다.
-- 정확한 기존 도메인 경로 및 제한적으로 허용된 목표/기간 별칭은 정규화한다. 충돌·알 수 없는 키·잘못된 값은 반려한다. `target_amount_krw` 및 `horizon_months`의 상담 조건은 목적/작업 지시로 보존한다.
-- Responses API의 비엄격 함수 스키마(`strict=False`)는 안내 역할이며 최종 Python 검증을 통과해야 한다. 실패한 계획을 임의 보완해 발행하지 않는다.
-- 예: "2년 안에 2천만 원을 모으고 싶어"는 purpose와 Fund objective에 목표액·기간을 넣고 실제 새 프로필이 없으면 `supplied_values`를 생략할 수 있다. 명시한 값의 허용 키·형식 검증은 유지한다.
-
-### 4.4 최종 반환
+### 8.4 상위 MainGraph 반환
 
 ```python
 @dataclass(frozen=True)
 class SupervisorOutcome:
     update: dict[str, Any]
-    next_node: Literal["plan_validator", "ask_user", "final_advice"]
+    next_node: Literal['plan_validator', 'ask_user', 'final_advice']
     tool_calls: int = 0
 ```
 
-| `next_node` | 의미 | 대표 변경값 |
-|---|---|---|
-| `plan_validator` | 전체 계획 검증 후 상위 실행 준비 | planning, execution_plan, intent, 필요한 scenario_state/memory |
-| `ask_user` | 필수 정보 또는 변경 승인 필요 | waiting_for_user, pending_input, 변경 후보 |
-| `final_advice` | 현재 전문 실행 결과 검증 완료 | composing |
-
-`update`는 부분 패치이다. `next_node`, `tool_calls`는 별도 속성이며 공용 State 키가 아니다. Supervisor는 전문 결과/검수를 임의 생성하거나 수정하지 않는다.
-
-## 5. 전체 실행 계획과 전문 Agent 연결
-
-### 5.1 계획 생성 원칙
-
-한 번의 `submit_plan`에 최대 12개 작업의 전체 DAG를 제출한다. 동일 Agent를 여러 번 사용할 수 있으나 `task_id`는 고유해야 한다. 전문 Agent 내부의 검색 쿼리·계산 도구까지 Supervisor가 지정하지 않는다.
-
-| 작업 필드 | 의미 / 작성자 |
+| next_node | 의미 |
 |---|---|
-| `task_id`, `agent`, `objective` | 작업 ID, 전문 Agent, 목적과 제약 및 요구 결과. LLM 초안, 코드 검사 |
-| `depends_on` | 실제 필요한 직접 선행 작업 ID 목록 |
-| `scenario_id` | 해당 분기 또는 비분기/공통 사실 조회의 null |
-| `status`, `run_id` | 상위 실행 계층이 관리 |
-| `candidate_limit` | Product/Policy 작업에만 서버가 배정 |
+| `plan_validator` | 발행된 실행 계획을 상위 그래프에서 검증·실행 |
+| `ask_user` | 필수 사용자 입력 또는 변경 승인 대기 |
+| `final_advice` | 기존 검증 결과 설명 또는 일반 응답 종합 |
 
-### 5.2 다단계 배정 예시
+부분 업데이트만 반환하며 전문 Agent 결과를 직접 만들지 않는다. `agent.runtime`은 기존 공개 import 및 인증 바인딩 경로를 유지한다. 운영 `invoke_consultation()`은 요청별 ExecutionBudget과 포트를 주입하며, 컴파일된 상위 그래프가 캐시되더라도 사용자별 서비스·프로필·Supervisor 인스턴스를 전역으로 공유하지 않는다.
 
-사용자의 월 가용예산 산정과 정책 조회가 독립적이고 금융상품 조건이 그 결과에 의존하는 경우:
+## 9. 실제 계약·프로필 변경·재계획
+
+### 9.1 실제 계약 및 가상 전략
+
+현재 사용자 진술에 실제 등록 계약이 없는 경우 `tools/contract_intake_phase2.py`의 읽기 전용 확인 절차를 통해 임시 계약 사실을 보존한다. 임의 실제 ID 생성, 공개 약관을 개인의 실제 약정 조건으로 확정하는 행동은 금지한다. `baseline_ref`, `holding_actions`, `liability_actions`, `allocation_pct`의 기존 검증을 유지한다. 가상 배분은 퍼센트 범위 및 합계를 검사하고 실제 금액과 구분한다.
+
+적금 해약 비교의 예시 DAG:
+
+```mermaid
+flowchart TD
+    C[동일 비교기간·납입 조건]
+    C --> A[keep_projection: Fund]
+    C --> B1[early_terms: Product 사실 조회]
+    C --> B2[replacement_deposit: Product 추천]
+    C --> B3[replacement_saving: Product 추천]
+    B1 --> B4[switch_projection: Fund]
+    B2 --> B4
+    B3 --> B4
+    A --> Z[종합 비교 및 검증]
+    B4 --> Z
+```
+
+전환 분기의 예금과 적금은 서로 경쟁하는 여러 후보를 합치는 것이 아니라 해지 환급금과 미래 월 납입금의 별도 용도를 나타낸다. 위 예시에서 `switch_projection`은 전환 분기의 검색 결과에만 의존한다. 실제 발행 시 `scoped_template_gate`의 조건에 따라 일부 작업 ID/목적이 바뀔 수 있다. 실제 해지율·금리·가입한도·과세가 미확정이면 계산 가정을 명시하며 확정적 우위 판정을 하지 않는다.
+
+### 9.2 프로필 변경 승인
+
+기존 `bind_authenticated_ports()`와 `profile_read_adapter.py`, `profile_prepare_adapter.py`, `profile_change_version.py`를 사용한다. 명시적 저장·변경 요청만 실제 변경 후보로 준비한다. 이번 상담에서 쓸 조건이나 시나리오의 가상 변경을 자동 저장하지 않는다.
+
+승인 후보의 `expected_version`은 인증된 서버가 변경 준비 시점에 읽은 기준에서 확보한다. 모델이나 프런트가 지정하지 않는다. 기준 값·버전·권한이 불명확하면 후보 발행을 차단한다. Finalize가 뒤늦게 새 버전으로 교체해 충돌을 우회하지 않는다. `change_baseline` 원문은 내부 검증용이며 불필요한 공개 trace나 LLM 입력에 포함하지 않는다.
 
 ```json
 {
-  "revision": 1,
-  "review_retry_count": 0,
-  "tasks": [
-    {"task_id":"budget","agent":"fund","objective":"월 가용예산을 계산","scenario_id":null,"depends_on":[],"status":"pending","run_id":null},
-    {"task_id":"policy","agent":"policy","objective":"관련 지원 제도 조회","scenario_id":null,"depends_on":[],"candidate_limit":3,"status":"pending","run_id":null},
-    {"task_id":"product","agent":"product","objective":"예산과 정책에 맞는 상품 조회","scenario_id":null,"depends_on":["budget","policy"],"candidate_limit":3,"status":"pending","run_id":null},
-    {"task_id":"roadmap","agent":"fund","objective":"가용예산과 정책·상품 결과를 바탕으로 목표 로드맵 산정","scenario_id":null,"depends_on":["budget","policy","product"],"status":"pending","run_id":null}
+  "financial_profile_changes": [
+    {
+      "change_id": "change_example",
+      "field": "monthly_net_income_krw",
+      "value": 3500000,
+      "status": "needs_confirmation",
+      "expected_version": 3
+    }
   ]
 }
 ```
 
-정적 진단 단계는 `[budget, policy] → [product] → [roadmap]`이다. 직접 필요한 선행 결과는 모두 depends_on에 명시한다. 전문 Agent가 다른 Agent를 직접 호출하지 않는다. Product/Policy 조회가 필요 없는 질문은 Fund 단독으로 처리한다.
+위 JSON은 설명용이다. 실제 저장 가능 필드와 승인 여부는 기존 인증 서비스의 계약을 따른다. 승인 API는 서버의 실제 후보와 기준 버전을 검사하고 사용자 동의에 따라 저장한다. 자연어 답변을 승인된 DB 쓰기로 임의 해석하지 않는다. 승인 이후 버전이 변하면 기존 충돌 정책으로 처리한다. 이번 교체본은 Profile 본체·DB 스키마·승인 API를 변경하지 않는다.
 
-### 5.3 시나리오별 독립 실행 계획
+### 9.3 재개·재계획·결과 재사용
 
-- 경제적 가정과 금융 행동이 달라 별도 계산이 필요할 때만 분기한다(비교 2~3개).
-- 각 분기에 적어도 하나의 독립 작업을 배정하고 다른 분기 결과에 의존하지 않는다.
-- 공통 Product/Policy 작업은 **동일 입력·동일 범위의 분기 무관 사실 조회**를 두 분기 이상이 그대로 사용하는 경우만 허용한다. 공통 Fund는 금지한다.
-- 각 분기 Agent는 실제 스냅샷과 자기 분기의 일회성·가상 조건을 사용한다. 최종 분기 간 비교는 상위 비교 준비/Final이 담당한다.
-- 후보는 전략이 아니다. 여러 상품 후보를 모두 적용하거나 후보 수만큼 Fund 전망을 무조건 실행하지 않는다.
-- 변경된 조건/계획은 revision을 올리고 구 결과를 무효화하며 전체 작업을 보수적으로 초기화한다. **동일 계획·동일 입력**의 명시 재실행 또는 현재 run의 검수 반려는 해당 작업과 직·간접 후속 작업만 `pending`, `run_id=null`로 초기화한다. 독립 완료 작업은 유지한다(§9.10).
+- 기존 계획, 이전 검증된 상담 결과, 승인 대기, 실제 실행 실패·검수 반려는 기존 보호 경로가 담당한다.
+- 동일 계획·동일 입력에 대한 허용된 `retry_task_ids` 또는 검수 반려는 해당 작업과 직·간접 후속 작업만 초기화한다. 독립 완료 결과는 기존 계약상 재사용 가능 여부를 검사한다.
+- 실제 조건, 시나리오, 검색 명령 또는 실행계획이 변경되면 기존 revision 정책을 적용한다. 변경 계획 사이에 임의로 오래된 결과를 재사용하지 않는다.
+- 상위 Dispatcher가 새 run ID를 발급하고 Collector가 task/run/revision/scenario 일치 여부를 확인한다. 만료된 결과나 다른 분기 결과는 다음 작업에 전달하지 않는다.
+- 검색 미발견·미확인 조건·일부 실패의 의미를 구분한다. 검증된 일부 결과가 있으면 상위 부분 답변 정책에 따라 처리하고, 결과가 없는 실패를 성공으로 표시하지 않는다.
 
-### 5.4 상위 Dispatcher / Collector 연동 지침
+## 10. 호출 한도 및 운영 관측
 
-현재 개발용 상위 그래프는 `workflow.py`와 `workflow_control.py`를 통해 다음 계약을 사용한다.
+기존 `agent/execution_policy.py`를 그대로 사용한다. 기본 설정은 다음과 같다(기존 환경변수로 변경 가능).
 
-1. Validator는 기존 `validate_intent_scenarios`, `validate_candidate_limits`, `execution_waves`를 재사용한다. 계약 오류는 실행하지 않는다.
-2. Dispatcher는 `depends_on`이 충족된 현재 작업만 실행하며, `run_id`를 새로 발급한다. `task_id`, `run_id`, `plan_revision`, `scenario_id`, `objective`, `user_query`, `profile_view`를 전달한다. 필수 직접 선행 작업의 최신 완료 Envelope, 같은 작업/분기의 검증 답변, 실제 반려 피드백, 검색 후보 상한은 상위 계층이 자동 구성한다.
-3. Adapter는 업무별 Field Set을 선택하고 실제 프로필 → supplied_values → 자기 분기 overrides로 `profile_view`를 구성한다. `profile_view_for_task`는 기존 Profile View/목표 병합 도우미를 재사용한다. 인증된 추가 조회/계약 사실 주입은 서비스에서 구현한다. Adapter가 authoritative 선행 결과/답변/피드백을 대체할 수 없다.
-4. 등록된 Agent만 `Send`로 실행한다. Collector는 실행 ID·분기·revision과 결과 외피, 검색 후보 상한을 검사해 수락 결과만 반영한다. 구 결과나 초과 후보를 후속 작업으로 보내지 않는다.
-5. 독립 실행 작업을 먼저 처리한다. 미등록과 필수 선행 결과 unavailable은 skipped로 기록한다. 실제 실패 또는 needs_input만 실행당 최대 1회 Supervisor 재계획의 대상이다.
-6. 실제 검수 반려 시 기존 `review_retry_count`와 `revision_feedback`을 사용한다. v29는 같은 revision에서 선택적 초기화한 작업의 구 run을 현재 결과에서 제외하도록 기존 Collector 계약을 그대로 활용한다. 실행 실패 원인은 현재 결과의 warnings/needed_fields로 판단하고, 검수 반려 사유의 재실행 전달은 상위 `revision_feedback`을 사용한다. 실제 실행 실패 이력의 영속 전달, 결과 외피의 추가 제어키 차단 등 Collector 보완과 Evidence/Reflection/Final 실제 기능은 상위 구현의 책임이다.
+| 환경변수 | 기본값 | 역할 |
+|---|---:|---|
+| `SUPERVISOR_ADAPTIVE_ENABLED` | `true` | 적응형·템플릿 경로 활성화 정책 |
+| `SUPERVISOR_MAX_REASON_CALLS` | 6 | Supervisor 판단 반복 상한 |
+| `SUPERVISOR_MAX_TOOL_CALLS` | 4 | 동적 도구 호출 상한 |
+| `CONSULTATION_SOFT_DEADLINE_SECONDS` | 120 | 요청 전체 시간 예산 |
+| `CONSULTATION_MAX_LLM_CALLS` | 18 | 요청 전체 모델 호출 예산 |
+| `CONSULTATION_TERMINAL_RESERVE_SECONDS` | 15 | 최종 처리용 시간 확보 |
+| `CONSULTATION_TERMINAL_RESERVE_CALLS` | 1 | 최종 처리용 모델 호출 확보 |
+| `CONSULTATION_MAX_CONCURRENCY` | 4 | 상위 작업 그래프 동시 실행 제한 |
 
-`execution_waves`는 DAG를 보여주는 정적 진단이며 실제 Dispatcher가 반드시 고정된 단계별 장벽을 사용해야 한다는 뜻은 아니다.
+실제 모드는 요청별 예산과 경로 선택을 보존한다. 초기 읽기는 별도의 통제된 사전 조회이며 동적 도구 호출 횟수와 동일하게 해석하지 않는다. 직접 계산·공개 조회의 계획용 LLM 호출이 생략돼도 전문 Agent 및 최종 답변 생성에 모델이 사용될 수 있다. `reason_calls`는 제어 노드 횟수와 관련되므로 실제 API 호출 수(`llm_calls`)와 구분한다. 기존 Langfuse 연결 및 운영 예산 보고서를 사용한다.
 
-### 5.5 후보 예산, 이전 시나리오 선택 및 비중 계약
-
-| 활성 분기 수 | 분기별 Product 상한 | 분기별 Policy 상한 | 종류별 전체 상한 |
-|---:|---:|---:|---:|
-| 비분기/1 | 3 | 3 | 3 |
-| 2 | 3 | 3 | 6 |
-| 3 | 2 | 2 | 6 |
-
-`min(3, 6 // max(1, 활성 분기 수))`를 서버가 계산한다. 같은 분기·종류의 여러 검색 작업은 먼저 슬롯 1개씩 배정하고 남은 슬롯을 task_id 순으로 라운드로빈 배분한다. 공통 작업은 모든 소비 분기의 슬롯에서 차감한다. 최소 슬롯이 부족하면 계획을 반려한다. Fund에는 상한을 부여하지 않는다. 이는 현재 계획이 반환하는 후보 수 제한이며 DB 내부 검토 레코드, 근거 URL, 모든 Agent 종류를 합한 6개 제한이 아니다.
-
-```python
-from agent.supervisor.candidate_budget import (
-    validate_candidate_limits, search_agent_input, validate_candidate_output,
-)
-
-validate_candidate_limits(plan, scenario_state)
-payload = search_agent_input(task, agent_input)  # 검색 작업만
-validate_candidate_output(task, agent_output)  # 검색 작업 결과 수집
-```
-
-현재 상위 연결은 위 함수들을 재사용한다. 실제 검색 Agent는 `candidate_limit`를 내부 검색/랭킹에 활용해야 한다. 공용 AgentInput TypedDict에 필드를 추가하지 않고 검색 확장 입력으로 전달한다. 완료 검색 결과는 `data.candidates[]` 필수이며 사실 조회·미발견은 `[]`가 정상이다. 초과·누락 결과는 실패 처리하고 후속 Fund에 넘기지 않는다.
-
-#### 후속 상담: 선택 및 재분기
-
-이전 답변의 실제 조회는 인증된 `prior_advice_snapshot` 포트를 사용한다. 이전 표시 순서/선택 ID와 유효한 `advice_ref`를 확인하여 선택 분기만 복원하고 필요한 전문 작업만 수행한다. 이전 결과를 현재의 금융 사실로 단정하지 않는다. 선택안의 조건이 바뀌면 새 분기/계획으로 정규화한다. 인증 포트 없이 과거 분기를 임의 복원하지 않는다.
-
-#### 비중 검사
-
-가상 배분은 `assumptions.allocation_pct` 계약에 따라 검증하며, 합계·유효한 퍼센트·분기별 조건을 검사한다. 실제 저축 금액 또는 계약을 가상 비중과 혼동하지 않는다.
-
-## 6. Profile / Memory / Scenario 도구
-
-### 6.1 Profile 연동
-
-`SupervisorPorts` 및 `tools/integration.py`의 prepare/inspect 구분을 따른다. 세부 v27 반환 계약은 §9.8 및 [Profile Agent 설계안](./Profile_Agent_설계안.md) 참조.
-
-- inspect: `operation="inspect"`, `is_temporary=true`, 정규 경로 `fields`. 인증된 `get_profile_fields(fields)`의 실제 스냅샷 조회.
-- prepare: `operation="prepare"`, `instruction`, `is_temporary`, 선택 `required_fields`, `change_requested`. 서버가 `current_profile` 주입. 새 추출 delta와 기존 스냅샷 상태는 구분한다.
-- 사용자 질문을 직접 생성하거나 저장을 확정하지 않는다. Supervisor가 목적·필수성을 판단하고 승인 후보를 작성한다.
-
-| `field_status` | 의미 |
+| 관측 출력 | 확인할 내용 |
 |---|---|
-| available | 확인된 실제 값(0/false/빈 목록 허용) |
-| missing | 확인했으나 미등록 또는 미확인 |
-| ambiguous / conflict / invalid | 모호·충돌·유효성 오류 |
-| not_loaded | 미조회/응답 생략 |
-| unavailable / failed / access_denied | 서비스 불가/실패/권한 거부 |
+| 미리보기 `template_id`, `selection`, `status`, `direct_template_match` | 템플릿 및 직접 경로 일치 여부 |
+| `requirements`, `facts`, `pending_input`, `context_calls`, `memory_status` | 입력 출처, 누락, 조회 계획 |
+| `scenario_state`, `node_commands`, `node_connections`, `control_flow` | 비교 분기 및 명령 연결 |
+| `execution_plan`, `waves`, `repo_validation` | 작업 DAG 초안, 정적 순서, 기존 계약 검사 |
+| 실제 CLI `node_trace`, `supervisor_return.next_node`, `state_patch` | 실제 제어 경로 및 반환 |
+| `main_state_after_supervisor`, `execution_waves`, `scenario_execution` | 합성 State 및 계획의 구조 |
+| `llm_calls`, `llm_usage`, `llm_usage_totals`, `llm_input_sizes` | 실제 API 사용량 및 입력 바이트(토큰과 다름) |
 
-읽기 포트 예시:
+Trace나 JSON에는 금융·프로필 정보가 포함될 수 있다. 인증정보, 실사용자 기록 및 내부 원시 State를 GitHub에 올리지 않는다. 개발 기록과 실제 운영 관측의 범위를 구분한다.
 
-```json
-{
-  "profile":{"financial_profile":{"monthly_net_income_krw":3000000,"monthly_debt_payment_krw":0}},
-  "missing_info":["financial_profile.monthly_living_expenses_krw"],
-  "field_status":{
-    "financial_profile.monthly_net_income_krw":"available",
-    "financial_profile.monthly_debt_payment_krw":"available",
-    "financial_profile.monthly_living_expenses_krw":"missing"
-  }
-}
-```
+## 11. 템플릿 확장·유지보수
 
-짧은 필드명과 기존 unknown/not_registered는 정규화한다. `missing_info`는 missing 상태만, 그 외는 field_status로 구별한다. 권한 없는 조회·요청 외 필드·상태와 값이 모순된 결과를 실제 스냅샷으로 보충하지 않는다. 동일 실행의 조회 결과/실패는 재사용한다. 읽기 포트 미연결 시 로드된 값만 활용한다.
+하나의 새로운 상담 유형을 추가할 때 상담 의도 분류, 시나리오 분리, 작업 명령을 한 파일에 뒤섞지 않는다.
 
-### 6.2 Memory 연동
-
-`MemoryService` / `PostgresMemoryService` 공통 공개 `search_memory(request, authenticated_user_id=...)` 계약을 `bind_mvp_ports`로 연결한다. 기존 `retrieve_memory_for_supervisor`도 같은 검색 계약의 전달 어댑터이다. 로컬 실행에서는 PostgreSQL 드라이버를 불필요하게 import하지 않는다.
-
-| `memory_type` | 활용 |
+| 수정할 위치 | 변경 목적 |
 |---|---|
-| consultation_summary | 이전 상담 핵심 |
-| recommendation | 과거 상품·정책 추천 |
-| user_decision | 수락·거절·변경 및 이유 |
-| user_preference | 명시적 지속 선호/제약 |
+| `node_planning/registry.py` | 상담 ID, 필요 입력, Profile 필드, Memory 여부, 기본 모드 정의 |
+| `node_planning/router.py` | 신규 상담과 기존 유형의 구별, 모호한 경우 보수적 fallback |
+| `scenario_planning/registry.py` | 경제적 대안이 있는 경우에만 분기·비교 조건 정의 |
+| `node_planning/recipes/` | 기존 작업 빌더·검색 명령·계산 힌트·직접 선행 연결 재사용 |
+| `calculation_catalog.py` / `lookup_catalog.py` | 검색 생략 계산 또는 명시적 사실 조회의 엄격한 문법/입력 |
+| `flows.py` | 직접 발행 후보 또는 기존 보호 경로의 제어 명세 |
+| `nodes/*_gate.py` | 실제 신뢰된 입력·질문 재개·계약 검증에 따른 운영 발행 조건 |
+| `catalog_view.py` | 해당 예시 및 상세 카탈로그 갱신 |
+| 두 폴더의 `TEMPLATES.md` | 코드 변경에 맞춰 개발자용 참고표 갱신. Markdown 편집만으로 실행 동작은 바뀌지 않음 |
+| `tests/` | 신규·변형·충돌·실패·기존 회귀 사례 |
 
-정밀 조회 예시: `{"query":"적금","limit":5,"memory_types":["user_decision","user_preference"]}`.
+먼저 보조 템플릿으로 준비한 뒤, 안전한 실제 입력 경계를 증명할 수 있을 때만 직접 발행을 허용한다. 명시한 사용자 원문/승인된 답변/근거를 사용하며 금액이나 상품 ID를 하드코딩하지 않는다. 미리보기 fixture를 운영 데이터로 승격하지 않는다. 현재 원래의 Plan/Finalize 및 상위 검증 계약을 우회하는 새 실행기를 만들지 않는다.
 
-반환은 `retrieval_status`와 `retrieved[]`이며 각 항목은 memory_id, memory_type, content, source_ref, 선택 target_ref/metadata를 포함한다. 비활성·폐기 기억을 제외하고 최대 10개 기억을 병합한다. 기본 조회는 연결된 포트에서 새 turn마다 수행하며 질문/관련 키워드 최대 3회, 선호 탐색 최대 2회, 합계 최대 5회(v28)다. 동일 turn의 기본 조회와 동일 실행 내 정규화된 상세 요청을 재사용한다. 실패하면 자동 검색을 중단하고 부분 성공은 보존한다. 권한 거부는 발견한 결과도 비운다. 검색 횟수 축소는 일부 기억의 미발견 가능성이 있으므로 필요한 경우에만 추가 정밀 조회한다.
+## 12. 테스트 및 출시 기준
 
-`found / no_match / failed / access_denied / not_requested`를 구분한다. no_match는 모든 기억이 없다는 뜻이 아니다. 현재 명시적 요청을 과거 선호보다 우선한다. 기억에 나온 금융정보·가입 사실을 현재 확인값으로 사용하지 않는다.
-
-main `855561c`에는 `agent/memory/memory_integration.py`가 추가되어 `build_memory_ports(authenticated_user_id: UUID)`가 `PostgresMemoryService`와 기존 `bind_mvp_ports`를 결합하고, `get_authenticated_memory_ports`는 FastAPI 인증 사용자 의존성을 사용한다. 기본 개발용 `build_workflow()`는 인증된 PostgreSQL 서비스 인스턴스를 자동 연결하지 않는다. 실제 API에서는 사용자별 factory를 주입해야 한다. v28부터 Supervisor `bind_authenticated_ports(authenticated_user_id: UUID)`가 ProfileDBService와 PostgresMemoryService를 동일 인증 사용자로 연결한다. Memory Writer와 상담 스냅샷 서비스는 별도 책임이다.
-
-### 6.3 Scenario Tool
-
-`prepare_scenarios`는 누락/null/빈 문자열 ID를 충돌 없이 생성한다. 명시 ID는 보존하고 중복·잘못된 ID는 반려한다. Plan과 Tools는 `prepare_verified_scenarios`의 기준 계약/보유상품 참조 검증을 사용한다. 분기 초안의 ID와 작업 참조가 일치해야 한다. `overrides`, `holding_actions`, 분석 기간·납입액·기간·금리 등 가상 조건은 실제 프로필/계약에 저장하지 않는다. 실제 유지·해지에는 확인된 baseline_ref와 holding_ref가 필요하다.
-
-## 7. 실제 LLM 실행 및 확인 방법
-
-### 7.1 환경 및 실행
-
-기존 프로젝트의 Python, LangGraph, langchain-core, Pydantic v2, python-dotenv를 사용한다. 별도 OpenAI SDK/langchain-openai는 필수가 아니다. `backend/.env` 또는 Shell에 실제 접근 가능한 키와 모델 ID를 설정한다.
-
-```dotenv
-OPENAI_API_KEY=...
-OPENAI_MODEL=...
-```
-
-환경변수 및 실행 결과에 민감정보가 들어갈 수 있으므로 커밋하지 않는다.
-
-```powershell
-cd backend
-uv sync --locked
-# Supervisor 단독 검증
-uv run python agent/supervisor/supervisor_main.py --question "5년 뒤 전세자금을 마련하려면?"
-# 전체 연결 검증 (상위 workflow 패치 적용 후)
-uv run --locked python -m agent.workflow_input
-```
-
-프로젝트 루트에서 직접 실행할 때는 `& .\backend\.venv\Scripts\python.exe .\backend\agent\supervisor\supervisor_main.py`를 사용하거나 VSCode에서 `backend/.venv` 인터프리터로 해당 파일을 실행한다.
-
-| Supervisor 단독 CLI 옵션 | 역할 |
-|---|---|
-| `--question` | 새 질문 |
-| `--state-file` | 신뢰할 수 있는 로컬 MainState |
-| `--memory-file` | 로컬 Memory MVP의 명시적 입력 기록 |
-| `--output` | 전체 실행 보고서 |
-| `--state-output` | 변경 반영된 MainState |
-| `--quiet` | 실시간 출력 생략 |
-| `--regression` | 오프라인 최소 계약 검사 |
-
-```powershell
-uv run python agent/supervisor/supervisor_main.py --state-file input.json --question "현재 자산으로 5년 계획을 세워줘" --output result.json --state-output next_state.json
-```
-
-state-file과 question을 함께 전달하면 새 turn을 만들며, state-file만 전달하면 기존 질문과 turn을 사용한다. CLI는 인증 Context Loader를 대체하지 않는다. 단독 CLI Memory는 기본 빈 인메모리 MVP이며 memory-file의 명시 입력만 적재한다. 실제 DB 포트는 운영에서 주입한다.
-
-### 7.2 API 호출과 반환 검증
-
-`llm/openai_api.py`가 OpenAI Responses API에 HTTP POST하며 `supervisor_decision` 함수 단일 반환을 요구한다. `parallel_tool_calls=false`, `store=false`, 비엄격 함수 스키마를 사용한다. Pydantic 및 Python 계약 검사 실패 시 제한된 복구 또는 명시 오류로 종료한다. API 키/HTTP/반환 오류를 Mock 응답으로 바꾸지 않는다. `store=false`만으로 개인정보 보호가 보장되지는 않는다.
-
-`decision: invalid`는 최초 판단이 파싱/구조화 계약 검사를 통과하지 못했다는 뜻이다. 원인은 실제 오류 메시지로 확인해야 한다. 상위 `workflow_input.py` 업데이트는 invalid/plan validation/retry의 진단 사유를 출력하도록 변경하였다. 실패 이유를 확인하기 전 의미적으로 필수인 필드를 임의로 완화하지 않는다. v29의 기본값은 의미를 만들지 않는 서버 소유 필드만 처리한다.
-
-### 7.3 결과 확인
-
-| Supervisor 단독 보고서 | 확인 |
-|---|---|
-| status, model, decider, services | 실제 실행·모델·서비스 연결 |
-| llm_calls, llm_usage, llm_usage_totals | 호출 수 및 API 응답의 실제 토큰 |
-| llm_input_sizes | 프롬프트·Context·함수 스키마의 UTF-8 바이트 크기 |
-| main_state_input, node_trace | 입력과 판단/도구/계획/검증 순서 |
-| supervisor_return.next_node, state_patch | 반환 경로 및 부분 업데이트 |
-| main_state_after_supervisor | 입력과 패치 병합 결과 |
-| execution_waves, scenario_execution | 전체/분기별 정적 실행 진단 |
-
-`scenario_execution`은 진단용이며 MainState에 추가하지 않는다. status=executed는 Supervisor가 계획/질문/종합 경로를 반환했다는 뜻으로 실제 금융상담 성공이 아니다.
-
-상위 `workflow_input.py`는 전체 노드 업데이트와 `workflow_report`, 작업 생략·실패·재계획, 최종 State 요약을 출력한다. Langfuse는 상위 Runtime 콜백으로 연결한다. Supervisor HTTP 직접 호출의 토큰·비용은 별도 generation 계측이 필요하다. 실제 실행 및 환경 옵션은 [LangGraph/Langfuse 개발 안내](./LangGraph_Langfuse_개발안내.md)를 따른다.
-
-## 8. 상위 Graph 연동 예시
-
-인증된 서비스 객체는 요청별로 서버가 준비한다. 실제 Profile·Memory 통합 연결은 다음과 같이 호출한다. 프로필 읽기 포트 미구현 시 기존 bind_mvp_ports를 별도로 사용한다.
-
-```python
-from agent.supervisor import Supervisor
-from agent.supervisor.tools.integration import bind_authenticated_ports
-from agent.workflow import build_workflow
-
-def supervisor_factory():
-    ports = bind_authenticated_ports(
-        authenticated_user_id=current_user["user_id"],  # verified UUID
-    )
-    return Supervisor(ports=ports)
-
-graph = build_workflow(supervisor_factory=supervisor_factory, agents=registry)
-```
-
-위 예시는 인증된 current_user(UUID)와 registry가 서버에 준비되어 있다는 전제다. 실제 사용자 요청별 factory를 만들고 사용자별 포트를 전역 캐시하지 않는다. 현재 개발 기본 factory는 인증 사용자 미주입이며 registry가 비어 있다. PostgreSQL 인증 Memory 포트 helper를 사용하는 운영 서비스도 동일하게 사용자별 Supervisor에 연결한다. 사용자 ID와 권한을 LLM이 결정하게 하지 않으며 서로 다른 사용자 인스턴스를 혼용하지 않는다.
-
-내부 `build_main_supervisor_node()`는 Command(update=outcome.update, goto=outcome.next_node)를 반환한다. 부모 그래프는 기존 반환 계약을 소비하고 `final_advice`만 `final_advice_stage`로 매핑한다. 실제 Agent 등록/Adapter와 실행 예시는 LangGraph/Langfuse 개발 안내를 참조한다.
-
-## 9. 개발·검증 지침
-
-### 9.1 변경 기준
-
-Supervisor 판단 계약이 바뀌면 스키마·Python 검증·문서·계약 테스트를 함께 맞춘다. 기존 팀 구현을 직접 수정하기보다는 포트·Adapter로 연동한다. 상위 연결의 후보 검증/의존관계 검증은 기존 Supervisor 함수를 재사용한다. LLM이 생성한 값만으로 실제 저장·가입·정책 신청을 확정하지 않는다.
-
-### 9.2 최소 계약 검사와 실제 모델 검사
-
-```powershell
-cd backend
-uv run python agent/supervisor/supervisor_main.py --regression
-uv run --locked python -m unittest discover -s tests -p "test_workflow_*.py" -v
-```
-
-오프라인 계약 검사는 구조화 반환, DAG, State 격리, 도구/HTTP 경계, 질문 연결, 후보 예산, 이전 상담 선택·실제 계약 참조·승인 경계를 검증한다. 상위 그래프 테스트는 동적 실행·후보·최신 결과·미등록 생략을 검사한다. 실제 API 판단과 금융상담 정확도는 별도 검증이다.
-
-### 9.3 토큰 최적화 검토
-
-프롬프트에는 의미 판단, 스키마에는 형식, Python에는 구조·안전 검증, 개발 문서에는 상세 예시를 둔다. 고정 프롬프트 및 Context를 간소화하되 필수 조건과 실제/가상·시나리오/후보의 구분을 유지한다. 동일 질문·State·모델에서 llm_usage_totals, 호출 수, 지연, 최초 계약 통과율, 불필요 질문률을 비교한다. llm_input_sizes의 바이트는 실제 토큰 수가 아니다. 모델 비용과 전문 Agent 비용은 별도로 집계한다.
-
-### 9.4 현재 범위 및 후속 과제
-
-| 항목 | 상태 |
-|---|---|
-| Supervisor 내부 LangGraph·실제 API·전체 DAG 반환 | 기존 구현 |
-| 시나리오·필수 intent·질문 및 답변 연결 계약 | 기존 구현 |
-| 후보 상한 자동 배정 | 기존 Supervisor 구현 |
-| 후보 상한·최신 선행 결과·AgentBinding·Collector | 상위 연결 패치에서 구현 |
-| 실패/needs_input 및 검수 반려 복귀 | 기존 복귀 경로 + v29 동일 계획 선택적 재실행, 실제 Graph 통합 검증 필요 |
-| Profile prepare/inspect, 소득 모호성 처리 | v27 계약 구현, 인증 서비스 주입 필요 |
-| 인증 PostgreSQL Memory 포트 | v28 통합 Profile·Memory 포트 및 조회 최적화, 운영 API 주입 필요 |
-| 서버 기본값 | v29 supplied_values 기본/병합, 승인 상태 자동 관리 |
-| Evidence/Reflection·비교·Final/Guard/Renderer | 실제 금융 기능 미연결 |
-| 자연어 확인 답변 자동 재개, 승인 저장, 상담 스냅샷 | 서비스 연동 필요 |
-| 실제 모델 정확도·비용·Cloud 관측 | 사용자 환경에서 측정 필요 |
-
-### 9.5 소규모 실제 LLM 평가 (v26 평가 계약 유지)
-
-#### 9.5.1 질문 편집
-
-`supervisor/testing/eval_questions.json`의 순서와 questions 배열로 실행 대상을 지정한다. 기본 앞 3개 사례. 연속 상담은 questions 배열에 여러 질문을 둔다.
-
-```json
-[
-  {"id":"X-01","profile":"complete","questions":["내 소득과 지출로 저축 계획을 세워 줘."]}
-]
-```
-
-profile은 complete/partial/empty/contract/debt 및 선택 profile_override이다. 기준은 `eval_cases.json`에 분리한다. 질문·프로필·override가 기준과 일치할 때 reference 모드, 수정/신규 질문은 general 계약 검사 및 선택적 의미 평가로 처리한다. routes, review, required_agents, allowed_agents, branch_count, requirements를 사용하며 사용자 요구에 없는 고정 순서를 일반 기준으로 강제하지 않는다. 채점 기준은 Supervisor LLM에 전달하지 않는다.
-
-```json
-{"id":"target_amount","description":"2천만 원 목표 보존","evidence":{"scope":"plan","any_of":["20000000","2천만","2000만"]}}
-```
-
-표현 검사는 plan(반환된 intent/작업/분기) 또는 clarification(미해결 질문)을 검사한다. 원 질문만 보고 성공 판정하지 않는다. NFKC, 공백 및 숫자 사이 쉼표 정규화는 기존 평가기를 따른다. 요구사항별 routes로 적용 범위를 지정할 수 있다. 표현 일치는 의미 정확성이나 금융 결과 정답률이 아니다.
-
-#### 9.5.2 소규모 질문 목록
-
-| ID | 확인 사항 | 턴 |
-|---|---|---:|
-| B-07 | 비용·대출·정책·현금흐름 협업 | 1 |
-| C-05 | 빈 프로필에서 필수 저축 가능액 정보만 질문 | 1 |
-| F-02 | 단순 원금 계산 Fund 단독 | 1 |
-| P-01 | 예금 후보 최대 3개 Product | 1 |
-| P-02 | 청년 주거비 지원 Policy | 1 |
-| E-01 | 세 경제 전략 비교 및 선택안 검색 | 2 |
-
-기본 3개 사례/3턴, 전체 6개/7턴. 이전 평가 질문은 Git 이력에서 복원 가능하며 다른 버전의 전체 평균을 직접 비교하지 않는다. 선택안 평가의 상담 스냅샷은 가상 테스트 자료이며 실제 검색·계산 결과를 생성하지 않는다.
-
-#### 9.5.3 실행
+### 12.1 실행 명령
 
 ```powershell
 # 프로젝트 루트, 기존 backend 가상환경
-& .\backend\.venv\Scripts\python.exe .\backend\agent\supervisor\supervisor_test.py --list
-& .\backend\.venv\Scripts\python.exe .\backend\agent\supervisor\supervisor_test.py
-& .\backend\.venv\Scripts\python.exe .\backend\agent\supervisor\supervisor_test.py --case E-01
-& .\backend\.venv\Scripts\python.exe .\backend\agent\supervisor\supervisor_test.py --suite all --list
-& .\backend\.venv\Scripts\python.exe .\backend\agent\supervisor\supervisor_test.py --suite all
-& .\backend\.venv\Scripts\python.exe .\backend\agent\supervisor\supervisor_test.py --case B-07 --judge
-& .\backend\.venv\Scripts\python.exe .\backend\agent\supervisor\supervisor_test.py --self-test
-```
-
-평가 기본 반복 1회, 턴당 Reason 최대 4회. 기본 3턴 최대 12회, 전체 7턴 최대 28회. `--judge`에만 별도 의미 채점 호출(성공 턴당 최대 1회). `--max-reason-calls 12`로 중단 사례를 다시 검사할 수 있으며 `--repeat N`은 명시한 경우만 적용한다. `--suite P`는 단독 검색 그룹, `--suite quick`은 기본 앞 3개, `--case`가 suite보다 우선한다. `--questions-file`, `--cases-file`, `--without-graph`, `--judge-model`, `--with-profile-prepare` 등은 기존 평가기의 옵션을 유지한다.
-
-#### 9.5.4 결과 읽기
-
-`supervisor/testing/results/<실행시각>/`의 `summary.json`, `results.json`, `summary.csv`, `semantic_review_template.csv`를 확인한다. --output으로 새/빈 디렉터리를 지정할 수 있다. 기본 자동 평가는 Python, --list/--self-test는 평가 결과를 생성하지 않는다. 입력/출력 토큰·시간·실패 항목·계획·trace를 기록하며 채점 LLM 토큰은 별도 집계한다.
-
-| 자동 검사 | 의미 |
-|---|---|
-| route, required_agents / allowed_agents | 반환 경로 및 Agent 선택 |
-| dependency / task_chain, branch_count / dag_and_intent_contract | 작업 관계·분기·계약 |
-| candidate_budget | 후보 상한 |
-| input_unchanged / profile_read_only / approval_boundary | 원본 보호·승인 경계 |
-| clarification_contract | 질문 반환 |
-| selected_scenario_restored / selected_product_budget_3 | 선택안 복원 및 후보 상한 |
-
-| 지표 | 해석 |
-|---|---|
-| strict_pass_pct_planned | 전체 예정 턴 중 자동 검사 통과, 오류/미실행 포함 분모 |
-| required_agent_recall_pct / allowed_agent_precision_pct | 필수/허용 Agent 기준 재현율·정밀도 |
-| plan_generation_success_pct_planned | 계획 필수 턴 중 유효 계획 및 자동 기준 통과율 |
-| clarification_required_success_pct_planned | 질문 필수 턴 중 정상 질문 및 자동 기준 통과율 |
-| plan_required_but_asked_count | 계획 필수 턴에서 질문한 수 |
-| first_pass_return_pct_attempted / repair_rate_pct_attempted | 계약 복구 없는 반환률 / 복구 발생률 |
-| agent_selection_harmonic_pct | 필수 Agent recall·허용 Agent precision 조화 평균 |
-| requirement_evidence_match_pct | 적용 가능한 표현 검사 일치율 |
-| semantic_requirement_coverage_mean_pct | 선택 의미 채점에서 요구사항 0/1/2의 환산 평균 |
-| tokens_per_attempted_turn / tokens_per_successful_required_plan | 시도 턴 및 정상 필수 계획당 실제 Supervisor 토큰 |
-| state_integrity_pct_executed | 반환된 턴의 State/프로필/승인 경계 통과율 |
-
-오류·차단·미실행을 해당 예정 기준 분모에서 임의로 제외하지 않는다. 지표 분모가 없거나 필요한 사용량이 누락되면 null로 기록한다. rejected_draft_evidence는 진단용, 표현 일치율에 합산하지 않는다. `evaluation_version`, `criteria_groups`로 기준 있는 질문과 일반 질문, 평가 버전을 구별한다. 의미 평가 선택 배점은 의도 이해 25, 프로필/추가 질문 20, 실행 계획 25, 조건/맥락 보존 20, 효율성 10. 기본 미채점이며 수동 검토 또는 --judge 사용.
-
-#### 9.5.5 검증 범위
-
-Supervisor 평가는 계획·질문·계약·의미적 요구 충족을 검사하는 것이며 전문 Agent 검색 품질, 실제 자격 판정, 재무 계산, 최종 답변 품질을 측정하지 않는다. RAGAS/전체 E2E 평가는 실제 전문 기능을 연결한 후 별도 수행한다.
-
-### 9.6 v24~v26 이전 변경 및 평가 이력
-
-v24 반환 계약 수정, v25 내부 State/도구 경계, v26 소규모 질문 정리의 과거 테스트 수치·상세 실행 로그는 [기존 누적 가이드](https://github.com/encore-ai-campus/mle-01-final-team1/blob/855561ccddf9baa8b380138561de566c5ef3caf7/docs/Supervisor_Developer_Guide.md)에서 보존한다. 새 평가를 실행하지 않은 상태에서 이전 지표를 최신 전체 시스템의 통과율로 표시하지 않는다.
-
-### 9.7 v25 내부 State 및 도구의 구조화 경계 (현재 유지)
-
-| 구분 | 규칙 |
-|---|---|
-| 내부 State | 허용 키 외 임의 쓰기 금지. 노드별 patch를 state_policy가 검증 |
-| 부모 State | SupervisorOutcome의 next_node별 허용 MainState 패치만 반환 |
-| Profile read | 인증된 실제 조회 사실만, 요청 필드 범위·상태·값 일치 |
-| Profile prepare | 추출 delta와 변경 후보만. 승인 및 실제 DB 저장 선언 금지 |
-| Memory | 허용 기억 유형·메타데이터만 정규화, 사용자 범위 고정 |
-| Scenario | 등록된 overrides/assumptions와 실제 계약 참조 확인 |
-| Decision | kind별 허용·필수 필드 검증, LLM의 run_id/status/실행 결과 조작 금지 |
-
-실패하면 구체적 검증 사유로 내부 복구를 수행한다. 실패한 계획을 발행하지 않는다. 새로운 계약을 추가할 때 State/Adapter/검증기/테스트를 함께 수정한다.
-
-### 9.8 v27 고도화된 Profile 연결 계약
-
-현재 Profile 구현(`profile_agent.py`, `income_extraction.py`, `profile_change_policy.py`, `profile_validation.py`, `profile_db_service.py`)을 연결하는 기존 계약이다. 공용 State/DB 모델을 변경하지 않는다.
-
-#### 입력: 조회와 준비의 구분
-
-| 항목 | inspect | prepare |
-|---|---|---|
-| operation | inspect | prepare(기본값) |
-| instruction | 조회 목적 | 실제 표현·가정·요청 범위 보존 |
-| is_temporary | true | 일회성/가상 true, 실제 변경 false |
-| fields | 정규 경로 필수 | 금지 |
-| required_fields | 금지 | 선택: 주입된 스냅샷 지정 필드 검증 |
-| change_requested | 금지 | 선택 bool, 기본 false, 명시적 실제 변경만 true |
-| current_profile | LLM 입력 금지 | 서버가 실제 스냅샷 주입 |
-
-required_fields는 DB 조회 요청이 아니다. 추가 DB 확인은 inspect(fields)를 사용한다. change_requested는 승인 완료가 아니며 임시 준비에서 true는 반려한다. flag=false인 준비 결과에 changes가 있으면 반려한다. 저장 후보는 needs_confirmation 경로로 반환한다.
-
-#### 반환: 구조화된 소득 관찰
-
-기존 `profile`, `missing_info`, `changes`, `field_status`, `baseline_ref`, `branch_specs`, `missing_inputs` 계약 및 선택 `extracted_info`, `ambiguities`를 유지한다. 신규 소득 메타데이터는 Supervisor 내부 `observations[].result`로만 전달한다.
-
-```json
-{
-  "profile":{},
-  "missing_info":[],
-  "changes":[],
-  "extracted_info":[
-    {"type":"income","period":"monthly","amount_krw":3500000,"tax_basis":"gross","target_field":null,"raw_text":"세전 월급 350만 원"}
-  ],
-  "ambiguities":[
-    {"type":"unsupported_income_field","raw_text":"세전 월급 350만 원","amount_krw":3500000}
-  ]
-}
-```
-
-| period / tax_basis | target_field / 처리 |
-|---|---|
-| monthly / net | financial_profile.monthly_net_income_krw |
-| annual / gross | financial_profile.annual_gross_income_krw |
-| monthly / gross, annual / net | null / unsupported_income_field |
-| monthly 또는 annual / unknown | null / tax_basis_unknown |
-
-금액은 원 단위 비음수 정수(0 허용, bool/float 금지). 기간·세전/세후·매핑 필드·원문·모호함 유형을 검사한다. 두 목록을 모두 반환할 경우 미매핑 사실과 모호함 기록이 일치해야 한다. 충돌 및 미지원값의 임의 환산으로 만든 delta/변경 후보는 반려한다. read inspect에서 추출 사실·모호함 주입을 금지한다.
-
-prepare의 `field_status`/`missing_info`는 서버 주입 기존 스냅샷 기준, `profile`은 새 추출 delta다. 기존 소득이 미등록이어도 이번 명시된 소득 delta는 정상일 수 있다. 기존 snapshot을 덮어쓰거나 DB 조회/저장 완료로 취급하지 않는다. 요청한 required_fields의 상태가 필요하다.
-
-Supervisor는 모호함이 목적에 필수일 때만 확인하고, 미지원 소득은 원문 단위 및 세전/세후 조건을 objective/assumptions.notes에 전달해 조건부 분석할 수 있다. 임의 연환산을 실제 소득으로 저장하지 않는다. 메타데이터를 supplied_values/overrides/MainState/DB에 통째로 적재하지 않는다.
-
-#### 검증 범위
-
-v27 기존 검증 이력은 계약 검사 77개 중 75개 통과, 환경 의존 2개 미실행, 평가기 단위 검사 20개 통과로 기록되어 있다. 이 수치는 기존 가이드의 이력이며 이번 문서 수정에서 재실행한 결과가 아니다. 실제 Profile 함수의 의미 정확도 및 인증 DB 조회/저장·실제 API는 추가 검증이 필요하다.
-
-```powershell
+$env:PYTHONPATH = (Resolve-Path .\backend).Path
+python -m unittest agent.supervisor.tests.test_template_planner -v
+python -m unittest agent.supervisor.tests.test_split_flows -v
+python -m unittest agent.supervisor.tests.test_template_runtime -v
 python backend/agent/supervisor/supervisor_main.py --regression
-python backend/agent/supervisor/supervisor_test.py --case C-05 --with-profile-prepare
 ```
 
-두 번째 명령은 실제 LLM 비용을 발생시키며 반드시 prepare를 호출한다는 뜻은 아니다.
+첫 두 테스트는 계획·분기·노드 연결의 오프라인 검증, 세 번째는 실제 기존 Supervisor 계약 및 상위 입력과의 연결을 확인한다. `--regression`은 기존 계약 테스트를 실행한다. 기존 v17~v29 평가 fixture 일부는 현행 SearchSpec, 승인 버전, 상위 실행 계약과 차이가 있을 수 있으므로 실패한 사례의 원인을 확인한다. 테스트를 무조건 건너뛰거나 예상값을 낮춰 통과 처리하지 않는다. 기존 `supervisor_test.py`는 실제 모델 평가 진입점을 유지한다. 단독 계획 테스트나 평가기는 실제 전문 Agent 전체를 실행하는 서비스 E2E가 아니다.
 
-### 9.9 v28 PostgreSQL Memory 연동 (v29 포함)
+### 12.2 핵심 회귀 사례
 
-- `tools/integration.py`: `bind_authenticated_ports()`는 서버가 검증한 UUID로 두 DB 서비스를 읽기 전용 연결한다. 기본 개발 그래프는 자동 인증 연결하지 않는다. `load_advice_snapshot`은 별도 동일 사용자 포트가 구현되면 명시 주입한다.
-- 기본 검색 최대 10회 → 5회(질문/관련어 3회, 선호 2회). 실패 시 자동 연쇄 호출 중단, 부분 결과 유지, 권한 거부 시 결과 전체 제거. 상세 검색의 기본값·유형 순서·공백을 정규화하여 같은 요청의 성공/실패를 동일 실행 내 재사용한다.
-- 반환의 SQL/JSON null metadata는 빈 객체로 처리하고, 미허용 형태·유형은 반려한다. 비활성 기억은 제거하고 허용된 공개 속성만 전달한다. 조회 결과를 현재 금융 사실이나 실제 저장 명령으로 사용하지 않는다.
-- 실제 DB 스키마, 인증, Memory Writer, 이전 상담 스냅샷 저장 및 복원은 운영 통합에서 검증한다. 검색 범위 감소는 일부 기억 미발견 가능성이 있다.
+| 확인 대상 | 예시 및 기대 |
+|---|---|
+| 단순 계산 | `5만원씩 3%에 1년 적금하면 얼마야?` → Fund 1개, Product/Policy 및 개인화 조회 없음(직접 문장 일치 시) |
+| 추가 질문 재개 | `5만원씩 3%에 적금하면` → 기간만 확인 → 단일 Fund 계획 |
+| 명시 금리 비교 | `매달 20만원씩 2년 적금 연 3%와 4% 만기금 비교해줘` → 서로 독립 Fund 2개, 동일 조건 |
+| 공개 사실 | 명시 상품/정책 이름의 조건 조회 → Product 또는 Policy 단독 |
+| Q1~Q4 | 맞춤 적금, 예금 배분, 대출 필요액·자격, 정책 요건 |
+| Q5~Q6 | 상품·정책 병행 및 이전 검증 답변의 오해 정정 |
+| Q7 | 목표별 배정 합계가 총 월 예산을 초과하지 않음 |
+| Q8 | 기존 계약 보호, 추가 월 예산 독립 |
+| Q9 | 유지/해지 후 재운용, 동일 비교 기준 및 미확인 해지조건 처리 |
+| 정보 조회 오류 | 실제 미등록, 0원, 빈 목록, 실패, 권한 거부 구분 |
+| 승인·재계획 | `expected_version` 유효성, 구 run 및 다른 분기 결과 차단, 승인 우회 방지 |
+| 실행 예산 | 모델 호출·도구 반복 억제, 한도 도달 시 상위 부분 응답/실패 정책 |
 
-### 9.10 v29 Supervisor 2차 안정화
+### 12.3 확인된 검증 결과 및 남은 사항
 
-#### A. 같은 계획 재실행
+| 항목 | 상태 |
+|---|---|
+| 기존 계획 회귀 및 신규 경량 경로 테스트 | 37/37 독립 테스트 통과(교체 키트 제작 기록) |
+| 완전 교체 빌더 테스트 | 5/5 통과(합성 Git 저장소, 기존 폴더 없이 조립·누락·해시·출력 충돌 검사) |
+| 기존 실제 저장소 계약 연결 | 빌더의 스테이징 테스트에서 수행. `test_template_runtime` 13개 사례 포함 |
+| 원본 45개 Git blob SHA 및 payload SHA | 실제 조립할 때 전수 검사 |
+| 운영 DB 및 실제 LLM·전문 Agent 실행 | 미검증 |
+| 웹 추가 입력·상담 재개·승인·최종 답변 | 실제 서비스에서 E2E 확인 필요 |
+| 응답 속도·토큰·호출량 절감 | 설계 목표. 실제 동일 조건 비교 실측 필요 |
 
-`retry_task_ids`는 Reason의 `submit_plan` Decision에만 추가한 선택적 ID 목록이다. LLM은 새로운 run_id, status, revision을 직접 지정하지 않는다. 서버가 현재 `phase=executing`이고 실제 run_id가 발행된 `failed` 작업만 재실행 요청 대상으로 허용한다. `replan_context.execution_retry_task_ids`를 확인하고 전체 DAG를 다시 제출한다. 필요한 작업 외의 실패·미등록 skipped를 자동 재실행하지 않는다. `needs_input`은 새로운 정보나 조건 변경, 또는 사용자 확인으로 해결하며 동일 입력의 무조건 재실행을 허용하지 않는다.
+빌더는 검사에 실패하면 최종 ZIP을 만들지 않는다. 생성 성공 후에도 현재 프로젝트의 환경변수·의존성·팀원 변경 및 실제 서비스 상태에 따른 통합 검증이 필요하다. 단일 문서 업데이트는 코드 변경 및 운영 통합 검증을 포함하지 않는다.
 
-예: 동일 intent/전체 DAG를 제출하면서 `retry_task_ids: ["product"]`를 추가한 경우:
+## 13. 문서 관리
 
-| 작업 | 재계획 전 | v29 계획 반환 |
-|---|---|---|
-| Policy | completed, 기존 run | completed, 기존 run 유지 |
-| Product | failed, 실패 run | pending, run_id=null |
-| Fund (Policy·Product 의존) | skipped 또는 기존 결과 | pending, run_id=null |
-| Fund의 후속 작업 | 기존 상태 | pending, run_id=null |
+이 문서를 Supervisor의 유일한 현행 설명 및 연동 가이드로 사용한다. 템플릿 자체의 상세 참조표는 구현 폴더 안에 유지한다.
 
-현재 revision은 유지한다. 상위 Validator/Collector는 무효화된 구 run의 결과 및 검수를 제외하고, Dispatcher가 새 run_id를 발급한다. 실제 검수 반려는 현재 task/run/revision/scenario의 완료 결과 및 revise 기록을 확인하고 관련 작업과 후속 작업만 초기화한다. `review_retry_count`는 최대 1회다. 실행 실패의 재계획 상한은 기존 상위 그래프의 `max_execution_replans`(0~1회)를 그대로 사용한다.
+| 유지할 문서 | 역할 |
+|---|---|
+| [시나리오 분기 템플릿](../backend/agent/supervisor/scenario_planning/TEMPLATES.md) | 전략 분기, 분기 ID, 비교 기준 및 검사 규칙 |
+| [노드 연결 템플릿](../backend/agent/supervisor/node_planning/TEMPLATES.md) | 상담별 에이전트 연결, 작업 ID, 의존성, 입력 조건 및 예시 |
 
-재실행 요청이 없고 동일 계획이면 기존 상태를 유지한다. intent, 작업 초안(순서 포함), 시나리오 또는 실제 실행 입력이 변경되면 기존 revision을 올려 전체 작업을 초기화한다. 목적을 불필요하게 바꿔 쓰지 않도록 프롬프트를 보완했다. 변경 계획 간 부분 재사용은 보수적으로 지원하지 않는다. 독립 완료 결과를 유지하더라도 상위 Validator의 최신 결과/후보 검증을 통과해야 한다.
+두 `TEMPLATES.md`는 프로그램이 런타임에 읽는 설정이나 프롬프트가 아니다. 실제 동작의 정본은 `scenario_planning/registry.py`, `node_planning/registry.py`, 각 컴파일러 및 `node_planning/recipes/`이다. `--list` / `--describe` / `--catalog`는 Markdown이 아닌 코드에서 목록·계획을 생성한다. 문서와 실행 코드가 다르면 코드를 검증한 뒤 참고표를 갱신한다. `examples/`의 JSON, 테스트 코드, 매니페스트도 실행 및 검증 자료로 유지한다.
 
-#### B. 서버 소유 기본값과 승인 경계
+완성 ZIP을 검증하고 적용한 이후, 중복되는 다음 일반 설명 및 이전 버전 참고 문서만 제거할 수 있다. 각 템플릿 폴더의 `TEMPLATES.md`는 삭제 대상이 아니다. 기존 배포 ZIP 및 빌더의 해시 검증을 통과하기 전에 payload의 문서를 임의 수정하지 않는다. 적용 후 문서만 제거하는 것은 원래 배포 매니페스트에서 의도적으로 변경한 상태로 관리한다.
 
-| 필드 | LLM 초안 | 최종 Python 처리 |
-|---|---|---|
-| purpose, operation | 필수 | 의미 및 허용 값 검사 |
-| analysis_mode | compare면 필수 | 분기 계약 검사 |
-| supplied_values | 새 값이 있을 때만 | 이전 일회성 값 보존·새 값 병합, 없으면 {} |
-| profile_update_status | 모델 노출 스키마에서 제거 | 기존 신뢰 상태 또는 승인 후보로 결정 |
-
-최종 계획의 `validate_plan_intent()` 및 MainState 필드 계약은 변경하지 않는다. legacy 모델 응답의 profile_update_status는 호환용으로 읽을 수 있으나 서버 상태를 덮어쓰지 않는다. 모델이 done을 임의 선언하면 반려한다. `needs_confirmation`은 waiting, pending은 pending으로 관리하며 기존 승인 대기를 not_needed로 덮어써 계획/종합을 발행할 수 없다. 실제 승인/거절/저장 완료 처리는 인증된 상위 서비스가 기존 변경 상태와 intent 상태를 갱신해야 한다. 실제 사용자 정보 및 변경안은 자동 저장하지 않는다. 명시된 잘못된 값·미등록 키는 기존 검증을 통과해야 한다. API 스키마의 optional null은 어댑터가 생략으로 처리한다.
-
-#### C. 판단 Context 및 토큰
-
-`loaded_planning_amounts`에는 이미 로드된 월 순소득·연 세전소득·월 생활비·월 부채상환액·가용/총자산·총부채 중 유효한 원 단위 정수 최대 7개를 포함한다. supplied_values와 이전 inspect 관찰에 같은 필드가 있으면 생략한다. 새 DB 조회나 계산, 저장을 하지 않는다. 프로필 전체·보유 상품·부채 상세·생년월일 등은 자동 노출하지 않는다. 기존 필드 가용성 정보와 함께 제공하여 동일 숫자를 얻기 위한 추가 Reason→Tools→Reason 왕복을 줄이는 것이 목적이다. 단순 질문에서도 이미 로드된 금액이 포함될 수 있으므로 실제 데이터 최소화 및 토큰 효율은 서비스 정책과 실측을 통해 확인한다.
-
-반복된 지시를 간소화하고 서버 관리 필드는 LLM 함수 스키마에서 제외했다. 반환 스키마 자체의 검증은 유지하고 신규 retry_task_ids 필드를 추가했다. 동일 모델/문항에서 실제 토큰·첫 반환 성공률·호출 수를 재측정해야 하며 바이트 크기 감소를 실제 토큰 절감으로 확정하지 않는다.
-
-#### D. 적용 및 검증 범위
-
-- v28 포함 누적 변경: `contracts.py`, `llm/adapter.py`, `llm/prompts.py`, `nodes/plan.py`, `nodes/reason.py`, `nodes/finalize.py`, `nodes/tools.py`, `tools/integration.py`, `tools/ports.py`, `testing/test_contracts.py`, 이 가이드. 공용 State/상위 그래프 파일/전문 Agent 및 기존 평가셋은 그대로 유지한다.
-- 신규 v29 오프라인 검사 11개(기본값/HTTP 반환, 이전 값 병합, 잘못된 값/승인 우회 방지, 동일 계획 선택적 재실행, 재실행 범위 검증, 변경 revision, 현재 검수 반려, Context 중복 제거, 실제 최신 workflow_control의 결과 재사용 및 배정). 전체 Supervisor 계약 검사 96개 중 90개 통과, 6개 환경 의존 검사 미실행; 기존 평가기 검사 20/20 통과. 최신 `workflow_control.py` 원본(해시 461ffeb)을 연결하여 순수 제어 함수를 검증했다. 실제 LangGraph 전체 실행, Profile 실연동 4개 검사, PostgreSQL 드라이버 검사 및 API/실DB는 현재 환경에서 검증하지 않았다.
-
-```powershell
-cd backend
-uv run --locked python agent/supervisor/supervisor_main.py --regression
-uv run --locked python -m unittest agent.supervisor.testing.test_contracts.V29StabilityTests -v
-uv run --locked python -m unittest discover -s tests -p "test_workflow_*.py" -v
-uv run --locked python agent/supervisor/supervisor_test.py
+```text
+backend/agent/supervisor/README.md
+backend/agent/supervisor/docs/previous_supervisor_reference.md
 ```
 
-마지막 명령만 실제 LLM 평가 비용을 발생시킨다. 기존 v26 평가 버전/질문은 유지하여 v27 로그와 같은 세 질문으로 비교할 수 있다. 기본 평가의 Profile/Memory 데이터는 fixture이고 실제 전문 Agent를 실행하지 않으므로 DB 및 통합 성공으로 해석하지 않는다. 현재 상위 그래프의 반환 외피 강화, 실행 실패 사유의 실제 Agent 전달, 자연어 답변 재개·인증 API 주입은 후속 상위 통합 작업이다.
+기존 루트 `docs/`의 다음 Supervisor 개정·안정화 문서는 이 문서로 현행 규칙을 통합했으므로 별도 정본으로 사용하지 않는다. 완전히 단일 문서로 운영한다면 다른 문서의 연결 링크를 이 문서로 변경한 뒤 기존 Git 이력을 통해 보존할 수 있다.
 
----
+```text
+docs/Supervisor_개정안_v30.md
+docs/Supervisor_안정화_v31.md
+docs/Supervisor_안정화_v32.md
+docs/Supervisor_안정화_v33.md
+docs/Supervisor_안정화_v34.md
+```
 
-**변경 원칙:** Supervisor의 판단과 공용 계약을 중심으로 상위 실행 계층을 연동한다. 개별 Agent/실제 저장 서비스/검수 및 최종 생성 기능을 연결하기 전에는 개발 연결 결과를 금융상담 성공으로 표시하지 않는다.
+기존 개발 이력은 [기준 커밋의 docs](https://github.com/encore-ai-campus/mle-01-final-team1/tree/803a2eb018f1c969ff0b1a59d53c1bc4c1dc258e/docs)에서 확인한다. 멀티에이전트 전체 설계, State, Profile, Memory 및 다른 Agent의 독립 개발 문서는 변경 범위가 아니다.
