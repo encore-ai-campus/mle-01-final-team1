@@ -21,7 +21,7 @@ from .catalog_conditions import capture_catalog_conditions
 from .validation import filter_and_order, enrich_policy_benefits
 from .retrieval_stability import (
     VERIFIED_NATIONWIDE_POLICIES, balanced_pool, known_benefit_conflict, order_policy_hits,
-    region_info, required_benefits_confirmed, use_policy_benefit_priority, validate_region_codebook,
+    profile_sido, region_info, required_benefits_confirmed, use_policy_benefit_priority, validate_region_codebook,
 )
 
 EMBEDDING_MODEL = 'text-embedding-3-small'
@@ -637,7 +637,7 @@ class Neo4jSearcher:
         if not isinstance(vector,list) or len(vector)!=DIMENSIONS or not all(number(v) for v in vector) or not any(vector): raise LiveSearchError('INVALID_POLICY_QUERY_VECTOR')
         seen=set(); hits=[]; partial=False; invalid=0; inspected=0
         # Compare a bounded batch of relevant recommendations before applying the result limit.
-        has_region=bool(self.region_codebook and profile.get('basic_profile',{}).get('region_sido'))
+        has_region=bool(self.region_codebook and profile_sido(profile,self.region_codebook))
         has_constraints=bool(spec.get('review_constraints'))
         deeper=has_region or has_constraints
         compare_benefits=use_policy_benefit_priority(spec)

@@ -366,6 +366,14 @@ def execution_diagnostics(state):
         code = diagnostic_code(report.get(key))
         if code:
             result[key] = code
+    gate = _dict(report.get('template_gate'))
+    if gate.get('decision') in ('direct', 'guided') and diagnostic_field(gate.get('template_id')):
+        result['template_gate'] = {'template_id': gate['template_id'], 'decision': gate['decision'],
+                                   **({'reason': code} if (code := diagnostic_code(gate.get('reason'))) else {})}
+    intake = [s for s in _rows(_dict(report.get('contract_intake')).get('statuses'))[:4]
+              if all(diagnostic_field(s.get(k)) for k in ('kind', 'profile', 'catalog'))]
+    if intake:
+        result['contract_intake'] = [{k: s[k] for k in ('kind', 'profile', 'catalog')} for s in intake]
     if isinstance(report.get('supervisor_error_detail'), str):
         result['supervisor_error_detail'] = report['supervisor_error_detail'][:200]
     for key in ('composition', 'fallback'):

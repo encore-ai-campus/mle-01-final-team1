@@ -7,8 +7,10 @@ from agent.graph.observability import invoke_observed, observe_profile_port
 from agent.node_agents.fund_agent.guided import wrap_guided
 from agent.node_agents.fund_agent.fund_agent_main import build_finance_bindings
 from agent.node_agents.search.adaptive_selector import public_selector
+from agent.node_agents.search.planner import LivePlanner
 from agent.graph.execution_policy import ExecutionBudget, get_budget, env_int
 from agent.supervisor.supervisor_main import Supervisor
+from agent.supervisor.node_planning.info_catalog import live_info_classifier
 from agent.supervisor.tools.integration import bind_mvp_ports
 from services.observability import get_langfuse_handler
 
@@ -21,12 +23,15 @@ def _supervisor(config):
     bound_ports = ports if ports is not None else bind_mvp_ports()
     bound_ports = observe_profile_port(bound_ports)
     # One template-first Supervisor class; the budget is request-local (None in dev invokes).
-    return Supervisor(ports=bound_ports, budget=budget)
+    # Simple information requests are classified semantically when a model is configured.
+    return Supervisor(ports=bound_ports, budget=budget, info_classifier=live_info_classifier())
 
 
 @lru_cache(maxsize=1)
 def get_workflow():
-    agents = build_finance_bindings(product_selector=public_selector)
+    # Search agents plan their own searches (same planner as the standalone console).
+    agents = build_finance_bindings(product_selector=public_selector, product_planner=LivePlanner(),
+                                    policy_planner=LivePlanner())
     fund = agents["fund"]
     agents["fund"] = AgentBinding(prepare=fund.prepare, invoke=wrap_guided(fund.invoke))
     graph = build_workflow(configured_supervisor_factory=_supervisor, agents=agents, complete=True)

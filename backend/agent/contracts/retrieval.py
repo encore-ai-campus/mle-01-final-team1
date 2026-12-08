@@ -15,11 +15,40 @@ def normal_name(s):
     return re.sub(r'[\s()\[\]{}（）［］·ㆍ\-–—_]+', '', s)
 
 
+# Legal-form words are not part of how people name an institution
+# ("주식회사 카카오뱅크" is "카카오뱅크").
+_LEGAL_FORM = re.compile(r'주식회사|유한회사|\(\s*주\s*\)|㈜')
+
+
+def institution_key(s):
+    if not isinstance(s, str): return ''
+    return normal_name(_LEGAL_FORM.sub('', unicodedata.normalize('NFKC', s)))
+
+
+def _same_institution(a, b):
+    return bool(a and b and (a == b or (min(len(a), len(b)) >= 2 and (a in b or b in a))))
+
+
+def _core(name, institution):
+    """A product name without its institution prefix ("카카오뱅크자유적금" -> "자유적금")."""
+    return name[len(institution):] if institution and name.startswith(institution) and len(name) > len(institution) else name
+
+
 def name_matches(target, fact):
-    name = normal_name(target.get('name'))
-    institution = normal_name(target.get('institution_name'))
-    return bool(name and name == normal_name(fact.get('target_name')) and
-                (not institution or institution == normal_name(fact.get('institution_name'))))
+    """One name rule for validation, retrieval and completion.
+
+    The product/policy name must be the same, compared without spacing and, when
+    an institution is known, without the institution prefix the catalogue puts in
+    product names. A named institution must be the same institution (legal-form
+    words such as 주식회사 ignored). Partial words never match ("자유적금" at another
+    bank, or "적금" for "자유적금").
+    """
+    name, found = normal_name(target.get('name')), normal_name(fact.get('target_name'))
+    wanted, actual = institution_key(target.get('institution_name')), institution_key(fact.get('institution_name'))
+    if not name or not found: return False
+    if wanted and not _same_institution(wanted, actual): return False
+    if name == found: return True
+    return any(_core(name, key) == _core(found, key) for key in {wanted, actual} if key)
 
 
 

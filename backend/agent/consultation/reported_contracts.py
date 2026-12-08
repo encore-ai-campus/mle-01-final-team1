@@ -6,7 +6,8 @@ import re
 
 # Commas and decimal dots between digits are not clause separators.
 _CLAUSE = re.compile(r'(?<!\d)[,.]|[,.](?!\d)|[!?;。！？\n]|(?:그리고|또한)\s+')
-_ACTUAL = re.compile(r'가입\s*(?:했|해\s*있|해\s*둔|해서|되어|돼|중|한\s*상태)|납입\s*(?:중|하고\s*있)|납입해\s*(?:서|왔|오)|째\s*(?:납입|넣|붓)|들고\s*있|넣고\s*있|붓고\s*있|받(?:았|고\s*있)|수령\s*(?:했|중)|수혜\s*중|이용\s*중|상환\s*중|예치\s*중')
+_ACTUAL = re.compile(r'가입\s*(?:했|해\s*있|해\s*둔|해서|되어|돼|중|한\s*상태)|(?:지금|현재|기존에?)\s*가입한|납입\s*(?:중|하고\s*있)|납입해\s*(?:서|왔|오)|째\s*(?:납입|넣|붓)|'
+                     r'납입\s*했(?!었|던|다면|을)|(?:넣|부|납입한|가입한)\s*(?:은\s*)?지\s*\d|(?:넣어|부어)\s*(?:서|왔)|(?:개월|년)\s*(?:째\s*)?납입(?!\s*(?:할|하려|예정|가능|하면))|들고\s*있|넣고\s*있|붓고\s*있|받(?:았|고\s*있)|수령\s*(?:했|중)|수혜\s*중|이용\s*중|상환\s*중|예치\s*중')
 _CURRENT = {
     'savings': r'가입\s*중|가입해\s*있|가입되어\s*있|가입돼\s*있|납입\s*중|납입하고\s*있|넣고\s*있|붓고\s*있|유지\s*중|들고\s*있',
     'deposit': r'가입\s*중|가입해\s*있|가입되어\s*있|가입돼\s*있|예치\s*중|유지\s*중',
@@ -41,14 +42,27 @@ def current_status_quote(kind,text):
 
 _NEW_SCOPE = re.compile(r'(?:신규|새로운|새)\s*(?:\d{1,3}\s*(?:년|개월)\s*(?:짜리|만기)?\s*)?(?:적금|예금|대출)|(?:추가로|별도로|앞으로|지금부터)\s*')
 
+# Sentence ends; a decimal point (4.2%) is not one.
+_SENTENCE = re.compile(r'(?:(?<=[!?。\n])|(?<=\.)(?!\d))\s*|(?<=요)\s+(?=[가-힣A-Za-z])')
+_CONTRACT_CUE = re.compile(r'계약|만기|약정|짜리|금리|이율|납입|원금|가입|넣|붓')
+
+
 def existing_contract_text(text):
     """Do not infer existing terms from a proposed new contract or future horizon.
 
-    The narrow parser supports an existing statement followed by a new scope.
-    Reverse/ambiguous order is left to the planner rather than guessed.
+    Each sentence is read up to its first new-scope marker. Sentences before the
+    first new scope are the existing statement; a later sentence joins it only
+    when it has no new scope at all and describes contract terms (the existing
+    contract restated after the new request). An existing statement is required.
     """
     if not isinstance(text,str):return ''
-    boundary=_NEW_SCOPE.search(text)
-    if not boundary:return text
-    before=text[:boundary.start()]
-    return before if _ACTUAL.search(before) else ''
+    if not _NEW_SCOPE.search(text):return text
+    kept=[];seen_new=False
+    for sentence in (s for s in _SENTENCE.split(text) if s and s.strip()):
+        boundary=_NEW_SCOPE.search(sentence)
+        if boundary:
+            if not seen_new:kept.append(sentence[:boundary.start()])
+            seen_new=True
+        elif not seen_new or _CONTRACT_CUE.search(sentence):kept.append(sentence)
+    old=' '.join(x.strip() for x in kept if x.strip())
+    return old if _ACTUAL.search(old) else ''

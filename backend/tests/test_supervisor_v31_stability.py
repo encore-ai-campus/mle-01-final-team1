@@ -42,9 +42,9 @@ def inspect_request(paths):
 def test_schema_product_policy_fund_and_modes():
     schema = DecisionSchema.model_json_schema()
     defs = schema["$defs"]
-    for name, domain, required_key, forbidden_key in (
-        ("ProductTaskDraftSchema", "product", "product_types", "semantic_query"),
-        ("PolicyTaskDraftSchema", "policy", "semantic_query", "product_types"),
+    for name, domain, forbidden in (
+        ("ProductTaskDraftSchema", "product", {"semantic_query", "retrieval"}),
+        ("PolicyTaskDraftSchema", "policy", {"semantic_query", "retrieval", "product_types"}),
     ):
         task = defs[name]
         assert task["properties"]["agent"]["const"] == domain
@@ -53,17 +53,14 @@ def test_schema_product_policy_fund_and_modes():
         assert {x["properties"]["mode"]["enum"][0] for x in branches} == {"recommendations", "facts", "mixed"}
         for branch in branches:
             mode = branch["properties"]["mode"]["enum"][0]
-            assert forbidden_key not in branch["properties"]
+            # Search terms and strategy belong to the specialist agent (delegated request).
+            assert not forbidden & set(branch["properties"])
             assert branch["additionalProperties"] is False
+            assert branch["required"] == ["mode"]
             if mode == "facts":
                 assert not set(branch["properties"]) & {"filters", "sort", "product_types", "requested_limit"}
-                assert "fact_fields" in branch["required"]
-                # semantic_query only appears in policy discovery lookups (no named targets).
-                if "semantic_query" in branch["properties"]:
-                    assert domain == "policy" and "targets" not in branch["properties"]
-            else:
-                # Either the domain query or an explicit lexical retrieval command.
-                assert required_key in branch["required"] or "retrieval" in branch["required"]
+            if mode == "recommendations":
+                assert not set(branch["properties"]) & {"targets", "fact_fields"}
     assert "search_spec" not in defs["FundTaskDraftSchema"]["properties"]
     transport = function_schema()
     assert transport["type"] == "object" and "anyOf" not in transport
@@ -87,8 +84,8 @@ def test_valid_search_wire_format(agent, spec):
 
 
 @pytest.mark.parametrize("agent,spec", [
-    ("product", {"mode": "recommendations", "product_types": ["savings"], "semantic_query": "적금 추천"}),
-    ("product", {"mode": "recommendations", "product_types": ["savings"], "semantic_query": None}),
+    ("product", {"mode": "recommendations", "product_types": ["unknown_kind"]}),
+    ("product", {"mode": "recommendations", "product_types": ["savings"], "requested_limit": 5}),
     ("policy", {"mode": "recommendations", "semantic_query": "청년", "product_types": ["savings"]}),
     ("product", {"mode": "facts", "targets": [{"kind": "product_name", "name": "적금"}], "fact_fields": ["product_name"], "filters": []}),
     ("product", None),
@@ -100,11 +97,21 @@ def test_invalid_search_is_rejected_before_execution(agent, spec):
 
 
 def test_wrong_domain_machine_code_is_retained():
-    with pytest.raises(SupervisorContractError, match="SEARCH_SPEC_WRONG_DOMAIN"):
-        parse_decision(plan("product", {"mode": "recommendations", "product_types": ["savings"], "semantic_query": "private value"}))
-    with pytest.raises(SupervisorContractError) as caught:
-        parse_decision(plan("product", {"mode": "recommendations", "product_types": ["savings"], "semantic_query": "private value"}))
+    with pytest.raises(SupervisorContractError, match=r"SEARCH_SPEC_[A-Z_]+") as caught:
+        parse_decision(plan("policy", {"mode": "recommendations", "product_types": ["savings"],
+                                       "review_focus": ["private value"]}))
     assert "private value" not in str(caught.value)
+
+
+def test_supervisor_search_terms_never_reach_the_agent():
+    """A Supervisor-authored query/strategy is dropped unread; only conditions are delegated."""
+    from agent.supervisor.contracts import normalize_task_search_spec
+    task = {"agent": "product", "depends_on": [],
+            "search_spec": {"mode": "recommendations", "product_types": ["savings"], "semantic_query": "private value",
+                            "retrieval": {"strategy": "keyword", "keywords": {"required": ["x"]}}}}
+    spec = normalize_task_search_spec(task)
+    assert spec == {"mode": "recommendations", "product_types": ["savings"], "planning": "agent"}
+    assert "private value" not in json.dumps(spec, ensure_ascii=False)
 
 
 @pytest.mark.parametrize("name,tool_request", [

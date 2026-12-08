@@ -93,7 +93,8 @@ class Builder:
         if sort:spec['sort']=[{'field':sort,'direction':'desc'}]
         return self.task(tid,'product',objective or '사용자 조건에 맞는 후보 검색 및 실제 가입 조건 검증',sid=sid,spec=spec)
     def policy(self,tid,question,sid=None,limit=3,objective=None):
-        spec={'mode':'recommendations','semantic_query':question[:600] or '사용자 요청 관련 청년 정책','requested_limit':limit,'review_focus':['신청기간·자격·중복 수혜·지원금 지급방식 검증']}
+        # The policy agent plans its own search terms from the user's (scoped) question.
+        spec={'mode':'recommendations','requested_limit':limit,'review_focus':['신청기간·자격·중복 수혜·지원금 지급방식 검증'],'planning':'agent'}
         return self.task(tid,'policy',objective or '정책 검색 및 실제 신청 가능 여부 확인',sid=sid,spec=spec)
     def fund(self,tid,obj,deps=(),sid=None,source=None):return self.task(tid,'fund',obj,deps,sid,source=source)
     def require_branches(self,*ids):

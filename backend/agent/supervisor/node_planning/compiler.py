@@ -11,6 +11,8 @@ from .recipes.calculations import recipe_calculation
 from .calculation_catalog import CALCULATIONS
 from .recipes.lookups import recipe_lookup
 from .lookup_catalog import LOOKUPS
+from .recipes.info import recipe_info
+from .info_catalog import INFO
 
 RECIPES = {
     'general': recipe_general,
@@ -38,6 +40,7 @@ RECIPES = {
     'financial_goal': recipe_financial_goal,
     **{k:recipe_calculation for k in CALCULATIONS},
     **{k:recipe_lookup for k in LOOKUPS},
+    **{k:recipe_info for k in INFO},
 }
 assert set(RECIPES)==set(REGISTRY)
 

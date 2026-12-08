@@ -9,7 +9,7 @@ from .core import Blocked, json_value
 from .tool_manager import ToolManager
 from .result_view import RESULT_SCHEMA_VERSION
 from agent.consultation.recovery import MATURITY_TOOLS,bind_maturity_candidate,candidate_maturity_call
-from agent.consultation.scope import deterministic_calls, KEEP_MARKER
+from agent.consultation.scope import deterministic_calls, switch_calls, KEEP_MARKER, SWITCH_WARNING
 
 SYSTEM_PROMPT = '''
 For standalone calculations, search results and a financial profile are optional. If the question contains sufficient amounts and conditions, use quotes from the question and compute directly; do not request a product or policy candidate. For principal-only questions, no interest rate or product is required. When only interest/fees/tax or other optional details are missing, preserve valid partial calculations and report the applicable limitations. Never infer an unstated required rate, debt payment, or expense as zero.
@@ -183,6 +183,13 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
         # A candidate task needs no model choice: option + stated amount are the whole input.
         direct=candidate_maturity_call(request,manager.candidates)
         if direct:return run_calculations(request,direct,expected_tools=expected_tools,as_of=as_of)
+        # A server-owned switch branch: refund floor, its re-deposit and the same monthly
+        # amount in the new savings candidate are all fixed by evidence and user quotes.
+        direct=switch_calls(request,manager.candidates)
+        if direct:
+            output=run_calculations(request,direct,expected_tools=expected_tools,as_of=as_of)
+            output['warnings'].append(SWITCH_WARNING)
+            return output
         if model is None:return _envelope_error(request,'failed','Tool Calling 모델 주입 필요')
         bound=model.bind_tools([_schema_for(s) for s in manager.specs.values()]+[_missing_schema()],tool_choice='required')
         messages=[('system',SYSTEM_PROMPT),('human',json.dumps(selection_context(manager),ensure_ascii=False,default=str))]

@@ -72,7 +72,7 @@ def normalize_holding_actions(actions: Any, baseline: str | None, *, conditional
         normalized = deepcopy(a)
         if action in ("keep", "terminate"):
             if not conditional and (not ref or not baseline):
-                raise SupervisorContractError("keep/terminate requires baseline_ref and holding_ref")
+                raise SupervisorContractError("keep/terminate requires baseline_ref and holding_ref; for a user-reported contract without a verified holding_ref, omit holding_actions and state keep/terminate in assumptions.notes and the task objective")
             if ref is not None:
                 if ref in seen_holdings:
                     raise SupervisorContractError("Duplicate or conflicting holding actions")

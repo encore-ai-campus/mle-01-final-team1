@@ -139,6 +139,11 @@ def diagnostic_summary(meta):
     for event in meta.get('api_events') or []:
         if isinstance(event,dict) and event.get('event') in ('profile_registration','contract_approval','profile_approval','api_response','partial_followup'):
             pieces.append(f"API {event['event']}: {event.get('status','unknown')}"+(f" / {event['count']}건" if type(event.get('count')) is int else ''))
+    gate=diag.get('template_gate') or {}
+    if gate.get('template_id'):
+        pieces.append(f"template_gate: {gate['template_id']} → {gate.get('decision')}"+(f" ({gate['reason']})" if gate.get('reason') else ''))
+    for row in diag.get('contract_intake') or []:
+        pieces.append(f"contract_intake: {row.get('kind')} / profile={row.get('profile')} / catalog={row.get('catalog')}")
     for key in ('supervisor_error','supervisor_error_code','supervisor_error_detail','composition_code','fallback_code'):   
         if diag.get(key): pieces.append(f"{key}: {diag[key]}")
     for task in meta.get('tasks') or []:

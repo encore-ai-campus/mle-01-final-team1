@@ -1,5 +1,5 @@
 """Pure arithmetic for scenario-local consultation calculations."""
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, ROUND_HALF_UP, ROUND_UP
 
 
 def savings_principal(monthly, months):
@@ -48,3 +48,29 @@ def termination_estimate(monthly, paid_months, assumed_rate, timing):
     interest=int((Decimal(monthly)*rate*exposure/12).quantize(Decimal('1'),rounding=ROUND_HALF_UP))
     principal=monthly*n
     return {'principal_krw':principal,'gross_interest_krw':interest,'estimated_refund_krw':principal+interest,'assumptions':['Conditional estimate only; actual early termination formula, taxes and fees must be verified.']}
+
+
+def switch_break_even(monthly, term, elapsed, contract_rate, termination_rate):
+    """Lowest common new rate at which terminating a savings contract and switching
+    matches keeping it, at the original maturity (simple interest, monthly
+    contributions at the start of each month, before tax).
+
+    keep:   monthly*term principal + interest at the contract rate.
+    switch: the refund (paid principal + assumed termination interest) is
+            re-deposited for the remaining months, and the same monthly amount
+            goes into a new savings for those months; both at the new rate r.
+    Both strategies invest the same principal, so the threshold is linear in r.
+    """
+    remaining=term-elapsed
+    if remaining<=0: raise ValueError('NO_REMAINING_MONTHS')
+    m=Decimal(monthly)
+    def interest(rate, months): return m*Decimal(str(rate))/100*Decimal(months*(months+1))/2/12
+    keep_interest=interest(contract_rate,term); refund_interest=interest(termination_rate,elapsed)
+    refund=m*elapsed+refund_interest
+    # Interest earned per 1%p of new rate over the remaining months.
+    per_pct=(refund*remaining/12+m*Decimal(remaining*(remaining+1))/2/12)/100
+    gap=keep_interest-refund_interest
+    rate=max(Decimal(0),gap/per_pct).quantize(Decimal('0.01'),rounding=ROUND_UP)
+    whole=lambda x:int(x.quantize(Decimal('1'),rounding=ROUND_HALF_UP))
+    return {'remaining_months':remaining,'keep_interest_krw':whole(keep_interest),'refund_krw':whole(refund),
+            'break_even_rate_pct':rate}

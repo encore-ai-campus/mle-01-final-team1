@@ -576,3 +576,16 @@
 
 상세 명령 JSON: `python backend/agent/supervisor/supervisor_main.py --describe policy_facts_lookup`
 
+
+## 단순 정보 요청 템플릿 (6종)
+
+`info_catalog.py`의 정보 요청 템플릿은 담당 Agent와 순서만 고정한다. 의미 분류 결과의 슬롯은 서버가 원문 근거로 채택하며(`verify_info`), 검색어·검색 전략은 담당 Agent가 스스로 계획한다(위임형 `search_spec`, `planning: "agent"`).
+
+| 템플릿 ID | 예시 | 연결 |
+|---|---|---|
+| `product_lookup` | 카카오뱅크 자유적금 알려줘 | Product facts |
+| `product_search` | 이자 많이 주는 적금 3개 | Product recommendations |
+| `institution_products` | 카카오뱅크 적금 종류 | Product recommendations |
+| `policy_lookup` | 청년도약계좌 알려줘 | Policy facts |
+| `policy_search` | 청년 취업 지원 정책 | Policy recommendations |
+| `info_compare` | 두 상품의 가입조건 비교 | 도메인별 facts → Final Advice 종합 |

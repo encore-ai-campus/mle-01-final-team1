@@ -209,8 +209,21 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         from agent.nodes.context import load_context
         return {**load_context(state), "workflow_report": record_stage(state,"context_loader","completed")}
 
+    def _supervisor_diagnostics(report, instance):
+        # Counts and status codes only, never user contract data: which template
+        # gate decided the route and what the read-only contract intake found.
+        gate = getattr(instance, "template_gate", None)
+        if isinstance(gate, dict):
+            report["template_gate"] = deepcopy(gate)
+        intake = getattr(instance, "phase2_context", None)
+        if isinstance(intake, dict):
+            report["contract_intake"] = {"count": len(intake.get("records", [])), "statuses": [
+                {"kind": r["product_type"], "profile": r["profile_match"]["status"], "catalog": r["public_reference"]["status"]}
+                for r in intake.get("records", [])]}
+
     def supervisor(state: WorkflowState, config: RunnableConfig) -> Command[Literal["plan_validator", "ask_user", "final_advice_stage", "evidence", "renderer"]]:
         budget = get_budget(config)
+        instance = None
         try:
             instance = configured_supervisor_factory(config) if configured_supervisor_factory is not None else factory()
             with budget_scope(budget):
@@ -223,6 +236,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
                 raise
             report = record_stage(state, "supervisor", "failed", type(exc).__name__)
             report["supervisor_error"] = type(exc).__name__
+            _supervisor_diagnostics(report, instance)
 
             from agent.supervisor.llm.openai_api import OpenAIConnectionError
 
@@ -261,8 +275,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
             ctx.pop("reported_contracts_v2",None)
             if intake.get("records"):ctx["reported_contracts_v2"]=deepcopy(intake)
             update["consultation_context"]=ctx
-            # Diagnostics contain only counts/statuses, never user contract data.
-            report["contract_intake"]={"count":len(intake.get("records",[])),"statuses":[{"kind":r["product_type"],"profile":r["profile_match"]["status"],"catalog":r["public_reference"]["status"]} for r in intake.get("records",[])]}
+        _supervisor_diagnostics(report, instance)
         return Command(update={**update, "workflow_report": report}, goto=target)
 
     def expand_candidate_work(plan, results, reviews, scenario):
