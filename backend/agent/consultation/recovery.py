@@ -220,6 +220,31 @@ def bind_maturity_candidate(request, candidates, tool_name, arguments):
                                 'rate_basis': identity.get('rate_basis', 'base_rate'), **deepcopy(args)}}, True
 
 
+SAVINGS_TYPES = frozenset({'saving', 'savings', 'installment_savings'})
+
+
+def candidate_maturity_call(request, candidates):
+    """The whole input of a savings/deposit candidate task is evidence: the
+    assigned disclosure option (rate, term, interest type) and the amount the
+    user stated. The server builds that one call itself; no model choice is
+    needed. Returns None when the evidence is not complete (e.g. a loan, or no
+    stated amount), so the caller keeps its model-driven path.
+    """
+    if not request.get('candidate_scope') or not isinstance(candidates, dict) or len(candidates) != 1:
+        return None
+    ptype = _dict(_dict(next(iter(candidates.values()))).get('candidate')).get('product_type')
+    tool = ('calculate_savings_maturity' if ptype in SAVINGS_TYPES else
+            'calculate_deposit_maturity' if ptype == 'deposit' else None)
+    if tool is None:
+        return None
+    from agent.consultation.clarification import valid_fact
+    known = _dict(request.get('consultation_inputs'))
+    # The stated term is checked against the option (a mismatch is a disclosure gap).
+    args = {'term_months': {'ref': 'consultation.term_months.value'}} if valid_fact('term_months', known.get('term_months'), known) else {}
+    call, bound = bind_maturity_candidate(request, candidates, tool, args)
+    return [{'name': tool, 'alias': 'maturity', 'arguments': call}] if bound else None
+
+
 # Narrow machine-token validation for dev-only diagnostics. Never export free text,
 # input values, queries, raw exception messages, profile records or credentials.
 _CODE = re.compile(r'^[A-Z][A-Z_]{2,63}$')

@@ -332,3 +332,47 @@ def test_evidence_governs_candidate_terms():
         return {tid: c['data']['gross_maturity_krw'] for tid, r in out['agent_results'].items()
                 for c in r['data'].get('calculations', []) if c.get('tool') == 'calculate_savings_maturity'}
     assert maturities(EvidenceOnlyFundModel) == maturities(LiveLikeFundModel) != {}
+
+
+class LiveEval5FundModel(LiveLikeFundModel):
+    """Eval #5 shapes: a nested 'terms' object, or a claim that inputs are missing.
+    Candidate tasks must not depend on either: their input is all evidence."""
+    candidate_calls = 0
+
+    def invoke(self, messages, config=None):
+        ctx = json.loads(messages[1][1])
+        if ctx.get('candidate_scope'):
+            type(self).candidate_calls += 1
+            return SimpleNamespace(tool_calls=[{'name': 'calculate_savings_maturity', 'alias': 'c', 'args': {'arguments': {
+                'monthly_contribution_krw': {'quote': '30만원'}, 'terms': {'annual_rate_pct': {'quote': '5%'}}}}}], invalid_tool_calls=[])
+        # The principal: stated values are filled by the server from the consultation.
+        return SimpleNamespace(tool_calls=[{'name': 'calculate_savings_principal', 'alias': 'p', 'args': {'arguments': {}}}], invalid_tool_calls=[])
+
+
+def test_candidate_maturity_is_built_from_evidence_without_the_model():
+    LiveEval5FundModel.candidate_calls = 0
+    out, _ = _run(fund_model=LiveEval5FundModel(), with_context=True)
+    assert LiveEval5FundModel.candidate_calls == 0
+    assert out['workflow_report']['replans'] == []
+    assert {t['status'] for t in out['execution_plan']['tasks']} == {'completed'}
+    calcs = [c for r in out['agent_results'].values() for c in r['data'].get('calculations', [])
+             if c.get('tool') == 'calculate_savings_maturity']
+    assert len(calcs) == 2 and all(c['data']['gross_maturity_krw'] > 3_600_000 for c in calcs)
+
+
+def test_without_a_stated_amount_the_model_path_is_kept():
+    # No consultation evidence: the server does not invent an amount.
+    LiveEval5FundModel.candidate_calls = 0
+    _run(fund_model=LiveEval5FundModel(), with_context=False)
+    assert LiveEval5FundModel.candidate_calls > 0
+
+
+def test_option_term_other_than_stated_term_excludes_candidate_without_asking():
+    # The user said 24 months; a 12-month option is the candidate's disclosure, not a question.
+    out, _ = _run(fund_model=LiveEval5FundModel(), with_context=True,
+                  question='매달 30만원씩 24개월 적금 상품 추천해줘. 모아둔 돈은 없어요.')
+    report = out['workflow_report']
+    assert report['replans'] == []
+    assert not out.get('pending_input')
+    candidates = [t for t in out['execution_plan']['tasks'] if t['task_id'].startswith('candidate__')]
+    assert candidates and all(out['agent_results'][t['task_id']]['data']['missing_requirements'][0]['source'] == 'product' for t in candidates)

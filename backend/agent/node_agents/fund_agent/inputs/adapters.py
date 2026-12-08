@@ -130,7 +130,7 @@ def candidate_terms(entry:dict,*,kind:str,rate_option_id:str|None=None,rate_basi
         # The user's term may be restated; it must equal the option's term (the option governs).
         requested_term=inputs.pop('term_months',None)
         if requested_term is not None and requested_term!=o.get('term_months'):
-            raise Blocked(['term_months'],'금리 옵션 기간과 요청 기간 불일치')
+            raise Blocked(['term_months'],'금리 옵션 기간과 요청 기간 불일치',source='product')
         interest={'단리':'simple','S':'simple','simple':'simple','복리':'compound','M':'compound','compound':'compound'}.get(o.get('rate_type',o.get('rate_type_code')))
         if interest is None: raise Blocked(['rate_type'],'단리/복리 구분 필요',source='product')
         saving_type=o.get('saving_type',o.get('saving_type_code'))
@@ -178,7 +178,7 @@ def candidate_terms(entry:dict,*,kind:str,rate_option_id:str|None=None,rate_basi
         if rate_kind is None: raise Blocked(['rate_type'],'고정/변동금리 구분 필요',source='product')
         term=o.get('term_months')
         if term is not None:
-            if inputs.get('term_months') not in (None,term): raise Blocked(['term_months'],'금리 옵션 기간과 요청 기간 불일치')
+            if inputs.get('term_months') not in (None,term): raise Blocked(['term_months'],'금리 옵션 기간과 요청 기간 불일치',source='product')
             inputs['term_months']=term
         if c.get('loan_limit_krw',a.get('loan_limit_krw')) is not None:
             if _required(inputs,'principal_krw','input')>c.get('loan_limit_krw',a.get('loan_limit_krw')): raise Blocked(['principal_krw'],'확인된 대출 한도 초과',source='product')
