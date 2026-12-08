@@ -1,0 +1,58 @@
+[
+  {
+    "test_id": "Q9",
+    "session_group": "Q9",
+    "consultation_id": "consultation_059485eafc394f39aa8a6e0f7b28935d",
+    "status": "failed",
+    "blocker": null,
+    "duration_ms_client": 73844,
+    "turn_count": 1,
+    "scripted_followups_sent": 0,
+    "final_response": {
+      "consultation_id": "consultation_059485eafc394f39aa8a6e0f7b28935d",
+      "status": "failed",
+      "error_code": "VERIFIED_RESPONSE_UNAVAILABLE",
+      "answer": "검증된 상담 결과를 생성하지 못했습니다. 다시 시도해 주세요.",
+      "questions": [],
+      "candidate_cards": [],
+      "comparisons": [],
+      "dashboard": null,
+      "pending_input": [],
+      "final_advice_validation": null,
+      "execution": {
+        "elapsed_ms": 72657,
+        "llm_calls": 3,
+        "tasks": [],
+        "candidate_delivery": [],
+        "clarification_origin": null
+      }
+    },
+    "turns": [
+      {
+        "request_type": "initial",
+        "http_status": 200,
+        "result": {
+          "consultation_id": "consultation_059485eafc394f39aa8a6e0f7b28935d",
+          "status": "failed",
+          "error_code": "VERIFIED_RESPONSE_UNAVAILABLE",
+          "answer": "검증된 상담 결과를 생성하지 못했습니다. 다시 시도해 주세요.",
+          "questions": [],
+          "candidate_cards": [],
+          "comparisons": [],
+          "dashboard": null,
+          "pending_input": [],
+          "final_advice_validation": null,
+          "execution": {
+            "elapsed_ms": 72657,
+            "llm_calls": 3,
+            "tasks": [],
+            "candidate_delivery": [],
+            "clarification_origin": null
+          }
+        }
+      }
+    ],
+    "grading_status": "NOT_GRADED",
+    "grading_note": "HTTP status, agent validation and golden correctness are distinct. Human/LLM rubric judge not implemented."
+  }
+]
