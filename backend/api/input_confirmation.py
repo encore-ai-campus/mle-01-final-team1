@@ -20,6 +20,7 @@ CONFIRMATION_FIELDS = (
     "company_type",
     "tenure_months",
     "monthly_net_income_krw",
+    "reported_monthly_income_krw",
     "savings_purpose",
     "goal_amount_krw",
     "goal_term_months",
@@ -37,6 +38,7 @@ LABELS = {
     "company_type": "재직 기업",
     "tenure_months": "근속 기간",
     "monthly_net_income_krw": "세후 월급",
+    "reported_monthly_income_krw": "월급 (세전·세후 미확인)",
     "savings_purpose": "저축 목적",
     "goal_amount_krw": "목표 금액",
     "goal_term_months": "목표 기간",
@@ -56,6 +58,7 @@ PERSONAL_FIELDS = {
     "company_type",
     "tenure_months",
     "monthly_net_income_krw",
+    "reported_monthly_income_krw",
 }
 
 PLANNING_FIELDS = {
@@ -201,6 +204,13 @@ def _extract_additional(
             "monthly_net_income_krw",
             parse_money(income.group("money")),
         )
+    else:
+        reported_income = re.search(
+            rf"(?<!세후\s)(?:월급|월\s*소득)\s*(?:은|는|이|가)?\s*(?P<money>{MONEY})",
+            question,
+        )
+        if reported_income:
+            _put(fields, "reported_monthly_income_krw", parse_money(reported_income.group("money")))
 
     # 5. 목표 시점: 3년 뒤, 24개월 후 등
     goal_term = re.search(
@@ -275,13 +285,6 @@ def build_input_confirmation(
     if not isinstance(question, str) or not question.strip():
         return None
 
-    # 명확한 추천 또는 상담 요청에 한정
-    if not re.search(
-        r"추천|찾아|알려|비교|상담|가입|이용",
-        question,
-    ):
-        return None
-
     # 기존 추출 기능 재사용
     extracted = extract_inputs(question, turn_id)
 
@@ -294,13 +297,7 @@ def build_input_confirmation(
     # 기존 추출기에서 다루지 않는 항목 보완
     _extract_additional(question, fields)
 
-    # 개인 조건과 저축 계획이 함께 있으면 확인
-    personal = any(key in fields for key in PERSONAL_FIELDS)
-    planning = any(key in fields for key in PLANNING_FIELDS)
-
-    if not personal or not planning:
-        return None
-
+    # 첫 상담에서는 추출된 항목이 없어도 확인 단계를 보여준다.
     # 표시 순서를 일정하게 유지
     ordered_fields = {
         key: fields[key]

@@ -1,13 +1,10 @@
-/* Scoped to the existing chat loading indicator; reuse the current theme. */
-.chat-progress { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
-.chat-progress-heading { gap: 8px; line-height: 1.5; }
-.chat-progress-heading svg, .chat-progress-agent svg { flex-shrink: 0; }
-.chat-progress-heading span { min-width: 0; overflow-wrap: anywhere; }
-.chat-progress-agents { display: flex; flex-wrap: wrap; gap: 6px; max-width: 100%; }
-.chat-progress-agent { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0; max-width: 100%; padding: 5px 9px; border: 1px solid var(--border); border-radius: 10px; font-size: 12px; line-height: 1.35; background: var(--bg-elev); }
-.chat-progress-agent.running { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
-.chat-progress-agent.completed > svg { color: var(--green); }
-.chat-progress-count { color: var(--text-2); font-variant-numeric: tabular-nums; }
-.chat-progress-spin { animation: chat-progress-rotate 1.2s linear infinite; }
-@keyframes chat-progress-rotate { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .chat-progress-spin { animation: none; } }
+/* 상담 진행 표시: 데모와 같은 .agent-trace / .agent-step 스타일(styles.css)을 사용하고, 보조 스타일만 둔다. */
+.chat-progress-count { color: var(--text-3); font-variant-numeric: tabular-nums; font-weight: 500; }
+.agent-step.chat-progress-attention { color: var(--amber); }
+.agent-step.done > svg { color: var(--green); }
+.agent-step.chat-progress-attention > svg { color: var(--amber); }
+@media (prefers-reduced-motion: reduce) { .agent-step .spin { animation: none; } }
+/* 답변 완료 후 칩: 상태별로 아이콘·글자 색을 함께 지정 (위 .done > svg 초록보다 우선) */
+.agent-step.trace-done > svg { color: var(--green); }
+.agent-step.trace-review, .agent-step.trace-review > svg { color: var(--amber); }
+.agent-step.trace-failed, .agent-step.trace-failed > svg { color: var(--red); }

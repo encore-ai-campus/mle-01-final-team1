@@ -4,6 +4,37 @@ import type { ChatResponse, ProductFactCard, ProductFactRateField } from '../api
 import { saveConsultationItem } from '../api/savedConsultations'
 import { obj, rows, str, texts, fmt, label, inferUnit, candidateKey, safeUrl, kindLabel, primaryMetrics, groupCalculations, linkedToCard, scenarioName, agentNames, verifiedComparisonRows, coverageReasons, conditionStatusLabel, candidateConditionHeadline, candidateSourceNames, policyCardDetails, type Obj, type CalculationGroup } from './consultationView'
 import './consultation-result.css'
+import { CheckCircle2, FileText, HelpCircle, XCircle } from 'lucide-react'
+
+// 조건 상태 → 데모 배지 색 (문구는 conditionStatusLabel 그대로 사용)
+type Tone = 'ok' | 'check' | 'fail' | 'unknown'
+const toneMeta: Record<Tone, { cls: string; color: string; Icon: typeof CheckCircle2 }> = {
+  ok: { cls: 'b-green', color: 'var(--green)', Icon: CheckCircle2 },
+  check: { cls: 'b-amber', color: 'var(--amber)', Icon: HelpCircle },
+  fail: { cls: 'b-red', color: 'var(--red)', Icon: XCircle },
+  unknown: { cls: 'b-gray', color: 'var(--text-3)', Icon: HelpCircle },
+}
+function conditionTone(status: unknown): Tone {
+  const s = str(status)
+  if (['satisfied', 'no_restriction', 'no_preferential_condition', 'no_limit'].includes(s)) return 'ok'
+  if (s === 'not_satisfied') return 'fail'
+  if (['needs_check', 'ambiguous', 'source_unresolved'].includes(s)) return 'check'
+  return 'unknown'
+}
+function headlineTone(card: Obj): Tone {
+  const e = obj(card.eligibility), cond = obj(card.condition_assessment), tones = rows(cond.conditions).map(c => conditionTone(c.status))
+  if (e.status === 'ineligible' || tones.includes('fail')) return 'fail'
+  if (tones.includes('check') || (cond.assessment_scope !== 'catalog_record' && e.status !== 'eligible')) return 'check'
+  return 'ok'
+}
+function ConditionBadge({ status }: { status: unknown }) {
+  const { cls, Icon } = toneMeta[conditionTone(status)]
+  return <span className={`badge ${cls}`}><Icon size={13} />{conditionStatusLabel(status)}</span>
+}
+function ToneIcon({ tone }: { tone: Tone }) {
+  const { color, Icon } = toneMeta[tone]
+  return <Icon size={16} color={color} style={{ flexShrink: 0 }} />
+}
 
 function ValueRows({values}:{values:Obj[]}) {
   return <div className="fp-values">{values.map((m,i)=><div key={str(m.metric_id)||i} className="fp-value-row"><span>{label(m.name)}{m.value_kind?' · '+kindLabel(m.value_kind):''}</span><b className="num">{fmt(m.value,m.unit)}</b></div>)}</div>
@@ -173,12 +204,12 @@ function CandidateCard({card,result,groups,busy,registerBlocked,onRegister}:{car
       </dl>
     </div>}
     {rates.length>0&&<div className="fp-rate">{rates.slice(0,3).map((rate,i)=><div key={i} className="fp-rate-preview"><span className="xs muted">{fmt(obj(rate.term_months).value,obj(rate.term_months).unit)}{rates.length>1?' · 공시 옵션 '+(i+1):''}</span>{['base_rate','max_rate','average_rate','min_rate'].filter(k=>obj(rate[k]).value!=null).map(k=><div className="fp-value-row" key={k}><span>{label(k)}</span><strong className="num">{fmt(obj(rate[k]).value,obj(rate[k]).unit)}</strong></div>)}</div>)}{rates.length>3&&<span className="xs muted">나머지 옵션은 상세 정보에서 확인</span>}{(cond.preferential_rate_caveat===true||(cond.preferential_rate_caveat===undefined&&rates.some(o=>obj(o.max_rate).value!=null)))&&<span className="xs muted">최고금리는 공시 금리이며 실제 적용금리와 다를 수 있습니다.</span>}</div>}
-    <div className="fp-condition small">{candidateConditionHeadline(card)}</div>
-    {sources.length>0&&<p className="xs muted">출처 · {sources.map((name,index)=><span key={name}>
+    <div className="fp-condition small row" style={{ gap: 7, alignItems: 'flex-start' }}><ToneIcon tone={headlineTone(card)}/><span>{candidateConditionHeadline(card)}</span></div>
+    {sources.length>0&&<div className="source"><FileText size={15} style={{ marginTop: 1, color: 'var(--text-3)', flexShrink: 0 }}/><div style={{ flex: 1, minWidth: 0 }}><div className="faint">출처</div><div style={{ fontWeight: 600 }}>{sources.map((name,index)=><span key={`${name}-${index}`}>
       {index>0&&' · '}{name==='금융감독원 금융상품통합비교공시'
         ? <a href="https://finlife.fss.or.kr/finlife/main/main.do?menuNo=700000" target="_blank" rel="noopener noreferrer">{name}</a>
         : name}
-    </span>)}</p>}
+    </span>)}</div></div></div>}
     {policy && (applicationUrl || url || policyReferences.length > 0) && <div className="fp-policy-links">
       {applicationUrl && <a className="btn btn-sm" href={applicationUrl} target="_blank" rel="noopener noreferrer">신청 페이지</a>}
       {!applicationUrl && url && <a className="btn btn-sm" href={url} target="_blank" rel="noopener noreferrer">공식 정보</a>}
@@ -195,7 +226,7 @@ function CandidateCard({card,result,groups,busy,registerBlocked,onRegister}:{car
           && <div><b>정책 설명</b><p>{policy.policyDescription}</p></div>}
         {policy.applicationMethod && <div><b>신청 방법</b><p>{policy.applicationMethod}</p></div>}
       </div>}
-      {rates.map((o,i)=><div key={i} className="fp-rate-option"><span className="xs muted">{str(o.rate_option_id)?'공시 옵션 '+(i+1):'금리 정보'}</span><ValueRows values={['term_months','base_rate','max_rate','min_rate','average_rate'].filter(k=>o[k]!==undefined).map(k=>({name:k,...obj(o[k])}))}/></div>)}<ValueRows values={['monthly_limit_krw','principal_limit_krw'].filter(k=>a[k]!==undefined).map(k=>({name:k,...obj(a[k])}))}/>{str(card.summary_reason)&&<p className="small">{str(card.summary_reason)}</p>}{rows(cond.conditions).map((c,i)=><div key={i} className="fp-condition-line"><b>{str(c.label)||str(c.field)}</b><div className="small muted">{conditionStatusLabel(c.status)}</div>{str(c.source_text)&&<p className="small">{str(c.source_text)}</p>}</div>)}{str(cond.note)&&<p className="xs muted">{str(cond.note)}</p>} {!policy&&url&&<a className="btn btn-sm" href={url} target="_blank" rel="noopener noreferrer">공식 정보 확인</a>}<button type="button" className="btn btn-sm" disabled={busy||registerBlocked} onClick={()=>onRegister(card)}>이미 가입·수혜 중이라면 등록 상담</button></details>
+      {rates.map((o,i)=><div key={i} className="fp-rate-option"><span className="xs muted">{str(o.rate_option_id)?'공시 옵션 '+(i+1):'금리 정보'}</span><ValueRows values={['term_months','base_rate','max_rate','min_rate','average_rate'].filter(k=>o[k]!==undefined).map(k=>({name:k,...obj(o[k])}))}/></div>)}<ValueRows values={['monthly_limit_krw','principal_limit_krw'].filter(k=>a[k]!==undefined).map(k=>({name:k,...obj(a[k])}))}/>{str(card.summary_reason)&&<p className="small">{str(card.summary_reason)}</p>}{rows(cond.conditions).map((c,i)=><div key={i} className="fp-condition-line"><div className="row between small" style={{ gap: 8 }}><span className="row" style={{ gap: 7 }}><ToneIcon tone={conditionTone(c.status)}/><b>{str(c.label)||str(c.field)}</b></span><ConditionBadge status={c.status}/></div>{str(c.source_text)&&<p className="small">{str(c.source_text)}</p>}</div>)}{str(cond.note)&&<p className="xs muted">{str(cond.note)}</p>} {!policy&&url&&<a className="btn btn-sm" href={url} target="_blank" rel="noopener noreferrer">공식 정보 확인</a>}<button type="button" className="btn btn-sm" disabled={busy||registerBlocked} onClick={()=>onRegister(card)}>이미 가입·수혜 중이라면 등록 상담</button></details>
     <div className="fp-card-actions"><SaveControls action={action} result={result} groups={groups} busy={busy}/></div>
   </article>
 }

@@ -76,6 +76,9 @@ export async function chatApi(
       ...(answers ? { answers } : {}),
       ...(clarificationReply ? { clarification_reply: true } : {}),
       ...(confirmationAction ? { confirmation_action: confirmationAction } : {}),
+      ...(!consultationId && !clarificationReply && !confirmationAction
+        ? { request_profile_confirmation: true }
+        : {}),
     }),
     signal,
   }
