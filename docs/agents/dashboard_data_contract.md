@@ -52,3 +52,16 @@ uv run pytest tests/test_dashboard_data_contract.py tests/test_consultation_node
 제작 환경에서 새 builder의 문법 검사 및 원본 `review_common.obj/rows`와 동일한 함수만 사용한 합성 Resolved 객체 격리 회귀 테스트 8개를 통과했다. 전체 저장소/실제 API/DB/LLM 실행은 검증하지 못했으므로 프로젝트 환경에서 위 기존 통합 테스트 및 실제 채팅 API 응답을 확인한다.
 
 승인, 메인 화면 저장 및 UI는 본 패키지 범위에 없다. 미래 계획을 지속 보관할 경우 별도의 인증된 서버 저장/승인 설계를 적용해야 한다.
+
+## 2026-12-08 확장: 확정 검색 후보의 상세 공시 반환
+
+기준 main: `4e3f6fd7cf62148ad0ae3bf8cafdf0cc3a6213dc`. 위 기존 설계는 유지하고 아래 선택적 필드를 추가한다.
+
+- 검색기의 기존 상세 조회 및 동일 최신 공시의 옵션을 재사용한다. 신규 DB 쿼리, LLM 호출, 검색 조건, 후보 예산, 계산 도구, 프로필 요구사항은 추가하지 않는다. 기존 정책 상세 쿼리에서 공개 필드만 추가 투영한다.
+- 검색 판단 이전 내부 `_display_snapshot`은 후보 검증 이후 별도로 분리한다. 최종 선정 후보만 `AgentOutput.data.candidate_display_details[candidate_id]`에 저장한다. 후보의 `key_attributes.rate_options`, `evidence_refs`, 자격 판정, 사실 조회 계약은 바뀌지 않는다. `facts` 단독 조회는 기존 별도 표시 계약을 유지한다.
+- `response.dashboard.candidate_catalog[].display_details`: 검수 통과한 현재 task/run/scenario/candidate에 대응하는 `candidate_display.v1`, `basis: catalog_snapshot`, `usage: display_only`. 프런트는 기존 `candidate_cards[].ref`와 정확히 조인한다. 상세 정보는 후보 카탈로그에만 실어 중복 반환을 피한다.
+- `fields`, `disclosure_fields`, `all_rate_options[].fields`, `benefits[].fields`는 `field`, `label`, `value`, `status`, 선택적 `unit`, `source_ref`를 가진다. 원본 값이 없으면 `not_listed`, 불명확하거나 유효하지 않으면 `unknown`, 정상 원천값은 `reported`, 길이 제한 시 `truncated`로 표시한다. 기존 `condition_assessment`가 자격·조건 없음 판단의 유일한 권위다. `source_ref`는 정확한 Neo4j 노드 속성 경로이며 독립적인 외부 검증이나 적용금리 확정 의미가 아니다. 기존 계산 근거 목록에 합치지 않는다.
+- `all_rate_options`는 같은 선택 공시의 참고 옵션이다. `selected_for_calculation`은 검색 선정 옵션 표시이며, 실제 계산 수행 여부 및 기준은 기존 dashboard.calculations를 확인한다. 대체 옵션으로 계산하지 않는다. 옵션 80개, 지원 항목 20개, 텍스트 4,000자, 문자열 배열 40개/합계 4,000자, 후보당 직렬화 크기 192 KB 상한이 적용되며 생략 수/잘림 상태를 표시한다.
+- 원본 전체 노드, 임베딩, 프로필, 비공개 속성, 위험한 URL은 반환하지 않는다. 상세 자료의 누락·불일치·오류는 해당 표시 정보만 제외하고 기존 검색 성공 여부를 바꾸지 않는다. 후속 전문 Agent 입력에서는 표시용 sidecar를 제외하며 Supervisor/Reflection/Final Advice 기존 요약·참조 계약을 유지한다.
+
+검증: `cd backend; uv run pytest tests/test_candidate_display_details.py tests/test_search_agent_stability.py tests/test_dashboard_data_contract.py tests/test_catalog_conditions.py tests/test_candidate_fanout_v37.py tests/test_consultation_nodes.py`. 프런트 `npm run build`로 타입/빌드 검사.

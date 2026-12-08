@@ -13,7 +13,6 @@ import argparse
 import csv
 import json
 import os
-import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -172,7 +171,6 @@ def run() -> int:
     out_dir = args.out / run_stamp
     out_dir.mkdir(parents=True, exist_ok=False)
     sessions: dict[str, str] = {}
-    failures: dict[str, str] = {}
     results: list[dict] = []
     for case in rows:
         cid = case['test_id']

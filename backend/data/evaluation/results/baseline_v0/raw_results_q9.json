@@ -1,0 +1,914 @@
+[
+  {
+    "test_id": "Q9",
+    "session_group": "Q9",
+    "consultation_id": "consultation_ebebff8681f54f1f849792bd16791ae0",
+    "status": "partial",
+    "blocker": null,
+    "duration_ms_client": 91592,
+    "turn_count": 1,
+    "scripted_followups_sent": 0,
+    "final_response": {
+      "consultation_id": "consultation_ebebff8681f54f1f849792bd16791ae0",
+      "status": "partial",
+      "error_code": null,
+      "answer": "현재 검증 자료만으로는 기존 적금 유지와 중도해지 후 이동 중 어느 쪽이 더 유리한지 판단할 수 없습니다. 비교에 필요한 기존 계약의 현재 가치와 신규 상품의 실제 적용 조건이 확인되지 않았습니다.\n\n판단\n두 전략의 앞으로 보유할 총자산을 비교할 근거가 부족해 우열이나 차액을 제시할 수 없습니다. 기존 계약의 현재 해지 시 지급액과 유지 시 만기 예상액 자료가 확인되지 않았습니다.\n\n신규 후보의 참고 금리와 한계\n검색된 후보로는 핑크스파이더스 V6 적금 (자격·모집 상태 확인 필요)의 공시 기본금리 공시 기본금리 4%/년, 공시 최고금리 공시 최고금리 15%/년, 웰뱅 라이킷(LIKIT) 적금 (자격·모집 상태 확인 필요)의 공시 기본금리 공시 기본금리 2%/년, 공시 최고금리 공시 최고금리 14%/년, 아이돌(iDoL) 적금 (자격·모집 상태 확인 필요)의 공시 기본금리 공시 기본금리 3%/년, 공시 최고금리 공시 최고금리 10%/년이 있습니다. 공시 최고금리가 실제 적용된다고 볼 수 없으며, 각 후보의 가입 가능 여부와 자격 및 우대조건은 확인되지 않았습니다.\n\n비교 전에 확인할 사항\n먼저 기존 금융기관에서 현재 중도해지 시 지급액과 계속 유지할 때의 만기 예상액 및 적용 조건을 확인하세요. 그다음 신규 후보의 현재 판매 여부, 가입 자격, 말씀하신 납입액이 가능한지, 우대조건을 반영한 실제 적용금리를 공식 안내에서 확인해야 합니다. 같은 기간과 납입 일정, 세후 기준으로 확인한 값을 놓고 비교해야 전환 여부를 판단할 수 있습니다.\n\n비교 기준 및 결과\n동일한 조건으로 확인된 항목을 비교하거나, 조건이 다른 항목은 구분하여 표시합니다.\n\n주의사항\n- 검색 결과가 전체 상품·정책의 존재 여부를 확정하지 않습니다.\n- 핑크스파이더스 V6 적금: 가입·신청 자격 또는 모집 상태 추가 확인이 필요합니다.\n- 웰뱅 라이킷(LIKIT) 적금: 가입·신청 자격 또는 모집 상태 추가 확인이 필요합니다.\n- 아이돌(iDoL) 적금: 가입·신청 자격 또는 모집 상태 추가 확인이 필요합니다.\n- 신규 후보의 판매 여부와 가입 자격은 확인되지 않았습니다.\n- 공시 최고금리는 개인에게 적용되는 실제 금리로 확정된 값이 아닙니다.\n- 기존 계약 자료가 없어 총자산 비교를 확정할 수 없습니다.\n- 일부 작업 또는 참조가 검증되지 않아 제외되었습니다. 아래 안내는 확인된 범위의 결과입니다.\n- 일부 실행 또는 원본 참조가 누락되어 전체 시나리오 비교를 확정할 수 없습니다.",
+      "questions": null,
+      "candidate_cards": [
+        {
+          "ref": {
+            "source_task_id": "new_savings_search",
+            "source_run_id": "run_44556177c4db4b5ebc0336db878da2fd",
+            "candidate_id": "product:fss:saving:0011551:310024"
+          },
+          "scenario_id": "switch",
+          "agent": "product",
+          "name": "핑크스파이더스 V6 적금",
+          "institution_name": "예가람저축은행",
+          "category": "savings",
+          "eligibility": {
+            "status": "needs_check",
+            "checks": [],
+            "matched_conditions": [],
+            "unverified_conditions": [
+              "전체 가입·신청 요건의 원문 확인 필요",
+              "현재 신청·판매 여부 확인 필요",
+              "월 300,000원 납입이 가능한지(월 납입 한도 확인)",
+              "흥국생명 배구단 경기 성과 우대조건의 실제 적용 여부",
+              "현재 신규 가입·판매 가능 여부 확인"
+            ],
+            "unmatched_conditions": [],
+            "text_review_checks": [
+              {
+                "condition": "월 300,000원 납입이 가능한지(월 납입 한도 확인)",
+                "evidence_ref": "savings|fss:saving:0011551:310024|additional_note|processed"
+              },
+              {
+                "condition": "흥국생명 배구단 경기 성과 우대조건의 실제 적용 여부",
+                "evidence_ref": "savings|fss:saving:0011551:310024|special_condition|processed"
+              },
+              {
+                "condition": "현재 신규 가입·판매 가능 여부 확인",
+                "evidence_ref": "savings|fss:saving:0011551:310024|additional_note|processed"
+              }
+            ]
+          },
+          "availability": "unknown",
+          "as_of": "2026-10-23",
+          "summary_reason": "12개월 정액적립식으로 조회되며, 제시된 후보 중 공시 최고금리가 가장 높습니다. 기본금리와 경기 성과에 따른 우대금리를 구분해 검토할 수 있습니다.",
+          "key_attributes": {
+            "institution_id": "0011551",
+            "institution_name": "예가람저축은행",
+            "disclosure_status": "unknown",
+            "disclosure_month": "202610",
+            "disclosure_start_date": "2026-10-23",
+            "disclosure_end_date": null,
+            "disclosure_end_date_status": "not_provided",
+            "rate_options": [
+              {
+                "rate_option_id": "fss:saving:0011551:310024:202610:S:12:S",
+                "disclosure_id": "fss:saving:0011551:310024:202610",
+                "base_rate": {
+                  "value": 4.0,
+                  "unit": "%/year",
+                  "evidence_ref": "savings|fss:saving:0011551:310024:202610:S:12:S|base_rate|processed",
+                  "as_of": "2026-10-23"
+                },
+                "max_rate": {
+                  "value": 15.0,
+                  "unit": "%/year",
+                  "evidence_ref": "savings|fss:saving:0011551:310024:202610:S:12:S|max_rate|processed",
+                  "as_of": "2026-10-23"
+                },
+                "term_months": {
+                  "value": 12,
+                  "unit": "month",
+                  "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0011551%3A310024%3A202610%3AS%3A12%3AS#term_months",
+                  "as_of": "2026-10-23"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate",
+                "rate_type": "단리",
+                "rate_type_code": "S",
+                "saving_type": "정액적립식",
+                "saving_type_code": "S"
+              }
+            ],
+            "join_method": [
+              "영업점",
+              "인터넷",
+              "스마트폰"
+            ],
+            "eligible_member": "개인",
+            "special_condition": "* 정규시즌 승수 누적 적용\n* 플레이오프 진출\n* 챔피연결정전 진출\n* 최종 우승",
+            "additional_note": "* 흥국생명 배구단 핑크스파이더스의 경기 성과에 따라 우대금리를 제공\n* 1인 1계좌 제한\n* 판매기간: 26.10.23 ~ 27.02.16\n* 판매한도: 10,000좌",
+            "join_restriction_code": "1"
+          },
+          "evidence_refs": [
+            "neo4j:FinancialProduct:fss%3Asaving%3A0011551%3A310024#join_restriction_code",
+            "neo4j:FinancialProduct:fss%3Asaving%3A0011551%3A310024#product_name",
+            "neo4j:Institution:0011551#institution_name",
+            "neo4j:ProductDisclosure:fss%3Asaving%3A0011551%3A310024%3A202610#disclosure_month",
+            "neo4j:ProductDisclosure:fss%3Asaving%3A0011551%3A310024%3A202610#disclosure_start_date",
+            "neo4j:RateOption:fss%3Asaving%3A0011551%3A310024%3A202610%3AS%3A12%3AS#term_months",
+            "savings|fss:saving:0011551:310024:202610:S:12:S|base_rate|processed",
+            "savings|fss:saving:0011551:310024:202610:S:12:S|max_rate|processed",
+            "savings|fss:saving:0011551:310024|additional_note|processed",
+            "savings|fss:saving:0011551:310024|eligible_member|processed",
+            "savings|fss:saving:0011551:310024|join_method|processed",
+            "savings|fss:saving:0011551:310024|special_condition|processed"
+          ]
+        },
+        {
+          "ref": {
+            "source_task_id": "new_savings_search",
+            "source_run_id": "run_44556177c4db4b5ebc0336db878da2fd",
+            "candidate_id": "product:fss:saving:0013350:1130313563"
+          },
+          "scenario_id": "switch",
+          "agent": "product",
+          "name": "웰뱅 라이킷(LIKIT) 적금",
+          "institution_name": "웰컴저축은행",
+          "category": "savings",
+          "eligibility": {
+            "status": "needs_check",
+            "checks": [],
+            "matched_conditions": [],
+            "unverified_conditions": [
+              "전체 가입·신청 요건의 원문 확인 필요",
+              "현재 신청·판매 여부 확인 필요",
+              "롯데카드 결제계좌·납부실적 및 LOCA LIKIT 이용·자동이체 실적에 따른 우대조건 충족 여부",
+              "대상 카드 유지 조건 및 현재 신규 가입·판매 가능 여부"
+            ],
+            "unmatched_conditions": [],
+            "text_review_checks": [
+              {
+                "condition": "롯데카드 결제계좌·납부실적 및 LOCA LIKIT 이용·자동이체 실적에 따른 우대조건 충족 여부",
+                "evidence_ref": "savings|fss:saving:0013350:1130313563|special_condition|processed"
+              },
+              {
+                "condition": "대상 카드 유지 조건 및 현재 신규 가입·판매 가능 여부",
+                "evidence_ref": "savings|fss:saving:0013350:1130313563|additional_note|processed"
+              }
+            ]
+          },
+          "availability": "unknown",
+          "as_of": "2026-09-21",
+          "summary_reason": "12개월 자유적립식이며 월 최대 불입액이 사용자 납입액과 맞습니다. 공시 기본금리와 카드 실적에 연동된 우대금리를 나누어 비교할 수 있습니다.",
+          "key_attributes": {
+            "institution_id": "0013350",
+            "institution_name": "웰컴저축은행",
+            "disclosure_status": "unknown",
+            "disclosure_month": "202610",
+            "disclosure_start_date": "2026-09-21",
+            "disclosure_end_date": null,
+            "disclosure_end_date_status": "not_provided",
+            "rate_options": [
+              {
+                "rate_option_id": "fss:saving:0013350:1130313563:202610:S:12:F",
+                "disclosure_id": "fss:saving:0013350:1130313563:202610",
+                "base_rate": {
+                  "value": 2.0,
+                  "unit": "%/year",
+                  "evidence_ref": "savings|fss:saving:0013350:1130313563:202610:S:12:F|base_rate|processed",
+                  "as_of": "2026-09-21"
+                },
+                "max_rate": {
+                  "value": 14.0,
+                  "unit": "%/year",
+                  "evidence_ref": "savings|fss:saving:0013350:1130313563:202610:S:12:F|max_rate|processed",
+                  "as_of": "2026-09-21"
+                },
+                "term_months": {
+                  "value": 12,
+                  "unit": "month",
+                  "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0013350%3A1130313563%3A202610%3AS%3A12%3AF#term_months",
+                  "as_of": "2026-09-21"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate",
+                "rate_type": "단리",
+                "rate_type_code": "S",
+                "saving_type": "자유적립식",
+                "saving_type_code": "F"
+              }
+            ],
+            "join_method": [
+              "스마트폰"
+            ],
+            "eligible_member": "제한없음",
+            "special_condition": "① 롯데카드 결제계좌를 당행 입출금통장으로 지정 및 납부실적 3개월 이상 (연 2.0%p)\n롯데카드 우대조건\n② LOCA LIKIT 카드 누적 이용실적 50만원 이상 (연 7.0%p)\n③ LOCA LIKIT 카드 자동이체 납부 실적 3개월 이상 (연 3.0%p)",
+            "additional_note": "*실적인정기간 : 적금 가입월부터 만기일의 전전월 말일\n*단, 실적인정기간 동안 대상 카드(LOCA LIKIT) 교체/해지/탈회 시 우대금리 미적용 (월 최대 불입액 : 30만원)",
+            "join_restriction_code": "1"
+          },
+          "evidence_refs": [
+            "neo4j:FinancialProduct:fss%3Asaving%3A0013350%3A1130313563#join_restriction_code",
+            "neo4j:FinancialProduct:fss%3Asaving%3A0013350%3A1130313563#product_name",
+            "neo4j:Institution:0013350#institution_name",
+            "neo4j:ProductDisclosure:fss%3Asaving%3A0013350%3A1130313563%3A202610#disclosure_month",
+            "neo4j:ProductDisclosure:fss%3Asaving%3A0013350%3A1130313563%3A202610#disclosure_start_date",
+            "neo4j:RateOption:fss%3Asaving%3A0013350%3A1130313563%3A202610%3AS%3A12%3AF#term_months",
+            "savings|fss:saving:0013350:1130313563:202610:S:12:F|base_rate|processed",
+            "savings|fss:saving:0013350:1130313563:202610:S:12:F|max_rate|processed",
+            "savings|fss:saving:0013350:1130313563|additional_note|processed",
+            "savings|fss:saving:0013350:1130313563|eligible_member|processed",
+            "savings|fss:saving:0013350:1130313563|join_method|processed",
+            "savings|fss:saving:0013350:1130313563|special_condition|processed"
+          ]
+        },
+        {
+          "ref": {
+            "source_task_id": "new_savings_search",
+            "source_run_id": "run_44556177c4db4b5ebc0336db878da2fd",
+            "candidate_id": "product:fss:saving:0011551:310023"
+          },
+          "scenario_id": "switch",
+          "agent": "product",
+          "name": "아이돌(iDoL) 적금",
+          "institution_name": "예가람저축은행",
+          "category": "savings",
+          "eligibility": {
+            "status": "needs_check",
+            "checks": [],
+            "matched_conditions": [],
+            "unverified_conditions": [
+              "전체 가입·신청 요건의 원문 확인 필요",
+              "현재 신청·판매 여부 확인 필요",
+              "월 300,000원 납입 가능 여부(월 납입 한도 확인)",
+              "만 19세 이상 내국인 가입 조건 및 임신·출산·자녀 또는 한부모가족 지원 관련 우대조건 충족 여부",
+              "현재 신규 가입·판매 가능 여부"
+            ],
+            "unmatched_conditions": [],
+            "text_review_checks": [
+              {
+                "condition": "월 300,000원 납입 가능 여부(월 납입 한도 확인)",
+                "evidence_ref": "savings|fss:saving:0011551:310023|additional_note|processed"
+              },
+              {
+                "condition": "만 19세 이상 내국인 가입 조건 및 임신·출산·자녀 또는 한부모가족 지원 관련 우대조건 충족 여부",
+                "evidence_ref": "savings|fss:saving:0011551:310023|special_condition|processed"
+              },
+              {
+                "condition": "현재 신규 가입·판매 가능 여부",
+                "evidence_ref": "savings|fss:saving:0011551:310023|additional_note|processed"
+              }
+            ]
+          },
+          "availability": "unknown",
+          "as_of": "2026-10-23",
+          "summary_reason": "12개월 정액적립식으로 조회되며, 공시 기본금리와 임신·출산·자녀 수 또는 한부모가족 지원 대상 관련 우대조건을 구분해 검토할 수 있습니다.",
+          "key_attributes": {
+            "institution_id": "0011551",
+            "institution_name": "예가람저축은행",
+            "disclosure_status": "unknown",
+            "disclosure_month": "202610",
+            "disclosure_start_date": "2026-10-23",
+            "disclosure_end_date": null,
+            "disclosure_end_date_status": "not_provided",
+            "rate_options": [
+              {
+                "rate_option_id": "fss:saving:0011551:310023:202610:S:12:S",
+                "disclosure_id": "fss:saving:0011551:310023:202610",
+                "base_rate": {
+                  "value": 3.0,
+                  "unit": "%/year",
+                  "evidence_ref": "savings|fss:saving:0011551:310023:202610:S:12:S|base_rate|processed",
+                  "as_of": "2026-10-23"
+                },
+                "max_rate": {
+                  "value": 10.0,
+                  "unit": "%/year",
+                  "evidence_ref": "savings|fss:saving:0011551:310023:202610:S:12:S|max_rate|processed",
+                  "as_of": "2026-10-23"
+                },
+                "term_months": {
+                  "value": 12,
+                  "unit": "month",
+                  "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0011551%3A310023%3A202610%3AS%3A12%3AS#term_months",
+                  "as_of": "2026-10-23"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate",
+                "rate_type": "단리",
+                "rate_type_code": "S",
+                "saving_type": "정액적립식",
+                "saving_type_code": "S"
+              }
+            ],
+            "join_method": [
+              "영업점"
+            ],
+            "eligible_member": "만 19세 이상 내국인",
+            "special_condition": "* 임신 또는 당해연도 출산(임신: 본인에 한하여 적용, 출산: 부모 기준 적용)\n* 미취학 자녀수 에 따른 차등 적용(만 1세 이상 만 6세 미만, 최대 3명까지 인정)\n* 한부모가족 지원 대상자",
+            "additional_note": "* 출산 및 미취학 자녀 수에 따라 우대금리를 제공\n* 1인 1계좌 제한\n* 판매한도: 1,000계좌",
+            "join_restriction_code": "1"
+          },
+          "evidence_refs": [
+            "neo4j:FinancialProduct:fss%3Asaving%3A0011551%3A310023#join_restriction_code",
+            "neo4j:FinancialProduct:fss%3Asaving%3A0011551%3A310023#product_name",
+            "neo4j:Institution:0011551#institution_name",
+            "neo4j:ProductDisclosure:fss%3Asaving%3A0011551%3A310023%3A202610#disclosure_month",
+            "neo4j:ProductDisclosure:fss%3Asaving%3A0011551%3A310023%3A202610#disclosure_start_date",
+            "neo4j:RateOption:fss%3Asaving%3A0011551%3A310023%3A202610%3AS%3A12%3AS#term_months",
+            "savings|fss:saving:0011551:310023:202610:S:12:S|base_rate|processed",
+            "savings|fss:saving:0011551:310023:202610:S:12:S|max_rate|processed",
+            "savings|fss:saving:0011551:310023|additional_note|processed",
+            "savings|fss:saving:0011551:310023|eligible_member|processed",
+            "savings|fss:saving:0011551:310023|join_method|processed",
+            "savings|fss:saving:0011551:310023|special_condition|processed"
+          ]
+        }
+      ],
+      "comparisons": [
+        {
+          "kind": "scenario",
+          "status": "not_comparable",
+          "columns": [
+            {
+              "id": "keep",
+              "label": "기존 적금 유지",
+              "horizon_months": 12
+            },
+            {
+              "id": "switch",
+              "label": "중도해지 후 신규 적금으로 이동",
+              "horizon_months": 12
+            }
+          ],
+          "rows": [],
+          "baseline_ref": "ced00b52-073e-4824-a3a9-46e578d1022e",
+          "warnings": [
+            "일부 실행 또는 원본 참조가 누락되어 전체 시나리오 비교를 확정할 수 없습니다."
+          ]
+        }
+      ],
+      "dashboard": {
+        "schema_version": "dashboard.v1",
+        "scope": "consultation",
+        "metrics": [],
+        "series": [],
+        "goals": [],
+        "asset_snapshots": [],
+        "roadmap": [],
+        "warnings": []
+      },
+      "pending_input": [],
+      "final_advice_validation": "passed",
+      "execution": {
+        "elapsed_ms": 91172,
+        "llm_calls": 6,
+        "tasks": [
+          {
+            "task_id": "existing_contract_facts",
+            "agent": "product",
+            "scenario_id": null,
+            "run_id": "run_bc0654f0a7634b5d91d4816b1af605b8",
+            "status": "failed",
+            "depends_on": [],
+            "error_type": null,
+            "candidate_scope": null
+          },
+          {
+            "task_id": "new_savings_search",
+            "agent": "product",
+            "scenario_id": "switch",
+            "run_id": "run_44556177c4db4b5ebc0336db878da2fd",
+            "status": "completed",
+            "depends_on": [],
+            "error_type": null,
+            "candidate_scope": null
+          },
+          {
+            "task_id": "keep_strategy_projection",
+            "agent": "fund",
+            "scenario_id": "keep",
+            "run_id": null,
+            "status": "skipped",
+            "depends_on": [
+              "existing_contract_facts"
+            ],
+            "error_type": null,
+            "candidate_scope": null
+          },
+          {
+            "task_id": "candidate__5507bf6aadf94570815047a5378c0783",
+            "agent": "fund",
+            "scenario_id": "switch",
+            "run_id": null,
+            "status": "skipped",
+            "depends_on": [
+              "new_savings_search",
+              "existing_contract_facts"
+            ],
+            "error_type": null,
+            "candidate_scope": {
+              "template_task_id": "switch_strategy_projection",
+              "source_task_id": "new_savings_search",
+              "source_run_id": "run_44556177c4db4b5ebc0336db878da2fd",
+              "plan_revision": 1,
+              "candidate_id": "product:fss:saving:0011551:310024",
+              "rate_option_id": "fss:saving:0011551:310024:202610:S:12:S"
+            }
+          },
+          {
+            "task_id": "candidate__3d05082496e22ce88e8b38de26f591cf",
+            "agent": "fund",
+            "scenario_id": "switch",
+            "run_id": null,
+            "status": "skipped",
+            "depends_on": [
+              "new_savings_search",
+              "existing_contract_facts"
+            ],
+            "error_type": null,
+            "candidate_scope": {
+              "template_task_id": "switch_strategy_projection",
+              "source_task_id": "new_savings_search",
+              "source_run_id": "run_44556177c4db4b5ebc0336db878da2fd",
+              "plan_revision": 1,
+              "candidate_id": "product:fss:saving:0013350:1130313563",
+              "rate_option_id": "fss:saving:0013350:1130313563:202610:S:12:F"
+            }
+          },
+          {
+            "task_id": "candidate__8e320d398c58f40688057a3605ac1225",
+            "agent": "fund",
+            "scenario_id": "switch",
+            "run_id": null,
+            "status": "skipped",
+            "depends_on": [
+              "new_savings_search",
+              "existing_contract_facts"
+            ],
+            "error_type": null,
+            "candidate_scope": {
+              "template_task_id": "switch_strategy_projection",
+              "source_task_id": "new_savings_search",
+              "source_run_id": "run_44556177c4db4b5ebc0336db878da2fd",
+              "plan_revision": 1,
+              "candidate_id": "product:fss:saving:0011551:310023",
+              "rate_option_id": "fss:saving:0011551:310023:202610:S:12:S"
+            }
+          }
+        ],
+        "candidate_delivery": null,
+        "clarification_origin": null
+      }
+    },
+    "turns": [
+      {
+        "request_type": "initial",
+        "http_status": 200,
+        "result": {
+          "consultation_id": "consultation_ebebff8681f54f1f849792bd16791ae0",
+          "status": "partial",
+          "error_code": null,
+          "answer": "현재 검증 자료만으로는 기존 적금 유지와 중도해지 후 이동 중 어느 쪽이 더 유리한지 판단할 수 없습니다. 비교에 필요한 기존 계약의 현재 가치와 신규 상품의 실제 적용 조건이 확인되지 않았습니다.\n\n판단\n두 전략의 앞으로 보유할 총자산을 비교할 근거가 부족해 우열이나 차액을 제시할 수 없습니다. 기존 계약의 현재 해지 시 지급액과 유지 시 만기 예상액 자료가 확인되지 않았습니다.\n\n신규 후보의 참고 금리와 한계\n검색된 후보로는 핑크스파이더스 V6 적금 (자격·모집 상태 확인 필요)의 공시 기본금리 공시 기본금리 4%/년, 공시 최고금리 공시 최고금리 15%/년, 웰뱅 라이킷(LIKIT) 적금 (자격·모집 상태 확인 필요)의 공시 기본금리 공시 기본금리 2%/년, 공시 최고금리 공시 최고금리 14%/년, 아이돌(iDoL) 적금 (자격·모집 상태 확인 필요)의 공시 기본금리 공시 기본금리 3%/년, 공시 최고금리 공시 최고금리 10%/년이 있습니다. 공시 최고금리가 실제 적용된다고 볼 수 없으며, 각 후보의 가입 가능 여부와 자격 및 우대조건은 확인되지 않았습니다.\n\n비교 전에 확인할 사항\n먼저 기존 금융기관에서 현재 중도해지 시 지급액과 계속 유지할 때의 만기 예상액 및 적용 조건을 확인하세요. 그다음 신규 후보의 현재 판매 여부, 가입 자격, 말씀하신 납입액이 가능한지, 우대조건을 반영한 실제 적용금리를 공식 안내에서 확인해야 합니다. 같은 기간과 납입 일정, 세후 기준으로 확인한 값을 놓고 비교해야 전환 여부를 판단할 수 있습니다.\n\n비교 기준 및 결과\n동일한 조건으로 확인된 항목을 비교하거나, 조건이 다른 항목은 구분하여 표시합니다.\n\n주의사항\n- 검색 결과가 전체 상품·정책의 존재 여부를 확정하지 않습니다.\n- 핑크스파이더스 V6 적금: 가입·신청 자격 또는 모집 상태 추가 확인이 필요합니다.\n- 웰뱅 라이킷(LIKIT) 적금: 가입·신청 자격 또는 모집 상태 추가 확인이 필요합니다.\n- 아이돌(iDoL) 적금: 가입·신청 자격 또는 모집 상태 추가 확인이 필요합니다.\n- 신규 후보의 판매 여부와 가입 자격은 확인되지 않았습니다.\n- 공시 최고금리는 개인에게 적용되는 실제 금리로 확정된 값이 아닙니다.\n- 기존 계약 자료가 없어 총자산 비교를 확정할 수 없습니다.\n- 일부 작업 또는 참조가 검증되지 않아 제외되었습니다. 아래 안내는 확인된 범위의 결과입니다.\n- 일부 실행 또는 원본 참조가 누락되어 전체 시나리오 비교를 확정할 수 없습니다.",
+          "questions": null,
+          "candidate_cards": [
+            {
+              "ref": {
+                "source_task_id": "new_savings_search",
+                "source_run_id": "run_44556177c4db4b5ebc0336db878da2fd",
+                "candidate_id": "product:fss:saving:0011551:310024"
+              },
+              "scenario_id": "switch",
+              "agent": "product",
+              "name": "핑크스파이더스 V6 적금",
+              "institution_name": "예가람저축은행",
+              "category": "savings",
+              "eligibility": {
+                "status": "needs_check",
+                "checks": [],
+                "matched_conditions": [],
+                "unverified_conditions": [
+                  "전체 가입·신청 요건의 원문 확인 필요",
+                  "현재 신청·판매 여부 확인 필요",
+                  "월 300,000원 납입이 가능한지(월 납입 한도 확인)",
+                  "흥국생명 배구단 경기 성과 우대조건의 실제 적용 여부",
+                  "현재 신규 가입·판매 가능 여부 확인"
+                ],
+                "unmatched_conditions": [],
+                "text_review_checks": [
+                  {
+                    "condition": "월 300,000원 납입이 가능한지(월 납입 한도 확인)",
+                    "evidence_ref": "savings|fss:saving:0011551:310024|additional_note|processed"
+                  },
+                  {
+                    "condition": "흥국생명 배구단 경기 성과 우대조건의 실제 적용 여부",
+                    "evidence_ref": "savings|fss:saving:0011551:310024|special_condition|processed"
+                  },
+                  {
+                    "condition": "현재 신규 가입·판매 가능 여부 확인",
+                    "evidence_ref": "savings|fss:saving:0011551:310024|additional_note|processed"
+                  }
+                ]
+              },
+              "availability": "unknown",
+              "as_of": "2026-10-23",
+              "summary_reason": "12개월 정액적립식으로 조회되며, 제시된 후보 중 공시 최고금리가 가장 높습니다. 기본금리와 경기 성과에 따른 우대금리를 구분해 검토할 수 있습니다.",
+              "key_attributes": {
+                "institution_id": "0011551",
+                "institution_name": "예가람저축은행",
+                "disclosure_status": "unknown",
+                "disclosure_month": "202610",
+                "disclosure_start_date": "2026-10-23",
+                "disclosure_end_date": null,
+                "disclosure_end_date_status": "not_provided",
+                "rate_options": [
+                  {
+                    "rate_option_id": "fss:saving:0011551:310024:202610:S:12:S",
+                    "disclosure_id": "fss:saving:0011551:310024:202610",
+                    "base_rate": {
+                      "value": 4.0,
+                      "unit": "%/year",
+                      "evidence_ref": "savings|fss:saving:0011551:310024:202610:S:12:S|base_rate|processed",
+                      "as_of": "2026-10-23"
+                    },
+                    "max_rate": {
+                      "value": 15.0,
+                      "unit": "%/year",
+                      "evidence_ref": "savings|fss:saving:0011551:310024:202610:S:12:S|max_rate|processed",
+                      "as_of": "2026-10-23"
+                    },
+                    "term_months": {
+                      "value": 12,
+                      "unit": "month",
+                      "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0011551%3A310024%3A202610%3AS%3A12%3AS#term_months",
+                      "as_of": "2026-10-23"
+                    },
+                    "base_rate_basis": "advertised_base_rate",
+                    "max_rate_basis": "advertised_max_rate",
+                    "rate_type": "단리",
+                    "rate_type_code": "S",
+                    "saving_type": "정액적립식",
+                    "saving_type_code": "S"
+                  }
+                ],
+                "join_method": [
+                  "영업점",
+                  "인터넷",
+                  "스마트폰"
+                ],
+                "eligible_member": "개인",
+                "special_condition": "* 정규시즌 승수 누적 적용\n* 플레이오프 진출\n* 챔피연결정전 진출\n* 최종 우승",
+                "additional_note": "* 흥국생명 배구단 핑크스파이더스의 경기 성과에 따라 우대금리를 제공\n* 1인 1계좌 제한\n* 판매기간: 26.10.23 ~ 27.02.16\n* 판매한도: 10,000좌",
+                "join_restriction_code": "1"
+              },
+              "evidence_refs": [
+                "neo4j:FinancialProduct:fss%3Asaving%3A0011551%3A310024#join_restriction_code",
+                "neo4j:FinancialProduct:fss%3Asaving%3A0011551%3A310024#product_name",
+                "neo4j:Institution:0011551#institution_name",
+                "neo4j:ProductDisclosure:fss%3Asaving%3A0011551%3A310024%3A202610#disclosure_month",
+                "neo4j:ProductDisclosure:fss%3Asaving%3A0011551%3A310024%3A202610#disclosure_start_date",
+                "neo4j:RateOption:fss%3Asaving%3A0011551%3A310024%3A202610%3AS%3A12%3AS#term_months",
+                "savings|fss:saving:0011551:310024:202610:S:12:S|base_rate|processed",
+                "savings|fss:saving:0011551:310024:202610:S:12:S|max_rate|processed",
+                "savings|fss:saving:0011551:310024|additional_note|processed",
+                "savings|fss:saving:0011551:310024|eligible_member|processed",
+                "savings|fss:saving:0011551:310024|join_method|processed",
+                "savings|fss:saving:0011551:310024|special_condition|processed"
+              ]
+            },
+            {
+              "ref": {
+                "source_task_id": "new_savings_search",
+                "source_run_id": "run_44556177c4db4b5ebc0336db878da2fd",
+                "candidate_id": "product:fss:saving:0013350:1130313563"
+              },
+              "scenario_id": "switch",
+              "agent": "product",
+              "name": "웰뱅 라이킷(LIKIT) 적금",
+              "institution_name": "웰컴저축은행",
+              "category": "savings",
+              "eligibility": {
+                "status": "needs_check",
+                "checks": [],
+                "matched_conditions": [],
+                "unverified_conditions": [
+                  "전체 가입·신청 요건의 원문 확인 필요",
+                  "현재 신청·판매 여부 확인 필요",
+                  "롯데카드 결제계좌·납부실적 및 LOCA LIKIT 이용·자동이체 실적에 따른 우대조건 충족 여부",
+                  "대상 카드 유지 조건 및 현재 신규 가입·판매 가능 여부"
+                ],
+                "unmatched_conditions": [],
+                "text_review_checks": [
+                  {
+                    "condition": "롯데카드 결제계좌·납부실적 및 LOCA LIKIT 이용·자동이체 실적에 따른 우대조건 충족 여부",
+                    "evidence_ref": "savings|fss:saving:0013350:1130313563|special_condition|processed"
+                  },
+                  {
+                    "condition": "대상 카드 유지 조건 및 현재 신규 가입·판매 가능 여부",
+                    "evidence_ref": "savings|fss:saving:0013350:1130313563|additional_note|processed"
+                  }
+                ]
+              },
+              "availability": "unknown",
+              "as_of": "2026-09-21",
+              "summary_reason": "12개월 자유적립식이며 월 최대 불입액이 사용자 납입액과 맞습니다. 공시 기본금리와 카드 실적에 연동된 우대금리를 나누어 비교할 수 있습니다.",
+              "key_attributes": {
+                "institution_id": "0013350",
+                "institution_name": "웰컴저축은행",
+                "disclosure_status": "unknown",
+                "disclosure_month": "202610",
+                "disclosure_start_date": "2026-09-21",
+                "disclosure_end_date": null,
+                "disclosure_end_date_status": "not_provided",
+                "rate_options": [
+                  {
+                    "rate_option_id": "fss:saving:0013350:1130313563:202610:S:12:F",
+                    "disclosure_id": "fss:saving:0013350:1130313563:202610",
+                    "base_rate": {
+                      "value": 2.0,
+                      "unit": "%/year",
+                      "evidence_ref": "savings|fss:saving:0013350:1130313563:202610:S:12:F|base_rate|processed",
+                      "as_of": "2026-09-21"
+                    },
+                    "max_rate": {
+                      "value": 14.0,
+                      "unit": "%/year",
+                      "evidence_ref": "savings|fss:saving:0013350:1130313563:202610:S:12:F|max_rate|processed",
+                      "as_of": "2026-09-21"
+                    },
+                    "term_months": {
+                      "value": 12,
+                      "unit": "month",
+                      "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0013350%3A1130313563%3A202610%3AS%3A12%3AF#term_months",
+                      "as_of": "2026-09-21"
+                    },
+                    "base_rate_basis": "advertised_base_rate",
+                    "max_rate_basis": "advertised_max_rate",
+                    "rate_type": "단리",
+                    "rate_type_code": "S",
+                    "saving_type": "자유적립식",
+                    "saving_type_code": "F"
+                  }
+                ],
+                "join_method": [
+                  "스마트폰"
+                ],
+                "eligible_member": "제한없음",
+                "special_condition": "① 롯데카드 결제계좌를 당행 입출금통장으로 지정 및 납부실적 3개월 이상 (연 2.0%p)\n롯데카드 우대조건\n② LOCA LIKIT 카드 누적 이용실적 50만원 이상 (연 7.0%p)\n③ LOCA LIKIT 카드 자동이체 납부 실적 3개월 이상 (연 3.0%p)",
+                "additional_note": "*실적인정기간 : 적금 가입월부터 만기일의 전전월 말일\n*단, 실적인정기간 동안 대상 카드(LOCA LIKIT) 교체/해지/탈회 시 우대금리 미적용 (월 최대 불입액 : 30만원)",
+                "join_restriction_code": "1"
+              },
+              "evidence_refs": [
+                "neo4j:FinancialProduct:fss%3Asaving%3A0013350%3A1130313563#join_restriction_code",
+                "neo4j:FinancialProduct:fss%3Asaving%3A0013350%3A1130313563#product_name",
+                "neo4j:Institution:0013350#institution_name",
+                "neo4j:ProductDisclosure:fss%3Asaving%3A0013350%3A1130313563%3A202610#disclosure_month",
+                "neo4j:ProductDisclosure:fss%3Asaving%3A0013350%3A1130313563%3A202610#disclosure_start_date",
+                "neo4j:RateOption:fss%3Asaving%3A0013350%3A1130313563%3A202610%3AS%3A12%3AF#term_months",
+                "savings|fss:saving:0013350:1130313563:202610:S:12:F|base_rate|processed",
+                "savings|fss:saving:0013350:1130313563:202610:S:12:F|max_rate|processed",
+                "savings|fss:saving:0013350:1130313563|additional_note|processed",
+                "savings|fss:saving:0013350:1130313563|eligible_member|processed",
+                "savings|fss:saving:0013350:1130313563|join_method|processed",
+                "savings|fss:saving:0013350:1130313563|special_condition|processed"
+              ]
+            },
+            {
+              "ref": {
+                "source_task_id": "new_savings_search",
+                "source_run_id": "run_44556177c4db4b5ebc0336db878da2fd",
+                "candidate_id": "product:fss:saving:0011551:310023"
+              },
+              "scenario_id": "switch",
+              "agent": "product",
+              "name": "아이돌(iDoL) 적금",
+              "institution_name": "예가람저축은행",
+              "category": "savings",
+              "eligibility": {
+                "status": "needs_check",
+                "checks": [],
+                "matched_conditions": [],
+                "unverified_conditions": [
+                  "전체 가입·신청 요건의 원문 확인 필요",
+                  "현재 신청·판매 여부 확인 필요",
+                  "월 300,000원 납입 가능 여부(월 납입 한도 확인)",
+                  "만 19세 이상 내국인 가입 조건 및 임신·출산·자녀 또는 한부모가족 지원 관련 우대조건 충족 여부",
+                  "현재 신규 가입·판매 가능 여부"
+                ],
+                "unmatched_conditions": [],
+                "text_review_checks": [
+                  {
+                    "condition": "월 300,000원 납입 가능 여부(월 납입 한도 확인)",
+                    "evidence_ref": "savings|fss:saving:0011551:310023|additional_note|processed"
+                  },
+                  {
+                    "condition": "만 19세 이상 내국인 가입 조건 및 임신·출산·자녀 또는 한부모가족 지원 관련 우대조건 충족 여부",
+                    "evidence_ref": "savings|fss:saving:0011551:310023|special_condition|processed"
+                  },
+                  {
+                    "condition": "현재 신규 가입·판매 가능 여부",
+                    "evidence_ref": "savings|fss:saving:0011551:310023|additional_note|processed"
+                  }
+                ]
+              },
+              "availability": "unknown",
+              "as_of": "2026-10-23",
+              "summary_reason": "12개월 정액적립식으로 조회되며, 공시 기본금리와 임신·출산·자녀 수 또는 한부모가족 지원 대상 관련 우대조건을 구분해 검토할 수 있습니다.",
+              "key_attributes": {
+                "institution_id": "0011551",
+                "institution_name": "예가람저축은행",
+                "disclosure_status": "unknown",
+                "disclosure_month": "202610",
+                "disclosure_start_date": "2026-10-23",
+                "disclosure_end_date": null,
+                "disclosure_end_date_status": "not_provided",
+                "rate_options": [
+                  {
+                    "rate_option_id": "fss:saving:0011551:310023:202610:S:12:S",
+                    "disclosure_id": "fss:saving:0011551:310023:202610",
+                    "base_rate": {
+                      "value": 3.0,
+                      "unit": "%/year",
+                      "evidence_ref": "savings|fss:saving:0011551:310023:202610:S:12:S|base_rate|processed",
+                      "as_of": "2026-10-23"
+                    },
+                    "max_rate": {
+                      "value": 10.0,
+                      "unit": "%/year",
+                      "evidence_ref": "savings|fss:saving:0011551:310023:202610:S:12:S|max_rate|processed",
+                      "as_of": "2026-10-23"
+                    },
+                    "term_months": {
+                      "value": 12,
+                      "unit": "month",
+                      "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0011551%3A310023%3A202610%3AS%3A12%3AS#term_months",
+                      "as_of": "2026-10-23"
+                    },
+                    "base_rate_basis": "advertised_base_rate",
+                    "max_rate_basis": "advertised_max_rate",
+                    "rate_type": "단리",
+                    "rate_type_code": "S",
+                    "saving_type": "정액적립식",
+                    "saving_type_code": "S"
+                  }
+                ],
+                "join_method": [
+                  "영업점"
+                ],
+                "eligible_member": "만 19세 이상 내국인",
+                "special_condition": "* 임신 또는 당해연도 출산(임신: 본인에 한하여 적용, 출산: 부모 기준 적용)\n* 미취학 자녀수 에 따른 차등 적용(만 1세 이상 만 6세 미만, 최대 3명까지 인정)\n* 한부모가족 지원 대상자",
+                "additional_note": "* 출산 및 미취학 자녀 수에 따라 우대금리를 제공\n* 1인 1계좌 제한\n* 판매한도: 1,000계좌",
+                "join_restriction_code": "1"
+              },
+              "evidence_refs": [
+                "neo4j:FinancialProduct:fss%3Asaving%3A0011551%3A310023#join_restriction_code",
+                "neo4j:FinancialProduct:fss%3Asaving%3A0011551%3A310023#product_name",
+                "neo4j:Institution:0011551#institution_name",
+                "neo4j:ProductDisclosure:fss%3Asaving%3A0011551%3A310023%3A202610#disclosure_month",
+                "neo4j:ProductDisclosure:fss%3Asaving%3A0011551%3A310023%3A202610#disclosure_start_date",
+                "neo4j:RateOption:fss%3Asaving%3A0011551%3A310023%3A202610%3AS%3A12%3AS#term_months",
+                "savings|fss:saving:0011551:310023:202610:S:12:S|base_rate|processed",
+                "savings|fss:saving:0011551:310023:202610:S:12:S|max_rate|processed",
+                "savings|fss:saving:0011551:310023|additional_note|processed",
+                "savings|fss:saving:0011551:310023|eligible_member|processed",
+                "savings|fss:saving:0011551:310023|join_method|processed",
+                "savings|fss:saving:0011551:310023|special_condition|processed"
+              ]
+            }
+          ],
+          "comparisons": [
+            {
+              "kind": "scenario",
+              "status": "not_comparable",
+              "columns": [
+                {
+                  "id": "keep",
+                  "label": "기존 적금 유지",
+                  "horizon_months": 12
+                },
+                {
+                  "id": "switch",
+                  "label": "중도해지 후 신규 적금으로 이동",
+                  "horizon_months": 12
+                }
+              ],
+              "rows": [],
+              "baseline_ref": "ced00b52-073e-4824-a3a9-46e578d1022e",
+              "warnings": [
+                "일부 실행 또는 원본 참조가 누락되어 전체 시나리오 비교를 확정할 수 없습니다."
+              ]
+            }
+          ],
+          "dashboard": {
+            "schema_version": "dashboard.v1",
+            "scope": "consultation",
+            "metrics": [],
+            "series": [],
+            "goals": [],
+            "asset_snapshots": [],
+            "roadmap": [],
+            "warnings": []
+          },
+          "pending_input": [],
+          "final_advice_validation": "passed",
+          "execution": {
+            "elapsed_ms": 91172,
+            "llm_calls": 6,
+            "tasks": [
+              {
+                "task_id": "existing_contract_facts",
+                "agent": "product",
+                "scenario_id": null,
+                "run_id": "run_bc0654f0a7634b5d91d4816b1af605b8",
+                "status": "failed",
+                "depends_on": [],
+                "error_type": null,
+                "candidate_scope": null
+              },
+              {
+                "task_id": "new_savings_search",
+                "agent": "product",
+                "scenario_id": "switch",
+                "run_id": "run_44556177c4db4b5ebc0336db878da2fd",
+                "status": "completed",
+                "depends_on": [],
+                "error_type": null,
+                "candidate_scope": null
+              },
+              {
+                "task_id": "keep_strategy_projection",
+                "agent": "fund",
+                "scenario_id": "keep",
+                "run_id": null,
+                "status": "skipped",
+                "depends_on": [
+                  "existing_contract_facts"
+                ],
+                "error_type": null,
+                "candidate_scope": null
+              },
+              {
+                "task_id": "candidate__5507bf6aadf94570815047a5378c0783",
+                "agent": "fund",
+                "scenario_id": "switch",
+                "run_id": null,
+                "status": "skipped",
+                "depends_on": [
+                  "new_savings_search",
+                  "existing_contract_facts"
+                ],
+                "error_type": null,
+                "candidate_scope": {
+                  "template_task_id": "switch_strategy_projection",
+                  "source_task_id": "new_savings_search",
+                  "source_run_id": "run_44556177c4db4b5ebc0336db878da2fd",
+                  "plan_revision": 1,
+                  "candidate_id": "product:fss:saving:0011551:310024",
+                  "rate_option_id": "fss:saving:0011551:310024:202610:S:12:S"
+                }
+              },
+              {
+                "task_id": "candidate__3d05082496e22ce88e8b38de26f591cf",
+                "agent": "fund",
+                "scenario_id": "switch",
+                "run_id": null,
+                "status": "skipped",
+                "depends_on": [
+                  "new_savings_search",
+                  "existing_contract_facts"
+                ],
+                "error_type": null,
+                "candidate_scope": {
+                  "template_task_id": "switch_strategy_projection",
+                  "source_task_id": "new_savings_search",
+                  "source_run_id": "run_44556177c4db4b5ebc0336db878da2fd",
+                  "plan_revision": 1,
+                  "candidate_id": "product:fss:saving:0013350:1130313563",
+                  "rate_option_id": "fss:saving:0013350:1130313563:202610:S:12:F"
+                }
+              },
+              {
+                "task_id": "candidate__8e320d398c58f40688057a3605ac1225",
+                "agent": "fund",
+                "scenario_id": "switch",
+                "run_id": null,
+                "status": "skipped",
+                "depends_on": [
+                  "new_savings_search",
+                  "existing_contract_facts"
+                ],
+                "error_type": null,
+                "candidate_scope": {
+                  "template_task_id": "switch_strategy_projection",
+                  "source_task_id": "new_savings_search",
+                  "source_run_id": "run_44556177c4db4b5ebc0336db878da2fd",
+                  "plan_revision": 1,
+                  "candidate_id": "product:fss:saving:0011551:310023",
+                  "rate_option_id": "fss:saving:0011551:310023:202610:S:12:S"
+                }
+              }
+            ],
+            "candidate_delivery": null,
+            "clarification_origin": null
+          }
+        }
+      }
+    ],
+    "grading_status": "NOT_GRADED",
+    "grading_note": "HTTP status, agent validation and golden correctness are distinct. Human/LLM rubric judge not implemented."
+  }
+]

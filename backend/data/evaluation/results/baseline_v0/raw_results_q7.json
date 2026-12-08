@@ -1,0 +1,180 @@
+[
+  {
+    "test_id": "Q7",
+    "session_group": "Q7",
+    "consultation_id": "consultation_9c77fd20763249adb7abc8b3b3f3f4a5",
+    "status": "blocked_followup",
+    "blocker": "no_more_scripted_followups",
+    "duration_ms_client": 46863,
+    "turn_count": 1,
+    "scripted_followups_sent": 0,
+    "final_response": {
+      "consultation_id": "consultation_9c77fd20763249adb7abc8b3b3f3f4a5",
+      "status": "waiting_for_user",
+      "error_code": null,
+      "answer": "희망 저축 또는 예치 기간 정보를 확인해 주세요.",
+      "questions": [
+        {
+          "id": "ask_01",
+          "question": "희망 저축 또는 예치 기간 정보를 확인해 주세요.",
+          "fields": [
+            "term_months"
+          ],
+          "target": "goal_schedule",
+          "scenario_id": null,
+          "status": "pending",
+          "field_specs": [
+            {
+              "key": "term_months",
+              "label": "희망 저축 또는 예치 기간",
+              "kind": "months"
+            }
+          ],
+          "partial_values": {}
+        }
+      ],
+      "candidate_cards": [],
+      "comparisons": [],
+      "dashboard": null,
+      "pending_input": [
+        {
+          "id": "ask_01",
+          "question": "희망 저축 또는 예치 기간 정보를 확인해 주세요.",
+          "fields": [
+            "term_months"
+          ],
+          "target": "goal_schedule",
+          "scenario_id": null,
+          "status": "pending",
+          "field_specs": [
+            {
+              "key": "term_months",
+              "label": "희망 저축 또는 예치 기간",
+              "kind": "months"
+            }
+          ],
+          "partial_values": {}
+        }
+      ],
+      "final_advice_validation": null,
+      "execution": {
+        "elapsed_ms": 46438,
+        "llm_calls": 3,
+        "tasks": [
+          {
+            "task_id": "savings_options",
+            "agent": "product",
+            "scenario_id": null,
+            "run_id": "run_6bcdb2488a1d49ef8a9dd35cf202fafe",
+            "status": "completed",
+            "depends_on": [],
+            "error_type": null,
+            "candidate_scope": null
+          },
+          {
+            "task_id": "goal_schedule",
+            "agent": "fund",
+            "scenario_id": null,
+            "run_id": "run_ad0f897d99504532b97e703f8e1802ec",
+            "status": "needs_input",
+            "depends_on": [
+              "savings_options"
+            ],
+            "error_type": null,
+            "candidate_scope": null
+          }
+        ],
+        "candidate_delivery": null,
+        "clarification_origin": null
+      }
+    },
+    "turns": [
+      {
+        "request_type": "initial",
+        "http_status": 200,
+        "result": {
+          "consultation_id": "consultation_9c77fd20763249adb7abc8b3b3f3f4a5",
+          "status": "waiting_for_user",
+          "error_code": null,
+          "answer": "희망 저축 또는 예치 기간 정보를 확인해 주세요.",
+          "questions": [
+            {
+              "id": "ask_01",
+              "question": "희망 저축 또는 예치 기간 정보를 확인해 주세요.",
+              "fields": [
+                "term_months"
+              ],
+              "target": "goal_schedule",
+              "scenario_id": null,
+              "status": "pending",
+              "field_specs": [
+                {
+                  "key": "term_months",
+                  "label": "희망 저축 또는 예치 기간",
+                  "kind": "months"
+                }
+              ],
+              "partial_values": {}
+            }
+          ],
+          "candidate_cards": [],
+          "comparisons": [],
+          "dashboard": null,
+          "pending_input": [
+            {
+              "id": "ask_01",
+              "question": "희망 저축 또는 예치 기간 정보를 확인해 주세요.",
+              "fields": [
+                "term_months"
+              ],
+              "target": "goal_schedule",
+              "scenario_id": null,
+              "status": "pending",
+              "field_specs": [
+                {
+                  "key": "term_months",
+                  "label": "희망 저축 또는 예치 기간",
+                  "kind": "months"
+                }
+              ],
+              "partial_values": {}
+            }
+          ],
+          "final_advice_validation": null,
+          "execution": {
+            "elapsed_ms": 46438,
+            "llm_calls": 3,
+            "tasks": [
+              {
+                "task_id": "savings_options",
+                "agent": "product",
+                "scenario_id": null,
+                "run_id": "run_6bcdb2488a1d49ef8a9dd35cf202fafe",
+                "status": "completed",
+                "depends_on": [],
+                "error_type": null,
+                "candidate_scope": null
+              },
+              {
+                "task_id": "goal_schedule",
+                "agent": "fund",
+                "scenario_id": null,
+                "run_id": "run_ad0f897d99504532b97e703f8e1802ec",
+                "status": "needs_input",
+                "depends_on": [
+                  "savings_options"
+                ],
+                "error_type": null,
+                "candidate_scope": null
+              }
+            ],
+            "candidate_delivery": null,
+            "clarification_origin": null
+          }
+        }
+      }
+    ],
+    "grading_status": "NOT_GRADED",
+    "grading_note": "HTTP status, agent validation and golden correctness are distinct. Human/LLM rubric judge not implemented."
+  }
+]

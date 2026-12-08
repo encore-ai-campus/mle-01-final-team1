@@ -1,0 +1,2679 @@
+[
+  {
+    "test_id": "Q2",
+    "session_group": "Q2",
+    "consultation_id": "consultation_45291910a17c4abdbf8e28e9aba9003c",
+    "status": "completed",
+    "blocker": null,
+    "duration_ms_client": 26246,
+    "turn_count": 2,
+    "scripted_followups_sent": 1,
+    "final_response": {
+      "consultation_id": "consultation_45291910a17c4abdbf8e28e9aba9003c",
+      "status": "completed",
+      "error_code": null,
+      "answer": "필요할 때 쓸 돈과 당분간 묶어둘 돈을 나누는 방향이 적절합니다. 상품 가입 전 현재 판매 여부와 세부 조건을 확인하세요.\n\n자금 나누기\n말씀하신 구성이라면 계획 3,000,000원은 필요할 때 바로 꺼낼 수 있는 곳에 두고, 계획 7,000,000원은 당분간 쓰지 않을 돈으로 정기예금을 검토할 수 있습니다. 예금은 만기까지 유지할 수 있는 금액만 넣는 편이 좋습니다.\n\n상품 확인 순서\n검토 후보는 e-정기예금 (자격·모집 상태 확인 필요), e-회전정기예금 (자격·모집 상태 확인 필요), 인터넷정기예금 (자격·모집 상태 확인 필요)입니다. 다만 현재 가입·판매 가능 여부와 전체 가입 조건은 확인되지 않았으므로, 가입 전에 공식 상품 설명에서 자격, 예치 한도, 만기 전 해지 조건을 확인하세요. 후보 간 수치로 우열을 단정할 수 있는 비교 결과는 아닙니다.\n\n비교 기준 및 결과\n동일한 조건으로 확인된 항목을 비교하거나, 조건이 다른 항목은 구분하여 표시합니다.\n\n주의사항\n- 검색 결과가 전체 상품·정책의 존재 여부를 확정하지 않습니다.\n- e-정기예금: 가입·신청 자격 또는 모집 상태 추가 확인이 필요합니다.\n- e-회전정기예금: 가입·신청 자격 또는 모집 상태 추가 확인이 필요합니다.\n- 인터넷정기예금: 가입·신청 자격 또는 모집 상태 추가 확인이 필요합니다.\n- 공시 예측값이며 실제 가입/대출 실행 금리 아님; 최신 공시/가입 가능 여부는 검색 Agent에서 확인 필요\n- 가입 자격 미확인\n- 납입/예치 한도의 적용 단위 미확인; 한도 충족 확정 불가\n- 복리 적용 주기 미확인: 연 12회 가정\n- 개인 과세 조건 미확인: 세율 15.4% 가정\n- 후보의 가입 자격과 현재 판매 여부가 확인되지 않았습니다.\n- 공시 정보만으로 실제 적용 조건이나 수익을 확정할 수 없습니다.\n- 후보별 공시 조건과 자격을 나란히 표시합니다. 최고금리를 실제 적용금리로 보거나 서로 다른 정책 혜택을 합산하지 않습니다.",
+      "questions": null,
+      "candidate_cards": [
+        {
+          "ref": {
+            "source_task_id": "guided_product",
+            "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+            "candidate_id": "product:fss:deposit:0010438:240016"
+          },
+          "scenario_id": null,
+          "agent": "product",
+          "name": "e-정기예금",
+          "institution_name": "유니온저축은행",
+          "category": "deposit",
+          "eligibility": {
+            "status": "needs_check",
+            "checks": [],
+            "matched_conditions": [],
+            "unverified_conditions": [
+              "전체 가입·신청 요건의 원문 확인 필요",
+              "현재 신청·판매 여부 확인 필요",
+              "7백만원 예치가 가능한 개인별 가입 한도 확인",
+              "전체 가입·신청 요건 및 현재 판매 여부 확인"
+            ],
+            "unmatched_conditions": [],
+            "text_review_checks": [
+              {
+                "condition": "7백만원 예치가 가능한 개인별 가입 한도 확인",
+                "evidence_ref": "deposit|fss:deposit:0010438:240016|additional_note|processed"
+              },
+              {
+                "condition": "전체 가입·신청 요건 및 현재 판매 여부 확인",
+                "evidence_ref": "deposit|fss:deposit:0010438:240016|eligible_member|processed"
+              }
+            ]
+          },
+          "availability": "unknown",
+          "as_of": "2026-11-17",
+          "summary_reason": "12개월 복리 예금이며 가입 대상 제한 없음 및 별도 우대조건 없음으로 표시됨. 7백만원 가입 한도와 현재 가입 가능 여부는 확인이 필요함.",
+          "key_attributes": {
+            "institution_id": "0010438",
+            "institution_name": "유니온저축은행",
+            "disclosure_status": "unknown",
+            "disclosure_month": "202610",
+            "disclosure_start_date": "2026-11-17",
+            "disclosure_end_date": null,
+            "disclosure_end_date_status": "not_provided",
+            "rate_options": [
+              {
+                "rate_option_id": "fss:deposit:0010438:240016:202610:M:12",
+                "disclosure_id": "fss:deposit:0010438:240016:202610",
+                "base_rate": {
+                  "value": 4.21,
+                  "unit": "%/year",
+                  "evidence_ref": "deposit|fss:deposit:0010438:240016:202610:M:12|base_rate|processed",
+                  "as_of": "2026-11-17"
+                },
+                "max_rate": {
+                  "value": 4.21,
+                  "unit": "%/year",
+                  "evidence_ref": "deposit|fss:deposit:0010438:240016:202610:M:12|max_rate|processed",
+                  "as_of": "2026-11-17"
+                },
+                "term_months": {
+                  "value": 12,
+                  "unit": "month",
+                  "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010438%3A240016%3A202610%3AM%3A12#term_months",
+                  "as_of": "2026-11-17"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate",
+                "rate_type": "복리",
+                "rate_type_code": "M"
+              }
+            ],
+            "join_method": [
+              "인터넷",
+              "스마트폰"
+            ],
+            "eligible_member": "제한없음",
+            "special_condition": "없음",
+            "additional_note": "2019년 7월 1일 이후 신규분\n*1개월미만 :계약일의 보통예금 이율\n*1개월~3개월 미만 :약정이율의 50%\n*3개월~6개월 미만 :약정이율의 55%\n* 6개월~24개월 미만 :약정이율의 60%\n* 24개월 이상 :약정이율의 70%",
+            "join_restriction_code": "1"
+          },
+          "evidence_refs": [
+            "deposit|fss:deposit:0010438:240016:202610:M:12|base_rate|processed",
+            "deposit|fss:deposit:0010438:240016:202610:M:12|max_rate|processed",
+            "deposit|fss:deposit:0010438:240016|additional_note|processed",
+            "deposit|fss:deposit:0010438:240016|eligible_member|processed",
+            "deposit|fss:deposit:0010438:240016|join_method|processed",
+            "deposit|fss:deposit:0010438:240016|special_condition|processed",
+            "neo4j:FinancialProduct:fss%3Adeposit%3A0010438%3A240016#join_restriction_code",
+            "neo4j:FinancialProduct:fss%3Adeposit%3A0010438%3A240016#product_name",
+            "neo4j:Institution:0010438#institution_name",
+            "neo4j:ProductDisclosure:fss%3Adeposit%3A0010438%3A240016%3A202610#disclosure_month",
+            "neo4j:ProductDisclosure:fss%3Adeposit%3A0010438%3A240016%3A202610#disclosure_start_date",
+            "neo4j:RateOption:fss%3Adeposit%3A0010438%3A240016%3A202610%3AM%3A12#term_months"
+          ]
+        },
+        {
+          "ref": {
+            "source_task_id": "guided_product",
+            "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+            "candidate_id": "product:fss:deposit:0010488:240050"
+          },
+          "scenario_id": null,
+          "agent": "product",
+          "name": "e-회전정기예금",
+          "institution_name": "우리금융저축은행",
+          "category": "deposit",
+          "eligibility": {
+            "status": "needs_check",
+            "checks": [],
+            "matched_conditions": [],
+            "unverified_conditions": [
+              "전체 가입·신청 요건의 원문 확인 필요",
+              "현재 신청·판매 여부 확인 필요",
+              "7백만원 예치가 가능한 개인별 가입 한도 확인",
+              "전체 가입·신청 요건 및 현재 판매 여부 확인"
+            ],
+            "unmatched_conditions": [],
+            "text_review_checks": [
+              {
+                "condition": "7백만원 예치가 가능한 개인별 가입 한도 확인",
+                "evidence_ref": "deposit|fss:deposit:0010488:240050|additional_note|processed"
+              },
+              {
+                "condition": "전체 가입·신청 요건 및 현재 판매 여부 확인",
+                "evidence_ref": "deposit|fss:deposit:0010488:240050|eligible_member|processed"
+              }
+            ]
+          },
+          "availability": "unknown",
+          "as_of": "2026-11-18",
+          "summary_reason": "12개월 복리 예금이며 가입 대상 제한 없음 및 별도 특이 조건 없음으로 표시됨. 7백만원 가입 한도와 현재 가입 가능 여부는 확인이 필요함.",
+          "key_attributes": {
+            "institution_id": "0010488",
+            "institution_name": "우리금융저축은행",
+            "disclosure_status": "unknown",
+            "disclosure_month": "202610",
+            "disclosure_start_date": "2026-11-18",
+            "disclosure_end_date": null,
+            "disclosure_end_date_status": "not_provided",
+            "rate_options": [
+              {
+                "rate_option_id": "fss:deposit:0010488:240050:202610:M:12",
+                "disclosure_id": "fss:deposit:0010488:240050:202610",
+                "base_rate": {
+                  "value": 4.2,
+                  "unit": "%/year",
+                  "evidence_ref": "deposit|fss:deposit:0010488:240050:202610:M:12|base_rate|processed",
+                  "as_of": "2026-11-18"
+                },
+                "max_rate": {
+                  "value": 4.2,
+                  "unit": "%/year",
+                  "evidence_ref": "deposit|fss:deposit:0010488:240050:202610:M:12|max_rate|processed",
+                  "as_of": "2026-11-18"
+                },
+                "term_months": {
+                  "value": 12,
+                  "unit": "month",
+                  "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010488%3A240050%3A202610%3AM%3A12#term_months",
+                  "as_of": "2026-11-18"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate",
+                "rate_type": "복리",
+                "rate_type_code": "M"
+              }
+            ],
+            "join_method": [
+              "인터넷",
+              "스마트폰"
+            ],
+            "eligible_member": "제한없음",
+            "special_condition": "-",
+            "additional_note": "-",
+            "join_restriction_code": "1"
+          },
+          "evidence_refs": [
+            "deposit|fss:deposit:0010488:240050:202610:M:12|base_rate|processed",
+            "deposit|fss:deposit:0010488:240050:202610:M:12|max_rate|processed",
+            "deposit|fss:deposit:0010488:240050|additional_note|processed",
+            "deposit|fss:deposit:0010488:240050|eligible_member|processed",
+            "deposit|fss:deposit:0010488:240050|join_method|processed",
+            "deposit|fss:deposit:0010488:240050|special_condition|processed",
+            "neo4j:FinancialProduct:fss%3Adeposit%3A0010488%3A240050#join_restriction_code",
+            "neo4j:FinancialProduct:fss%3Adeposit%3A0010488%3A240050#product_name",
+            "neo4j:Institution:0010488#institution_name",
+            "neo4j:ProductDisclosure:fss%3Adeposit%3A0010488%3A240050%3A202610#disclosure_month",
+            "neo4j:ProductDisclosure:fss%3Adeposit%3A0010488%3A240050%3A202610#disclosure_start_date",
+            "neo4j:RateOption:fss%3Adeposit%3A0010488%3A240050%3A202610%3AM%3A12#term_months"
+          ]
+        },
+        {
+          "ref": {
+            "source_task_id": "guided_product",
+            "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+            "candidate_id": "product:fss:deposit:0010551:240007"
+          },
+          "scenario_id": null,
+          "agent": "product",
+          "name": "인터넷정기예금",
+          "institution_name": "드림저축은행",
+          "category": "deposit",
+          "eligibility": {
+            "status": "needs_check",
+            "checks": [],
+            "matched_conditions": [],
+            "unverified_conditions": [
+              "전체 가입·신청 요건의 원문 확인 필요",
+              "현재 신청·판매 여부 확인 필요",
+              "7백만원 예치가 가능한 개인별 가입 한도 확인",
+              "전체 가입·신청 요건 및 현재 판매 여부 확인"
+            ],
+            "unmatched_conditions": [],
+            "text_review_checks": [
+              {
+                "condition": "7백만원 예치가 가능한 개인별 가입 한도 확인",
+                "evidence_ref": "deposit|fss:deposit:0010551:240007|additional_note|processed"
+              },
+              {
+                "condition": "전체 가입·신청 요건 및 현재 판매 여부 확인",
+                "evidence_ref": "deposit|fss:deposit:0010551:240007|eligible_member|processed"
+              }
+            ]
+          },
+          "availability": "unknown",
+          "as_of": "2026-11-13",
+          "summary_reason": "12개월 복리 예금이며 가입 대상 제한 없음으로 표시되고 인터넷 가입이 가능함. 7백만원 가입 한도와 현재 가입 가능 여부는 확인이 필요함.",
+          "key_attributes": {
+            "institution_id": "0010551",
+            "institution_name": "드림저축은행",
+            "disclosure_status": "unknown",
+            "disclosure_month": "202610",
+            "disclosure_start_date": "2026-11-13",
+            "disclosure_end_date": null,
+            "disclosure_end_date_status": "not_provided",
+            "rate_options": [
+              {
+                "rate_option_id": "fss:deposit:0010551:240007:202610:M:12",
+                "disclosure_id": "fss:deposit:0010551:240007:202610",
+                "base_rate": {
+                  "value": 4.15,
+                  "unit": "%/year",
+                  "evidence_ref": "deposit|fss:deposit:0010551:240007:202610:M:12|base_rate|processed",
+                  "as_of": "2026-11-13"
+                },
+                "max_rate": {
+                  "value": 4.15,
+                  "unit": "%/year",
+                  "evidence_ref": "deposit|fss:deposit:0010551:240007:202610:M:12|max_rate|processed",
+                  "as_of": "2026-11-13"
+                },
+                "term_months": {
+                  "value": 12,
+                  "unit": "month",
+                  "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010551%3A240007%3A202610%3AM%3A12#term_months",
+                  "as_of": "2026-11-13"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate",
+                "rate_type": "복리",
+                "rate_type_code": "M"
+              }
+            ],
+            "join_method": [
+              "인터넷"
+            ],
+            "eligible_member": "-제한없음",
+            "special_condition": "-",
+            "additional_note": "-인터넷 전용",
+            "join_restriction_code": "1"
+          },
+          "evidence_refs": [
+            "deposit|fss:deposit:0010551:240007:202610:M:12|base_rate|processed",
+            "deposit|fss:deposit:0010551:240007:202610:M:12|max_rate|processed",
+            "deposit|fss:deposit:0010551:240007|additional_note|processed",
+            "deposit|fss:deposit:0010551:240007|eligible_member|processed",
+            "deposit|fss:deposit:0010551:240007|join_method|processed",
+            "deposit|fss:deposit:0010551:240007|special_condition|processed",
+            "neo4j:FinancialProduct:fss%3Adeposit%3A0010551%3A240007#join_restriction_code",
+            "neo4j:FinancialProduct:fss%3Adeposit%3A0010551%3A240007#product_name",
+            "neo4j:Institution:0010551#institution_name",
+            "neo4j:ProductDisclosure:fss%3Adeposit%3A0010551%3A240007%3A202610#disclosure_month",
+            "neo4j:ProductDisclosure:fss%3Adeposit%3A0010551%3A240007%3A202610#disclosure_start_date",
+            "neo4j:RateOption:fss%3Adeposit%3A0010551%3A240007%3A202610%3AM%3A12#term_months"
+          ]
+        }
+      ],
+      "comparisons": [
+        {
+          "kind": "candidate",
+          "status": "side_by_side",
+          "groups": [
+            {
+              "scenario_id": null,
+              "agent": "product",
+              "category": "deposit",
+              "columns": [
+                {
+                  "candidate_ref": {
+                    "source_task_id": "guided_product",
+                    "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                    "candidate_id": "product:fss:deposit:0010438:240016"
+                  },
+                  "name": "e-정기예금",
+                  "eligibility_status": "needs_check",
+                  "availability": "unknown",
+                  "as_of": "2026-11-17"
+                },
+                {
+                  "candidate_ref": {
+                    "source_task_id": "guided_product",
+                    "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                    "candidate_id": "product:fss:deposit:0010488:240050"
+                  },
+                  "name": "e-회전정기예금",
+                  "eligibility_status": "needs_check",
+                  "availability": "unknown",
+                  "as_of": "2026-11-18"
+                },
+                {
+                  "candidate_ref": {
+                    "source_task_id": "guided_product",
+                    "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                    "candidate_id": "product:fss:deposit:0010551:240007"
+                  },
+                  "name": "인터넷정기예금",
+                  "eligibility_status": "needs_check",
+                  "availability": "unknown",
+                  "as_of": "2026-11-13"
+                }
+              ],
+              "rows": [
+                {
+                  "name": "base_rate",
+                  "cells": [
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "guided_product",
+                        "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                        "candidate_id": "product:fss:deposit:0010438:240016"
+                      },
+                      "metric": {
+                        "source_task_id": "guided_product",
+                        "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                        "plan_revision": 1,
+                        "scenario_id": null,
+                        "name": "base_rate",
+                        "value": 4.21,
+                        "unit": "%/year",
+                        "evidence_ref": "deposit|fss:deposit:0010438:240016:202610:M:12|base_rate|processed",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:deposit:0010438:240016",
+                        "source_path": "key_attributes.rate_options.0.base_rate",
+                        "candidate_ref": {
+                          "source_task_id": "guided_product",
+                          "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                          "candidate_id": "product:fss:deposit:0010438:240016"
+                        },
+                        "as_of": "2026-11-17",
+                        "rate_basis": "advertised_base_rate"
+                      }
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "guided_product",
+                        "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                        "candidate_id": "product:fss:deposit:0010488:240050"
+                      },
+                      "metric": {
+                        "source_task_id": "guided_product",
+                        "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                        "plan_revision": 1,
+                        "scenario_id": null,
+                        "name": "base_rate",
+                        "value": 4.2,
+                        "unit": "%/year",
+                        "evidence_ref": "deposit|fss:deposit:0010488:240050:202610:M:12|base_rate|processed",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:deposit:0010488:240050",
+                        "source_path": "key_attributes.rate_options.0.base_rate",
+                        "candidate_ref": {
+                          "source_task_id": "guided_product",
+                          "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                          "candidate_id": "product:fss:deposit:0010488:240050"
+                        },
+                        "as_of": "2026-11-18",
+                        "rate_basis": "advertised_base_rate"
+                      }
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "guided_product",
+                        "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                        "candidate_id": "product:fss:deposit:0010551:240007"
+                      },
+                      "metric": {
+                        "source_task_id": "guided_product",
+                        "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                        "plan_revision": 1,
+                        "scenario_id": null,
+                        "name": "base_rate",
+                        "value": 4.15,
+                        "unit": "%/year",
+                        "evidence_ref": "deposit|fss:deposit:0010551:240007:202610:M:12|base_rate|processed",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:deposit:0010551:240007",
+                        "source_path": "key_attributes.rate_options.0.base_rate",
+                        "candidate_ref": {
+                          "source_task_id": "guided_product",
+                          "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                          "candidate_id": "product:fss:deposit:0010551:240007"
+                        },
+                        "as_of": "2026-11-13",
+                        "rate_basis": "advertised_base_rate"
+                      }
+                    }
+                  ],
+                  "status": "side_by_side_only"
+                },
+                {
+                  "name": "max_rate",
+                  "cells": [
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "guided_product",
+                        "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                        "candidate_id": "product:fss:deposit:0010438:240016"
+                      },
+                      "metric": {
+                        "source_task_id": "guided_product",
+                        "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                        "plan_revision": 1,
+                        "scenario_id": null,
+                        "name": "max_rate",
+                        "value": 4.21,
+                        "unit": "%/year",
+                        "evidence_ref": "deposit|fss:deposit:0010438:240016:202610:M:12|max_rate|processed",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:deposit:0010438:240016",
+                        "source_path": "key_attributes.rate_options.0.max_rate",
+                        "candidate_ref": {
+                          "source_task_id": "guided_product",
+                          "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                          "candidate_id": "product:fss:deposit:0010438:240016"
+                        },
+                        "as_of": "2026-11-17",
+                        "rate_basis": "advertised_max_rate"
+                      }
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "guided_product",
+                        "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                        "candidate_id": "product:fss:deposit:0010488:240050"
+                      },
+                      "metric": {
+                        "source_task_id": "guided_product",
+                        "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                        "plan_revision": 1,
+                        "scenario_id": null,
+                        "name": "max_rate",
+                        "value": 4.2,
+                        "unit": "%/year",
+                        "evidence_ref": "deposit|fss:deposit:0010488:240050:202610:M:12|max_rate|processed",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:deposit:0010488:240050",
+                        "source_path": "key_attributes.rate_options.0.max_rate",
+                        "candidate_ref": {
+                          "source_task_id": "guided_product",
+                          "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                          "candidate_id": "product:fss:deposit:0010488:240050"
+                        },
+                        "as_of": "2026-11-18",
+                        "rate_basis": "advertised_max_rate"
+                      }
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "guided_product",
+                        "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                        "candidate_id": "product:fss:deposit:0010551:240007"
+                      },
+                      "metric": {
+                        "source_task_id": "guided_product",
+                        "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                        "plan_revision": 1,
+                        "scenario_id": null,
+                        "name": "max_rate",
+                        "value": 4.15,
+                        "unit": "%/year",
+                        "evidence_ref": "deposit|fss:deposit:0010551:240007:202610:M:12|max_rate|processed",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:deposit:0010551:240007",
+                        "source_path": "key_attributes.rate_options.0.max_rate",
+                        "candidate_ref": {
+                          "source_task_id": "guided_product",
+                          "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                          "candidate_id": "product:fss:deposit:0010551:240007"
+                        },
+                        "as_of": "2026-11-13",
+                        "rate_basis": "advertised_max_rate"
+                      }
+                    }
+                  ],
+                  "status": "side_by_side_only"
+                },
+                {
+                  "name": "term_months",
+                  "cells": [
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "guided_product",
+                        "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                        "candidate_id": "product:fss:deposit:0010438:240016"
+                      },
+                      "metric": {
+                        "source_task_id": "guided_product",
+                        "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                        "plan_revision": 1,
+                        "scenario_id": null,
+                        "name": "term_months",
+                        "value": 12,
+                        "unit": "month",
+                        "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010438%3A240016%3A202610%3AM%3A12#term_months",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:deposit:0010438:240016",
+                        "source_path": "key_attributes.rate_options.0.term_months",
+                        "candidate_ref": {
+                          "source_task_id": "guided_product",
+                          "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                          "candidate_id": "product:fss:deposit:0010438:240016"
+                        },
+                        "as_of": "2026-11-17"
+                      }
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "guided_product",
+                        "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                        "candidate_id": "product:fss:deposit:0010488:240050"
+                      },
+                      "metric": {
+                        "source_task_id": "guided_product",
+                        "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                        "plan_revision": 1,
+                        "scenario_id": null,
+                        "name": "term_months",
+                        "value": 12,
+                        "unit": "month",
+                        "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010488%3A240050%3A202610%3AM%3A12#term_months",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:deposit:0010488:240050",
+                        "source_path": "key_attributes.rate_options.0.term_months",
+                        "candidate_ref": {
+                          "source_task_id": "guided_product",
+                          "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                          "candidate_id": "product:fss:deposit:0010488:240050"
+                        },
+                        "as_of": "2026-11-18"
+                      }
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "guided_product",
+                        "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                        "candidate_id": "product:fss:deposit:0010551:240007"
+                      },
+                      "metric": {
+                        "source_task_id": "guided_product",
+                        "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                        "plan_revision": 1,
+                        "scenario_id": null,
+                        "name": "term_months",
+                        "value": 12,
+                        "unit": "month",
+                        "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010551%3A240007%3A202610%3AM%3A12#term_months",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:deposit:0010551:240007",
+                        "source_path": "key_attributes.rate_options.0.term_months",
+                        "candidate_ref": {
+                          "source_task_id": "guided_product",
+                          "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                          "candidate_id": "product:fss:deposit:0010551:240007"
+                        },
+                        "as_of": "2026-11-13"
+                      }
+                    }
+                  ],
+                  "status": "side_by_side_only"
+                }
+              ]
+            }
+          ],
+          "warnings": [
+            "후보별 공시 조건과 자격을 나란히 표시합니다. 최고금리를 실제 적용금리로 보거나 서로 다른 정책 혜택을 합산하지 않습니다."
+          ]
+        }
+      ],
+      "dashboard": {
+        "schema_version": "dashboard.v1",
+        "scope": "consultation",
+        "metrics": [
+          {
+            "source_task_id": "guided_principal",
+            "source_run_id": "run_bf676e629e4a4d49a4751acc17ab0cbf",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "guided_principal:run_bf676e629e4a4d49a4751acc17ab0cbf:allocation:deposit_total_krw",
+            "name": "deposit_total_krw",
+            "value": 10000000,
+            "unit": "KRW",
+            "value_kind": "planned",
+            "evidence_ref": "calc:guided_principal:run_bf676e629e4a4d49a4751acc17ab0cbf:allocation",
+            "as_of": "2026-12-08",
+            "calculation_alias": "allocation"
+          },
+          {
+            "source_task_id": "guided_principal",
+            "source_run_id": "run_bf676e629e4a4d49a4751acc17ab0cbf",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "guided_principal:run_bf676e629e4a4d49a4751acc17ab0cbf:allocation:emergency_reserve_krw",
+            "name": "emergency_reserve_krw",
+            "value": 3000000,
+            "unit": "KRW",
+            "value_kind": "planned",
+            "evidence_ref": "calc:guided_principal:run_bf676e629e4a4d49a4751acc17ab0cbf:allocation",
+            "as_of": "2026-12-08",
+            "calculation_alias": "allocation"
+          },
+          {
+            "source_task_id": "guided_principal",
+            "source_run_id": "run_bf676e629e4a4d49a4751acc17ab0cbf",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "guided_principal:run_bf676e629e4a4d49a4751acc17ab0cbf:allocation:principal_krw",
+            "name": "principal_krw",
+            "value": 7000000,
+            "unit": "KRW",
+            "value_kind": "planned",
+            "evidence_ref": "calc:guided_principal:run_bf676e629e4a4d49a4751acc17ab0cbf:allocation",
+            "as_of": "2026-12-08",
+            "calculation_alias": "allocation"
+          },
+          {
+            "source_task_id": "candidate__fc42bf285f71648dd7808802aec23a51",
+            "source_run_id": "run_4691a72cd4254cb5a58f3a99401b9a87",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:allocation:deposit_total_krw",
+            "name": "deposit_total_krw",
+            "value": 10000000,
+            "unit": "KRW",
+            "value_kind": "planned",
+            "evidence_ref": "calc:candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:allocation",
+            "as_of": "2026-12-08",
+            "calculation_alias": "allocation"
+          },
+          {
+            "source_task_id": "candidate__fc42bf285f71648dd7808802aec23a51",
+            "source_run_id": "run_4691a72cd4254cb5a58f3a99401b9a87",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:allocation:emergency_reserve_krw",
+            "name": "emergency_reserve_krw",
+            "value": 3000000,
+            "unit": "KRW",
+            "value_kind": "planned",
+            "evidence_ref": "calc:candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:allocation",
+            "as_of": "2026-12-08",
+            "calculation_alias": "allocation"
+          },
+          {
+            "source_task_id": "candidate__fc42bf285f71648dd7808802aec23a51",
+            "source_run_id": "run_4691a72cd4254cb5a58f3a99401b9a87",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:allocation:principal_krw",
+            "name": "principal_krw",
+            "value": 7000000,
+            "unit": "KRW",
+            "value_kind": "planned",
+            "evidence_ref": "calc:candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:allocation",
+            "as_of": "2026-12-08",
+            "calculation_alias": "allocation"
+          },
+          {
+            "source_task_id": "candidate__fc42bf285f71648dd7808802aec23a51",
+            "source_run_id": "run_4691a72cd4254cb5a58f3a99401b9a87",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest:principal_krw",
+            "name": "principal_krw",
+            "value": 7000000,
+            "unit": "KRW",
+            "value_kind": "assumed",
+            "evidence_ref": "calc:candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest",
+            "as_of": "2026-12-08",
+            "calculation_alias": "interest",
+            "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016",
+            "candidate_refs": [
+              "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016"
+            ],
+            "calculation_assumptions": [
+              "복리 적용 주기 미확인: 연 12회 가정",
+              "개인 과세 조건 미확인: 세율 15.4% 가정"
+            ]
+          },
+          {
+            "source_task_id": "candidate__fc42bf285f71648dd7808802aec23a51",
+            "source_run_id": "run_4691a72cd4254cb5a58f3a99401b9a87",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest:gross_interest_krw",
+            "name": "gross_interest_krw",
+            "value": 300454,
+            "unit": "KRW",
+            "value_kind": "assumed",
+            "evidence_ref": "calc:candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest",
+            "as_of": "2026-12-08",
+            "amount_basis": "gross",
+            "calculation_alias": "interest",
+            "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016",
+            "candidate_refs": [
+              "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016"
+            ],
+            "calculation_assumptions": [
+              "복리 적용 주기 미확인: 연 12회 가정",
+              "개인 과세 조건 미확인: 세율 15.4% 가정"
+            ]
+          },
+          {
+            "source_task_id": "candidate__fc42bf285f71648dd7808802aec23a51",
+            "source_run_id": "run_4691a72cd4254cb5a58f3a99401b9a87",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest:gross_maturity_krw",
+            "name": "gross_maturity_krw",
+            "value": 7300454,
+            "unit": "KRW",
+            "value_kind": "assumed",
+            "evidence_ref": "calc:candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest",
+            "as_of": "2026-12-08",
+            "amount_basis": "gross",
+            "calculation_alias": "interest",
+            "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016",
+            "candidate_refs": [
+              "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016"
+            ],
+            "calculation_assumptions": [
+              "복리 적용 주기 미확인: 연 12회 가정",
+              "개인 과세 조건 미확인: 세율 15.4% 가정"
+            ]
+          },
+          {
+            "source_task_id": "candidate__fc42bf285f71648dd7808802aec23a51",
+            "source_run_id": "run_4691a72cd4254cb5a58f3a99401b9a87",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest:tax_krw",
+            "name": "tax_krw",
+            "value": 46270,
+            "unit": "KRW",
+            "value_kind": "assumed",
+            "evidence_ref": "calc:candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest",
+            "as_of": "2026-12-08",
+            "calculation_alias": "interest",
+            "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016",
+            "candidate_refs": [
+              "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016"
+            ],
+            "calculation_assumptions": [
+              "복리 적용 주기 미확인: 연 12회 가정",
+              "개인 과세 조건 미확인: 세율 15.4% 가정"
+            ]
+          },
+          {
+            "source_task_id": "candidate__fc42bf285f71648dd7808802aec23a51",
+            "source_run_id": "run_4691a72cd4254cb5a58f3a99401b9a87",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest:net_interest_krw",
+            "name": "net_interest_krw",
+            "value": 254184,
+            "unit": "KRW",
+            "value_kind": "assumed",
+            "evidence_ref": "calc:candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest",
+            "as_of": "2026-12-08",
+            "amount_basis": "net",
+            "calculation_alias": "interest",
+            "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016",
+            "candidate_refs": [
+              "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016"
+            ],
+            "calculation_assumptions": [
+              "복리 적용 주기 미확인: 연 12회 가정",
+              "개인 과세 조건 미확인: 세율 15.4% 가정"
+            ]
+          },
+          {
+            "source_task_id": "candidate__fc42bf285f71648dd7808802aec23a51",
+            "source_run_id": "run_4691a72cd4254cb5a58f3a99401b9a87",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest:net_maturity_krw",
+            "name": "net_maturity_krw",
+            "value": 7254184,
+            "unit": "KRW",
+            "value_kind": "assumed",
+            "evidence_ref": "calc:candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest",
+            "as_of": "2026-12-08",
+            "amount_basis": "net",
+            "calculation_alias": "interest",
+            "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016",
+            "candidate_refs": [
+              "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016"
+            ],
+            "calculation_assumptions": [
+              "복리 적용 주기 미확인: 연 12회 가정",
+              "개인 과세 조건 미확인: 세율 15.4% 가정"
+            ]
+          },
+          {
+            "source_task_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf",
+            "source_run_id": "run_c5e07635af3847a7bffb8646d20d2846",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:allocation:deposit_total_krw",
+            "name": "deposit_total_krw",
+            "value": 10000000,
+            "unit": "KRW",
+            "value_kind": "planned",
+            "evidence_ref": "calc:candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:allocation",
+            "as_of": "2026-12-08",
+            "calculation_alias": "allocation"
+          },
+          {
+            "source_task_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf",
+            "source_run_id": "run_c5e07635af3847a7bffb8646d20d2846",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:allocation:emergency_reserve_krw",
+            "name": "emergency_reserve_krw",
+            "value": 3000000,
+            "unit": "KRW",
+            "value_kind": "planned",
+            "evidence_ref": "calc:candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:allocation",
+            "as_of": "2026-12-08",
+            "calculation_alias": "allocation"
+          },
+          {
+            "source_task_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf",
+            "source_run_id": "run_c5e07635af3847a7bffb8646d20d2846",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:allocation:principal_krw",
+            "name": "principal_krw",
+            "value": 7000000,
+            "unit": "KRW",
+            "value_kind": "planned",
+            "evidence_ref": "calc:candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:allocation",
+            "as_of": "2026-12-08",
+            "calculation_alias": "allocation"
+          },
+          {
+            "source_task_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf",
+            "source_run_id": "run_c5e07635af3847a7bffb8646d20d2846",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest:principal_krw",
+            "name": "principal_krw",
+            "value": 7000000,
+            "unit": "KRW",
+            "value_kind": "assumed",
+            "evidence_ref": "calc:candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest",
+            "as_of": "2026-12-08",
+            "calculation_alias": "interest",
+            "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050",
+            "candidate_refs": [
+              "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050"
+            ],
+            "calculation_assumptions": [
+              "복리 적용 주기 미확인: 연 12회 가정",
+              "개인 과세 조건 미확인: 세율 15.4% 가정"
+            ]
+          },
+          {
+            "source_task_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf",
+            "source_run_id": "run_c5e07635af3847a7bffb8646d20d2846",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest:gross_interest_krw",
+            "name": "gross_interest_krw",
+            "value": 299726,
+            "unit": "KRW",
+            "value_kind": "assumed",
+            "evidence_ref": "calc:candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest",
+            "as_of": "2026-12-08",
+            "amount_basis": "gross",
+            "calculation_alias": "interest",
+            "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050",
+            "candidate_refs": [
+              "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050"
+            ],
+            "calculation_assumptions": [
+              "복리 적용 주기 미확인: 연 12회 가정",
+              "개인 과세 조건 미확인: 세율 15.4% 가정"
+            ]
+          },
+          {
+            "source_task_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf",
+            "source_run_id": "run_c5e07635af3847a7bffb8646d20d2846",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest:gross_maturity_krw",
+            "name": "gross_maturity_krw",
+            "value": 7299726,
+            "unit": "KRW",
+            "value_kind": "assumed",
+            "evidence_ref": "calc:candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest",
+            "as_of": "2026-12-08",
+            "amount_basis": "gross",
+            "calculation_alias": "interest",
+            "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050",
+            "candidate_refs": [
+              "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050"
+            ],
+            "calculation_assumptions": [
+              "복리 적용 주기 미확인: 연 12회 가정",
+              "개인 과세 조건 미확인: 세율 15.4% 가정"
+            ]
+          },
+          {
+            "source_task_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf",
+            "source_run_id": "run_c5e07635af3847a7bffb8646d20d2846",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest:tax_krw",
+            "name": "tax_krw",
+            "value": 46158,
+            "unit": "KRW",
+            "value_kind": "assumed",
+            "evidence_ref": "calc:candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest",
+            "as_of": "2026-12-08",
+            "calculation_alias": "interest",
+            "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050",
+            "candidate_refs": [
+              "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050"
+            ],
+            "calculation_assumptions": [
+              "복리 적용 주기 미확인: 연 12회 가정",
+              "개인 과세 조건 미확인: 세율 15.4% 가정"
+            ]
+          },
+          {
+            "source_task_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf",
+            "source_run_id": "run_c5e07635af3847a7bffb8646d20d2846",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest:net_interest_krw",
+            "name": "net_interest_krw",
+            "value": 253568,
+            "unit": "KRW",
+            "value_kind": "assumed",
+            "evidence_ref": "calc:candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest",
+            "as_of": "2026-12-08",
+            "amount_basis": "net",
+            "calculation_alias": "interest",
+            "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050",
+            "candidate_refs": [
+              "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050"
+            ],
+            "calculation_assumptions": [
+              "복리 적용 주기 미확인: 연 12회 가정",
+              "개인 과세 조건 미확인: 세율 15.4% 가정"
+            ]
+          },
+          {
+            "source_task_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf",
+            "source_run_id": "run_c5e07635af3847a7bffb8646d20d2846",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest:net_maturity_krw",
+            "name": "net_maturity_krw",
+            "value": 7253568,
+            "unit": "KRW",
+            "value_kind": "assumed",
+            "evidence_ref": "calc:candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest",
+            "as_of": "2026-12-08",
+            "amount_basis": "net",
+            "calculation_alias": "interest",
+            "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050",
+            "candidate_refs": [
+              "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050"
+            ],
+            "calculation_assumptions": [
+              "복리 적용 주기 미확인: 연 12회 가정",
+              "개인 과세 조건 미확인: 세율 15.4% 가정"
+            ]
+          },
+          {
+            "source_task_id": "candidate__9342265a39eb6dd105863bb470cc7be8",
+            "source_run_id": "run_aba5b1701fbf410b93d736c4f205d6f0",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:allocation:deposit_total_krw",
+            "name": "deposit_total_krw",
+            "value": 10000000,
+            "unit": "KRW",
+            "value_kind": "planned",
+            "evidence_ref": "calc:candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:allocation",
+            "as_of": "2026-12-08",
+            "calculation_alias": "allocation"
+          },
+          {
+            "source_task_id": "candidate__9342265a39eb6dd105863bb470cc7be8",
+            "source_run_id": "run_aba5b1701fbf410b93d736c4f205d6f0",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:allocation:emergency_reserve_krw",
+            "name": "emergency_reserve_krw",
+            "value": 3000000,
+            "unit": "KRW",
+            "value_kind": "planned",
+            "evidence_ref": "calc:candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:allocation",
+            "as_of": "2026-12-08",
+            "calculation_alias": "allocation"
+          },
+          {
+            "source_task_id": "candidate__9342265a39eb6dd105863bb470cc7be8",
+            "source_run_id": "run_aba5b1701fbf410b93d736c4f205d6f0",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:allocation:principal_krw",
+            "name": "principal_krw",
+            "value": 7000000,
+            "unit": "KRW",
+            "value_kind": "planned",
+            "evidence_ref": "calc:candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:allocation",
+            "as_of": "2026-12-08",
+            "calculation_alias": "allocation"
+          },
+          {
+            "source_task_id": "candidate__9342265a39eb6dd105863bb470cc7be8",
+            "source_run_id": "run_aba5b1701fbf410b93d736c4f205d6f0",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest:principal_krw",
+            "name": "principal_krw",
+            "value": 7000000,
+            "unit": "KRW",
+            "value_kind": "assumed",
+            "evidence_ref": "calc:candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest",
+            "as_of": "2026-12-08",
+            "calculation_alias": "interest",
+            "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007",
+            "candidate_refs": [
+              "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007"
+            ],
+            "calculation_assumptions": [
+              "복리 적용 주기 미확인: 연 12회 가정",
+              "개인 과세 조건 미확인: 세율 15.4% 가정"
+            ]
+          },
+          {
+            "source_task_id": "candidate__9342265a39eb6dd105863bb470cc7be8",
+            "source_run_id": "run_aba5b1701fbf410b93d736c4f205d6f0",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest:gross_interest_krw",
+            "name": "gross_interest_krw",
+            "value": 296090,
+            "unit": "KRW",
+            "value_kind": "assumed",
+            "evidence_ref": "calc:candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest",
+            "as_of": "2026-12-08",
+            "amount_basis": "gross",
+            "calculation_alias": "interest",
+            "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007",
+            "candidate_refs": [
+              "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007"
+            ],
+            "calculation_assumptions": [
+              "복리 적용 주기 미확인: 연 12회 가정",
+              "개인 과세 조건 미확인: 세율 15.4% 가정"
+            ]
+          },
+          {
+            "source_task_id": "candidate__9342265a39eb6dd105863bb470cc7be8",
+            "source_run_id": "run_aba5b1701fbf410b93d736c4f205d6f0",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest:gross_maturity_krw",
+            "name": "gross_maturity_krw",
+            "value": 7296090,
+            "unit": "KRW",
+            "value_kind": "assumed",
+            "evidence_ref": "calc:candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest",
+            "as_of": "2026-12-08",
+            "amount_basis": "gross",
+            "calculation_alias": "interest",
+            "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007",
+            "candidate_refs": [
+              "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007"
+            ],
+            "calculation_assumptions": [
+              "복리 적용 주기 미확인: 연 12회 가정",
+              "개인 과세 조건 미확인: 세율 15.4% 가정"
+            ]
+          },
+          {
+            "source_task_id": "candidate__9342265a39eb6dd105863bb470cc7be8",
+            "source_run_id": "run_aba5b1701fbf410b93d736c4f205d6f0",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest:tax_krw",
+            "name": "tax_krw",
+            "value": 45598,
+            "unit": "KRW",
+            "value_kind": "assumed",
+            "evidence_ref": "calc:candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest",
+            "as_of": "2026-12-08",
+            "calculation_alias": "interest",
+            "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007",
+            "candidate_refs": [
+              "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007"
+            ],
+            "calculation_assumptions": [
+              "복리 적용 주기 미확인: 연 12회 가정",
+              "개인 과세 조건 미확인: 세율 15.4% 가정"
+            ]
+          },
+          {
+            "source_task_id": "candidate__9342265a39eb6dd105863bb470cc7be8",
+            "source_run_id": "run_aba5b1701fbf410b93d736c4f205d6f0",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest:net_interest_krw",
+            "name": "net_interest_krw",
+            "value": 250492,
+            "unit": "KRW",
+            "value_kind": "assumed",
+            "evidence_ref": "calc:candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest",
+            "as_of": "2026-12-08",
+            "amount_basis": "net",
+            "calculation_alias": "interest",
+            "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007",
+            "candidate_refs": [
+              "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007"
+            ],
+            "calculation_assumptions": [
+              "복리 적용 주기 미확인: 연 12회 가정",
+              "개인 과세 조건 미확인: 세율 15.4% 가정"
+            ]
+          },
+          {
+            "source_task_id": "candidate__9342265a39eb6dd105863bb470cc7be8",
+            "source_run_id": "run_aba5b1701fbf410b93d736c4f205d6f0",
+            "plan_revision": 1,
+            "scenario_id": null,
+            "metric_id": "candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest:net_maturity_krw",
+            "name": "net_maturity_krw",
+            "value": 7250492,
+            "unit": "KRW",
+            "value_kind": "assumed",
+            "evidence_ref": "calc:candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest",
+            "as_of": "2026-12-08",
+            "amount_basis": "net",
+            "calculation_alias": "interest",
+            "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007",
+            "candidate_refs": [
+              "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007"
+            ],
+            "calculation_assumptions": [
+              "복리 적용 주기 미확인: 연 12회 가정",
+              "개인 과세 조건 미확인: 세율 15.4% 가정"
+            ]
+          }
+        ],
+        "series": [],
+        "goals": [],
+        "asset_snapshots": [],
+        "roadmap": [],
+        "warnings": []
+      },
+      "pending_input": [],
+      "final_advice_validation": "passed",
+      "execution": {
+        "elapsed_ms": 23546,
+        "llm_calls": 3,
+        "tasks": [
+          {
+            "task_id": "guided_product",
+            "agent": "product",
+            "scenario_id": null,
+            "run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+            "status": "completed",
+            "depends_on": [],
+            "error_type": null,
+            "candidate_scope": null
+          },
+          {
+            "task_id": "guided_principal",
+            "agent": "fund",
+            "scenario_id": null,
+            "run_id": "run_bf676e629e4a4d49a4751acc17ab0cbf",
+            "status": "completed",
+            "depends_on": [],
+            "error_type": null,
+            "candidate_scope": null
+          },
+          {
+            "task_id": "candidate__fc42bf285f71648dd7808802aec23a51",
+            "agent": "fund",
+            "scenario_id": null,
+            "run_id": "run_4691a72cd4254cb5a58f3a99401b9a87",
+            "status": "completed",
+            "depends_on": [
+              "guided_product"
+            ],
+            "error_type": null,
+            "candidate_scope": {
+              "template_task_id": "guided_interest",
+              "source_task_id": "guided_product",
+              "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+              "plan_revision": 1,
+              "candidate_id": "product:fss:deposit:0010438:240016",
+              "rate_option_id": "fss:deposit:0010438:240016:202610:M:12"
+            }
+          },
+          {
+            "task_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf",
+            "agent": "fund",
+            "scenario_id": null,
+            "run_id": "run_c5e07635af3847a7bffb8646d20d2846",
+            "status": "completed",
+            "depends_on": [
+              "guided_product"
+            ],
+            "error_type": null,
+            "candidate_scope": {
+              "template_task_id": "guided_interest",
+              "source_task_id": "guided_product",
+              "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+              "plan_revision": 1,
+              "candidate_id": "product:fss:deposit:0010488:240050",
+              "rate_option_id": "fss:deposit:0010488:240050:202610:M:12"
+            }
+          },
+          {
+            "task_id": "candidate__9342265a39eb6dd105863bb470cc7be8",
+            "agent": "fund",
+            "scenario_id": null,
+            "run_id": "run_aba5b1701fbf410b93d736c4f205d6f0",
+            "status": "completed",
+            "depends_on": [
+              "guided_product"
+            ],
+            "error_type": null,
+            "candidate_scope": {
+              "template_task_id": "guided_interest",
+              "source_task_id": "guided_product",
+              "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+              "plan_revision": 1,
+              "candidate_id": "product:fss:deposit:0010551:240007",
+              "rate_option_id": "fss:deposit:0010551:240007:202610:M:12"
+            }
+          }
+        ],
+        "candidate_delivery": null,
+        "clarification_origin": null
+      }
+    },
+    "turns": [
+      {
+        "request_type": "initial",
+        "http_status": 200,
+        "result": {
+          "consultation_id": "consultation_45291910a17c4abdbf8e28e9aba9003c",
+          "status": "waiting_for_user",
+          "error_code": null,
+          "answer": "언제든 사용할 수 있도록 별도로 남겨둘 금액은 얼마인가요?\n몇 개월 또는 몇 년 동안 저축하거나 예치할 계획인가요?",
+          "questions": [
+            {
+              "id": "ask_01",
+              "question": "언제든 사용할 수 있도록 별도로 남겨둘 금액은 얼마인가요?",
+              "fields": [
+                "emergency_reserve_krw"
+              ],
+              "target": "supervisor",
+              "scenario_id": null,
+              "status": "pending",
+              "field_specs": [
+                {
+                  "key": "emergency_reserve_krw",
+                  "label": "별도로 보관할 비상금",
+                  "kind": "money"
+                }
+              ],
+              "partial_values": {}
+            },
+            {
+              "id": "ask_02",
+              "question": "몇 개월 또는 몇 년 동안 저축하거나 예치할 계획인가요?",
+              "fields": [
+                "term_months"
+              ],
+              "target": "supervisor",
+              "scenario_id": null,
+              "status": "pending",
+              "field_specs": [
+                {
+                  "key": "term_months",
+                  "label": "희망 저축 또는 예치 기간",
+                  "kind": "months"
+                }
+              ],
+              "partial_values": {}
+            }
+          ],
+          "candidate_cards": [],
+          "comparisons": [],
+          "dashboard": null,
+          "pending_input": [
+            {
+              "id": "ask_01",
+              "question": "언제든 사용할 수 있도록 별도로 남겨둘 금액은 얼마인가요?",
+              "fields": [
+                "emergency_reserve_krw"
+              ],
+              "target": "supervisor",
+              "scenario_id": null,
+              "status": "pending",
+              "field_specs": [
+                {
+                  "key": "emergency_reserve_krw",
+                  "label": "별도로 보관할 비상금",
+                  "kind": "money"
+                }
+              ],
+              "partial_values": {}
+            },
+            {
+              "id": "ask_02",
+              "question": "몇 개월 또는 몇 년 동안 저축하거나 예치할 계획인가요?",
+              "fields": [
+                "term_months"
+              ],
+              "target": "supervisor",
+              "scenario_id": null,
+              "status": "pending",
+              "field_specs": [
+                {
+                  "key": "term_months",
+                  "label": "희망 저축 또는 예치 기간",
+                  "kind": "months"
+                }
+              ],
+              "partial_values": {}
+            }
+          ],
+          "final_advice_validation": null,
+          "execution": {
+            "elapsed_ms": 1969,
+            "llm_calls": 0,
+            "tasks": [],
+            "candidate_delivery": null,
+            "clarification_origin": null
+          }
+        }
+      },
+      {
+        "request_type": "followup",
+        "http_status": 200,
+        "result": {
+          "consultation_id": "consultation_45291910a17c4abdbf8e28e9aba9003c",
+          "status": "completed",
+          "error_code": null,
+          "answer": "필요할 때 쓸 돈과 당분간 묶어둘 돈을 나누는 방향이 적절합니다. 상품 가입 전 현재 판매 여부와 세부 조건을 확인하세요.\n\n자금 나누기\n말씀하신 구성이라면 계획 3,000,000원은 필요할 때 바로 꺼낼 수 있는 곳에 두고, 계획 7,000,000원은 당분간 쓰지 않을 돈으로 정기예금을 검토할 수 있습니다. 예금은 만기까지 유지할 수 있는 금액만 넣는 편이 좋습니다.\n\n상품 확인 순서\n검토 후보는 e-정기예금 (자격·모집 상태 확인 필요), e-회전정기예금 (자격·모집 상태 확인 필요), 인터넷정기예금 (자격·모집 상태 확인 필요)입니다. 다만 현재 가입·판매 가능 여부와 전체 가입 조건은 확인되지 않았으므로, 가입 전에 공식 상품 설명에서 자격, 예치 한도, 만기 전 해지 조건을 확인하세요. 후보 간 수치로 우열을 단정할 수 있는 비교 결과는 아닙니다.\n\n비교 기준 및 결과\n동일한 조건으로 확인된 항목을 비교하거나, 조건이 다른 항목은 구분하여 표시합니다.\n\n주의사항\n- 검색 결과가 전체 상품·정책의 존재 여부를 확정하지 않습니다.\n- e-정기예금: 가입·신청 자격 또는 모집 상태 추가 확인이 필요합니다.\n- e-회전정기예금: 가입·신청 자격 또는 모집 상태 추가 확인이 필요합니다.\n- 인터넷정기예금: 가입·신청 자격 또는 모집 상태 추가 확인이 필요합니다.\n- 공시 예측값이며 실제 가입/대출 실행 금리 아님; 최신 공시/가입 가능 여부는 검색 Agent에서 확인 필요\n- 가입 자격 미확인\n- 납입/예치 한도의 적용 단위 미확인; 한도 충족 확정 불가\n- 복리 적용 주기 미확인: 연 12회 가정\n- 개인 과세 조건 미확인: 세율 15.4% 가정\n- 후보의 가입 자격과 현재 판매 여부가 확인되지 않았습니다.\n- 공시 정보만으로 실제 적용 조건이나 수익을 확정할 수 없습니다.\n- 후보별 공시 조건과 자격을 나란히 표시합니다. 최고금리를 실제 적용금리로 보거나 서로 다른 정책 혜택을 합산하지 않습니다.",
+          "questions": null,
+          "candidate_cards": [
+            {
+              "ref": {
+                "source_task_id": "guided_product",
+                "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                "candidate_id": "product:fss:deposit:0010438:240016"
+              },
+              "scenario_id": null,
+              "agent": "product",
+              "name": "e-정기예금",
+              "institution_name": "유니온저축은행",
+              "category": "deposit",
+              "eligibility": {
+                "status": "needs_check",
+                "checks": [],
+                "matched_conditions": [],
+                "unverified_conditions": [
+                  "전체 가입·신청 요건의 원문 확인 필요",
+                  "현재 신청·판매 여부 확인 필요",
+                  "7백만원 예치가 가능한 개인별 가입 한도 확인",
+                  "전체 가입·신청 요건 및 현재 판매 여부 확인"
+                ],
+                "unmatched_conditions": [],
+                "text_review_checks": [
+                  {
+                    "condition": "7백만원 예치가 가능한 개인별 가입 한도 확인",
+                    "evidence_ref": "deposit|fss:deposit:0010438:240016|additional_note|processed"
+                  },
+                  {
+                    "condition": "전체 가입·신청 요건 및 현재 판매 여부 확인",
+                    "evidence_ref": "deposit|fss:deposit:0010438:240016|eligible_member|processed"
+                  }
+                ]
+              },
+              "availability": "unknown",
+              "as_of": "2026-11-17",
+              "summary_reason": "12개월 복리 예금이며 가입 대상 제한 없음 및 별도 우대조건 없음으로 표시됨. 7백만원 가입 한도와 현재 가입 가능 여부는 확인이 필요함.",
+              "key_attributes": {
+                "institution_id": "0010438",
+                "institution_name": "유니온저축은행",
+                "disclosure_status": "unknown",
+                "disclosure_month": "202610",
+                "disclosure_start_date": "2026-11-17",
+                "disclosure_end_date": null,
+                "disclosure_end_date_status": "not_provided",
+                "rate_options": [
+                  {
+                    "rate_option_id": "fss:deposit:0010438:240016:202610:M:12",
+                    "disclosure_id": "fss:deposit:0010438:240016:202610",
+                    "base_rate": {
+                      "value": 4.21,
+                      "unit": "%/year",
+                      "evidence_ref": "deposit|fss:deposit:0010438:240016:202610:M:12|base_rate|processed",
+                      "as_of": "2026-11-17"
+                    },
+                    "max_rate": {
+                      "value": 4.21,
+                      "unit": "%/year",
+                      "evidence_ref": "deposit|fss:deposit:0010438:240016:202610:M:12|max_rate|processed",
+                      "as_of": "2026-11-17"
+                    },
+                    "term_months": {
+                      "value": 12,
+                      "unit": "month",
+                      "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010438%3A240016%3A202610%3AM%3A12#term_months",
+                      "as_of": "2026-11-17"
+                    },
+                    "base_rate_basis": "advertised_base_rate",
+                    "max_rate_basis": "advertised_max_rate",
+                    "rate_type": "복리",
+                    "rate_type_code": "M"
+                  }
+                ],
+                "join_method": [
+                  "인터넷",
+                  "스마트폰"
+                ],
+                "eligible_member": "제한없음",
+                "special_condition": "없음",
+                "additional_note": "2019년 7월 1일 이후 신규분\n*1개월미만 :계약일의 보통예금 이율\n*1개월~3개월 미만 :약정이율의 50%\n*3개월~6개월 미만 :약정이율의 55%\n* 6개월~24개월 미만 :약정이율의 60%\n* 24개월 이상 :약정이율의 70%",
+                "join_restriction_code": "1"
+              },
+              "evidence_refs": [
+                "deposit|fss:deposit:0010438:240016:202610:M:12|base_rate|processed",
+                "deposit|fss:deposit:0010438:240016:202610:M:12|max_rate|processed",
+                "deposit|fss:deposit:0010438:240016|additional_note|processed",
+                "deposit|fss:deposit:0010438:240016|eligible_member|processed",
+                "deposit|fss:deposit:0010438:240016|join_method|processed",
+                "deposit|fss:deposit:0010438:240016|special_condition|processed",
+                "neo4j:FinancialProduct:fss%3Adeposit%3A0010438%3A240016#join_restriction_code",
+                "neo4j:FinancialProduct:fss%3Adeposit%3A0010438%3A240016#product_name",
+                "neo4j:Institution:0010438#institution_name",
+                "neo4j:ProductDisclosure:fss%3Adeposit%3A0010438%3A240016%3A202610#disclosure_month",
+                "neo4j:ProductDisclosure:fss%3Adeposit%3A0010438%3A240016%3A202610#disclosure_start_date",
+                "neo4j:RateOption:fss%3Adeposit%3A0010438%3A240016%3A202610%3AM%3A12#term_months"
+              ]
+            },
+            {
+              "ref": {
+                "source_task_id": "guided_product",
+                "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                "candidate_id": "product:fss:deposit:0010488:240050"
+              },
+              "scenario_id": null,
+              "agent": "product",
+              "name": "e-회전정기예금",
+              "institution_name": "우리금융저축은행",
+              "category": "deposit",
+              "eligibility": {
+                "status": "needs_check",
+                "checks": [],
+                "matched_conditions": [],
+                "unverified_conditions": [
+                  "전체 가입·신청 요건의 원문 확인 필요",
+                  "현재 신청·판매 여부 확인 필요",
+                  "7백만원 예치가 가능한 개인별 가입 한도 확인",
+                  "전체 가입·신청 요건 및 현재 판매 여부 확인"
+                ],
+                "unmatched_conditions": [],
+                "text_review_checks": [
+                  {
+                    "condition": "7백만원 예치가 가능한 개인별 가입 한도 확인",
+                    "evidence_ref": "deposit|fss:deposit:0010488:240050|additional_note|processed"
+                  },
+                  {
+                    "condition": "전체 가입·신청 요건 및 현재 판매 여부 확인",
+                    "evidence_ref": "deposit|fss:deposit:0010488:240050|eligible_member|processed"
+                  }
+                ]
+              },
+              "availability": "unknown",
+              "as_of": "2026-11-18",
+              "summary_reason": "12개월 복리 예금이며 가입 대상 제한 없음 및 별도 특이 조건 없음으로 표시됨. 7백만원 가입 한도와 현재 가입 가능 여부는 확인이 필요함.",
+              "key_attributes": {
+                "institution_id": "0010488",
+                "institution_name": "우리금융저축은행",
+                "disclosure_status": "unknown",
+                "disclosure_month": "202610",
+                "disclosure_start_date": "2026-11-18",
+                "disclosure_end_date": null,
+                "disclosure_end_date_status": "not_provided",
+                "rate_options": [
+                  {
+                    "rate_option_id": "fss:deposit:0010488:240050:202610:M:12",
+                    "disclosure_id": "fss:deposit:0010488:240050:202610",
+                    "base_rate": {
+                      "value": 4.2,
+                      "unit": "%/year",
+                      "evidence_ref": "deposit|fss:deposit:0010488:240050:202610:M:12|base_rate|processed",
+                      "as_of": "2026-11-18"
+                    },
+                    "max_rate": {
+                      "value": 4.2,
+                      "unit": "%/year",
+                      "evidence_ref": "deposit|fss:deposit:0010488:240050:202610:M:12|max_rate|processed",
+                      "as_of": "2026-11-18"
+                    },
+                    "term_months": {
+                      "value": 12,
+                      "unit": "month",
+                      "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010488%3A240050%3A202610%3AM%3A12#term_months",
+                      "as_of": "2026-11-18"
+                    },
+                    "base_rate_basis": "advertised_base_rate",
+                    "max_rate_basis": "advertised_max_rate",
+                    "rate_type": "복리",
+                    "rate_type_code": "M"
+                  }
+                ],
+                "join_method": [
+                  "인터넷",
+                  "스마트폰"
+                ],
+                "eligible_member": "제한없음",
+                "special_condition": "-",
+                "additional_note": "-",
+                "join_restriction_code": "1"
+              },
+              "evidence_refs": [
+                "deposit|fss:deposit:0010488:240050:202610:M:12|base_rate|processed",
+                "deposit|fss:deposit:0010488:240050:202610:M:12|max_rate|processed",
+                "deposit|fss:deposit:0010488:240050|additional_note|processed",
+                "deposit|fss:deposit:0010488:240050|eligible_member|processed",
+                "deposit|fss:deposit:0010488:240050|join_method|processed",
+                "deposit|fss:deposit:0010488:240050|special_condition|processed",
+                "neo4j:FinancialProduct:fss%3Adeposit%3A0010488%3A240050#join_restriction_code",
+                "neo4j:FinancialProduct:fss%3Adeposit%3A0010488%3A240050#product_name",
+                "neo4j:Institution:0010488#institution_name",
+                "neo4j:ProductDisclosure:fss%3Adeposit%3A0010488%3A240050%3A202610#disclosure_month",
+                "neo4j:ProductDisclosure:fss%3Adeposit%3A0010488%3A240050%3A202610#disclosure_start_date",
+                "neo4j:RateOption:fss%3Adeposit%3A0010488%3A240050%3A202610%3AM%3A12#term_months"
+              ]
+            },
+            {
+              "ref": {
+                "source_task_id": "guided_product",
+                "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                "candidate_id": "product:fss:deposit:0010551:240007"
+              },
+              "scenario_id": null,
+              "agent": "product",
+              "name": "인터넷정기예금",
+              "institution_name": "드림저축은행",
+              "category": "deposit",
+              "eligibility": {
+                "status": "needs_check",
+                "checks": [],
+                "matched_conditions": [],
+                "unverified_conditions": [
+                  "전체 가입·신청 요건의 원문 확인 필요",
+                  "현재 신청·판매 여부 확인 필요",
+                  "7백만원 예치가 가능한 개인별 가입 한도 확인",
+                  "전체 가입·신청 요건 및 현재 판매 여부 확인"
+                ],
+                "unmatched_conditions": [],
+                "text_review_checks": [
+                  {
+                    "condition": "7백만원 예치가 가능한 개인별 가입 한도 확인",
+                    "evidence_ref": "deposit|fss:deposit:0010551:240007|additional_note|processed"
+                  },
+                  {
+                    "condition": "전체 가입·신청 요건 및 현재 판매 여부 확인",
+                    "evidence_ref": "deposit|fss:deposit:0010551:240007|eligible_member|processed"
+                  }
+                ]
+              },
+              "availability": "unknown",
+              "as_of": "2026-11-13",
+              "summary_reason": "12개월 복리 예금이며 가입 대상 제한 없음으로 표시되고 인터넷 가입이 가능함. 7백만원 가입 한도와 현재 가입 가능 여부는 확인이 필요함.",
+              "key_attributes": {
+                "institution_id": "0010551",
+                "institution_name": "드림저축은행",
+                "disclosure_status": "unknown",
+                "disclosure_month": "202610",
+                "disclosure_start_date": "2026-11-13",
+                "disclosure_end_date": null,
+                "disclosure_end_date_status": "not_provided",
+                "rate_options": [
+                  {
+                    "rate_option_id": "fss:deposit:0010551:240007:202610:M:12",
+                    "disclosure_id": "fss:deposit:0010551:240007:202610",
+                    "base_rate": {
+                      "value": 4.15,
+                      "unit": "%/year",
+                      "evidence_ref": "deposit|fss:deposit:0010551:240007:202610:M:12|base_rate|processed",
+                      "as_of": "2026-11-13"
+                    },
+                    "max_rate": {
+                      "value": 4.15,
+                      "unit": "%/year",
+                      "evidence_ref": "deposit|fss:deposit:0010551:240007:202610:M:12|max_rate|processed",
+                      "as_of": "2026-11-13"
+                    },
+                    "term_months": {
+                      "value": 12,
+                      "unit": "month",
+                      "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010551%3A240007%3A202610%3AM%3A12#term_months",
+                      "as_of": "2026-11-13"
+                    },
+                    "base_rate_basis": "advertised_base_rate",
+                    "max_rate_basis": "advertised_max_rate",
+                    "rate_type": "복리",
+                    "rate_type_code": "M"
+                  }
+                ],
+                "join_method": [
+                  "인터넷"
+                ],
+                "eligible_member": "-제한없음",
+                "special_condition": "-",
+                "additional_note": "-인터넷 전용",
+                "join_restriction_code": "1"
+              },
+              "evidence_refs": [
+                "deposit|fss:deposit:0010551:240007:202610:M:12|base_rate|processed",
+                "deposit|fss:deposit:0010551:240007:202610:M:12|max_rate|processed",
+                "deposit|fss:deposit:0010551:240007|additional_note|processed",
+                "deposit|fss:deposit:0010551:240007|eligible_member|processed",
+                "deposit|fss:deposit:0010551:240007|join_method|processed",
+                "deposit|fss:deposit:0010551:240007|special_condition|processed",
+                "neo4j:FinancialProduct:fss%3Adeposit%3A0010551%3A240007#join_restriction_code",
+                "neo4j:FinancialProduct:fss%3Adeposit%3A0010551%3A240007#product_name",
+                "neo4j:Institution:0010551#institution_name",
+                "neo4j:ProductDisclosure:fss%3Adeposit%3A0010551%3A240007%3A202610#disclosure_month",
+                "neo4j:ProductDisclosure:fss%3Adeposit%3A0010551%3A240007%3A202610#disclosure_start_date",
+                "neo4j:RateOption:fss%3Adeposit%3A0010551%3A240007%3A202610%3AM%3A12#term_months"
+              ]
+            }
+          ],
+          "comparisons": [
+            {
+              "kind": "candidate",
+              "status": "side_by_side",
+              "groups": [
+                {
+                  "scenario_id": null,
+                  "agent": "product",
+                  "category": "deposit",
+                  "columns": [
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "guided_product",
+                        "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                        "candidate_id": "product:fss:deposit:0010438:240016"
+                      },
+                      "name": "e-정기예금",
+                      "eligibility_status": "needs_check",
+                      "availability": "unknown",
+                      "as_of": "2026-11-17"
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "guided_product",
+                        "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                        "candidate_id": "product:fss:deposit:0010488:240050"
+                      },
+                      "name": "e-회전정기예금",
+                      "eligibility_status": "needs_check",
+                      "availability": "unknown",
+                      "as_of": "2026-11-18"
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "guided_product",
+                        "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                        "candidate_id": "product:fss:deposit:0010551:240007"
+                      },
+                      "name": "인터넷정기예금",
+                      "eligibility_status": "needs_check",
+                      "availability": "unknown",
+                      "as_of": "2026-11-13"
+                    }
+                  ],
+                  "rows": [
+                    {
+                      "name": "base_rate",
+                      "cells": [
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "guided_product",
+                            "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                            "candidate_id": "product:fss:deposit:0010438:240016"
+                          },
+                          "metric": {
+                            "source_task_id": "guided_product",
+                            "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                            "plan_revision": 1,
+                            "scenario_id": null,
+                            "name": "base_rate",
+                            "value": 4.21,
+                            "unit": "%/year",
+                            "evidence_ref": "deposit|fss:deposit:0010438:240016:202610:M:12|base_rate|processed",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:deposit:0010438:240016",
+                            "source_path": "key_attributes.rate_options.0.base_rate",
+                            "candidate_ref": {
+                              "source_task_id": "guided_product",
+                              "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                              "candidate_id": "product:fss:deposit:0010438:240016"
+                            },
+                            "as_of": "2026-11-17",
+                            "rate_basis": "advertised_base_rate"
+                          }
+                        },
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "guided_product",
+                            "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                            "candidate_id": "product:fss:deposit:0010488:240050"
+                          },
+                          "metric": {
+                            "source_task_id": "guided_product",
+                            "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                            "plan_revision": 1,
+                            "scenario_id": null,
+                            "name": "base_rate",
+                            "value": 4.2,
+                            "unit": "%/year",
+                            "evidence_ref": "deposit|fss:deposit:0010488:240050:202610:M:12|base_rate|processed",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:deposit:0010488:240050",
+                            "source_path": "key_attributes.rate_options.0.base_rate",
+                            "candidate_ref": {
+                              "source_task_id": "guided_product",
+                              "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                              "candidate_id": "product:fss:deposit:0010488:240050"
+                            },
+                            "as_of": "2026-11-18",
+                            "rate_basis": "advertised_base_rate"
+                          }
+                        },
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "guided_product",
+                            "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                            "candidate_id": "product:fss:deposit:0010551:240007"
+                          },
+                          "metric": {
+                            "source_task_id": "guided_product",
+                            "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                            "plan_revision": 1,
+                            "scenario_id": null,
+                            "name": "base_rate",
+                            "value": 4.15,
+                            "unit": "%/year",
+                            "evidence_ref": "deposit|fss:deposit:0010551:240007:202610:M:12|base_rate|processed",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:deposit:0010551:240007",
+                            "source_path": "key_attributes.rate_options.0.base_rate",
+                            "candidate_ref": {
+                              "source_task_id": "guided_product",
+                              "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                              "candidate_id": "product:fss:deposit:0010551:240007"
+                            },
+                            "as_of": "2026-11-13",
+                            "rate_basis": "advertised_base_rate"
+                          }
+                        }
+                      ],
+                      "status": "side_by_side_only"
+                    },
+                    {
+                      "name": "max_rate",
+                      "cells": [
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "guided_product",
+                            "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                            "candidate_id": "product:fss:deposit:0010438:240016"
+                          },
+                          "metric": {
+                            "source_task_id": "guided_product",
+                            "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                            "plan_revision": 1,
+                            "scenario_id": null,
+                            "name": "max_rate",
+                            "value": 4.21,
+                            "unit": "%/year",
+                            "evidence_ref": "deposit|fss:deposit:0010438:240016:202610:M:12|max_rate|processed",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:deposit:0010438:240016",
+                            "source_path": "key_attributes.rate_options.0.max_rate",
+                            "candidate_ref": {
+                              "source_task_id": "guided_product",
+                              "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                              "candidate_id": "product:fss:deposit:0010438:240016"
+                            },
+                            "as_of": "2026-11-17",
+                            "rate_basis": "advertised_max_rate"
+                          }
+                        },
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "guided_product",
+                            "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                            "candidate_id": "product:fss:deposit:0010488:240050"
+                          },
+                          "metric": {
+                            "source_task_id": "guided_product",
+                            "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                            "plan_revision": 1,
+                            "scenario_id": null,
+                            "name": "max_rate",
+                            "value": 4.2,
+                            "unit": "%/year",
+                            "evidence_ref": "deposit|fss:deposit:0010488:240050:202610:M:12|max_rate|processed",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:deposit:0010488:240050",
+                            "source_path": "key_attributes.rate_options.0.max_rate",
+                            "candidate_ref": {
+                              "source_task_id": "guided_product",
+                              "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                              "candidate_id": "product:fss:deposit:0010488:240050"
+                            },
+                            "as_of": "2026-11-18",
+                            "rate_basis": "advertised_max_rate"
+                          }
+                        },
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "guided_product",
+                            "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                            "candidate_id": "product:fss:deposit:0010551:240007"
+                          },
+                          "metric": {
+                            "source_task_id": "guided_product",
+                            "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                            "plan_revision": 1,
+                            "scenario_id": null,
+                            "name": "max_rate",
+                            "value": 4.15,
+                            "unit": "%/year",
+                            "evidence_ref": "deposit|fss:deposit:0010551:240007:202610:M:12|max_rate|processed",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:deposit:0010551:240007",
+                            "source_path": "key_attributes.rate_options.0.max_rate",
+                            "candidate_ref": {
+                              "source_task_id": "guided_product",
+                              "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                              "candidate_id": "product:fss:deposit:0010551:240007"
+                            },
+                            "as_of": "2026-11-13",
+                            "rate_basis": "advertised_max_rate"
+                          }
+                        }
+                      ],
+                      "status": "side_by_side_only"
+                    },
+                    {
+                      "name": "term_months",
+                      "cells": [
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "guided_product",
+                            "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                            "candidate_id": "product:fss:deposit:0010438:240016"
+                          },
+                          "metric": {
+                            "source_task_id": "guided_product",
+                            "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                            "plan_revision": 1,
+                            "scenario_id": null,
+                            "name": "term_months",
+                            "value": 12,
+                            "unit": "month",
+                            "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010438%3A240016%3A202610%3AM%3A12#term_months",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:deposit:0010438:240016",
+                            "source_path": "key_attributes.rate_options.0.term_months",
+                            "candidate_ref": {
+                              "source_task_id": "guided_product",
+                              "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                              "candidate_id": "product:fss:deposit:0010438:240016"
+                            },
+                            "as_of": "2026-11-17"
+                          }
+                        },
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "guided_product",
+                            "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                            "candidate_id": "product:fss:deposit:0010488:240050"
+                          },
+                          "metric": {
+                            "source_task_id": "guided_product",
+                            "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                            "plan_revision": 1,
+                            "scenario_id": null,
+                            "name": "term_months",
+                            "value": 12,
+                            "unit": "month",
+                            "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010488%3A240050%3A202610%3AM%3A12#term_months",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:deposit:0010488:240050",
+                            "source_path": "key_attributes.rate_options.0.term_months",
+                            "candidate_ref": {
+                              "source_task_id": "guided_product",
+                              "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                              "candidate_id": "product:fss:deposit:0010488:240050"
+                            },
+                            "as_of": "2026-11-18"
+                          }
+                        },
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "guided_product",
+                            "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                            "candidate_id": "product:fss:deposit:0010551:240007"
+                          },
+                          "metric": {
+                            "source_task_id": "guided_product",
+                            "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                            "plan_revision": 1,
+                            "scenario_id": null,
+                            "name": "term_months",
+                            "value": 12,
+                            "unit": "month",
+                            "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010551%3A240007%3A202610%3AM%3A12#term_months",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:deposit:0010551:240007",
+                            "source_path": "key_attributes.rate_options.0.term_months",
+                            "candidate_ref": {
+                              "source_task_id": "guided_product",
+                              "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                              "candidate_id": "product:fss:deposit:0010551:240007"
+                            },
+                            "as_of": "2026-11-13"
+                          }
+                        }
+                      ],
+                      "status": "side_by_side_only"
+                    }
+                  ]
+                }
+              ],
+              "warnings": [
+                "후보별 공시 조건과 자격을 나란히 표시합니다. 최고금리를 실제 적용금리로 보거나 서로 다른 정책 혜택을 합산하지 않습니다."
+              ]
+            }
+          ],
+          "dashboard": {
+            "schema_version": "dashboard.v1",
+            "scope": "consultation",
+            "metrics": [
+              {
+                "source_task_id": "guided_principal",
+                "source_run_id": "run_bf676e629e4a4d49a4751acc17ab0cbf",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "guided_principal:run_bf676e629e4a4d49a4751acc17ab0cbf:allocation:deposit_total_krw",
+                "name": "deposit_total_krw",
+                "value": 10000000,
+                "unit": "KRW",
+                "value_kind": "planned",
+                "evidence_ref": "calc:guided_principal:run_bf676e629e4a4d49a4751acc17ab0cbf:allocation",
+                "as_of": "2026-12-08",
+                "calculation_alias": "allocation"
+              },
+              {
+                "source_task_id": "guided_principal",
+                "source_run_id": "run_bf676e629e4a4d49a4751acc17ab0cbf",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "guided_principal:run_bf676e629e4a4d49a4751acc17ab0cbf:allocation:emergency_reserve_krw",
+                "name": "emergency_reserve_krw",
+                "value": 3000000,
+                "unit": "KRW",
+                "value_kind": "planned",
+                "evidence_ref": "calc:guided_principal:run_bf676e629e4a4d49a4751acc17ab0cbf:allocation",
+                "as_of": "2026-12-08",
+                "calculation_alias": "allocation"
+              },
+              {
+                "source_task_id": "guided_principal",
+                "source_run_id": "run_bf676e629e4a4d49a4751acc17ab0cbf",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "guided_principal:run_bf676e629e4a4d49a4751acc17ab0cbf:allocation:principal_krw",
+                "name": "principal_krw",
+                "value": 7000000,
+                "unit": "KRW",
+                "value_kind": "planned",
+                "evidence_ref": "calc:guided_principal:run_bf676e629e4a4d49a4751acc17ab0cbf:allocation",
+                "as_of": "2026-12-08",
+                "calculation_alias": "allocation"
+              },
+              {
+                "source_task_id": "candidate__fc42bf285f71648dd7808802aec23a51",
+                "source_run_id": "run_4691a72cd4254cb5a58f3a99401b9a87",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:allocation:deposit_total_krw",
+                "name": "deposit_total_krw",
+                "value": 10000000,
+                "unit": "KRW",
+                "value_kind": "planned",
+                "evidence_ref": "calc:candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:allocation",
+                "as_of": "2026-12-08",
+                "calculation_alias": "allocation"
+              },
+              {
+                "source_task_id": "candidate__fc42bf285f71648dd7808802aec23a51",
+                "source_run_id": "run_4691a72cd4254cb5a58f3a99401b9a87",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:allocation:emergency_reserve_krw",
+                "name": "emergency_reserve_krw",
+                "value": 3000000,
+                "unit": "KRW",
+                "value_kind": "planned",
+                "evidence_ref": "calc:candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:allocation",
+                "as_of": "2026-12-08",
+                "calculation_alias": "allocation"
+              },
+              {
+                "source_task_id": "candidate__fc42bf285f71648dd7808802aec23a51",
+                "source_run_id": "run_4691a72cd4254cb5a58f3a99401b9a87",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:allocation:principal_krw",
+                "name": "principal_krw",
+                "value": 7000000,
+                "unit": "KRW",
+                "value_kind": "planned",
+                "evidence_ref": "calc:candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:allocation",
+                "as_of": "2026-12-08",
+                "calculation_alias": "allocation"
+              },
+              {
+                "source_task_id": "candidate__fc42bf285f71648dd7808802aec23a51",
+                "source_run_id": "run_4691a72cd4254cb5a58f3a99401b9a87",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest:principal_krw",
+                "name": "principal_krw",
+                "value": 7000000,
+                "unit": "KRW",
+                "value_kind": "assumed",
+                "evidence_ref": "calc:candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest",
+                "as_of": "2026-12-08",
+                "calculation_alias": "interest",
+                "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016",
+                "candidate_refs": [
+                  "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016"
+                ],
+                "calculation_assumptions": [
+                  "복리 적용 주기 미확인: 연 12회 가정",
+                  "개인 과세 조건 미확인: 세율 15.4% 가정"
+                ]
+              },
+              {
+                "source_task_id": "candidate__fc42bf285f71648dd7808802aec23a51",
+                "source_run_id": "run_4691a72cd4254cb5a58f3a99401b9a87",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest:gross_interest_krw",
+                "name": "gross_interest_krw",
+                "value": 300454,
+                "unit": "KRW",
+                "value_kind": "assumed",
+                "evidence_ref": "calc:candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest",
+                "as_of": "2026-12-08",
+                "amount_basis": "gross",
+                "calculation_alias": "interest",
+                "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016",
+                "candidate_refs": [
+                  "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016"
+                ],
+                "calculation_assumptions": [
+                  "복리 적용 주기 미확인: 연 12회 가정",
+                  "개인 과세 조건 미확인: 세율 15.4% 가정"
+                ]
+              },
+              {
+                "source_task_id": "candidate__fc42bf285f71648dd7808802aec23a51",
+                "source_run_id": "run_4691a72cd4254cb5a58f3a99401b9a87",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest:gross_maturity_krw",
+                "name": "gross_maturity_krw",
+                "value": 7300454,
+                "unit": "KRW",
+                "value_kind": "assumed",
+                "evidence_ref": "calc:candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest",
+                "as_of": "2026-12-08",
+                "amount_basis": "gross",
+                "calculation_alias": "interest",
+                "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016",
+                "candidate_refs": [
+                  "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016"
+                ],
+                "calculation_assumptions": [
+                  "복리 적용 주기 미확인: 연 12회 가정",
+                  "개인 과세 조건 미확인: 세율 15.4% 가정"
+                ]
+              },
+              {
+                "source_task_id": "candidate__fc42bf285f71648dd7808802aec23a51",
+                "source_run_id": "run_4691a72cd4254cb5a58f3a99401b9a87",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest:tax_krw",
+                "name": "tax_krw",
+                "value": 46270,
+                "unit": "KRW",
+                "value_kind": "assumed",
+                "evidence_ref": "calc:candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest",
+                "as_of": "2026-12-08",
+                "calculation_alias": "interest",
+                "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016",
+                "candidate_refs": [
+                  "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016"
+                ],
+                "calculation_assumptions": [
+                  "복리 적용 주기 미확인: 연 12회 가정",
+                  "개인 과세 조건 미확인: 세율 15.4% 가정"
+                ]
+              },
+              {
+                "source_task_id": "candidate__fc42bf285f71648dd7808802aec23a51",
+                "source_run_id": "run_4691a72cd4254cb5a58f3a99401b9a87",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest:net_interest_krw",
+                "name": "net_interest_krw",
+                "value": 254184,
+                "unit": "KRW",
+                "value_kind": "assumed",
+                "evidence_ref": "calc:candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest",
+                "as_of": "2026-12-08",
+                "amount_basis": "net",
+                "calculation_alias": "interest",
+                "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016",
+                "candidate_refs": [
+                  "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016"
+                ],
+                "calculation_assumptions": [
+                  "복리 적용 주기 미확인: 연 12회 가정",
+                  "개인 과세 조건 미확인: 세율 15.4% 가정"
+                ]
+              },
+              {
+                "source_task_id": "candidate__fc42bf285f71648dd7808802aec23a51",
+                "source_run_id": "run_4691a72cd4254cb5a58f3a99401b9a87",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest:net_maturity_krw",
+                "name": "net_maturity_krw",
+                "value": 7254184,
+                "unit": "KRW",
+                "value_kind": "assumed",
+                "evidence_ref": "calc:candidate__fc42bf285f71648dd7808802aec23a51:run_4691a72cd4254cb5a58f3a99401b9a87:interest",
+                "as_of": "2026-12-08",
+                "amount_basis": "net",
+                "calculation_alias": "interest",
+                "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016",
+                "candidate_refs": [
+                  "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010438:240016"
+                ],
+                "calculation_assumptions": [
+                  "복리 적용 주기 미확인: 연 12회 가정",
+                  "개인 과세 조건 미확인: 세율 15.4% 가정"
+                ]
+              },
+              {
+                "source_task_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf",
+                "source_run_id": "run_c5e07635af3847a7bffb8646d20d2846",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:allocation:deposit_total_krw",
+                "name": "deposit_total_krw",
+                "value": 10000000,
+                "unit": "KRW",
+                "value_kind": "planned",
+                "evidence_ref": "calc:candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:allocation",
+                "as_of": "2026-12-08",
+                "calculation_alias": "allocation"
+              },
+              {
+                "source_task_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf",
+                "source_run_id": "run_c5e07635af3847a7bffb8646d20d2846",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:allocation:emergency_reserve_krw",
+                "name": "emergency_reserve_krw",
+                "value": 3000000,
+                "unit": "KRW",
+                "value_kind": "planned",
+                "evidence_ref": "calc:candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:allocation",
+                "as_of": "2026-12-08",
+                "calculation_alias": "allocation"
+              },
+              {
+                "source_task_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf",
+                "source_run_id": "run_c5e07635af3847a7bffb8646d20d2846",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:allocation:principal_krw",
+                "name": "principal_krw",
+                "value": 7000000,
+                "unit": "KRW",
+                "value_kind": "planned",
+                "evidence_ref": "calc:candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:allocation",
+                "as_of": "2026-12-08",
+                "calculation_alias": "allocation"
+              },
+              {
+                "source_task_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf",
+                "source_run_id": "run_c5e07635af3847a7bffb8646d20d2846",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest:principal_krw",
+                "name": "principal_krw",
+                "value": 7000000,
+                "unit": "KRW",
+                "value_kind": "assumed",
+                "evidence_ref": "calc:candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest",
+                "as_of": "2026-12-08",
+                "calculation_alias": "interest",
+                "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050",
+                "candidate_refs": [
+                  "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050"
+                ],
+                "calculation_assumptions": [
+                  "복리 적용 주기 미확인: 연 12회 가정",
+                  "개인 과세 조건 미확인: 세율 15.4% 가정"
+                ]
+              },
+              {
+                "source_task_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf",
+                "source_run_id": "run_c5e07635af3847a7bffb8646d20d2846",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest:gross_interest_krw",
+                "name": "gross_interest_krw",
+                "value": 299726,
+                "unit": "KRW",
+                "value_kind": "assumed",
+                "evidence_ref": "calc:candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest",
+                "as_of": "2026-12-08",
+                "amount_basis": "gross",
+                "calculation_alias": "interest",
+                "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050",
+                "candidate_refs": [
+                  "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050"
+                ],
+                "calculation_assumptions": [
+                  "복리 적용 주기 미확인: 연 12회 가정",
+                  "개인 과세 조건 미확인: 세율 15.4% 가정"
+                ]
+              },
+              {
+                "source_task_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf",
+                "source_run_id": "run_c5e07635af3847a7bffb8646d20d2846",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest:gross_maturity_krw",
+                "name": "gross_maturity_krw",
+                "value": 7299726,
+                "unit": "KRW",
+                "value_kind": "assumed",
+                "evidence_ref": "calc:candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest",
+                "as_of": "2026-12-08",
+                "amount_basis": "gross",
+                "calculation_alias": "interest",
+                "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050",
+                "candidate_refs": [
+                  "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050"
+                ],
+                "calculation_assumptions": [
+                  "복리 적용 주기 미확인: 연 12회 가정",
+                  "개인 과세 조건 미확인: 세율 15.4% 가정"
+                ]
+              },
+              {
+                "source_task_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf",
+                "source_run_id": "run_c5e07635af3847a7bffb8646d20d2846",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest:tax_krw",
+                "name": "tax_krw",
+                "value": 46158,
+                "unit": "KRW",
+                "value_kind": "assumed",
+                "evidence_ref": "calc:candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest",
+                "as_of": "2026-12-08",
+                "calculation_alias": "interest",
+                "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050",
+                "candidate_refs": [
+                  "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050"
+                ],
+                "calculation_assumptions": [
+                  "복리 적용 주기 미확인: 연 12회 가정",
+                  "개인 과세 조건 미확인: 세율 15.4% 가정"
+                ]
+              },
+              {
+                "source_task_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf",
+                "source_run_id": "run_c5e07635af3847a7bffb8646d20d2846",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest:net_interest_krw",
+                "name": "net_interest_krw",
+                "value": 253568,
+                "unit": "KRW",
+                "value_kind": "assumed",
+                "evidence_ref": "calc:candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest",
+                "as_of": "2026-12-08",
+                "amount_basis": "net",
+                "calculation_alias": "interest",
+                "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050",
+                "candidate_refs": [
+                  "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050"
+                ],
+                "calculation_assumptions": [
+                  "복리 적용 주기 미확인: 연 12회 가정",
+                  "개인 과세 조건 미확인: 세율 15.4% 가정"
+                ]
+              },
+              {
+                "source_task_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf",
+                "source_run_id": "run_c5e07635af3847a7bffb8646d20d2846",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest:net_maturity_krw",
+                "name": "net_maturity_krw",
+                "value": 7253568,
+                "unit": "KRW",
+                "value_kind": "assumed",
+                "evidence_ref": "calc:candidate__8b53f86bf144546737f0e975f4a3e6cf:run_c5e07635af3847a7bffb8646d20d2846:interest",
+                "as_of": "2026-12-08",
+                "amount_basis": "net",
+                "calculation_alias": "interest",
+                "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050",
+                "candidate_refs": [
+                  "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010488:240050"
+                ],
+                "calculation_assumptions": [
+                  "복리 적용 주기 미확인: 연 12회 가정",
+                  "개인 과세 조건 미확인: 세율 15.4% 가정"
+                ]
+              },
+              {
+                "source_task_id": "candidate__9342265a39eb6dd105863bb470cc7be8",
+                "source_run_id": "run_aba5b1701fbf410b93d736c4f205d6f0",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:allocation:deposit_total_krw",
+                "name": "deposit_total_krw",
+                "value": 10000000,
+                "unit": "KRW",
+                "value_kind": "planned",
+                "evidence_ref": "calc:candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:allocation",
+                "as_of": "2026-12-08",
+                "calculation_alias": "allocation"
+              },
+              {
+                "source_task_id": "candidate__9342265a39eb6dd105863bb470cc7be8",
+                "source_run_id": "run_aba5b1701fbf410b93d736c4f205d6f0",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:allocation:emergency_reserve_krw",
+                "name": "emergency_reserve_krw",
+                "value": 3000000,
+                "unit": "KRW",
+                "value_kind": "planned",
+                "evidence_ref": "calc:candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:allocation",
+                "as_of": "2026-12-08",
+                "calculation_alias": "allocation"
+              },
+              {
+                "source_task_id": "candidate__9342265a39eb6dd105863bb470cc7be8",
+                "source_run_id": "run_aba5b1701fbf410b93d736c4f205d6f0",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:allocation:principal_krw",
+                "name": "principal_krw",
+                "value": 7000000,
+                "unit": "KRW",
+                "value_kind": "planned",
+                "evidence_ref": "calc:candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:allocation",
+                "as_of": "2026-12-08",
+                "calculation_alias": "allocation"
+              },
+              {
+                "source_task_id": "candidate__9342265a39eb6dd105863bb470cc7be8",
+                "source_run_id": "run_aba5b1701fbf410b93d736c4f205d6f0",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest:principal_krw",
+                "name": "principal_krw",
+                "value": 7000000,
+                "unit": "KRW",
+                "value_kind": "assumed",
+                "evidence_ref": "calc:candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest",
+                "as_of": "2026-12-08",
+                "calculation_alias": "interest",
+                "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007",
+                "candidate_refs": [
+                  "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007"
+                ],
+                "calculation_assumptions": [
+                  "복리 적용 주기 미확인: 연 12회 가정",
+                  "개인 과세 조건 미확인: 세율 15.4% 가정"
+                ]
+              },
+              {
+                "source_task_id": "candidate__9342265a39eb6dd105863bb470cc7be8",
+                "source_run_id": "run_aba5b1701fbf410b93d736c4f205d6f0",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest:gross_interest_krw",
+                "name": "gross_interest_krw",
+                "value": 296090,
+                "unit": "KRW",
+                "value_kind": "assumed",
+                "evidence_ref": "calc:candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest",
+                "as_of": "2026-12-08",
+                "amount_basis": "gross",
+                "calculation_alias": "interest",
+                "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007",
+                "candidate_refs": [
+                  "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007"
+                ],
+                "calculation_assumptions": [
+                  "복리 적용 주기 미확인: 연 12회 가정",
+                  "개인 과세 조건 미확인: 세율 15.4% 가정"
+                ]
+              },
+              {
+                "source_task_id": "candidate__9342265a39eb6dd105863bb470cc7be8",
+                "source_run_id": "run_aba5b1701fbf410b93d736c4f205d6f0",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest:gross_maturity_krw",
+                "name": "gross_maturity_krw",
+                "value": 7296090,
+                "unit": "KRW",
+                "value_kind": "assumed",
+                "evidence_ref": "calc:candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest",
+                "as_of": "2026-12-08",
+                "amount_basis": "gross",
+                "calculation_alias": "interest",
+                "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007",
+                "candidate_refs": [
+                  "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007"
+                ],
+                "calculation_assumptions": [
+                  "복리 적용 주기 미확인: 연 12회 가정",
+                  "개인 과세 조건 미확인: 세율 15.4% 가정"
+                ]
+              },
+              {
+                "source_task_id": "candidate__9342265a39eb6dd105863bb470cc7be8",
+                "source_run_id": "run_aba5b1701fbf410b93d736c4f205d6f0",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest:tax_krw",
+                "name": "tax_krw",
+                "value": 45598,
+                "unit": "KRW",
+                "value_kind": "assumed",
+                "evidence_ref": "calc:candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest",
+                "as_of": "2026-12-08",
+                "calculation_alias": "interest",
+                "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007",
+                "candidate_refs": [
+                  "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007"
+                ],
+                "calculation_assumptions": [
+                  "복리 적용 주기 미확인: 연 12회 가정",
+                  "개인 과세 조건 미확인: 세율 15.4% 가정"
+                ]
+              },
+              {
+                "source_task_id": "candidate__9342265a39eb6dd105863bb470cc7be8",
+                "source_run_id": "run_aba5b1701fbf410b93d736c4f205d6f0",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest:net_interest_krw",
+                "name": "net_interest_krw",
+                "value": 250492,
+                "unit": "KRW",
+                "value_kind": "assumed",
+                "evidence_ref": "calc:candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest",
+                "as_of": "2026-12-08",
+                "amount_basis": "net",
+                "calculation_alias": "interest",
+                "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007",
+                "candidate_refs": [
+                  "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007"
+                ],
+                "calculation_assumptions": [
+                  "복리 적용 주기 미확인: 연 12회 가정",
+                  "개인 과세 조건 미확인: 세율 15.4% 가정"
+                ]
+              },
+              {
+                "source_task_id": "candidate__9342265a39eb6dd105863bb470cc7be8",
+                "source_run_id": "run_aba5b1701fbf410b93d736c4f205d6f0",
+                "plan_revision": 1,
+                "scenario_id": null,
+                "metric_id": "candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest:net_maturity_krw",
+                "name": "net_maturity_krw",
+                "value": 7250492,
+                "unit": "KRW",
+                "value_kind": "assumed",
+                "evidence_ref": "calc:candidate__9342265a39eb6dd105863bb470cc7be8:run_aba5b1701fbf410b93d736c4f205d6f0:interest",
+                "as_of": "2026-12-08",
+                "amount_basis": "net",
+                "calculation_alias": "interest",
+                "candidate_ref": "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007",
+                "candidate_refs": [
+                  "guided_product/run_5ea72523a5514ba38f9dcc9c867e3d15/product:fss:deposit:0010551:240007"
+                ],
+                "calculation_assumptions": [
+                  "복리 적용 주기 미확인: 연 12회 가정",
+                  "개인 과세 조건 미확인: 세율 15.4% 가정"
+                ]
+              }
+            ],
+            "series": [],
+            "goals": [],
+            "asset_snapshots": [],
+            "roadmap": [],
+            "warnings": []
+          },
+          "pending_input": [],
+          "final_advice_validation": "passed",
+          "execution": {
+            "elapsed_ms": 23546,
+            "llm_calls": 3,
+            "tasks": [
+              {
+                "task_id": "guided_product",
+                "agent": "product",
+                "scenario_id": null,
+                "run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                "status": "completed",
+                "depends_on": [],
+                "error_type": null,
+                "candidate_scope": null
+              },
+              {
+                "task_id": "guided_principal",
+                "agent": "fund",
+                "scenario_id": null,
+                "run_id": "run_bf676e629e4a4d49a4751acc17ab0cbf",
+                "status": "completed",
+                "depends_on": [],
+                "error_type": null,
+                "candidate_scope": null
+              },
+              {
+                "task_id": "candidate__fc42bf285f71648dd7808802aec23a51",
+                "agent": "fund",
+                "scenario_id": null,
+                "run_id": "run_4691a72cd4254cb5a58f3a99401b9a87",
+                "status": "completed",
+                "depends_on": [
+                  "guided_product"
+                ],
+                "error_type": null,
+                "candidate_scope": {
+                  "template_task_id": "guided_interest",
+                  "source_task_id": "guided_product",
+                  "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                  "plan_revision": 1,
+                  "candidate_id": "product:fss:deposit:0010438:240016",
+                  "rate_option_id": "fss:deposit:0010438:240016:202610:M:12"
+                }
+              },
+              {
+                "task_id": "candidate__8b53f86bf144546737f0e975f4a3e6cf",
+                "agent": "fund",
+                "scenario_id": null,
+                "run_id": "run_c5e07635af3847a7bffb8646d20d2846",
+                "status": "completed",
+                "depends_on": [
+                  "guided_product"
+                ],
+                "error_type": null,
+                "candidate_scope": {
+                  "template_task_id": "guided_interest",
+                  "source_task_id": "guided_product",
+                  "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                  "plan_revision": 1,
+                  "candidate_id": "product:fss:deposit:0010488:240050",
+                  "rate_option_id": "fss:deposit:0010488:240050:202610:M:12"
+                }
+              },
+              {
+                "task_id": "candidate__9342265a39eb6dd105863bb470cc7be8",
+                "agent": "fund",
+                "scenario_id": null,
+                "run_id": "run_aba5b1701fbf410b93d736c4f205d6f0",
+                "status": "completed",
+                "depends_on": [
+                  "guided_product"
+                ],
+                "error_type": null,
+                "candidate_scope": {
+                  "template_task_id": "guided_interest",
+                  "source_task_id": "guided_product",
+                  "source_run_id": "run_5ea72523a5514ba38f9dcc9c867e3d15",
+                  "plan_revision": 1,
+                  "candidate_id": "product:fss:deposit:0010551:240007",
+                  "rate_option_id": "fss:deposit:0010551:240007:202610:M:12"
+                }
+              }
+            ],
+            "candidate_delivery": null,
+            "clarification_origin": null
+          }
+        }
+      }
+    ],
+    "grading_status": "NOT_GRADED",
+    "grading_note": "HTTP status, agent validation and golden correctness are distinct. Human/LLM rubric judge not implemented."
+  }
+]

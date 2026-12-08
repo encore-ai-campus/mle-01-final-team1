@@ -201,9 +201,36 @@ function ProductLookupCard({ card }: { card: ProductFactCard }) {
   </article>
 }
 
+function CatalogueFieldRows({fields,includeMissing=false}:{fields:unknown;includeMissing?:boolean}) {
+  const values=rows(fields).filter(f=>includeMissing||f.value!=null||f.status==='unknown')
+  if(!values.length)return null
+  return <div>{values.map(f=>{
+    const url=safeUrl(f.value), value=f.value
+    const text=value==null?(f.status==='unknown'?'미확인':'공시 미기재'):Array.isArray(value)?texts(value).join(' / '):typeof value==='boolean'?(value?'예':'아니오'):typeof value==='number'&&f.unit?fmt(value,f.unit):String(value)
+    return <div key={str(f.field)} className="fp-value-row" style={{alignItems:'flex-start',gap:12}}><span>{str(f.label)}</span><span style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',textAlign:'right',maxWidth:'72%'}}>{(str(f.field).endsWith('_url')||str(f.field).startsWith('reference_url_'))&&url?<a href={url} target="_blank" rel="noopener noreferrer">링크 열기</a>:text}{f.status==='truncated'?' (일부 표시)':f.status==='unknown'&&value!=null?' (미확인)':''}</span></div>
+  })}</div>
+}
+
+function CandidateCatalogueDetails({details}:{details:Obj}) {
+  if(details.schema_version!=='candidate_display.v1'||details.usage!=='display_only')return null
+  const options=rows(details.all_rate_options),benefits=rows(details.benefits)
+  return <div className="fp-section-text">
+    <b className="small">추가 공시 정보</b>
+    <p className="xs muted">검색된 동일 자료의 표시 전용 정보입니다. 미기재는 제한 없음이나 확정 자격을 의미하지 않습니다.</p>
+    <CatalogueFieldRows fields={details.fields}/>
+    <CatalogueFieldRows fields={details.disclosure_fields}/>
+    {options.length>0&&<details className="fp-details"><summary>공시 금리 옵션 ({options.length}개)</summary><p className="xs muted">선정 옵션 외 금리는 참고용입니다. 실제 계산 적용값은 재무계산 결과를 확인하세요.</p>{options.map(o=><div key={str(o.rate_option_id)} className="fp-rate-option"><b className="small">{o.selected_for_calculation===true?'검색 선정 옵션':'참고용 공시 옵션'}</b><CatalogueFieldRows fields={o.fields}/></div>)}{Number(details.options_omitted)>0&&<p className="xs muted">표시 한도 또는 유효성 검사로 일부 옵션이 생략되었습니다.</p>}</details>}
+    {benefits.map(b=><div className="fp-rate-option" key={str(b.benefit_id)}><b className="small">지원 상세 원문</b><CatalogueFieldRows fields={b.fields}/></div>)}
+    {Number(details.benefits_omitted)>0&&<p className="xs muted">일부 지원 정보가 생략되었습니다.</p>}
+    <details className="fp-details"><summary>미기재 및 미확인 항목</summary><CatalogueFieldRows fields={rows(details.fields).filter(f=>f.value==null||f.status==='unknown')} includeMissing/><CatalogueFieldRows fields={rows(details.disclosure_fields).filter(f=>f.value==null||f.status==='unknown')} includeMissing/></details>
+  </div>
+}
+
 function CandidateCard({card,result,groups,busy,registerBlocked,onRegister}:{card:Obj;result:ChatResponse;groups:CalculationGroup[];busy:boolean;registerBlocked:boolean;onRegister:(card:Obj)=>void}) {
   const r=obj(result.response),a=obj(card.key_attributes),cond=obj(card.condition_assessment), url=safeUrl(card.official_url)||safeUrl(card.application_url),key=candidateKey(card.ref)
   const action=rows(r.saved_item_actions).find(x=>x.candidate_key===key)||{}
+  const catalog=rows(obj(r.dashboard).candidate_catalog).find(c=>key&&candidateKey(c.ref)===key&&(c.scenario_id??null)===(card.scenario_id??null))
+  const displayDetails=obj(catalog?.display_details)
   const rates=rows(a.rate_options)
   const sources=candidateSourceNames(card)
   const policy = card.agent === 'policy' ? policyCardDetails(card) : null
@@ -249,6 +276,7 @@ function CandidateCard({card,result,groups,busy,registerBlocked,onRegister}:{car
           && <div><b>정책 설명</b><p>{policy.policyDescription}</p></div>}
         {policy.applicationMethod && <div><b>신청 방법</b><p>{policy.applicationMethod}</p></div>}
       </div>}
+      <CandidateCatalogueDetails details={displayDetails}/>
       {rates.map((o,i)=><div key={i} className="fp-rate-option"><span className="xs muted">{str(o.rate_option_id)?'공시 옵션 '+(i+1):'금리 정보'}</span><ValueRows values={['term_months','base_rate','max_rate','min_rate','average_rate'].filter(k=>o[k]!==undefined).map(k=>({name:k,...obj(o[k])}))}/></div>)}<ValueRows values={['monthly_limit_krw','principal_limit_krw'].filter(k=>a[k]!==undefined).map(k=>({name:k,...obj(a[k])}))}/>{str(card.summary_reason)&&<p className="small">{str(card.summary_reason)}</p>}{rows(cond.conditions).map((c,i)=><div key={i} className="fp-condition-line"><div className="row between small" style={{ gap: 8 }}><span className="row" style={{ gap: 7 }}><ToneIcon tone={conditionTone(c.status)}/><b>{str(c.label)||str(c.field)}</b></span><ConditionBadge status={c.status}/></div>{str(c.source_text)&&<p className="small">{str(c.source_text)}</p>}</div>)}{str(cond.note)&&<p className="xs muted">{str(cond.note)}</p>} {!policy&&url&&<a className="btn btn-sm" href={url} target="_blank" rel="noopener noreferrer">공식 정보 확인</a>}<button type="button" className="btn btn-sm" disabled={busy||registerBlocked} onClick={()=>onRegister(card)}>이미 가입·수혜 중이라면 등록 상담</button></details>
     <div className="fp-card-actions"><SaveControls action={action} result={result} groups={groups} busy={busy} productName={str(card.name)}/></div>
   </article>
