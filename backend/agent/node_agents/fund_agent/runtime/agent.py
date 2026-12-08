@@ -8,7 +8,7 @@ from typing import Any, Callable
 from .core import Blocked, json_value
 from .tool_manager import ToolManager
 from .result_view import RESULT_SCHEMA_VERSION
-from agent.consultation.recovery import MATURITY_TOOLS,bind_maturity_candidate
+from agent.consultation.recovery import MATURITY_TOOLS,bind_maturity_candidate,candidate_maturity_call
 from agent.consultation.scope import deterministic_calls, KEEP_MARKER
 
 SYSTEM_PROMPT = '''
@@ -180,6 +180,9 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
                 output['warnings'].append('사용자 진술 기반 조건부 계산; 단리·월초 납입 가정이며 실제 해지 환급액/은행 약관/세후 금액이 아님.')
             return output
         manager=ToolManager(request,as_of=as_of)
+        # A candidate task needs no model choice: option + stated amount are the whole input.
+        direct=candidate_maturity_call(request,manager.candidates)
+        if direct:return run_calculations(request,direct,expected_tools=expected_tools,as_of=as_of)
         if model is None:return _envelope_error(request,'failed','Tool Calling 모델 주입 필요')
         bound=model.bind_tools([_schema_for(s) for s in manager.specs.values()]+[_missing_schema()],tool_choice='required')
         messages=[('system',SYSTEM_PROMPT),('human',json.dumps(selection_context(manager),ensure_ascii=False,default=str))]
