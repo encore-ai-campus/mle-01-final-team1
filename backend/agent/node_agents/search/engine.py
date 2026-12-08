@@ -395,6 +395,17 @@ class SearchAgent:
             warnings=list(raw['warnings'])
             if unknown: warnings.append('REQUIRED_FILTER_UNVERIFIED')
             if len(facts)>0 and any(f['status']!='verified' for f in facts): warnings.append('FACTS_NOT_ALL_VERIFIED')
+            if self.domain == 'product' and mode == 'facts':
+                import logging
+                logging.getLogger(__name__).warning(
+                    'Product facts verification: requested=%s returned=%s warnings=%s',
+                    [t['id'] for t in spec.get('targets', []) if t['kind'] == 'product_id'],
+                    [
+                        {'id': f['entity_ref']['id'], 'field': f['field']}
+                        for f in facts
+                    ],
+                    raw['warnings'],
+                )
             missing_facts=False
             if mode!='recommendations':
                 for target in spec.get('targets',[]):
