@@ -28,6 +28,7 @@ from agent.candidates.partial_fund import catalog_only_gap
 from agent.consultation.clarification import combined_query
 from agent.consultation.resume_search import fingerprint, validate_resume
 from agent.candidates.fanout import expand_ready, project_candidate_input, SCOPE
+from agent.node_agents.search.display_details import without_display_details
 from agent.consultation.recovery import (blocked_fund_tasks, catalog_period_not_user_input,
                                          shared_question_applies, task_index, diagnostic_code)
 from agent.graph.state_delta import with_state_delta
@@ -102,6 +103,7 @@ def _build_input(binding: AgentBinding, state: WorkflowState, task: dict) -> Age
     upstream = required_upstream(plan, state.get("agent_results") or {}, task)
     validate_dispatch_scope(task, plan, upstream, state.get("scenario_state"))
     upstream = project_candidate_input(task, upstream, plan["revision"])
+    upstream = without_display_details(upstream)
     answers = scoped_answers(state, task, resolved_task_answers(state, task))
     feedback = revision_feedback(state, task)
     branch = _task_scenario(state, task)
