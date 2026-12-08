@@ -1,0 +1,1236 @@
+[
+  {
+    "test_id": "Q5",
+    "session_group": "Q5_Q6_SHARED",
+    "consultation_id": "consultation_019863d3bed04a8cad7a415235c33019",
+    "status": "partial",
+    "blocker": null,
+    "duration_ms_client": 121915,
+    "turn_count": 1,
+    "scripted_followups_sent": 0,
+    "final_response": {
+      "consultation_id": "consultation_019863d3bed04a8cad7a415235c33019",
+      "status": "partial",
+      "error_code": null,
+      "answer": "확인된 범위의 정보만 정리했습니다. 추가 확인이 필요한 조건은 공식 안내에서 확인해 주세요.\n\nJT쩜피플러스 정기적금 (자격·모집 상태 확인 필요)\n검토 후보입니다. 실제 가입·신청 가능 여부는 공식 안내와 본인 조건을 확인해야 합니다.\n- 기본금리: 공시 기본금리 2.7%/년\n- 최고금리: 공시 최고금리 2.7%/년\n- 상품 기간: 상품 기간 24개월\n- 월 한도: 공시·정책 자료 기준 500,000원/월\n- JT쩜피플러스 정기적금 — 자료상 공시 시작일: 2026-09-21\n\n내맘적금 (자격·모집 상태 확인 필요)\n검토 후보입니다. 실제 가입·신청 가능 여부는 공식 안내와 본인 조건을 확인해야 합니다.\n- 기본금리: 공시 기본금리 2.4%/년\n- 최고금리: 공시 최고금리 2.9%/년\n- 상품 기간: 상품 기간 24개월\n- 월 한도: 공시·정책 자료 기준 10,000,000원/월\n- 내맘적금 — 자료상 공시 시작일: 2026-10-20\n\n비교 기준 및 결과\n동일한 조건으로 확인된 항목을 비교하거나, 조건이 다른 항목은 구분하여 표시합니다.\n\n주의사항\n- 검색 결과가 전체 상품·정책의 존재 여부를 확정하지 않습니다.\n- JT쩜피플러스 정기적금: 가입·신청 자격 또는 모집 상태 추가 확인이 필요합니다.\n- 내맘적금: 가입·신청 자격 또는 모집 상태 추가 확인이 필요합니다.\n- 자동 문장 작성에 실패하여 검수된 원본 정보만 표시합니다. 개인별 자격이나 전략의 우열은 확정하지 않았습니다.\n- 일부 작업 또는 참조가 검증되지 않아 제외되었습니다. 아래 안내는 확인된 범위의 결과입니다.\n- 후보별 공시 조건과 자격을 나란히 표시합니다. 최고금리를 실제 적용금리로 보거나 서로 다른 정책 혜택을 합산하지 않습니다.",
+      "questions": null,
+      "candidate_cards": [
+        {
+          "ref": {
+            "source_task_id": "savings_search",
+            "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+            "candidate_id": "product:fss:saving:0013308:JTCSB310013"
+          },
+          "scenario_id": null,
+          "agent": "product",
+          "name": "JT쩜피플러스 정기적금",
+          "institution_name": "JT친애저축은행",
+          "category": "savings",
+          "eligibility": {
+            "status": "needs_check",
+            "checks": [],
+            "matched_conditions": [],
+            "unverified_conditions": [
+              "전체 가입·신청 요건의 원문 확인 필요",
+              "현재 신청·판매 여부 확인 필요",
+              "가입 대상은 반려견을 키우는 고객이며, 반려견과 함께 찍은 사진을 제시해야 함",
+              "영업점에서만 가입 가능",
+              "현재 신청·판매 가능 여부 확인 필요"
+            ],
+            "unmatched_conditions": [],
+            "text_review_checks": [
+              {
+                "condition": "가입 대상은 반려견을 키우는 고객이며, 반려견과 함께 찍은 사진을 제시해야 함",
+                "evidence_ref": "savings|fss:saving:0013308:JTCSB310013|eligible_member|processed"
+              },
+              {
+                "condition": "영업점에서만 가입 가능",
+                "evidence_ref": "savings|fss:saving:0013308:JTCSB310013|join_method|processed"
+              },
+              {
+                "condition": "현재 신청·판매 가능 여부 확인 필요",
+                "evidence_ref": "neo4j:ProductDisclosure:fss%3Asaving%3A0013308%3AJTCSB310013%3A202610#disclosure_month"
+              }
+            ]
+          },
+          "availability": "unknown",
+          "as_of": "2026-09-21",
+          "summary_reason": "24개월 정액적립식이며 월 한도가 50만 원으로 요청 납입액에 맞습니다. 공시 기본·최고금리는 연 2.7%이며, 반려견 요건과 영업점 가입 조건은 확인이 필요합니다.",
+          "key_attributes": {
+            "institution_id": "0013308",
+            "institution_name": "JT친애저축은행",
+            "disclosure_status": "unknown",
+            "disclosure_month": "202610",
+            "disclosure_start_date": "2026-09-21",
+            "disclosure_end_date": null,
+            "disclosure_end_date_status": "not_provided",
+            "rate_options": [
+              {
+                "rate_option_id": "fss:saving:0013308:JTCSB310013:202610:S:24:S",
+                "disclosure_id": "fss:saving:0013308:JTCSB310013:202610",
+                "base_rate": {
+                  "value": 2.7,
+                  "unit": "%/year",
+                  "evidence_ref": "savings|fss:saving:0013308:JTCSB310013:202610:S:24:S|base_rate|processed",
+                  "as_of": "2026-09-21"
+                },
+                "max_rate": {
+                  "value": 2.7,
+                  "unit": "%/year",
+                  "evidence_ref": "savings|fss:saving:0013308:JTCSB310013:202610:S:24:S|max_rate|processed",
+                  "as_of": "2026-09-21"
+                },
+                "term_months": {
+                  "value": 24,
+                  "unit": "month",
+                  "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0013308%3AJTCSB310013%3A202610%3AS%3A24%3AS#term_months",
+                  "as_of": "2026-09-21"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate",
+                "rate_type": "단리",
+                "rate_type_code": "S",
+                "saving_type": "정액적립식",
+                "saving_type_code": "S"
+              }
+            ],
+            "join_method": [
+              "영업점"
+            ],
+            "monthly_limit_krw": {
+              "value": 500000,
+              "unit": "KRW/month",
+              "evidence_ref": "savings|fss:saving:0013308:JTCSB310013|additional_note|processed",
+              "as_of": "2026-09-21"
+            },
+            "eligible_member": "반려견을 키우는 고객",
+            "special_condition": "- 반려견을 키우는 고객대상으로 반려견과 함께 찍은 사진 제시\n(스마트폰으로 확인 가능)\n-본인 외 대리인 개설 불가",
+            "additional_note": "1. 1인당 가입한도 : 월 1만원~50만원 \n(1만원 단위로 가입 가능)\n2. 가입기간 : 12개월 또는 24개월만 가능\n3. 지점방문을 통한 상품가입만 가능\n4. 반려견과 함께 찍은사진 직원 제시 필수\n5. 본인 외 대리인 개설 불가",
+            "join_restriction_code": "3"
+          },
+          "evidence_refs": [
+            "neo4j:FinancialProduct:fss%3Asaving%3A0013308%3AJTCSB310013#join_restriction_code",
+            "neo4j:FinancialProduct:fss%3Asaving%3A0013308%3AJTCSB310013#product_name",
+            "neo4j:Institution:0013308#institution_name",
+            "neo4j:ProductDisclosure:fss%3Asaving%3A0013308%3AJTCSB310013%3A202610#disclosure_month",
+            "neo4j:ProductDisclosure:fss%3Asaving%3A0013308%3AJTCSB310013%3A202610#disclosure_start_date",
+            "neo4j:RateOption:fss%3Asaving%3A0013308%3AJTCSB310013%3A202610%3AS%3A24%3AS#term_months",
+            "savings|fss:saving:0013308:JTCSB310013:202610:S:24:S|base_rate|processed",
+            "savings|fss:saving:0013308:JTCSB310013:202610:S:24:S|max_rate|processed",
+            "savings|fss:saving:0013308:JTCSB310013|additional_note|processed",
+            "savings|fss:saving:0013308:JTCSB310013|eligible_member|processed",
+            "savings|fss:saving:0013308:JTCSB310013|join_method|processed",
+            "savings|fss:saving:0013308:JTCSB310013|special_condition|processed"
+          ]
+        },
+        {
+          "ref": {
+            "source_task_id": "savings_search",
+            "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+            "candidate_id": "product:fss:saving:0013909:53"
+          },
+          "scenario_id": null,
+          "agent": "product",
+          "name": "내맘적금",
+          "institution_name": "주식회사 하나은행",
+          "category": "savings",
+          "eligibility": {
+            "status": "needs_check",
+            "checks": [],
+            "matched_conditions": [],
+            "unverified_conditions": [
+              "전체 가입·신청 요건의 원문 확인 필요",
+              "현재 신청·판매 여부 확인 필요",
+              "가입 대상은 실명의 개인 또는 개인사업자",
+              "하나은행 통장에서 계약기간의 절반 이상 월부금 자동이체 실적을 충족해야 연 0.50% 우대",
+              "현재 신청·판매 가능 여부 확인 필요"
+            ],
+            "unmatched_conditions": [],
+            "text_review_checks": [
+              {
+                "condition": "가입 대상은 실명의 개인 또는 개인사업자",
+                "evidence_ref": "savings|fss:saving:0013909:53|eligible_member|processed"
+              },
+              {
+                "condition": "하나은행 통장에서 계약기간의 절반 이상 월부금 자동이체 실적을 충족해야 연 0.50% 우대",
+                "evidence_ref": "savings|fss:saving:0013909:53|special_condition|processed"
+              },
+              {
+                "condition": "현재 신청·판매 가능 여부 확인 필요",
+                "evidence_ref": "neo4j:ProductDisclosure:fss%3Asaving%3A0013909%3A53%3A202610#disclosure_month"
+              }
+            ]
+          },
+          "availability": "unknown",
+          "as_of": "2026-10-20",
+          "summary_reason": "24개월 정액적립식이며 월 한도가 50만 원을 충족합니다. 공시 기본금리는 연 2.4%, 최고금리는 연 2.9%이고, 최고금리에는 자동이체 실적 조건이 있습니다.",
+          "key_attributes": {
+            "institution_id": "0013909",
+            "institution_name": "주식회사 하나은행",
+            "disclosure_status": "unknown",
+            "disclosure_month": "202610",
+            "disclosure_start_date": "2026-10-20",
+            "disclosure_end_date": null,
+            "disclosure_end_date_status": "not_provided",
+            "rate_options": [
+              {
+                "rate_option_id": "fss:saving:0013909:53:202610:S:24:S",
+                "disclosure_id": "fss:saving:0013909:53:202610",
+                "base_rate": {
+                  "value": 2.4,
+                  "unit": "%/year",
+                  "evidence_ref": "savings|fss:saving:0013909:53:202610:S:24:S|base_rate|processed",
+                  "as_of": "2026-10-20"
+                },
+                "max_rate": {
+                  "value": 2.9,
+                  "unit": "%/year",
+                  "evidence_ref": "savings|fss:saving:0013909:53:202610:S:24:S|max_rate|processed",
+                  "as_of": "2026-10-20"
+                },
+                "term_months": {
+                  "value": 24,
+                  "unit": "month",
+                  "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0013909%3A53%3A202610%3AS%3A24%3AS#term_months",
+                  "as_of": "2026-10-20"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate",
+                "rate_type": "단리",
+                "rate_type_code": "S",
+                "saving_type": "정액적립식",
+                "saving_type_code": "S"
+              }
+            ],
+            "join_method": [
+              "영업점",
+              "인터넷",
+              "스마트폰",
+              "전화(텔레뱅킹)"
+            ],
+            "monthly_limit_krw": {
+              "value": 10000000,
+              "unit": "KRW/month",
+              "evidence_ref": "savings|fss:saving:0013909:53|additional_note|processed",
+              "as_of": "2026-10-20"
+            },
+            "eligible_member": "실명의 개인\n또는 개인사업자(1인 다계좌 가능)",
+            "special_condition": "하나은행 통장에서 계약기간의 1/2이상 월부금 자동이체실적 충족 시 연 0.50%",
+            "additional_note": "1. 1인 다계좌 가능\n2. 가입금액\n   - 1천원 이상~1,000만원 이하(원단위)\n3. 적립한도\n    - 자유적립식 : 매월 1원 이상~1,000만원 이하(원단위)\n    - 정액적립식 : 매월 1천원 이상~1,000만원 이하(원단위)",
+            "join_restriction_code": "1"
+          },
+          "evidence_refs": [
+            "neo4j:FinancialProduct:fss%3Asaving%3A0013909%3A53#join_restriction_code",
+            "neo4j:FinancialProduct:fss%3Asaving%3A0013909%3A53#product_name",
+            "neo4j:Institution:0013909#institution_name",
+            "neo4j:ProductDisclosure:fss%3Asaving%3A0013909%3A53%3A202610#disclosure_month",
+            "neo4j:ProductDisclosure:fss%3Asaving%3A0013909%3A53%3A202610#disclosure_start_date",
+            "neo4j:RateOption:fss%3Asaving%3A0013909%3A53%3A202610%3AS%3A24%3AS#term_months",
+            "savings|fss:saving:0013909:53:202610:S:24:S|base_rate|processed",
+            "savings|fss:saving:0013909:53:202610:S:24:S|max_rate|processed",
+            "savings|fss:saving:0013909:53|additional_note|processed",
+            "savings|fss:saving:0013909:53|eligible_member|processed",
+            "savings|fss:saving:0013909:53|join_method|processed",
+            "savings|fss:saving:0013909:53|special_condition|processed"
+          ]
+        }
+      ],
+      "comparisons": [
+        {
+          "kind": "candidate",
+          "status": "side_by_side",
+          "groups": [
+            {
+              "scenario_id": null,
+              "agent": "product",
+              "category": "savings",
+              "columns": [
+                {
+                  "candidate_ref": {
+                    "source_task_id": "savings_search",
+                    "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                    "candidate_id": "product:fss:saving:0013308:JTCSB310013"
+                  },
+                  "name": "JT쩜피플러스 정기적금",
+                  "eligibility_status": "needs_check",
+                  "availability": "unknown",
+                  "as_of": "2026-09-21"
+                },
+                {
+                  "candidate_ref": {
+                    "source_task_id": "savings_search",
+                    "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                    "candidate_id": "product:fss:saving:0013909:53"
+                  },
+                  "name": "내맘적금",
+                  "eligibility_status": "needs_check",
+                  "availability": "unknown",
+                  "as_of": "2026-10-20"
+                }
+              ],
+              "rows": [
+                {
+                  "name": "base_rate",
+                  "cells": [
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "savings_search",
+                        "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                        "candidate_id": "product:fss:saving:0013308:JTCSB310013"
+                      },
+                      "metric": {
+                        "source_task_id": "savings_search",
+                        "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                        "plan_revision": 2,
+                        "scenario_id": null,
+                        "name": "base_rate",
+                        "value": 2.7,
+                        "unit": "%/year",
+                        "evidence_ref": "savings|fss:saving:0013308:JTCSB310013:202610:S:24:S|base_rate|processed",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:saving:0013308:JTCSB310013",
+                        "source_path": "key_attributes.rate_options.0.base_rate",
+                        "candidate_ref": {
+                          "source_task_id": "savings_search",
+                          "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                          "candidate_id": "product:fss:saving:0013308:JTCSB310013"
+                        },
+                        "as_of": "2026-09-21",
+                        "rate_basis": "advertised_base_rate"
+                      }
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "savings_search",
+                        "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                        "candidate_id": "product:fss:saving:0013909:53"
+                      },
+                      "metric": {
+                        "source_task_id": "savings_search",
+                        "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                        "plan_revision": 2,
+                        "scenario_id": null,
+                        "name": "base_rate",
+                        "value": 2.4,
+                        "unit": "%/year",
+                        "evidence_ref": "savings|fss:saving:0013909:53:202610:S:24:S|base_rate|processed",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:saving:0013909:53",
+                        "source_path": "key_attributes.rate_options.0.base_rate",
+                        "candidate_ref": {
+                          "source_task_id": "savings_search",
+                          "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                          "candidate_id": "product:fss:saving:0013909:53"
+                        },
+                        "as_of": "2026-10-20",
+                        "rate_basis": "advertised_base_rate"
+                      }
+                    }
+                  ],
+                  "status": "side_by_side_only"
+                },
+                {
+                  "name": "max_rate",
+                  "cells": [
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "savings_search",
+                        "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                        "candidate_id": "product:fss:saving:0013308:JTCSB310013"
+                      },
+                      "metric": {
+                        "source_task_id": "savings_search",
+                        "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                        "plan_revision": 2,
+                        "scenario_id": null,
+                        "name": "max_rate",
+                        "value": 2.7,
+                        "unit": "%/year",
+                        "evidence_ref": "savings|fss:saving:0013308:JTCSB310013:202610:S:24:S|max_rate|processed",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:saving:0013308:JTCSB310013",
+                        "source_path": "key_attributes.rate_options.0.max_rate",
+                        "candidate_ref": {
+                          "source_task_id": "savings_search",
+                          "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                          "candidate_id": "product:fss:saving:0013308:JTCSB310013"
+                        },
+                        "as_of": "2026-09-21",
+                        "rate_basis": "advertised_max_rate"
+                      }
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "savings_search",
+                        "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                        "candidate_id": "product:fss:saving:0013909:53"
+                      },
+                      "metric": {
+                        "source_task_id": "savings_search",
+                        "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                        "plan_revision": 2,
+                        "scenario_id": null,
+                        "name": "max_rate",
+                        "value": 2.9,
+                        "unit": "%/year",
+                        "evidence_ref": "savings|fss:saving:0013909:53:202610:S:24:S|max_rate|processed",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:saving:0013909:53",
+                        "source_path": "key_attributes.rate_options.0.max_rate",
+                        "candidate_ref": {
+                          "source_task_id": "savings_search",
+                          "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                          "candidate_id": "product:fss:saving:0013909:53"
+                        },
+                        "as_of": "2026-10-20",
+                        "rate_basis": "advertised_max_rate"
+                      }
+                    }
+                  ],
+                  "status": "side_by_side_only"
+                },
+                {
+                  "name": "term_months",
+                  "cells": [
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "savings_search",
+                        "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                        "candidate_id": "product:fss:saving:0013308:JTCSB310013"
+                      },
+                      "metric": {
+                        "source_task_id": "savings_search",
+                        "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                        "plan_revision": 2,
+                        "scenario_id": null,
+                        "name": "term_months",
+                        "value": 24,
+                        "unit": "month",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0013308%3AJTCSB310013%3A202610%3AS%3A24%3AS#term_months",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:saving:0013308:JTCSB310013",
+                        "source_path": "key_attributes.rate_options.0.term_months",
+                        "candidate_ref": {
+                          "source_task_id": "savings_search",
+                          "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                          "candidate_id": "product:fss:saving:0013308:JTCSB310013"
+                        },
+                        "as_of": "2026-09-21"
+                      }
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "savings_search",
+                        "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                        "candidate_id": "product:fss:saving:0013909:53"
+                      },
+                      "metric": {
+                        "source_task_id": "savings_search",
+                        "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                        "plan_revision": 2,
+                        "scenario_id": null,
+                        "name": "term_months",
+                        "value": 24,
+                        "unit": "month",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0013909%3A53%3A202610%3AS%3A24%3AS#term_months",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:saving:0013909:53",
+                        "source_path": "key_attributes.rate_options.0.term_months",
+                        "candidate_ref": {
+                          "source_task_id": "savings_search",
+                          "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                          "candidate_id": "product:fss:saving:0013909:53"
+                        },
+                        "as_of": "2026-10-20"
+                      }
+                    }
+                  ],
+                  "status": "side_by_side_only"
+                }
+              ]
+            }
+          ],
+          "warnings": [
+            "후보별 공시 조건과 자격을 나란히 표시합니다. 최고금리를 실제 적용금리로 보거나 서로 다른 정책 혜택을 합산하지 않습니다."
+          ]
+        }
+      ],
+      "dashboard": {
+        "schema_version": "dashboard.v1",
+        "scope": "consultation",
+        "metrics": [],
+        "series": [],
+        "goals": [],
+        "asset_snapshots": [],
+        "roadmap": [],
+        "warnings": []
+      },
+      "pending_input": [],
+      "final_advice_validation": "passed",
+      "execution": {
+        "elapsed_ms": 121610,
+        "llm_calls": 16,
+        "tasks": [
+          {
+            "task_id": "savings_search",
+            "agent": "product",
+            "scenario_id": null,
+            "run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+            "status": "completed",
+            "depends_on": [],
+            "error_type": null,
+            "candidate_scope": null
+          },
+          {
+            "task_id": "savings_product_facts",
+            "agent": "product",
+            "scenario_id": null,
+            "run_id": "run_23f053e4c91e4d2fa2b78772d9e46e4d",
+            "status": "completed",
+            "depends_on": [],
+            "error_type": null,
+            "candidate_scope": null
+          },
+          {
+            "task_id": "candidate__7764bcba610fc397bc358a24a336cef9",
+            "agent": "fund",
+            "scenario_id": null,
+            "run_id": "run_dd00c61d72d54317abbbbab9b4ebea19",
+            "status": "needs_input",
+            "depends_on": [
+              "savings_search",
+              "savings_product_facts"
+            ],
+            "error_type": null,
+            "candidate_scope": {
+              "template_task_id": "savings_candidate_calculation",
+              "source_task_id": "savings_search",
+              "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+              "plan_revision": 2,
+              "candidate_id": "product:fss:saving:0013308:JTCSB310013",
+              "rate_option_id": "fss:saving:0013308:JTCSB310013:202610:S:24:S"
+            }
+          },
+          {
+            "task_id": "candidate__8eca3d322a2d3844a05a952a3022586c",
+            "agent": "fund",
+            "scenario_id": null,
+            "run_id": "run_67463305d89543439c0713959bbf34bb",
+            "status": "needs_input",
+            "depends_on": [
+              "savings_search",
+              "savings_product_facts"
+            ],
+            "error_type": null,
+            "candidate_scope": {
+              "template_task_id": "savings_candidate_calculation",
+              "source_task_id": "savings_search",
+              "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+              "plan_revision": 2,
+              "candidate_id": "product:fss:saving:0013909:53",
+              "rate_option_id": "fss:saving:0013909:53:202610:S:24:S"
+            }
+          },
+          {
+            "task_id": "youth_policy_discovery",
+            "agent": "policy",
+            "scenario_id": null,
+            "run_id": "run_3be2977ce15f4ecc806828a005746292",
+            "status": "completed",
+            "depends_on": [],
+            "error_type": null,
+            "candidate_scope": null
+          },
+          {
+            "task_id": "policy_support_calculation",
+            "agent": "fund",
+            "scenario_id": null,
+            "run_id": "run_1091f20935464dea982162a1bb80f75d",
+            "status": "needs_input",
+            "depends_on": [
+              "youth_policy_discovery"
+            ],
+            "error_type": null,
+            "candidate_scope": null
+          }
+        ],
+        "candidate_delivery": null,
+        "clarification_origin": null
+      }
+    },
+    "turns": [
+      {
+        "request_type": "initial",
+        "http_status": 200,
+        "result": {
+          "consultation_id": "consultation_019863d3bed04a8cad7a415235c33019",
+          "status": "partial",
+          "error_code": null,
+          "answer": "확인된 범위의 정보만 정리했습니다. 추가 확인이 필요한 조건은 공식 안내에서 확인해 주세요.\n\nJT쩜피플러스 정기적금 (자격·모집 상태 확인 필요)\n검토 후보입니다. 실제 가입·신청 가능 여부는 공식 안내와 본인 조건을 확인해야 합니다.\n- 기본금리: 공시 기본금리 2.7%/년\n- 최고금리: 공시 최고금리 2.7%/년\n- 상품 기간: 상품 기간 24개월\n- 월 한도: 공시·정책 자료 기준 500,000원/월\n- JT쩜피플러스 정기적금 — 자료상 공시 시작일: 2026-09-21\n\n내맘적금 (자격·모집 상태 확인 필요)\n검토 후보입니다. 실제 가입·신청 가능 여부는 공식 안내와 본인 조건을 확인해야 합니다.\n- 기본금리: 공시 기본금리 2.4%/년\n- 최고금리: 공시 최고금리 2.9%/년\n- 상품 기간: 상품 기간 24개월\n- 월 한도: 공시·정책 자료 기준 10,000,000원/월\n- 내맘적금 — 자료상 공시 시작일: 2026-10-20\n\n비교 기준 및 결과\n동일한 조건으로 확인된 항목을 비교하거나, 조건이 다른 항목은 구분하여 표시합니다.\n\n주의사항\n- 검색 결과가 전체 상품·정책의 존재 여부를 확정하지 않습니다.\n- JT쩜피플러스 정기적금: 가입·신청 자격 또는 모집 상태 추가 확인이 필요합니다.\n- 내맘적금: 가입·신청 자격 또는 모집 상태 추가 확인이 필요합니다.\n- 자동 문장 작성에 실패하여 검수된 원본 정보만 표시합니다. 개인별 자격이나 전략의 우열은 확정하지 않았습니다.\n- 일부 작업 또는 참조가 검증되지 않아 제외되었습니다. 아래 안내는 확인된 범위의 결과입니다.\n- 후보별 공시 조건과 자격을 나란히 표시합니다. 최고금리를 실제 적용금리로 보거나 서로 다른 정책 혜택을 합산하지 않습니다.",
+          "questions": null,
+          "candidate_cards": [
+            {
+              "ref": {
+                "source_task_id": "savings_search",
+                "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                "candidate_id": "product:fss:saving:0013308:JTCSB310013"
+              },
+              "scenario_id": null,
+              "agent": "product",
+              "name": "JT쩜피플러스 정기적금",
+              "institution_name": "JT친애저축은행",
+              "category": "savings",
+              "eligibility": {
+                "status": "needs_check",
+                "checks": [],
+                "matched_conditions": [],
+                "unverified_conditions": [
+                  "전체 가입·신청 요건의 원문 확인 필요",
+                  "현재 신청·판매 여부 확인 필요",
+                  "가입 대상은 반려견을 키우는 고객이며, 반려견과 함께 찍은 사진을 제시해야 함",
+                  "영업점에서만 가입 가능",
+                  "현재 신청·판매 가능 여부 확인 필요"
+                ],
+                "unmatched_conditions": [],
+                "text_review_checks": [
+                  {
+                    "condition": "가입 대상은 반려견을 키우는 고객이며, 반려견과 함께 찍은 사진을 제시해야 함",
+                    "evidence_ref": "savings|fss:saving:0013308:JTCSB310013|eligible_member|processed"
+                  },
+                  {
+                    "condition": "영업점에서만 가입 가능",
+                    "evidence_ref": "savings|fss:saving:0013308:JTCSB310013|join_method|processed"
+                  },
+                  {
+                    "condition": "현재 신청·판매 가능 여부 확인 필요",
+                    "evidence_ref": "neo4j:ProductDisclosure:fss%3Asaving%3A0013308%3AJTCSB310013%3A202610#disclosure_month"
+                  }
+                ]
+              },
+              "availability": "unknown",
+              "as_of": "2026-09-21",
+              "summary_reason": "24개월 정액적립식이며 월 한도가 50만 원으로 요청 납입액에 맞습니다. 공시 기본·최고금리는 연 2.7%이며, 반려견 요건과 영업점 가입 조건은 확인이 필요합니다.",
+              "key_attributes": {
+                "institution_id": "0013308",
+                "institution_name": "JT친애저축은행",
+                "disclosure_status": "unknown",
+                "disclosure_month": "202610",
+                "disclosure_start_date": "2026-09-21",
+                "disclosure_end_date": null,
+                "disclosure_end_date_status": "not_provided",
+                "rate_options": [
+                  {
+                    "rate_option_id": "fss:saving:0013308:JTCSB310013:202610:S:24:S",
+                    "disclosure_id": "fss:saving:0013308:JTCSB310013:202610",
+                    "base_rate": {
+                      "value": 2.7,
+                      "unit": "%/year",
+                      "evidence_ref": "savings|fss:saving:0013308:JTCSB310013:202610:S:24:S|base_rate|processed",
+                      "as_of": "2026-09-21"
+                    },
+                    "max_rate": {
+                      "value": 2.7,
+                      "unit": "%/year",
+                      "evidence_ref": "savings|fss:saving:0013308:JTCSB310013:202610:S:24:S|max_rate|processed",
+                      "as_of": "2026-09-21"
+                    },
+                    "term_months": {
+                      "value": 24,
+                      "unit": "month",
+                      "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0013308%3AJTCSB310013%3A202610%3AS%3A24%3AS#term_months",
+                      "as_of": "2026-09-21"
+                    },
+                    "base_rate_basis": "advertised_base_rate",
+                    "max_rate_basis": "advertised_max_rate",
+                    "rate_type": "단리",
+                    "rate_type_code": "S",
+                    "saving_type": "정액적립식",
+                    "saving_type_code": "S"
+                  }
+                ],
+                "join_method": [
+                  "영업점"
+                ],
+                "monthly_limit_krw": {
+                  "value": 500000,
+                  "unit": "KRW/month",
+                  "evidence_ref": "savings|fss:saving:0013308:JTCSB310013|additional_note|processed",
+                  "as_of": "2026-09-21"
+                },
+                "eligible_member": "반려견을 키우는 고객",
+                "special_condition": "- 반려견을 키우는 고객대상으로 반려견과 함께 찍은 사진 제시\n(스마트폰으로 확인 가능)\n-본인 외 대리인 개설 불가",
+                "additional_note": "1. 1인당 가입한도 : 월 1만원~50만원 \n(1만원 단위로 가입 가능)\n2. 가입기간 : 12개월 또는 24개월만 가능\n3. 지점방문을 통한 상품가입만 가능\n4. 반려견과 함께 찍은사진 직원 제시 필수\n5. 본인 외 대리인 개설 불가",
+                "join_restriction_code": "3"
+              },
+              "evidence_refs": [
+                "neo4j:FinancialProduct:fss%3Asaving%3A0013308%3AJTCSB310013#join_restriction_code",
+                "neo4j:FinancialProduct:fss%3Asaving%3A0013308%3AJTCSB310013#product_name",
+                "neo4j:Institution:0013308#institution_name",
+                "neo4j:ProductDisclosure:fss%3Asaving%3A0013308%3AJTCSB310013%3A202610#disclosure_month",
+                "neo4j:ProductDisclosure:fss%3Asaving%3A0013308%3AJTCSB310013%3A202610#disclosure_start_date",
+                "neo4j:RateOption:fss%3Asaving%3A0013308%3AJTCSB310013%3A202610%3AS%3A24%3AS#term_months",
+                "savings|fss:saving:0013308:JTCSB310013:202610:S:24:S|base_rate|processed",
+                "savings|fss:saving:0013308:JTCSB310013:202610:S:24:S|max_rate|processed",
+                "savings|fss:saving:0013308:JTCSB310013|additional_note|processed",
+                "savings|fss:saving:0013308:JTCSB310013|eligible_member|processed",
+                "savings|fss:saving:0013308:JTCSB310013|join_method|processed",
+                "savings|fss:saving:0013308:JTCSB310013|special_condition|processed"
+              ]
+            },
+            {
+              "ref": {
+                "source_task_id": "savings_search",
+                "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                "candidate_id": "product:fss:saving:0013909:53"
+              },
+              "scenario_id": null,
+              "agent": "product",
+              "name": "내맘적금",
+              "institution_name": "주식회사 하나은행",
+              "category": "savings",
+              "eligibility": {
+                "status": "needs_check",
+                "checks": [],
+                "matched_conditions": [],
+                "unverified_conditions": [
+                  "전체 가입·신청 요건의 원문 확인 필요",
+                  "현재 신청·판매 여부 확인 필요",
+                  "가입 대상은 실명의 개인 또는 개인사업자",
+                  "하나은행 통장에서 계약기간의 절반 이상 월부금 자동이체 실적을 충족해야 연 0.50% 우대",
+                  "현재 신청·판매 가능 여부 확인 필요"
+                ],
+                "unmatched_conditions": [],
+                "text_review_checks": [
+                  {
+                    "condition": "가입 대상은 실명의 개인 또는 개인사업자",
+                    "evidence_ref": "savings|fss:saving:0013909:53|eligible_member|processed"
+                  },
+                  {
+                    "condition": "하나은행 통장에서 계약기간의 절반 이상 월부금 자동이체 실적을 충족해야 연 0.50% 우대",
+                    "evidence_ref": "savings|fss:saving:0013909:53|special_condition|processed"
+                  },
+                  {
+                    "condition": "현재 신청·판매 가능 여부 확인 필요",
+                    "evidence_ref": "neo4j:ProductDisclosure:fss%3Asaving%3A0013909%3A53%3A202610#disclosure_month"
+                  }
+                ]
+              },
+              "availability": "unknown",
+              "as_of": "2026-10-20",
+              "summary_reason": "24개월 정액적립식이며 월 한도가 50만 원을 충족합니다. 공시 기본금리는 연 2.4%, 최고금리는 연 2.9%이고, 최고금리에는 자동이체 실적 조건이 있습니다.",
+              "key_attributes": {
+                "institution_id": "0013909",
+                "institution_name": "주식회사 하나은행",
+                "disclosure_status": "unknown",
+                "disclosure_month": "202610",
+                "disclosure_start_date": "2026-10-20",
+                "disclosure_end_date": null,
+                "disclosure_end_date_status": "not_provided",
+                "rate_options": [
+                  {
+                    "rate_option_id": "fss:saving:0013909:53:202610:S:24:S",
+                    "disclosure_id": "fss:saving:0013909:53:202610",
+                    "base_rate": {
+                      "value": 2.4,
+                      "unit": "%/year",
+                      "evidence_ref": "savings|fss:saving:0013909:53:202610:S:24:S|base_rate|processed",
+                      "as_of": "2026-10-20"
+                    },
+                    "max_rate": {
+                      "value": 2.9,
+                      "unit": "%/year",
+                      "evidence_ref": "savings|fss:saving:0013909:53:202610:S:24:S|max_rate|processed",
+                      "as_of": "2026-10-20"
+                    },
+                    "term_months": {
+                      "value": 24,
+                      "unit": "month",
+                      "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0013909%3A53%3A202610%3AS%3A24%3AS#term_months",
+                      "as_of": "2026-10-20"
+                    },
+                    "base_rate_basis": "advertised_base_rate",
+                    "max_rate_basis": "advertised_max_rate",
+                    "rate_type": "단리",
+                    "rate_type_code": "S",
+                    "saving_type": "정액적립식",
+                    "saving_type_code": "S"
+                  }
+                ],
+                "join_method": [
+                  "영업점",
+                  "인터넷",
+                  "스마트폰",
+                  "전화(텔레뱅킹)"
+                ],
+                "monthly_limit_krw": {
+                  "value": 10000000,
+                  "unit": "KRW/month",
+                  "evidence_ref": "savings|fss:saving:0013909:53|additional_note|processed",
+                  "as_of": "2026-10-20"
+                },
+                "eligible_member": "실명의 개인\n또는 개인사업자(1인 다계좌 가능)",
+                "special_condition": "하나은행 통장에서 계약기간의 1/2이상 월부금 자동이체실적 충족 시 연 0.50%",
+                "additional_note": "1. 1인 다계좌 가능\n2. 가입금액\n   - 1천원 이상~1,000만원 이하(원단위)\n3. 적립한도\n    - 자유적립식 : 매월 1원 이상~1,000만원 이하(원단위)\n    - 정액적립식 : 매월 1천원 이상~1,000만원 이하(원단위)",
+                "join_restriction_code": "1"
+              },
+              "evidence_refs": [
+                "neo4j:FinancialProduct:fss%3Asaving%3A0013909%3A53#join_restriction_code",
+                "neo4j:FinancialProduct:fss%3Asaving%3A0013909%3A53#product_name",
+                "neo4j:Institution:0013909#institution_name",
+                "neo4j:ProductDisclosure:fss%3Asaving%3A0013909%3A53%3A202610#disclosure_month",
+                "neo4j:ProductDisclosure:fss%3Asaving%3A0013909%3A53%3A202610#disclosure_start_date",
+                "neo4j:RateOption:fss%3Asaving%3A0013909%3A53%3A202610%3AS%3A24%3AS#term_months",
+                "savings|fss:saving:0013909:53:202610:S:24:S|base_rate|processed",
+                "savings|fss:saving:0013909:53:202610:S:24:S|max_rate|processed",
+                "savings|fss:saving:0013909:53|additional_note|processed",
+                "savings|fss:saving:0013909:53|eligible_member|processed",
+                "savings|fss:saving:0013909:53|join_method|processed",
+                "savings|fss:saving:0013909:53|special_condition|processed"
+              ]
+            }
+          ],
+          "comparisons": [
+            {
+              "kind": "candidate",
+              "status": "side_by_side",
+              "groups": [
+                {
+                  "scenario_id": null,
+                  "agent": "product",
+                  "category": "savings",
+                  "columns": [
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "savings_search",
+                        "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                        "candidate_id": "product:fss:saving:0013308:JTCSB310013"
+                      },
+                      "name": "JT쩜피플러스 정기적금",
+                      "eligibility_status": "needs_check",
+                      "availability": "unknown",
+                      "as_of": "2026-09-21"
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "savings_search",
+                        "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                        "candidate_id": "product:fss:saving:0013909:53"
+                      },
+                      "name": "내맘적금",
+                      "eligibility_status": "needs_check",
+                      "availability": "unknown",
+                      "as_of": "2026-10-20"
+                    }
+                  ],
+                  "rows": [
+                    {
+                      "name": "base_rate",
+                      "cells": [
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "savings_search",
+                            "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                            "candidate_id": "product:fss:saving:0013308:JTCSB310013"
+                          },
+                          "metric": {
+                            "source_task_id": "savings_search",
+                            "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                            "plan_revision": 2,
+                            "scenario_id": null,
+                            "name": "base_rate",
+                            "value": 2.7,
+                            "unit": "%/year",
+                            "evidence_ref": "savings|fss:saving:0013308:JTCSB310013:202610:S:24:S|base_rate|processed",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:saving:0013308:JTCSB310013",
+                            "source_path": "key_attributes.rate_options.0.base_rate",
+                            "candidate_ref": {
+                              "source_task_id": "savings_search",
+                              "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                              "candidate_id": "product:fss:saving:0013308:JTCSB310013"
+                            },
+                            "as_of": "2026-09-21",
+                            "rate_basis": "advertised_base_rate"
+                          }
+                        },
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "savings_search",
+                            "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                            "candidate_id": "product:fss:saving:0013909:53"
+                          },
+                          "metric": {
+                            "source_task_id": "savings_search",
+                            "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                            "plan_revision": 2,
+                            "scenario_id": null,
+                            "name": "base_rate",
+                            "value": 2.4,
+                            "unit": "%/year",
+                            "evidence_ref": "savings|fss:saving:0013909:53:202610:S:24:S|base_rate|processed",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:saving:0013909:53",
+                            "source_path": "key_attributes.rate_options.0.base_rate",
+                            "candidate_ref": {
+                              "source_task_id": "savings_search",
+                              "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                              "candidate_id": "product:fss:saving:0013909:53"
+                            },
+                            "as_of": "2026-10-20",
+                            "rate_basis": "advertised_base_rate"
+                          }
+                        }
+                      ],
+                      "status": "side_by_side_only"
+                    },
+                    {
+                      "name": "max_rate",
+                      "cells": [
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "savings_search",
+                            "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                            "candidate_id": "product:fss:saving:0013308:JTCSB310013"
+                          },
+                          "metric": {
+                            "source_task_id": "savings_search",
+                            "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                            "plan_revision": 2,
+                            "scenario_id": null,
+                            "name": "max_rate",
+                            "value": 2.7,
+                            "unit": "%/year",
+                            "evidence_ref": "savings|fss:saving:0013308:JTCSB310013:202610:S:24:S|max_rate|processed",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:saving:0013308:JTCSB310013",
+                            "source_path": "key_attributes.rate_options.0.max_rate",
+                            "candidate_ref": {
+                              "source_task_id": "savings_search",
+                              "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                              "candidate_id": "product:fss:saving:0013308:JTCSB310013"
+                            },
+                            "as_of": "2026-09-21",
+                            "rate_basis": "advertised_max_rate"
+                          }
+                        },
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "savings_search",
+                            "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                            "candidate_id": "product:fss:saving:0013909:53"
+                          },
+                          "metric": {
+                            "source_task_id": "savings_search",
+                            "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                            "plan_revision": 2,
+                            "scenario_id": null,
+                            "name": "max_rate",
+                            "value": 2.9,
+                            "unit": "%/year",
+                            "evidence_ref": "savings|fss:saving:0013909:53:202610:S:24:S|max_rate|processed",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:saving:0013909:53",
+                            "source_path": "key_attributes.rate_options.0.max_rate",
+                            "candidate_ref": {
+                              "source_task_id": "savings_search",
+                              "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                              "candidate_id": "product:fss:saving:0013909:53"
+                            },
+                            "as_of": "2026-10-20",
+                            "rate_basis": "advertised_max_rate"
+                          }
+                        }
+                      ],
+                      "status": "side_by_side_only"
+                    },
+                    {
+                      "name": "term_months",
+                      "cells": [
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "savings_search",
+                            "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                            "candidate_id": "product:fss:saving:0013308:JTCSB310013"
+                          },
+                          "metric": {
+                            "source_task_id": "savings_search",
+                            "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                            "plan_revision": 2,
+                            "scenario_id": null,
+                            "name": "term_months",
+                            "value": 24,
+                            "unit": "month",
+                            "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0013308%3AJTCSB310013%3A202610%3AS%3A24%3AS#term_months",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:saving:0013308:JTCSB310013",
+                            "source_path": "key_attributes.rate_options.0.term_months",
+                            "candidate_ref": {
+                              "source_task_id": "savings_search",
+                              "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                              "candidate_id": "product:fss:saving:0013308:JTCSB310013"
+                            },
+                            "as_of": "2026-09-21"
+                          }
+                        },
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "savings_search",
+                            "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                            "candidate_id": "product:fss:saving:0013909:53"
+                          },
+                          "metric": {
+                            "source_task_id": "savings_search",
+                            "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                            "plan_revision": 2,
+                            "scenario_id": null,
+                            "name": "term_months",
+                            "value": 24,
+                            "unit": "month",
+                            "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0013909%3A53%3A202610%3AS%3A24%3AS#term_months",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:saving:0013909:53",
+                            "source_path": "key_attributes.rate_options.0.term_months",
+                            "candidate_ref": {
+                              "source_task_id": "savings_search",
+                              "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                              "candidate_id": "product:fss:saving:0013909:53"
+                            },
+                            "as_of": "2026-10-20"
+                          }
+                        }
+                      ],
+                      "status": "side_by_side_only"
+                    }
+                  ]
+                }
+              ],
+              "warnings": [
+                "후보별 공시 조건과 자격을 나란히 표시합니다. 최고금리를 실제 적용금리로 보거나 서로 다른 정책 혜택을 합산하지 않습니다."
+              ]
+            }
+          ],
+          "dashboard": {
+            "schema_version": "dashboard.v1",
+            "scope": "consultation",
+            "metrics": [],
+            "series": [],
+            "goals": [],
+            "asset_snapshots": [],
+            "roadmap": [],
+            "warnings": []
+          },
+          "pending_input": [],
+          "final_advice_validation": "passed",
+          "execution": {
+            "elapsed_ms": 121610,
+            "llm_calls": 16,
+            "tasks": [
+              {
+                "task_id": "savings_search",
+                "agent": "product",
+                "scenario_id": null,
+                "run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                "status": "completed",
+                "depends_on": [],
+                "error_type": null,
+                "candidate_scope": null
+              },
+              {
+                "task_id": "savings_product_facts",
+                "agent": "product",
+                "scenario_id": null,
+                "run_id": "run_23f053e4c91e4d2fa2b78772d9e46e4d",
+                "status": "completed",
+                "depends_on": [],
+                "error_type": null,
+                "candidate_scope": null
+              },
+              {
+                "task_id": "candidate__7764bcba610fc397bc358a24a336cef9",
+                "agent": "fund",
+                "scenario_id": null,
+                "run_id": "run_dd00c61d72d54317abbbbab9b4ebea19",
+                "status": "needs_input",
+                "depends_on": [
+                  "savings_search",
+                  "savings_product_facts"
+                ],
+                "error_type": null,
+                "candidate_scope": {
+                  "template_task_id": "savings_candidate_calculation",
+                  "source_task_id": "savings_search",
+                  "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                  "plan_revision": 2,
+                  "candidate_id": "product:fss:saving:0013308:JTCSB310013",
+                  "rate_option_id": "fss:saving:0013308:JTCSB310013:202610:S:24:S"
+                }
+              },
+              {
+                "task_id": "candidate__8eca3d322a2d3844a05a952a3022586c",
+                "agent": "fund",
+                "scenario_id": null,
+                "run_id": "run_67463305d89543439c0713959bbf34bb",
+                "status": "needs_input",
+                "depends_on": [
+                  "savings_search",
+                  "savings_product_facts"
+                ],
+                "error_type": null,
+                "candidate_scope": {
+                  "template_task_id": "savings_candidate_calculation",
+                  "source_task_id": "savings_search",
+                  "source_run_id": "run_b07ba62f4c864b958de76db3079e94c2",
+                  "plan_revision": 2,
+                  "candidate_id": "product:fss:saving:0013909:53",
+                  "rate_option_id": "fss:saving:0013909:53:202610:S:24:S"
+                }
+              },
+              {
+                "task_id": "youth_policy_discovery",
+                "agent": "policy",
+                "scenario_id": null,
+                "run_id": "run_3be2977ce15f4ecc806828a005746292",
+                "status": "completed",
+                "depends_on": [],
+                "error_type": null,
+                "candidate_scope": null
+              },
+              {
+                "task_id": "policy_support_calculation",
+                "agent": "fund",
+                "scenario_id": null,
+                "run_id": "run_1091f20935464dea982162a1bb80f75d",
+                "status": "needs_input",
+                "depends_on": [
+                  "youth_policy_discovery"
+                ],
+                "error_type": null,
+                "candidate_scope": null
+              }
+            ],
+            "candidate_delivery": null,
+            "clarification_origin": null
+          }
+        }
+      }
+    ],
+    "grading_status": "NOT_GRADED",
+    "grading_note": "HTTP status, agent validation and golden correctness are distinct. Human/LLM rubric judge not implemented."
+  },
+  {
+    "test_id": "Q6",
+    "session_group": "Q5_Q6_SHARED",
+    "consultation_id": "consultation_019863d3bed04a8cad7a415235c33019",
+    "status": "partial",
+    "blocker": null,
+    "duration_ms_client": 45872,
+    "turn_count": 1,
+    "scripted_followups_sent": 0,
+    "final_response": {
+      "consultation_id": "consultation_019863d3bed04a8cad7a415235c33019",
+      "status": "partial",
+      "error_code": null,
+      "answer": "적금 최고금리는 조건 충족 여부에 따라 달라질 수 있으며, 카드 지원금의 지급 여부와 시점은 확인된 자료만으로 단정할 수 없습니다.\n\n적금 최고금리\n무조건 받을 수 있는 금리는 아닙니다. 확인된 공시에서 말씀하신 금리에 해당하는 최고금리는 해당 계약기간과 적립 방식의 공시 기준입니다. 우리은행 우리SUPER주거래적금 · 2026년 10월 공시 · 24개월 단리 자유적립식 — 기본금리 2.4%/년, 최고금리 3.8%/년 우리은행 우리SUPER주거래적금 · 2026년 10월 공시 · 24개월 단리 정액적립식 — 기본금리 2.4%/년, 최고금리 3.8%/년 우리은행 우리SUPER주거래적금 · 2026년 10월 공시 · 36개월 단리 자유적립식 — 기본금리 2.4%/년, 최고금리 3.8%/년 우리은행 우리SUPER주거래적금 · 2026년 10월 공시 · 36개월 단리 정액적립식 — 기본금리 2.4%/년, 최고금리 3.8%/년 우대금리 조건과 금리쿠폰 적용 여부가 실제 적용에 영향을 주므로, 계약기간과 각 조건 충족 여부를 확인하세요. 1.우리은행 입출식 계좌에서 각 항목별 실적 월 수가 계약기간의 1/2이상인 경우\n가.급여/연금 이체:연 0.7%p\n나.공과금 자동이체 출금: 0.3%p\n다.우리카드사 신용/체크카드 결제 10만원 이상: 연 0.3%p\n2.상품서비스 마케팅 동의 항목 중 전화(휴대폰) 및 SMS항목을 모두 동의 후 만기까지 유지 : 연 0.1%p\n3.금리쿠폰을 적용\n\n청년내일카드 지원금과 만기 지급\n청년내일카드 지원금의 지급 자격·금액·지급 시점이나 적금 만기와의 연계 여부를 확인할 검증된 자료가 없습니다. 따라서 적금 만기 때 함께 받는다고 단정할 수 없으며, 카드의 공식 안내에서 지급 조건과 일정을 별도로 확인해야 합니다.\n\n주의사항\n- 검색 결과가 전체 상품·정책의 존재 여부를 확정하지 않습니다.\n- 카드 지원금 관련 내용은 검증된 자료가 없어 확정적으로 안내할 수 없습니다.\n- 일부 작업 또는 참조가 검증되지 않아 제외되었습니다. 아래 안내는 확인된 범위의 결과입니다.",
+      "questions": null,
+      "candidate_cards": [],
+      "comparisons": [],
+      "dashboard": {
+        "schema_version": "dashboard.v1",
+        "scope": "consultation",
+        "metrics": [],
+        "series": [],
+        "goals": [],
+        "asset_snapshots": [],
+        "roadmap": [],
+        "warnings": []
+      },
+      "pending_input": [],
+      "final_advice_validation": "passed",
+      "execution": {
+        "elapsed_ms": 45468,
+        "llm_calls": 6,
+        "tasks": [
+          {
+            "task_id": "verify_woori_savings",
+            "agent": "product",
+            "scenario_id": null,
+            "run_id": "run_489fa26eed244e5081ae8d434208a7a6",
+            "status": "completed",
+            "depends_on": [],
+            "error_type": null,
+            "candidate_scope": null
+          },
+          {
+            "task_id": "verify_youth_card_support",
+            "agent": "policy",
+            "scenario_id": null,
+            "run_id": "run_40593b3a29904f06b0cceddf86e77719",
+            "status": "completed",
+            "depends_on": [],
+            "error_type": null,
+            "candidate_scope": null
+          }
+        ],
+        "candidate_delivery": null,
+        "clarification_origin": null
+      }
+    },
+    "turns": [
+      {
+        "request_type": "initial",
+        "http_status": 200,
+        "result": {
+          "consultation_id": "consultation_019863d3bed04a8cad7a415235c33019",
+          "status": "partial",
+          "error_code": null,
+          "answer": "적금 최고금리는 조건 충족 여부에 따라 달라질 수 있으며, 카드 지원금의 지급 여부와 시점은 확인된 자료만으로 단정할 수 없습니다.\n\n적금 최고금리\n무조건 받을 수 있는 금리는 아닙니다. 확인된 공시에서 말씀하신 금리에 해당하는 최고금리는 해당 계약기간과 적립 방식의 공시 기준입니다. 우리은행 우리SUPER주거래적금 · 2026년 10월 공시 · 24개월 단리 자유적립식 — 기본금리 2.4%/년, 최고금리 3.8%/년 우리은행 우리SUPER주거래적금 · 2026년 10월 공시 · 24개월 단리 정액적립식 — 기본금리 2.4%/년, 최고금리 3.8%/년 우리은행 우리SUPER주거래적금 · 2026년 10월 공시 · 36개월 단리 자유적립식 — 기본금리 2.4%/년, 최고금리 3.8%/년 우리은행 우리SUPER주거래적금 · 2026년 10월 공시 · 36개월 단리 정액적립식 — 기본금리 2.4%/년, 최고금리 3.8%/년 우대금리 조건과 금리쿠폰 적용 여부가 실제 적용에 영향을 주므로, 계약기간과 각 조건 충족 여부를 확인하세요. 1.우리은행 입출식 계좌에서 각 항목별 실적 월 수가 계약기간의 1/2이상인 경우\n가.급여/연금 이체:연 0.7%p\n나.공과금 자동이체 출금: 0.3%p\n다.우리카드사 신용/체크카드 결제 10만원 이상: 연 0.3%p\n2.상품서비스 마케팅 동의 항목 중 전화(휴대폰) 및 SMS항목을 모두 동의 후 만기까지 유지 : 연 0.1%p\n3.금리쿠폰을 적용\n\n청년내일카드 지원금과 만기 지급\n청년내일카드 지원금의 지급 자격·금액·지급 시점이나 적금 만기와의 연계 여부를 확인할 검증된 자료가 없습니다. 따라서 적금 만기 때 함께 받는다고 단정할 수 없으며, 카드의 공식 안내에서 지급 조건과 일정을 별도로 확인해야 합니다.\n\n주의사항\n- 검색 결과가 전체 상품·정책의 존재 여부를 확정하지 않습니다.\n- 카드 지원금 관련 내용은 검증된 자료가 없어 확정적으로 안내할 수 없습니다.\n- 일부 작업 또는 참조가 검증되지 않아 제외되었습니다. 아래 안내는 확인된 범위의 결과입니다.",
+          "questions": null,
+          "candidate_cards": [],
+          "comparisons": [],
+          "dashboard": {
+            "schema_version": "dashboard.v1",
+            "scope": "consultation",
+            "metrics": [],
+            "series": [],
+            "goals": [],
+            "asset_snapshots": [],
+            "roadmap": [],
+            "warnings": []
+          },
+          "pending_input": [],
+          "final_advice_validation": "passed",
+          "execution": {
+            "elapsed_ms": 45468,
+            "llm_calls": 6,
+            "tasks": [
+              {
+                "task_id": "verify_woori_savings",
+                "agent": "product",
+                "scenario_id": null,
+                "run_id": "run_489fa26eed244e5081ae8d434208a7a6",
+                "status": "completed",
+                "depends_on": [],
+                "error_type": null,
+                "candidate_scope": null
+              },
+              {
+                "task_id": "verify_youth_card_support",
+                "agent": "policy",
+                "scenario_id": null,
+                "run_id": "run_40593b3a29904f06b0cceddf86e77719",
+                "status": "completed",
+                "depends_on": [],
+                "error_type": null,
+                "candidate_scope": null
+              }
+            ],
+            "candidate_delivery": null,
+            "clarification_origin": null
+          }
+        }
+      }
+    ],
+    "grading_status": "NOT_GRADED",
+    "grading_note": "HTTP status, agent validation and golden correctness are distinct. Human/LLM rubric judge not implemented."
+  }
+]
