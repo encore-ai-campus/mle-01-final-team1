@@ -53,7 +53,7 @@ def extract_registry(text, turn_id):
         rf'(?P<label>{LABEL})\s*(?:을|를|은|는|에|을\s*위해|를\s*위해)?\s*(?:자금|비용|목표(?:액|금액)?)?\s*(?:은|는|으로|을|를|이|가|:)?\s*(?P<term>{DURATION})\s*(?:뒤|후|이내|안에|까지)\s*(?:에\s*)?(?P<amount>{MONEY})',
         # "1년 뒤 해외여행을 위해 300만 원", "2년 뒤 독립자금도 2,000만 원"
         rf'(?P<term>{DURATION})\s*(?:뒤|후|이내|안에|까지)\s*(?:에\s*)?(?P<label>{LABEL})\s*(?:자금|비용|목표(?:액|금액)?)?\s*(?:(?:을|를)\s*위(?:해|한)|으로|은|는|을|를|이|가|도|:)?\s*(?:자금\s*(?:으로|은|는|도)?\s*)?(?P<amount>{MONEY})',
-        rf'(?P<label>{LABEL})\s*(?:자금|비용|목표(?:액|금액)?)?\s*(?:은|는|으로|을|를|이|가|:)?\s*(?P<amount>{MONEY})\s*(?:을|를)?\s*(?P<term>{DURATION})\s*(?:뒤|후|이내|안에|까지)',
+        rf'(?P<label>{LABEL})\s*(?:자금|비용|목표(?:액|금액)?)?\s*(?:은|는|으로|을|를|이|가|:)?\s*(?P<amount>{MONEY})\s*(?:을|를|은|는|이|가|도)?\s*(?P<term>{DURATION})\s*(?:뒤|후|이내|안에|까지)',
     )
     found={};conflict=False
     for pattern in patterns:
@@ -75,11 +75,11 @@ def extract_registry(text, turn_id):
     budget=_one(text,rf'(?:최대\s*)?(?:매달|매월|월)\s*(?:최대\s*)?(?P<v>{MONEY})\s*(?:까지|씩|정도|을|를)?\s*(?:저축|모으|적립|저금|가능)',_money)
     if goals and budget:
         facts['roadmap:monthly_budget_krw']=_fact(*budget,turn_id,'roadmap','KRW/month')
-    zero=re.search(r'(?:현재|지금)?\s*(?:모아둔|모은|저축한|초기)\s*(?:돈|자금|저축액|금액)?\s*(?:은|는|이|가)?\s*(?:따로\s*)?(?:없어요|없습니다|없고|없어|없다|0\s*원)',text)
+    zero=re.search(r'(?:현재|지금)?\s*(?:(?:모아둔|모은|저축한|초기)\s*(?:돈|자금|저축액|금액)?|(?:현재|지금)\s*(?:저축액|모은\s*돈|자산))\s*(?:은|는|이|가)?\s*(?:따로\s*)?(?:없어요|없습니다|없고|없어|없다|없이|0\s*원)',text)
     if goals and zero:facts['roadmap:initial_assets_krw']=_fact(0,zero[0],turn_id,'roadmap','KRW')
     # Explicit additional contribution is not the existing instalment.
-    additional_patterns=(rf'(?:추가로|추가|별도로|별도|더)\s*(?:매달|매월|월)?\s*(?P<v>{MONEY})\s*(?:씩|까지|정도|을|를)?\s*(?:더\s*)?(?:저축|납입|적금|모으|가능)',
-                         rf'(?:매달|매월|월)\s*(?P<v>{MONEY})\s*(?:씩|까지|정도|을|를)?\s*(?:더|추가로|추가)\s*(?:저축|납입|적금|모으|가능)')
+    additional_patterns=(rf'(?:추가로|추가|별도로|별도|더)\s*(?:매달|매월|월)?\s*(?P<v>{MONEY})\s*(?:씩|까지|정도|을|를)?\s*(?:더\s*)?(?:저축|납입|적금|모[으을아]|가능|넣|붓)',
+                         rf'(?:매달|매월|월)\s*(?P<v>{MONEY})\s*(?:씩|까지|정도|을|를)?\s*(?:더|추가로|추가)\s*(?:저축|납입|적금|모[으을아]|가능|넣|붓)')
     additional_patterns += (rf'(?:새(?:로운)?|신규)\s*적금(?:에도|에|은|는)?\s*(?:매달|매월|월)\s*(?P<v>{MONEY})\s*(?:씩|까지|정도|을|를)?\s*(?:납입|저축|적립|넣|붓)',)
     additional_matches=[m for pat in additional_patterns for m in re.finditer(pat,text)]
     values={_money(m['v']) for m in additional_matches}-{None}
@@ -90,21 +90,22 @@ def extract_registry(text, turn_id):
     reported_savings_present=bool(re.search(r'적금',text) and has_existing_statement(text))
     if reported_savings_present:
         old_text=existing_contract_text(text)
-        term=_one(old_text,rf'(?P<v>{DURATION})\s*(?:짜리|만기|계약\s*기간)',_months)
+        term=_one(old_text,rf'(?P<v>{DURATION})\s*(?:짜리|만기|계약|약정|상품)',_months)
         if not term:term=_one(old_text,rf'(?:계약\s*기간|가입\s*기간|약정\s*기간)\s*(?:은|는|이|가|:)??\s*(?P<v>{DURATION})',_months)
-        elapsed=_one(old_text,rf'(?P<v>{DURATION})\s*(?:째|경과|동안\s*(?:납입|넣|부었|붓|적립)|지났)',_months)
-        if not elapsed:elapsed=_one(old_text,rf'(?:가입한\s*지|납입한\s*지)\s*(?P<v>{DURATION})',_months)
+        # Elapsed instalments: "12개월째", "1년 동안(간) ... 넣어서", "넣은 지 1년", "12개월 납입".
+        elapsed=_one(old_text,rf'(?P<v>{DURATION})\s*(?:째|경과|지났|(?:동안|간)(?=[^.,!?\n]{{0,24}}(?:납입|넣|부었|붓|부어|적립|모았|모였))|납입(?!\s*(?:할|하려|예정|가능|하면)))',_months)
+        if not elapsed:elapsed=_one(old_text,rf'(?:가입한|납입한|넣은|부은)\s*지\s*(?P<v>{DURATION})',_months)
         monthly=[]
         for m in re.finditer(rf'(?:매달|매월|월)\s*(?P<v>{MONEY})',old_text):
             if any(m.start('v')==a.start('v') for a in additional_matches):continue
             # Income or total budget is not a contract contribution.
             tail=old_text[m.end():m.end()+24]
             if re.match(r'\s*(?:씩|을|를|정도)?\s*(?:실수령|월급|소득|수입|생활비|저축\s*가능)',tail):continue
-            if re.search(r'납입|넣|적립|붓|적금|씩',tail):
+            if re.search(r'납입|넣|적립|붓|적금|씩|계약|만기|약정',tail):
                 value=_money(m['v'])
                 if value is not None:monthly.append((value,m['v']))
         monthly=monthly[0] if monthly and len({v for v,_ in monthly})==1 else None
-        rate=_one(old_text,r'(?:연\s*|약정\s*금리\s*(?:는|가|:)??\s*)(?P<v>\d{1,2}(?:\.\d+)?\s*%)',lambda s:float(s.rstrip('%').strip()))
+        rate=_one(old_text,r'(?:연|(?:약정\s*)?(?:금리|이율))\s*(?:은|는|이|가|:)?\s*(?:연\s*)?(?P<v>\d{1,2}(?:\.\d+)?\s*%)',lambda s:float(s.rstrip('%').strip()))
         principal=_one(old_text,rf'(?:납입\s*원금|현재\s*원금|원금)\s*(?:은|는|이|가|:)??\s*(?P<v>{MONEY})',_money)
         if monthly and term and elapsed and 0<elapsed[0]<term[0] and (not principal or principal[0]==monthly[0]*elapsed[0]):
             entity='reported_'+_ref('savings',monthly,term,elapsed)
@@ -119,8 +120,16 @@ def extract_registry(text, turn_id):
         facts['switch_savings:monthly_contribution_krw']={**deepcopy(original_fact),'entity_ref':'switch_savings'}
     # Comparison point: "앞으로 1년 뒤" or a deadline explicitly named as the basis
     # ("1년 뒤 기준", "1년 후 시점"). A bare goal deadline is not a comparison horizon.
-    horizon=_one(text,rf'(?:(?:앞으로|지금부터)\s*(?={DURATION}\s*(?:뒤|후|동안|간))|(?<![\d.,])(?={DURATION}\s*(?:뒤|후)\s*(?:에\s*)?(?:의\s*)?(?:기준|시점)))(?P<v>{DURATION})',_months)
+    horizon=_one(text,rf'(?:(?:앞으로|지금부터)\s*(?={DURATION}\s*(?:뒤|후|동안|간))|남은\s*(?={DURATION})|(?<![\d.,])(?={DURATION}\s*(?:뒤|후)\s*(?:에\s*)?(?:의\s*)?(?:기준|시점|총\s*자산|자산)))(?P<v>{DURATION})',_months)
     if horizon:facts['comparison:horizon_months']=_fact(*horizon,turn_id,'comparison','month')
+    elif holding and re.search(r'해지|해약|갈아타|갈아탈|전환|옮기',text) and not re.search(rf'{DURATION}\s*(?:뒤|후)',text):
+        # Keep-vs-switch with no stated basis (or "만기 시점", "남은 기간"): compare at
+        # the original maturity. A derived slot: the server computes it from the
+        # quoted term and elapsed period and states it as an assumption.
+        fields=holding['fields'];remaining=facts[fields['remaining_months']]['value']
+        facts['comparison:horizon_months']={'value':remaining,'quote':f'{remaining}개월','source':'derived','source_turn_id':turn_id,
+                                            'entity_ref':'comparison','unit':'month','assumption':'contract_maturity',
+                                            'derived_from':[fields['contract_term_months'],fields['elapsed_months']]}
     if not facts and not reported_savings_present:return {}
     return {'schema_version':1,'source_digest':_ref(text),'facts':facts,'goals':goals,'reported_holding':holding,'reported_savings_present':reported_savings_present}
 

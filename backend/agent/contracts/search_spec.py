@@ -26,6 +26,13 @@ BENEFIT_TYPES = {'cash_support','matching_contribution','interest_subsidy','tax_
 BENEFIT_ALIASES = {'loan':'loan_support','interest_support':'interest_subsidy','matching_support':'matching_contribution','지원금':'cash_support','매칭지원금':'matching_contribution'}
 REVIEW_KINDS = {'require_benefit_type','exclude_benefit_type','join_condition','contract_condition'}
 KEYS = {'mode','product_types','semantic_query','targets','fact_fields','filters','sort','review_focus','review_constraints','requested_limit','retrieval'}
+# A delegated request: the Supervisor states the task purpose (mode), the user's
+# explicit conditions and verified IDs; the specialist agent plans the search
+# itself (target interpretation, search terms, retrieval strategy, extra fields).
+PLANNING = 'planning'
+AGENT_PLANNED = 'agent'
+AGENT_OWNED = {'semantic_query','retrieval'}
+DELEGATED_KEYS = (KEYS - AGENT_OWNED) | {PLANNING}
 
 # Search results expose candidates as '<domain>:<catalog id>' (candidate_id). A
 # follow-up facts task may cite that form; the catalog lookup needs the bare ID.
@@ -107,15 +114,28 @@ def _scalar(field,v):
         raise SearchSpecError('SEARCH_SPEC_INVALID_STATUS')
 
 
+def delegated(spec):
+    return isinstance(spec,dict) and spec.get(PLANNING)==AGENT_PLANNED
+
+
 def normalize_spec(agent, raw, depends_on=()):
-    """형식/도메인/명시 조건을 검증한다. 사용자 값을 임의 생성하지 않는다."""
+    """형식/도메인/명시 조건을 검증한다. 사용자 값을 임의 생성하지 않는다.
+
+    A delegated request (planning='agent') is validated for the conditions it
+    carries only; the agent's own plan supplies the rest (see merge_delegated).
+    """
     if agent not in DOMAINS:
         if raw is not None: raise SearchSpecError('SEARCH_SPEC_FORBIDDEN')
         return None
-    _obj(raw,KEYS,{'mode'})
+    lenient=isinstance(raw,dict) and PLANNING in raw
+    if lenient:
+        _obj(raw,DELEGATED_KEYS,{PLANNING})
+        if raw[PLANNING]!=AGENT_PLANNED: raise SearchSpecError('SEARCH_SPEC_INVALID_PLANNING')
+    else:
+        _obj(raw,KEYS,{'mode'})
     spec=deepcopy(raw)
-    mode=spec['mode']
-    if mode not in MODES: raise SearchSpecError('SEARCH_SPEC_INVALID_MODE')
+    mode=spec.get('mode')
+    if mode not in MODES and not (lenient and mode is None): raise SearchSpecError('SEARCH_SPEC_INVALID_MODE')
     rec=mode!='facts'; facts=mode!='recommendations'
     retrieval=normalize_retrieval(agent,spec,SearchSpecError)
     if retrieval is not None: spec['retrieval']=retrieval
@@ -124,19 +144,19 @@ def normalize_spec(agent, raw, depends_on=()):
     kinds=_list(spec.get('product_types',[]),3)
     if any(k not in PRODUCT_TYPES for k in kinds) or len(set(kinds))!=len(kinds): raise SearchSpecError('SEARCH_SPEC_INVALID_PRODUCT_TYPE')
     if agent=='product':
-        if rec and not kinds: raise SearchSpecError('SEARCH_SPEC_PRODUCT_TYPE_REQUIRED')
+        if rec and not kinds and not lenient: raise SearchSpecError('SEARCH_SPEC_PRODUCT_TYPE_REQUIRED')
         if 'loan' in kinds and len(kinds)>1: raise SearchSpecError('SEARCH_SPEC_SPLIT_LOAN_AND_SAVINGS')
         if 'semantic_query' in spec: raise SearchSpecError('SEARCH_SPEC_WRONG_DOMAIN')
     else:
-        if kinds or (rec and not text(spec.get('semantic_query'),600) and not lexical_requested(spec)): raise SearchSpecError('SEARCH_SPEC_POLICY_QUERY_REQUIRED')
+        if kinds or (rec and not lenient and not text(spec.get('semantic_query'),600) and not lexical_requested(spec)): raise SearchSpecError('SEARCH_SPEC_POLICY_QUERY_REQUIRED')
         if not rec and 'semantic_query' in spec and not discovery: raise SearchSpecError('SEARCH_SPEC_FACTS_ONLY')
     if mode=='facts' and any(k in spec for k in ('filters','sort','requested_limit','product_types')):
         raise SearchSpecError('SEARCH_SPEC_FACTS_ONLY')
     if 'requested_limit' in spec and (type(spec['requested_limit']) is not int or not 1<=spec['requested_limit']<=3):
         raise SearchSpecError('SEARCH_SPEC_INVALID_REQUESTED_LIMIT')
-    targets=_list(spec.get('targets',[]),10,required=facts and not discovery)
-    fields=_list(spec.get('fact_fields',[]),30,required=facts)
-    if not facts and (targets or fields): raise SearchSpecError('SEARCH_SPEC_RECOMMENDATIONS_ONLY')
+    targets=_list(spec.get('targets',[]),10,required=facts and not discovery and not lenient)
+    fields=_list(spec.get('fact_fields',[]),30,required=facts and not lenient)
+    if mode=='recommendations' and (targets or fields): raise SearchSpecError('SEARCH_SPEC_RECOMMENDATIONS_ONLY')
     for target in targets:
         _obj(target,{'kind','id','name','institution_name'},{'kind'})
         kind=target['kind']
@@ -198,6 +218,96 @@ def normalize_spec(agent, raw, depends_on=()):
             if agent!='policy' or benefit_type(c['value']) not in BENEFIT_TYPES: raise SearchSpecError('SEARCH_SPEC_INVALID_BENEFIT')
             c['value']=benefit_type(c['value'])
     _unique(reviews)
+    return spec
+
+
+def delegate_spec(agent, raw, depends_on=()):
+    """A Supervisor search command as a delegated request.
+
+    The Supervisor owns the task purpose (mode), the user's explicit conditions and
+    verified IDs. Search terms and retrieval strategy (AGENT_OWNED) are dropped unread:
+    the specialist agent plans them; every remaining condition is validated. Non-search agents keep the plain contract (None).
+    """
+    if agent not in DOMAINS or raw is None: return normalize_spec(agent, raw, depends_on)
+    if not isinstance(raw, dict): raise SearchSpecError('SEARCH_SPEC_INVALID_TYPE')
+    out = {k: deepcopy(v) for k, v in raw.items() if k not in AGENT_OWNED}
+    out[PLANNING] = AGENT_PLANNED
+    if out.get('mode') not in MODES: raise SearchSpecError('SEARCH_SPEC_INVALID_MODE')
+    return normalize_spec(agent, out, depends_on)
+
+
+def executable_request(agent, request, depends_on=()):
+    """The delegated request as a complete spec, when it already is one."""
+    try:return normalize_spec(agent,{k:v for k,v in request.items() if k!=PLANNING},depends_on)
+    except SearchSpecError:return None
+
+
+def _same_target(a,b):
+    return a.get('kind')==b.get('kind') and (a.get('id') or normal_target(a.get('name')))==(b.get('id') or normal_target(b.get('name')))
+
+
+def normal_target(name):
+    return ''.join(str(name or '').split()).lower()
+
+
+def merge_delegated(agent, request, planned, depends_on=()):
+    """The agent's plan, with every condition of the delegated request preserved.
+
+    The request's mode, product types, verified IDs, filters, sort and limit win;
+    the plan contributes target interpretation, search terms, strategy and extra
+    fact fields. A plan of another mode is not a plan for this task.
+    """
+    plan=normalize_spec(agent,planned,depends_on)
+    if request.get('mode') and plan['mode']!=request['mode']:raise SearchSpecError('SEARCH_PLAN_MODE_MISMATCH')
+    out=deepcopy(plan)
+    if plan['mode']!='facts' and request.get('product_types'):
+        kinds=[k for k in out.get('product_types',[]) if k in request['product_types']]
+        out['product_types']=kinds or list(request['product_types'])
+    asked=request.get('targets') or []
+    if asked:
+        # Verified IDs are kept exactly; a user-named target may be interpreted by
+        # the plan (e.g. institution and product name separated), else kept as is.
+        current=out.get('targets') or []
+        named=[t for t in current if t['kind'].endswith('_name')]
+        for t in asked:
+            if any(_same_target(t,x) for x in current):continue
+            if t['kind'].endswith('_name') and named:continue
+            current.append(deepcopy(t))
+        out['targets']=current
+    if request.get('fact_fields'):
+        out['fact_fields']=list(dict.fromkeys([*request['fact_fields'],*out.get('fact_fields',[])]))[:30]
+    if request.get('filters'):
+        fixed={f['field'] for f in request['filters']}
+        out['filters']=[*(f for f in out.get('filters',[]) if f['field'] not in fixed),*deepcopy(request['filters'])][:12]
+    for key in ('sort','requested_limit'):
+        if key in request:out[key]=deepcopy(request[key])
+    for key in ('review_focus','review_constraints'):
+        if request.get(key):
+            merged=[*deepcopy(request[key]),*(x for x in out.get(key,[]) if x not in request[key])]
+            out[key]=merged[:8]
+    if out['mode']=='facts':
+        for key in ('filters','sort','requested_limit','product_types'):out.pop(key,None)
+    return normalize_spec(agent,out,depends_on)
+
+
+def executed_for(agent, request, executed, depends_on=()):
+    """The spec a delegated task actually ran, when it preserves every request condition.
+
+    Raises SearchSpecError when the executed plan dropped or changed a condition the
+    Supervisor passed (mode, product types, verified IDs, filters, sort, limit, fields).
+    """
+    if not delegated(request): return request
+    spec=normalize_spec(agent,executed,depends_on)
+    if delegated(spec): raise SearchSpecError('SEARCH_PLAN_NOT_EXECUTABLE')
+    if request.get('mode') and spec['mode']!=request['mode']: raise SearchSpecError('SEARCH_PLAN_MODE_MISMATCH')
+    if request.get('product_types') and not set(spec.get('product_types',[]))<=set(request['product_types']):
+        raise SearchSpecError('SEARCH_PLAN_PRODUCT_TYPE_CHANGED')
+    if not set(request.get('fact_fields',[]))<=set(spec.get('fact_fields',[])): raise SearchSpecError('SEARCH_PLAN_FIELD_DROPPED')
+    ids=[t for t in request.get('targets',[]) if not t['kind'].endswith('_name')]
+    if any(t not in spec.get('targets',[]) for t in ids): raise SearchSpecError('SEARCH_PLAN_TARGET_CHANGED')
+    if spec['mode']!='facts':
+        if any(f not in spec.get('filters',[]) for f in request.get('filters',[])): raise SearchSpecError('SEARCH_PLAN_FILTER_DROPPED')
+        if any(spec.get(k)!=request[k] for k in ('sort','requested_limit') if k in request): raise SearchSpecError('SEARCH_PLAN_ORDER_CHANGED')
     return spec
 
 

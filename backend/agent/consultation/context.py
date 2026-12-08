@@ -328,7 +328,7 @@ def validate_dispatch_scope(task, plan, upstream, scenario_state):
     if sid is not None and sid not in ids: raise ValueError('UNKNOWN_SCENARIO')
     if branches and sid is None:
         spec=task.get('search_spec') or {}
-        if task.get('agent') not in ('product','policy') or spec.get('mode')!='facts' or spec.get('semantic_query'):
+        if task.get('agent') not in ('product','policy') or spec.get('mode')!='facts' or spec.get('semantic_query') or not spec.get('targets'):
             raise ValueError('COMMON_TASK_NOT_INVARIANT_FACTS')
         if any(str(x.get('kind','')).startswith(('holding','liability','enrollment')) for x in spec.get('targets',[])):
             raise ValueError('COMMON_TASK_NOT_PUBLIC_FACTS')
@@ -339,7 +339,7 @@ def validate_dispatch_scope(task, plan, upstream, scenario_state):
             raise ValueError('CROSS_SCENARIO_UPSTREAM')
         if branches and parent.get('scenario_id') is None:
             spec=parent.get('search_spec') or {}
-            if parent.get('agent') not in ('product','policy') or spec.get('mode')!='facts' or spec.get('semantic_query'):
+            if parent.get('agent') not in ('product','policy') or spec.get('mode')!='facts' or spec.get('semantic_query') or not spec.get('targets'):
                 raise ValueError('COMMON_UPSTREAM_NOT_INVARIANT_FACTS')
 
 

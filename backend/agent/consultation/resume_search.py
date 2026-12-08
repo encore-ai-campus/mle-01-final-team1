@@ -19,8 +19,10 @@ def fingerprint(task, payload):
     # exact extra_answers, consultation_inputs, limits and upstream results. It
     # does not consume source_quotes and explicitly blanks user_query. Exclude
     # only those and the execution identity; include all other payload fields.
+    # A delegated request is planned by the agent from user_query, so it is an input.
+    excluded = ('run_id', 'plan_revision', 'source_quotes') + (() if spec.get('planning') == 'agent' else ('user_query',))
     try:
-        body = {k: v for k, v in payload.items() if k not in ('run_id', 'plan_revision', 'source_quotes', 'user_query')}
+        body = {k: v for k, v in payload.items() if k not in excluded}
         body['as_of'] = datetime.now(timezone(timedelta(hours=9))).date().isoformat()
         return sha256(json.dumps(body, sort_keys=True, ensure_ascii=False, default=str, allow_nan=False).encode()).hexdigest()
     except (TypeError, ValueError):

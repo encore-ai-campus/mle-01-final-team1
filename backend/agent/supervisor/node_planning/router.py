@@ -5,6 +5,9 @@ from .registry import REGISTRY
 from .calculation_catalog import parse_calculation
 from .lookup_catalog import parse_lookup
 from ..context.intake import goals_from
+from agent.consultation.reported_contracts import has_existing_statement
+from agent.consultation.scope import extract_registry
+from ..nodes.scoped_template_gate import KEEP_INTENT
 
 
 def select_rule(question, previous=None):
@@ -19,10 +22,10 @@ def select_rule(question, previous=None):
     if previous and has(r'그럼|아까|이전|방금|그렇다면|저번') and has(r'무조건|보장|확실|같이\s*받|정정|맞나요|맞는|설명|왜'):return 'context_correction'
     if has(r'프로필.*(?:저장|수정|변경|등록)|(?:가입했|가입한|받고\s*있).*(?:등록해|저장해|기록해)'):return 'profile_update'
     policy=has(r'정책|지원금|지원사업|지원\s*받|응시료\s*지원|청년내일|청년\s*지원')
-    old=has(r'기존|가입\s*중|가입한|납입하고|납입해서|유지|해약|중도해지|해지|갈아타|옮기는')
+    old=has(r'기존|가입\s*중|가입한|납입하고|납입해서|유지|해약|중도해지|해지|갈아타|옮기는') or has_existing_statement(q)
     compare=has(r'해약|중도해지|해지|갈아타|전환|옮기|유지.*(?:비교|유리)')
-    keep=has(r'(?:해지|해약|변경)(?:하거나\s*납입액을\s*변경)?(?:하지\s*않|하지\s*말|지\s*않)|그대로\s*유지|계속\s*유지')
-    extra=has(r'추가로|추가\s*저축|더\s*저축|추가\s*가입|신규\s*적금')
+    keep=has(r'(?:해지|해약|변경)(?:하거나\s*납입액을\s*변경)?(?:하지\s*않|하지\s*말|지\s*않)|그대로\s*유지|계속\s*유지') or has(KEEP_INTENT)
+    extra=has(r'추가로|추가\s*(?:저축|가입)|더\s*(?:저축|모[으을아]|넣|납입|붓)|신규\s*적금')
     if old and extra and (keep or not compare):return 'maintain_and_add'
     if has(r'대환|대출.*갈아타|대출.*갈아탈'):return 'loan_refinance'
     if has(r'대출|부채') and has(r'저축|적금') and has(r'갚|상환|우선|먼저'):return 'debt_vs_savings'
@@ -33,7 +36,10 @@ def select_rule(question, previous=None):
     if has(r'소득.*줄|월급.*줄|지출.*늘|소득.*감소') and has(r'저축|적금|계약|예산'):return 'budget_reallocation'
     if has(r'급하게|긴급|당장.*필요') and has(r'자금|돈|원'):return 'liquidity_crisis'
     if has(r'만기.*(?:어떻게|재예치|다음|운용)|만기\s*후|만기\s*되면'):return 'contract_maturity'
+    # Either goal reader may recognise the phrasing (the scoped registry also reads
+    # "비용 300만 원은 1년 뒤에").
     gs=goals_from(q)
+    if len(gs)<2:gs=(extract_registry(q,'route') or {}).get('goals') or gs
     if len(gs)>=2 or (has(r'두\s*목표|여러\s*목표|각각의\s*목표') and has(r'저축|모으|자금')):return 'multi_goal_planning'
     if policy and has(r'적금|예금|저축') and has(r'함께|동시|병행|같이|이랑|하고'):return 'product_policy_combination'
     if has(r'대출') and has(r'받|자격|가능|전세|알아보|추천|한도'):return 'loan_eligibility'

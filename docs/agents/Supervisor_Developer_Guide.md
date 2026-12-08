@@ -32,6 +32,25 @@ Supervisor는 사용자의 상담 목적을 파악하고 필요한 정보를 확
 | 상위 Validator / Dispatcher / Collector | 계획 검증, 작업별 독립 실행 및 최신 결과 수집 |
 | Evidence / Reflection / Final Advice | 근거·결과 검증, 전략 비교 및 최종 답변 종합 |
 
+### 1.1 Supervisor와 전문 Agent의 권한 경계
+
+Supervisor는 **무엇을, 누가, 어떤 순서로** 할지만 정한다. **어떻게 검색·계산할지**는 담당 전문 Agent가 스스로 계획·실행·복구한다.
+
+| Supervisor 담당 | Supervisor 금지 (전문 Agent 소유) |
+|---|---|
+| 의도 분류, 작업 목적(`mode`), 시나리오·의존성, 예산 | 검색어(`semantic_query`) 생성, 검색 전략(`retrieval`), 검색기 선택 |
+| 사용자가 명시한 조건의 구조화(상품 종류, 명시 필터·정렬·개수, 물은 항목) | 대상명 해석(기관명/상품명 분리, 표기 정규화), 추가 조회 항목 |
+| 검증된 ID 전달(실제 holding/liability/enrollment, 선행 결과 참조) | 계산 도구·방법 선택, 전문 Agent 내부 실패 진단과 재검색 |
+
+이 경계는 코드 계약으로 강제한다.
+
+- `agent/contracts/search_spec.py::delegate_spec()`: Supervisor의 모든 product/policy 명령은 `normalize_plan()`에서 위임형 요청(`planning: "agent"`)으로 정규화된다. `semantic_query`·`retrieval`은 읽지 않고 제거하며, 남은 조건만 검증한다. Supervisor LLM 스키마(`llm/schema_constraints.py`)에도 두 필드가 없다.
+- `SearchAgent`(`node_agents/search/engine.py`): 위임형 요청을 받으면 `plan()` → 실행 → 결과 검토 → 대상을 찾지 못하면(`no_match`, 사실 미완결) 결과를 피드백으로 **1회만** 재계획(`run_planned`)한다. 계획기는 단독 콘솔과 같은 `search/planner.py::AutoPlanner`이며, 모델이 없으면 결정적 기본 계획(`basic_plan`)을 쓴다. 정확한 검증 ID 사실 조회는 계획 없이 그대로 실행한다.
+- `merge_delegated()` / `executed_for()`: 에이전트 계획은 요청의 mode·상품 종류·검증 ID·필터·정렬·개수·요청 항목을 보존해야 한다. Collector(`validate_candidate_output`)는 결과의 `search_meta.executed_spec`이 전달 조건을 보존했는지 재검사한다. `search_meta.plan_source`(`request`/`agent_model`/`agent_rules`/`agent_recovery`)로 계획 출처를 관측한다.
+- Fund: Supervisor는 작업 목적(서버 마커)과 사용자 원문 인용만 전달한다. `calculation_contract.tool_hint`는 진단용이며, 실제 도구 호출 구성은 Fund 런타임(`fund_agent/runtime/agent.py`)이 결정한다.
+
+단독 실행(`financial_product_agent_main.py`, `policy_agent_main.py` 콘솔)과 운영(Supervisor 경유)은 같은 `SearchAgent.plan()`/`run_planned()`을 사용하므로 같은 질문·같은 계획기에서 같은 검색 요청을 만든다(`tests/test_info_templates_and_delegation.py`).
+
 Supervisor가 금융상품 가입이나 해지, 대출 실행, 실제 프로필 저장을 직접 수행하지 않는다. 새 템플릿도 기존 MainGraph의 공개 실행 계약을 사용하며, 별도의 운영 그래프나 새로운 MainState 최상위 필드를 만들지 않는다.
 
 ## 2. 적용 및 실행
@@ -163,7 +182,7 @@ backend/agent/supervisor/
 │   ├── calculation_catalog.py     # 계산 전용 입력·도구 힌트
 │   ├── lookup_catalog.py          # 공개 사실 조회 입력·필드
 │   ├── catalog_view.py            # 코드 기반 상세 카탈로그
-│   ├── TEMPLATES.md               # 35종 연결 명령 및 예시 참고표
+│   ├── TEMPLATES.md               # 연결 명령 및 예시 참고표(정보 요청 6종은 가이드 6.4절)
 │   └── recipes/                   # control/savings/contracts/goals/
 │                                  # calculations/lookups
 ├── context/
@@ -196,7 +215,7 @@ backend/agent/supervisor/
 
 ## 4. 상담 경로와 직접 발행 기준
 
-등록된 35개 템플릿은 동일한 수준으로 자동 실행되지 않는다. `flow_for()`의 분류는 다음과 같다.
+등록된 41개 템플릿은 동일한 수준으로 자동 실행되지 않는다. `flow_for()`의 분류는 다음과 같다.
 
 | 경로 | 개수 | 설명 |
 |---|---:|---|
@@ -204,9 +223,10 @@ backend/agent/supervisor/
 | `fund_only_if_validated` | 10 | 전체 문장의 엄격한 계산 문법 및 입력 검증을 통과하면 Fund 작업만 발행 |
 | `product_only_if_validated` | 1 | 명시된 상품명·허용 사실 필드의 공개 조회 |
 | `policy_only_if_validated` | 1 | 명시된 정책명·허용 사실 필드의 공개 조회 |
+| 정보 요청 (`product_only`/`policy_only`/`search_only_if_validated`) | 6 | 의미 분류 + 원문 근거 슬롯 검증을 통과한 단순 조회·검색·비교 (6.4절) |
 | `recipe_guided` | 11 | 사전 연결 계획을 LLM에 제공하고 현재 사실 및 기존 계약으로 조정·검증 |
 | `protected_adaptive` | 3 | 승인·이전 상담·비정형 처리의 기존 안전 경로 |
-| **합계** | **35** | 직접 발행은 실제 게이트 통과 조건이며, 35종 모두의 무LLM 실행을 뜻하지 않음 |
+| **합계** | **41** | 직접 발행은 실제 게이트 통과 조건이며, 41종 모두의 무LLM 실행을 뜻하지 않음 |
 
 직접 경로는 기존 승인 대기, 이미 발행한 실행계획·시나리오, 기존 실행/검수 결과, 과거 검증 답변 설명, 조건 정정 등 보호할 상태를 덮어쓰지 않는다. 일부 개인화 경로는 관련 Memory가 발견되면 기존 제한된 판단으로 넘긴다. 단순 적금·예금의 직접 계획은 검증된 `consultation_context.facts` 및 `guided_kind` 등을 이용한다. 미리보기에서 추출하거나 fixture로 보충한 값, 확인되지 않은 기억을 실제 실행의 권위 있는 데이터로 간주하지 않는다.
 
@@ -214,7 +234,7 @@ backend/agent/supervisor/
 
 - `multi_goal_planning`: 실제 사용자 원문에서 목표 금액·기한·월 예산이 확인된 원금 배분 요청에 한해 기존 Fund 도구(`allocate_goal_schedule`)를 연결한다. "원금 기준/배분만" 같은 명시 표현뿐 아니라 상품·금리·이자·투자·대출·정책을 언급하지 않은 "저축 계획/배분/로드맵" 요청도 같은 원금 배분으로 본다. 상품 추천까지 요청한 경우 예시 DAG를 참고하는 일반 계획을 사용한다.
 - `maintain_and_add`: 기존 계약 유지 의사와 독립적인 신규 월 예산 및 추천 요청이 확인되면 신규 검색·후보별 Fund 계산을 발행할 수 있다. 기존 계약 만기금을 반드시 계산하는 경로는 아니다.
-- `contract_switch`: 사용자 진술 적금의 전체 기간·경과 기간·월 납입액·납입원금·약정금리·비교 기간이 원문과 일치하고(비교 기간은 "앞으로 1년 뒤" 또는 "1년 뒤 기준/시점"), 인증 조회에서 기존 계약이 미등록이거나, 보유 계약을 조회할 수 없거나(비로그인·조회 불가), 같은 이름의 등록 계약 1건이 진술한 조건과 충돌 없이 일치하는 경우 `scoped_template_gate.py`의 좁은 요건을 통과하면 직접 발행한다. 등록 계약과 조건이 충돌하거나 후보가 여럿인 경우는 기존 계약 검증 경로를 따른다. 템플릿을 적용하지 못한 이유는 `workflow_report.template_gate`(`decision`=`direct`/`guided`, `reason` 코드)와 `contract_intake` 상태로 남으며, 개발 평가 export의 "실패/추가 확인 원인"에 표시된다. `early_terms` 사실 조회가 비어도 전환 계산은 진행한다. 유지(`intake__template_keep`)와 전환(`intake__template_switch`) Fund 작업은 모두 서버가 호출을 구성하며 계획·Fund 모델을 쓰지 않는다. 전환 분기는 해지 환급금을 납입 원금(중도해지 이자 미확인 시 보수적 하한)으로 보고 재예치 후보 1개에 예치하고, 같은 월 납입액을 신규 적금 후보 1개에 납입한다(두 후보 옵션 기간이 비교 기간과 같아야 함). 두 분기 모두 `calculate_strategy_assets`로 같은 비교 기간·같은 총 투입원금의 세전 총자산을 산출하므로 기존 시나리오 비교 규칙에서 정량 비교표가 생성된다. 가정은 결과 경고로 명시하고 실제 환급액 확정은 하지 않는다.
+- `contract_switch`: 사용자 진술 적금의 슬롯이 확인되어야 한다. 전체 기간·경과 기간·월 납입액·약정금리는 원문 인용이어야 하고, 납입원금은 원문 인용 또는 파생 슬롯(월 납입액×경과 기간), 비교 기간은 원문 인용("앞으로 1년 뒤", "1년 뒤 기준/시점/총자산", "남은 1년") 또는 파생 슬롯(비교 시점을 말하지 않았을 때 기존 계약 만기까지 남은 기간; 작업 지시에 가정으로 명시)이다. 파생 슬롯은 모든 입력이 원문 인용일 때만 인정한다. 말한 비교 시점이 남은 기간과 다르면 파생값으로 바꾸지 않는다(`CONTRACT_FACTS_INCONSISTENT`). 이 조건과 함께 인증 조회에서 기존 계약이 미등록이거나, 보유 계약을 조회할 수 없거나(비로그인·조회 불가), 같은 이름의 등록 계약 1건이 진술한 조건과 충돌 없이 일치하는 경우 `scoped_template_gate.py`의 좁은 요건을 통과하면 직접 발행한다. 등록 계약과 조건이 충돌하거나 후보가 여럿인 경우는 기존 계약 검증 경로를 따른다. 템플릿을 적용하지 못한 이유는 `workflow_report.template_gate`(`decision`=`direct`/`guided`, `reason` 코드)와 `contract_intake` 상태로 남으며, 개발 평가 export의 "실패/추가 확인 원인"에 표시된다. `early_terms` 사실 조회가 비어도 전환 계산은 진행한다. 유지(`intake__template_keep`)와 전환(`intake__template_switch`) Fund 작업은 모두 서버가 호출을 구성하며 계획·Fund 모델을 쓰지 않는다. 전환 분기는 해지 환급금을 납입 원금(중도해지 이자 미확인 시 보수적 하한)으로 보고 재예치 후보 1개에 예치하고, 같은 월 납입액을 신규 적금 후보 1개에 납입한다(두 후보 옵션 기간이 비교 기간과 같아야 함). 두 분기 모두 `calculate_strategy_assets`로 같은 비교 기간·같은 총 투입원금의 세전 총자산을 산출하므로 기존 시나리오 비교 규칙에서 정량 비교표가 생성된다. 가정은 결과 경고로 명시하고 실제 환급액 확정은 하지 않는다.
 - `context_correction`, `profile_update`, `custom`: 강제로 미리보기 계획을 발행하지 않는다.
 
 이런 게이트를 통과하지 못하는 것은 상담 실패가 아니다. 기존 Reason/Tools/Plan/Finalize에서 허용된 추가 조회·확인·계획 보완을 수행한다.
@@ -265,7 +285,7 @@ backend/agent/supervisor/
 - 실제 계약의 `holding_ref` / `liability_ref`는 인증된 사용자의 계약 ID이며 공개 카탈로그의 상품 ID와 구분한다. 실제 행동은 상담 시나리오의 가상 가정일 뿐 실행되지 않는다.
 - 실제 조건 확인이 부족하면 조건부 계산·추가 확인 또는 우위 판단 유보로 처리한다. 결과는 종합 단계에서만 비교한다.
 
-## 6. 노드 연결 템플릿 카탈로그 (35종)
+## 6. 노드 연결 템플릿 카탈로그 (41종)
 
 아래 연결표는 현재 `examples/template_catalog.json`의 컴파일러 생성 예시를 기준으로 정리했다. `+`는 같은 정적 Wave에서 실행 가능한 독립 작업, `→`는 다음 Wave이다. 실제 운영의 작업 순서와 데이터 의존성은 `depends_on`을 정본으로 한다. Wave 표의 모든 작업이 항상 발행되거나 실제 실행된다는 의미는 아니다.
 
@@ -331,7 +351,24 @@ backend/agent/supervisor/
 
 엄격한 직접 경로에서는 공개 대상 이름을 따옴표로 명시하고 허용된 사실 항목만 요청한다. 상품은 금리·가입조건·중도해지조건·중도상환조건·상환방식·판매조건, 정책은 신청기간·신청방법·지원내용·자격조건·중복수혜조건을 조회할 수 있다. 이 경로는 개인의 가입·신청 자격 판정이 아니다. 대상 이름은 검색 힌트이며 실제 계약 ID가 아니다.
 
-### 6.4 연결 명령의 상세 조회
+### 6.4 단순 정보 요청 템플릿 (6종)
+
+템플릿은 **담당 Agent와 순서만** 고정한다. 검색 방법은 담당 Agent가 정한다(1.1절).
+
+| 템플릿 ID | 유형 | 예시 | 연결 |
+|---|---|---|---|
+| `product_lookup` | 특정 상품 조회 | 카카오뱅크 자유적금 알려줘 | Product `facts` (사용자 명시 이름 target) |
+| `product_search` | 일반 상품 검색 | 이자 많이 주는 적금 3개 | Product `recommendations` (말한 상품 종류·개수) |
+| `institution_products` | 금융기관별 상품 조회 | 카카오뱅크 적금 종류 | Product `recommendations` (기관명은 objective의 사용자 조건) |
+| `policy_lookup` | 특정 정책 조회 | 청년도약계좌 | Policy `facts` |
+| `policy_search` | 일반 정책 검색 | 청년 취업 지원 정책 | Policy `recommendations` |
+| `info_compare` | 상품·정책 정보 비교 | 두 상품의 가입조건 비교 | 도메인별 `facts` → Final Advice 종합 |
+
+단순 금융 계산(예: 월 50만 원씩 2년)은 기존 계산 전용 템플릿(6.2절, Fund)이 담당한다.
+
+분류는 문장별 정규식이 아니라 의미 분류(`node_planning/info_catalog.py::LiveInfoClassifier`, 구조화 출력 1회)로 한다. 모델은 템플릿과 슬롯을 **제안**만 하고, 서버(`verify_info`)가 슬롯을 원문에 근거해 채택한다. 상품·정책·기관명은 원문에 쓰인 표기만(띄어쓰기 무시), 상품 종류는 원문이 말한 것만, 개수는 원문이 말한 경우만 인정한다. 본인 자금·보유 계약·목표·본인 자격 판단은 `consultation`으로 분류되어 기존 상담 경로를 유지한다. 분류는 새 질문의 계획 단계에서 규칙 경로가 `custom`/일반 추천·정책 경로일 때만, 기존 작업·승인·이력이 없을 때만 실행한다. 분류기가 설정되지 않으면(`live_info_classifier()`가 `None`) 기존 규칙 경로만 사용한다.
+
+### 6.5 연결 명령의 상세 조회
 
 `node_planning/catalog_view.py`는 레지스트리와 실제 컴파일러로 상세 설명을 생성한다. 이 문서의 요약표와 달리 다음 명령은 필수 입력, Profile 조회 목록, Memory 여부, 시나리오 및 노드별 실제 초안, 의존성, `search_spec`, 계산 매핑을 전부 JSON으로 확인할 수 있다.
 
@@ -488,7 +525,7 @@ class TaskDraft(TypedDict):
 
 ### 8.3 SearchSpec과 후보 예산
 
-`agent/contracts/search_spec.py::normalize_spec()`가 검색 명령의 런타임 정본이다. `product`와 `policy`는 구조화 `search_spec`이 필요하고 `fund`에는 금지한다. Product 추천은 `product_types`와 필터·정렬 등 허용 필드를 사용하며 **`semantic_query`는 null인 경우에도 금지**한다. Policy 추천은 허용된 의미 검색을 사용한다. `facts`/`mixed`는 허용 대상, 사실 필드 및 선행 사실 참조를 사용한다. 조건이 잘못되면 삭제하거나 무시하는 대신 검증·복구 경로로 보낸다.
+`agent/contracts/search_spec.py::normalize_spec()`가 검색 명령의 런타임 정본이다. `product`와 `policy`는 구조화 `search_spec`이 필요하고 `fund`에는 금지한다. Supervisor가 발행하는 명령은 위임형(`planning: "agent"`)이며 `mode`와 사용자 명시 조건·검증 ID만 담는다(1.1절). 검색어·검색 전략은 담당 Agent의 실행 계획(`search_meta.executed_spec`)에만 나타난다. `facts`/`mixed`는 허용 대상, 사실 필드 및 선행 사실 참조를 사용한다. 조건이 잘못되면 삭제하거나 무시하는 대신 검증·복구 경로로 보낸다.
 
 | 검색 모드 | 배정 기준 |
 |---|---|

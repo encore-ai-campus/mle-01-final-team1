@@ -14,16 +14,26 @@ from ..node_planning.registry import REGISTRY
 from ..node_planning.router import select_rule
 from ..node_planning.calculation_catalog import CALCULATIONS,parse_calculation
 from ..node_planning.lookup_catalog import LOOKUPS,parse_lookup
+from ..node_planning.info_catalog import INFO,verify_info
 from ..node_planning.flows import flow_for
 from ..planning.engine import PlanningEngine
 from ..nodes.context_load import load
 from ..nodes.template_gate import direct_decision
 from agent.graph.execution_policy import budget_scope
 
+# Rule routes an information request may hide behind (no personal data was needed to
+# pick them). Personal consultation keeps its route: the classifier says so.
+INFO_ELIGIBLE=frozenset({'custom','public_rate','saving_recommendation','deposit_allocation','loan_eligibility','policy_eligibility','policy_portfolio'})
+
 class TemplateSupervisor(ContractSupport):
-    """Request-local, backwards-compatible constructor for production, CLI and tests."""
-    def __init__(self,decide=None,ports=None,*,budget=None,context_model=None,adaptive=None,**kwargs):
+    """Request-local, backwards-compatible constructor for production, CLI and tests.
+
+    info_classifier: optional semantic classifier for simple information templates
+    (info_catalog). None keeps the rule routes only (tests, no model configured).
+    """
+    def __init__(self,decide=None,ports=None,*,budget=None,context_model=None,adaptive=None,info_classifier=None,**kwargs):
         super().__init__(decide=decide,ports=ports,budget=budget,context_model=context_model,adaptive=adaptive,**kwargs)
+        self.info_classifier=info_classifier
         self.last_template_id=None;self.last_template_preview=None;self.template_gate=None
         real=self.decider
         def guided(context):
@@ -69,6 +79,31 @@ class TemplateSupervisor(ContractSupport):
                 work['source']['consultation_context']=ctx;self.phase2_context=intake
         except Exception:self._note('CONTRACT_INTAKE_FAILED')
 
+    def _classify_info(self,question):
+        """Semantic information route: the model proposes, verify_info grounds every slot."""
+        if self.info_classifier is None or len(question)>300:return None
+        if self.budget is not None and not self.budget.can_work(min_seconds=4,min_calls=1):return None
+        try:raw=self.info_classifier(question)
+        except Exception:self._note('INFO_CLASSIFIER_FAILED');return None
+        label=raw.get('template_id') if isinstance(raw,dict) else None
+        accepted=verify_info(question,raw)
+        self._note('INFO_CLASSIFIED',label=label if isinstance(label,str) else None,accepted=accepted is not None)
+        return accepted
+
+    def _direct_public(self,tid,d,source,continuing,agents):
+        # Single-purpose public/computation route: no Profile, Memory or dynamic planning.
+        self.last_template_id=tid
+        self._first_decision=d
+        source['memory']=self._skip_memory(source)
+        work=create_working_state(source)
+        label=agents[0] if len(agents)==1 else 'search'
+        self._route('advanced',label+'_only_'+d['kind'])
+        self._emit('template_route',{'template_id':tid,'runtime_mode':flow_for(tid).mode,'resumed':continuing},route='requirements')
+        self._emit('requirements_gate',{'template_id':tid,'decision':d['kind'],'questions':len(d.get('pending_input',[])), 'profile_reads':0,'memory_reads':0,'search_tasks':len([t for t in (d.get('execution_plan') or {}).get('tasks',[]) if t['agent'] in ('product','policy')])},route='reason')
+        if d['kind']=='submit_plan':
+            self._emit('template_compile',{'template_id':tid,'task_ids':[t['task_id'] for t in d['execution_plan']['tasks']],'agents':sorted({t['agent'] for t in d['execution_plan']['tasks']})},route='plan')
+        return work
+
     def initial(self,main_state):
         self.last_template_id=None;self.last_template_preview=None;self.phase2_context=None;self._first_decision=None;self.template_gate=None
         if not self.adaptive:return super().initial(main_state)
@@ -79,10 +114,10 @@ class TemplateSupervisor(ContractSupport):
         tid=select_rule(question)
         # Preserve old authoritative paths: historical advice, existing execution
         # plans/retries, profile approval, explicit custom or unresolved changes.
-        protected=(ctx.get('historical_advice_ref') or source.get('execution_plan') or source.get('scenario_state') or source.get('phase')=='executing'
-                   or any(source.get(k) for k in ('basic_profile_changes','financial_profile_changes','agent_results','review_results'))
-                   or (source.get('intent') or {}).get('profile_update_status') in {'waiting','pending'}
-                   or tid in {'custom','context_correction','profile_update'})
+        busy=bool(ctx.get('historical_advice_ref') or source.get('execution_plan') or source.get('scenario_state') or source.get('phase')=='executing'
+                  or any(source.get(k) for k in ('basic_profile_changes','financial_profile_changes','agent_results','review_results'))
+                  or (source.get('intent') or {}).get('profile_update_status') in {'waiting','pending'})
+        protected=busy or tid in {'custom','context_correction','profile_update'}
         # Validate any preloaded authenticated snapshot before entering a direct route.
         for domain in FIELDS:
             if domain in source:validate_profile(domain,source[domain])
@@ -93,20 +128,23 @@ class TemplateSupervisor(ContractSupport):
             try:
                 d=direct_decision(tid,question,source)
                 if d is not None:
-                    self.last_template_id=tid
-                    self._first_decision=d
-                    source['memory']=self._skip_memory(source)
-                    work=create_working_state(source)
-                    agent=LOOKUPS[tid].agent if tid in LOOKUPS else 'fund'
-                    self._route('advanced',agent+'_only_'+d['kind'])
-                    self._emit('template_route',{'template_id':tid,'runtime_mode':flow_for(tid).mode,'resumed':continuing},route='requirements')
-                    self._emit('requirements_gate',{'template_id':tid,'decision':d['kind'],'questions':len(d.get('pending_input',[])), 'profile_reads':0,'memory_reads':0,'search_tasks':len([t for t in (d.get('execution_plan') or {}).get('tasks',[]) if t['agent'] in ('product','policy')])},route='reason')
-                    if d['kind']=='submit_plan':
-                        self._emit('template_compile',{'template_id':tid,'task_ids':[t['task_id'] for t in d['execution_plan']['tasks']],'agents':[agent]},route='plan')
-                    return work
+                    return self._direct_public(tid,d,source,continuing,(LOOKUPS[tid].agent,) if tid in LOOKUPS else ('fund',))
             except Exception:self._note('CALCULATION_PROMOTION_REJECTED')
         # General/public direct only under the original exact-match safe boundary.
         fast_route,fast=fast_decision(source,latest)
+        # Simple information requests (product/policy lookup, search, comparison):
+        # semantic classification, grounded slots, agent and order only. An
+        # unmatched ('custom') question is eligible; existing work never is.
+        if fast is None and not busy and not continuing and tid in INFO_ELIGIBLE:
+            info=self._classify_info(question)
+            if info is not None:
+                itid,slots=info
+                try:
+                    d=direct_decision(itid,question,source,slots=slots)
+                    if d is not None:
+                        self._gate(itid,d,None)
+                        return self._direct_public(itid,d,source,continuing,INFO[itid].agents)
+                except Exception:self._note('INFO_PROMOTION_REJECTED')
         if fast is not None or protected or tid in {'general','public_rate'}:
             self._gate(tid,None,'PROTECTED_STATE' if protected else 'FAST_ROUTE')
             work=super().initial(main_state)

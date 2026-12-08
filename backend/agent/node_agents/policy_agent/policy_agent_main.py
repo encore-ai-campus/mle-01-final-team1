@@ -18,17 +18,24 @@ from agent.node_agents.search.selector import live_review
 from agent.node_agents.search.retrieval import live_search
 
 
-def build_policy_agent(searcher=None, *, selector=None):
-    """실제 검색 및 검토 엔진 생성. 기본 실제 Neo4j/OpenAI 연결, 필요 시 검색기와 선택기를 주입한다."""
+def build_policy_agent(searcher=None, *, selector=None, planner=None):
+    """실제 검색 및 검토 엔진 생성. 기본 실제 Neo4j/OpenAI 연결, 필요 시 검색기·선택기·계획기를 주입한다.
+
+    위임형 요청의 검색 계획은 에이전트 자신이 세운다. 실제 연결(선택기 미주입)에서는
+    계획 모델을 기본 사용하고, 주입 실행(테스트)에서는 계획기를 명시한 경우만 사용한다.
+    """
+    from agent.node_agents.search.planner import LivePlanner
+    if planner is None and selector is None:
+        planner = LivePlanner()
     return SearchAgent("policy", searcher if searcher is not None else live_search,
-                       selector if selector is not None else live_review)
+                       selector if selector is not None else live_review, planner=planner or None)
 
 
-def build_policy_binding(searcher=None, *, selector=None):
+def build_policy_binding(searcher=None, *, selector=None, planner=None):
     """상위 LangGraph Dispatcher/Collector와 연결되는 공개 진입점."""
     from agent.graph.workflow import AgentBinding
     from agent.node_agents.search.bindings import _prepare_policy
-    agent = build_policy_agent(searcher, selector=selector)
+    agent = build_policy_agent(searcher, selector=selector, planner=planner)
     return AgentBinding(prepare=_prepare_policy, invoke=agent.invoke)
 
 

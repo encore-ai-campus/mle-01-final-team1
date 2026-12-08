@@ -6,6 +6,7 @@ promotion, supplies a user's facts, or queries a financial institution.
 from .registry import REGISTRY
 from .calculation_catalog import CALCULATIONS
 from .lookup_catalog import LOOKUPS
+from .info_catalog import INFO
 from ..scenario_planning.registry import scenario_recipe
 
 EXAMPLES={
@@ -34,6 +35,7 @@ EXAMPLES={
  'custom':'상황에 따라 예금, 부채, 목표 등 전체 전략을 다시 검토하고 싶어.',
  **{k:v.example for k,v in CALCULATIONS.items()},
  **{k:v.example for k,v in LOOKUPS.items()},
+ **{k:v.example for k,v in INFO.items()},
 }
 assert set(EXAMPLES)==set(REGISTRY)
 # Sample data only: fill unmentioned required fields for the catalogue, not the

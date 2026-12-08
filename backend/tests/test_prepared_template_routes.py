@@ -283,3 +283,58 @@ def test_district_alone_ranks_its_own_area_and_flags_other_areas():
     eligibility = _eligibility(hit, profile)
     assert eligibility['status'] == 'needs_check'
     assert any('거주 지역' in c and '청주시' in c for c in eligibility['unverified_conditions'])
+
+
+# --- Flexible slots: the same templates under other phrasings ---------------------
+
+PARAPHRASES = {
+    'contract_switch': [
+        "푸른 정기적금을 매달 30만 원씩 12개월째 넣고 있어요. 2년 만기이고 금리는 연 4.2%예요. 해지하고 다른 적금으로 옮기는 게 나을지 유지하는 게 나을지 1년 뒤 기준으로 비교해줘.",
+        "푸른 정기적금(2년 만기, 연 4.2%)에 매월 30만원 납입 중이고 1년 지났어요. 지금 해지하고 금리 높은 적금으로 옮길지 고민이에요. 비교해 주세요.",
+        "현재 푸른 정기적금에 매달 30만 원씩 넣은 지 1년 됐어요. 계약기간은 2년이고 금리는 연 4.2%입니다. 유지랑 중도해지 후 갈아타기 중 어떤 게 유리한지 남은 1년 기준으로 알려주세요.",
+        "푸른 정기적금 월 30만원, 24개월 계약, 12개월 납입, 금리 4.2%. 해지 vs 유지 비교 부탁해요. 1년 후 총자산으로요.",
+        "푸른 정기적금에 1년 동안 매달 30만원을 넣어서 360만원이 모였습니다. 2년 상품이고 연 4.2% 금리예요. 해지하고 갈아탈지 유지할지 비교해주세요.",
+    ],
+    'maintain_and_add': [
+        "우리SUPER주거래적금에 월 30만원씩 6개월째 넣고 있어요(2년 만기). 이건 그대로 두고, 매달 20만원을 추가로 저축하고 싶은데 적금 추천해줘.",
+        "지금 가입한 적금(월 30만 원, 2년 계약, 6개월 납입)은 유지하고 싶어요. 추가로 월 20만 원 넣을 새 적금을 추천해 주세요.",
+        "기존 적금은 계속 유지하면서 매달 20만 원씩 더 저축할 수 있는 신규 적금을 찾고 있어요. 기존 적금은 매달 30만 원씩 6개월째 납입 중이고 계약 기간은 2년이에요.",
+        "현재 적금에 매월 30만원 6개월째 납입하고 있고 2년짜리예요. 해지할 생각은 없고 여유자금으로 매달 20만원 더 모을 수 있는데 어떤 적금이 좋을까요?",
+    ],
+    'multi_goal_planning': [
+        "현재 저축액 0원, 월 최대 100만원 저축 가능. 목표는 1년 후 여행 300만원, 2년 후 독립 2천만원입니다. 저축 계획 짜주세요.",
+        "월 100만 원씩 저축할 수 있고 지금 모은 돈은 없어요. 여행 비용 300만 원은 1년 뒤에, 독립 자금 2,000만 원은 2년 뒤에 필요해요. 월별로 얼마씩 나눠야 할지 알려주세요.",
+        "지금 모아둔 돈 없이 매달 최대 100만 원을 저축하려고 해요. 1년 후 여행 자금 300만 원, 2년 후 독립 자금 2000만 원을 마련하는 계획 세워줘.",
+    ],
+}
+
+
+@pytest.mark.parametrize(('template_id', 'question'), [(t, q) for t, qs in PARAPHRASES.items() for q in qs])
+def test_paraphrased_questions_reach_the_same_template(template_id, question):
+    decide(question, SIGNED_IN)
+    sup, state = _supervise(question, SIGNED_IN)
+    sup.run(state, use_graph=False)
+    assert sup.template_gate == {'template_id': template_id, 'decision': 'direct'}
+
+
+@pytest.mark.parametrize(('question', 'reason'), [
+    # The contract rate is not stated: the keep projection cannot be computed.
+    ("푸른 정기적금을 매달 30만 원씩 12개월째 넣고 있어요. 2년 만기예요. 해지하고 갈아타는 게 나을지 비교해줘.", 'CONTRACT_QUOTE_UNVERIFIED'),
+    # A stated basis that is not the remaining term is not replaced by a derived one.
+    ("푸른 정기적금을 매달 30만 원씩 12개월째 넣고 있어요. 2년 만기이고 금리는 연 4.2%예요. 해지하고 갈아타는 게 나을지 3년 뒤 기준으로 비교해줘.", 'CONTRACT_FACTS_INCONSISTENT'),
+])
+def test_unprovable_slots_stay_guided_and_say_why(question, reason):
+    sup, state = _supervise(question, SIGNED_IN)
+    with pytest.raises(AssertionError, match='planning model'):
+        sup.run(state, use_graph=False)
+    assert sup.template_gate == {'template_id': 'contract_switch', 'decision': 'guided', 'reason': reason}
+
+
+def test_unstated_basis_compares_at_maturity_as_a_stated_assumption():
+    question = PARAPHRASES['contract_switch'][1]  # no comparison point, no principal
+    result = _run_switch(question)
+    comparison, = result['workflow_report']['response']['comparisons']
+    rows = {row['name']: {c['scenario_id']: c['metric']['value'] for c in row['cells']} for row in comparison['rows']}
+    assert rows['projected_total_assets_krw'] == {'keep': 7_515_000, 'switch': 7_376_250}
+    keep = next(t for t in result['execution_plan']['tasks'] if t['task_id'] == 'intake__template_keep')
+    assert '만기까지 남은 기간' in keep['objective'] and '월 납입액×경과기간 산출' in keep['objective']

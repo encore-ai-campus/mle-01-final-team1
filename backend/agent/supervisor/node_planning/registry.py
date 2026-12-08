@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from .calculation_catalog import CALCULATIONS
 from .lookup_catalog import LOOKUPS
+from .info_catalog import INFO
 
 @dataclass(frozen=True)
 class Requirement:
@@ -63,5 +64,6 @@ TEMPLATES = (
 )
 TEMPLATES += tuple(Template(k,s.title,'사용자가 직접 지정한 조건의 계산; 상품/정책 추천 아님',(),tuple(R(f.key,f.label,f.kind) for f in s.fields),mode='strategy_compare' if k=='fixed_rate_comparison' else 'candidate_compare',memory=False,version=2) for k,s in CALCULATIONS.items())
 TEMPLATES += tuple(Template(k,s.title,'명시된 공개 상품/정책의 특정 사실만 조회',(),(),memory=False,version=2) for k,s in LOOKUPS.items())
+TEMPLATES += tuple(Template(k,s.title,'명시된 상품/정책 정보의 조회·검색·비교; 개인 상담 아님',(),(),memory=False,version=3) for k,s in INFO.items())
 REGISTRY = {t.id:t for t in TEMPLATES}
 assert len(REGISTRY) == len(TEMPLATES)

@@ -34,6 +34,8 @@ Policy는 신청 종료일 48.58%, 신청 URL 31.63%, 소득 조건 12.89%만 �
 
 ## 3. Supervisor의 작업 지시 (`search_spec`)
 
+> **v5 위임형 요청(현행).** Supervisor의 명령은 `delegate_spec()`으로 `planning: "agent"`가 붙은 위임형 요청이 된다. Supervisor는 `mode`와 사용자 명시 조건(상품 종류·필터·정렬·개수·물은 항목)·검증 ID만 전달하고, `semantic_query`·`retrieval`(검색어·검색 전략)은 전달하지 않는다. 검색 Agent가 `SearchAgent.plan()`(단독 콘솔과 같은 `search/planner.py::AutoPlanner`, 모델이 없으면 `basic_plan`)으로 실행 계획을 세우고, `merge_delegated()`가 요청 조건 보존을 강제한다. 대상을 찾지 못하면 결과를 피드백으로 1회 재계획한다(`run_planned`). 실제 실행 계획과 출처는 `search_meta.executed_spec`/`plan_source`에 남고, Collector가 `executed_for()`로 조건 보존을 재검사한다. 아래 표의 `semantic_query`/`retrieval` 규칙은 이제 검색 Agent의 실행 계획에 적용된다.
+
 기존 `objective`는 유지한다. Supervisor가 기존 `submit_plan` 호출에서 검색 작업마다 구조화된 `search_spec`을 함께 생성한다. 검색 전에 하위 Agent에서 프로필/지시를 다시 LLM으로 해석하지 않는다. v4 활성화 후 신규 product/policy 작업은 `search_spec` 필수, Fund에는 금지. v3 이전 체크포인트는 호환 기간에 새 계획으로 정규화한다. 불완전한 과거 지시를 조용히 기본 추천으로 실행하지 않는다. 서버가 검증한 필드만 Dispatcher가 전달한다.
 
 | 필드 | 규칙 |

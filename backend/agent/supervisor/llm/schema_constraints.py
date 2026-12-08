@@ -1,22 +1,30 @@
 """Supervisor's model-facing schema, derived from the current server search contract.
 
-No additional model calls; normalize_spec remains the authoritative runtime validator.
+No additional model calls; delegate_spec/normalize_spec remain the authoritative runtime validators.
 """
 from copy import deepcopy
 from typing import Any
 
 from agent.contracts.search_spec import (
     FACT_FIELDS, POLICY_FIELDS, POLICY_SORT, PRODUCT_FIELDS, PRODUCT_SORT,
-    TARGETS, spec_schema,
+    TARGETS, AGENT_OWNED, spec_schema,
 )
 
 
 def search_schema(agent: str) -> dict[str, Any]:
+    """The Supervisor's delegated search request (planning='agent' is set by the server).
+
+    The Supervisor states the task purpose (mode) and the user's explicit conditions
+    or verified IDs only. Search terms (semantic_query) and retrieval strategy belong
+    to the specialist agent and are not part of this schema.
+    """
     if agent not in ("product", "policy"):
         raise ValueError("Unsupported search domain")
     common = deepcopy(spec_schema()["properties"])
-    other_key = "semantic_query" if agent == "product" else "product_types"
-    common.pop(other_key)
+    for key in AGENT_OWNED:
+        common.pop(key, None)
+    if agent == "policy":
+        common.pop("product_types")
     common["targets"]["items"]["properties"]["kind"]["enum"] = sorted(TARGETS[agent])
     common["fact_fields"]["items"]["enum"] = sorted(FACT_FIELDS[agent])
     common["filters"]["items"]["properties"]["field"]["enum"] = sorted(
@@ -31,49 +39,22 @@ def search_schema(agent: str) -> dict[str, Any]:
             "contract_condition", "join_condition"
         ]
     else:
-        common["semantic_query"].update(minLength=1, maxLength=600)
         # Policy filters never accept numeric references.
         common["filters"]["items"]["properties"].pop("value_ref", None)
         common["filters"]["items"]["required"].append("value")
         common["targets"]["items"]["properties"].pop("institution_name", None)
-    strategies=common['retrieval']['properties']['strategy']['enum']
-    if agent=='product':
-        common['retrieval']['properties']['strategy']['enum']=[x for x in strategies if x not in {'semantic','hybrid','graph'}]
-        common['retrieval']['properties'].pop('target_regions',None)
     branches = []
     for mode in ("recommendations", "facts", "mixed"):
         props = deepcopy(common)
         props["mode"] = {"type": "string", "enum": [mode]}
-        required = ["mode"]
         if mode == "facts":
-            for key in ("product_types", "semantic_query", "filters", "sort", "requested_limit"):
+            for key in ("product_types", "filters", "sort", "requested_limit"):
                 props.pop(key, None)
-        else:
-            required.append("product_types" if agent == "product" else "semantic_query")
         if mode == "recommendations":
             props.pop("targets")
             props.pop("fact_fields")
-        else:
-            required.extend(("targets", "fact_fields"))
-            props["targets"]["minItems"] = 1
-            props["fact_fields"]["minItems"] = 1
-        branches.append({"type": "object", "properties": props, "required": required,
+        branches.append({"type": "object", "properties": props, "required": ["mode"],
                          "additionalProperties": False})
-    if agent == "policy":
-        props = {k: deepcopy(common[k]) for k in ("semantic_query", "fact_fields", "review_focus")}
-        props["mode"] = {"type": "string", "enum": ["facts"]}
-        props["fact_fields"]["minItems"] = 1
-        branches.append({"type": "object", "properties": props,
-                         "required": ["mode", "semantic_query", "fact_fields"], "additionalProperties": False})
-    # Additional v2 discovery branch; no recommendation budget or private targets.
-    props = {k: deepcopy(common[k]) for k in ('fact_fields','review_focus','retrieval')}
-    if agent=='policy': props['semantic_query']=deepcopy(common['semantic_query'])
-    props['mode']={'type':'string','enum':['facts']}
-    props['fact_fields']['minItems']=1
-    branches.append({'type':'object','properties':props,'required':['mode','fact_fields','retrieval'],'additionalProperties':False})
-    if agent=='policy':
-        props=deepcopy(branches[0]['properties']); props.pop('semantic_query',None)
-        branches.append({'type':'object','properties':props,'required':['mode','retrieval'],'additionalProperties':False})
     return {"anyOf": branches}
 
 

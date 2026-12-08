@@ -61,8 +61,10 @@ class RetrievalContractTests(unittest.TestCase):
             self.assertNotIn('semantic_query',branch['properties'])
 
     def test_schema_discovery_branch(self):
+        # Discovery (no named target) is a facts request without targets; the agent plans retrieval.
         branches=search_schema('policy')['anyOf']
-        self.assertTrue(any('retrieval' in b['required'] and 'fact_fields' in b['required'] and 'targets' not in b['required'] for b in branches))
+        facts=[b for b in branches if b['properties']['mode']['enum']==['facts']]
+        self.assertTrue(facts and all(b['required']==['mode'] and 'retrieval' not in b['properties'] for b in facts))
 
     def test_no_new_private_target_in_identify(self):
         with self.assertRaises(SearchSpecError):normalize_spec('product',{'mode':'facts','targets':[{'kind':'holding_id','id':'h1'}],'fact_fields':['annual_rate_pct'],'retrieval':{'purpose':'identify_reported_contract'}})

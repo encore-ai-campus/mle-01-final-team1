@@ -71,6 +71,17 @@ def extract_report(text,turn_id,registry=None):
         for m in re.finditer(rf'(?P<name>{NAME})\s*(?:에|을|를|은|는|이|가)?\s*(?P<tail>[^,;.!?]{{0,45}}?{ACTUAL})',clause):
             raw=m['name'].strip();kind=_kind(raw)
             if kind:matches.append((raw,kind,clause.strip()))
+    if not matches:
+        # Name and actual statement in different clauses of one existing statement
+        # ("푸른 정기적금(2년 만기, 연 4.2%)에 매월 30만원 납입 중", "푸른 정기적금 월
+        # 30만원, 24개월 계약, 12개월 납입"): accept exactly one named contract.
+        old=existing_contract_text(text)
+        if re.search(ACTUAL,old):
+            named={}
+            for m in re.finditer(rf'(?P<name>{NAME})',old):
+                raw=m['name'].strip();kind=_kind(raw)
+                if kind and _trim_name(raw):named.setdefault(normal_name(raw),(raw,kind,old.strip()))
+            if len(named)==1:matches=list(named.values())
     if len(matches)!=1:return None
     raw,kind,clause=matches[0]
     name=_trim_name(raw)

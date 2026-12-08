@@ -11,7 +11,10 @@ from urllib.parse import urlsplit
 from .contracts import Domain, Searcher, Selector, rate_option_evidence_matches
 from agent.dev_evaluation.trace import capture as dev_evaluation_trace
 from .profile_context import project_profile
-from agent.contracts.search_spec import compare, normalize_spec, resolve_spec, UnresolvedReference, RECORDS
+from agent.contracts.search_spec import (
+    compare, normalize_spec, resolve_spec, UnresolvedReference, RECORDS, PLANNING, SearchSpecError,
+    delegated, executable_request, merge_delegated,
+)
 from agent.contracts.retrieval import fact_matches_target
 from .validation import filter_and_order, enrich_policy_benefits, validate_facts, validate_constraint_checks
 from .retrieval_stability import order_policy_hits, policy_amount_order_requested
@@ -32,6 +35,8 @@ CLARIFICATION_FIELDS = {domain: (fields - {"basic_profile.age"}) | {"basic_profi
                         for domain, fields in PROFILE_FIELDS.items()}
 MAX_POOL = 10
 MAX_CONTEXT_BYTES = 80_000
+FACT_LIMIT = {'max_targets': 10, 'max_records': 30}
+_OUTCOME_RANK = {'found': 3, 'partial': 2, 'no_match': 1, 'unsupported_scope': 1}
 
 
 def korea_today() -> date:
@@ -360,13 +365,137 @@ def _fact_refs(fact):
     return refs
 
 
+def _interpretation_needed(spec):
+    """A user-named target is an interpretation the agent plans (institution vs product name, spelling)."""
+    return any(t['kind'].endswith('_name') for t in spec.get('targets', []))
+
+
+def _planned_payload(payload, request, spec):
+    """The task payload for one planned spec. A Supervisor budget (mode given) is kept as dispatched."""
+    out = {**payload, 'search_spec': spec}
+    if not request.get('mode'):
+        out['candidate_limit'] = 0 if spec['mode'] == 'facts' else spec.get('requested_limit', 3)
+        out.pop('fact_limit', None)
+    if spec['mode'] != 'recommendations':
+        out.setdefault('fact_limit', deepcopy(FACT_LIMIT))
+    return out
+
+
+def _score(result):
+    data = result.get('data') or {}
+    return (result.get('status') == 'completed', _OUTCOME_RANK.get((data.get('search_meta') or {}).get('outcome'), 0),
+            len(data.get('candidates') or []) + len(data.get('facts') or []))
+
+
+def _recoverable(result):
+    data = result.get('data') or {}
+    outcome = (data.get('search_meta') or {}).get('outcome')
+    return result.get('status') == 'completed' and (
+        outcome == 'no_match' or 'FACTS_INCOMPLETE_OR_AMBIGUOUS' in result.get('warnings', []))
+
+
 class SearchAgent:
-    """One searcher call and one semantic review call; all refill stays inside bounded retrieval."""
-    def __init__(self,domain: Domain,searcher: Searcher,selector: Selector,*,today=korea_today):
+    """One searcher call and one semantic review call; all refill stays inside bounded retrieval.
+
+    A delegated request (search_spec.planning='agent') states the task purpose, the
+    user's explicit conditions and verified IDs. The agent then plans the search
+    itself (plan), executes it, and may replan once with the result as feedback
+    (bounded self-recovery). Standalone and Supervisor runs use this same path.
+    """
+    def __init__(self,domain: Domain,searcher: Searcher,selector: Selector,*,planner=None,today=korea_today):
         if domain not in ('policy','product'): raise ValueError('unknown domain')
-        self.domain,self.searcher,self.selector,self.today=domain,searcher,selector,today
+        self.domain,self.searcher,self.selector,self.planner,self.today=domain,searcher,selector,planner,today
 
     def invoke(self,payload:dict,config:Any=None)->dict:
+        if not delegated(payload.get('search_spec')): return self._execute(payload,config)
+        try:
+            plan=self.plan(payload); request=plan['request']
+        except (SearchSpecError,ValueError,TypeError,KeyError,AttributeError):
+            return self._execute({**payload,'search_spec':{}},config)  # reported by the one input contract
+        if not plan['specs']:
+            if plan['clarification'] and not request.get('mode'):  # standalone question only
+                return self._bare(payload,request,'needs_input',plan['clarification'],outcome='insufficient_input',
+                                  warnings=['SEARCH_PLAN_CLARIFICATION'],plan=plan)
+            return self._bare(payload,request,'failed','검색 실행 계획을 만들지 못했습니다.',warnings=['SEARCH_PLAN_UNAVAILABLE'],plan=plan)
+        return self.run_planned(payload,request,plan['specs'][0],plan['source'],config,plan_errors=plan['errors'])
+
+    def plan(self,payload:dict,*,feedback:dict|None=None)->dict:
+        """The agent's own execution plan for a delegated request.
+
+        Returns {request, specs, source, clarification, supplied_profile, errors}. The
+        request's conditions are preserved by merge_delegated; supplied_profile is a
+        standalone-only temporary profile and is never applied by invoke.
+        """
+        from .planner import basic_plan
+        upstream=list((payload.get('upstream_results') or {}).keys())
+        request=normalize_spec(self.domain,payload['search_spec'],upstream)
+        public={k:v for k,v in request.items() if k!=PLANNING}
+        objective=payload['objective']; question=(payload.get('user_query') or '').strip() or objective
+        out={'request':request,'specs':[],'source':None,'clarification':'','supplied_profile':{},'errors':[]}
+        ready=executable_request(self.domain,request,upstream)
+        # Without a planning model the complete request runs as given. With one, only an
+        # exact verified-ID lookup skips planning; names and recommendations are planned.
+        if feedback is None and ready is not None and (self.planner is None or (ready['mode']=='facts' and not _interpretation_needed(ready))):
+            out.update(specs=[ready],source='request'); return out
+        if self.planner is not None:
+            try:
+                made=self.planner(self.domain,question,objective=objective,request=public or None,feedback=feedback)
+            except Exception as exc:
+                code=str(exc) if isinstance(exc,ValueError) and str(exc).startswith('PLAN_') else 'PLAN_FAILED'
+                out['errors'].append(code.split(':',1)[0])
+            else:
+                for raw in made.get('search_specs') or []:
+                    try: spec=merge_delegated(self.domain,request,raw,upstream)
+                    except SearchSpecError as exc: out['errors'].append(str(exc)); continue
+                    if spec not in out['specs']: out['specs'].append(spec)
+                if out['specs']:
+                    out.update(source='agent_model',supplied_profile=deepcopy(made.get('supplied_profile') or {}))
+                    return out
+                out['clarification']=str(made.get('clarification') or '')[:500]
+        if feedback is not None: return out
+        if ready is not None:
+            out.update(specs=[ready],source='request',clarification=''); return out
+        fallback=basic_plan(self.domain,request,objective=objective,question=question,depends_on=upstream)
+        if fallback is not None:
+            try: out.update(specs=[merge_delegated(self.domain,request,fallback,upstream)],source='agent_rules',clarification='')
+            except SearchSpecError as exc: out['errors'].append(str(exc))
+        return out
+
+    def run_planned(self,payload:dict,request:dict,spec:dict,source:str,config:Any=None,*,plan_errors=())->dict:
+        """Execute one planned spec; replan once from the result when nothing was found."""
+        result=self._execute(_planned_payload(payload,request,spec),config)
+        executed=spec; warnings=[]
+        if self.planner is not None and _recoverable(result):
+            feedback={'executed_plan':{k:v for k,v in spec.items() if k!=PLANNING},
+                      'outcome':(result['data'].get('search_meta') or {}).get('outcome'),
+                      'warnings':[w for w in result.get('warnings',[]) if w.isupper()][:8]}
+            try: retry=self.plan({**payload,'search_spec':request},feedback=feedback)
+            except (SearchSpecError,ValueError,TypeError,KeyError): retry={'specs':[]}
+            alternative=next((s for s in retry['specs'] if s!=spec and s['mode']==spec['mode']),None)
+            if alternative is None: warnings.append('SEARCH_SELF_RECOVERY_NO_ALTERNATIVE')
+            else:
+                second=self._execute(_planned_payload(payload,request,alternative),config)
+                if _score(second)>_score(result):
+                    result,executed,source=second,alternative,'agent_recovery'; warnings.append('SEARCH_SELF_RECOVERED')
+                else: warnings.append('SEARCH_SELF_RECOVERY_NO_GAIN')
+        data=result.get('data')
+        if isinstance(data,dict) and isinstance(data.get('search_meta'),dict):
+            data['search_meta']['plan_source']=source
+            data['search_meta']['executed_spec']=deepcopy(executed)
+            if plan_errors: data['search_meta']['plan_errors']=list(plan_errors)[:4]
+        result['warnings']=list(dict.fromkeys([*result.get('warnings',[]),*warnings]))
+        return result
+
+    def _bare(self,payload,request,status,summary,*,outcome='error',warnings=(),plan=None):
+        mode=request.get('mode') or 'recommendations'
+        meta={'strategy':'agent_planning','outcome':outcome,'candidate_limit':payload.get('candidate_limit'),'retrieved_count':0,
+              'reviewed_count':0,'selected_count':0,'unknown_filter_count':0,'excluded_count':0,'fact_count':0,'resolved_filters':[]}
+        if plan and plan.get('errors'): meta['plan_errors']=list(plan['errors'])[:4]
+        return {**{k:payload.get(k) for k in IDENTITY},'status':status,'summary':summary,
+                'data':{'mode':mode,'candidates':[],'facts':[],'search_meta':meta},
+                'evidence_refs':[],'warnings':list(warnings),'needed_fields':[]}
+
+    def _execute(self,payload:dict,config:Any=None)->dict:
         identity={k:payload[k] for k in IDENTITY}
         limit=payload.get('candidate_limit'); mode='recommendations'; retrieved=reviewed=0; facts=[]; unknown=excluded=0
         strategy='structured_conditions' if self.domain=='product' else 'vector_with_profile_filters'
@@ -386,7 +515,7 @@ class SearchAgent:
                     and spec.get('sort') and policy_amount_order_requested(payload['user_query'])):
                 spec.pop('sort')
             if type(limit) is not int or (limit!=0 if mode=='facts' else not 1<=limit<=spec.get('requested_limit',3)): raise ValueError('invalid limit')
-            if mode!='recommendations' and payload.get('fact_limit')!={'max_targets':10,'max_records':30}: raise ValueError('invalid fact_limit')
+            if mode!='recommendations' and payload.get('fact_limit')!=FACT_LIMIT: raise ValueError('invalid fact_limit')
         except Exception:
             return result('failed','검색 지시 또는 예산 계약 오류',warnings=['INVALID_SEARCH_INPUT'])
         try:

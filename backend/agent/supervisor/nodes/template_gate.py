@@ -13,6 +13,7 @@ from .scoped_template_gate import scoped_decision, _no
 from .calculation_gate import calculation_decision
 from ..node_planning.calculation_catalog import CALCULATIONS
 from ..node_planning.lookup_catalog import LOOKUPS,parse_lookup
+from ..node_planning.info_catalog import INFO
 from agent.consultation.context import field_info, checked_answer, canonical
 from agent.candidates.fanout import prepare_draft
 
@@ -34,14 +35,26 @@ def _reported_profile(ctx):
     from agent.consultation.requirements import reported_profile_values
     return reported_profile_values(ctx)
 
-def direct_decision(template_id,question,source,*,simple_proven=False,why=None):
+def _fresh_public_turn(source):
+    """A new planning turn with no work, approval or history to preserve."""
+    if source.get('phase')!='planning':return False
+    if any(source.get(k) for k in ('execution_plan','scenario_state','agent_results','review_results','pending_input','basic_profile_changes','financial_profile_changes')):return False
+    return not ((source.get('intent') or {}).get('profile_update_status') in {'pending','waiting'} or (source.get('consultation_context') or {}).get('historical_advice_ref'))
+
+def _public_plan(template_id,question,facts,reason):
+    draft=compile_template(template_id,question,facts)
+    if not draft['execution_plan']['tasks']:return None
+    return _validated_plan({'kind':'submit_plan','reason':reason,'intent':{'purpose':question,'operation':'new','analysis_mode':'candidate_compare','supplied_values':{}},'execution_plan':draft['execution_plan']})
+
+def direct_decision(template_id,question,source,*,simple_proven=False,why=None,slots=None):
+    if template_id in INFO:
+        # Slots are the server-grounded output of verify_info, never raw model text.
+        if not slots or not _fresh_public_turn(source):return None
+        return _public_plan(template_id,question,slots,'정보 요청 템플릿: 담당 에이전트와 순서만 지정')
     if template_id in LOOKUPS:
         lookup=parse_lookup(question)
-        if not lookup or lookup[0]!=template_id or source.get('phase')!='planning':return None
-        if any(source.get(k) for k in ('execution_plan','scenario_state','agent_results','review_results','pending_input','basic_profile_changes','financial_profile_changes')):return None
-        if (source.get('intent') or {}).get('profile_update_status') in {'pending','waiting'} or (source.get('consultation_context') or {}).get('historical_advice_ref'):return None
-        draft=compile_template(template_id,question,lookup[1])
-        return _validated_plan({'kind':'submit_plan','reason':'명시된 공개 대상의 사실 조회만 실행','intent':{'purpose':question,'operation':'new','analysis_mode':'candidate_compare','supplied_values':{}},'execution_plan':draft['execution_plan']})
+        if not lookup or lookup[0]!=template_id or not _fresh_public_turn(source):return None
+        return _public_plan(template_id,question,lookup[1],'명시된 공개 대상의 사실 조회만 실행')
     if template_id in CALCULATIONS:
         decision=calculation_decision(template_id,question,source)
         if decision is None:return None

@@ -10,6 +10,10 @@ from ..node_planning.compiler import compile_template
 from ..tools.scenarios import prepare_scenarios
 from agent.consultation.scope import registry_for, roadmap_ready, ROADMAP_MARKER, KEEP_MARKER, SWITCH_MARKER, TASK_PREFIX
 
+# Keeping the existing contract unchanged, in the ways users say it.
+KEEP_INTENT=(r'계속\s*유지|그대로\s*(?:유지|두|둘|놔)|유지하고\s*싶|유지할\s*(?:거|예정|계획)|유지하면서|해지\s*하지|변경\s*하지'
+             r'|(?:해지|해약)할\s*(?:생각|계획)(?:은|이)?\s*없')
+
 
 def _row(reg, ref):
     row=(reg.get('facts') or {}).get(ref)
@@ -19,6 +23,14 @@ def _row(reg, ref):
 def _verified_reported(row,question):
     return (row.get('source')=='user_reported' and isinstance(row.get('quote'),str)
             and row['quote'] and row['quote'] in question and row.get('value') is not None)
+
+
+def _verified_slot(reg,row,question):
+    """A quoted slot, or a server-derived slot whose every input is a quoted slot."""
+    if _verified_reported(row,question):return True
+    sources=row.get('derived_from') or []
+    return (row.get('source')=='derived' and row.get('value') is not None and bool(sources)
+            and all(_verified_reported(_row(reg,ref),question) for ref in sources))
 
 
 def _no(why,code):
@@ -38,7 +50,7 @@ def scoped_decision(tid,question,source,intent,why=None):
         explicit=re.search(r'원금\s*기준|이자\s*(?:제외|없이)|배분만|상품\s*추천\s*없이',question)
         # A plan/allocation request that names no product, rate or other domain is
         # the same principal allocation; anything product-shaped stays guided.
-        plan_only=(re.search(r'(?:저축|저금|적립|자금)\s*계획|배분|나눠|로드맵|월별\s*계획',question)
+        plan_only=(re.search(r'(?:저축|저금|적립|자금)\s*계획|계획\s*(?:을\s*)?(?:세워|짜|만들)|배분|나눠|로드맵|월별\s*계획',question)
                    and not re.search(r'추천|상품|적금|예금|금리|이자|수익|투자|펀드|주식|대출|정책|지원금',question))
         if not roadmap_ready(reg):return _no(why,'ROADMAP_NOT_READY')
         if not (explicit or plan_only):return _no(why,'NOT_PLAN_ONLY_REQUEST')
@@ -53,8 +65,8 @@ def scoped_decision(tid,question,source,intent,why=None):
         new=_row(reg,'new_savings:monthly_contribution_krw')
         if not reg.get('reported_savings_present') or reg.get('goals') or not _verified_reported(new,question):return _no(why,'ADD_FACTS_UNVERIFIED')
         if type(new['value']) is not int or new['value']<=0:return _no(why,'ADD_BUDGET_INVALID')
-        if not re.search(r'계속\s*유지|그대로\s*유지|유지하고\s*싶|해지\s*하지|변경\s*하지',question):return _no(why,'KEEP_INTENT_MISSING')
-        if not re.search(r'추천|적합한\s*상품|새로운\s*상품|신규\s*상품',question):return _no(why,'RECOMMEND_INTENT_MISSING')
+        if not re.search(KEEP_INTENT,question):return _no(why,'KEEP_INTENT_MISSING')
+        if not re.search(r'추천|적합한\s*상품|새로운\s*상품|신규\s*(?:상품|적금)|찾고\s*있|어떤\s*(?:적금|상품)|좋을까',question):return _no(why,'RECOMMEND_INTENT_MISSING')
         if re.search(r'해지\s*(?:후|하면|할까)|갈아타|대출|지원정책|지원금',question):return _no(why,'OTHER_DOMAIN_REQUEST')
         # No new period is invented from the old contract. The candidate's own
         # public term will be used; the scoped input projector supplies new budget.
@@ -67,13 +79,16 @@ def scoped_decision(tid,question,source,intent,why=None):
         return {'kind':'submit_plan','reason':'검증된 기존 계약 보호 및 신규 예산 레시피','intent':intent,'execution_plan':{'tasks':tasks}}
     if tid!='contract_switch':return _no(why,'NOT_SCOPED_TEMPLATE')
     h=reg.get('reported_holding') or {}; refs=h.get('fields') or {}
-    fields={k:_row(reg,refs.get(k)) for k in ('monthly_contribution_krw','contract_term_months','elapsed_months','annual_rate_pct','principal_krw','remaining_months')}
+    fields={k:_row(reg,refs.get(k)) for k in ('monthly_contribution_krw','contract_term_months','elapsed_months','annual_rate_pct','principal_krw','remaining_months','paid_principal_estimate_krw')}
     if h.get('product_type')!='savings' or h.get('source')!='user_reported':return _no(why,'NO_REPORTED_SAVINGS')
+    # Slots: the four contract terms are quoted; the paid principal is quoted or
+    # derived (monthly x elapsed); the horizon is quoted or derived (remaining term).
+    if not fields['principal_krw']:fields['principal_krw']=fields['paid_principal_estimate_krw']
     keys=('monthly_contribution_krw','contract_term_months','elapsed_months','annual_rate_pct','principal_krw')
-    if not all(_verified_reported(fields[k],question) for k in keys):return _no(why,'CONTRACT_QUOTE_UNVERIFIED')
+    if not all(_verified_slot(reg,fields[k],question) for k in keys):return _no(why,'CONTRACT_QUOTE_UNVERIFIED')
     monthly,term,elapsed,rate,principal=[fields[k]['value'] for k in keys]
     horizon=_row(reg,'comparison:horizon_months')
-    if not _verified_reported(horizon,question):return _no(why,'HORIZON_QUOTE_UNVERIFIED')
+    if not _verified_slot(reg,horizon,question):return _no(why,'HORIZON_QUOTE_UNVERIFIED')
     if not (all(type(x) is int for x in (monthly,term,elapsed,principal,horizon['value'])) and monthly>0 and 0<elapsed<term<=600 and principal==monthly*elapsed and horizon['value']==term-elapsed and type(rate) in (int,float) and 0<=rate<=100):return _no(why,'CONTRACT_FACTS_INCONSISTENT')
     if reg.get('goals') or _row(reg,'new_savings:monthly_contribution_krw') or re.search(r'납입액\s*(?:변경|늘리|줄이)|월\s*저축액\s*(?:변경|늘리|줄이)|다른\s*목표|정책\s*지원',question):return _no(why,'MIXED_REQUEST')
     # The authenticated report-intake hook must confirm that the named reported
@@ -97,9 +112,13 @@ def scoped_decision(tid,question,source,intent,why=None):
     # Distinct branches receive the actual user quotes and same-horizon assumption.
     facts={'contract_name':{'value':name},'contract_monthly_krw':{'value':monthly},'contract_term_months':{'value':term},'contract_elapsed_months':{'value':elapsed},'contract_rate_pct':{'value':rate},'contract_principal_krw':{'value':principal},'horizon_months':{'value':horizon['value']}}
     blueprint=compile_template(tid,question,facts)
-    quotes='; '.join(label+' '+fields[k]['quote'] for k,label in zip(keys,('기존 월 납입액','전체 약정기간','경과기간','약정금리','현재 납입 원금')))
+    def said(k):
+        row=fields[k]
+        return row['quote'] if row.get('source')=='user_reported' else f'{row["value"]:,}원(월 납입액×경과기간 산출)'
+    quotes='; '.join(label+' '+said(k) for k,label in zip(keys,('기존 월 납입액','전체 약정기간','경과기간','약정금리','현재 납입 원금')))
     origin='등록 계약과 진술 일치' if agreeing else '미등록 계약'
-    common=f'사용자 진술({origin}, 실제 약정 확인 필요): {name}; {quotes}; 비교기간 {horizon["quote"]}. 두 전략의 미래 월 납입예산은 동일하다고 가정; 가정임을 명시.'
+    basis=horizon['quote'] if horizon.get('source')=='user_reported' else f'{horizon["quote"]}(기존 계약 만기까지 남은 기간; 비교 시점 미지정으로 가정)'
+    common=f'사용자 진술({origin}, 실제 약정 확인 필요): {name}; {quotes}; 비교기간 {basis}. 두 전략의 미래 월 납입예산은 동일하다고 가정; 가정임을 명시.'
     for s in blueprint['scenario_state']['scenarios']:s['assumptions']['notes']=common+' '+s['assumptions']['notes']
     for t in blueprint['execution_plan']['tasks']:
         if t['task_id']=='keep_projection':

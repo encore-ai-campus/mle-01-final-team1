@@ -14,7 +14,7 @@ from ..contracts import SupervisorContractError, validate_decision
 from ..tools.profile_fields import READ_FIELDS, overlay_json_schema
 from ..tools.ports import MEMORY_TYPES, validate_profile_request, validate_memory_request
 from ..tools.scenarios import assumption_json_schema
-from agent.contracts.search_spec import normalize_spec
+from agent.contracts.search_spec import delegate_spec
 
 SuppliedValuesSchema = Annotated[dict[str, Any], WithJsonSchema(overlay_json_schema(supplied=True))]
 OverrideSchema = Annotated[dict[str, Any], WithJsonSchema(overlay_json_schema(supplied=False))]
@@ -72,7 +72,7 @@ class TaskDraftSchema(BaseModel):
         # Preserve raw dict and omission semantics for the existing Plan normalizer.
         if hasattr(self, "agent"):
             try:
-                normalize_spec(self.agent, getattr(self, "search_spec", None), self.depends_on)
+                delegate_spec(self.agent, getattr(self, "search_spec", None), self.depends_on)
             except (ValueError, TypeError, KeyError) as exc:
                 code = str(exc)
                 if not re.fullmatch(r"SEARCH_[A-Z_]+", code):
