@@ -6,6 +6,7 @@ from ..runtime.core import Input, Money, Months, Rate, Compounds, Blocked, fund_
 
 
 class DepositInput(Input):
+    STATED_AS = {'principal_krw': 'deposit_principal_krw'}
     principal_krw: Money
     annual_rate_pct: Rate
     term_months: Months

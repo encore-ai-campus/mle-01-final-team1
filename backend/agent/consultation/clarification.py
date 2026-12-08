@@ -81,12 +81,14 @@ def derive_deposit(context, turn_id, *, strict=False):
         if strict:
             raise ClarificationInputError('ALLOCATION_CONFLICT', '전체 자금과 예치할 금액, 남겨둘 금액의 합이 맞지 않습니다. 금액을 확인해 주세요.')
         return
-    if type(t) is not int or type(p) is not int or r is not None:
-        return
-    if any((facts.get(k) or {}).get('source') != 'user_reported' for k in (total, principal)):
-        return
-    facts[reserve] = {'value': t - p, 'source': 'derived', 'source_turn_id': turn_id,
-                      'derivation': 'deposit_total_minus_principal', 'derived_from': [total, principal]}
+    # The third amount follows from two stated ones (e.g. "1000만 원 중 300만 원은 비상금").
+    for target, given, value, derivation in ((reserve, principal, None if p is None else (t or 0) - p, 'deposit_total_minus_principal'),
+                                             (principal, reserve, None if r is None else (t or 0) - r, 'deposit_total_minus_reserve')):
+        if type(t) is int and type(vals[given]) is int and vals[target] is None and value and value > 0 \
+                and all((facts.get(k) or {}).get('source') == 'user_reported' for k in (total, given)):
+            facts[target] = {'value': value, 'source': 'derived', 'source_turn_id': turn_id,
+                             'derivation': derivation, 'derived_from': [total, given]}
+            return
 
 
 def valid_fact(key, fact, facts):
@@ -94,15 +96,15 @@ def valid_fact(key, fact, facts):
         return False
     if fact.get('source') == 'user_reported':
         return True
-    if key != 'emergency_reserve_krw' or fact.get('source') != 'derived' or fact.get('derivation') != 'deposit_total_minus_principal':
+    # Only the two documented deposit derivations; each is re-checked against its stated inputs.
+    given = {('emergency_reserve_krw', 'deposit_total_minus_principal'): 'deposit_principal_krw',
+             ('deposit_principal_krw', 'deposit_total_minus_reserve'): 'emergency_reserve_krw'}.get((key, fact.get('derivation')))
+    if fact.get('source') != 'derived' or given is None or fact.get('derived_from') != ['deposit_total_krw', given]:
         return False
-    total, principal = 'deposit_total_krw', 'deposit_principal_krw'
-    if fact.get('derived_from') != [total, principal]:
-        return False
-    a, b = facts.get(total), facts.get(principal)
+    a, b = facts.get('deposit_total_krw'), facts.get(given)
     if not all(isinstance(x, dict) and x.get('source') == 'user_reported' and type(x.get('value')) is int for x in (a, b)):
         return False
-    return 0 < b['value'] <= a['value'] and type(fact['value']) is int and fact['value'] == a['value'] - b['value']
+    return 0 <= b['value'] <= a['value'] and type(fact['value']) is int and 0 < fact['value'] == a['value'] - b['value']
 
 
 def _quote_value(field, quote):

@@ -78,6 +78,45 @@ def prepare_draft(draft, intent, scenario):
     return copy
 
 
+def normalize_families(tasks, previous_tasks):
+    """A resubmitted candidate family that is not exactly the issued one (an edited
+    objective, a missing sibling) becomes its logical template again, which is what
+    the planner would have to do itself; the server re-expands it from the current
+    search. Unknown candidate IDs are left for inherit_scope to refuse.
+    """
+    if not isinstance(tasks, list):
+        return tasks
+    family = lambda tid: ((previous_tasks.get(tid) or {}).get(SCOPE) or {}).get('template_task_id')
+    issued = {}
+    for tid, t in previous_tasks.items():
+        if family(tid):
+            issued.setdefault(family(tid), set()).add(tid)
+    groups = {}
+    for t in tasks:
+        tid = t.get('task_id') if isinstance(t, dict) else None
+        if isinstance(tid, str) and tid.startswith(PREFIX) and family(tid):
+            groups.setdefault(family(tid), []).append(t)
+    out, done = [], set()
+    present = {t.get('task_id') for t in tasks if isinstance(t, dict)}
+    for t in tasks:
+        tid = t.get('task_id') if isinstance(t, dict) else None
+        name = family(tid) if isinstance(tid, str) and tid.startswith(PREFIX) else None
+        if name is None:
+            out.append(t); continue
+        members = groups[name]
+        exact = ({m['task_id'] for m in members} == issued[name] and
+                 all(SCOPE not in m and _signature(previous_tasks[m['task_id']]) == _signature({**m, SOURCE: m.get(SOURCE)}) for m in members))
+        if exact:
+            out.append(t); continue
+        if name in done or name in present:
+            continue
+        done.add(name)
+        template = _logical(previous_tasks[tid])
+        template.update({k: deepcopy(t[k]) for k in ('objective',) if _text(t.get(k))})
+        out.append({k: v for k, v in template.items() if k not in ('status', 'run_id')})
+    return out
+
+
 def inherit_scope(raw_task, cleaned_task, previous_tasks):
     """The model may reissue an existing child ID unchanged, but cannot author
     candidate_scope, forge a child, or change its analysis to another target.

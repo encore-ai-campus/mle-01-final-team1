@@ -441,9 +441,10 @@ def normalize_plan(
     tasks = raw.get("tasks")
     if not isinstance(tasks, list):
         raise SupervisorContractError("계획의 tasks[]가 필요합니다.")
-    from agent.candidates.fanout import inherit_scope, validate_inherited_families
+    from agent.candidates.fanout import inherit_scope, normalize_families, validate_inherited_families
     old = previous if isinstance(previous, dict) else {}
     previous_tasks = {t["task_id"]: t for t in old.get("tasks", []) if isinstance(t, dict) and isinstance(t.get("task_id"), str)}
+    tasks = normalize_families(tasks, previous_tasks)
     cleaned_tasks = []
     for task in tasks:
         if not isinstance(task, dict):

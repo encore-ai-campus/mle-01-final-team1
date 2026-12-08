@@ -86,10 +86,13 @@ def _check_provenance(state, task, output):
             if p.get('input_source')=='derived':
                 from agent.consultation.clarification import valid_fact
                 facts=(state.get('consultation_context') or {}).get('facts') or {}
-                fact=facts.get('emergency_reserve_krw')
-                if (task.get('scenario_id') is not None or p.get('ref')!='consultation.emergency_reserve_krw.value'
-                        or not valid_fact('emergency_reserve_krw',fact,facts) or fact.get('source')!='derived'
-                        or e['inputs'].get('emergency_reserve_krw')!=fact.get('value')):
+                parts=str(p.get('ref') or '').split('.')
+                key=parts[1] if len(parts)==3 and parts[0]=='consultation' and parts[2]=='value' else None
+                fact=facts.get(key) if key else None
+                # Any documented derivation, re-checked from its stated inputs, used as-is.
+                if (task.get('scenario_id') is not None or key is None
+                        or not valid_fact(key,fact,facts) or fact.get('source')!='derived'
+                        or e['inputs'].get(p.get('field'))!=fact.get('value')):
                     errors.append('상담 파생값의 산술 또는 출처가 일치하지 않습니다.')
             crefs=rows(p.get('candidate_refs')) + ([p['candidate_ref']] if 'candidate_ref' in p else [])
             for candidate in crefs:

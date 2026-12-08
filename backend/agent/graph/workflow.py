@@ -30,6 +30,7 @@ from agent.consultation.resume_search import fingerprint, validate_resume
 from agent.candidates.fanout import expand_ready, project_candidate_input, SCOPE
 from agent.consultation.recovery import (blocked_fund_tasks, catalog_period_not_user_input,
                                          shared_question_applies, task_index, diagnostic_code)
+from agent.graph.state_delta import with_state_delta
 from agent.consultation.scope import (update_context, registry_for, project_inputs, projected_quotes,
                                      add_independent_work, add_candidate_fallbacks, roadmap_ready, ROADMAP_MARKER, candidate_quotes_isolated,
                                      covered_blocker, covered_goal_requirement, completed_independent)
@@ -655,7 +656,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         return {"phase":"waiting_for_user","final_advice":None,"advice_draft":None,"workflow_report":report}
 
     def add_observed_node(name, action):
-        graph.add_node(name, observe_node(name)(action))
+        graph.add_node(name, observe_node(name)(with_state_delta(name, action)))
 
     add_observed_node("entry", entry)
     add_observed_node("supervisor", supervisor)

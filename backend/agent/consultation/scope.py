@@ -13,7 +13,7 @@ import re
 from agent.consultation.amounts import DURATION, MONEY, parse_money as _money, parse_months as _months
 from agent.consultation.reported_contracts import has_existing_statement, existing_contract_text
 
-LABEL = r'(?:여행|독립|이사|결혼|주거|전세|비상금|학비|교육|자동차|차량|유학|은퇴|[가-힣A-Za-z]{1,12}(?=\s*(?:자금|비용|목표)))'
+LABEL = r'(?:[가-힣]{0,4}(?:여행|독립|이사|결혼|주거|전세|비상금|학비|교육|자동차|차량|유학|은퇴)|[가-힣A-Za-z]{1,12}(?=\s*(?:자금|비용|목표)))'
 SYNTHETIC = {'추가 질문에 대한 답변입니다.', '추가 질문에 답변했습니다.', '추가 답변'}
 CORRECTION = r'아니라|아닌데|정정|수정|바꾸|취소|말고|하지\s*않|하지\s*못|만약|가정하면|가입한다면|가입할\s*예정'
 ROADMAP_MARKER = '[principal_roadmap]'
@@ -44,13 +44,14 @@ def extract_registry(text, turn_id):
     if not isinstance(text,str) or not text.strip() or len(text)>6000:return {}
     # Explicit keep constraints are not a correction to a stated contribution.
     # Mask only these phrases for the ambiguity guard; keep the original text for parsing.
-    guard_text=re.sub(r'(?:해지|납입액\s*(?:을|를)?\s*변경|납입금액\s*(?:을|를)?\s*변경|납입액\s*(?:을|를)?\s*바꾸)(?:하지\s*않|하지\s*못|지\s*않|지\s*말|하지\s*말)[가-힣\s]{0,12}(?=[,.!?]|$)', '', text)
+    guard_text=re.sub(r'(?:해지|납입액\s*(?:을|를)?\s*변경|납입금액\s*(?:을|를)?\s*변경|납입액\s*(?:을|를)?\s*바꾸)(?:하지\s*않|하지\s*못|지\s*않|지\s*말|하지\s*말)[^,.!?\n]{0,30}(?=[,.!?\n]|$)', '', text)
     if re.search(CORRECTION,guard_text):return {}
     facts={};goals=[];holding=None
     # Separate a monthly budget, each goal's deadline, and each goal's amount.
     patterns=(
         rf'(?P<label>{LABEL})\s*(?:을|를|은|는|에|을\s*위해|를\s*위해)?\s*(?:자금|비용|목표(?:액|금액)?)?\s*(?:은|는|으로|을|를|이|가|:)?\s*(?P<term>{DURATION})\s*(?:뒤|후|이내|안에|까지)\s*(?:에\s*)?(?P<amount>{MONEY})',
-        rf'(?P<term>{DURATION})\s*(?:뒤|후|이내|안에|까지)\s*(?:에\s*)?(?P<label>{LABEL})\s*(?:자금|비용|목표(?:액|금액)?)?\s*(?:으로|은|는|을|를|이|가|:)?\s*(?P<amount>{MONEY})',
+        # "1년 뒤 해외여행을 위해 300만 원", "2년 뒤 독립자금도 2,000만 원"
+        rf'(?P<term>{DURATION})\s*(?:뒤|후|이내|안에|까지)\s*(?:에\s*)?(?P<label>{LABEL})\s*(?:자금|비용|목표(?:액|금액)?)?\s*(?:(?:을|를)\s*위(?:해|한)|으로|은|는|을|를|이|가|도|:)?\s*(?:자금\s*(?:으로|은|는|도)?\s*)?(?P<amount>{MONEY})',
         rf'(?P<label>{LABEL})\s*(?:자금|비용|목표(?:액|금액)?)?\s*(?:은|는|으로|을|를|이|가|:)?\s*(?P<amount>{MONEY})\s*(?:을|를)?\s*(?P<term>{DURATION})\s*(?:뒤|후|이내|안에|까지)',
     )
     found={};conflict=False
@@ -73,7 +74,7 @@ def extract_registry(text, turn_id):
     budget=_one(text,rf'(?:최대\s*)?(?:매달|매월|월)\s*(?:최대\s*)?(?P<v>{MONEY})\s*(?:까지|씩|정도|을|를)?\s*(?:저축|모으|적립|저금|가능)',_money)
     if goals and budget:
         facts['roadmap:monthly_budget_krw']=_fact(*budget,turn_id,'roadmap','KRW/month')
-    zero=re.search(r'(?:현재|지금)?\s*(?:모아둔|모은|저축한|초기)\s*(?:돈|자금|저축액|금액)?\s*(?:은|는|이|가)?\s*(?:따로\s*)?(?:없어요|없습니다|없어|없다|0\s*원)',text)
+    zero=re.search(r'(?:현재|지금)?\s*(?:모아둔|모은|저축한|초기)\s*(?:돈|자금|저축액|금액)?\s*(?:은|는|이|가)?\s*(?:따로\s*)?(?:없어요|없습니다|없고|없어|없다|0\s*원)',text)
     if goals and zero:facts['roadmap:initial_assets_krw']=_fact(0,zero[0],turn_id,'roadmap','KRW')
     # Explicit additional contribution is not the existing instalment.
     additional_patterns=(rf'(?:추가로|추가|별도로|별도|더)\s*(?:매달|매월|월)?\s*(?P<v>{MONEY})\s*(?:씩|까지|정도|을|를)?\s*(?:더\s*)?(?:저축|납입|적금|모으|가능)',
@@ -115,7 +116,9 @@ def extract_registry(text, turn_id):
     if holding and not facts.get('new_savings:monthly_contribution_krw') and re.search(r'갈아타|갈아탈|전환|새(?:로운)?\s*적금|신규\s*적금',text) and re.search(r'(?:월\s*납입액|납입금액|납입액|월\s*저축액|월\s*납입금|월\s*저축금|매달\s*내는\s*금액)(?:은|는|을|를|도)?\s*(?:그대로|동일하게|같게|같은\s*금액|유지)',text):
         original_fact=facts[holding['fields']['monthly_contribution_krw']]
         facts['switch_savings:monthly_contribution_krw']={**deepcopy(original_fact),'entity_ref':'switch_savings'}
-    horizon=_one(text,rf'(?:앞으로|지금부터)\s*(?P<v>{DURATION})\s*(?:뒤|후|동안|간)',_months)
+    # Comparison point: "앞으로 1년 뒤" or a deadline explicitly named as the basis
+    # ("1년 뒤 기준", "1년 후 시점"). A bare goal deadline is not a comparison horizon.
+    horizon=_one(text,rf'(?:(?:앞으로|지금부터)\s*(?={DURATION}\s*(?:뒤|후|동안|간))|(?<![\d.,])(?={DURATION}\s*(?:뒤|후)\s*(?:에\s*)?(?:의\s*)?(?:기준|시점)))(?P<v>{DURATION})',_months)
     if horizon:facts['comparison:horizon_months']=_fact(*horizon,turn_id,'comparison','month')
     if not facts and not reported_savings_present:return {}
     return {'schema_version':1,'source_digest':_ref(text),'facts':facts,'goals':goals,'reported_holding':holding,'reported_savings_present':reported_savings_present}

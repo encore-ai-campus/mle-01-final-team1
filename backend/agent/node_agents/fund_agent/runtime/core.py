@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal, ROUND_HALF_UP, ROUND_CEILING, localcontext
 from functools import wraps
-from typing import Annotated, Any, Callable, Literal, get_type_hints
+from typing import Annotated, Any, Callable, Literal, get_type_hints, ClassVar
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationError
 
@@ -51,6 +51,13 @@ TrueOnly = Annotated[Literal[True], BeforeValidator(strictly_true)]
 class Input(BaseModel):
     """입력 스키마는 각 도구 옆에 정의하며 null을 0으로 대체하지 않는다."""
     model_config = ConfigDict(extra='forbid', validate_default=True, frozen=True)
+    # 필드가 다른 이름의 상담 진술값을 뜻할 때 선언한다(예: 예금 원금 = 예치 예정 금액).
+    STATED_AS: ClassVar[dict[str, str]] = {}
+
+
+def stated_key(schema, field: str) -> str:
+    """The consultation fact a tool field means: its declared meaning, else the same name."""
+    return (getattr(schema, 'STATED_AS', None) or {}).get(field, field)
 
 
 class Blocked(ValueError):

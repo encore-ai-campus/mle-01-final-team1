@@ -122,8 +122,20 @@ def project_reported_profile(snapshot, task, *, branched):
         if old_region != reported['region_sido']:
             basic.pop('region_sigungu', None)
             supplied.pop('region_sigungu', None)
+    drop_unpaired_sido(basic, supplied, reported)
     intent['supplied_values'] = {**supplied, **reported}
     return {**snapshot, 'basic_profile': basic, 'intent': intent}
+
+
+
+def drop_unpaired_sido(basic, supplied, reported):
+    """A district reported without its province keeps a saved province only when
+    the saved district is the same one; otherwise the pair would mix two places."""
+    if 'region_sigungu' not in reported or 'region_sido' in reported:
+        return
+    if supplied.get('region_sigungu', basic.get('region_sigungu')) != reported['region_sigungu']:
+        basic.pop('region_sido', None)
+        supplied.pop('region_sido', None)
 
 
 def _profile_names(view, *, agent):

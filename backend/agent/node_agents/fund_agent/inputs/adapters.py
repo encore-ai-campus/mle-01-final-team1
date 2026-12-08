@@ -147,11 +147,11 @@ def candidate_terms(entry:dict,*,kind:str,rate_option_id:str|None=None,rate_basi
             if inputs.get('compounds_per_year') not in (None,cp): raise Blocked(['compounds_per_year'],'공시 복리 주기와 입력 충돌')
             inputs['compounds_per_year']=cp
         elif interest=='compound':
-            if inputs.get('compounds_per_year') is None:
-                # The period is a disclosure fact: never assumed here, and a new plan
-                # cannot supply it, so it is reported as a product-side gap.
-                raise Blocked(['compounds_per_year'],'공시에 복리 적용 주기가 없어 복리 계산 불가',source='product')
-            assumptions.append(f'복리 적용 주기 미확인: 연 {inputs["compounds_per_year"]}회 가정')
+            # Not disclosed: the documented default (monthly) is used and shown as an
+            # assumption, like the payment timing; the user cannot supply it either.
+            inputs.setdefault('compounds_per_year',DEFAULT_COMPOUNDS_PER_YEAR)
+            if inputs['compounds_per_year'] is None:inputs['compounds_per_year']=DEFAULT_COMPOUNDS_PER_YEAR
+            assumptions.append(f'공시에 복리 주기가 없어 연 {inputs["compounds_per_year"]}회(월복리) 가정')
         if inputs.get('tax_rate_pct') is not None:
             assumptions.append(f'개인 과세 조건 미확인: 세율 {inputs["tax_rate_pct"]}% 가정')
         if kind=='savings':

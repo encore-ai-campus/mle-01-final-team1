@@ -38,10 +38,10 @@ PLAN = [
 REPLAN = PLAN[:2] + [{**PLAN[2], 'objective': '후보별 만기금. 납입 시점은 후보 계약 조건 확인 후 적용'}]
 
 
-def _row(i, rate_type='S', saving_type='S'):
+def _row(i, rate_type='S', saving_type='S', note='월 납입 한도 50만원'):
     pid = f'fss:saving:{i:03d}'
     return {'id': pid, 'name': f'청년적금{i}', 'kind': 'savings', 'institution_id': f'bank{i}',
-            'institution_name': f'은행{i}', 'additional_note': '월 납입 한도 50만원',
+            'institution_name': f'은행{i}', 'additional_note': note,
             'disclosure': {'disclosure_id': pid + ':202612', 'disclosure_month': '202612',
                            'disclosure_start_date': '2026-12-01', 'disclosure_end_date': '2026-12-31'},
             'options': [{'rate_option_id': f'{pid}:{rate_type}:12:{saving_type}', 'term_months': 12,
@@ -90,7 +90,7 @@ def _elapse(budget, seconds):
 
 
 def _run(search_seconds=0, rows=None, bad_terms=False, *, question=QUESTION, plans=(PLAN, REPLAN, REPLAN),
-         fund_model=None, with_context=False):
+         fund_model=None, with_context=False, context=None):
     budget = ExecutionBudget(seconds=30, max_calls=18, terminal_seconds=5, review_seconds=5,
                              terminal_calls=1, review_calls=1)
 
@@ -122,6 +122,8 @@ def _run(search_seconds=0, rows=None, bad_terms=False, *, question=QUESTION, pla
     if with_context:  # what the session extracts from the user's message before the graph runs
         from agent.consultation.context import collect_context
         state['consultation_context'] = collect_context(None, question, 't1', first=True)
+    if context is not None:
+        state['consultation_context'] = context
     out = graph.invoke(state,
                        config={'configurable': {'execution_budget': budget}})
     return out, budget
@@ -175,13 +177,13 @@ def test_savings_recommendation_completes_in_one_pass():
 
 
 def test_disclosure_gap_excludes_only_that_candidate_without_replan():
-    """A compound option without a disclosed period cannot be computed; a new plan
+    """The stated amount is above one candidate's disclosed monthly limit; a new plan
     cannot change the disclosure, so no replan. The other candidate answers, so the
     gap is an excluded alternative (reason shown by name), not an incomplete answer."""
-    out, _ = _run(rows=[_row(1), _row(2, rate_type='M')])
+    out, _ = _run(rows=[_row(1), _row(2, note='월 납입 한도 20만원')])
     assert out['workflow_report']['replans'] == []
     candidates = _candidates(out)
-    status, result = candidates['fss:saving:002:M:12:S']
+    status, result = candidates['fss:saving:002:S:12:S']
     assert status == 'needs_input'
     assert {i['source'] for i in result['data']['missing_requirements']} == {'product'}
     assert candidates['fss:saving:001:S:12:S'][0] == 'completed'
@@ -207,8 +209,15 @@ def test_conditional_eligibility_is_a_complete_recommendation():
 
 def test_every_candidate_excluded_is_still_partial():
     """With no candidate calculation left, the requested result really is missing."""
-    out, _ = _run(rows=[_row(1, rate_type='M'), _row(2, rate_type='M')])
+    out, _ = _run(rows=[_row(1, note='월 납입 한도 20만원'), _row(2, note='월 납입 한도 20만원')])
     assert out['workflow_report']['status'] == 'partial'
+
+
+def test_undisclosed_compounding_uses_the_documented_monthly_assumption():
+    out, _ = _run(rows=[_row(1), _row(2, rate_type='M')])
+    status, result = _candidates(out)['fss:saving:002:M:12:S']
+    assert status == 'completed'
+    assert any('월복리' in w for w in result['warnings'])  # shown to the user as an assumption
 
 
 def _deposit_row(i, note):
@@ -376,3 +385,62 @@ def test_option_term_other_than_stated_term_excludes_candidate_without_asking():
     assert not out.get('pending_input')
     candidates = [t for t in out['execution_plan']['tasks'] if t['task_id'].startswith('candidate__')]
     assert candidates and all(out['agent_results'][t['task_id']]['data']['missing_requirements'][0]['source'] == 'product' for t in candidates)
+
+
+class Eval6DepositModel(DepositModel):
+    """Eval #6: the principal task computes the split; candidate calls omit the rate."""
+    candidate_calls = 0
+
+    def invoke(self, messages, config=None):
+        ctx = json.loads(messages[1][1])
+        if not ctx.get('candidate_scope'):
+            return SimpleNamespace(tool_calls=[{'name': 'calculate_deposit_allocation', 'alias': 'a', 'args': {'arguments': {}}}], invalid_tool_calls=[])
+        type(self).candidate_calls += 1
+        return SimpleNamespace(tool_calls=[{'name': 'calculate_deposit_maturity', 'alias': 'm',
+                                            'args': {'arguments': {'principal_krw': {'quote': '700만 원'}}}}], invalid_tool_calls=[])
+
+
+@pytest.mark.parametrize('answer', ['300만 원 정도는 언제든 꺼낼 수 있었으면 좋겠어요. 나머지 700만 원은 앞으로 1년 동안 사용할 계획이 없어요.',
+                                    '300만 원 정도는 언제든 꺼낼 수 있었으면 좋겠어요. 1년 동안 예치하고 싶어요.'])
+def test_deposit_branch_computes_every_candidate_from_the_stated_split(answer):
+    """Eval #6: total 1,000만 원, 300만 원 kept liquid, the rest for 12 months. The
+    deposit amount is the stated (or derived) 예치 예정 금액; a compound option without
+    a disclosed period uses the monthly assumption. No replan, no question."""
+    from agent.consultation.context import collect_context
+    first = '취업하고 조금씩 모아서 1,000만 원 정도가 생겼어요. 그냥 통장에 두기보다 예금에 넣는 게 좋을까요?'
+    context = collect_context(collect_context(None, first, 't1', first=True), answer, 't2', resume=True)
+    spec = {**SPEC, 'product_types': ['deposit']}
+    principal = {**PLAN[1], 'objective': '예치 원금 및 사용자가 지정한 비상금 분리액을 계산'}
+    plan = [{**PLAN[0], 'search_spec': spec}, principal, PLAN[2]]
+    rows = [_deposit_row(1, '특이사항 없음'), {**_deposit_row(2, '특이사항 없음'),
+            'options': [{**_deposit_row(2, '')['options'][0], 'rate_type': '복리', 'rate_type_code': 'M'}]}]
+    Eval6DepositModel.candidate_calls = 0
+    out, _ = _run(rows=rows, question=first + ' ' + answer, plans=[plan] * 3, fund_model=Eval6DepositModel(), context=context)
+    assert Eval6DepositModel.candidate_calls == 0
+    assert out['workflow_report']['replans'] == []
+    assert not out.get('pending_input')
+    assert {t['status'] for t in out['execution_plan']['tasks']} == {'completed'}
+    principals = {c['data']['principal_krw'] for r in out['agent_results'].values()
+                  for c in r['data'].get('calculations', []) if c.get('tool') == 'calculate_deposit_maturity'}
+    assert principals == {7_000_000}
+
+
+def test_node_log_shows_each_state_change_and_cause_without_values():
+    from agent.consultation.recovery import execution_diagnostics
+    from agent.dev_evaluation.node_flow import flow_text, node_rows
+    from agent.consultation.context import collect_context
+    question = '1,000만 원 중 300만 원 정도는 언제든 꺼낼 수 있었으면 좋겠어요. 나머지 700만 원은 1년 동안 예치하고 싶어요.'
+    spec = {**SPEC, 'product_types': ['deposit']}
+    plan = [{**PLAN[0], 'search_spec': spec}, {**PLAN[1], 'objective': '예치 원금'}, PLAN[2]]
+    out, _ = _run(rows=[_deposit_row(1, '가입한도 5백만원'), _deposit_row(2, '특이사항 없음')], question=question,
+                  plans=[plan] * 3, fund_model=Eval6DepositModel(), context=collect_context(None, question, 't1', first=True))
+    diag = execution_diagnostics(out)
+    by_stage = {}
+    for row in node_rows(diag):
+        by_stage.setdefault(row['stage'], []).append(row)
+    assert by_stage['supervisor'][0]['plan_revision'] == 'None→1'
+    assert 'pending→running' in by_stage['dispatcher'][0]['tasks']
+    gap = [r for r in by_stage['collector'] if 'source=product' in r['cause']]
+    assert gap and 'needs_input' in gap[0]['cause']
+    text = flow_text(diag)
+    assert 'collector' in text and '7000000' not in str(diag) and '700만' not in str(diag)
