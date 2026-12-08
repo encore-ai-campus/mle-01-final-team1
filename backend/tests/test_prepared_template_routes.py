@@ -26,6 +26,12 @@ GOALS = ("서울 성동구에 사는 26살 직장인이에요. 취업한 지 8�
          "1년 뒤 해외여행을 위해 300만 원을 모으고 싶고, 2년 뒤 독립자금도 2,000만 원 마련하고 싶어요.\n"
          "두 목표를 함께 달성할 수 있는 저축 계획을 세워주세요.")
 POLICY = "저는 27살이고 영암군에 살아요. 최근에 자격증 시험을 봤는데 응시료 지원을 받을 수 있을까요?"
+# The same questions as users type them: line breaks and shorter requests.
+ADD_TYPED = ("서울 동작구에 사는 28살 직장인이에요. 월 실수령액은 290만 원이에요.\n"
+             "지금 우리SUPER주거래적금에 매달 30만 원씩 6개월째 납입하고 있어요. 계약기간은 2년이고, 이 적금은 해지하거나 납입액을 변경하지 않고 계속 유지하고 싶어요.\n"
+             "추가로 매달 20만 원을 더 저축할 수 있는데, 적합한 상품을 추천해 주세요.")
+SWITCH_TOTAL = SWITCH.replace("1년 뒤 기준으로 총자산이 어떻게 달라지는지 비교해 주세요.",
+                              "앞으로 1년 뒤에 보유하게 될 총자산을 기준으로 두 전략을 비교해 주세요.")
 
 
 def no_model(_):
@@ -47,14 +53,15 @@ def test_switch_question_runs_keep_and_switch_scenarios():
     assert {b['id'] for b in update['scenario_state']['scenarios']} == {'keep', 'switch'}
     tasks = {t['task_id']: t for t in update['execution_plan']['tasks']}
     assert tasks['early_terms']['search_spec']['targets'] == [{'kind': 'product_name', 'name': '푸른 정기적금'}]
-    assert {tasks[k]['scenario_id'] for k in ('replacement_deposit', 'replacement_saving', 'switch_projection')} == {'switch'}
-    assert set(tasks['switch_projection']['depends_on']) == {'early_terms', 'replacement_deposit', 'replacement_saving'}
+    assert {tasks[k]['scenario_id'] for k in ('replacement_deposit', 'replacement_saving', 'intake__template_switch')} == {'switch'}
+    assert set(tasks['intake__template_switch']['depends_on']) == {'early_terms', 'replacement_deposit', 'replacement_saving'}
     assert all(t['candidate_limit'] == (0 if t['search_spec']['mode'] == 'facts' else 1)
                for t in tasks.values() if t['agent'] == 'product')
 
 
-def test_maintain_and_add_question_searches_only_new_savings():
-    tasks = {t['task_id']: t for t in decide(ADD)['execution_plan']['tasks']}
+@pytest.mark.parametrize('question', [ADD, ADD_TYPED])
+def test_maintain_and_add_question_searches_only_new_savings(question):
+    tasks = {t['task_id']: t for t in decide(question)['execution_plan']['tasks']}
     assert set(tasks) == {'new_search', 'new_candidate'}
     assert tasks['new_search']['search_spec']['product_types'] == ['savings']
     assert '20만 원' in tasks['new_candidate']['objective']
@@ -105,3 +112,104 @@ def test_reported_district_drops_saved_province_of_another_district():
 @pytest.mark.parametrize('text', ['매달 30만 원씩 1년 동안 납입해서 모았어요.', '30만원씩 6개월째 납입 중이에요.'])
 def test_existing_contract_statement_forms(text):
     assert has_existing_statement(text)
+
+
+# --- The switch branch is computed by the server and compared on one basis ---------
+
+from datetime import date
+
+from agent.graph.workflow import build_workflow
+from agent.node_agents.final_advice_agent.testing.fixtures import ReplayModel
+from agent.node_agents.fund_agent.fund_agent_main import build_finance_bindings
+from agent.node_agents.fund_agent.tools.consultation import calculate_strategy_assets
+from agent.node_agents.fund_agent.runtime.core import Blocked
+from agent.node_agents.search.engine import _eligibility
+from agent.node_agents.search.neo4j_searcher import product_hit
+from agent.node_agents.search.retrieval_stability import profile_sido, region_info
+
+
+def _hit(kind, rate, saving_type=None):
+    option = {'rate_option_id': kind + ':12', 'term_months': 12, 'base_rate': rate,
+              'base_rate_basis': 'advertised_base_rate', 'rate_type_code': 'S'}
+    if saving_type:
+        option['saving_type_code'] = saving_type
+    return product_hit({'id': kind, 'name': kind + ' 상품', 'kind': kind, 'institution_id': 'bank',
+                        'disclosure': {'disclosure_id': kind + ':d', 'disclosure_month': '202612',
+                                       'disclosure_start_date': '2026-01-01', 'disclosure_end_date': '2099-12-31'},
+                        'options': [option]}, date.today().isoformat())
+
+
+def _run_switch(question):
+    def retrieve(request):
+        spec = request['search_spec']
+        if spec['mode'] == 'facts':  # the stated contract is not in the public catalogue
+            return {'outcome': 'no_match', 'hits': [], 'facts': [], 'warnings': []}
+        hits = [_hit('deposit', 3.0)] if spec['product_types'] == ['deposit'] else [_hit('savings', 3.5, 'S')]
+        return {'outcome': 'found', 'hits': hits, 'facts': [], 'warnings': []}
+
+    def select(context):
+        return {'mode': 'recommendations', 'needed_fields': [],
+                'selected': [{'source_id': h['source_id'], 'reason': '공시 조건 확인'} for h in context['hits']]}
+
+    class NoFundModel:
+        def bind_tools(self, *args, **kwargs):
+            raise AssertionError('switch branch fell back to the Fund model')
+
+    agents = build_finance_bindings(model=NoFundModel(), product_searcher=retrieve, product_selector=select)
+    graph = build_workflow(
+        configured_supervisor_factory=lambda _: Supervisor(no_model, SupervisorPorts(), adaptive=True,
+                                                            budget=ExecutionBudget(seconds=60, max_calls=20)),
+        agents=agents, complete=True, advice_model=ReplayModel(), reflection_semantic=False)
+    with ConsultationSessions().checkout('prepared-switch') as session:
+        state, _ = prepare_turn(session, question)
+    return graph.invoke(state, {'configurable': {'execution_budget': ExecutionBudget(seconds=120, max_calls=20)}})
+
+
+@pytest.mark.parametrize('question', [SWITCH, SWITCH_TOTAL])
+def test_switch_question_compares_both_strategies_at_the_same_basis(question):
+    result = _run_switch(question)
+    assert result['agent_results']['intake__template_switch']['status'] == 'completed'
+    comparison, = result['workflow_report']['response']['comparisons']
+    assert comparison['kind'] == 'scenario' and comparison['status'] == 'comparable_metrics'
+    rows = {row['name']: {c['scenario_id']: c['metric']['value'] for c in row['cells']} for row in comparison['rows']}
+    # keep: 30만 x 24, 4.2% simple, start of month -> 7,200,000 + 315,000
+    # switch: refund floor 3,600,000 re-deposited at 3.0% (108,000) + 30만 x 12 at 3.5% (68,250)
+    assert rows['projected_total_assets_krw'] == {'keep': 7_515_000, 'switch': 7_376_250}
+    assert rows['total_product_interest_krw'] == {'keep': 315_000, 'switch': 176_250}
+    switch = result['agent_results']['intake__template_switch']
+    assert any('보수적 가정' in w for w in switch['warnings'])
+
+
+def test_strategy_total_requires_the_strategy_principal():
+    position = {'position_id': 'a', 'principal_krw': 3_600_000, 'value_krw': 3_708_000}
+    out = calculate_strategy_assets({'horizon_months': 12, 'principal_krw': 3_600_000, 'positions': [position], 'amount_basis': 'gross'})
+    assert out['projected_total_assets_krw'] == 3_708_000 and out['total_product_interest_krw'] == 108_000
+    with pytest.raises(Blocked):
+        calculate_strategy_assets({'horizon_months': 12, 'principal_krw': 7_200_000, 'positions': [position], 'amount_basis': 'gross'})
+
+
+BOOK = {'source': 'test', 'nationwide_codes': [], 'regions': {
+    '12800': {'sido': '전남광주통합특별시', 'sigungu': '영암군'}, '43111': {'sido': '충청북도', 'sigungu': '청주시 상당구'},
+    '26140': {'sido': '부산광역시', 'sigungu': '중구'}, '11140': {'sido': '서울특별시', 'sigungu': '중구'}}}
+
+
+@pytest.mark.parametrize(('basic', 'expected'), [
+    ({'region_sigungu': '영암군'}, '전남광주통합특별시'),
+    ({'region_sigungu': '중구'}, None),
+    ({'region_sido': '서울', 'region_sigungu': '중구'}, '서울'),
+    ({}, None),
+])
+def test_district_alone_resolves_only_a_unique_province(basic, expected):
+    assert profile_sido({'basic_profile': basic}, BOOK) == expected
+
+
+def test_district_alone_ranks_its_own_area_and_flags_other_areas():
+    profile = {'basic_profile': {'age': 27, 'region_sigungu': '영암군'}}
+    assert region_info(['12800'], profile, BOOK)['status'] == 'matched_area'
+    other = region_info(['43111'], profile, BOOK)
+    assert other['status'] == 'different_area'
+    hit = {'conditions': [], 'conditions_complete': True, 'availability': 'active',
+           'key_attributes': {'region_match': other}}
+    eligibility = _eligibility(hit, profile)
+    assert eligibility['status'] == 'needs_check'
+    assert any('거주 지역' in c and '청주시' in c for c in eligibility['unverified_conditions'])

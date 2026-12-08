@@ -97,6 +97,12 @@ def _eligibility(hit: dict, profile: dict) -> dict:
             unknown.append("현재 신청·판매 여부 확인 필요")
     else:
         unknown.extend(catalog_unknown)  # availability is a separate field
+    region = (hit.get("key_attributes") or {}).get("region_match") or {}
+    if region.get("status") == "different_area":
+        # Coverage outside the user's area is not a proven residence rule: check, never reject.
+        names = list(region.get("region_labels") or [])
+        labels = ", ".join(names[:3]) + (f" 외 {len(names) - 3}곳" if len(names) > 3 else "")
+        unknown.append("거주 지역 요건 확인 필요" + (f" (정책 대상 지역: {labels})" if labels else ""))
     if hit["availability"] in ("expired", "upcoming"):
         failed.append("신청 또는 판매 종료" if hit["availability"]=="expired" else "신청 또는 판매 시작 전")
     status = "ineligible" if failed else "needs_check" if unknown else "eligible"

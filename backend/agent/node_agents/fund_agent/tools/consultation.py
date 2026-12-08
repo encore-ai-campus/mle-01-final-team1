@@ -59,3 +59,24 @@ class TerminationEstimate(Input):
 def estimate_savings_termination(data: TerminationEstimate) -> dict:
     """Conditional simplified early termination estimate using explicitly provided rate and timing only. Never an actual contract refund."""
     return termination_estimate(data.monthly_contribution_krw,data.paid_months,data.assumed_early_termination_rate_pct,data.contribution_timing)
+
+class StrategyPosition(Input):
+    position_id: str = Field(min_length=1,max_length=64,pattern=r'^[A-Za-z0-9_-]+$')
+    principal_krw: Money
+    value_krw: Money
+
+class StrategyAssets(Input):
+    horizon_months: Months
+    principal_krw: Money
+    positions: list[StrategyPosition] = Field(min_length=1,max_length=10)
+    amount_basis: Literal['gross','net']
+
+@fund_tool('deposit_savings')
+def calculate_strategy_assets(data: StrategyAssets) -> dict:
+    """One strategy's assets at the comparison point: sums positions already valued by other tools at that point. principal_krw is the strategy's total invested principal and must equal the positions' principal, so two strategies with the same principal and horizon are comparable."""
+    if len({p.position_id for p in data.positions})!=len(data.positions):raise Blocked(['positions'],'Duplicate position.')
+    if sum(p.principal_krw for p in data.positions)!=data.principal_krw:
+        raise Blocked(['principal_krw','positions'],'Positions do not add up to the strategy principal.')
+    total=sum(p.value_krw for p in data.positions)
+    return {'horizon_months':data.horizon_months,'amount_basis':data.amount_basis,'principal_krw':data.principal_krw,
+            'projected_total_assets_krw':total,'total_product_interest_krw':total-data.principal_krw}

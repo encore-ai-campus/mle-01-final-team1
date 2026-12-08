@@ -8,7 +8,7 @@ import re
 
 from ..node_planning.compiler import compile_template
 from ..tools.scenarios import prepare_scenarios
-from agent.consultation.scope import registry_for, roadmap_ready, ROADMAP_MARKER, KEEP_MARKER, TASK_PREFIX
+from agent.consultation.scope import registry_for, roadmap_ready, ROADMAP_MARKER, KEEP_MARKER, SWITCH_MARKER, TASK_PREFIX
 
 
 def _row(reg, ref):
@@ -93,7 +93,10 @@ def scoped_decision(tid,question,source,intent):
         if t['task_id']=='keep_projection':
             t['task_id']=TASK_PREFIX+'template_keep';t['objective']=KEEP_MARKER+' '+common+' 기존 계약 유지 만기 원금 및 사용자 약정금리 기반 조건부 이자. 실제 납입 시점/세금 미확인 명시.'
         elif t['task_id']=='switch_projection':
-            t['objective']=common+' '+t['objective']+' 각 신규 검색의 단일 후보만 사용하고 공시 해지 조건이 불충분하면 확정 환급액/우위 판정 금지.'
+            # Server-owned like keep: the switch total is built from the two current
+            # candidates and the user's quotes, on the same principal and horizon.
+            t['task_id']=TASK_PREFIX+'template_switch'
+            t['objective']=SWITCH_MARKER+' '+common+' '+t['objective']+' 각 신규 검색의 단일 후보만 사용하고 공시 해지 조건이 불충분하면 확정 환급액/우위 판정 금지.'
         elif t['task_id']=='replacement_saving':t['objective']=common+' 기존 계약 해지 후 동일 미래 월 납입예산으로 신규 적금 1개 후보 검색.'
     d=deepcopy(intent);d.update(operation='compare',analysis_mode='strategy_compare')
     return {'kind':'submit_plan','reason':'원문과 조회 상태가 확인된 독립 유지/전환 레시피','intent':d,

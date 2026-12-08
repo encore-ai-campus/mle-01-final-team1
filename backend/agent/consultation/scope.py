@@ -18,6 +18,7 @@ SYNTHETIC = {'추가 질문에 대한 답변입니다.', '추가 질문에 답�
 CORRECTION = r'아니라|아닌데|정정|수정|바꾸|취소|말고|하지\s*않|하지\s*못|만약|가정하면|가입한다면|가입할\s*예정'
 ROADMAP_MARKER = '[principal_roadmap]'
 KEEP_MARKER = '[reported_keep_projection]'
+SWITCH_MARKER = '[reported_switch_projection]'
 CANDIDATE_MARKER = '[independent_candidate_maturity]'
 TASK_PREFIX = 'intake__'
 
@@ -221,7 +222,7 @@ def project_inputs(state, task, legacy):
         if task.get('objective','').startswith(ROADMAP_MARKER) and task.get('scenario_id') is None:
             out={'scoped_registry':{'schema_version':1,'goals':deepcopy(reg.get('goals',[])),
                   'facts':{k:deepcopy(v) for k,v in reg['facts'].items() if k.startswith(('goal_','roadmap:'))}}}
-        elif task.get('objective','').startswith(KEEP_MARKER) and holding:
+        elif task.get('objective','').startswith((KEEP_MARKER,SWITCH_MARKER)) and holding:
             out={'scoped_registry':{'schema_version':1,'reported_holding':deepcopy(holding),
                     'facts':{k:deepcopy(v) for k,v in reg['facts'].items() if k in holding['fields'].values() or k=='comparison:horizon_months'}}}
     return out
@@ -285,8 +286,65 @@ def deterministic_calls(request):
         calls=[{'name':'calculate_savings_principal','alias':'keep_principal','arguments':args}]
         if 'annual_rate_pct' in fields:
             calls.append({'name':'calculate_savings_maturity','alias':'keep_assumed_maturity','arguments':{**args,'annual_rate_pct':q(fields['annual_rate_pct']),'interest_type':'simple','contribution_timing':'beginning'}})
+            # At the exact maturity horizon the contract is the whole keep strategy.
+            if 'comparison:horizon_months' in facts and _value(r,'comparison:horizon_months')==_value(r,fields.get('remaining_months')):
+                calls.append(_strategy_call('keep',q('comparison:horizon_months'),'keep_principal',['keep_assumed_maturity']))
         return calls
     return None
+
+
+def _strategy_call(prefix,horizon,principal_alias,position_aliases):
+    """Same-shape total for each strategy (calculate_strategy_assets), so the
+    existing scenario comparison can line the strategies up on one basis."""
+    positions=[{'position_id':a,'principal_krw':{'ref':f'result.{a}.principal_krw'},'value_krw':{'ref':f'result.{a}.gross_maturity_krw'}} for a in position_aliases]
+    return {'name':'calculate_strategy_assets','alias':prefix+'_strategy_assets',
+            'arguments':{'horizon_months':horizon,'principal_krw':{'ref':f'result.{principal_alias}.principal_krw'},'positions':positions,'amount_basis':'gross'}}
+
+
+SWITCH_WARNING=('중도해지 이자는 확인되지 않아 해지 환급금을 납입 원금으로만 본 보수적 가정입니다(실제 환급액은 약관 확인 필요). '
+                '해지 후 동일 월 납입액으로 신규 적금에 납입하고, 신규 상품은 공시 기본금리·월초 납입·세전 기준입니다.')
+
+
+def switch_calls(request,candidates):
+    """Server-built switch branch of a reported savings contract (no model choice).
+
+    Refund: the paid principal only (early-termination interest is unverified, so
+    the conservative floor is used and stated). It is re-deposited in the single
+    current deposit candidate; the same monthly amount goes to the single current
+    savings candidate. Both options must run exactly to the comparison horizon,
+    and the strategy principal must equal the keep strategy's (same budget).
+    Anything else returns None and the ordinary Fund path is kept.
+    """
+    objective=request.get('objective','')
+    if (not request.get('task_id','').startswith(TASK_PREFIX) or not objective.startswith(SWITCH_MARKER)
+            or request.get('scenario_id') is None or request.get('candidate_scope')):return None
+    r=(request.get('consultation_inputs') or {}).get('scoped_registry') or {}; facts=r.get('facts') or {}
+    holding=r.get('reported_holding') or {}; fields=holding.get('fields') or {}
+    keys=('monthly_contribution_krw','contract_term_months','elapsed_months','remaining_months')
+    if holding.get('product_type')!='savings' or not all(fields.get(k) in facts for k in keys) or 'comparison:horizon_months' not in facts:return None
+    horizon=_value(r,'comparison:horizon_months')
+    if type(horizon) is not int or horizon!=_value(r,fields['remaining_months']):return None
+    if not all(isinstance(facts[fields[k]].get('quote'),str) for k in keys[:3]) or not isinstance(facts['comparison:horizon_months'].get('quote'),str):return None
+    def q(ref):return {'quote':facts[ref]['quote']}
+    chosen={}
+    for ref,entry in (candidates or {}).items():
+        c=(entry or {}).get('candidate') or {}
+        kind='deposit' if c.get('product_type')=='deposit' else 'savings' if c.get('product_type') in ('saving','savings','installment_savings') else None
+        if kind is None or entry.get('issue') or entry.get('current_search') is not True:return None
+        options=[o for o in ((c.get('key_attributes') or {}).get('rate_options') or []) if isinstance(o,dict) and o.get('rate_option_id')==c.get('selected_rate_option_id')]
+        term=(options[0].get('term_months') or {}) if len(options)==1 else {}
+        if kind in chosen or not isinstance(term,dict) or term.get('value')!=horizon:return None
+        chosen[kind]=(ref,c['selected_rate_option_id'])
+    if set(chosen)!={'deposit','savings'}:return None
+    def terms(kind,amount):
+        ref,option=chosen[kind]
+        return {'candidate_terms':{'candidate_ref':ref,'kind':kind,'rate_option_id':option,'rate_basis':'base_rate',**amount}}
+    monthly=q(fields['monthly_contribution_krw'])
+    return [{'name':'calculate_savings_principal','alias':'switch_refund','arguments':{'monthly_contribution_krw':monthly,'term_months':q(fields['elapsed_months'])}},
+            {'name':'calculate_savings_principal','alias':'switch_principal','arguments':{'monthly_contribution_krw':monthly,'term_months':q(fields['contract_term_months'])}},
+            {'name':'calculate_deposit_maturity','alias':'switch_redeposit','arguments':terms('deposit',{'principal_krw':{'ref':'result.switch_refund.principal_krw'}})},
+            {'name':'calculate_savings_maturity','alias':'switch_new_savings','arguments':terms('savings',{'monthly_contribution_krw':monthly,'contribution_timing':'beginning'})},
+            _strategy_call('switch',q('comparison:horizon_months'),'switch_principal',['switch_redeposit','switch_new_savings'])]
 
 
 def projected_quotes(payload):
