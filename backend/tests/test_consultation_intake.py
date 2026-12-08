@@ -16,6 +16,80 @@ QUESTION = (
 )
 
 
+def test_profile_statement_without_request_keeps_ambiguous_salary_out_of_db():
+    statement = (
+        "곧 독립을 준비 중인데 월급 280만원이고 매달 120만원 정도 저축하고 있어요. "
+        "모아둔 돈은 800만원이에요."
+    )
+    confirmation = input_confirmation.build_input_confirmation(statement, "turn_1")
+    assert confirmation is not None
+    assert confirmation["fields"]["reported_monthly_income_krw"] == 2_800_000
+    assert confirmation["fields"]["monthly_contribution_krw"] == 1_200_000
+    assert confirmation["save_consent_required"] is False
+    assert not confirmation["profile_candidates"]
+
+
+def test_first_chat_question_returns_confirmation_for_ambiguous_salary(monkeypatch):
+    import api.chat as chat_module
+
+    statement = (
+        "곧 독립을 준비 중인데 월급 280만원이고 매달 120만원 정도 저축하고 있어요. "
+        "모아둔 돈은 800만원이에요."
+    )
+    monkeypatch.setattr(chat_module, "bind_authenticated_ports", lambda **_: None)
+    monkeypatch.setattr(
+        chat_module,
+        "invoke_consultation",
+        lambda *args, **kwargs: (_ for _ in ()).throw(
+            AssertionError("confirmation must be returned before consultation")
+        ),
+    )
+    chat_module.sessions._sessions.clear()
+    response = chat_module.chat(
+        chat_module.ChatRequest(message=statement, request_profile_confirmation=True),
+        current_user={"user_id": str(uuid4())},
+    )
+    assert response["status"] == "waiting_for_user"
+    assert response["response"]["input_confirmation"]["fields"]["reported_monthly_income_krw"] == 2_800_000
+
+
+def test_first_chat_question_always_returns_confirmation_even_without_profile_fields(monkeypatch):
+    import api.chat as chat_module
+    from agent.graph.observability import ObservationRun
+
+    monkeypatch.setattr(chat_module, "bind_authenticated_ports", lambda **_: None)
+    chat_module.sessions._sessions.clear()
+    events = []
+    response = chat_module._chat_impl(
+        chat_module.ChatRequest(message="금리 높은 적금 추천해줘", request_profile_confirmation=True),
+        current_user={"user_id": str(uuid4())},
+        observation=ObservationRun(events.append),
+    )
+    assert response["status"] == "waiting_for_user"
+    assert response["response"]["input_confirmation"]["fields"] == {}
+    assert [(event["event"], event.get("agent")) for event in events] == [
+        ("agent.started", "profile"), ("agent.completed", "profile"),
+    ]
+
+
+def test_profile_intake_failure_still_returns_confirmation_without_save(monkeypatch):
+    import api.chat as chat_module
+
+    def unavailable(**_):
+        raise RuntimeError("profile unavailable")
+
+    monkeypatch.setattr(chat_module, "bind_authenticated_ports", unavailable)
+    chat_module.sessions._sessions.clear()
+    response = chat_module.chat(
+        chat_module.ChatRequest(message=QUESTION, request_profile_confirmation=True),
+        current_user={"user_id": str(uuid4())},
+    )
+    confirmation = response["response"]["input_confirmation"]
+    assert response["status"] == "waiting_for_user"
+    assert confirmation["save_consent_required"] is False
+    assert confirmation["profile_candidates"] == []
+
+
 def _confirmation() -> dict:
     result = input_confirmation.build_input_confirmation(QUESTION, "turn_1")
     assert result is not None

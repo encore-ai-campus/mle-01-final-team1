@@ -1,5 +1,5 @@
 """Authenticated chat and explicit versioned Profile approval endpoints."""
-from uuid import UUID
+from uuid import UUID, uuid4
 import logging
 import os
 import re
@@ -25,6 +25,7 @@ from api.consultation_intake import (
     prepare_consultation_confirmation,
     save_confirmed_profile_fields,
 )
+from api.input_confirmation import build_input_confirmation
 
 router=APIRouter(prefix='/api/chat',tags=['chat']);logger=logging.getLogger(__name__)
 INCOME_FIELDS={'monthly_net_income_krw','annual_gross_income_krw'}
@@ -66,6 +67,32 @@ def _input_confirmation_response(confirmation):
         'type', 'fields', 'labels', 'profile_candidates',
         'consultation_only', 'save_consent_required',
     ) if key in confirmation}
+
+def _confirmation_fallback(question):
+    """Keep first-turn confirmation available when Profile intake cannot run."""
+    try:
+        confirmation = build_input_confirmation(question, "initial_input")
+    except Exception:
+        confirmation = None
+    if confirmation is None:
+        confirmation = {
+            'type': 'consultation_inputs', 'original_question': question,
+            'fields': {}, 'labels': {}, 'profile_candidates': [],
+            'consultation_only': [], 'save_consent_required': False,
+        }
+    candidates = confirmation.get('profile_candidates') or []
+    return {
+        'confirmation': {
+            **confirmation,
+            'profile_candidates': [],
+            'consultation_only': [
+                *(confirmation.get('consultation_only') or []),
+                *({**item, 'approval_supported': False} for item in candidates),
+            ],
+            'save_consent_required': False,
+        },
+        'pending_input': [],
+    }
 
 def _questions(result):
     rows=[]
@@ -193,6 +220,15 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
             # Ordinary consultation facts are passed unchanged to prepare_turn
             # and the main graph. A separate save-confirmation workflow is explicit
             # opt-in, never triggered solely by the amount of personal information.
+            if os.getenv('APP_ENV') == 'development':
+                logger.warning(
+                    'Consultation confirmation gate: requested=%s new=%s reply=%s action=%s answers=%s',
+                    body.request_profile_confirmation,
+                    body.consultation_id is None,
+                    body.clarification_reply,
+                    body.confirmation_action is not None,
+                    bool(body.answers),
+                )
             if (
                 body.request_profile_confirmation
                 and body.confirmation_action is None
@@ -201,6 +237,11 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                 and not body.answers
                 and hasattr(session, 'input_confirmation')
             ):
+                profile_execution_id = 'exec_' + uuid4().hex
+                if observation is not None:
+                    observation.emit('agent.started', public=True, trace=False,
+                                     node='supervisor.profile_agent', agent='profile',
+                                     execution_id=profile_execution_id, status='running')
                 try:
                     intake_ports = bind_authenticated_ports(
                         authenticated_user_id=user_id,
@@ -211,12 +252,21 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                         turn_id="initial_input",
                         ports=intake_ports,
                     )
+                    profile_status = 'completed'
                 except Exception as exc:
                     logger.warning('Consultation intake preflight failed: %s', type(exc).__name__)
-                    raise HTTPException(
-                        503,
-                        '상담 입력 확인을 준비하지 못했습니다. 잠시 후 다시 시도해 주세요.',
-                    ) from None
+                    intake = _confirmation_fallback(question)
+                    profile_status = 'failed'
+
+                if intake is None:
+                    intake = _confirmation_fallback(question)
+                if observation is not None:
+                    observation.emit('agent.' + profile_status, public=True, trace=False,
+                                     node='supervisor.profile_agent', agent='profile',
+                                     execution_id=profile_execution_id, status=profile_status)
+
+                if os.getenv('APP_ENV') == 'development':
+                    logger.warning('Consultation confirmation result: %s', 'ready' if intake is not None else 'not_applicable')
 
                 if intake is not None:
                     confirmation = intake['confirmation']
@@ -330,8 +380,10 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     if isinstance(reason, str) and re.fullmatch(r'[A-Z][A-Z0-9_]{0,79}', reason):
                         blocked_reasons[reason] = blocked_reasons.get(reason, 0) + 1
                 logger.warning(
-                    'Consultation response unavailable: %s; composition=%s code=%s accepted=%s references=%s fallback=%s blocked_reasons=%s',
+                    'Consultation response unavailable: %s; supervisor_error=%s supervisor_code=%s composition=%s code=%s accepted=%s references=%s fallback=%s blocked_reasons=%s',
                     envelope['error_code'],
+                    report.get('supervisor_error') if isinstance(report.get('supervisor_error'), str) and re.fullmatch(r'[A-Za-z][A-Za-z0-9_]{0,79}', report['supervisor_error']) else 'unavailable',
+                    report.get('supervisor_error_code') if isinstance(report.get('supervisor_error_code'), str) and re.fullmatch(r'[A-Z][A-Z0-9_]{0,79}', report['supervisor_error_code']) else 'unavailable',
                     report.get('composition_status') if report.get('composition_status') in {'blocked', 'failed', 'needs_input', 'partial', 'draft_ready'} else 'unavailable',
                     code,
                     len(composition.get('accepted_task_ids') or []),
