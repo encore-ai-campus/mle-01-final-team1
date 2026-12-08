@@ -29,7 +29,12 @@ def scoped_decision(tid,question,source,intent):
     # Explicit principal-only goal allocation can use the existing pure Fund tool.
     # Product recommendation/mixed goal questions retain the richer guided DAG.
     if tid=='multi_goal_planning':
-        if not roadmap_ready(reg) or not re.search(r'원금\s*기준|이자\s*(?:제외|없이)|배분만|상품\s*추천\s*없이',question):return None
+        explicit=re.search(r'원금\s*기준|이자\s*(?:제외|없이)|배분만|상품\s*추천\s*없이',question)
+        # A plan/allocation request that names no product, rate or other domain is
+        # the same principal allocation; anything product-shaped stays guided.
+        plan_only=(re.search(r'(?:저축|저금|적립|자금)\s*계획|배분|나눠|로드맵|월별\s*계획',question)
+                   and not re.search(r'추천|상품|적금|예금|금리|이자|수익|투자|펀드|주식|대출|정책|지원금',question))
+        if not roadmap_ready(reg) or not (explicit or plan_only):return None
         goals=reg.get('goals') or []
         if not all(_verified_reported(_row(reg,g[k]),question) for g in goals for k in ('amount_ref','term_ref')):return None
         if not _verified_reported(_row(reg,'roadmap:monthly_budget_krw'),question):return None
@@ -72,7 +77,12 @@ def scoped_decision(tid,question,source,intent):
     report=records[0];name=report.get('reported_name')
     if report.get('product_type')!='savings' or not isinstance(name,str) or not name or name not in question:return None
     match=report.get('profile_match') or {}
-    if match.get('field_status')!='available' or match.get('status')!='no_matching_loaded_record':return None
+    # A loaded profile must show no matching private account (else the verified
+    # holding path owns it). With no loadable profile there is nothing to match:
+    # the plan stays explicitly "user statement, actual terms to confirm".
+    loaded_no_match=match.get('field_status')=='available' and match.get('status')=='no_matching_loaded_record'
+    not_loadable=match.get('field_status')!='available' and match.get('status')=='unavailable'
+    if not (loaded_no_match or not_loadable):return None
     # Distinct branches receive the actual user quotes and same-horizon assumption.
     facts={'contract_name':{'value':name},'contract_monthly_krw':{'value':monthly},'contract_term_months':{'value':term},'contract_elapsed_months':{'value':elapsed},'contract_rate_pct':{'value':rate},'contract_principal_krw':{'value':principal},'horizon_months':{'value':horizon['value']}}
     blueprint=compile_template(tid,question,facts)

@@ -22,6 +22,14 @@ _RESIDENCE = re.compile(
     rf'(?P<sido>{_REGION})(?:\s+(?P<sigungu>[가-힣]{{1,12}}[시군구]))?\s*'
     r'(?:에\s*(?:사는|살고|살아요|거주)|거주)'
 )
+# District-only self statement ("27살이고 영암군에 살아요"). The province is never
+# guessed; a bare sido name with 시 ("부산시에 살아요") is not a district.
+_DISTRICT_ONLY = re.compile(
+    r'(?:^|[.!?\n])\s*(?:(?:저는|제가|저희는|저희가)\s*)?(?:현재\s*)?'
+    r'(?:(?!(?:친구|부모|자녀|형제|동생|배우자|가족|회사|직장|학교))[^.!?\n]){0,30}?'
+    rf'(?<![가-힣])(?!(?:{_REGION})시?\s*에)(?P<sigungu>[가-힣]{{1,10}}[시군구])\s*'
+    r'(?:에\s*(?:사는|살고|살아요|살아|삽니다|거주)|거주)'
+)
 _HOUSEHOLD = re.compile(
     r'(?:^|[.!?\n])\s*(?:(?:저는|제가|저희는|저희가)\s*[^.!?\n]{0,45}?|'
     r'(?:\d{1,3}\s*(?:세|살)\s*)?)(?<!\d)(?P<v>[1-9]\d?)\s*인\s*가구'
@@ -158,6 +166,11 @@ def extract_inputs(text, turn_id):
         sido, sigungu = residences.pop()
         out['region_sido'] = _fact(sido, sido, turn_id)
         if sigungu:
+            out['region_sigungu'] = _fact(sigungu, sigungu, turn_id)
+    elif not residences:
+        districts = {match['sigungu'] for match in _DISTRICT_ONLY.finditer(text)}
+        if len(districts) == 1:
+            sigungu = districts.pop()
             out['region_sigungu'] = _fact(sigungu, sigungu, turn_id)
     household = _unique_matches(text, _HOUSEHOLD.pattern, int)
     if household:

@@ -2,6 +2,7 @@
 from __future__ import annotations
 from copy import deepcopy
 from agent.consultation.context import task_inputs
+from agent.consultation.requirements import drop_unpaired_sido
 from agent.contracts.search_spec import normalize_spec, RECORDS
 from .engine import korea_today
 
@@ -38,6 +39,7 @@ def _prepare(state,task):
             if 'region_sido' in reported and 'region_sigungu' not in reported:
                 basic.pop('region_sigungu', None)
                 supplied.pop('region_sigungu', None)
+            drop_unpaired_sido(basic, supplied, reported)
             intent['supplied_values'] = {**supplied, **reported}
             state = {**state, 'basic_profile': basic, 'intent': intent}
     assumptions=branch.get('assumptions',{})

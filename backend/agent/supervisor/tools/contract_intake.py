@@ -8,7 +8,7 @@ from copy import deepcopy
 from hashlib import sha256
 import re
 from agent.contracts.retrieval import normal_name
-from agent.consultation.reported_contracts import split_clauses, state_blocked, existing_contract_text
+from agent.consultation.reported_contracts import split_clauses, state_blocked, existing_contract_text, _ACTUAL as _SHARED_ACTUAL
 from agent.consultation.scope import MONEY, SYNTHETIC, _money, _ref, extract_registry
 
 COLLECTIONS={'savings':('holdings','holding_id','product'), 'deposit':('holdings','holding_id','product'),
@@ -17,7 +17,8 @@ FIELDS={'product':['institution_name','rate_options','additional_note'],
         'policy':['application_status','application_period','benefits']}
 # Narrow literal suffixes; an unknown product family is left to the ordinary planner.
 NAME=r'(?:[가-힣A-Za-z0-9][가-힣A-Za-z0-9 .·()\-]{0,45}?)?(?:적금|예금|대출|저축계좌|도약계좌|희망계좌|통장|지원금|지원사업|지원정책)'
-ACTUAL=r'(?:가입\s*(?:했|해\s*있|해\s*둔|해서|되어|돼|중|한\s*상태)|납입\s*(?:중|하고\s*있)|들고\s*있|받(?:았|고\s*있)|수령\s*(?:했|중)|수혜\s*중|이용\s*중)'
+# One definition of an actual (current) statement, shared with the registry intake.
+ACTUAL='(?:'+_SHARED_ACTUAL.pattern+')'
 UNCERTAIN=r'만약|가정|예를\s*들|가입했다면|가입했을\s*때|가입했을\s*경우|받았다면|받았을\s*경우|(?:친구|부모님|가족|동생|형제|남편|아내|지인|동료|다른\s*사람)(?:이|가|은|는|의)\s*|가입\s*여부|가입했는지|가입했나요|가입했을까|받았는지|가입\s*(?:예정|하려|할\s*(?:예정|까|생각)|고민|하고\s*싶|가능)|받(?:을\s*(?:예정|까)|고\s*싶)|신청\s*(?:예정|할|하려)|(?:가입|수령|납입|받)[가-힣\s]{0,8}(?:않았|안\s*했|못\s*했)|정정|아니라|말고|취소'
 GENERIC={'적금','예금','대출','정기적금','정기예금','전세대출','신용대출','통장','지원금','지원사업','지원정책','청년적금','청년정책'}
 
