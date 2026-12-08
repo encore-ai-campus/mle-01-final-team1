@@ -70,6 +70,7 @@ export type GoalReplacement = {
   target_date_precision: 'year' | 'month' | 'day' | null
   priority: number
   status: 'active' | 'paused' | 'completed'
+  consultation_plan_ref?: string
 }
 
 export async function replaceGoals(

@@ -5,6 +5,7 @@ from __future__ import annotations
 from calendar import monthrange
 from copy import deepcopy
 from datetime import date, datetime
+from uuid import UUID
 from typing import Any
 from ..contracts import SupervisorContractError
 
@@ -43,6 +44,7 @@ FIELDS = {
 RECORD_FIELDS = {
     "goals": frozenset({
         "goal_id",
+        "consultation_plan_ref",
         "goal_type",
         "target_amount_krw",
         "current_amount_krw",
@@ -209,6 +211,11 @@ def _scalar(field: str, value: Any) -> None:
         import math
         if type(value) not in (int, float) or not math.isfinite(value):
             _fail(field, "finite number required")
+    elif field == "consultation_plan_ref":
+        try:
+            UUID(value)
+        except (TypeError, ValueError, AttributeError):
+            _fail(field, "saved plan UUID required")
     elif not isinstance(value, str) or not value.strip():
         _fail(field, "nonempty string required")
     if field in _SCALAR_ENUMS and value not in _SCALAR_ENUMS[field]:

@@ -102,8 +102,12 @@ def test_information_template_plans_agent_and_order_only(question, raw, expected
 def test_personal_consultation_keeps_its_route():
     calls = []
     sup, state = _supervisor('나한테 맞는 적금 추천해줘', lambda q: calls.append(q) or classified('consultation'))
-    with pytest.raises(AssertionError, match='planning model'):
-        sup.run(state, use_graph=False)  # the guided consultation route, not an info template
+    # The guided savings intake asks for its own fields without the planning model.
+    result = sup.run(state, use_graph=False)
+    assert result.next_node == 'ask_user'
+    assert {f for item in result.update['pending_input'] for f in item['fields']} == {
+        'monthly_contribution_krw', 'term_months',
+    }
     assert calls and sup.last_template_id not in INFO
 
 

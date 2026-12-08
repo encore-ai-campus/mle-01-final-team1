@@ -108,6 +108,7 @@ export function mapGoals(data: MyProfileResponse): Goal[] {
         item.target_date_precision === 'day'
           ? item.target_date_precision
           : null,
+      consultationPlanRef: typeof item.consultation_plan_ref === 'string' ? item.consultation_plan_ref : null,
     }]
   })
 }
@@ -146,6 +147,7 @@ export function toGoalReplacement(goal: Goal): {
   target_date_precision: 'year' | 'month' | 'day' | null
   priority: number
   status: 'active'
+  consultation_plan_ref?: string
 } {
   return {
     ...(goal.id ? { goal_id: goal.id } : {}),
@@ -156,5 +158,6 @@ export function toGoalReplacement(goal: Goal): {
     target_date_precision: goal.targetDatePrecision ?? (goal.months ? 'month' : null),
     priority: goal.priority ?? 1,
     status: 'active',
+    ...(goal.consultationPlanRef ? { consultation_plan_ref: goal.consultationPlanRef } : {}),
   }
 }

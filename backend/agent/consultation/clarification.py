@@ -203,6 +203,7 @@ def validate_model_quotes(raw, question, allowed):
 
 def resolve_intake(pending, context, question, turn_id, explicit=None, previous_partial=None, *, budget=None):
     from agent.consultation.context import canonical, checked_answer, field_info, FIELDS, extract_inputs, _answer_natural, _fact
+    from agent.consultation.amounts import DURATION, MONEY, parse_money, parse_months
     rows = [q for q in pending or [] if q.get('status') == 'pending']
     explicit = explicit or {}
     ids = {q['id'] for q in rows}
@@ -214,6 +215,22 @@ def resolve_intake(pending, context, question, turn_id, explicit=None, previous_
     all_fields = sum(count.values())
     # Multiple scenarios are not a license to broadcast one amount to every branch.
     scoped = any(q.get('scenario_id') is not None or q.get('target') not in ('supervisor', 'profile') for q in rows)
+    # A bare period and amount are meaningful as a monthly contribution only
+    # when the active guided savings intake requested exactly these two fields.
+    if (context.get('guided_kind') == 'savings' and not scoped
+            and set(count) <= {'monthly_contribution_krw', 'term_months'}
+            and all(count[field] == 1 for field in count) and actual_text(question)):
+        short = question.strip().rstrip('.!?')
+        period_first = re.fullmatch(rf'(?P<term>{DURATION})\s*(?:동안|간)?\s*(?:(?:매달|매월|월)\s*)?(?P<amount>{MONEY})\s*(?:씩)?', short)
+        amount_first = re.fullmatch(rf'(?:매달|매월|월)\s*(?P<amount>{MONEY})\s*(?:씩)?\s*(?P<term>{DURATION})\s*(?:동안|간)?', short)
+        amount_per_period = re.fullmatch(rf'(?P<amount>{MONEY})\s*씩\s*(?P<term>{DURATION})\s*(?:동안|간)?', short)
+        pair = period_first or amount_first or amount_per_period
+        if pair:
+            for field, quote, parser in (('monthly_contribution_krw', pair['amount'], parse_money),
+                                         ('term_months', pair['term'], parse_months)):
+                value = parser(quote)
+                if value is not None and field not in fresh:
+                    fresh[field] = _fact(value, quote, turn_id)
     allowed = {}
     natural = {}
     for q in rows:

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Calculator, Flag, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { Goal } from '../data/mock'
 import { projection } from '../data/calc'
 import { MAX_GOALS, man, pct, useStore, won } from '../store'
 import { Modal, Notice, Progress, Ring } from '../components/ui'
+import { getSavedConsultationItems, saveConsultationItem, type SavedItem } from '../api/savedConsultations'
+import { goalPlanProjection, planSummary, type GoalPlanDraft } from '../data/goalPlan'
 
 // SCR-004 목표 설계 대시보드 (FR-003 최대 3개, UC-06)
 const colors = ['#7c6cf2', '#2f9e6a', '#e05a9a']
@@ -17,6 +19,9 @@ function newGoal(priority: number): Goal {
 export default function Goals() {
   const { goals, upsertGoal, removeGoal, profile, toast, dataLoading, dataError } = useStore()
   const [edit, setEdit] = useState<Goal | null>(null)
+  const [planDraft, setPlanDraft] = useState<GoalPlanDraft | null>(null)
+  const [savedPlans, setSavedPlans] = useState<SavedItem[]>([])
+  const location = useLocation()
   const [params, setParams] = useSearchParams()
   const [selected, setSelected] = useState(goals[0]?.id)
   const sel = goals.find((g) => g.id === selected) ?? goals[0]
@@ -27,10 +32,23 @@ export default function Goals() {
   const conflict = monthlyNeed > profile.monthlySavable
 
   useEffect(() => {
+    if (!goals.some(goal => goal.consultationPlanRef)) return
+    void getSavedConsultationItems().then(setSavedPlans).catch(() => setSavedPlans([]))
+  }, [goals])
+
+  useEffect(() => {
     if (params.get('new') !== '1' || dataLoading || dataError) return
 
     if (goals.length < MAX_GOALS) {
-      setEdit(newGoal(goals.length + 1))
+      const draft = (location.state as { goalPlanDraft?: GoalPlanDraft } | null)?.goalPlanDraft
+      const summary = draft ? planSummary(draft) : null
+      setPlanDraft(summary && draft ? draft : null)
+      setEdit({ ...newGoal(goals.length + 1),
+        target: summary ? Number.NaN : 10_000_000,
+        current: summary ? 0 : Number.NaN,
+        months: summary?.months ?? 12,
+        kind: '저축',
+      })
     } else {
       toast(`목표는 최대 ${MAX_GOALS}개까지 관리할 수 있어요.`)
     }
@@ -38,7 +56,7 @@ export default function Goals() {
     const next = new URLSearchParams(params)
     next.delete('new')
     setParams(next, { replace: true })
-  }, [params, setParams, dataLoading, dataError, goals.length, toast])
+  }, [params, setParams, dataLoading, dataError, goals.length, toast, location.state])
 
   return (
     <div className="page">
@@ -48,7 +66,7 @@ export default function Goals() {
           <p className="page-sub">목표는 최대 {MAX_GOALS}개까지 관리할 수 있어요. ({goals.length}/{MAX_GOALS})</p>
         </div>
         <div className="row">
-          <Link to="/simulation" className="btn"><Calculator size={15} />시뮬레이션</Link>
+          <Link to={sel ? `/simulation?goal=${encodeURIComponent(sel.id)}` : '/simulation'} className="btn"><Calculator size={15} />시뮬레이션</Link>
           <button className="btn btn-primary" disabled={goals.length >= MAX_GOALS} onClick={() => setEdit(newGoal(goals.length + 1))}><Plus size={16} />목표 추가</button>
         </div>
       </div>
@@ -114,18 +132,33 @@ export default function Goals() {
               )
             })}
           </div>
-          {sel && Number.isFinite(sel.target) && Number.isFinite(sel.current) && Number.isFinite(sel.months)
+          {sel && sel.consultationPlanRef && savedPlans.find(item => item.id === sel.consultationPlanRef)?.plan && planSummary(savedPlans.find(item => item.id === sel.consultationPlanRef)?.plan)
+            ? <ProductGoalChart g={sel} color={colors[goals.indexOf(sel)]} item={savedPlans.find(item => item.id === sel.consultationPlanRef)!} />
+            : sel?.consultationPlanRef
+            ? <div className="card"><Notice tone="warn">연결된 상품 계획을 불러오지 못했습니다. 저장된 상담 계획을 확인해 주세요.</Notice></div>
+            : sel && Number.isFinite(sel.target) && Number.isFinite(sel.current) && Number.isFinite(sel.months)
             ? <GoalChart g={sel} color={colors[goals.indexOf(sel)]} monthly={Math.max(0, sel.target - sel.current) / Math.max(1, sel.months)} />
             : <div className="card"><Notice tone="info">이 목표의 금액·현재 저축액·기간 중 일부가 DB에 없어 달성 예상 그래프를 표시할 수 없습니다.</Notice></div>}
         </div>
       )}
 
       {edit && (
-        <GoalModal key={edit.id} goal={edit} onClose={() => setEdit(null)} onSave={async (g) => {
-          const r = await upsertGoal(g)
+        <GoalModal key={edit.id} goal={edit} planDraft={planDraft} onClose={() => { setEdit(null); setPlanDraft(null) }} onSave={async (g) => {
+          let linked = g
+          if (planDraft) {
+            try {
+              const item = await saveConsultationItem(planDraft.consultationId, planDraft.saveRef, 'planned', planDraft.calculationId)
+              if (!planSummary(item.plan)) return '저장된 상품 계산 결과를 확인하지 못했습니다.'
+              linked = { ...g, consultationPlanRef: item.id }
+            } catch (error) {
+              return error instanceof Error ? error.message : '상품 계획 저장에 실패했습니다.'
+            }
+          }
+          const r = await upsertGoal(linked)
           if (!r.ok) return r.message
           toast('목표가 저장되었어요')
           setEdit(null)
+          setPlanDraft(null)
           return undefined
         }} />
       )}
@@ -166,7 +199,35 @@ function GoalChart({ g, color, monthly }: { g: Goal; color: string; monthly: num
   )
 }
 
-function GoalModal({ goal, onClose, onSave }: { goal: Goal; onClose: () => void; onSave: (g: Goal) => Promise<string | undefined> }) {
+function ProductGoalChart({ g, color, item }: { g: Goal; color: string; item: SavedItem }) {
+  const summary = planSummary(item.plan)
+  if (!summary) return null
+  const data = goalPlanProjection(summary, g.current)
+  return <div className="card">
+    <div className="card-head">
+      <div>
+        <h3 className="card-title">{g.name} · {item.candidate.name}</h3>
+        <div className="small faint">현재 목표 자금 {won(g.current)} + 월 {won(summary.monthly)} · {summary.months}개월 · 상품 {summary.basis} 예상 만기금 {won(summary.maturity)}</div>
+      </div>
+      <span className="badge b-purple">예상 계획</span>
+    </div>
+    <div style={{ height: 280, marginLeft: -10 }}>
+      <ResponsiveContainer>
+        <AreaChart data={data}>
+          <CartesianGrid vertical={false} stroke="var(--border)" />
+          <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: 'var(--text-3)', fontSize: 12 }} tickFormatter={v => `${v}M`} interval={Math.max(0, Math.floor(summary.months / 6) - 1)} />
+          <YAxis tickLine={false} axisLine={false} width={56} tick={{ fill: 'var(--text-3)', fontSize: 12 }} tickFormatter={v => `${Math.round(v / 10_000).toLocaleString()}만`} />
+          <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid var(--border)', background: 'var(--bg-elev)' }} formatter={(v: number) => [won(v), '상품 예상 잔액']} labelFormatter={l => `${l}개월 후`} />
+          {Number.isFinite(g.target) && <ReferenceLine y={g.target} stroke={color} strokeDasharray="4 4" label={{ value: '목표', fill: color, fontSize: 12, position: 'insideTopLeft' }} />}
+          <Area type="monotone" dataKey="balance" stroke={color} strokeWidth={2.4} fill={color} fillOpacity={0.18} />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+    <div className="xs faint">현재 목표 자금을 상품 계획과 별도로 합산한 예상 추이입니다. 상품 가입·실제 납입 내역은 아닙니다.</div>
+  </div>
+}
+
+function GoalModal({ goal, planDraft, onClose, onSave }: { goal: Goal; planDraft: GoalPlanDraft | null; onClose: () => void; onSave: (g: Goal) => Promise<string | undefined> }) {
   const [g, setG] = useState(goal)
   const [err, setErr] = useState('')
   const submit = async () => {
@@ -181,6 +242,7 @@ function GoalModal({ goal, onClose, onSave }: { goal: Goal; onClose: () => void;
   return (
     <Modal open onClose={onClose} title={goal.name ? '목표 수정' : '새 목표'}>
       <div className="stack" style={{ gap: 14 }}>
+        {planDraft && planSummary(planDraft) && <Notice tone="info">선택한 상품: {planDraft.productName} · 월 {won(planSummary(planDraft)!.monthly)} · {planSummary(planDraft)!.months}개월 · {planSummary(planDraft)!.basis} 예상 만기금 {won(planSummary(planDraft)!.maturity)}. 실제 가입·납입 내역이 아닌 상담 계획입니다.</Notice>}
         <div className="field"><label>목표 이름</label><input className="input" autoFocus value={g.name} onChange={(e) => setG({ ...g, name: e.target.value })} placeholder="예: 2년 뒤 독립" /></div>
         <div className="field">
           <label>유형</label>

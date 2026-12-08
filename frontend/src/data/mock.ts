@@ -26,6 +26,7 @@ export type Goal = {
   priority: number
   targetDate?: string | null
   targetDatePrecision?: 'year' | 'month' | 'day' | null
+  consultationPlanRef?: string | null
 }
 
 export type HeldProduct = {
