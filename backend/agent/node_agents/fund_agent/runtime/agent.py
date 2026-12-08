@@ -91,10 +91,19 @@ def _missing_schema():
         'parameters':{'type':'object','properties':{'tool_name':{'type':'string'},'arguments':{'type':'object','additionalProperties':True},'alias':{'type':'string'}},'required':['tool_name','arguments'],'additionalProperties':False}}}
 
 
-def _envelope_error(request,status,summary,fields=(),source='input'):
+def _envelope_error(request,status,summary,fields=(),source='input',code=None):
     return {**{k:request[k] for k in ('task_id','run_id','plan_revision','scenario_id')},'status':status,'summary':summary,
             'data':{'result_schema_version':RESULT_SCHEMA_VERSION,'calculations':[],'metrics':[],'series':[],'goal_results':[],'asset_snapshots':[],'calculation_evidence':{},'assumptions':[],'financial_diagnosis':{},'roadmap':[],'missing_requirements':[{'field':f,'reason':summary,'source':source} for f in fields]},
-            'evidence_refs':[],'warnings':[summary],'needed_fields':list(fields) if status=='needs_input' else []}
+            'evidence_refs':[],'warnings':[summary,*([code] if code else [])],'needed_fields':list(fields) if status=='needs_input' else []}
+
+
+def _failure_code(exc):
+    """A machine code for diagnostics only; never the exception message."""
+    from agent.graph.execution_policy import BudgetExceeded
+    if isinstance(exc,BudgetExceeded):return 'FUND_WORK_BUDGET_EXHAUSTED'
+    from ..llm.openai_api import FundAPIError
+    if isinstance(exc,FundAPIError):return 'FUND_MODEL_API_ERROR'
+    return 'AGENT_ERROR:'+type(exc).__name__ if type(exc).__name__.endswith(('Error','Exception')) else 'FUND_EXECUTION_ERROR'
 
 
 def _stamp(output,as_of):
@@ -166,16 +175,16 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
         messages=[('system',SYSTEM_PROMPT),('human',json.dumps(selection_context(manager),ensure_ascii=False,default=str))]
         response=bound.invoke(messages,config=config) if config is not None else bound.invoke(messages)
         calls=getattr(response,'tool_calls',None) or []
-        if not calls or len(calls)>32 or getattr(response,'invalid_tool_calls',None):return _envelope_error(request,'failed','유효한 Tool Calling 응답 없음')
+        if not calls or len(calls)>32 or getattr(response,'invalid_tool_calls',None):return _envelope_error(request,'failed','유효한 Tool Calling 응답 없음',code='FUND_NO_VALID_TOOL_CALL')
         prepared=[]
         for call in calls:
             args=call.get('args')
             if not isinstance(args,dict) or set(args)-{'arguments','alias','tool_name'} or 'arguments' not in args:
-                return _envelope_error(request,'failed','도구 호출 형식 오류')
+                return _envelope_error(request,'failed','도구 호출 형식 오류',code='FUND_TOOL_CALL_INVALID')
             prepared.append({'name':call.get('name'),**args})
         return run_calculations(request,prepared,expected_tools=expected_tools,as_of=as_of)
     except Blocked as e:return _envelope_error(request,'needs_input',e.reason,e.fields,e.source)
-    except Exception:return _envelope_error(request,'failed','Fund 도구 선택 또는 입력 처리 실패')
+    except Exception as exc:return _envelope_error(request,'failed','Fund 도구 선택 또는 입력 처리 실패',code=_failure_code(exc))
 
 
 def make_fund_node(model:Any)->Callable:

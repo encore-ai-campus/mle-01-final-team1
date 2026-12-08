@@ -53,6 +53,17 @@ def sort_for(spec,category):
     return [{'field':'semantic_score','direction':'desc'}]
 
 
+# A requested amount checked against a disclosed limit (`limit gte amount`): only a
+# known, smaller limit excludes. An unlisted limit is a condition for the user to
+# confirm (the same rule as monthly_contribution below), not an unverifiable match.
+AMOUNT_LIMIT_FIELDS=frozenset({'monthly_limit_krw','principal_limit_krw'})
+
+
+def _open_limit(hit,condition):
+    return (condition['field'] in AMOUNT_LIMIT_FIELDS and condition['op'] in ('gte','gt')
+            and _attribute(hit,condition['field']) is None)
+
+
 def filter_and_order(hits,spec,domain,*,monthly_contribution=None):
     """One actual option must satisfy every condition. Unknown mandatory values fail closed."""
     accepted=[]; unknown=0; excluded=0
@@ -70,6 +81,10 @@ def filter_and_order(hits,spec,domain,*,monthly_contribution=None):
                 continue
         filters=spec.get('filters',[])
         basic=[f for f in filters if domain!='product' or f['field'] not in OPTION_FIELDS]
+        open_limits=[f['field'] for f in basic if _open_limit(h,f)]
+        if open_limits:
+            h['_unverified_limits']=open_limits
+            basic=[f for f in basic if not _open_limit(h,f)]
         if any(_attribute(h,f['field']) is None or (f['field'] in {'application_status','disclosure_status'} and _attribute(h,f['field'])=='unknown' and not compare('unknown',f['op'],f['value'])) for f in basic): unknown+=1; continue
         if not all(_match_attribute(h,f) for f in basic): excluded+=1; continue
         if domain=='product':

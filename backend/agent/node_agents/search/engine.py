@@ -228,6 +228,10 @@ def _selected_item(item: Any, hits: dict, seen: set, mode: str) -> dict | None:
     return clean
 
 
+LIMIT_NOTES = {'monthly_limit_krw': '월 납입 한도는 상품 공시에서 추가 확인이 필요합니다.',
+               'principal_limit_krw': '예치 한도는 상품 공시에서 추가 확인이 필요합니다.'}
+
+
 def _validate_decision(decision: Any, hits: dict, limit: int, domain: Domain, profile: dict) -> tuple[str, list[dict], list[str], int]:
     """Strict mode-level contract, tolerant item-level filtering.
 
@@ -462,7 +466,7 @@ class SearchAgent:
             summary={'found':'요청한 조사 사실을 반환했습니다.','partial':'확인되지 않은 검색 조건 또는 조사 사실이 있습니다.','no_match':'검색 범위 내 조건을 충족한 후보를 찾지 못했습니다.','unsupported_scope':'현재 데이터에 요청 범위가 포함되지 않습니다.'}.get(outcome,'검색을 완료했습니다.')
             return result('completed',summary,outcome=outcome,facts=facts,warnings=warnings)
         reviewed=len(hits)
-        review_hits=deepcopy([{k:v for k,v in h.items() if k!='_rank_key'} for h in hits])
+        review_hits=deepcopy([{k:v for k,v in h.items() if not k.startswith('_')} for h in hits])
         for h in review_hits:
             attrs=h['key_attributes']; fields={t['field'] for t in h.get('review_text',[])}
             for field in fields & set(attrs):
@@ -513,12 +517,13 @@ class SearchAgent:
                     warnings.append('REQUIRED_TEXT_CONSTRAINT_UNVERIFIED_OR_FAILED'); continue
                 c=_candidate(h,item['reason'],0)
                 checks=grounded_review_checks(h,item.get('review_checks',[])); eligibility=c['eligibility']
-                if (criteria.get('monthly_contribution_krw') and
-                        'monthly_limit_krw' not in h['key_attributes']):
-                    catalog = catalog_records(h) or []
-                    if not any(record['field'] == 'monthly_limit_krw' and record['status'] in ('no_limit', 'not_listed')
-                               for record in catalog):
-                        notes = [*notes, '월 납입 한도는 상품 공시에서 추가 확인이 필요합니다.']
+                open_limits = set(h.get('_unverified_limits', []))
+                if criteria.get('monthly_contribution_krw') and 'monthly_limit_krw' not in h['key_attributes']:
+                    open_limits.add('monthly_limit_krw')
+                catalog = catalog_records(h) or []
+                for field in sorted(open_limits):
+                    if not any(record['field'] == field and record['status'] in ('no_limit', 'not_listed') for record in catalog):
+                        notes = [*notes, LIMIT_NOTES[field]]
                 if checks or notes:
                     eligibility['text_review_checks']=checks
                     eligibility['unverified_conditions']=list(dict.fromkeys([*eligibility['unverified_conditions'],*(x['condition'] for x in checks),*notes]))

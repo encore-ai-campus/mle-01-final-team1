@@ -201,6 +201,7 @@ def bind_maturity_candidate(request, candidates, tool_name, arguments):
 # input values, queries, raw exception messages, profile records or credentials.
 _CODE = re.compile(r'^[A-Z][A-Z_]{2,63}$')
 _FIELD = re.compile(r'^[a-z][a-z_]{0,63}(?:\.[a-z][a-z_]{0,63}){0,3}$')
+_TASK_ID = re.compile(r'^[A-Za-z0-9_:-]{1,80}$')
 _EXCEPTION = re.compile(r'^[A-Za-z]{1,60}(?:Error|Exception|Exceeded)$')
 _REASONS = frozenset({'missing_or_duplicate_current_result', 'candidate_contract_violation', 'adapter_prepare_failed',
                       'agent_execution_failed', 'dependency_unavailable', 'agent_not_registered', 'dependency_not_ready',
@@ -253,6 +254,16 @@ def execution_diagnostics(state):
     coverage = _dict(report.get('objective_coverage'))
     if coverage.get('status') in ('covered','partial','not_applicable'):
         result['objective_coverage'] = {'status': coverage['status'], **{k: coverage[k] for k in ('verified_task_count','unresolved_task_count') if type(coverage.get(k)) is int and 0 <= coverage[k] <= 100}}
+    # Why each replan happened: the triggering tasks as they were then (codes only).
+    replans = []
+    for r in _rows(report.get('replans'))[-4:]:
+        tasks = {tid: {k: v for k, v in _dict(d).items() if k in ('status', 'reason_code', 'warning_codes', 'needed_fields', 'missing_requirements')}
+                 for tid, d in list(_dict(r.get('diagnostics')).items())[:12] if isinstance(tid, str) and _TASK_ID.fullmatch(tid)}
+        blocked = r.get('blocked_fund_tasks')
+        replans.append({'reason_code': diagnostic_code(r.get('reason')), 'plan_revision': r.get('plan_revision') if type(r.get('plan_revision')) is int else None,
+                        'tasks': tasks, 'blocked_fund_task_count': len(blocked) if isinstance(blocked, list) else 0})
+    if replans:
+        result['replans'] = replans
     for key in ('supervisor_error', 'supervisor_error_code'):
         code = diagnostic_code(report.get(key))
         if code:

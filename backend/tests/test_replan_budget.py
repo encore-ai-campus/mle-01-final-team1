@@ -245,3 +245,41 @@ def test_amount_over_disclosed_limit_excludes_candidate_without_question_or_repl
     assert status == 'needs_input'
     assert {i['source'] for i in result['data']['missing_requirements']} == {'product'}
     assert candidates['fss:deposit:002:S:12'][0] == 'completed'
+
+
+def test_amount_limit_filter_keeps_products_without_a_listed_limit():
+    """Live case: the plan turned "월 50만 원" into `monthly_limit_krw gte`. A product
+    whose disclosure lists no monthly limit (here the highest rate) was dropped as
+    unverifiable. Only a known, smaller limit excludes; an unlisted one is a
+    condition to confirm on the card."""
+    spec = {**SPEC, 'filters': [*SPEC['filters'], {'field': 'monthly_limit_krw', 'op': 'gte', 'value': 300000}]}
+    no_limit = {**_row(9), 'additional_note': '특이사항 없음'}
+    small_limit = {**_row(8), 'additional_note': '월 납입 한도 20만원'}
+    plan = [{**PLAN[0], 'search_spec': spec}, *PLAN[1:]]
+    out, _ = _run(rows=[_row(1), small_limit, no_limit], plans=[plan] * 3)
+    candidates = out['agent_results']['product_search']['data']['candidates']
+    by_id = {c['product_id']: c for c in candidates}
+    assert set(by_id) == {'fss:saving:009', 'fss:saving:001'}
+    assert by_id['fss:saving:009']['rank'] == 1
+    assert '월 납입 한도는 상품 공시에서 추가 확인이 필요합니다.' in by_id['fss:saving:009']['eligibility']['unverified_conditions']
+    assert out['workflow_report']['status'] == 'completed'
+
+
+def test_replan_cause_and_fund_failure_codes_reach_evaluation_diagnostics():
+    from agent.consultation.recovery import execution_diagnostics
+    from agent.graph.execution_policy import BudgetExceeded
+
+    out, _ = _run(bad_terms=True)
+    replans = execution_diagnostics(out)['replans']
+    assert replans[0]['reason_code'] == 'execution_blocked'
+    assert {i['field'] for t in replans[0]['tasks'].values() for i in t.get('missing_requirements', [])} == {'annual_rate_pct'}
+
+    class OutOfBudget:
+        def bind_tools(self, tools, tool_choice=None):
+            return self
+
+        def invoke(self, messages, config=None):
+            raise BudgetExceeded('WORK_BUDGET_RESERVED')
+    out, _ = _run(fund_model=OutOfBudget())
+    result = out['agent_results']['principal_check']
+    assert result['status'] == 'failed' and 'FUND_WORK_BUDGET_EXHAUSTED' in result['warnings']
