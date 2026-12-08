@@ -24,7 +24,7 @@ class TemplateSupervisor(ContractSupport):
     """Request-local, backwards-compatible constructor for production, CLI and tests."""
     def __init__(self,decide=None,ports=None,*,budget=None,context_model=None,adaptive=None,**kwargs):
         super().__init__(decide=decide,ports=ports,budget=budget,context_model=context_model,adaptive=adaptive,**kwargs)
-        self.last_template_id=None;self.last_template_preview=None
+        self.last_template_id=None;self.last_template_preview=None;self.template_gate=None
         real=self.decider
         def guided(context):
             p=self.last_template_preview
@@ -49,6 +49,12 @@ class TemplateSupervisor(ContractSupport):
             self._emit('template_compile',{'template_id':tid,'runtime_mode':flow_for(tid).mode,'draft_tasks':len(p['execution_plan']['tasks']),'missing_count':len(p['pending_input'])},route='requirements')
         except Exception:self._note('TEMPLATE_PREVIEW_UNAVAILABLE')
 
+    def _gate(self,tid,decision,reason):
+        # Why this turn did or did not take its prepared template: bounded codes only.
+        self.template_gate={'template_id':tid,'decision':'direct' if decision is not None else 'guided',
+                            **({} if decision is not None else {'reason':reason})}
+        self._note('TEMPLATE_GATE',**self.template_gate)
+
     def _contract_intake(self,work):
         # Equivalent to the existing contract-aware read-only hook, but run once
         # after this pipeline's preflight. Do not use catalogue data as personal terms.
@@ -64,7 +70,7 @@ class TemplateSupervisor(ContractSupport):
         except Exception:self._note('CONTRACT_INTAKE_FAILED')
 
     def initial(self,main_state):
-        self.last_template_id=None;self.last_template_preview=None;self.phase2_context=None;self._first_decision=None
+        self.last_template_id=None;self.last_template_preview=None;self.phase2_context=None;self._first_decision=None;self.template_gate=None
         if not self.adaptive:return super().initial(main_state)
         source=copy_main_source(main_state)
         latest=latest_user_text(source) or '';ctx=source.get('consultation_context') or {}
@@ -102,12 +108,14 @@ class TemplateSupervisor(ContractSupport):
         # General/public direct only under the original exact-match safe boundary.
         fast_route,fast=fast_decision(source,latest)
         if fast is not None or protected or tid in {'general','public_rate'}:
+            self._gate(tid,None,'PROTECTED_STATE' if protected else 'FAST_ROUTE')
             work=super().initial(main_state)
             if tid not in {'general','public_rate','custom','profile_update','context_correction'} and self._first_decision is None:self._preview(work,question,tid)
             return work
         # New standalone or clarification-only continuation. Do not use old
         # original intent when the latest message explicitly changes the plan.
         if continuing and select_rule(latest) not in {'custom',tid}:
+            self._gate(tid,None,'CONTINUATION_CHANGED_REQUEST')
             return super().initial(main_state)
         template=REGISTRY[tid]
         fields=tuple(f for f in dict.fromkeys(template.reads) if f in READ_FIELDS)
@@ -125,15 +133,19 @@ class TemplateSupervisor(ContractSupport):
         guided_kind=(work['source'].get('consultation_context') or {}).get('guided_kind')
         plain=(safe_new_turn(source) or (continuing and not source.get('execution_plan')))
         simple_proven=plain and ((tid=='saving_recommendation' and guided_kind=='savings') or (tid=='deposit_allocation' and guided_kind=='deposit') or (tid=='product_policy_combination' and not continuing and self.last_template_preview is not None and self.last_template_preview['status']=='ready'))
+        if not plain:self._gate(tid,None,'NOT_NEW_TURN')
         if plain:
+            why=[]
             try:
-                d=direct_decision(tid,question,source_with_reads(work),simple_proven=simple_proven)
+                d=direct_decision(tid,question,source_with_reads(work),simple_proven=simple_proven,why=why)
+                self._gate(tid,d,why[-1] if why else 'NOT_DIRECT_TEMPLATE')
                 if d is not None:
                     self._first_decision=d
                     self._route('advanced','template_'+d['kind'])
                     self._emit('requirements_gate',{'template_id':tid,'decision':d['kind'],'questions':len(d.get('pending_input',[]))},route='reason')
                     return work
-            except Exception:self._note('TEMPLATE_PROMOTION_REJECTED')
+            except Exception:
+                self._note('TEMPLATE_PROMOTION_REJECTED');self._gate(tid,None,'TEMPLATE_PROMOTION_REJECTED')
         if self.last_template_preview is None:self._preview(work,question,tid)
         self._route('advanced','template_guided_reason')
         return work

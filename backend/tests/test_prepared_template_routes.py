@@ -43,26 +43,51 @@ def _memory(_):
                                                          'content': '이전 상담에서 적금 후보를 비교함', 'source_ref': 'advice_1'}]}
 
 
-def _profile(fields):
-    return {'profile': {'financial_profile': {'holdings': [], 'liabilities': []}},
-            'field_status': dict.fromkeys(fields, 'available')}
+def _reader(stored):
+    # Authenticated read port shape: only the requested fields, with their status.
+    def read(fields):
+        values = {f.split('.', 1)[1]: stored.get(f.split('.', 1)[1]) for f in fields}
+        return {'profile': {'financial_profile': values},
+                'field_status': {f: 'missing' if values[f.split('.', 1)[1]] is None else 'available' for f in fields},
+                'baseline_ref': 'baseline_1'}
+    return read
+
+
+_profile = _reader({'holdings': [], 'liabilities': [], 'policy_benefits': []})
 
 
 # A signed-in user: past consultations are found in memory and the profile is readable.
 SIGNED_IN = SupervisorPorts(retrieve_memory=_memory, get_profile_fields=_profile)
 
 
-def decide(question, ports=None):
+def _registered(**terms):
+    holding = {'holding_id': 'h1', 'product_type': 'savings', 'product_name': '푸른 정기적금', 'status': 'active', **terms}
+    return SupervisorPorts(retrieve_memory=_memory,
+                           get_profile_fields=_reader({'holdings': [holding], 'liabilities': [], 'policy_benefits': []}))
+
+
+# The stated contract is already registered with the same terms / with other terms.
+REGISTERED = _registered(monthly_contribution_krw=300_000, annual_rate_pct=4.2)
+CONFLICTING = _registered(monthly_contribution_krw=200_000)
+
+
+def _supervise(question, ports=None):
     with ConsultationSessions().checkout('prepared-template') as session:
         state, _ = prepare_turn(session, question)
     state = {**state, 'consultation_context': update_context(state, question)}
     sup = Supervisor(no_model, ports or SupervisorPorts(), adaptive=True, budget=ExecutionBudget(seconds=60, max_calls=20))
+    return sup, state
+
+
+def decide(question, ports=None):
+    sup, state = _supervise(question, ports)
     out = sup.run(state, use_graph=False)
     assert out.next_node == 'plan_validator'
+    assert sup.template_gate['decision'] == 'direct'
     return out.update
 
 
-@pytest.mark.parametrize('ports', [None, SIGNED_IN], ids=['guest', 'signed_in'])
+@pytest.mark.parametrize('ports', [None, SIGNED_IN, REGISTERED], ids=['guest', 'signed_in', 'registered'])
 def test_switch_question_runs_keep_and_switch_scenarios(ports):
     update = decide(SWITCH, ports)
     assert {b['id'] for b in update['scenario_state']['scenarios']} == {'keep', 'switch'}
@@ -182,10 +207,11 @@ def _run_switch(question, ports=None):
     return graph.invoke(state, {'configurable': {'execution_budget': ExecutionBudget(seconds=120, max_calls=20)}})
 
 
-@pytest.mark.parametrize(('question', 'ports'), [(SWITCH, None), (SWITCH_TOTAL, None), (SWITCH_TOTAL, SIGNED_IN)],
-                         ids=['guest', 'guest_total', 'signed_in_total'])
+@pytest.mark.parametrize(('question', 'ports'), [(SWITCH, None), (SWITCH_TOTAL, None), (SWITCH_TOTAL, SIGNED_IN), (SWITCH_TOTAL, REGISTERED)],
+                         ids=['guest', 'guest_total', 'signed_in_total', 'registered_total'])
 def test_switch_question_compares_both_strategies_at_the_same_basis(question, ports):
     result = _run_switch(question, ports)
+    assert result['workflow_report']['template_gate'] == {'template_id': 'contract_switch', 'decision': 'direct'}
     assert result['agent_results']['intake__template_switch']['status'] == 'completed'
     comparison, = result['workflow_report']['response']['comparisons']
     assert comparison['kind'] == 'scenario' and comparison['status'] == 'comparable_metrics'
@@ -196,6 +222,32 @@ def test_switch_question_compares_both_strategies_at_the_same_basis(question, po
     assert rows['total_product_interest_krw'] == {'keep': 315_000, 'switch': 176_250}
     switch = result['agent_results']['intake__template_switch']
     assert any('보수적 가정' in w for w in switch['warnings'])
+
+
+@pytest.mark.parametrize(('ports', 'status'), [(SIGNED_IN, 'no_matching_loaded_record'), (REGISTERED, 'possible_match')])
+def test_signed_in_profile_is_actually_read(ports, status):
+    sup, state = _supervise(SWITCH_TOTAL, ports)
+    sup.run(state, use_graph=False)
+    match = sup.phase2_context['records'][0]['profile_match']
+    assert match['field_status'] == 'available' and match['status'] == status and not match.get('conflict_fields')
+
+
+def test_conflicting_registered_contract_stays_guided_and_says_why():
+    sup, state = _supervise(SWITCH_TOTAL, CONFLICTING)
+    with pytest.raises(AssertionError, match='planning model'):
+        sup.run(state, use_graph=False)
+    assert sup.template_gate == {'template_id': 'contract_switch', 'decision': 'guided', 'reason': 'PROFILE_MATCH_CONFLICT'}
+
+
+def test_template_gate_reaches_the_evaluation_summary():
+    from agent.consultation.recovery import execution_diagnostics
+    from agent.dev_evaluation.summary_sheet import diagnostic_summary
+    report = {'template_gate': {'template_id': 'contract_switch', 'decision': 'guided', 'reason': 'PROFILE_MATCH_CONFLICT'},
+              'contract_intake': {'count': 1, 'statuses': [{'kind': 'savings', 'profile': 'conflict', 'catalog': 'no_match'}]}}
+    diag = execution_diagnostics({'workflow_report': report})
+    text = diagnostic_summary({'execution_diagnostics': diag})
+    assert 'template_gate: contract_switch → guided (PROFILE_MATCH_CONFLICT)' in text
+    assert 'contract_intake: savings / profile=conflict / catalog=no_match' in text
 
 
 def test_strategy_total_requires_the_strategy_principal():

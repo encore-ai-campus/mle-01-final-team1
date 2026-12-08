@@ -21,11 +21,17 @@ def _verified_reported(row,question):
             and row['quote'] and row['quote'] in question and row.get('value') is not None)
 
 
-def scoped_decision(tid,question,source,intent):
-    if any(q.get('status')=='pending' for q in source.get('pending_input') or []):return None
-    if source.get('phase')=='waiting_for_user':return None  # never reinterpret scoped answers as fresh facts
+def _no(why,code):
+    # Bounded reason code for diagnostics only; never user values.
+    if why is not None:why.append(code)
+    return None
+
+
+def scoped_decision(tid,question,source,intent,why=None):
+    if any(q.get('status')=='pending' for q in source.get('pending_input') or []):return _no(why,'PENDING_INPUT')
+    if source.get('phase')=='waiting_for_user':return _no(why,'WAITING_FOR_USER')  # never reinterpret scoped answers as fresh facts
     reg=registry_for(source)
-    if not reg:return None
+    if not reg:return _no(why,'NO_SCOPED_REGISTRY')
     # Explicit principal-only goal allocation can use the existing pure Fund tool.
     # Product recommendation/mixed goal questions retain the richer guided DAG.
     if tid=='multi_goal_planning':
@@ -34,21 +40,22 @@ def scoped_decision(tid,question,source,intent):
         # the same principal allocation; anything product-shaped stays guided.
         plan_only=(re.search(r'(?:저축|저금|적립|자금)\s*계획|배분|나눠|로드맵|월별\s*계획',question)
                    and not re.search(r'추천|상품|적금|예금|금리|이자|수익|투자|펀드|주식|대출|정책|지원금',question))
-        if not roadmap_ready(reg) or not (explicit or plan_only):return None
+        if not roadmap_ready(reg):return _no(why,'ROADMAP_NOT_READY')
+        if not (explicit or plan_only):return _no(why,'NOT_PLAN_ONLY_REQUEST')
         goals=reg.get('goals') or []
-        if not all(_verified_reported(_row(reg,g[k]),question) for g in goals for k in ('amount_ref','term_ref')):return None
-        if not _verified_reported(_row(reg,'roadmap:monthly_budget_krw'),question):return None
+        if not all(_verified_reported(_row(reg,g[k]),question) for g in goals for k in ('amount_ref','term_ref')):return _no(why,'GOAL_QUOTE_UNVERIFIED')
+        if not _verified_reported(_row(reg,'roadmap:monthly_budget_krw'),question):return _no(why,'BUDGET_QUOTE_UNVERIFIED')
         d=deepcopy(intent);d.update(analysis_mode='roadmap')
         task={'task_id':TASK_PREFIX+'template_roadmap','agent':'fund','scenario_id':None,'depends_on':[],
               'objective':ROADMAP_MARKER+' 사용자 진술 기반 원금 배분만 계산. 목표 기한과 월 예산 보존; 중복 배정 금지.'}
         return {'kind':'submit_plan','reason':'검증된 목표별 원금 배분 레시피','intent':d,'execution_plan':{'tasks':[task]}}
     if tid=='maintain_and_add':
         new=_row(reg,'new_savings:monthly_contribution_krw')
-        if not reg.get('reported_savings_present') or reg.get('goals') or not _verified_reported(new,question):return None
-        if type(new['value']) is not int or new['value']<=0:return None
-        if not re.search(r'계속\s*유지|그대로\s*유지|유지하고\s*싶|해지\s*하지|변경\s*하지',question):return None
-        if not re.search(r'추천|적합한\s*상품|새로운\s*상품|신규\s*상품',question):return None
-        if re.search(r'해지\s*(?:후|하면|할까)|갈아타|대출|지원정책|지원금',question):return None
+        if not reg.get('reported_savings_present') or reg.get('goals') or not _verified_reported(new,question):return _no(why,'ADD_FACTS_UNVERIFIED')
+        if type(new['value']) is not int or new['value']<=0:return _no(why,'ADD_BUDGET_INVALID')
+        if not re.search(r'계속\s*유지|그대로\s*유지|유지하고\s*싶|해지\s*하지|변경\s*하지',question):return _no(why,'KEEP_INTENT_MISSING')
+        if not re.search(r'추천|적합한\s*상품|새로운\s*상품|신규\s*상품',question):return _no(why,'RECOMMEND_INTENT_MISSING')
+        if re.search(r'해지\s*(?:후|하면|할까)|갈아타|대출|지원정책|지원금',question):return _no(why,'OTHER_DOMAIN_REQUEST')
         # No new period is invented from the old contract. The candidate's own
         # public term will be used; the scoped input projector supplies new budget.
         spec={'mode':'recommendations','product_types':['savings'],'requested_limit':3,
@@ -58,36 +65,41 @@ def scoped_decision(tid,question,source,intent):
                {'task_id':'new_candidate','agent':'fund','objective':f'신규 후보만 추가 월 {new["quote"]}으로 독립 계산. 후보 공시 기간과 조건 사용; 기존 계약 원금과 합산하지 않음.',
                 'depends_on':['new_search'],'scenario_id':None,'candidate_source_task_id':'new_search'}]
         return {'kind':'submit_plan','reason':'검증된 기존 계약 보호 및 신규 예산 레시피','intent':intent,'execution_plan':{'tasks':tasks}}
-    if tid!='contract_switch':return None
+    if tid!='contract_switch':return _no(why,'NOT_SCOPED_TEMPLATE')
     h=reg.get('reported_holding') or {}; refs=h.get('fields') or {}
     fields={k:_row(reg,refs.get(k)) for k in ('monthly_contribution_krw','contract_term_months','elapsed_months','annual_rate_pct','principal_krw','remaining_months')}
-    if h.get('product_type')!='savings' or h.get('source')!='user_reported':return None
+    if h.get('product_type')!='savings' or h.get('source')!='user_reported':return _no(why,'NO_REPORTED_SAVINGS')
     keys=('monthly_contribution_krw','contract_term_months','elapsed_months','annual_rate_pct','principal_krw')
-    if not all(_verified_reported(fields[k],question) for k in keys):return None
+    if not all(_verified_reported(fields[k],question) for k in keys):return _no(why,'CONTRACT_QUOTE_UNVERIFIED')
     monthly,term,elapsed,rate,principal=[fields[k]['value'] for k in keys]
     horizon=_row(reg,'comparison:horizon_months')
-    if not _verified_reported(horizon,question):return None
-    if not (all(type(x) is int for x in (monthly,term,elapsed,principal,horizon['value'])) and monthly>0 and 0<elapsed<term<=600 and principal==monthly*elapsed and horizon['value']==term-elapsed and type(rate) in (int,float) and 0<=rate<=100):return None
-    if reg.get('goals') or _row(reg,'new_savings:monthly_contribution_krw') or re.search(r'납입액\s*(?:변경|늘리|줄이)|월\s*저축액\s*(?:변경|늘리|줄이)|다른\s*목표|정책\s*지원',question):return None
+    if not _verified_reported(horizon,question):return _no(why,'HORIZON_QUOTE_UNVERIFIED')
+    if not (all(type(x) is int for x in (monthly,term,elapsed,principal,horizon['value'])) and monthly>0 and 0<elapsed<term<=600 and principal==monthly*elapsed and horizon['value']==term-elapsed and type(rate) in (int,float) and 0<=rate<=100):return _no(why,'CONTRACT_FACTS_INCONSISTENT')
+    if reg.get('goals') or _row(reg,'new_savings:monthly_contribution_krw') or re.search(r'납입액\s*(?:변경|늘리|줄이)|월\s*저축액\s*(?:변경|늘리|줄이)|다른\s*목표|정책\s*지원',question):return _no(why,'MIXED_REQUEST')
     # The authenticated report-intake hook must confirm that the named reported
     # contract is not a matched/conflicting private account. Matched accounts
     # require the legacy verified holding/baseline path instead.
     records=(source.get('consultation_context') or {}).get('reported_contracts_v2',{}).get('records') or []
-    if len(records)!=1:return None
+    if len(records)!=1:return _no(why,'CONTRACT_INTAKE_MISSING' if not records else 'MULTIPLE_REPORTED_CONTRACTS')
     report=records[0];name=report.get('reported_name')
-    if report.get('product_type')!='savings' or not isinstance(name,str) or not name or name not in question:return None
+    if report.get('product_type')!='savings' or not isinstance(name,str) or not name or name not in question:return _no(why,'REPORTED_NAME_UNVERIFIED')
     match=report.get('profile_match') or {}
-    # A loaded profile must show no matching private account (else the verified
-    # holding path owns it). With no loadable profile there is nothing to match:
-    # the plan stays explicitly "user statement, actual terms to confirm".
+    # The plan computes only the user's quoted terms. A loaded profile with no
+    # matching account, an unloadable profile, or exactly one registered account
+    # of the same name whose stored terms agree with every quote all leave those
+    # quotes authoritative. Ambiguous or conflicting accounts stay on the
+    # verified-holding path, where the stored terms must be reconciled first.
     loaded_no_match=match.get('field_status')=='available' and match.get('status')=='no_matching_loaded_record'
     not_loadable=match.get('field_status')!='available' and match.get('status')=='unavailable'
-    if not (loaded_no_match or not_loadable):return None
+    agreeing=(match.get('field_status')=='available' and match.get('status')=='possible_match'
+              and len(match.get('candidates') or [])==1 and not match.get('conflict_fields'))
+    if not (loaded_no_match or not_loadable or agreeing):return _no(why,'PROFILE_MATCH_'+str(match.get('status') or 'missing').upper()[:40])
     # Distinct branches receive the actual user quotes and same-horizon assumption.
     facts={'contract_name':{'value':name},'contract_monthly_krw':{'value':monthly},'contract_term_months':{'value':term},'contract_elapsed_months':{'value':elapsed},'contract_rate_pct':{'value':rate},'contract_principal_krw':{'value':principal},'horizon_months':{'value':horizon['value']}}
     blueprint=compile_template(tid,question,facts)
     quotes='; '.join(label+' '+fields[k]['quote'] for k,label in zip(keys,('기존 월 납입액','전체 약정기간','경과기간','약정금리','현재 납입 원금')))
-    common=f'사용자 진술(미등록 계약, 실제 약정 확인 필요): {name}; {quotes}; 비교기간 {horizon["quote"]}. 두 전략의 미래 월 납입예산은 동일하다고 가정; 가정임을 명시.'
+    origin='등록 계약과 진술 일치' if agreeing else '미등록 계약'
+    common=f'사용자 진술({origin}, 실제 약정 확인 필요): {name}; {quotes}; 비교기간 {horizon["quote"]}. 두 전략의 미래 월 납입예산은 동일하다고 가정; 가정임을 명시.'
     for s in blueprint['scenario_state']['scenarios']:s['assumptions']['notes']=common+' '+s['assumptions']['notes']
     for t in blueprint['execution_plan']['tasks']:
         if t['task_id']=='keep_projection':

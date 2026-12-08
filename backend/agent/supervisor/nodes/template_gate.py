@@ -9,7 +9,7 @@ from ..node_planning.compiler import compile_template
 from ..contracts import validate_decision, validate_questions, validate_intent_scenarios, normalize_plan
 from ..candidate_budget import apply_candidate_limits, validate_candidate_limits
 from ..tools.scenarios import prepare_scenarios
-from .scoped_template_gate import scoped_decision
+from .scoped_template_gate import scoped_decision, _no
 from .calculation_gate import calculation_decision
 from ..node_planning.calculation_catalog import CALCULATIONS
 from ..node_planning.lookup_catalog import LOOKUPS,parse_lookup
@@ -34,7 +34,7 @@ def _reported_profile(ctx):
     from agent.consultation.requirements import reported_profile_values
     return reported_profile_values(ctx)
 
-def direct_decision(template_id,question,source,*,simple_proven=False):
+def direct_decision(template_id,question,source,*,simple_proven=False,why=None):
     if template_id in LOOKUPS:
         lookup=parse_lookup(question)
         if not lookup or lookup[0]!=template_id or source.get('phase')!='planning':return None
@@ -53,17 +53,17 @@ def direct_decision(template_id,question,source,*,simple_proven=False):
     # Pending approval, existing tasks and previously issued scenarios must not
     # be overwritten. Replanning/revision/retry ownership remains with the old
     # validated Reason/Plan path.
-    if any(source.get(k) for k in ('execution_plan','scenario_state','basic_profile_changes','financial_profile_changes','agent_results','review_results')):return None
-    if (source.get('intent') or {}).get('profile_update_status') in {'pending','waiting'}:return None
+    if any(source.get(k) for k in ('execution_plan','scenario_state','basic_profile_changes','financial_profile_changes','agent_results','review_results')):return _no(why,'EXISTING_WORK_STATE')
+    if (source.get('intent') or {}).get('profile_update_status') in {'pending','waiting'}:return _no(why,'PROFILE_UPDATE_PENDING')
     # Retrieved memory needs review before a profile-shaped direct plan. Scoped
     # recipes are exempt: they execute only verified quotes of the current turn
     # (and the authenticated contract-intake status), which memory cannot change.
-    if (source.get('memory') or {}).get('retrieval_status')=='found' and template_id not in SCOPED:return None
+    if (source.get('memory') or {}).get('retrieval_status')=='found' and template_id not in SCOPED:return _no(why,'MEMORY_REVIEW_REQUIRED')
     if template_id in ('general','public_rate'):return None # handled by exact fast_decision
     if template_id in SIMPLE and not simple_proven:return None
     if template_id in SCOPED:
         intent={'purpose':question,'operation':'new','analysis_mode':'candidate_compare','supplied_values':_reported_profile(ctx)}
-        decision=scoped_decision(template_id,question,source,intent)
+        decision=scoped_decision(template_id,question,source,intent,why)
         return _validated_plan(decision) if decision else None
     if template_id not in SIMPLE and template_id!='policy_eligibility':return None
     # Policy searches first: individual eligibility requirements come from the
