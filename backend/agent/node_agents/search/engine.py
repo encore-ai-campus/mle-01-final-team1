@@ -391,7 +391,8 @@ def _recoverable(result):
     data = result.get('data') or {}
     outcome = (data.get('search_meta') or {}).get('outcome')
     return result.get('status') == 'completed' and (
-        outcome == 'no_match' or 'FACTS_INCOMPLETE_OR_AMBIGUOUS' in result.get('warnings', []))
+        outcome == 'no_match' or (outcome == 'partial' and data.get('mode') == 'recommendations')
+        or 'FACTS_INCOMPLETE_OR_AMBIGUOUS' in result.get('warnings', []))
 
 
 class SearchAgent:
@@ -468,6 +469,8 @@ class SearchAgent:
         if self.planner is not None and _recoverable(result):
             feedback={'executed_plan':{k:v for k,v in spec.items() if k!=PLANNING},
                       'outcome':(result['data'].get('search_meta') or {}).get('outcome'),
+                      'candidate_count':len(result['data'].get('candidates') or []),
+                      'verified_fields':sorted({f['field'] for f in result['data'].get('facts',[]) if f['status']=='verified'}),
                       'warnings':[w for w in result.get('warnings',[]) if w.isupper()][:8]}
             try: retry=self.plan({**payload,'search_spec':request},feedback=feedback)
             except (SearchSpecError,ValueError,TypeError,KeyError): retry={'specs':[]}

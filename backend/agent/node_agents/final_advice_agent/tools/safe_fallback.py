@@ -113,7 +113,18 @@ def _rate_option_filter(question):
     return matches
 
 
-def fallback_draft(resolved):
+LOOKUP_LABELS = {
+    'product_name':'상품명', 'institution_name':'금융기관', 'policy_name':'정책명',
+    'eligible_member':'가입 대상', 'join_method':'가입 방법', 'additional_note':'가입 안내',
+    'special_condition':'우대 조건', 'rate_options':'기간별 공시 금리', 'policy_description':'정책 소개',
+    'benefits':'지원 내용', 'application_period':'신청 기간', 'application_method':'신청 방법',
+    'eligibility_conditions':'신청 자격', 'income_condition_note':'소득 조건',
+    'min_age':'최소 연령', 'max_age':'최대 연령', 'application_start_date':'접수 시작일',
+    'application_end_date':'접수 종료일', 'min_subscription_amount_krw':'최소 가입 금액',
+}
+
+
+def fallback_draft(resolved, *, lookup=False):
     """Model-independent draft still goes through build_advice and Output Guard.
 
     Group by candidate or source task. Don't combine amounts or assign new ranks.
@@ -142,6 +153,7 @@ def fallback_draft(resolved):
         group=[(k,v) for k,v in items.items() if v['payload'].get('source_task_id')==tid and k not in used and not v['internal'].get('candidate_key') and v['kind'] not in ('C','T','D')]
         if not group:continue
         lines=[]; keys=[]
+        lookup_groups = {}
         for key,item in group:
             kind=item['kind']; p=item['payload']
             option = item['internal'].get('rate_option')
@@ -158,11 +170,25 @@ def fallback_draft(resolved):
                 try:_resolve_token(item)
                 except Exception: limited=True;continue
                 label=METRIC_LABELS.get(p.get('name') or p.get('field'),'확인된 계산 지표' if kind=='M' else '확인된 조사 정보')
+                if lookup:
+                    label = LOOKUP_LABELS.get(p.get('field'), label)
+                    lookup_groups.setdefault(label, []).append(key)
                 lines.append('- '+label+': [['+key+']]');keys.append(key)
             elif kind in ('S','G','A','R'):
                 keys.append(key)
         if len(keys)>80: limited=True;keys=keys[:80]
         if not keys: continue
+        if lookup:
+            for label, refs in lookup_groups.items():
+                if label == LOOKUP_LABELS['rate_options']:
+                    refs.sort(key=lambda key: items[key]['internal']['rate_option'].get('term_months', float('inf')))
+                body = [f'[[{k}]]' for k in refs]
+                if label == '상품명' and len(refs) == 1:
+                    label, body = '상품 소개', [f'문의하신 상품은 {body[0]}입니다.']
+                elif label == '정책명' and len(refs) == 1:
+                    label, body = '정책 소개', [f'문의하신 정책은 {body[0]}입니다.']
+                append(label, body, refs)
+            continue
         sid=resolved.accepted[tid]['scenario_id']
         ordinals=('첫 번째','두 번째','세 번째')
         index=next((i for i,s in enumerate(resolved.scenarios) if s['id']==sid),None)
@@ -171,9 +197,14 @@ def fallback_draft(resolved):
     if not sections:
         if resolved.items: return None  # no safe representable value; do not fake an answer
         sections=[{'title':'검색 범위 안내','body':'현재 검색에서 표시할 검수 후보가 확인되지 않았습니다. 조건이나 검색 범위를 확인해 주세요. 전체 상품·정책이 없다는 뜻은 아닙니다.','refs':[]}]
-    warnings=['자동 문장 작성에 실패하여 검수된 원본 정보만 표시합니다. 개인별 자격이나 전략의 우열은 확정하지 않았습니다.']
+    warnings=[]
+    if not lookup:
+        warnings.append('자동 문장 작성에 실패하여 검수된 원본 정보만 표시합니다. 개인별 자격이나 전략의 우열은 확정하지 않았습니다.')
     if limited: warnings.append('표시 범위 제한으로 일부 상세 정보는 생략했습니다.')
     if any(v['kind']=='C' and v['context']['agent']=='policy' and catalog_records(v.get('internal',{}).get('candidate',{})) is None for v in items.values()):
         warnings.append('정책의 미확인 항목은 공식 안내를 참고해 주세요.')
+    if lookup:
+        message = '공개 자료에서 확인한 내용입니다.' if used else '조회한 자료에서 요청하신 정보를 찾지 못했습니다.'
+        return {'summary':message,'sections':sections,'warnings':warnings}
     return {'summary':'검수된 후보와 계산 결과를 정리했습니다.',
             'sections':sections,'warnings':warnings}

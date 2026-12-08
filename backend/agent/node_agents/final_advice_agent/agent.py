@@ -53,9 +53,15 @@ def run_final_advice(state, *, model=None, config=None, general=False, draft_sin
                 'details':repair_details or {}}
             if repair_code == 'UNVERIFIED_POLICY_BENEFIT_ORDER':
                 context['repair_feedback']['instruction'] = '순위·우열을 삭제하고 각 후보의 공시 금액과 지급 조건을 참조로 설명하세요. 검증된 비교는 서버가 붙입니다.'
-        if model is None: model=OpenAIAdviceModel.from_env()
-        calls=1
-        draft=model.invoke(context,config=config)
+        draft = None
+        if resolved.info_template in ('product_lookup', 'policy_lookup'):
+            draft = fallback_draft(resolved, lookup=True)
+        if draft is None:
+            if resolved.info_template:
+                context['response_instruction'] = '사용자가 물은 상품이나 정책이 무엇이고 어떤 조건이 있는지 소개하세요. 목록은 항목별로 짧게 설명하세요.'
+            if model is None: model=OpenAIAdviceModel.from_env()
+            calls=1
+            draft=model.invoke(context,config=config)
         advice=build_advice(resolved,draft,comparison)
         if draft_sink is not None:
             from copy import deepcopy
