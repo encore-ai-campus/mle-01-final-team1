@@ -49,16 +49,21 @@ def test_schema_product_policy_fund_and_modes():
         task = defs[name]
         assert task["properties"]["agent"]["const"] == domain
         assert "search_spec" in task["required"]
-        modes = {x["properties"]["mode"]["enum"][0]: x for x in task["properties"]["search_spec"]["anyOf"]}
-        assert set(modes) == {"recommendations", "facts", "mixed"}
-        for mode, branch in modes.items():
+        branches = task["properties"]["search_spec"]["anyOf"]
+        assert {x["properties"]["mode"]["enum"][0] for x in branches} == {"recommendations", "facts", "mixed"}
+        for branch in branches:
+            mode = branch["properties"]["mode"]["enum"][0]
             assert forbidden_key not in branch["properties"]
             assert branch["additionalProperties"] is False
             if mode == "facts":
-                assert not set(branch["properties"]) & {"filters", "sort", "product_types", "semantic_query", "requested_limit"}
-                assert {"targets", "fact_fields"} <= set(branch["required"])
+                assert not set(branch["properties"]) & {"filters", "sort", "product_types", "requested_limit"}
+                assert "fact_fields" in branch["required"]
+                # semantic_query only appears in policy discovery lookups (no named targets).
+                if "semantic_query" in branch["properties"]:
+                    assert domain == "policy" and "targets" not in branch["properties"]
             else:
-                assert required_key in branch["required"]
+                # Either the domain query or an explicit lexical retrieval command.
+                assert required_key in branch["required"] or "retrieval" in branch["required"]
     assert "search_spec" not in defs["FundTaskDraftSchema"]["properties"]
     transport = function_schema()
     assert transport["type"] == "object" and "anyOf" not in transport

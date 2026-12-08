@@ -8,8 +8,7 @@ if __package__ in (None,''):
     sys.path.insert(0,str(here.parents[2]))
     __package__='agent.node_agents.final_advice_agent'
 
-from .agent import run_final_advice, prepare_advice
-from .llm.openai_api import OpenAIAdviceModel
+from .agent import run_final_advice
 
 
 class FinalAdviceAgent:

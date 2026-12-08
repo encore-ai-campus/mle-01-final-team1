@@ -1,4 +1,5 @@
 
+import pytest
 from uuid import uuid4
 from unittest.mock import MagicMock, patch
 
@@ -17,6 +18,7 @@ def make_fake_session(values):
     return context, session
 
 
+@pytest.mark.postgres
 def test_p01_holdings_liabilities_policy_benefits_read():
     user_id = uuid4()
 
@@ -67,6 +69,7 @@ def test_p02_reject_unverified_user_id():
         ProfileDBService("not-a-verified-uuid")
 
 
+@pytest.mark.postgres
 def test_p02_query_is_scoped_to_authenticated_user():
     user_id = uuid4()
     fake_context, session = make_fake_session(None)
@@ -88,6 +91,7 @@ def test_p02_query_is_scoped_to_authenticated_user():
     assert user_id in compiled.params.values()
 
 
+@pytest.mark.postgres
 def test_p01_missing_profile_row_does_not_invent_data():
     user_id = uuid4()
     fake_context, _ = make_fake_session(None)

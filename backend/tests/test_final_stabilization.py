@@ -8,17 +8,17 @@ import csv
 import sys
 import unittest
 
-from agent.reported_contract_state import split_clauses, current_status_quote
-from agent.supervisor.tools.contract_intake_phase2 import extract_report
-from agent.profile.contract_registration_phase3 import proposal_draft
-from agent.consultation_scope import extract_registry, update_context, project_inputs, candidate_quotes_isolated
-from agent.partial_fund_phase3 import preserve_terminal_outputs
-from agent.partial_followup_final import missing_user_fields
-from agent.retrieval_contract import fact_matches_target
-from agent.nodes.consultation_presentation_phase3 import build_coverage
+from agent.consultation.reported_contracts import split_clauses, current_status_quote
+from agent.supervisor.tools.contract_intake import extract_report
+from agent.profile.contract_registration import proposal_draft
+from agent.consultation.scope import extract_registry, update_context, project_inputs, candidate_quotes_isolated
+from agent.candidates.partial_fund import preserve_terminal_outputs
+from agent.candidates.partial_fund import missing_user_fields
+from agent.contracts.retrieval import fact_matches_target
+from agent.nodes.presentation import build_coverage
 from api.consultation_followup_final import prepare_turn, commit_turn, is_optional
-from agent.tests.dev_evaluation import api_boundary_final as audit
-from agent.tests.dev_evaluation.runtime import invoke_with_evaluation
+from agent.dev_evaluation import api_boundary_final as audit
+from agent.dev_evaluation.runtime import invoke_with_evaluation
 from test_partial_fund_phase3 import fixture as fund_fixture, current
 from test_contract_registration_phase3 import fixture as registration_fixture
 from test_consultation_scope_phase1 import GOALS
@@ -127,11 +127,11 @@ class AuditTests(unittest.TestCase):
     def test_event_allowlist_and_no_values(self):
         self.assertEqual(audit.safe_event('profile_registration','suggested',1),{'event':'profile_registration','status':'suggested','count':1});self.assertIsNone(audit.safe_event('profile_registration','private text'));self.assertIsNone(audit.safe_event('secret','approved'))
     def test_sink_defers_single_export(self):
-        name='agent.tests.dev_evaluation.collector';m=ModuleType(name);calls=[];m.export_turn=lambda *args:calls.append(args)
+        name='agent.dev_evaluation.collector';m=ModuleType(name);calls=[];m.export_turn=lambda *args:calls.append(args)
         with patch.dict(sys.modules,{name:m}),patch.dict('os.environ',{'APP_ENV':'development'}):
             got=[];state={'turn_id':'t'};r=invoke_with_evaluation(lambda state,config:{'phase':'completed'},state,{},evaluation_sink=lambda *args:got.append(args));self.assertEqual(r,{'phase':'completed'});self.assertEqual(len(got),1);self.assertEqual(calls,[])
     def test_api_events_publish_after_envelope_and_link_approval(self):
-        prefix='agent.tests.dev_evaluation.';mod=ModuleType(prefix+'collector');calls=[]
+        prefix='agent.dev_evaluation.';mod=ModuleType(prefix+'collector');calls=[]
         with TemporaryDirectory() as root:
             path=Path(root)/'turn.xlsx';mod.export_turn=lambda *args:(calls.append(args) or (path,path.with_suffix('.csv')))
             s=SimpleNamespace();result={'workflow_report':{'status':'partial','partial_followup':'available'}};envelope={'status':'partial','response':{'answer':'verified'},'execution':{'profile_registration':{'status':'suggested','count':1}},'profile_registration_suggestions':[{'change_id':'suggestion_test','proposed_value':{'private':'value'}}]}
@@ -140,7 +140,7 @@ class AuditTests(unittest.TestCase):
                 with patch.object(audit,'_append_summary',return_value=True) as append:
                     audit.approval_event(s,'suggestion_test','contract_approval','approved');audit.approval_event(s,'suggestion_test','contract_approval','approved');self.assertEqual(append.call_count,1)
     def test_csv_append_only_existing_root_and_schema(self):
-        prefix='agent.tests.dev_evaluation.';e=ModuleType(prefix+'excel_exporter');m=ModuleType(prefix+'summary_sheet');m.SUMMARY_HEADERS=('a','b','c')
+        prefix='agent.dev_evaluation.';e=ModuleType(prefix+'excel_exporter');m=ModuleType(prefix+'summary_sheet');m.SUMMARY_HEADERS=('a','b','c')
         with TemporaryDirectory() as root,TemporaryDirectory() as outside:
             e.ROOT=Path(root);p=e.ROOT/'turn_summary.csv';p.write_text('a,b,c\noriginal,answer,\n',encoding='utf-8-sig');q=Path(outside)/p.name;q.write_text('a,b,c\n',encoding='utf-8-sig')
             with patch.dict(sys.modules,{e.__name__:e,m.__name__:m}):

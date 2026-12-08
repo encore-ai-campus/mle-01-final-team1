@@ -1,4 +1,9 @@
-"""Direct Fund task recipes for known values, with transparent tool/field hints."""
+"""Direct Fund task recipes for known values.
+
+The Fund objective states the calculation purpose and its grounded inputs only.
+Tool choice belongs to the Fund Agent; `calculation_contract.tool_hint` is a
+preview/diagnostic manifest and is never sent to Fund as a command.
+"""
 from ..calculation_catalog import CALCULATIONS
 
 
@@ -6,7 +11,9 @@ def recipe_calculation(b, tid, question, facts, v, term, h, amount, name, monthl
     spec=CALCULATIONS[tid]
     kind=v('calculation_kind')
     deposit=kind in ('deposit','예금','일시납')
-    tool=('calculate_deposit_maturity' if deposit else 'calculate_savings_maturity') if tid in ('simple_calculation','fixed_rate_comparison') and kind else spec.tool
+    maturity=tid in ('simple_calculation','fixed_rate_comparison') and kind
+    tool=('calculate_deposit_maturity' if deposit else 'calculate_savings_maturity') if maturity else spec.tool
+    purpose=(('예금' if deposit else '적금')+' 만기금 계산' if maturity else spec.title)
     required=[f.key for f in spec.fields if v(f.key) is None]
     b.extra['calculation_contract']={'tool_hint':tool,'bindings':dict(spec.bindings),'assumptions':spec.assumptions,'missing_fields':required,'search_required':False,'per_task':{}}
     b.checks.extend(['사용자가 지정한 숫자 또는 검증된 추가 답변만 사용','상품/정책 검색 호출 없음',spec.assumptions])
@@ -36,8 +43,8 @@ def recipe_calculation(b, tid, question, facts, v, term, h, amount, name, monthl
         for sid,field in zip(b.require_branches('rate_a','rate_b'),('rate_a_pct','rate_b_pct')):
             # No cross-branch dependency and no other branch's rate in objective.
             command(sid+'_calculation',((('principal_krw' if deposit else 'monthly_contribution_krw'),'calculation_amount_krw'),('term_months','term_months'),('annual_rate_pct',field)))
-            b.fund(sid+'_calculation',f'{tool} 사용. {instr({"calculation_kind","calculation_amount_krw","term_months",field})}. {spec.assumptions} 금리 비교에 필요한 결과만 반환.',sid=sid)
+            b.fund(sid+'_calculation',f'{purpose}. {instr({"calculation_kind","calculation_amount_krw","term_months",field})}. {spec.assumptions} 금리 비교에 필요한 결과만 반환.',sid=sid)
     else:
         bindings=spec.bindings if tid!='simple_calculation' else ((('principal_krw' if deposit else 'monthly_contribution_krw'),'calculation_amount_krw'),('term_months','term_months'),('annual_rate_pct','calculation_rate_pct'))
         command('calculation',bindings)
-        b.fund('calculation',f'{tool} 사용. {instr({f.key for f in spec.fields})}. {spec.assumptions} 숫자 원문 quote 또는 검증된 extra_answers 참조만 사용. 상품 검색 없음.')
+        b.fund('calculation',f'{purpose}. {instr({f.key for f in spec.fields})}. {spec.assumptions} 숫자 원문 quote 또는 검증된 extra_answers 참조만 사용. 상품 검색 없음.')

@@ -1,28 +1,22 @@
 from uuid import UUID
 
-from sqlalchemy import MetaData, Table, select
+from sqlalchemy import select
 
-from services.database import SessionLocal, engine
+from services.database import SessionLocal, reflected_table
 from agent.supervisor.tools.profile_fields import (
     validate_read_fields,
     validate_profile,
 )
 
 
-# Existing PostgreSQL tables
-metadata = MetaData()
+# Existing PostgreSQL tables, reflected on first use (no DB access at import).
+def basic_profiles():
+    return reflected_table("basic_profiles")
 
-basic_profiles = Table(
-    "basic_profiles",
-    metadata,
-    autoload_with=engine,
-)
 
-financial_profiles = Table(
-    "financial_profiles",
-    metadata,
-    autoload_with=engine,
-)
+def financial_profiles():
+    return reflected_table("financial_profiles")
+
 
 TABLES = {
     "basic_profile": basic_profiles,
@@ -61,7 +55,7 @@ class ProfileDBService:
                 if not field_names:
                     continue
 
-                table = TABLES[domain]
+                table = TABLES[domain]()
 
                 stmt = (
                     select(*(table.c[name] for name in field_names))
@@ -117,24 +111,19 @@ class ProfileDBService:
         if not set(paths).issubset(allowed):
             raise ValueError("계약 정보 필드만 조회할 수 있습니다.")
 
-        snapshot_table = Table(
-            "profile_contract_snapshots",
-            metadata,
-            autoload_with=engine,
-            extend_existing=True,
-        )
+        snapshot_table = reflected_table("profile_contract_snapshots")
 
         with SessionLocal() as db:
             with db.begin():
                 stmt = (
                     select(
-                        financial_profiles.c.version,
+                        financial_profiles().c.version,
                         *(
-                            financial_profiles.c[field]
+                            financial_profiles().c[field]
                             for field in contract_fields
                         ),
                     )
-                    .where(financial_profiles.c.user_id == self.user_id)
+                    .where(financial_profiles().c.user_id == self.user_id)
                 )
 
                 row = db.execute(stmt).mappings().one_or_none()
@@ -221,12 +210,7 @@ class ProfileDBService:
         if not set(fact_fields).issubset(allowed_fields):
             raise ValueError("허용되지 않은 계약 필드입니다.")
 
-        snapshot_table = Table(
-            "profile_contract_snapshots",
-            metadata,
-            autoload_with=engine,
-            extend_existing=True,
-        )
+        snapshot_table = reflected_table("profile_contract_snapshots")
 
         with SessionLocal() as db:
             stmt = (

@@ -4,12 +4,19 @@
 from __future__ import annotations
 from copy import deepcopy
 from typing import Any
-from ..runtime.core import Blocked, D, decimal_number
+from ..runtime.core import Blocked, decimal_number
 from ..tools.deposits import DepositInput, SavingsInput
 from ..tools.loans import LoanInput
 from ..tools.benefits import BenefitInput
 from .search_adapter import upstream_items, normalize_product
 from agent.node_agents.search.catalog_conditions import catalog_records, rate_caveat
+
+# Documented calculation defaults (Supervisor guide: savings are month-end fixed
+# installments; v36 guided path: monthly compounding when the disclosure has no
+# period). The LLM path applies only the timing default, when the user did not state
+# it, and always reports it as an assumption. The guided path uses both constants.
+DEFAULT_CONTRIBUTION_TIMING = 'end'
+DEFAULT_COMPOUNDS_PER_YEAR = 12
 
 
 def get_path(obj: Any, path: str) -> Any:
@@ -117,35 +124,51 @@ def candidate_terms(entry:dict,*,kind:str,rate_option_id:str|None=None,rate_basi
     if rate_basis=='average_rate': notes.append('과거 신규 취급 평균금리 가정; 개별 적용금리 아님')
     if (c.get('eligibility') or {}).get('status')!='eligible': notes.append('기재된 가입 조건 일부 미확인' if catalog is not None else '가입 자격 미확인')
     # 외부에서 금리나 이자 유형을 덮어쓸 수 없다.
-    allowed_inputs={'deposit':{'principal_krw','tax_rate_pct','compounds_per_year'},'savings':{'monthly_contribution_krw','tax_rate_pct','compounds_per_year','contribution_timing'},'loan':{'principal_krw','term_months','fees_krw'}}[kind]
+    allowed_inputs={'deposit':{'principal_krw','tax_rate_pct','compounds_per_year','term_months'},'savings':{'monthly_contribution_krw','tax_rate_pct','compounds_per_year','contribution_timing','term_months'},'loan':{'principal_krw','term_months','fees_krw'}}[kind]
     if set(inputs)-allowed_inputs: raise Blocked(['candidate_terms'],'상품 금리/옵션을 외부 인자로 덮어쓸 수 없습니다.')
     if kind in ('deposit','savings'):
+        # The user's term may be restated; it must equal the option's term (the option governs).
+        requested_term=inputs.pop('term_months',None)
+        if requested_term is not None and requested_term!=o.get('term_months'):
+            raise Blocked(['term_months'],'금리 옵션 기간과 요청 기간 불일치')
         interest={'단리':'simple','S':'simple','simple':'simple','복리':'compound','M':'compound','compound':'compound'}.get(o.get('rate_type',o.get('rate_type_code')))
         if interest is None: raise Blocked(['rate_type'],'단리/복리 구분 필요',source='product')
-        if kind=='savings' and o.get('saving_type',o.get('saving_type_code')) not in ('정액적립식','S','fixed','fixed_installment'):
-            raise Blocked(['saving_type'],'정액적립식만 지원; 자유적립식은 실제 납입 일정이 필요합니다.',source='product')
+        saving_type=o.get('saving_type',o.get('saving_type_code'))
+        fixed_installment=saving_type in ('정액적립식','S','fixed','fixed_installment')
+        if kind=='savings' and not fixed_installment:
+            if saving_type not in ('자유적립식','F','free','free_installment'):
+                raise Blocked(['saving_type'],'적립 방식(정액/자유) 확인 필요',source='product')
+            # A free-installment product has no fixed schedule of its own; the user's
+            # monthly amount (required below) is the schedule. Shown as an assumption.
+            assumptions.append('자유적립식: 매월 같은 금액을 납입한다고 가정')
         term=_required(o,'term_months')
         cp=o.get('compounds_per_year')
         if cp is not None:
             if inputs.get('compounds_per_year') not in (None,cp): raise Blocked(['compounds_per_year'],'공시 복리 주기와 입력 충돌')
             inputs['compounds_per_year']=cp
-        elif interest=='compound' and inputs.get('compounds_per_year') is not None:
+        elif interest=='compound':
+            if inputs.get('compounds_per_year') is None:
+                # The period is a disclosure fact: never assumed here, and a new plan
+                # cannot supply it, so it is reported as a product-side gap.
+                raise Blocked(['compounds_per_year'],'공시에 복리 적용 주기가 없어 복리 계산 불가',source='product')
             assumptions.append(f'복리 적용 주기 미확인: 연 {inputs["compounds_per_year"]}회 가정')
         if inputs.get('tax_rate_pct') is not None:
             assumptions.append(f'개인 과세 조건 미확인: 세율 {inputs["tax_rate_pct"]}% 가정')
         if kind=='savings':
-            assumptions.append('정액 적립 및 '+('월초' if inputs.get('contribution_timing')=='beginning' else '월말')+' 납입 가정')
+            # Documented default (month-end) unless the user stated the timing.
+            inputs.setdefault('contribution_timing',DEFAULT_CONTRIBUTION_TIMING)
+            assumptions.append(('정액 적립 및 ' if fixed_installment else '')+('월초' if inputs['contribution_timing']=='beginning' else '월말')+' 납입 가정')
         amount_field='principal_krw' if kind=='deposit' else 'monthly_contribution_krw'
         amount=_required(inputs,amount_field,'input')
         minimum=c.get('min_subscription_amount_krw',a.get('min_subscription_amount_krw'))
-        if kind=='deposit' and minimum is not None and amount<minimum: raise Blocked([amount_field],'최소 가입금액 미달')
+        if kind=='deposit' and minimum is not None and amount<minimum: raise Blocked([amount_field],'최소 가입금액 미달',source='product')
         limit=c.get('monthly_limit_krw',a.get('monthly_limit_krw')) if kind=='savings' else c.get('principal_limit_krw',a.get('principal_limit_krw'))
         limit_field='monthly_limit_krw' if kind=='savings' else 'principal_limit_krw'
         limit_record=next((r for r in catalog or [] if r['field']==limit_field),{})
         if limit is None:
             if limit_record.get('status') not in ('not_listed','no_limit'):
                 notes.append('납입/예치 한도의 적용 단위 미확인; 한도 충족 확정 불가')
-        elif amount>limit: raise Blocked([amount_field],'확인된 납입/예치 한도 초과')
+        elif amount>limit: raise Blocked([amount_field],'확인된 납입/예치 한도 초과',source='product')
         values={**inputs,'annual_rate_pct':rate,'term_months':term,'interest_type':interest}
         model=DepositInput if kind=='deposit' else SavingsInput
     else:
@@ -158,7 +181,7 @@ def candidate_terms(entry:dict,*,kind:str,rate_option_id:str|None=None,rate_basi
             if inputs.get('term_months') not in (None,term): raise Blocked(['term_months'],'금리 옵션 기간과 요청 기간 불일치')
             inputs['term_months']=term
         if c.get('loan_limit_krw',a.get('loan_limit_krw')) is not None:
-            if _required(inputs,'principal_krw','input')>c.get('loan_limit_krw',a.get('loan_limit_krw')): raise Blocked(['principal_krw'],'확인된 대출 한도 초과')
+            if _required(inputs,'principal_krw','input')>c.get('loan_limit_krw',a.get('loan_limit_krw')): raise Blocked(['principal_krw'],'확인된 대출 한도 초과',source='product')
         else: notes.append('개인별 대출 가능 한도 미확인')
         values={**inputs,'annual_rate_pct':rate,'repayment_method':method,'rate_kind':rate_kind};model=LoanInput
     effect_ids=o.get('included_effect_ids',[])

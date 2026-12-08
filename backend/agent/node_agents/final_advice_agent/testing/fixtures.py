@@ -9,8 +9,15 @@ def review(run):
     return {'target_run_id':run,'evidence':{'status':'passed','issues':[]},'reflection':{'status':'passed','issues':[]}}
 
 
-def task(tid,agent,sid=None,depends=()):
-    return {'task_id':tid,'agent':agent,'objective':'개발 테스트','run_id':'run_'+tid,'status':'completed','scenario_id':sid,'depends_on':list(depends)}
+# Real search tasks always carry a normalized search_spec (Supervisor contract).
+SEARCH_SPECS={'product':{'mode':'recommendations','product_types':['savings']},
+              'policy':{'mode':'recommendations','semantic_query':'청년 지원 정책'}}
+
+
+def task(tid,agent,sid=None,depends=(),spec=None):
+    t={'task_id':tid,'agent':agent,'objective':'개발 테스트','run_id':'run_'+tid,'status':'completed','scenario_id':sid,'depends_on':list(depends)}
+    if agent in SEARCH_SPECS: t['search_spec']=deepcopy(spec or SEARCH_SPECS[agent])
+    return t
 
 
 def envelope(t,data,refs,*,warnings=()):

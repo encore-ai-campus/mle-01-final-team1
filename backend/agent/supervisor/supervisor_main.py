@@ -8,7 +8,7 @@ if not __package__:
 
 # Public import for the original MainGraph and existing callers.
 if __name__ != '__main__':
-    from .core.controller import TemplateSupervisor as Supervisor
+    from .core.controller import TemplateSupervisor as Supervisor  # noqa: F401 - public import path
 
 
 def main(argv=None):

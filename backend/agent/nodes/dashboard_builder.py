@@ -40,7 +40,7 @@ _TOOL_NAMES = {
     'calculate_goal_roadmap': '목표별 배분 계획', 'calculate_policy_benefit': '정책 지원 계획',
     'calculate_deposit_allocation': '예치 자금 배분', 'calculate_savings_principal': '적립 원금 계획',
     'calculate_housing_funding_gap': '주거 자금 계획',
-    'calculate_principal': '저축 원금', 'calculate_cashflow': '월 현금흐름',
+    'calculate_cashflow': '월 현금흐름',
     'calculate_net_worth': '순자산', 'calculate_savings_capacity': '저축 가능액',
     'calculate_debt_burden': '부채 부담률', 'calculate_funding_gap': '필요 자금',
     'calculate_early_termination': '해지 정산', 'estimate_savings_termination': '적금 해지 추정',

@@ -1,11 +1,10 @@
 """Pure regression tests. No API keys, network or database required."""
 import unittest
-from agent.consultation_context import (collect_context, guided_plan, guided_questions, values,
+from agent.consultation.context import (collect_context, guided_plan, guided_questions, values,
     resolve_questions, parse_money, parse_duration, checked_answer, extract_inputs,
     task_inputs, scoped_question, scoped_quotes, scoped_answers, validate_dispatch_scope)
-from agent.finance_arithmetic import savings_principal, deposit_allocation, housing_gap, schedule_goals, termination_estimate
+from agent.node_agents.fund_agent.runtime.arithmetic import savings_principal, deposit_allocation, housing_gap, schedule_goals, termination_estimate
 from agent.node_agents.search.amount_limits import explicit_limits
-from agent.execution_policy import ExecutionBudget, BudgetExceeded
 from api.consultation_sessions import ConsultationSessions, SessionError
 
 Q1='취업한 지 얼마 안 됐는데, 앞으로 목돈을 좀 모으고 싶어요. 저한테 맞는 적금 상품을 추천해 줄 수 있나요?'
@@ -47,6 +46,13 @@ class Intake(unittest.TestCase):
             with self.assertRaises(ValueError):checked_answer('monthly_contribution_krw',bad)
         with self.assertRaises(ValueError):resolve_questions([],{'facts':{}},'x','t',{'forged':{'x':1}})
         self.assertEqual(parse_money('1억 5천만 원'),150000000);self.assertEqual(parse_duration('2년'),24)
+    def test_compact_saving_plan_is_extracted(self):
+        # "매달 30만원씩 12개월 적금" states both values; asking for them again is the bug.
+        got={k:v['value'] for k,v in extract_inputs('매달 30만원씩 12개월 적금 상품 추천해줘.','t').items()}
+        self.assertEqual(got,{'monthly_contribution_krw':300000,'term_months':12})
+        self.assertEqual(extract_inputs('3년 만기 적금','t')['term_months']['value'],36)
+        for text in ('1년 이상 다닌 회사','6개월 뒤에 적금 들고 싶어','12개월 후 이사 예정'):
+            self.assertNotIn('term_months',extract_inputs(text,'t'))
     def test_negated_and_conflicting(self):
         self.assertNotIn('monthly_contribution_krw',extract_inputs('매달 50만 원 저축하지 않아요.','t'))
         c=collect_context(None,Q1,'t1',first=True);self.assertIsNone(collect_context(c,'적금 말고 다른 상품 추천','t2',resume=True)['guided_kind'])

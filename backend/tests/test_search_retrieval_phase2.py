@@ -2,12 +2,11 @@
 import unittest
 import os
 from unittest.mock import patch
-from types import SimpleNamespace
 from copy import deepcopy
-from agent.node_agents.search import retrieval_phase2 as r
+import agent.node_agents.search.retrieval as r
 from agent.node_agents.search.validation import filter_and_order, validate_facts
 from agent.node_agents.search.retrieval_stability import policy_priority, region_info
-from agent.search_spec import normalize_spec
+from agent.contracts.search_spec import normalize_spec
 
 
 def request(target=None,fields=None):
@@ -251,7 +250,8 @@ class SearchRetrievalTests(unittest.TestCase):
     def test_validated_public_source(self):
         s=request()['search_spec'];self.assertEqual(validate_facts([fact()],s,{},'product')[0]['entity_ref']['id'],'p1')
         forged={**fact(),'source_kind':'policy_record'}
-        with self.assertRaises(ValueError):validate_facts([forged],s,{},'product')
+        # A forged source is dropped (target stays missing), never accepted or repaired.
+        self.assertEqual(validate_facts([forged],s,{},'product'),[])
 
     def test_discovery_does_not_exclude_expired(self):
         hit={'category':'youth_policy','source_id':'a','key_attributes':{'benefits':[]},'availability':'expired','eligibility':{'status':'ineligible'}}

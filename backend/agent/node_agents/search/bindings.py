@@ -1,8 +1,8 @@
 """기존 AgentBinding으로 작업 명령과 필요한 프로필만 투영한다."""
 from __future__ import annotations
 from copy import deepcopy
-from agent.consultation_context import task_inputs
-from agent.search_spec import normalize_spec, RECORDS
+from agent.consultation.context import task_inputs
+from agent.contracts.search_spec import normalize_spec, RECORDS
 from .engine import korea_today
 
 
@@ -13,10 +13,9 @@ def _private_refs(spec,kind):
 
 
 def _prepare(state,task):
-    from agent.workflow import profile_view_for_task
+    from agent.graph.workflow import profile_view_for_task
     agent=task['agent']; spec=normalize_spec(agent,task.get('search_spec'),task.get('depends_on',[]))
     kinds=spec.get('product_types',[])
-    contract=spec['mode']!='recommendations' or bool(spec.get('filters'))
     refs={kind:_private_refs(spec,kind) for kind in RECORDS}
     scenario=(state.get('scenario_state') or {})
     branch=next((b for b in scenario.get('scenarios',[]) if b['id']==task.get('scenario_id')), {}) if task.get('scenario_id') else {}

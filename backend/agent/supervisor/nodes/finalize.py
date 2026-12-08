@@ -14,7 +14,7 @@ from ..clarification import merge_pending_questions, has_answered_waiting_turn
 from ..tools.profile_fields import FIELDS, METADATA, validate_profile, source_with_reads
 from ..state_policy import finalize_patch
 from ..tools.profile_change_version import verified_change_base
-from agent.shared.routing import general_route
+from agent.graph.control import general_route
 
 _ALLOWED_INTENT_STATUS = {"not_needed", "pending", "waiting", "done"}
 

@@ -10,6 +10,7 @@ from typing import Any, TypedDict
 from unittest.mock import patch
 from urllib.error import HTTPError
 
+from ..candidate_budget import FACT_LIMIT, MAX_CANDIDATES_PER_AGENT
 from ..contracts import (SupervisorContractError, execution_waves, normalize_plan,
                          validate_plan, validate_decision, validate_intent_scenarios, scenario_plan_view)
 from ..llm.openai_api import OpenAIDecider, OpenAIConnectionError
@@ -19,12 +20,19 @@ from ..tools.ports import MEMORY_TYPES, SupervisorPorts, normalize_memory_result
 from ..tools.memory import initial_memory, merge_memory
 from ..tools.scenarios import prepare_scenarios
 
+# Search tasks carry the structured Search v4 command (search_spec is required).
+PRODUCT_SPEC = {"mode": "recommendations", "product_types": ["savings"]}
+LOAN_SPEC = {"mode": "recommendations", "product_types": ["loan"]}
+POLICY_SPEC = {"mode": "recommendations", "semantic_query": "청년 지원 정책"}
+# A search shared by several scenario branches must be a branch-independent fact lookup.
+COMMON_FACTS_SPEC = {"mode": "facts", "targets": [{"kind": "product_name", "name": "공통 적금"}], "fact_fields": ["rate_options"]}
+
 
 class ContractTests(unittest.TestCase):
     def test_dag(self):
         drafts = [{"task_id": "budget", "agent": "fund", "objective": "월 가용자금 확인", "depends_on": []},
-                  {"task_id": "benefit", "agent": "policy", "objective": "지원 조건 확인", "depends_on": []},
-                  {"task_id": "products", "agent": "product", "objective": "선행 예산과 지원 조건 활용", "depends_on": ["budget", "benefit"]},
+                  {"task_id": "benefit", "agent": "policy", "search_spec": POLICY_SPEC, "objective": "지원 조건 확인", "depends_on": []},
+                  {"task_id": "products", "agent": "product", "search_spec": PRODUCT_SPEC, "objective": "선행 예산과 지원 조건 활용", "depends_on": ["budget", "benefit"]},
                   {"task_id": "roadmap", "agent": "fund", "objective": "세 선행 결과 종합", "depends_on": ["budget", "benefit", "products"]}]
         plan = normalize_plan({"tasks": drafts}, None, False)
         self.assertEqual(execution_waves(plan), [["budget", "benefit"], ["products"], ["roadmap"]])
@@ -74,7 +82,7 @@ class ContractTests(unittest.TestCase):
 
     def test_http_contract(self):
         # HTTP 전송 경계만 검사하며 실제 OpenAI API 호출 성공을 뜻하지 않는다.
-        decision = {"kind": "submit_plan", "reason": "일반 상품 조회", "intent": {"purpose": "deposit_search", "operation": "new", "supplied_values": {}, "profile_update_status": "not_needed"}, "execution_plan": {"tasks": [{"task_id": "product", "agent": "product", "objective": "예금 상품 조회", "depends_on": []}]}}
+        decision = {"kind": "submit_plan", "reason": "일반 상품 조회", "intent": {"purpose": "deposit_search", "operation": "new", "supplied_values": {}, "profile_update_status": "not_needed"}, "execution_plan": {"tasks": [{"task_id": "product", "agent": "product", "search_spec": PRODUCT_SPEC, "objective": "예금 상품 조회", "depends_on": []}]}}
         raw = {"status": "completed", "output": [{"type": "function_call", "name": "supervisor_decision", "arguments": json.dumps(decision)}]}
         def response(req, timeout):
             payload = json.loads(req.data)
@@ -129,11 +137,11 @@ class ContractTests(unittest.TestCase):
     def _branch_plan():
         # A/B는 동일 경로와 목적도 허용, C는 다른 경로. 공통 조회는 한 번만 실행.
         return {"tasks": [
-            {"task_id": "common", "agent": "product", "objective": "공통 36개월 조건 확인", "depends_on": []},
+            {"task_id": "common", "agent": "product", "search_spec": COMMON_FACTS_SPEC, "objective": "공통 36개월 조건 확인", "depends_on": []},
             {"task_id": "fund_a", "agent": "fund", "scenario_id": "s_a", "objective": "해당 분기 납입액 계산", "depends_on": ["common"]},
             {"task_id": "fund_b", "agent": "fund", "scenario_id": "s_b", "objective": "해당 분기 납입액 계산", "depends_on": ["common"]},
-            {"task_id": "policy_c", "agent": "policy", "scenario_id": "s_c", "objective": "해당 전략 자격 확인", "depends_on": []},
-            {"task_id": "product_c", "agent": "product", "scenario_id": "s_c", "objective": "해당 정책과 납입 조건 확인", "depends_on": ["policy_c", "common"]},
+            {"task_id": "policy_c", "agent": "policy", "search_spec": POLICY_SPEC, "scenario_id": "s_c", "objective": "해당 전략 자격 확인", "depends_on": []},
+            {"task_id": "product_c", "agent": "product", "search_spec": PRODUCT_SPEC, "scenario_id": "s_c", "objective": "해당 정책과 납입 조건 확인", "depends_on": ["policy_c", "common"]},
             {"task_id": "fund_c", "agent": "fund", "scenario_id": "s_c", "objective": "해당 분기 납입액 계산", "depends_on": ["policy_c", "product_c", "common"]},
         ]}
 
@@ -210,7 +218,7 @@ class ContractTests(unittest.TestCase):
             for branch in branches:
                 sid = branch["id"]
                 tasks.extend([
-                    {"task_id": f"product_{sid}", "agent": "product", "scenario_id": sid, "objective": "해당 분기의 적금 후보 조회", "depends_on": []},
+                    {"task_id": f"product_{sid}", "agent": "product", "search_spec": PRODUCT_SPEC, "scenario_id": sid, "objective": "해당 분기의 적금 후보 조회", "depends_on": []},
                     {"task_id": f"fund_{sid}", "agent": "fund", "scenario_id": sid, "objective": "해당 분기 원금 및 확인된 조건으로 60개월 전망", "depends_on": [f"product_{sid}"]},
                 ])
             return {"kind": "submit_plan", "reason": "분기별 독립 배정", "intent": intent, "execution_plan": {"tasks": tasks}}
@@ -243,7 +251,7 @@ class ContractTests(unittest.TestCase):
                 validate_plan(invalid, scenario)
         # 조회 자체가 여러 분기에서 간접적으로 사용되면 허용한다.
         valid = deepcopy(plan)
-        valid["tasks"].append({"task_id": "terms", "agent": "product", "scenario_id": None, "objective": "특정 계약 원문 조회", "depends_on": [], "status": "pending", "run_id": None})
+        valid["tasks"].append({"task_id": "terms", "agent": "product", "search_spec": COMMON_FACTS_SPEC, "scenario_id": None, "objective": "특정 계약 원문 조회", "depends_on": [], "status": "pending", "run_id": None})
         valid["tasks"][0]["depends_on"] = ["terms"]
         validate_plan(valid, scenario)
 
@@ -251,6 +259,8 @@ class ContractTests(unittest.TestCase):
         scenario = prepare_scenarios(self._scenario_inputs())["scenario_state"]
         plan = normalize_plan(self._branch_plan(), None, True)
         plan["tasks"][0]["agent"] = "fund"
+        for key in ("search_spec", "candidate_limit", "fact_limit"):
+            plan["tasks"][0].pop(key, None)
         with self.assertRaisesRegex(SupervisorContractError, "Fund 계산"):
             validate_plan(plan, scenario)
         # 시나리오가 없는 일반 Fund 단독 계획은 그대로 허용한다.
@@ -298,7 +308,7 @@ class ContractTests(unittest.TestCase):
         for branch in draft["scenarios"]:
             sid = branch["id"]
             tasks.extend([
-                {"task_id": f"product_{sid}", "agent": "product", "scenario_id": sid, "objective": "해당 조건의 적금 후보와 금리 조사", "depends_on": []},
+                {"task_id": f"product_{sid}", "agent": "product", "search_spec": PRODUCT_SPEC, "scenario_id": sid, "objective": "해당 조건의 적금 후보와 금리 조사", "depends_on": []},
                 {"task_id": f"fund_{sid}", "agent": "fund", "scenario_id": sid, "objective": "선행 상품 조건으로 36개월 원금·이자 산출", "depends_on": [f"product_{sid}"]},
             ])
         return {"kind": "submit_plan", "reason": "납입 전략별 독립 분석",
@@ -311,7 +321,8 @@ class ContractTests(unittest.TestCase):
                "usage": {"input_tokens": 10, "output_tokens": 5, "total_tokens": 15, "input_tokens_details": {"cached_tokens": 2}, "output_tokens_details": {"reasoning_tokens": 1}}}
         def response(req, timeout):
             payload = json.loads(req.data)
-            self.assertIn("scenario_state", payload["tools"][0]["parameters"]["properties"])
+            variants = payload["tools"][0]["parameters"]["properties"]["decision"]["anyOf"]
+            self.assertTrue(any("scenario_state" in v["properties"] for v in variants))
             self.assertEqual(json.loads(payload["input"])["main_state"]["messages"][-1]["content"], "월 30만 원과 40만 원 적금 비교")
             return BytesIO(json.dumps(raw).encode())
         source = {"messages": [{"type": "human", "content": "월 30만 원과 40만 원 적금 비교"}], "turn_id": "t1", "consultation_id": "c1", "scenario_state": None, "intent": None, "financial_profile": {"monthly_net_income_krw": 3200000}}
@@ -501,7 +512,7 @@ class ContractTests(unittest.TestCase):
 
     def test_actual_profile_mvp_if_installed(self):
         try:
-            from agent.profile.profile_agent import run_profile_agent
+            from agent.profile.profile_agent import run_profile_agent  # noqa: F401 - availability probe
         except ModuleNotFoundError as exc:
             if exc.name in {"agent.profile", "agent.profile.profile_agent"}:
                 self.skipTest("팀 Profile MVP가 설치된 프로젝트에서 실행하세요.")
@@ -517,8 +528,12 @@ class ContractTests(unittest.TestCase):
 class CandidateAndFollowupTests(unittest.TestCase):
     @staticmethod
     def _task(tid, agent="product", sid=None, deps=()):
-        return {"task_id": tid, "agent": agent, "scenario_id": sid,
+        task = {"task_id": tid, "agent": agent, "scenario_id": sid,
                 "objective": f"{tid} 필요한 결과 조사", "depends_on": list(deps)}
+        spec = {"product": PRODUCT_SPEC, "policy": POLICY_SPEC}.get(agent)
+        if spec:
+            task["search_spec"] = deepcopy(spec)
+        return task
 
     @staticmethod
     def _intent(operation="new", mode=None, ref=None):
@@ -559,17 +574,24 @@ class CandidateAndFollowupTests(unittest.TestCase):
                 for agent in ("product", "policy"):
                     self.assertLessEqual(sum(t["candidate_limit"] for t in state["execution_plan"]["tasks"] if t["agent"] == agent), 6)
 
-    def test_multiple_searches_share_branch_budget(self):
+    def test_multiple_searches_share_agent_budget(self):
+        # Each search purpose gets one slot first; the per-agent total stays bounded.
         scenarios = {"scenarios": [{"id": f"s{i}", "label": f"s{i}"} for i in range(3)]}
         tasks = [self._task("a1", sid="s0"), self._task("a2", sid="s0"), self._task("b", sid="s1"), self._task("c", sid="s2")]
         state, _ = self._execute(self._plan(tasks, scenarios))
-        self.assertEqual({t["task_id"]: t["candidate_limit"] for t in state["execution_plan"]["tasks"]}, {"a1": 1, "a2": 1, "b": 2, "c": 2})
-        with self.assertRaisesRegex(SupervisorContractError, "후보 슬롯"):
-            self._execute(self._plan(tasks + [self._task("a3", sid="s0")], scenarios))
+        limits = {t["task_id"]: t["candidate_limit"] for t in state["execution_plan"]["tasks"]}
+        self.assertEqual(limits, {"a1": 2, "a2": 2, "b": 1, "c": 1})
+        self.assertEqual(sum(limits.values()), MAX_CANDIDATES_PER_AGENT)
+        extra = [self._task(f"x{i}", sid="s1") for i in range(3)]
+        with self.assertRaisesRegex(SupervisorContractError, "검색 목적이 너무 많습니다"):
+            self._execute(self._plan(tasks + extra, scenarios))
 
-    def test_shared_query_charged_to_each_consumer(self):
+    def test_shared_fact_lookup_uses_fact_budget(self):
+        # A branch-shared lookup is facts-only: no candidate slots, a fixed fact budget.
         state, _ = self._execute(self._plan(ContractTests._branch_plan()["tasks"], ContractTests._scenario_inputs()))
-        self.assertEqual({t["task_id"]: t["candidate_limit"] for t in state["execution_plan"]["tasks"] if "candidate_limit" in t}, {"common": 1, "policy_c": 2, "product_c": 1})
+        tasks = {t["task_id"]: t for t in state["execution_plan"]["tasks"]}
+        self.assertEqual({tid: t["candidate_limit"] for tid, t in tasks.items() if "candidate_limit" in t}, {"common": 0, "policy_c": 3, "product_c": 3})
+        self.assertEqual(tasks["common"]["fact_limit"], FACT_LIMIT)
 
     def test_server_limit_not_llm_owned(self):
         from ..candidate_budget import validate_candidate_limits
@@ -579,7 +601,7 @@ class CandidateAndFollowupTests(unittest.TestCase):
         plan = state["execution_plan"]
         self.assertEqual(plan["tasks"][0]["candidate_limit"], 3)
         plan["tasks"][0]["candidate_limit"] = 999
-        with self.assertRaisesRegex(SupervisorContractError, "변조"):
+        with self.assertRaisesRegex(SupervisorContractError, "서버 후보 상한"):
             validate_candidate_limits(plan, None)
 
     def test_dispatch_and_collect_limits(self):
@@ -592,12 +614,17 @@ class CandidateAndFollowupTests(unittest.TestCase):
         self.assertEqual(payload["candidate_limit"], 3)
         self.assertNotIn("candidate_limit", original)
         self.assertEqual(payload["objective"], original["objective"])
-        result = {"task_id": "p", "scenario_id": None, "run_id": "r1", "status": "completed", "data": {"candidates": [{"ref": str(i)} for i in range(3)]}, "evidence_refs": [str(i) for i in range(10)]}
+        def candidate(i):
+            return {"candidate_id": f"product:{i}", "product_type": "savings", "eligibility": {"status": "eligible"}}
+        def data(candidates, outcome="found"):
+            return {"mode": "recommendations", "candidates": candidates, "facts": [],
+                    "search_meta": {"candidate_limit": 3, "selected_count": len(candidates), "outcome": outcome}}
+        result = {"task_id": "p", "scenario_id": None, "run_id": "r1", "status": "completed", "data": data([candidate(i) for i in range(3)]), "evidence_refs": [str(i) for i in range(10)]}
         validate_candidate_output(task, result)
-        result["data"]["candidates"].append({"ref": "extra"})
+        result["data"] = data([candidate(i) for i in range(4)])
         with self.assertRaisesRegex(SupervisorContractError, "상한 초과"):
             validate_candidate_output(task, result)
-        result["data"]["candidates"] = []
+        result["data"] = data([], "no_match")
         validate_candidate_output(task, result)
         result["scenario_id"] = "other"
         with self.assertRaises(SupervisorContractError):
@@ -939,7 +966,7 @@ class SuppliedValuesRegressionTests(unittest.TestCase):
                            "profile_update_status": "not_needed"},
                 "execution_plan": {"tasks": [
                     {"task_id": "feasibility", "agent": "fund", "objective": "목표 달성 가능성 분석", "depends_on": []},
-                    {"task_id": "savings", "agent": "product", "objective": "적합한 적금 조사", "depends_on": []}]}}
+                    {"task_id": "savings", "agent": "product", "search_spec": PRODUCT_SPEC, "objective": "적합한 적금 조사", "depends_on": []}]}}
 
     @staticmethod
     def _source():
@@ -1087,7 +1114,7 @@ class SuppliedValuesRegressionTests(unittest.TestCase):
             {"id": "save_first", "label": "저축 우선", "assumptions": {"horizon_months": 36}}]}
         draft["execution_plan"]["tasks"] = [
             {"task_id": "repay", "agent": "fund", "scenario_id": "repay_first", "objective": "기존 대출 조건으로 36개월 전망; 수수료 미확인 조건부", "depends_on": []},
-            {"task_id": "search", "agent": "product", "scenario_id": "save_first", "objective": "청년 적금 조건과 자격 조사", "depends_on": []},
+            {"task_id": "search", "agent": "product", "search_spec": PRODUCT_SPEC, "scenario_id": "save_first", "objective": "청년 적금 조건과 자격 조사", "depends_on": []},
             {"task_id": "save", "agent": "fund", "scenario_id": "save_first", "objective": "상품 조건을 반영한 36개월 전망", "depends_on": ["search"]}]
         out = Supervisor(decide=lambda _: draft, max_repairs=0).run(source, use_graph=False)
         self.assertEqual(out.next_node, "plan_validator")
@@ -1254,14 +1281,26 @@ class ProfileIncomeContractTests(unittest.TestCase):
         return {"kind": "ask_user", "reason": "필수 정보/승인 확인",
                 "pending_input": [{"question": question, "fields": fields or ["income_basis"], "target": "supervisor"}]}
 
+    @staticmethod
+    def _versioned_snapshot(fields):
+        # Explicit permanent changes need the server-owned versioned baseline, as wired in production.
+        profile = SuppliedValuesRegressionTests._source()["financial_profile"]
+        values = {"basic_profile": {"goals": []},
+                  "financial_profile": {**profile, "annual_gross_income_krw": None}}
+        result = {}
+        for path in fields:
+            domain, key = path.split(".", 1)
+            result.setdefault(domain, {"version": 1})[key] = deepcopy(values[domain].get(key))
+        return result
+
     def _real_ports(self):
         try:
-            from agent.profile.profile_agent import run_profile_agent
+            from agent.profile.profile_agent import run_profile_agent  # noqa: F401 - availability probe
         except ModuleNotFoundError as exc:
             if exc.name in {"agent.profile", "agent.profile.profile_agent"}:
                 self.skipTest("고도화된 팀 Profile 모듈이 설치된 프로젝트에서 실행하세요.")
             raise
-        return SupervisorPorts.with_profile_mvp()
+        return SupervisorPorts.with_profile_mvp(get_profile_change_snapshot=self._versioned_snapshot)
 
     def test_legacy_and_new_income_metadata_preserved(self):
         from ..tools.ports import normalize_profile_result
@@ -1626,8 +1665,8 @@ class V29StabilityTests(unittest.TestCase):
         return {"kind": "submit_plan", "reason": "독립 자금 계획",
                 "intent": {"purpose": "대출과 지원을 반영한 독립 자금 계획", "operation": "new"},
                 "execution_plan": {"tasks": [
-                    {"task_id": "policy", "agent": "policy", "objective": "지원 조사", "depends_on": []},
-                    {"task_id": "product", "agent": "product", "objective": "대출 조사", "depends_on": []},
+                    {"task_id": "policy", "agent": "policy", "search_spec": POLICY_SPEC, "objective": "지원 조사", "depends_on": []},
+                    {"task_id": "product", "agent": "product", "search_spec": LOAN_SPEC, "objective": "대출 조사", "depends_on": []},
                     {"task_id": "fund", "agent": "fund", "objective": "현금흐름 계산", "depends_on": ["policy", "product"]},
                     {"task_id": "roadmap", "agent": "fund", "objective": "장기 전망", "depends_on": ["fund"]},
                 ]}}
@@ -1651,9 +1690,13 @@ class V29StabilityTests(unittest.TestCase):
 
     @staticmethod
     def _output(task, revision):
+        data = {"candidates": []}
+        if "search_spec" in task:  # Search v4 result contract: mode + search_meta.
+            data.update(mode=task["search_spec"]["mode"], facts=[],
+                        search_meta={"candidate_limit": task["candidate_limit"], "selected_count": 0, "outcome": "no_match"})
         return {"task_id": task["task_id"], "run_id": task["run_id"], "plan_revision": revision,
                 "scenario_id": task.get("scenario_id"), "status": task["status"], "summary": "test-only result",
-                "data": {"candidates": []}, "evidence_refs": [], "warnings": ["transient_error"] if task["status"] == "failed" else [],
+                "data": data, "evidence_refs": [], "warnings": ["transient_error"] if task["status"] == "failed" else [],
                 "needed_fields": []}
 
     def test_missing_defaults_first_pass_http_and_schema(self):
@@ -1798,9 +1841,9 @@ class V29StabilityTests(unittest.TestCase):
 
     def test_parent_normalize_current_compatibility_if_available(self):
         try:
-            from agent.workflow_control import normalize_current, required_upstream, select_wave
+            from agent.graph.control import normalize_current, required_upstream, select_wave
         except ModuleNotFoundError as exc:
-            if exc.name != "agent.workflow_control":
+            if exc.name != "agent.graph.control":
                 raise
             self.skipTest("최신 상위 workflow_control.py가 있는 프로젝트에서 실행")
         src = self._executing(); d = self._decision(); d["retry_task_ids"] = ["product"]

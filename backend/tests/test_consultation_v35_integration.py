@@ -1,6 +1,6 @@
 """Run inside the actual backend after applying v35. No live credentials needed."""
 import unittest
-from agent.search_spec import normalize_spec
+from agent.contracts.search_spec import normalize_spec
 from agent.node_agents.search.validation import validate_facts
 from agent.node_agents.fund_agent.tools import discover_tools
 from agent.node_agents.fund_agent.runtime.agent import run_calculations
@@ -11,13 +11,26 @@ class Contracts(unittest.TestCase):
         spec=normalize_spec('policy',{'mode':'facts','semantic_query':'영암 청년 자격증 응시료 지원 모집 여부','fact_fields':['application_status','min_age','max_age']})
         row={'fact_id':'policy_id:p:application_status','entity_ref':{'kind':'policy_id','id':'p'},'field':'application_status','status':'verified','source_kind':'policy_record','value':'expired','evidence_ref':'neo4j:YouthPolicy:p#application_end_date','target_name':'응시료 지원'}
         self.assertEqual(validate_facts([row],spec,{},'policy')[0]['value'],'expired')
-        with self.assertRaises(ValueError):validate_facts([dict(row,source_kind='user_report')],spec,{},'policy')
+        self.assertEqual(validate_facts([dict(row,source_kind='user_report')],spec,{},'policy'),[])
     def test_tools_registered_and_principal(self):
         self.assertTrue({'calculate_savings_principal','calculate_deposit_allocation','calculate_housing_funding_gap','allocate_goal_schedule','estimate_savings_termination'}<=set(discover_tools()))
         req={'task_id':'fund','run_id':'r','plan_revision':1,'scenario_id':None,'objective':'저축 원금','user_query':'매달 50만 원씩 2년','profile_view':{'basic_profile':{},'financial_profile':{}},'consultation_inputs':{'monthly_contribution_krw':{'value':500000,'source':'user_reported','source_turn_id':'t'},'term_months':{'value':24,'source':'user_reported','source_turn_id':'t'}}}
         result=run_calculations(req,[{'name':'calculate_savings_principal','alias':'principal','arguments':{'monthly_contribution_krw':{'ref':'consultation.monthly_contribution_krw.value'},'term_months':{'ref':'consultation.term_months.value'}}}])
         self.assertEqual(result['status'],'completed',result)
         self.assertEqual(result['data']['calculations'][0]['data']['principal_krw'],12000000)
+    def test_omitted_arguments_use_stated_consultation_facts(self):
+        # The user already said the amount and term: the Fund call need not restate them,
+        # and the server never asks again for a validated consultation fact.
+        facts={'monthly_contribution_krw':{'value':300000,'source':'user_reported','source_turn_id':'t'},
+               'term_months':{'value':12,'source':'user_reported','source_turn_id':'t'}}
+        req={'task_id':'fund','run_id':'r','plan_revision':1,'scenario_id':None,'objective':'저축 원금','user_query':'매달 30만 원씩 1년',
+             'profile_view':{'basic_profile':{},'financial_profile':{}},'consultation_inputs':facts}
+        result=run_calculations(req,[{'name':'calculate_savings_principal','alias':'principal','arguments':{}}])
+        self.assertEqual(result['status'],'completed',result)
+        self.assertEqual(result['data']['calculations'][0]['data']['principal_krw'],3600000)
+        # An unvalidated fact is not evidence: the field stays missing.
+        req['consultation_inputs']={**facts,'term_months':{'value':12,'source':'model_guess'}}
+        self.assertEqual(run_calculations(req,[{'name':'calculate_savings_principal','alias':'principal','arguments':{}}])['status'],'needs_input')
     def test_session_resume(self):
         store=ConsultationSessions()
         with store.checkout('test') as s:

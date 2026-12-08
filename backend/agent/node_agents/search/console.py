@@ -17,7 +17,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
-from agent.search_spec import (
+from agent.contracts.search_spec import (
     FACT_FIELDS, POLICY_FIELDS, POLICY_SORT, PRODUCT_FIELDS, PRODUCT_SORT,
     TARGETS, KEYS, REF_FIELDS, SearchSpecError, normalize_spec, spec_schema,
 )

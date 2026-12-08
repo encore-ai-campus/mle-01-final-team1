@@ -2,7 +2,7 @@
 
 from langfuse import get_client
 
-from agent.runtime import get_workflow
+from agent.graph.runtime import get_workflow
 from services.observability import is_langfuse_enabled
 
 

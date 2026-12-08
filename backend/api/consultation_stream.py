@@ -11,7 +11,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
-from agent.consultation_observability import ObservationRun
+from agent.graph.observability import ObservationRun
 
 
 class ProgressBuffer:

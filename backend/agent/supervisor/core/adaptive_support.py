@@ -4,8 +4,8 @@ Legacy Supervisor contracts/validators remain the execution authority.
 from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
-from agent.execution_policy import budget_scope, enabled, env_int, measured
-from agent.consultation_context import guided_plan
+from agent.graph.execution_policy import budget_scope, enabled, env_int, measured
+from agent.consultation.context import guided_plan
 from ..adaptive_decision import ContextDecisionModel, fast_decision
 from .executor import Supervisor
 from ..state import copy_main_source, create_working_state

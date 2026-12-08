@@ -12,7 +12,7 @@
 - `llm/`: 구조화 Responses API 호출 및 프롬프트
 - `testing/`: 가상 개발 입력, 회귀 테스트, 개발 콘솔
 
-상세 설계와 실행법: [Final Advice Agent 설계안](../../../../docs/Final_Advice_Agent_설계안.md).
+상세 설계와 실행법: [Final Advice Agent 설계안](../../../../docs/agents/Final_Advice_Agent_설계안.md).
 
 저장소 루트에서 `python backend/agent/node_agents/final_advice_agent/final_advice_agent_main.py --self-test`로 오프라인 검증 가능. 실제 API 호출은 기존 `.env`를 이용한다. 통합 패치에서는 `runtime.get_workflow()`에서 실제 Final Advice 및 Output Guard를 사용한다.
 

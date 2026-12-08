@@ -1,0 +1,303 @@
+"""Bounded recovery helpers; never change a DAG edge or authorize a profile write.
+
+This module is deliberately independent of LangGraph, the LLM and the DB. Callers
+still enforce the existing current-result, candidate and scenario contracts.
+"""
+from __future__ import annotations
+
+from copy import deepcopy
+import re
+
+# Only these exact scalar inputs can be shared by sibling copies of one template.
+# Do not share term, rate, goal, horizon, private record IDs or arbitrary aliases.
+SHARED_CANDIDATE_QUESTIONS = {
+    'monthly_contribution_krw': '월 저축 가능액 정보를 확인해 주세요.',
+    'deposit_principal_krw': '예치 예정 금액 정보를 확인해 주세요.',
+}
+SHARED_CANDIDATE_FIELDS = frozenset(SHARED_CANDIDATE_QUESTIONS)
+MATURITY_TOOLS = {'calculate_savings_maturity': 'savings', 'calculate_deposit_maturity': 'deposit'}
+
+
+def _dict(value):
+    return value if isinstance(value, dict) else {}
+
+
+def _rows(value):
+    return [row for row in value if isinstance(row, dict)] if isinstance(value, list) else []
+
+
+def task_index(state):
+    return {t['task_id']: t for t in _rows(_dict(state.get('execution_plan')).get('tasks'))
+            if isinstance(t.get('task_id'), str)}
+
+
+def family_key(task):
+    """Only actual server-expanded sibling tasks, same objective and execution."""
+    scope = _dict(task.get('candidate_scope'))
+    if (task.get('agent') != 'fund' or not scope or
+            task.get('candidate_source_task_id') != scope.get('source_task_id')):
+        return None
+    keys = ('template_task_id', 'source_task_id', 'source_run_id', 'plan_revision')
+    if any(not isinstance(scope.get(k), str) or not scope[k] for k in keys[:3]):
+        return None
+    if type(scope.get('plan_revision')) is not int or scope['plan_revision'] < 1:
+        return None
+    if not isinstance(task.get('objective'), str) or not task['objective']:
+        return None
+    return (*[scope[k] for k in keys], task.get('scenario_id'), task['objective'])
+
+
+def shared_question_applies(question, task, tasks):
+    """Preserve original question identity; allow a single shared scalar in a family.
+
+    Questions with multiple fields or different scenarios must not be broadcast.
+    The representative has to remain in the current plan; no cross-plan guessing.
+    """
+    if question.get('scenario_id') != task.get('scenario_id'):
+        return False
+    if question.get('target') == task.get('task_id'):
+        return True
+    fields = question.get('fields')
+    if (not isinstance(fields, list) or len(fields) != 1 or fields[0] not in SHARED_CANDIDATE_FIELDS
+            or question.get('question') != SHARED_CANDIDATE_QUESTIONS[fields[0]]):
+        return False
+    parent = tasks.get(question.get('target'))
+    current = family_key(task)
+    return bool(parent and current is not None and family_key(parent) == current)
+
+
+def resolved_answers(state, task):
+    tasks = task_index(state)
+    return {q['id']: deepcopy(q['answers']) for q in _rows(state.get('pending_input'))
+            if q.get('status') == 'resolved' and shared_question_applies(q, task, tasks)
+            and isinstance(q.get('id'), str) and isinstance(q.get('answers'), dict)
+            and q['answers'] and (q.get('target') == task.get('task_id') or set(q['answers']) == set(q.get('fields') or []))}
+
+
+def selected_option_period(task, state, *, current_result, candidate_issue):
+    """Check selected public option against current completed search and its evidence.
+
+    Used only to classify missing input, never to generate a financial metric.
+    """
+    scope = _dict(task.get('candidate_scope'))
+    plan = _dict(state.get('execution_plan'))
+    if family_key(task) is None or scope.get('plan_revision') != plan.get('revision'):
+        return None
+    parent = task_index(state).get(scope.get('source_task_id'))
+    if (not parent or parent.get('task_id') not in (task.get('depends_on') or []) or
+            parent.get('agent') != 'product' or parent.get('scenario_id') != task.get('scenario_id') or
+            parent.get('status') != 'completed'):
+        return None
+    out = _dict(state.get('agent_results')).get(parent['task_id'])
+    if (not current_result(out, parent, plan['revision']) or out.get('status') != 'completed' or
+            out.get('run_id') != scope.get('source_run_id') or candidate_issue(parent, out) is not None):
+        return None
+    rows = [c for c in _rows(_dict(out.get('data')).get('candidates')) if c.get('candidate_id') == scope.get('candidate_id')]
+    if len(rows) != 1:
+        return None
+    c = rows[0]
+    if c.get('product_type') not in ('deposit', 'saving', 'savings', 'installment_savings'):
+        return None
+    chosen = scope.get('rate_option_id')
+    if not isinstance(chosen, str) or not chosen or c.get('selected_rate_option_id') != chosen:
+        return None
+    options = _rows(_dict(c.get('key_attributes')).get('rate_options'))
+    if len(options) != 1 or options[0].get('rate_option_id') != chosen:
+        return None
+    option = options[0]
+    if not c.get('disclosure_id') or c['disclosure_id'] != option.get('disclosure_id'):
+        return None
+    if c.get('availability') in ('expired', 'upcoming') or _dict(c.get('key_attributes')).get('disclosure_status') in ('expired', 'upcoming'):
+        return None
+    term = _dict(option.get('term_months'))
+    ref = term.get('evidence_ref')
+    refs = c.get('evidence_refs') or []
+    if (not isinstance(ref, str) or not ref or ref not in refs or ref not in out.get('evidence_refs', []) or
+            term.get('unit') != 'month' or type(term.get('value')) not in (int, float)):
+        return None
+    value = term['value']
+    if not 1 <= value <= 600 or value != int(value):
+        return None
+    return int(value)
+
+
+def catalog_period_not_user_input(field, output, task, state, *, current_result, candidate_issue):
+    # Only exact term of the actual maturity tool. A horizon/goal or unrelated term
+    # must not be silently replaced by the rate option.
+    if field != 'term_months':
+        return False
+    issues = [i for i in _rows(_dict(output.get('data')).get('missing_requirements')) if i.get('field') == field]
+    if not issues or any(i.get('tool') not in MATURITY_TOOLS for i in issues):
+        return False
+    return selected_option_period(task, state, current_result=current_result, candidate_issue=candidate_issue) is not None
+
+
+def blocked_fund_tasks(state):
+    """Suggest ONE bounded replan when public-fact failure blocks independent work.
+
+    This is not an optional edge and not permission to retry the failed lookup.
+    The planner has to split the work; existing DAG validation stays authoritative.
+    """
+    tasks = task_index(state)
+    found = []
+    for task in tasks.values():
+        if task.get('agent') != 'fund' or task.get('status') != 'skipped':
+            continue
+        blockers = [tasks[d] for d in task.get('depends_on', []) if d in tasks and tasks[d].get('status') in ('failed', 'skipped')]
+        if not blockers:
+            continue
+        # A missing recommendation is never a reason to invent a candidate.
+        if any(p.get('agent') not in ('product', 'policy') or _dict(p.get('search_spec')).get('mode') != 'facts' for p in blockers):
+            continue
+        public = True
+        for parent in blockers:
+            targets = _dict(parent.get('search_spec')).get('targets') or []
+            if not targets or any(not isinstance(t, dict) or t.get('kind') not in ('product_id', 'product_name', 'policy_id', 'policy_name') for t in targets):
+                public = False
+                break
+        if public:
+            found.append({'task_id': task['task_id'], 'scenario_id': task.get('scenario_id'),
+                          'failed_public_facts': [p['task_id'] for p in blockers]})
+    return found
+
+
+# The assigned option is the evidence for these; a model copy is redundant.
+OPTION_FIELDS = frozenset({'annual_rate_pct', 'interest_type'})
+IDENTITY_FIELDS = frozenset({'candidate_ref', 'rate_option_id', 'kind', 'rate_basis'})
+
+
+def bind_maturity_candidate(request, candidates, tool_name, arguments):
+    """Build the assigned candidate's maturity call from evidence.
+
+    The model decides *that* the assigned candidate's maturity is computed; the
+    server supplies what the evidence already fixes: the candidate's selected
+    option (rate, term, simple/compound) and this consultation's stated amount.
+    Flat arguments are wrapped into candidate_terms when they only restate that
+    evidence: identity keys must match the scope, rate/interest copies are dropped
+    (the option governs), a restated term is checked by the adapter, and an
+    omitted savings payment timing uses the documented month-end assumption.
+    Never selects another candidate or invents an amount the user did not state.
+    """
+    kind = MATURITY_TOOLS.get(tool_name)
+    scope = _dict(request.get('candidate_scope'))
+    if not kind or not scope or not isinstance(arguments, dict) or not isinstance(candidates, dict) or len(candidates) != 1:
+        return arguments, False
+    if 'candidate_terms' in arguments or scope.get('plan_revision') != request.get('plan_revision'):
+        return arguments, False
+    if not all(isinstance(scope.get(k), str) and scope[k] for k in ('source_task_id', 'source_run_id', 'candidate_id', 'rate_option_id')):
+        return arguments, False
+    ref = '/'.join(scope[k] for k in ('source_task_id', 'source_run_id', 'candidate_id'))
+    entry = _dict(candidates.get(ref))
+    c = _dict(entry.get('candidate'))
+    if (not entry or entry.get('issue') or entry.get('current_search') is not True or
+            entry.get('source_task_id') != scope['source_task_id'] or entry.get('source_run_id') != scope['source_run_id'] or
+            c.get('candidate_id') != scope['candidate_id'] or c.get('selected_rate_option_id') != scope['rate_option_id']):
+        return arguments, False
+    expected_types = {'deposit': {'deposit'}, 'savings': {'saving', 'savings', 'installment_savings'}}
+    if c.get('product_type') not in expected_types[kind]:
+        return arguments, False
+    args = {k: v for k, v in arguments.items() if v is not None}
+    # Identity restated by the model must be exactly the assigned candidate.
+    identity = {k: args.pop(k) for k in list(args) if k in IDENTITY_FIELDS}
+    if (identity.get('candidate_ref', ref) != ref or identity.get('rate_option_id', scope['rate_option_id']) != scope['rate_option_id']
+            or identity.get('kind', kind) != kind or identity.get('rate_basis', 'base_rate') not in ('base_rate', 'max_rate')):
+        return arguments, False
+    for k in OPTION_FIELDS:
+        args.pop(k, None)
+    amount = 'principal_krw' if kind == 'deposit' else 'monthly_contribution_krw'
+    allowed = {amount, 'tax_rate_pct', 'compounds_per_year', 'term_months'} | ({'contribution_timing'} if kind == 'savings' else set())
+    if set(args) - allowed:
+        return arguments, False
+    if amount not in args:
+        from agent.consultation.clarification import valid_fact
+        known = _dict(request.get('consultation_inputs'))
+        if not valid_fact(amount, known.get(amount), known):
+            return arguments, False
+        args[amount] = {'ref': f'consultation.{amount}.value'}
+    if kind == 'savings' and args.get('contribution_timing', 'end') not in ('beginning', 'end'):
+        return arguments, False
+    return {'candidate_terms': {'candidate_ref': ref, 'kind': kind, 'rate_option_id': scope['rate_option_id'],
+                                'rate_basis': identity.get('rate_basis', 'base_rate'), **deepcopy(args)}}, True
+
+
+# Narrow machine-token validation for dev-only diagnostics. Never export free text,
+# input values, queries, raw exception messages, profile records or credentials.
+_CODE = re.compile(r'^[A-Z][A-Z_]{2,63}$')
+_FIELD = re.compile(r'^[a-z][a-z_]{0,63}(?:\.[a-z][a-z_]{0,63}){0,3}$')
+_TASK_ID = re.compile(r'^[A-Za-z0-9_:-]{1,80}$')
+_EXCEPTION = re.compile(r'^[A-Za-z]{1,60}(?:Error|Exception|Exceeded)$')
+_REASONS = frozenset({'missing_or_duplicate_current_result', 'candidate_contract_violation', 'adapter_prepare_failed',
+                      'agent_execution_failed', 'dependency_unavailable', 'agent_not_registered', 'dependency_not_ready',
+                      'no_callable_task_in_wave', 'stage_not_implemented', 'execution_blocked', 'review_rejected', 'no_draft'})
+
+
+def diagnostic_code(value):
+    if not isinstance(value, str) or len(value) > 100:
+        return None
+    if value in _REASONS or _CODE.fullmatch(value) or _EXCEPTION.fullmatch(value):
+        return value
+    for prefix in ('ADAPTER_PREPARE_ERROR:', 'AGENT_ERROR:'):
+        if value.startswith(prefix) and _EXCEPTION.fullmatch(value[len(prefix):]):
+            return value
+    return None
+
+
+def diagnostic_field(value):
+    return value if isinstance(value, str) and _FIELD.fullmatch(value) else None
+
+
+def missing_diagnostics(output):
+    return [{k: v for k, v in row.items() if v is not None} for item in _rows(_dict(output.get('data')).get('missing_requirements'))[:24]
+            if (row := {'field': diagnostic_field(item.get('field')), 'source': item.get('source') if item.get('source') in ('input','profile','product','policy','supervisor') else None,
+                        'tool': diagnostic_field(item.get('tool'))}) and any(v is not None for v in row.values())]
+
+
+def task_diagnostics(output, record):
+    warnings = output.get('warnings')
+    fields = output.get('needed_fields')
+    codes = [diagnostic_code(w) for w in warnings if isinstance(w, str)] if isinstance(warnings, list) else []
+    out = {'reason_code': diagnostic_code(record.get('reason')), 'warning_codes': list(dict.fromkeys(c for c in codes if c))[:16],
+           'needed_fields': list(dict.fromkeys(f for x in (fields if isinstance(fields, list) else []) if (f := diagnostic_field(x))))[:24],
+           'missing_requirements': missing_diagnostics(output)}
+    unbound = _dict(_dict(output.get('data')).get('call_diagnostics')).get('unbound_argument_keys')
+    if isinstance(unbound, list):
+        out['unbound_argument_keys'] = [f for x in unbound[:24] if (f := diagnostic_field(x))]
+    marker = _dict(_dict(output.get('data')).get('partial_calculation'))
+    if marker.get('scope') == 'terminal_display_only':
+        out['partial_calculation'] = {'original_status': marker.get('original_status') if marker.get('original_status') in ('failed','needs_input') else 'unknown',
+            'completed_count': min(32,len(marker.get('completed_aliases',[]))) if isinstance(marker.get('completed_aliases'),list) else 0,
+            'omitted_count': min(32,len(_rows(marker.get('omitted_aliases'))))}
+    return {k: v for k, v in out.items() if v not in (None, [], {})}
+
+
+def execution_diagnostics(state):
+    """Structured, bounded projection for evaluation logs only."""
+    report = _dict(state.get('workflow_report'))
+    result = {'plan_revision': _dict(state.get('execution_plan')).get('revision'), 'stages': []}
+    for stage in _rows(report.get('stages'))[-40:]:
+        result['stages'].append({k: v for k, v in {'stage': diagnostic_field(stage.get('stage')),
+            'status': diagnostic_field(stage.get('status')), 'reason_code': diagnostic_code(stage.get('reason'))}.items() if v is not None})
+    coverage = _dict(report.get('objective_coverage'))
+    if coverage.get('status') in ('covered','partial','not_applicable'):
+        result['objective_coverage'] = {'status': coverage['status'], **{k: coverage[k] for k in ('verified_task_count','unresolved_task_count') if type(coverage.get(k)) is int and 0 <= coverage[k] <= 100}}
+    # Why each replan happened: the triggering tasks as they were then (codes only).
+    replans = []
+    for r in _rows(report.get('replans'))[-4:]:
+        tasks = {tid: {k: v for k, v in _dict(d).items() if k in ('status', 'reason_code', 'warning_codes', 'needed_fields', 'missing_requirements', 'unbound_argument_keys')}
+                 for tid, d in list(_dict(r.get('diagnostics')).items())[:12] if isinstance(tid, str) and _TASK_ID.fullmatch(tid)}
+        blocked = r.get('blocked_fund_tasks')
+        replans.append({'reason_code': diagnostic_code(r.get('reason')), 'plan_revision': r.get('plan_revision') if type(r.get('plan_revision')) is int else None,
+                        'tasks': tasks, 'blocked_fund_task_count': len(blocked) if isinstance(blocked, list) else 0})
+    if replans:
+        result['replans'] = replans
+    for key in ('supervisor_error', 'supervisor_error_code'):
+        code = diagnostic_code(report.get(key))
+        if code:
+            result[key] = code
+    if isinstance(report.get('supervisor_error_detail'), str):
+        result['supervisor_error_detail'] = report['supervisor_error_detail'][:200]
+    for key in ('composition', 'fallback'):
+        code = diagnostic_code(_dict(report.get(key)).get('code'))
+        if code:
+            result[key + '_code'] = code
+    return result

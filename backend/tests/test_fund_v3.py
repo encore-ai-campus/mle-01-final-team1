@@ -16,7 +16,6 @@ from urllib.error import HTTPError
 
 from agent.node_agents.fund_agent import OpenAIFundModel, resolve_series, run_fund_agent, run_calculations
 from agent.node_agents.fund_agent.runtime.agent import _schema_for
-from agent.node_agents.fund_agent.llm.openai_api import FundAPIError
 from agent.node_agents.fund_agent.tools import discover_tools
 from agent.node_agents.fund_agent.testing.evaluator import (
     load_cases, load_questions, run_case, evaluate, ReplayModel, write_reports,
@@ -143,15 +142,15 @@ class ResultContractTests(unittest.TestCase):
 class ApiAdapterTests(unittest.TestCase):
     def test_responses_api_request_and_usage(self):
         case=load_cases()[0];model=OpenAIFundModel('fake-key-for-mock','fixture-model')
-        response={'status':'completed','output':[{'type':'function_call','name':'calculate_principal','call_id':'c1','arguments':json.dumps({'arguments':{'monthly_contribution_krw':{'quote':'50만 원'},'months':{'quote':'2년'}}})}], 'usage':{'input_tokens':100,'output_tokens':10,'total_tokens':110,'input_tokens_details':{'cached_tokens':2},'output_tokens_details':{'reasoning_tokens':3}}}
+        response={'status':'completed','output':[{'type':'function_call','name':'calculate_savings_principal','call_id':'c1','arguments':json.dumps({'arguments':{'monthly_contribution_krw':{'quote':'50만 원'},'term_months':{'quote':'2년'}}})}], 'usage':{'input_tokens':100,'output_tokens':10,'total_tokens':110,'input_tokens_details':{'cached_tokens':2},'output_tokens_details':{'reasoning_tokens':3}}}
         def fake_urlopen(req,timeout):
             payload=json.loads(req.data);self.assertEqual(payload['model'],'fixture-model');self.assertFalse(payload['store']);self.assertEqual(payload['tool_choice'],'required')
-            self.assertEqual(len(payload['tools']),20);self.assertTrue(all(t['strict'] is False for t in payload['tools']))
+            self.assertEqual(len(payload['tools']),len(discover_tools())+1);self.assertTrue(all(t['strict'] is False for t in payload['tools']))
             self.assertNotIn('expected',json.loads(payload['input']));self.assertNotIn('12000000',payload['input']);return io.BytesIO(json.dumps(response).encode())
         with patch('agent.node_agents.fund_agent.llm.openai_api.urlopen',side_effect=fake_urlopen):
             record=run_case(case,model,mode='real')
         self.assertTrue(record['passed']);self.assertEqual(record['llm_calls'],1);self.assertEqual(record['usage']['total_tokens'],110)
-        self.assertEqual(record['usage']['cached_input_tokens'],2);self.assertEqual(model.last_calls[0]['name'],'calculate_principal')
+        self.assertEqual(record['usage']['cached_input_tokens'],2);self.assertEqual(model.last_calls[0]['name'],'calculate_savings_principal')
 
     def test_api_error_no_fallback(self):
         case=load_cases()[0];model=OpenAIFundModel('fake-key','fixture')
@@ -177,12 +176,11 @@ class PackageLayoutTests(unittest.TestCase):
         self.assertEqual(model.model, 'mock-model')
         self.assertEqual(model.calls, 0)
 
-    def test_legacy_public_entry_module(self):
-        from agent.node_agents.fund_agent.agent import run_fund_agent as legacy_run
-        from agent.node_agents.fund_agent.agent import make_fund_binding as legacy_bind
-        from agent.node_agents.fund_agent import make_fund_binding
-        self.assertIs(legacy_run, run_fund_agent)
-        self.assertIs(legacy_bind, make_fund_binding)
+    def test_public_entry_is_runtime_agent(self):
+        from agent.node_agents.fund_agent import make_fund_binding, run_fund_agent as public_run
+        from agent.node_agents.fund_agent.runtime.agent import make_fund_binding as runtime_bind
+        self.assertIs(public_run, run_fund_agent)
+        self.assertIs(make_fund_binding, runtime_bind)
 
     def test_direct_console_replay_from_other_directory(self):
         case = next(c for c in load_cases() if c['id'] == 'F-02')

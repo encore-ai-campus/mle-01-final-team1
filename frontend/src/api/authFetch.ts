@@ -37,3 +37,18 @@ export async function authFetch(
 
   return response
 }
+
+/** FastAPI error detail: a string, or `{message}` for structured errors (e.g. clarification input). */
+export function errorMessage(detail: unknown, fallback: string): string {
+  if (typeof detail === 'string' && detail.trim()) return detail
+  if (detail && typeof detail === 'object' && 'message' in detail && typeof detail.message === 'string' && detail.message.trim()) return detail.message
+  return fallback
+}
+
+/** Read a JSON object response; non-2xx and non-JSON bodies become readable errors. */
+export async function readJson<T = any>(response: Response, fallback: string): Promise<T> {
+  const data = await response.json().catch(() => null)
+  if (!response.ok) throw new Error(errorMessage(data?.detail, fallback))
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('서버 응답 형식 오류')
+  return data
+}

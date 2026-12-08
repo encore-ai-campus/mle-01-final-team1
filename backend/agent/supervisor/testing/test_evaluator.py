@@ -13,7 +13,7 @@ from unittest.mock import patch
 from .evaluator import (CASES_PATH, QUESTIONS_PATH, DIMENSIONS, FixtureServices, load_cases, load_questions, profile_fixture, run_case,
                         summary, usage_total, write_reports, evidence_checks, validate_requirements)
 from .semantic_judge import SemanticJudge, normalize_scores
-from ..contracts import SupervisorOutcome
+from ..candidate_budget import DEFAULT_CANDIDATE_LIMIT
 
 
 class ScriptedDecider:
@@ -30,8 +30,15 @@ class ScriptedDecider:
         return result(context) if callable(result) else deepcopy(result)
 
 
+# Product/Policy tasks must carry a search_spec (search contract v4); the scorer ignores its content.
+SEARCH_SPECS={'product':{'mode':'recommendations','product_types':['deposit']},
+              'policy':{'mode':'recommendations','semantic_query':'청년 지원 정책'}}
+
+
 def task(tid,agent,depends=(),sid=None):
-    return {'task_id':tid,'agent':agent,'objective':f'{tid} 작업','depends_on':list(depends),'scenario_id':sid}
+    t={'task_id':tid,'agent':agent,'objective':f'{tid} 작업','depends_on':list(depends),'scenario_id':sid}
+    if agent in SEARCH_SPECS: t['search_spec']=deepcopy(SEARCH_SPECS[agent])
+    return t
 
 
 def intent(operation='new',**kwargs):
@@ -242,7 +249,8 @@ class EvaluatorTests(unittest.TestCase):
         rows,_=self.run_script('E-01',[first,second])
         self.assertEqual([r['status'] for r in rows],['executed','executed'],[r.get('error') for r in rows])
         self.assertTrue(all(r['structural_pass'] for r in rows),[r['checks'] for r in rows])
-        self.assertEqual(rows[0]['candidate_limits']['product'],4)
+        # Two independent product purposes each keep the default limit within the per-agent budget.
+        self.assertEqual(rows[0]['candidate_limits']['product'],2*DEFAULT_CANDIDATE_LIMIT)
         self.assertEqual(rows[1]['candidate_limits']['product'],3)
         self.assertEqual(rows[1]['scenario_count'],1)
 

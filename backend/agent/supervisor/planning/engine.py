@@ -7,11 +7,11 @@ from dataclasses import dataclass, field
 from copy import deepcopy
 from uuid import uuid4
 import re
-from ..node_planning.registry import REGISTRY, Requirement
+from ..node_planning.registry import REGISTRY
 from ..node_planning.router import select_rule
 from ..node_planning.calculation_catalog import CALCULATIONS,parse_calculation
 from ..node_planning.lookup_catalog import LOOKUPS,parse_lookup
-from ..context.intake import extract, fact, parse_single, check_value, goals_from
+from ..context.intake import extract, fact, parse_single, check_value
 from ..context.collector import collect, fixture_ports, merge_context
 from ..node_planning.compiler import compile_template, value
 from ..context.requirements import requirements, derive, conflicts

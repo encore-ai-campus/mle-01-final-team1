@@ -1,7 +1,6 @@
 import unittest
-from copy import deepcopy
 from types import SimpleNamespace
-from agent.nodes.consultation_presentation_phase3 import condition_breakdown,attach_condition_source_refs,build_coverage,enrich_response,candidate_metric_rows
+from agent.nodes.presentation import condition_breakdown,attach_condition_source_refs,build_coverage,enrich_response,candidate_metric_rows
 
 
 def candidate(member='가입 대상 제한 없음',special='우대 조건 없음'):

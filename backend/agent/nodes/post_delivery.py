@@ -1,7 +1,6 @@
 """전달 확인 이후의 Memory/Snapshot 서비스 경계. 개발 콘솔에서는 실제 DB 쓰기 없음."""
 from __future__ import annotations
 from copy import deepcopy
-from agent.node_agents.final_advice_agent.tools.result_resolver import latest_question
 
 
 def delivered_snapshot(state):

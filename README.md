@@ -22,7 +22,7 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
 
 | 설정 | 필요한 값과 용도 |
 | --- | --- |
-| PostgreSQL | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`. 로그인, 프로필, 상담 기록에 사용합니다. 팀 연결 정보는 [공용 DB 운영 가이드](docs/Supabase%20공용%20DB%20운영%20가이드.md)를 참고하세요. |
+| PostgreSQL | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`. 로그인, 프로필, 상담 기록에 사용합니다. 팀 연결 정보는 [공용 DB 운영 가이드](docs/data/Supabase%20공용%20DB%20운영%20가이드.md)를 참고하세요. |
 | JWT | `JWT_SECRET_KEY`. 로그인 토큰을 서명하고 검증하는 백엔드 비밀키입니다. |
 | Neo4j | `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD`, 필요 시 `NEO4J_DATABASE`. 적재된 상품·정책 그래프와 벡터 인덱스를 조회하는 데 사용합니다. |
 | OpenAI | `OPENAI_API_KEY`, `OPENAI_MODEL`. 상담 워크플로우의 모델 호출과 정책 검색용 임베딩 생성에 사용합니다. |
@@ -63,6 +63,7 @@ npm run dev -- --host 127.0.0.1
 | [`backend/agent/`](backend/agent/) | Supervisor, 상품·정책 검색, 근거 검수와 답변 생성 |
 | [`data/processed/`](data/processed/) | 적재에 사용하는 금융상품·청년정책 정제 JSON |
 | [`scripts/`](scripts/) | Neo4j 스키마·적재, 정책 임베딩, 데이터 검증 스크립트 |
+| [`docs/`](docs/README.md) | 기능별 설계·계약 문서, 테스트와 CI 안내 |
 
 ## Neo4j 적재·검증 및 GraphRAG PoC
 

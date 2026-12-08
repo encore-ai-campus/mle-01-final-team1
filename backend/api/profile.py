@@ -221,13 +221,13 @@ def get_my_profile(
 
     with SessionLocal() as db:
         basic = db.execute(
-            select(basic_profiles)
-            .where(basic_profiles.c.user_id == user_id)
+            select(basic_profiles())
+            .where(basic_profiles().c.user_id == user_id)
         ).mappings().one_or_none()
 
         financial = db.execute(
-            select(financial_profiles)
-            .where(financial_profiles.c.user_id == user_id)
+            select(financial_profiles())
+            .where(financial_profiles().c.user_id == user_id)
         ).mappings().one_or_none()
 
     return {

@@ -3,8 +3,13 @@ from copy import deepcopy
 import unittest
 from agent.node_agents.final_advice_agent.agent import prepare_advice, run_final_advice, run_safe_fallback
 from agent.node_agents.final_advice_agent.testing.fixtures import task, envelope, state, case, ReplayModel
-from agent.guardrails.output_guard import validate_advice, next_advice_stage
+from agent.nodes.output_guard import validate_advice, next_advice_stage
 from agent.nodes.renderer import render_response
+
+
+# The policy fixture search returns conditional (needs_check) candidates, so its
+# search outcome is `partial` and so is the drafted answer's coverage (phase3).
+POLICY_STATUS='partial'
 
 
 def policy_state():
@@ -54,7 +59,7 @@ class PolicyTextTests(unittest.TestCase):
 
     def test_all_policy_sources_guard_and_renderer(self):
         s=policy_state(); r,_,_=prepare_advice(s);keys=[k for k,v in r.items.items() if v['kind'] in ('C','T')]
-        result,capture=compose(s,draft('\n'.join('[['+k+']]' for k in keys),keys));self.assertEqual(result['status'],'draft_ready')
+        result,capture=compose(s,draft('\n'.join('[['+k+']]' for k in keys),keys));self.assertEqual(result['status'],POLICY_STATUS)
         view=verified_view(s,result,capture);self.assertEqual(len(view['candidate_cards']),3)
         for expected in ('1인가구','20만원','24개월','100%','60%','2026-12-31','19 ~ 39세'):
             self.assertIn(expected,view['answer'])
@@ -122,12 +127,17 @@ class PolicyTextTests(unittest.TestCase):
 
     def test_exact_numeric_name_and_numbered_heading(self):
         r,capture=compose(policy_state(),draft('1. 가상 청년 1인가구 안심계약 지원\n2. 자격을 확인하세요.',['C0001'],title='1. 가상 청년 1인가구 안심계약 지원'))
-        self.assertEqual(r['status'],'draft_ready');self.assertIn('1인가구',r['final_advice']['sections'][0]['title']);self.assertTrue(r['final_advice']['sections'][0]['body'].startswith('- '))
+        self.assertEqual(r['status'],POLICY_STATUS);self.assertIn('1인가구',r['final_advice']['sections'][0]['title']);self.assertTrue(r['final_advice']['sections'][0]['body'].startswith('- '))
 
     def test_exact_declared_benefit_phrase(self):
         s=policy_state(); resolved,_,_=prepare_advice(s);key,item=next((k,v) for k,v in resolved.items.items() if v['kind']=='T' and '24개월' in v['payload']['value'])
-        r,capture=compose(s,draft(item['payload']['value'],[key]));self.assertEqual(r['status'],'draft_ready')
-        self.assertIn('가상 청년월세 지원',r['final_advice']['sections'][0]['body']);self.assertEqual(len(verified_view(s,r,capture)['candidate_cards']),1)
+        r,capture=compose(s,draft(item['payload']['value'],[key]));self.assertEqual(r['status'],POLICY_STATUS)
+        self.assertIn('가상 청년월세 지원',r['final_advice']['sections'][0]['body'])
+        # Verified candidates of the same search run are all delivered; the server comparison
+        # section references every comparable candidate, so the cited one is among the selected.
+        cards=verified_view(s,r,capture)['candidate_cards']
+        self.assertEqual({c['ref']['source_run_id'] for c in cards},{'run_youth_benefits'})
+        self.assertIn('가상 청년월세 지원',[c['name'] for c in cards if c['selected_for_answer']])
 
     def test_bare_known_number_is_not_grounding(self):
         r,_=compose(policy_state(),draft('매월 20만원 확정 지급',['C0002','T0005']));self.assertEqual(r['status'],'failed');self.assertEqual(r['diagnostics']['error_details']['reason'],'unreferenced_number')
@@ -159,7 +169,7 @@ class PolicyTextTests(unittest.TestCase):
         s=policy_state();result,capture=compose(s,draft('[[T0005]]',['T0005']));s['final_advice']=result['final_advice'];s['agent_results']['youth_benefits']['data']['candidates'][1]['key_attributes']['benefits'][0]['description']='변경된 자료';v,issues=validate_advice(s,capture[0]);self.assertIsNone(v);self.assertTrue(issues)
 
     def test_retry_receives_safe_location_feedback(self):
-        s=policy_state();bad,_=compose(s,draft('20만원 확정',['C0001']));model=ReplayModel(draft('[[T0001]]',['T0001']));r=run_final_advice(s,model=model,repair_code=bad['diagnostics']['code'],repair_details=bad['diagnostics']['error_details']);self.assertEqual(r['status'],'draft_ready');self.assertEqual(model.context['repair_feedback']['details']['field'],'sections[0].body');self.assertNotIn('20만원 확정',str(model.context['repair_feedback']))
+        s=policy_state();bad,_=compose(s,draft('20만원 확정',['C0001']));model=ReplayModel(draft('[[T0001]]',['T0001']));r=run_final_advice(s,model=model,repair_code=bad['diagnostics']['code'],repair_details=bad['diagnostics']['error_details']);self.assertEqual(r['status'],POLICY_STATUS);self.assertEqual(model.context['repair_feedback']['details']['field'],'sections[0].body');self.assertNotIn('20만원 확정',str(model.context['repair_feedback']))
 
     def test_fallback_keeps_verified_candidates_and_conditions(self):
         s=policy_state();before=deepcopy(s);capture=[];r=run_safe_fallback(s,draft_sink=capture.append);self.assertEqual(r['status'],'partial');self.assertEqual(r['diagnostics']['model_calls'],0);self.assertEqual(s,before);view=verified_view(s,r,capture);self.assertEqual(len(view['candidate_cards']),3);self.assertIn('20만원',view['answer']);self.assertIn('자동 문장 작성에 실패',view['answer'])

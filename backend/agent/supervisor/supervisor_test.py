@@ -11,7 +11,6 @@ if __name__=='__main__' and not __package__:
 
 import argparse
 import importlib.util
-import json
 import os
 import sys
 from datetime import datetime

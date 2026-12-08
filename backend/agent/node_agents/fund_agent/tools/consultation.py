@@ -2,7 +2,7 @@
 from typing import Literal
 from pydantic import Field
 from ..runtime.core import Input, Money, Months, Rate, Blocked, fund_tool
-from agent.finance_arithmetic import savings_principal, deposit_allocation, housing_gap, schedule_goals, termination_estimate
+from agent.node_agents.fund_agent.runtime.arithmetic import savings_principal, deposit_allocation, housing_gap, schedule_goals, termination_estimate
 
 class SavingsPrincipal(Input):
     monthly_contribution_krw: Money

@@ -9,7 +9,7 @@ from neo4j import RoutingControl
 
 from agent.node_agents.search.contracts import SearchRequest
 from agent.node_agents.search.neo4j_searcher import Neo4jSearcher
-from agent.search_spec import normalize_spec
+from agent.contracts.search_spec import normalize_spec
 
 
 @pytest.mark.skipif(

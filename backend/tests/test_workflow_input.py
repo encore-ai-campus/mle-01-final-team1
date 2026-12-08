@@ -1,6 +1,6 @@
 """개발용 실행점의 출력/스트림 경계 검사. 실제 모델 API나 가짜 운영 Agent를 만들지 않는다."""
 import unittest
-from agent.workflow_input import run_stream, show_update, result_view, environment_info
+from agent.graph.cli import run_stream, show_update, result_view, environment_info
 
 
 class WorkflowInputTests(unittest.TestCase):

@@ -111,8 +111,8 @@ class CurrentSearchTests(unittest.TestCase):
     def test_public_agent_entry(self):
         m=ReplayModel([call()]);out=build_fund_agent(m).invoke(request(envelope('product',[product()])));self.assertEqual(out['status'],'completed',out);self.assertEqual(m.calls,1)
     def test_public_binding_contract(self):
-        fake=ModuleType('agent.workflow');fake.AgentBinding=lambda **kw:SimpleNamespace(**kw);fake.profile_view_for_task=lambda *a,**kw:{'financial_profile':{},'basic_profile':{}}
-        with patch.dict('sys.modules',{'agent.workflow':fake}):
+        fake=ModuleType('agent.graph.workflow');fake.AgentBinding=lambda **kw:SimpleNamespace(**kw);fake.profile_view_for_task=lambda *a,**kw:{'financial_profile':{},'basic_profile':{}}
+        with patch.dict('sys.modules',{'agent.graph.workflow':fake}):
             b=build_fund_binding(ReplayModel([call()]));self.assertIn('profile_view',b.prepare({},{}));self.assertEqual(b.invoke(request(envelope('product',[product()])),None)['status'],'completed')
     def test_console_load(self):
         with tempfile.TemporaryDirectory() as d:

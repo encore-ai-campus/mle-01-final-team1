@@ -13,7 +13,7 @@ from urllib.error import HTTPError
 from urllib.parse import quote, urlsplit
 from urllib.request import Request, urlopen
 
-from agent.search_spec import compare, number, RECORDS
+from agent.contracts.search_spec import compare, number, RECORDS
 from .contracts import rate_option_evidence_matches
 from .engine import _eligibility
 from .amount_limits import explicit_limits

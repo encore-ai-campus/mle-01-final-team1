@@ -125,10 +125,6 @@ def current_review_rejections(source: dict[str, Any]) -> tuple[str, ...]:
     return tuple(ids)
 
 
-def has_current_review_rejection(source: dict[str, Any]) -> bool:
-    return bool(current_review_rejections(source))
-
-
 def execution_retry_candidates(source: dict[str, Any]) -> tuple[str, ...]:
     """Parent workflow requests a replan while executing; no automatic retry on ordinary revisit.
 
@@ -181,7 +177,7 @@ def run(supervisor: "Supervisor", state: SupervisorWorkingState) -> dict[str, An
             for task in draft["tasks"]:
                 if isinstance(task, dict) and isinstance(task.get("objective"), str) and suffix not in task["objective"]:
                     task["objective"] += suffix
-        from agent.candidate_fanout import prepare_draft
+        from agent.candidates.fanout import prepare_draft
         draft = prepare_draft(draft, intent, scenario)
         requested = decision.get("retry_task_ids", [])
         allowed = set(execution_retry_candidates(src))

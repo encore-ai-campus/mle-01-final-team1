@@ -2,7 +2,7 @@
 import unittest
 from copy import deepcopy
 from types import SimpleNamespace
-from agent.supervisor.tools.contract_intake_phase2 import extract_report, profile_match, prepare_contract_context
+from agent.supervisor.tools.contract_intake import extract_report, profile_match, prepare_contract_context
 
 PATH='financial_profile.holdings'
 TEXT='저는 푸른 적금에 가입해서 월 30만원씩 납입하고 있습니다.'

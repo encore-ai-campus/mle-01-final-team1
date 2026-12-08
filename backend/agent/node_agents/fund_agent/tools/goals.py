@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Literal
 from decimal import Decimal as D
 from pydantic import Field
-from ..runtime.core import Input, Money, Months, Rate, Compounds, MAX_MONEY, fund_tool, Blocked, ceil_won
+from ..runtime.core import Input, Money, Months, Rate, Compounds, MAX_MONEY, fund_tool, Blocked
 from .deposits import SavingsInput, calculate_savings_maturity
 
 

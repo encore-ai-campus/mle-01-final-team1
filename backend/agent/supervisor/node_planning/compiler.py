@@ -1,6 +1,5 @@
 """Compile a registered recipe to a validated task DAG."""
-from .commands import Builder, value, validate, waves
-from ..planning.allocation import allocate_goals
+from .commands import Builder, value
 from .registry import REGISTRY
 from .flows import flow_view
 from ..scenario_planning.compiler import compile_scenarios

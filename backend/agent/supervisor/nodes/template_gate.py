@@ -4,19 +4,17 @@ Preview-extracted amounts, contract identity guesses and arbitrary memory text
 never authorize an executable plan. Only authenticated/source-validated values
 and existing API clarification fields can be promoted.
 """
-from copy import deepcopy
 from ..node_planning.flows import DIRECT_TYPES
 from ..node_planning.compiler import compile_template
 from ..contracts import validate_decision, validate_questions, validate_intent_scenarios, normalize_plan
 from ..candidate_budget import apply_candidate_limits, validate_candidate_limits
-from ..tools.profile_fields import canonical_profile_path, validate_overlay
 from ..tools.scenarios import prepare_scenarios
 from .scoped_template_gate import scoped_decision
 from .calculation_gate import calculation_decision
 from ..node_planning.calculation_catalog import CALCULATIONS
 from ..node_planning.lookup_catalog import LOOKUPS,parse_lookup
-from agent.consultation_context import field_info, checked_answer, canonical
-from agent.candidate_fanout import prepare_draft
+from agent.consultation.context import field_info, checked_answer, canonical
+from agent.candidates.fanout import prepare_draft
 
 SIMPLE = {'saving_recommendation','deposit_allocation','product_policy_combination'}
 
@@ -32,7 +30,7 @@ def _question(field):
     return {'question':f'{label}을(를) 알려주세요.','fields':[field],'target':'supervisor'}
 
 def _reported_profile(ctx):
-    from agent.consultation_requirements import reported_profile_values
+    from agent.consultation.requirements import reported_profile_values
     return reported_profile_values(ctx)
 
 def direct_decision(template_id,question,source,*,simple_proven=False):

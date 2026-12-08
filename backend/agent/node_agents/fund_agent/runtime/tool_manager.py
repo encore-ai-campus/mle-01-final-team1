@@ -1,13 +1,12 @@
 """도구 자체 스키마 기반 검증, 신뢰된 값 해석, 결과 및 차단 사유 수집."""
 from __future__ import annotations
-import json
 import re
 from copy import deepcopy
 from decimal import Decimal
 from datetime import date
 from typing import Any
 from pydantic import ValidationError
-from .core import Blocked, Input, json_value, validate, decimal_number
+from .core import Blocked, json_value, validate
 from ..inputs.adapters import profile_fields, candidate_index, candidate_terms, candidate_benefit, get_path
 from ..inputs.search_adapter import fact_index, resolve_fact, metric
 from ..tools import discover_tools
@@ -18,7 +17,7 @@ def quote_value(quote: str, key: str, texts: tuple[str,...]):
     """LLM이 추출한 수치를 원질문/상위 지시의 실제 문자열과 대조하고 코드로 단위를 환산."""
     if not isinstance(quote,str) or not quote or not any(re.search(r'(?<![0-9.,])'+re.escape(quote)+r'(?![0-9])', t) for t in texts):
         raise Blocked([key],'원질문 또는 상위 지시에서 수치의 인용문을 확인할 수 없습니다.')
-    from agent.consultation_context import parse_money, parse_duration
+    from agent.consultation.context import parse_money, parse_duration
     if key.endswith('_krw'):
         amount=parse_money(quote)
         if amount is not None:return amount
@@ -91,19 +90,19 @@ class ToolManager:
                           **{k:v for k,v in (self.request.get('profile_view') or {}).items() if k not in {'financial_profile','basic_profile'}}}
                     x=get_path(root,ref.removeprefix('profile.'))
                 elif ref.startswith('consultation.'):
-                    from agent.consultation_context import canonical
+                    from agent.consultation.context import canonical
                     parts=ref.split('.')
                     if len(parts)!=3 or parts[2]!='value' or canonical(key)!=parts[1]:
                         raise Blocked([key],'Consultation reference field mismatch')
                     fact=(self.request.get('consultation_inputs') or {}).get(parts[1])
-                    from agent.clarification_intake import valid_fact
+                    from agent.consultation.clarification import valid_fact
                     if not valid_fact(parts[1],fact,self.request.get('consultation_inputs') or {}):
                         raise Blocked([key],'Missing or invalid consultation input')
                     x=fact['value']
                 elif ref.startswith('result.'):
                     x=get_path(self.results,ref.removeprefix('result.'))
                 elif ref.startswith('extra_answers.'):
-                    from agent.consultation_requirements import read_scoped_answer
+                    from agent.consultation.requirements import read_scoped_answer
                     try:
                         x=read_scoped_answer(self.request.get('extra_answers'),ref.removeprefix('extra_answers.'))
                     except (KeyError,ValueError,TypeError):
@@ -195,7 +194,14 @@ class ToolManager:
                 elif isinstance(x,list):
                     for v in x:check_benefits(v)
             check_benefits(values)
-        # 직접 제공한 null은 자동 채우지 않는다. 없는 필드에만 프로필의 같은 키를 채운다.
+        # 직접 제공한 null은 자동 채우지 않는다. 없는 필드에만 이번 상담에서 확인된 같은 의미의
+        # 사용자 값(consultation_inputs), 그다음 프로필의 같은 키를 채운다. 이미 말한 값을 다시 묻지 않는다.
+        known=self.request.get('consultation_inputs') or {}
+        for key in spec.schema.model_fields:
+            if key not in values and isinstance(known.get(key),dict):
+                from agent.consultation.clarification import valid_fact
+                if valid_fact(key,known[key],known):
+                    values[key]=self.resolve({'ref':f'consultation.{key}.value'},key,provenance,trusted=trusted)
         for key in spec.schema.model_fields:
             if key not in values and key in self.profile:
                 values[key]=self.profile[key];provenance.append({'field':key,'ref':'profile.financial_profile.'+key})

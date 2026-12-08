@@ -5,20 +5,19 @@ from __future__ import annotations
 import json
 import random
 import unittest
-from copy import deepcopy
 from decimal import Decimal as D, ROUND_HALF_UP, localcontext
 from types import SimpleNamespace
 from pydantic import ValidationError
 from agent.node_agents.fund_agent import discover_tools, run_calculations, run_fund_agent
 from agent.node_agents.fund_agent.runtime.core import Blocked
 from agent.node_agents.fund_agent.tools.diagnosis import *
+from agent.node_agents.fund_agent.tools.consultation import calculate_savings_principal
 from agent.node_agents.fund_agent.tools.deposits import *
 from agent.node_agents.fund_agent.tools.loans import *
 from agent.node_agents.fund_agent.tools.benefits import *
 from agent.node_agents.fund_agent.tools.goals import *
 from agent.node_agents.fund_agent.tools.projection import *
 from agent.node_agents.fund_agent.inputs.adapters import candidate_index, candidate_terms, candidate_benefit, profile_fields
-from agent.node_agents.fund_agent.runtime.tool_manager import ToolManager
 
 
 def rounded(x):return int(D(x).quantize(D(1),rounding=ROUND_HALF_UP))
@@ -64,7 +63,7 @@ def projection(**kw):return dict(horizon_months=12,total_assets_krw=10000000,ava
 
 
 class DiagnosisTests(unittest.TestCase):
-    def test_principal_f02(self): self.assertEqual(calculate_principal(dict(monthly_contribution_krw=500000,months=24))['principal_krw'],12000000)
+    def test_principal_f02(self): self.assertEqual(calculate_savings_principal(dict(monthly_contribution_krw=500000,term_months=24))['principal_krw'],12000000)
     def test_net_worth(self): self.assertEqual(calculate_net_worth(dict(total_assets_krw=10000000,total_debt_krw=6000000))['net_worth_krw'],4000000)
     def test_cashflow_b07(self):
         self.assertEqual(calculate_cashflow(dict(monthly_net_income_krw=2800000,monthly_living_expenses_krw=1500000,monthly_debt_payment_krw=0,additional_monthly_expense_krw=600000))['monthly_surplus_krw'],700000)
@@ -75,7 +74,7 @@ class DiagnosisTests(unittest.TestCase):
         self.assertEqual((x['new_savings_capacity_krw'],x['monthly_shortfall_krw']),(0,150000))
     def test_bool_and_negative(self):
         for v in (True,-1,1.5,'1000'):
-            with self.subTest(v=v),self.assertRaises(ValidationError):calculate_principal(dict(monthly_contribution_krw=v,months=12))
+            with self.subTest(v=v),self.assertRaises(ValidationError):calculate_savings_principal(dict(monthly_contribution_krw=v,term_months=12))
     def test_debt_burden_zero(self):self.assertIsNone(calculate_debt_burden(dict(monthly_net_income_krw=0,monthly_debt_payment_krw=0))['debt_burden_pct'])
     def test_debt_burden(self):self.assertEqual(calculate_debt_burden(dict(monthly_net_income_krw=2500000,monthly_debt_payment_krw=250000))['debt_burden_pct'],D(10))
     def test_gap(self):self.assertEqual(calculate_funding_gap(dict(target_amount_krw=10000000,available_assets_krw=5000000))['funding_gap_krw'],5000000)
@@ -253,7 +252,13 @@ class ProjectionTests(unittest.TestCase):
 
 class AdapterAndAgentTests(unittest.TestCase):
     def test_tool_discovery(self):
-        specs=discover_tools();self.assertEqual(len(specs),19);self.assertTrue(all(s.description and s.schema.model_fields for s in specs.values()))
+        specs=discover_tools()
+        expected={'allocate_goal_budget','allocate_goal_schedule','calculate_cashflow','calculate_debt_burden','calculate_deposit_allocation',
+                  'calculate_deposit_maturity','calculate_early_repayment','calculate_early_termination','calculate_funding_gap','calculate_goal_amount',
+                  'calculate_housing_funding_gap','calculate_loan_schedule','calculate_net_worth','calculate_policy_benefit','calculate_savings_principal',
+                  'calculate_savings_capacity','calculate_savings_maturity','calculate_savings_principal','calculate_target_horizon',
+                  'estimate_savings_termination','project_future_assets','solve_goal_period','solve_loan_capacity','solve_savings_goal'}
+        self.assertEqual(set(specs),expected);self.assertTrue(all(s.description and s.schema.model_fields for s in specs.values()))
     def test_document_candidate_rate(self):
         r=req(upstream_results=candidate_result([deposit_candidate()]));idx=candidate_index(r);values,meta=candidate_terms(idx['product/r_product/c1'],kind='deposit',principal_krw=5000000)
         self.assertEqual(values['annual_rate_pct'],D('3.6'));self.assertEqual(calculate_deposit_maturity(values)['gross_interest_krw'],180000);self.assertEqual(meta['evidence_refs'],['doc_example_base'])
@@ -298,7 +303,7 @@ class AdapterAndAgentTests(unittest.TestCase):
         self.assertEqual(profile_fields(r)['existing_monthly_contribution_krw'],300000)
     def test_f02_actual_supervisor_objective(self):
         r=req(task_id='fund_total',objective='매월 500,000원을 24개월 납입하는 경우의 이자 제외 총 납입 원금을 계산하고, 금리 미반영임을 명시한다.',user_query='매달 50만 원씩 2년 동안 모으면 얼마야?')
-        x=run_calculations(r,[call('calculate_principal',{'monthly_contribution_krw':{'quote':'50만 원'},'months':{'quote':'2년'}})],expected_tools=['calculate_principal']);self.assertEqual(x['status'],'completed');self.assertEqual(x['data']['calculations'][0]['data']['principal_krw'],12000000);self.assertEqual(x['task_id'],'fund_total');json.dumps(x,ensure_ascii=False)
+        x=run_calculations(r,[call('calculate_savings_principal',{'monthly_contribution_krw':{'quote':'50만 원'},'term_months':{'quote':'2년'}})],expected_tools=['calculate_savings_principal']);self.assertEqual(x['status'],'completed');self.assertEqual(x['data']['calculations'][0]['data']['principal_krw'],12000000);self.assertEqual(x['task_id'],'fund_total');json.dumps(x,ensure_ascii=False)
     def test_b07_actual_supervisor_objective(self):
         r=req(task_id='move_cashflow',objective='가용자산 500만 원, 월 실수령 280만 원, 현재 생활비 150만 원 및 월세 60만 원을 반영해 보증금 마련 부족분과 독립 후 월 저축 여력을 평가한다. 선행 조사에서 확인된 지원·대출 조건을 반영하되 상환액이나 초기 이사비 등 미확정 값은 조건부로 구분한다.',user_query='보증금 1,000만 원에 월세 60만 원인 집으로 독립하고 싶어.',profile_view={'financial_profile':{'available_assets_krw':5000000,'monthly_net_income_krw':2800000,'monthly_living_expenses_krw':1500000,'monthly_debt_payment_krw':0},'horizon_months':12},upstream_results=candidate_result([loan_candidate()]))
         x=run_calculations(r,[call('calculate_funding_gap',{'target_amount_krw':{'quote':'1,000만 원'}},'gap'),call('calculate_loan_schedule',{'candidate_terms':{'candidate_ref':'product/r_product/l1','kind':'loan','rate_basis':'average_rate','principal_krw':{'ref':'result.gap.funding_gap_krw'},'term_months':{'ref':'profile.horizon_months'}}},'loan'),call('calculate_cashflow',{'additional_monthly_expense_krw':{'quote':'60만 원'},'new_monthly_debt_payment_krw':{'ref':'result.loan.first_month_payment_krw'}},'flow')],expected_tools=['calculate_funding_gap','calculate_loan_schedule','calculate_cashflow']);self.assertEqual(x['status'],'completed');self.assertEqual(x['data']['calculations'][2]['data']['monthly_surplus_krw'],682125);self.assertEqual(x['data']['calculations'][1]['data']['last_month_payment_krw'],5017875)
@@ -309,9 +314,9 @@ class AdapterAndAgentTests(unittest.TestCase):
         r=req(objective='목표 1,300만 원, 월 100만 원',user_query='목표 1,300만 원',profile_view={'financial_profile':{'available_assets_krw':0}},upstream_results=candidate_result([savings_candidate()]))
         x=run_calculations(r,[call('solve_savings_goal',{'candidate_goal_terms':{'candidate_ref':'product/r_product/s1','rate_basis':'max_rate','contribution_timing':'beginning'},'target_amount_krw':{'quote':'1,300만 원'},'initial_goal_assets_krw':{'ref':'profile.financial_profile.available_assets_krw'},'monthly_budget_krw':{'quote':'100만 원'},'amount_basis':'gross'})]);self.assertEqual(x['status'],'completed');self.assertEqual(x['data']['calculations'][0]['data']['max_monthly_contribution_krw'],600000)
     def test_direct_llm_numbers_blocked(self):
-        x=run_calculations(req(),[call('calculate_principal',{'monthly_contribution_krw':500000,'months':24})]);self.assertEqual(x['status'],'needs_input')
+        x=run_calculations(req(),[call('calculate_savings_principal',{'monthly_contribution_krw':500000,'term_months':24})]);self.assertEqual(x['status'],'needs_input')
     def test_fabricated_quote(self):
-        x=run_calculations(req(user_query='매월 10만 원'),[call('calculate_principal',{'monthly_contribution_krw':{'quote':'500만 원'},'months':{'quote':'24개월'}})]);self.assertEqual(x['status'],'needs_input')
+        x=run_calculations(req(user_query='매월 10만 원'),[call('calculate_savings_principal',{'monthly_contribution_krw':{'quote':'500만 원'},'term_months':{'quote':'24개월'}})]);self.assertEqual(x['status'],'needs_input')
     def test_required_tool_completion(self):
         x=run_calculations(req(profile_view={'financial_profile':{'total_assets_krw':100,'total_debt_krw':0}}),[call('calculate_net_worth')],expected_tools=['calculate_funding_gap']);self.assertEqual(x['status'],'needs_input');self.assertIn('required_tool:calculate_funding_gap',x['needed_fields'])
     def test_missing_control(self):
@@ -320,10 +325,10 @@ class AdapterAndAgentTests(unittest.TestCase):
         class MockModel:
             def bind_tools(self,tools,tool_choice):self.tools=tools;return self
             def invoke(self,messages,**kwargs):
-                return SimpleNamespace(tool_calls=[{'name':'calculate_principal','args':{'arguments':{'monthly_contribution_krw':{'quote':'50만 원'},'months':{'quote':'24개월'}}}}],invalid_tool_calls=[])
-        x=run_fund_agent(req(objective='50만 원, 24개월 원금 계산'),model=MockModel(),expected_tools=['calculate_principal']);self.assertEqual(x['status'],'completed');self.assertEqual(x['data']['calculations'][0]['data']['principal_krw'],12000000)
+                return SimpleNamespace(tool_calls=[{'name':'calculate_savings_principal','args':{'arguments':{'monthly_contribution_krw':{'quote':'50만 원'},'term_months':{'quote':'24개월'}}}}],invalid_tool_calls=[])
+        x=run_fund_agent(req(objective='50만 원, 24개월 원금 계산'),model=MockModel(),expected_tools=['calculate_savings_principal']);self.assertEqual(x['status'],'completed');self.assertEqual(x['data']['calculations'][0]['data']['principal_krw'],12000000)
     def test_quote_suffix_rejected(self):
-        x=run_calculations(req(user_query='월 50만 원 24개월'),[call('calculate_principal',{'monthly_contribution_krw':{'quote':'0만 원'},'months':{'quote':'24개월'}})])
+        x=run_calculations(req(user_query='월 50만 원 24개월'),[call('calculate_savings_principal',{'monthly_contribution_krw':{'quote':'0만 원'},'term_months':{'quote':'24개월'}})])
         self.assertEqual(x['status'],'needs_input')
     def test_disclosure_month_mismatch(self):
         c=deposit_candidate();c['rate_options'][0]['disclosure_month']='202509'
