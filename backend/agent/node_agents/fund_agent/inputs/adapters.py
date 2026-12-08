@@ -124,9 +124,13 @@ def candidate_terms(entry:dict,*,kind:str,rate_option_id:str|None=None,rate_basi
     if rate_basis=='average_rate': notes.append('과거 신규 취급 평균금리 가정; 개별 적용금리 아님')
     if (c.get('eligibility') or {}).get('status')!='eligible': notes.append('기재된 가입 조건 일부 미확인' if catalog is not None else '가입 자격 미확인')
     # 외부에서 금리나 이자 유형을 덮어쓸 수 없다.
-    allowed_inputs={'deposit':{'principal_krw','tax_rate_pct','compounds_per_year'},'savings':{'monthly_contribution_krw','tax_rate_pct','compounds_per_year','contribution_timing'},'loan':{'principal_krw','term_months','fees_krw'}}[kind]
+    allowed_inputs={'deposit':{'principal_krw','tax_rate_pct','compounds_per_year','term_months'},'savings':{'monthly_contribution_krw','tax_rate_pct','compounds_per_year','contribution_timing','term_months'},'loan':{'principal_krw','term_months','fees_krw'}}[kind]
     if set(inputs)-allowed_inputs: raise Blocked(['candidate_terms'],'상품 금리/옵션을 외부 인자로 덮어쓸 수 없습니다.')
     if kind in ('deposit','savings'):
+        # The user's term may be restated; it must equal the option's term (the option governs).
+        requested_term=inputs.pop('term_months',None)
+        if requested_term is not None and requested_term!=o.get('term_months'):
+            raise Blocked(['term_months'],'금리 옵션 기간과 요청 기간 불일치')
         interest={'단리':'simple','S':'simple','simple':'simple','복리':'compound','M':'compound','compound':'compound'}.get(o.get('rate_type',o.get('rate_type_code')))
         if interest is None: raise Blocked(['rate_type'],'단리/복리 구분 필요',source='product')
         saving_type=o.get('saving_type',o.get('saving_type_code'))

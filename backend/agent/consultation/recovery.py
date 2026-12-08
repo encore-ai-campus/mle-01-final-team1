@@ -164,9 +164,11 @@ def blocked_fund_tasks(state):
 def bind_maturity_candidate(request, candidates, tool_name, arguments):
     """Repair a flat maturity call only when candidate scope proves a unique option.
 
-    Do not fill missing amounts, taxes, payment timing or compound rules. Do not
-    override explicit terms or select another candidate. Existing candidate_terms
-    and ToolManager validation are still applied to the reconstructed wrapper.
+    Do not fill missing amounts, taxes or compound rules. An omitted savings payment
+    timing is left to the adapter's documented default (shown as an assumption),
+    as the Fund prompt instructs. A restated term must equal the option's term
+    (checked by the adapter). Rate/interest arguments are never accepted: the
+    option governs. Existing candidate_terms and ToolManager validation still apply.
     """
     kind = MATURITY_TOOLS.get(tool_name)
     scope = _dict(request.get('candidate_scope'))
@@ -187,11 +189,11 @@ def bind_maturity_candidate(request, candidates, tool_name, arguments):
     if c.get('product_type') not in expected_types[kind]:
         return arguments, False
     amount = 'principal_krw' if kind == 'deposit' else 'monthly_contribution_krw'
-    allowed = {amount, 'tax_rate_pct', 'compounds_per_year'} | ({'contribution_timing'} if kind == 'savings' else set())
+    allowed = {amount, 'tax_rate_pct', 'compounds_per_year', 'term_months'} | ({'contribution_timing'} if kind == 'savings' else set())
     # Explicit fields (including None) cannot be dropped or silently overridden.
     if set(arguments) - allowed or amount not in arguments or arguments[amount] is None:
         return arguments, False
-    if kind == 'savings' and arguments.get('contribution_timing') not in ('beginning', 'end'):
+    if kind == 'savings' and arguments.get('contribution_timing', 'end') not in ('beginning', 'end'):
         return arguments, False
     return {'candidate_terms': {'candidate_ref': ref, 'kind': kind, 'rate_option_id': scope['rate_option_id'],
                                 'rate_basis': 'base_rate', **deepcopy(arguments)}}, True
@@ -268,6 +270,8 @@ def execution_diagnostics(state):
         code = diagnostic_code(report.get(key))
         if code:
             result[key] = code
+    if isinstance(report.get('supervisor_error_detail'), str):
+        result['supervisor_error_detail'] = report['supervisor_error_detail'][:200]
     for key in ('composition', 'fallback'):
         code = diagnostic_code(_dict(report.get(key)).get('code'))
         if code:

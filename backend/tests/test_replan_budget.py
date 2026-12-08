@@ -283,3 +283,24 @@ def test_replan_cause_and_fund_failure_codes_reach_evaluation_diagnostics():
     out, _ = _run(fund_model=OutOfBudget())
     result = out['agent_results']['principal_check']
     assert result['status'] == 'failed' and 'FUND_WORK_BUDGET_EXHAUSTED' in result['warnings']
+
+
+class LiveLikeFundModel:
+    """The live model's calls: flat maturity arguments (no candidate_terms, no payment
+    timing, the user's term restated) and the principal with the user's quotes."""
+    def bind_tools(self, tools, tool_choice=None):
+        return self
+
+    def invoke(self, messages, config=None):
+        ctx = json.loads(messages[1][1])
+        args = {'monthly_contribution_krw': {'quote': '30만원'}, 'term_months': {'quote': '12개월'}}
+        name = 'calculate_savings_maturity' if ctx.get('candidate_refs') else 'calculate_savings_principal'
+        return SimpleNamespace(tool_calls=[{'name': name, 'alias': 'c', 'args': {'arguments': args}}], invalid_tool_calls=[])
+
+
+def test_live_like_flat_calls_compute_in_one_pass():
+    out, _ = _run(fund_model=LiveLikeFundModel())
+    report = out['workflow_report']
+    assert report['replans'] == []
+    assert {t['status'] for t in out['execution_plan']['tasks']} == {'completed'}
+    assert report['status'] == 'completed'

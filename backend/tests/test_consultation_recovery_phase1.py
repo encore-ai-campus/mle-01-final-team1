@@ -123,14 +123,23 @@ class RecoveryTests(unittest.TestCase):
         self.assertNotIn('tax_rate_pct',repaired['candidate_terms'])
         self.assertEqual(args,before)
 
-    def test_maturity_does_not_override_explicit_terms_or_guess_amount(self):
+    def test_maturity_repair_keeps_option_terms_and_never_guesses_amount(self):
         s,a,_,_,candidate,_ = fixture()
         req={'candidate_scope': a['candidate_scope'], 'plan_revision':2}
         entry={'candidate':candidate,'current_search':True,'source_task_id':'new','source_run_id':'run_search','issue':None}
-        for args in [{'monthly_contribution_krw':{'quote':'20만원'},'contribution_timing':'end','term_months':{'quote':'24개월'}},
-                     {'monthly_contribution_krw':{'quote':'20만원'}}, {'contribution_timing':'end'},
-                     {'candidate_terms':{'candidate_ref':'other'}}]:
+        # Never guess an amount or accept a rate/interest override.
+        for args in [{'contribution_timing':'end'}, {'candidate_terms':{'candidate_ref':'other'}},
+                     {'monthly_contribution_krw':{'quote':'20만원'},'annual_rate_pct':{'quote':'5%'}},
+                     {'monthly_contribution_krw':{'quote':'20만원'},'contribution_timing':'sometime'}]:
             self.assertEqual(bind_maturity_candidate(req,{'new/run_search/a':entry},'calculate_savings_maturity',args),(args,False))
+        # An omitted timing (documented month-end default) and a restated term (checked
+        # against the option by the adapter) are wrapped for the assigned candidate.
+        for args in [{'monthly_contribution_krw':{'quote':'20만원'}},
+                     {'monthly_contribution_krw':{'quote':'20만원'},'contribution_timing':'end','term_months':{'quote':'24개월'}}]:
+            repaired,changed=bind_maturity_candidate(req,{'new/run_search/a':entry},'calculate_savings_maturity',args)
+            self.assertTrue(changed)
+            self.assertEqual(repaired['candidate_terms']['candidate_ref'],'new/run_search/a')
+            self.assertEqual({k:v for k,v in repaired['candidate_terms'].items() if k in args},args)
         args={'monthly_contribution_krw':{'quote':'20만원'},'contribution_timing':'end'}
         self.assertEqual(bind_maturity_candidate(req,{'new/run_search/b':entry},'calculate_savings_maturity',args),(args,False))
         req['plan_revision']=3

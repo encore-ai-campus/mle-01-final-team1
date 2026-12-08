@@ -1,19 +1,7 @@
-"""금융 프로필의 대표값 기반 진단 및 단순 원금 계산."""
+"""금융 프로필의 대표값 기반 진단. 단순 원금은 calculate_savings_principal 하나로 계산한다."""
 from __future__ import annotations
 from decimal import Decimal as D
-from ..runtime.core import Input, Money, Months, fund_tool
-
-
-class PrincipalInput(Input):
-    monthly_contribution_krw: Money
-    months: Months
-
-
-@fund_tool('diagnosis')
-def calculate_principal(data: PrincipalInput) -> dict:
-    """매월 일정 금액을 모을 때 이자 제외 총 납입 원금을 계산한다. 프로필 불필요."""
-    return {'principal_krw': data.monthly_contribution_krw * data.months,
-            'months': data.months, 'assumptions': ['이자 미반영']}
+from ..runtime.core import Input, Money, fund_tool
 
 
 class CashflowInput(Input):

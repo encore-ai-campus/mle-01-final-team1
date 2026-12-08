@@ -238,6 +238,12 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
                 }:
                     report["supervisor_error_detail"] = message
 
+            if isinstance(exc, SupervisorContractError):
+                # Server-authored contract message (keys/IDs only). Cut any nested
+                # validator echo of input values and bound the length.
+                detail = str(exc).splitlines()[0].split("input_value")[0].strip()[:200]
+                if detail:
+                    report["supervisor_error_detail"] = detail
             code = diagnostic_code(str(exc))
             if code:
                 report["supervisor_error_code"] = code

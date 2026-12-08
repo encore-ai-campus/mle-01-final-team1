@@ -31,7 +31,7 @@ class ReviewModel:
 
 
 def calculate(payload,config):
-    return run_calculations(payload,[{'name':'calculate_principal','arguments':{'monthly_contribution_krw':100000,'months':12},'alias':'principal'}],trusted=True,as_of=date(2026,11,30))
+    return run_calculations(payload,[{'name':'calculate_savings_principal','arguments':{'monthly_contribution_krw':100000,'term_months':12},'alias':'principal'}],trusted=True,as_of=date(2026,11,30))
 
 
 def binding(invoke=calculate): return AgentBinding(prepare=lambda s,t:{'profile_view':{}},invoke=invoke)

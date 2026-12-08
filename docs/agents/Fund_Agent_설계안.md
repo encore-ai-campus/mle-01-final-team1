@@ -84,7 +84,7 @@ workflow = build_workflow(agents={
 |---|---|---|
 | Product recommendations | `data.candidates[].key_attributes.rate_options[]`, `selected_rate_option_id`, `disclosure_id` | 선택된 단일 옵션만 사용. `%/year`/`month`, 금리 기준, 근거 참조를 검증하고 Python 스키마로 변환. |
 | Product rate | `base_rate`, `max_rate`, `min_rate`, `average_rate`의 `{value, unit, evidence_ref, as_of}` | 값과 단위 및 근거 검증. 우대 최고금리와 대출 공시금리는 조건부. `average_new_loans`를 개인 적용금리로 확정하지 않음. |
-| Product type | `rate_type`, `saving_type`, `repayment_type` | 단리/복리, 정액·자유적립식, 만기일시/원리금균등/원금균등 연결. 자유적립식은 사용자의 월 납입액을 일정으로 보고 "매월 같은 금액 납입" 가정을 표시한다. 적금 납입 시점을 사용자가 말하지 않았으면 문서화된 기본값(월말)을 가정으로 표시한다. 분할상환 일반 명칭, 공시에 없는 복리 주기는 보류(`source=product`). 사용자 금액이 후보의 공시 한도·최소 가입금액을 벗어나도 금액은 이미 주어졌으므로 다시 묻지 않고 그 후보만 보류한다(`source=product`). |
+| Product type | `rate_type`, `saving_type`, `repayment_type` | 단리/복리, 정액·자유적립식, 만기일시/원리금균등/원금균등 연결. 자유적립식은 사용자의 월 납입액을 일정으로 보고 "매월 같은 금액 납입" 가정을 표시한다. 적금 납입 시점을 사용자가 말하지 않았으면 문서화된 기본값(월말)을 가정으로 표시한다. 분할상환 일반 명칭, 공시에 없는 복리 주기는 보류(`source=product`). 사용자 금액이 후보의 공시 한도·최소 가입금액을 벗어나도 금액은 이미 주어졌으므로 다시 묻지 않고 그 후보만 보류한다(`source=product`). 후보 작업에서 모델이 `candidate_terms` 없이 금액만(필요하면 같은 기간·납입 시점과 함께) 넘기면 서버가 배정 후보의 옵션으로 감싸 계산한다. 기간이 옵션과 다르거나 금리·이자 유형을 넘기면 감싸지 않는다. |
 | Policy recommendations | `key_attributes.benefits[]`의 `benefit_id`, `description`, `evidence_ref`, 구조화된 매칭 조건 | 정확한 지급조건이 모두 구조화된 경우에만 기존 BenefitInput으로 변환. 조건부 지원, 최대금액, 지급일/기간/수단 미상은 `needs_input`. 현재 검색기의 matching_contribution은 실제 지급 총액을 확정하기에 부족할 수 있음. |
 | Product/Policy facts | `data.facts[]`의 `fact_id`, `entity_ref`, `field`, `status`, `source_kind`, `value`, `unit`, `baseline_ref` | `fact_ref`로 숫자/지원금 일부 및 지원하는 계약 열거값/날짜를 직접 참조. 실제 개인 계약의 ID, snapshot, 값 충돌, 단위, 출처 검사. 공개 공시를 개인 계약값으로 승격하지 않음. |
 
