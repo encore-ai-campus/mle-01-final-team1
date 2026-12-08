@@ -2,6 +2,7 @@
 from __future__ import annotations
 from copy import deepcopy
 import re
+from agent.node_agents.final_advice_agent.tools.source_text import safe_source_text
 from agent.node_agents.search.catalog_conditions import catalog_presentation
 
 
@@ -160,6 +161,50 @@ def build_coverage(state,resolved):
     return {'schema_version':'coverage.v1','status':status,'basis':'reviewed_task_and_reference_coverage_not_semantic_guarantee',
             'tasks':results,'scenarios':scenario_rows,'goals':goals,'verified_task_count':len(resolved.accepted),
             'unresolved_task_count':sum(t['status'] not in ('covered','excluded') for t in results)}
+
+
+_PRODUCT_FACT_DETAILS = {
+    'eligible_member', 'join_method', 'special_condition', 'min_subscription_amount_krw',
+    'additional_note', 'early_termination_terms', 'early_repayment_terms', 'repayment_method',
+}
+
+
+def product_fact_cards(resolved, sections):
+    """Present catalog facts cited in the verified answer, grouped by lookup and product."""
+    refs = [ref for section in sections for ref in rows(section.get('fact_refs'))]
+    cards = {}
+    for item in resolved.items.values():
+        if item['kind'] != 'F':
+            continue
+        payload = item['payload']
+        entity = obj(payload.get('entity_ref'))
+        if (entity.get('kind') != 'product_id' or payload.get('source_kind') != 'catalog'
+                or payload.get('status') != 'verified' or payload not in refs):
+            continue
+        context = item['context']
+        key = (payload['source_task_id'], entity['id'])
+        card = cards.setdefault(key, {
+            'product_id': entity['id'], 'source_task_id': key[0], 'scenario_id': payload.get('scenario_id'),
+            'name': '', 'institution_name': '', 'rate_options': [], 'details': [],
+        })
+        for field, source_key in (('name', 'target_name'), ('institution_name', 'institution_name')):
+            name = context.get(source_key)
+            if not card[field] and safe_source_text(name):
+                card[field] = name
+        option = item['internal'].get('rate_option')
+        if option:
+            card['rate_options'].append({
+                'rate_option_id': payload['rate_option_id'],
+                **{k: v for k, v in option.items() if k not in ('target_name', 'institution_name')},
+            })
+        elif payload['field'] in _PRODUCT_FACT_DETAILS:
+            value = item['internal'].get('value')
+            if safe_source_text(value) or (payload['field'] == 'min_subscription_amount_krw' and type(value) is int):
+                card['details'].append({'field': payload['field'], 'value': value})
+    visible = [card for card in cards.values() if card['name'] and (card['rate_options'] or card['details'])]
+    for card in visible:
+        card['rate_options'].sort(key=lambda option: (-int(option['disclosure_month']), option.get('term_months', 0)))
+    return visible
 
 
 def enrich_response(state,resolved,response):
