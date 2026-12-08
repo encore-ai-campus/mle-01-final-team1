@@ -18,9 +18,11 @@ HEADERS={
  '02_검색근거추적': COMMON+['task_id','run_id','scenario_id','agent','source_type','source_id','source_name','run_state','retrieved','retrieved_rank','reviewed','reviewed_rank','selected','selected_rank','selection_reason','fact_returned','fund_used','evidence_task_review','reflection_task_review','final_used','search_evidence_refs','intermediate_refs','final_refs','final_evidence_refs','rate_option_ids','disclosure_ids','search_snapshot','search_conditions','lookup_status'],
  '03_중간최종근거': COMMON+['stage','task_id','run_id','scenario_id','status','field','source_ids','evidence_refs','details'],
  '07_골드셋평가': COMMON+['source_type','source_id','gold_label','retrieval_eval','selection_eval','final_eval','note']}
+from .node_flow import HEADERS as NODE_HEADERS
+HEADERS['08_노드상태추적']=COMMON+NODE_HEADERS
 ORIGINAL=COMMON+['label','node_id','lookup_status','lookup_at','error_type','data_hash','record','related']
 for name in ('04_금융상품원본','05_정책원본','06_근거원본'): HEADERS[name]=ORIGINAL[:]
-LONG={'question','final_answer','tasks','execution_diagnostics','selection_reason','search_evidence_refs','intermediate_refs','final_refs','search_snapshot','search_conditions','details','record','related','policy_description','source_value','notice','source_ids','note'}
+LONG={'cause','results','reviews','tasks','writes','question','final_answer','tasks','execution_diagnostics','selection_reason','search_evidence_refs','intermediate_refs','final_refs','search_snapshot','search_conditions','details','record','related','policy_description','source_value','notice','source_ids','note'}
 
 
 def cell_value(value):
@@ -87,7 +89,7 @@ def write_report(tables, root=ROOT, *, history=None):
                     ref=f'{name}!{i}:{field}'
                     for part,start in enumerate(range(0,len(value),30000),1):
                         overflow.append([ref,part,value[start:start+30000]])
-                    value=f'[OVERFLOW: {ref}; {len(value)} chars; see 08_긴텍스트]'
+                    value=f'[OVERFLOW: {ref}; {len(value)} chars; see 09_긴텍스트]'
                 vals.append(value)
             ws.append(vals)
         ws.freeze_panes='C2'; ws.auto_filter.ref=ws.dimensions; ws.sheet_view.showGridLines=False
@@ -109,7 +111,7 @@ def write_report(tables, root=ROOT, *, history=None):
             for field,choices in [('gold_label','CORRECT,INCORRECT,UNCERTAIN'),('retrieval_eval','PASS,FAIL,N/A'),('selection_eval','PASS,FAIL,N/A'),('final_eval','PASS,FAIL,N/A')]:
                 col=get_column_letter(headers.index(field)+1); dv=DataValidation(type='list',formula1='"'+choices+'"',allow_blank=True); dv.showErrorMessage=True; ws.add_data_validation(dv); dv.add(f'{col}2:{col}10000')
     if overflow:
-        ws=workbook.create_sheet('08_긴텍스트'); ws.append(['cell_ref','part','text'])
+        ws=workbook.create_sheet('09_긴텍스트'); ws.append(['cell_ref','part','text'])
         for item in overflow:
             ws.append(item); ws.cell(ws.max_row,3).data_type='s'
         ws.freeze_panes='A2'; ws.column_dimensions['A'].width=45; ws.column_dimensions['B'].width=12; ws.column_dimensions['C'].width=85

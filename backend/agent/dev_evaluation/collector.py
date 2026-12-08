@@ -134,7 +134,7 @@ def build_tables(initial,state,traces,lookup_fn=lookup):
     cid=state.get('consultation_id') or initial.get('consultation_id'); turn=state.get('turn_id') or initial.get('turn_id')
     valid=advice.get('validation')=='passed' and report.get('status') in ('completed','partial')
     tables={'01_상담기록':[], '02_검색근거추적':[], '03_중간최종근거':[], '04_금융상품원본':[],
-            '05_정책원본':[], '06_근거원본':[], '07_골드셋평가':[]}
+            '05_정책원본':[], '06_근거원본':[], '07_골드셋평가':[], '08_노드상태추적':[]}
     common={'consultation_id':cid,'turn_id':turn}
     tasks=[]
     results=obj(state.get('agent_results')); task_report=obj(report.get('tasks'))
@@ -150,9 +150,12 @@ def build_tables(initial,state,traces,lookup_fn=lookup):
             row['blocked_by']=[d for d in t.get('depends_on',[]) if obj(task_index.get(d)).get('status') in ('failed','skipped')]
         tasks.append(row)
     execution=obj(report.get('execution'))
+    diagnostics=execution_diagnostics(state)
+    from .node_flow import node_rows
+    tables['08_노드상태추적']=[{**common,**row} for row in node_rows(diagnostics)]
     tables['01_상담기록'].append({**common,'recorded_at':now,'status':report.get('status') or state.get('phase') or 'failed',
         'question':last_question(initial),'final_answer':clean_text(response.get('answer')),'validation':advice.get('validation'),
-        'tasks':tasks,'api_events':safe(rows(report.get('api_events'))),'execution_diagnostics':execution_diagnostics(state),'route':execution.get('route'),'llm_calls':execution.get('llm_calls'),'elapsed_ms':execution.get('elapsed_ms'),
+        'tasks':tasks,'api_events':safe(rows(report.get('api_events'))),'execution_diagnostics':diagnostics,'route':execution.get('route'),'llm_calls':execution.get('llm_calls'),'elapsed_ms':execution.get('elapsed_ms'),
         'notice':'Development/synthetic tests only. Text redaction is best effort; not anonymized.'})
     audit={}; ids=defaultdict(set); by_candidate={}; by_fact={}; by_entity=defaultdict(set); ref_index=defaultdict(set)
     current_runs=set(); fund_items=[]

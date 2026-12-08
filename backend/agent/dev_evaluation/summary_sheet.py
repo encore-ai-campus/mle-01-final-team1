@@ -191,6 +191,9 @@ def summary_rows(tables, history=None):
     if metrics: yield from event('실행 정보',' · '.join(metrics))
     failure=diagnostic_summary(meta)
     if failure: yield from event('실패/추가 확인 원인',failure)
+    from .node_flow import flow_text
+    flow=flow_text(meta.get('execution_diagnostics'))
+    if flow: yield from event('노드 처리 흐름',flow)
     label='추가 확인' if status=='waiting_for_user' else '최종 답변' if status in ('completed','partial') else '처리 결과'
     yield from event(label,clean_text(meta.get('final_answer')))
 
@@ -321,6 +324,9 @@ def add_summary_sheet(workbook, tables, history=None):
         r=text_rows(r,'자료 없음','이번 턴에는 추적된 검색 자료가 없습니다. 추가 정보 확인 또는 검색 없는 답변일 수 있습니다.')
     failure=diagnostic_summary(meta)
     if failure: r=text_rows(r,'실패/추가 확인 원인',failure)
+    from .node_flow import flow_text
+    flow=flow_text(meta.get('execution_diagnostics'))
+    if flow: r=text_rows(r,'노드 처리 흐름',flow+'\n(노드별 상세: 08_노드상태추적 시트)')
     if status!='waiting_for_user':
         r+=1; r=section(r,'3  |  현재 답변 원문')
         r=text_rows(r,current_label,meta.get('final_answer'))
