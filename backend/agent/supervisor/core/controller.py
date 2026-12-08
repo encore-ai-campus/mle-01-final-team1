@@ -43,6 +43,16 @@ class TemplateSupervisor(ContractSupport):
                 # authority to publish a plan. Legacy validation remains mandatory.
                 view={k:deepcopy(p[k]) for k in ('template_id','analysis_mode','status','checks','scenario_state','execution_plan')}
                 view['instructions']='템플릿은 노드 연결 및 필수 계산의 초안. 현재 실제 State/근거/사용자 의도와 대조해 조정. 가정과 확인값 구분. 미확인 계약 ID·금리·자격·승인 생성 금지. 후보별 독립성과 기존 validator 준수.'
+                if p['template_id'] in {'saving_recommendation','deposit_allocation','policy_eligibility','product_policy_combination'}:
+                    tid=p['template_id']
+                    # Use the preview's already-resolved requirement rows (e.g. deposit
+                    # versus savings in a mixed request). They remain guidance only.
+                    rows=p.get('requirements') or []
+                    fields=[r['field'] for r in rows if r.get('required') and r.get('stage')=='intake']
+                    view['minimum_intake_fields']=list(dict.fromkeys(fields))
+                    view['preview_missing_intake_fields']=[r['field'] for r in rows if r.get('blocking') and r['field'] in fields]
+                    view['optional_profile_read_fields']=list(REGISTRY[tid].reads)
+                    view['instructions']+=' minimum_intake_fields는 해당 템플릿의 최소 입력 계약이다. preview_missing_intake_fields는 참고용으로 실제 현재 상태와 검증된 입력을 먼저 확인한다. optional_profile_read_fields는 확보되면 관련 조건·선호·납입 여력에 활용하되 누락 또는 조회 실패만으로 계획을 보류하거나 재질문하지 않는다. 정책 후보 검색의 사전 공통 필수 프로필은 없다. 실제 후보 자격, 명시적 추가 목표, 계약/승인 및 전문 Agent의 필수 입력 검증은 기존 계약대로 처리한다. 검색/계산 방법과 후보 선택은 담당 Agent의 기존 권한을 유지한다.'
                 context={**context,'template_guidance':view}
             return real(context)
         self.decider=guided
