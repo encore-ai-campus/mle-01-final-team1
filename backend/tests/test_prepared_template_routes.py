@@ -371,3 +371,42 @@ def test_unstated_basis_compares_at_maturity_as_a_stated_assumption():
     assert rows['projected_total_assets_krw'] == {'keep': 7_515_000, 'switch': 7_376_250}
     keep = next(t for t in result['execution_plan']['tasks'] if t['task_id'] == 'intake__template_keep')
     assert '만기까지 남은 기간' in keep['objective'] and '월 납입액×경과기간 산출' in keep['objective']
+
+
+# Regression for the shared intake contract. Keep the existing direct-route and
+# memory boundaries, and never replace the specialist selector's decisions.
+@pytest.mark.parametrize(('tid','question','expected'), [
+    ('saving_recommendation','저에게 맞는 적금 추천해줘',('monthly_contribution_krw','term_months')),
+    ('deposit_allocation','예금 추천해줘',('deposit_total_krw','emergency_reserve_krw','term_months')),
+    ('product_policy_combination','적금과 정책 추천해줘',('monthly_contribution_krw','term_months')),
+    ('product_policy_combination','예금과 정책 추천해줘',('deposit_total_krw','emergency_reserve_krw','term_months')),
+    ('policy_eligibility','청년 지원정책 추천해줘',()),
+])
+def test_minimum_intake_contract_is_deterministic(tid,question,expected):
+    from agent.supervisor.context.requirements import required_user_fields
+    from agent.supervisor.node_planning.registry import REGISTRY
+    for _ in range(10):
+        assert required_user_fields(tid,question)==expected
+    assert not set(expected)&set(REGISTRY[tid].reads)
+
+
+def test_minimum_intake_does_not_remove_existing_memory_guard():
+    from agent.supervisor.nodes.template_gate import direct_decision
+    why=[]
+    source={'phase':'planning','memory':{'retrieval_status':'found'},'consultation_context':{'facts':{}}}
+    assert direct_decision('saving_recommendation','저에게 맞는 적금 추천해줘',source,simple_proven=True,why=why) is None
+    assert 'MEMORY_REVIEW_REQUIRED' in why
+
+
+def test_optional_profile_reads_use_existing_fields_and_keep_public_routes_empty():
+    from agent.supervisor.node_planning.registry import REGISTRY
+    from agent.supervisor.tools.profile_fields import READ_FIELDS, PROFILE_FIELD_SETS
+    for tid in ('saving_recommendation','deposit_allocation','policy_eligibility','product_policy_combination'):
+        assert set(REGISTRY[tid].reads)<=set(READ_FIELDS)
+        assert len(REGISTRY[tid].reads)==len(set(REGISTRY[tid].reads))
+    assert 'basic_profile.goals' in REGISTRY['saving_recommendation'].reads
+    assert 'financial_profile.monthly_living_expenses_krw' in REGISTRY['saving_recommendation'].reads
+    assert 'basic_profile.owns_home' in REGISTRY['policy_eligibility'].reads
+    assert not REGISTRY['general'].reads and not REGISTRY['public_rate'].reads
+    # The shared projection must stay on the main contract.
+    assert PROFILE_FIELD_SETS['product_savings']==(('goals','risk_tolerance'),('available_assets_krw','monthly_net_income_krw'))

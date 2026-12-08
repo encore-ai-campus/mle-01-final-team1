@@ -16,6 +16,7 @@ from ..node_planning.lookup_catalog import LOOKUPS,parse_lookup
 from ..node_planning.info_catalog import INFO
 from agent.consultation.context import field_info, checked_answer, canonical
 from agent.candidates.fanout import prepare_draft
+from ..context.requirements import required_user_fields
 
 SIMPLE = {'saving_recommendation','deposit_allocation','product_policy_combination'}
 SCOPED = frozenset({'maintain_and_add','contract_switch','multi_goal_planning'})
@@ -82,7 +83,7 @@ def direct_decision(template_id,question,source,*,simple_proven=False,why=None,s
     # Policy searches first: individual eligibility requirements come from the
     # actual returned policy, not a guessed list of universal conditions.
     deposit=template_id=='deposit_allocation' or (template_id=='product_policy_combination' and '예금' in question and '적금' not in question)
-    required=(() if template_id=='policy_eligibility' else ('deposit_total_krw','emergency_reserve_krw','term_months') if deposit else ('monthly_contribution_krw','term_months'))
+    required=required_user_fields(template_id,question)
     known={f:_known(ctx,f) for f in required}
     if deposit:
         total,reserve,principal=known.get('deposit_total_krw'),known.get('emergency_reserve_krw'),_known(ctx,'deposit_principal_krw')

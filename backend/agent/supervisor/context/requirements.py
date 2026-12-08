@@ -14,6 +14,12 @@ def requirements(tid,question):
     if tid=='product_policy_combination' and '예금' in question and '적금' not in question:req=list(REGISTRY['deposit_allocation'].requirements)
     return req
 
+def required_user_fields(tid, question):
+    """Only mandatory user-sourced intake inputs; profile reads are separate."""
+    return tuple(dict.fromkeys(r.field for r in requirements(tid, question)
+                               if r.required and r.source == 'user' and r.stage == 'intake'))
+
+
 def derive(facts,tid,question=""):
     v=lambda k:value(facts,k)
     def derived(k,x,quote):
