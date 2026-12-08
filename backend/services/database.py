@@ -1,8 +1,9 @@
-﻿import os
+import os
 from pathlib import Path
+from threading import Lock
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine
+from sqlalchemy import MetaData, Table, create_engine
 from sqlalchemy.engine import URL
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
@@ -41,3 +42,20 @@ SessionLocal = sessionmaker(
 
 class Base(DeclarativeBase):
     pass
+
+
+_reflected = MetaData()
+_reflect_lock = Lock()
+
+
+def reflected_table(name: str) -> Table:
+    """Reflect an existing table on first use and reuse it.
+
+    Import must not open a DB connection: the API process and offline tests can load
+    modules while the database is unavailable; the first query reports the error.
+    """
+    with _reflect_lock:
+        table = _reflected.tables.get(name)
+        if table is None:
+            table = Table(name, _reflected, autoload_with=engine)
+        return table

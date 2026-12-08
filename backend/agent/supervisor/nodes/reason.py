@@ -9,7 +9,7 @@ from ..tools.profile_fields import profile_availability, source_with_reads
 from ..tools.memory import merge_memory
 from ..tools.ports import memory_key
 from .plan import execution_retry_candidates, current_review_rejections, server_profile_update_status
-from agent.consultation_recovery import blocked_fund_tasks, missing_diagnostics
+from agent.consultation.recovery import blocked_fund_tasks, missing_diagnostics
 if TYPE_CHECKING:
     from ..supervisor_main import Supervisor
 
@@ -131,7 +131,7 @@ def build_context(supervisor: "Supervisor", state: SupervisorWorkingState, count
     ctx=source.get("consultation_context") or {}
     if ctx.get("original_query"): view["original_query"]=ctx["original_query"]
     if ctx.get("latest_user_message"): view["latest_user_message"]=ctx["latest_user_message"]
-    from agent.consultation_scope import registry_for
+    from agent.consultation.scope import registry_for
     scoped = registry_for(source)
     if scoped: view["scoped_consultation_inputs"] = deepcopy(scoped)
     reported=ctx.get("reported_contracts_v2") or {}

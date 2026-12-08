@@ -1,10 +1,12 @@
 
+import pytest
 from uuid import uuid4
 from unittest.mock import MagicMock, patch
 
 from agent.profile.profile_db_service import ProfileDBService
 
 
+@pytest.mark.postgres
 def test_snapshot_missing_profile_does_not_save():
     session = MagicMock()
     session.execute.return_value.mappings.return_value.one_or_none.return_value = None
@@ -40,6 +42,7 @@ def test_snapshot_rejects_unsupported_fields():
         raise AssertionError("계약 외 필드를 허용했습니다.")
 
 
+@pytest.mark.postgres
 def test_contract_facts_returns_saved_holding():
     user_id = uuid4()
 
@@ -83,6 +86,7 @@ def test_contract_facts_returns_saved_holding():
     }
 
 
+@pytest.mark.postgres
 def test_contract_facts_unknown_snapshot_denied():
     session = MagicMock()
     session.execute.return_value.mappings.return_value.one_or_none.return_value = None

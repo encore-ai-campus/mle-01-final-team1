@@ -12,7 +12,7 @@ from operator import add
 import pytest
 from fastapi import HTTPException
 
-from agent import consultation_observability as obs
+import agent.graph.observability as obs
 from api.consultation_stream import ProgressBuffer, stream_chat
 from services.state_observability import clean_trace_attribute
 

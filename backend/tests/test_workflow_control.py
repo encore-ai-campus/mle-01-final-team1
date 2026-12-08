@@ -2,11 +2,21 @@
 from copy import deepcopy
 import unittest
 
-from agent.workflow_control import (collect_results, is_current_result, new_report, normalize_current,
+from agent.graph.control import (collect_results, is_current_result, new_report, normalize_current,
                                     select_wave, required_upstream, resolved_task_answers,
                                     archive_review_feedback, revision_feedback, work_replan_tasks,
                                     review_replan_tasks)
 from agent.supervisor.contracts import SupervisorContractError
+
+
+# Search v4 command/result contract fixtures.
+SPECS = {"product": {"mode": "recommendations", "product_types": ["savings"]},
+         "policy": {"mode": "recommendations", "semantic_query": "청년 지원 정책"}}
+
+
+def empty_search(limit=3):
+    return {"mode": "recommendations", "candidates": [], "facts": [],
+            "search_meta": {"candidate_limit": limit, "selected_count": 0, "outcome": "no_match"}}
 
 
 def task(tid, agent, deps=(), *, status="pending", run_id=None, scenario=None):
@@ -14,6 +24,7 @@ def task(tid, agent, deps=(), *, status="pending", run_id=None, scenario=None):
               "scenario_id": scenario, "status": status, "run_id": run_id}
     if agent in {"product", "policy"}:
         result["candidate_limit"] = 3
+        result["search_spec"] = deepcopy(SPECS[agent])
     return result
 
 
@@ -24,7 +35,7 @@ def plan(*tasks):
 def result(t, *, revision=1, status="completed"):
     return {"task_id": t["task_id"], "run_id": t["run_id"], "plan_revision": revision,
             "scenario_id": t["scenario_id"], "status": status, "summary": "test contract fixture",
-            "data": {"candidates": []} if t["agent"] in {"product", "policy"} and status == "completed" else {},
+            "data": empty_search() if t["agent"] in {"product", "policy"} and status == "completed" else {},
             "evidence_refs": [], "warnings": [], "needed_fields": []}
 
 
@@ -107,7 +118,7 @@ class WorkflowControlTests(unittest.TestCase):
         p = task("p", "product", status="running", run_id="r")
         actual, accepted, _ = collect_results(plan(p), {}, [result(p)], new_report())
         self.assertEqual(actual["tasks"][0]["status"], "completed")
-        self.assertEqual(accepted["p"]["data"], {"candidates": []})
+        self.assertEqual(accepted["p"]["data"], empty_search())
 
     def test_cached_overflow_invalidates_dependents(self):
         p = task("p", "product", status="completed", run_id="r1")

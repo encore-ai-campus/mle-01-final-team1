@@ -1,7 +1,7 @@
 import unittest
 from copy import deepcopy
 from types import SimpleNamespace
-from agent.partial_fund_phase3 import preserve_terminal_outputs,mark_partial_omissions
+from agent.candidates.partial_fund import preserve_terminal_outputs,mark_partial_omissions
 
 
 def fixture():

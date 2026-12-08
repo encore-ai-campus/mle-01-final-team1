@@ -1,0 +1,37 @@
+"""All intake paths read the same quote as the same value (shared parser)."""
+import re
+import unittest
+
+import agent.consultation.context as consultation_context
+import agent.consultation.scope as consultation_scope
+from agent.consultation.amounts import DURATION, MONEY, parse_money, parse_months
+from agent.supervisor.context import intake
+
+
+class KoreanAmountTests(unittest.TestCase):
+    def test_values(self):
+        cases = {'1억 5천만 원':150_000_000, '1.5억원':150_000_000, '300만 원':3_000_000,
+                 '2,500,000원':2_500_000, '1억5천원':100_005_000, '0.5만원':5_000,
+                 '3천5백만원':None, '10,00만원':None, '1,0억원':None, '0.5원':None, '300만':None}
+        for quote, value in cases.items():
+            with self.subTest(quote=quote):
+                self.assertEqual(parse_money(quote), value)
+        self.assertEqual([parse_months(x) for x in ('12개월', '2년', '6달', '0개월', '51년')], [12, 24, 6, None, None])
+
+    def test_compound_amount_is_never_split(self):
+        text = '매달 1억 5천만 원 저축 가능'
+        self.assertEqual([m.group() for m in re.finditer(MONEY, text)], ['1억 5천만 원'])
+        self.assertEqual([m.group() for m in re.finditer(DURATION, '1.12개월')], [])
+
+    def test_every_intake_path_shares_the_parser(self):
+        for module, money, months in ((intake, 'money', 'months'),
+                                      (consultation_context, 'parse_money', 'parse_duration'),
+                                      (consultation_scope, '_money', '_months')):
+            with self.subTest(module=module.__name__):
+                self.assertIs(getattr(module, money), parse_money)
+                self.assertIs(getattr(module, months), parse_months)
+                self.assertIs(module.MONEY, MONEY)
+
+
+if __name__ == '__main__':
+    unittest.main()

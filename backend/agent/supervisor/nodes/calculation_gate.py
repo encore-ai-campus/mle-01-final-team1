@@ -40,7 +40,7 @@ def calculation_decision(template_id, question, source, *, answer_checker=None):
         if status=='pending':continue
         if status!='resolved' or set(row.get('answers') or {})!={field}:return None
         if answer_checker is None:
-            from agent.consultation_context import checked_answer
+            from agent.consultation.context import checked_answer
             answer_checker=checked_answer
         try:value=answer_checker(field,row['answers'][field])
         except (TypeError,ValueError,KeyError):return None

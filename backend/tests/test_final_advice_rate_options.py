@@ -2,7 +2,7 @@
 
 from urllib.parse import quote
 
-from agent.guardrails.output_guard import validate_advice
+from agent.nodes.output_guard import validate_advice
 from agent.node_agents.search.neo4j_searcher import product_hit
 from agent.node_agents.final_advice_agent.agent import prepare_advice, run_final_advice, run_safe_fallback
 from agent.node_agents.final_advice_agent.testing.fixtures import ReplayModel, case

@@ -18,7 +18,7 @@ from ..node_planning.flows import flow_for
 from ..planning.engine import PlanningEngine
 from ..nodes.context_load import load
 from ..nodes.template_gate import direct_decision
-from agent.execution_policy import budget_scope
+from agent.graph.execution_policy import budget_scope
 
 class TemplateSupervisor(ContractSupport):
     """Request-local, backwards-compatible constructor for production, CLI and tests."""
@@ -54,7 +54,7 @@ class TemplateSupervisor(ContractSupport):
         # after this pipeline's preflight. Do not use catalogue data as personal terms.
         if self.budget is None or work['source'].get('phase')=='executing':return
         try:
-            from ..tools.contract_intake_phase2 import prepare_contract_context
+            from agent.supervisor.tools.contract_intake import prepare_contract_context
             with budget_scope(self.budget):intake=prepare_contract_context(self,work)
             if intake is not None:
                 ctx=deepcopy(work['source'].get('consultation_context') or {})

@@ -1,7 +1,7 @@
 """필요할 때만 비교 기준을 정렬한다. 금융 재계산·검색·최적 전략 결정은 하지 않는다."""
 from __future__ import annotations
 from collections import defaultdict
-from .result_resolver import number, obj, rows, text
+from .result_resolver import number, obj, text
 
 # 같은 원본 계산의 기간, 시작 자산/목표 등 동일 비교 기준을 검증한다.
 # 복잡한 계약 변경의 새로운 해지 손실/금융 계산은 반드시 Fund에 위임한다.
@@ -13,10 +13,6 @@ _RULES = {
     'calculate_goal_amount': ('months', ('target_amount_krw','initial_goal_assets_krw'), {'projected_goal_amount_krw','funding_gap_krw','achievement_pct','required_monthly_contribution_krw'}),
     'solve_savings_goal': ('term_months', ('target_amount_krw','initial_goal_assets_krw'), {'projected_goal_amount_krw','funding_gap_krw','achievement_pct','required_monthly_contribution_krw'}),
 }
-
-
-def _public_ref(item):
-    return item['payload']
 
 
 def _decimal_value(d):

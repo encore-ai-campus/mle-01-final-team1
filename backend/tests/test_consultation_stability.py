@@ -11,7 +11,7 @@ from uuid import uuid4
 
 import pytest
 
-from agent import consultation_requirements as req
+import agent.consultation.requirements as req
 
 
 @pytest.fixture
@@ -165,7 +165,7 @@ def test_manifest_failure_is_not_fatal(monkeypatch):
 
 
 def test_actual_main_scalar_and_scope_contract():
-    pytest.importorskip('agent.consultation_context')
+    pytest.importorskip('agent.consultation.context')
     pytest.importorskip('agent.supervisor.tools.profile_fields')
     facts = {'monthly_contribution_krw': fact(500000), 'term_months': fact(24),
              'initial_savings_krw': fact(0), 'age': fact(29, self_reported=True),
@@ -187,7 +187,7 @@ def _actual_chat(monkeypatch):
     monkeypatch.setattr(chat, 'finish_turn', lambda *a, **kw: None)
     monkeypatch.setattr(chat, 'commit_turn', lambda *a, **kw: None)
     monkeypatch.setattr(chat, 'publish_actions', lambda *a, **kw: None)
-    from api import contract_suggestions_phase3 as suggestions
+    import api.contract_suggestions as suggestions
     monkeypatch.setattr(suggestions, 'collect_suggestions', lambda *a, **kw: [])
     seen = []
     def prepare(session, question, **kw):
@@ -251,8 +251,8 @@ def test_actual_main_workflow_known_vs_missing_profile():
     pytest.importorskip('langgraph')
     from agent.supervisor import Supervisor
     from agent.supervisor.runtime import make_input
-    from agent.workflow import AgentBinding, build_workflow, profile_view_for_task
-    from agent.execution_policy import ExecutionBudget
+    from agent.graph.workflow import AgentBinding, build_workflow, profile_view_for_task
+    from agent.graph.execution_policy import ExecutionBudget
     from agent.node_agents.final_advice_agent.testing.fixtures import ReplayModel
     decision = {'kind': 'submit_plan', 'reason': '원금 계산 검증',
                 'intent': {'purpose': '원금 계산', 'operation': 'new', 'supplied_values': {}, 'profile_update_status': 'not_needed'},

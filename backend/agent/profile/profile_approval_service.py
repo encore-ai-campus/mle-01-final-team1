@@ -1,36 +1,28 @@
 
 from uuid import UUID, uuid4
 
-from sqlalchemy import MetaData, Table, func, insert, select, update
-from services.database import SessionLocal, engine
+from sqlalchemy import func, insert, select, update
+from services.database import SessionLocal, reflected_table
 from agent.supervisor.tools.profile_fields import validate_profile
 
 
-metadata = MetaData()
+# Existing PostgreSQL tables, reflected on first use (no DB access at import).
+def change_requests():
+    return reflected_table("profile_change_requests")
 
-change_requests = Table(
-    "profile_change_requests",
-    metadata,
-    autoload_with=engine,
-)
 
-financial_profiles = Table(
-    "financial_profiles",
-    metadata,
-    autoload_with=engine,
-)
+def financial_profiles():
+    return reflected_table("financial_profiles")
 
-basic_profiles = Table(
-    "basic_profiles",
-    metadata,
-    autoload_with=engine,
-)
+
+def basic_profiles():
+    return reflected_table("basic_profiles")
 
 
 class ProfileApprovalService:
     """인증된 사용자의 프로필 변경 요청을 관리한다."""
 
-    ALLOWED_FIELDS = {
+    SCALAR_FIELDS = frozenset({
         "monthly_net_income_krw",
         "annual_gross_income_krw",
         "monthly_living_expenses_krw",
@@ -38,10 +30,9 @@ class ProfileApprovalService:
         "available_assets_krw",
         "total_debt_krw",
         "monthly_debt_payment_krw",
-        "holdings",
-        "liabilities",
-        "policy_benefits",
-    }
+    })
+    # Contract lists are merged item by item; scalars are replaced.
+    ALLOWED_FIELDS = SCALAR_FIELDS | {"holdings", "liabilities", "policy_benefits"}
 
     CONFIRMED_INTAKE_FIELDS = {
         "region_sido": "basic",
@@ -62,9 +53,9 @@ class ProfileApprovalService:
 
         with SessionLocal() as db:
             row = db.execute(
-                select(change_requests)
-                .where(change_requests.c.change_id == request_id)
-                .where(change_requests.c.user_id == self.user_id)
+                select(change_requests())
+                .where(change_requests().c.change_id == request_id)
+                .where(change_requests().c.user_id == self.user_id)
             ).mappings().one_or_none()
 
         if row is None:
@@ -124,8 +115,8 @@ class ProfileApprovalService:
 
         with SessionLocal.begin() as db:
             current = db.execute(
-                select(basic_profiles.c.version)
-                .where(basic_profiles.c.user_id == self.user_id)
+                select(basic_profiles().c.version)
+                .where(basic_profiles().c.user_id == self.user_id)
             ).scalar_one_or_none()
 
             if current is None:
@@ -137,7 +128,7 @@ class ProfileApprovalService:
             change_id = uuid4()
 
             db.execute(
-                insert(change_requests).values(
+                insert(change_requests()).values(
                     change_id=change_id,
                     user_id=self.user_id,
                     domain="basic",
@@ -176,8 +167,8 @@ class ProfileApprovalService:
 
         with SessionLocal.begin() as db:
             current = db.execute(
-                select(basic_profiles)
-                .where(basic_profiles.c.user_id == self.user_id)
+                select(basic_profiles())
+                .where(basic_profiles().c.user_id == self.user_id)
                 .with_for_update()
             ).mappings().one_or_none()
 
@@ -213,7 +204,7 @@ class ProfileApprovalService:
 
             change_id = uuid4()
             db.execute(
-                insert(change_requests).values(
+                insert(change_requests()).values(
                     change_id=change_id,
                     user_id=self.user_id,
                     domain="basic",
@@ -259,8 +250,8 @@ class ProfileApprovalService:
 
         with SessionLocal.begin() as db:
             current_version = db.execute(
-                select(basic_profiles.c.version)
-                .where(basic_profiles.c.user_id == self.user_id)
+                select(basic_profiles().c.version)
+                .where(basic_profiles().c.user_id == self.user_id)
             ).scalar_one_or_none()
 
             if current_version is None:
@@ -272,7 +263,7 @@ class ProfileApprovalService:
             change_id = uuid4()
 
             db.execute(
-                insert(change_requests).values(
+                insert(change_requests()).values(
                     change_id=change_id,
                     user_id=self.user_id,
                     domain="basic",
@@ -303,8 +294,8 @@ class ProfileApprovalService:
         from agent.supervisor.tools.profile_fields import FIELDS, METADATA
 
         tables = {
-            "basic": ("basic_profile", basic_profiles),
-            "financial": ("financial_profile", financial_profiles),
+            "basic": ("basic_profile", basic_profiles()),
+            "financial": ("financial_profile", financial_profiles()),
         }
 
         if domain not in tables:
@@ -334,7 +325,7 @@ class ProfileApprovalService:
                 )
 
             db.execute(
-                insert(change_requests).values(
+                insert(change_requests()).values(
                     change_id=change_id,
                     user_id=self.user_id,
                     domain=domain,
@@ -398,8 +389,8 @@ class ProfileApprovalService:
             return {"status": "approved", "fields": [], "new_versions": {}}
 
         tables = {
-            "basic": ("basic_profile", basic_profiles),
-            "financial": ("financial_profile", financial_profiles),
+            "basic": ("basic_profile", basic_profiles()),
+            "financial": ("financial_profile", financial_profiles()),
         }
         by_domain = {
             domain: [item for item in normalized.values() if item["domain"] == domain]
@@ -465,7 +456,7 @@ class ProfileApprovalService:
                 # rows are inserted as resolved only after the profile write.
                 for field, value in changed.items():
                     db.execute(
-                        insert(change_requests).values(
+                        insert(change_requests()).values(
                             change_id=uuid4(),
                             user_id=self.user_id,
                             domain=domain,
@@ -497,15 +488,7 @@ class ProfileApprovalService:
         """인증 사용자의 변경 후보를 승인 대기 상태로 등록한다."""
         from copy import deepcopy
 
-        scalar_fields = {
-            "monthly_net_income_krw",
-            "annual_gross_income_krw",
-            "monthly_living_expenses_krw",
-            "total_assets_krw",
-            "available_assets_krw",
-            "total_debt_krw",
-            "monthly_debt_payment_krw",
-        }
+        scalar_fields = self.SCALAR_FIELDS
 
         record_fields = {
             "holdings": ("holding_id", "holding"),
@@ -571,8 +554,8 @@ class ProfileApprovalService:
 
         with SessionLocal.begin() as db:
             current_version = db.execute(
-                select(financial_profiles.c.version)
-                .where(financial_profiles.c.user_id == self.user_id)
+                select(financial_profiles().c.version)
+                .where(financial_profiles().c.user_id == self.user_id)
             ).scalar_one_or_none()
 
             if current_version is None:
@@ -582,7 +565,7 @@ class ProfileApprovalService:
                 raise ValueError("프로필 버전이 변경되었습니다.")
 
             db.execute(
-                insert(change_requests).values(
+                insert(change_requests()).values(
                     change_id=change_id,
                     user_id=self.user_id,
                     domain="financial",
@@ -617,15 +600,7 @@ class ProfileApprovalService:
         except (ValueError, TypeError, AttributeError):
             raise ValueError("잘못된 change_id입니다.")
 
-        scalar_fields = {
-            "monthly_net_income_krw",
-            "annual_gross_income_krw",
-            "monthly_living_expenses_krw",
-            "total_assets_krw",
-            "available_assets_krw",
-            "total_debt_krw",
-            "monthly_debt_payment_krw",
-        }
+        scalar_fields = self.SCALAR_FIELDS
 
         merge_functions = {
             "holdings": merge_holding_records,
@@ -636,9 +611,9 @@ class ProfileApprovalService:
         with SessionLocal.begin() as db:
             # 1. 본인의 승인 대기 요청만 조회하고 잠근다.
             request = db.execute(
-                select(change_requests)
-                .where(change_requests.c.change_id == request_id)
-                .where(change_requests.c.user_id == self.user_id)
+                select(change_requests())
+                .where(change_requests().c.change_id == request_id)
+                .where(change_requests().c.user_id == self.user_id)
                 .with_for_update()
             ).mappings().one_or_none()
 
@@ -668,8 +643,8 @@ class ProfileApprovalService:
                     raise ValueError("Invalid initial profile version")
 
                 domains = {
-                    "basic": ("basic_profile", basic_profiles),
-                    "financial": ("financial_profile", financial_profiles),
+                    "basic": ("basic_profile", basic_profiles()),
+                    "financial": ("financial_profile", financial_profiles()),
                 }
 
                 if request["domain"] not in domains:
@@ -707,10 +682,10 @@ class ProfileApprovalService:
                 )
 
                 result = db.execute(
-                    update(change_requests)
-                    .where(change_requests.c.change_id == request_id)
-                    .where(change_requests.c.user_id == self.user_id)
-                    .where(change_requests.c.status == "pending")
+                    update(change_requests())
+                    .where(change_requests().c.change_id == request_id)
+                    .where(change_requests().c.user_id == self.user_id)
+                    .where(change_requests().c.status == "pending")
                     .values(
                         status="approved",
                         resolved_at=func.now(),
@@ -747,8 +722,8 @@ class ProfileApprovalService:
                     and isinstance(proposed["goals"], list)
                 ):
                     current = db.execute(
-                        select(basic_profiles)
-                        .where(basic_profiles.c.user_id == self.user_id)
+                        select(basic_profiles())
+                        .where(basic_profiles().c.user_id == self.user_id)
                         .with_for_update()
                     ).mappings().one_or_none()
 
@@ -765,10 +740,10 @@ class ProfileApprovalService:
 
                     new_version = current["version"] + 1
                     result = db.execute(
-                        update(basic_profiles)
-                        .where(basic_profiles.c.user_id == self.user_id)
+                        update(basic_profiles())
+                        .where(basic_profiles().c.user_id == self.user_id)
                         .where(
-                            basic_profiles.c.version == current["version"]
+                            basic_profiles().c.version == current["version"]
                         )
                         .values(
                             goals=updated_goals,
@@ -781,10 +756,10 @@ class ProfileApprovalService:
                         raise ValueError("Goal replacement failed")
 
                     result = db.execute(
-                        update(change_requests)
-                        .where(change_requests.c.change_id == request_id)
-                        .where(change_requests.c.user_id == self.user_id)
-                        .where(change_requests.c.status == "pending")
+                        update(change_requests())
+                        .where(change_requests().c.change_id == request_id)
+                        .where(change_requests().c.user_id == self.user_id)
+                        .where(change_requests().c.status == "pending")
                         .values(
                             status="approved",
                             resolved_at=func.now(),
@@ -806,8 +781,8 @@ class ProfileApprovalService:
                     raise ValueError("Invalid goal data")
 
                 current = db.execute(
-                    select(basic_profiles)
-                    .where(basic_profiles.c.user_id == self.user_id)
+                    select(basic_profiles())
+                    .where(basic_profiles().c.user_id == self.user_id)
                     .with_for_update()
                 ).mappings().one_or_none()
 
@@ -864,10 +839,10 @@ class ProfileApprovalService:
                 new_version = current["version"] + 1
 
                 result = db.execute(
-                    update(basic_profiles)
-                    .where(basic_profiles.c.user_id == self.user_id)
+                    update(basic_profiles())
+                    .where(basic_profiles().c.user_id == self.user_id)
                     .where(
-                        basic_profiles.c.version == current["version"]
+                        basic_profiles().c.version == current["version"]
                     )
                     .values(
                         goals=updated_goals,
@@ -880,10 +855,10 @@ class ProfileApprovalService:
                     raise ValueError("Goal update failed")
 
                 result = db.execute(
-                    update(change_requests)
-                    .where(change_requests.c.change_id == request_id)
-                    .where(change_requests.c.user_id == self.user_id)
-                    .where(change_requests.c.status == "pending")
+                    update(change_requests())
+                    .where(change_requests().c.change_id == request_id)
+                    .where(change_requests().c.user_id == self.user_id)
+                    .where(change_requests().c.status == "pending")
                     .values(
                         status="approved",
                         resolved_at=func.now(),
@@ -927,8 +902,8 @@ class ProfileApprovalService:
                 validate_profile("basic_profile", {field: value})
 
                 current = db.execute(
-                    select(basic_profiles)
-                    .where(basic_profiles.c.user_id == self.user_id)
+                    select(basic_profiles())
+                    .where(basic_profiles().c.user_id == self.user_id)
                     .with_for_update()
                 ).mappings().one_or_none()
 
@@ -941,10 +916,10 @@ class ProfileApprovalService:
                 new_version = current["version"] + 1
 
                 result = db.execute(
-                    update(basic_profiles)
-                    .where(basic_profiles.c.user_id == self.user_id)
+                    update(basic_profiles())
+                    .where(basic_profiles().c.user_id == self.user_id)
                     .where(
-                        basic_profiles.c.version == current["version"]
+                        basic_profiles().c.version == current["version"]
                     )
                     .values({
                         field: value,
@@ -957,10 +932,10 @@ class ProfileApprovalService:
                     raise ValueError("Basic profile update failed")
 
                 result = db.execute(
-                    update(change_requests)
-                    .where(change_requests.c.change_id == request_id)
-                    .where(change_requests.c.user_id == self.user_id)
-                    .where(change_requests.c.status == "pending")
+                    update(change_requests())
+                    .where(change_requests().c.change_id == request_id)
+                    .where(change_requests().c.user_id == self.user_id)
+                    .where(change_requests().c.status == "pending")
                     .values(
                         status="approved",
                         resolved_at=func.now(),
@@ -991,8 +966,8 @@ class ProfileApprovalService:
 
             # 2. 현재 금융 프로필을 잠그고 버전을 확인한다.
             current = db.execute(
-                select(financial_profiles)
-                .where(financial_profiles.c.user_id == self.user_id)
+                select(financial_profiles())
+                .where(financial_profiles().c.user_id == self.user_id)
                 .with_for_update()
             ).mappings().one_or_none()
 
@@ -1056,10 +1031,10 @@ class ProfileApprovalService:
                 updates["monthly_debt_payment_krw"] = 0
 
             result = db.execute(
-                update(financial_profiles)
-                .where(financial_profiles.c.user_id == self.user_id)
+                update(financial_profiles())
+                .where(financial_profiles().c.user_id == self.user_id)
                 .where(
-                    financial_profiles.c.version == current["version"]
+                    financial_profiles().c.version == current["version"]
                 )
                 .values(updates)
             )
@@ -1069,10 +1044,10 @@ class ProfileApprovalService:
 
             # 5. 저장 성공 시에만 요청 상태를 승인으로 변경한다.
             db.execute(
-                update(change_requests)
-                .where(change_requests.c.change_id == request_id)
-                .where(change_requests.c.user_id == self.user_id)
-                .where(change_requests.c.status == "pending")
+                update(change_requests())
+                .where(change_requests().c.change_id == request_id)
+                .where(change_requests().c.user_id == self.user_id)
+                .where(change_requests().c.status == "pending")
                 .values(
                     status="approved",
                     resolved_at=func.now(),
@@ -1098,9 +1073,9 @@ class ProfileApprovalService:
 
         with SessionLocal.begin() as db:
             request = db.execute(
-                select(change_requests)
-                .where(change_requests.c.change_id == request_id)
-                .where(change_requests.c.user_id == self.user_id)
+                select(change_requests())
+                .where(change_requests().c.change_id == request_id)
+                .where(change_requests().c.user_id == self.user_id)
                 .with_for_update()
             ).mappings().one_or_none()
 
@@ -1111,10 +1086,10 @@ class ProfileApprovalService:
                 raise ValueError("이미 처리된 변경 요청입니다.")
 
             result = db.execute(
-                update(change_requests)
-                .where(change_requests.c.change_id == request_id)
-                .where(change_requests.c.user_id == self.user_id)
-                .where(change_requests.c.status == "pending")
+                update(change_requests())
+                .where(change_requests().c.change_id == request_id)
+                .where(change_requests().c.user_id == self.user_id)
+                .where(change_requests().c.status == "pending")
                 .values(
                     status="rejected",
                     resolved_at=func.now(),
@@ -1136,7 +1111,6 @@ class ProfileApprovalService:
         expected_version: int,
     ) -> dict:
         """Supervisor 변경 후보를 중복 없이 승인 대기 요청으로 등록한다."""
-        from sqlalchemy import insert
         from sqlalchemy.dialects.postgresql import insert as pg_insert
 
         if not isinstance(candidate, dict):
@@ -1167,8 +1141,8 @@ class ProfileApprovalService:
         with SessionLocal.begin() as db:
             # 현재 금융 프로필의 버전 확인
             version = db.execute(
-                select(financial_profiles.c.version)
-                .where(financial_profiles.c.user_id == self.user_id)
+                select(financial_profiles().c.version)
+                .where(financial_profiles().c.user_id == self.user_id)
             ).scalar_one_or_none()
 
             if version is None:
@@ -1182,9 +1156,9 @@ class ProfileApprovalService:
 
             # 같은 source_change_id가 이미 등록되어 있으면 재사용
             existing = db.execute(
-                select(change_requests)
-                .where(change_requests.c.user_id == self.user_id)
-                .where(change_requests.c.source_change_id == source_id)
+                select(change_requests())
+                .where(change_requests().c.user_id == self.user_id)
+                .where(change_requests().c.source_change_id == source_id)
             ).mappings().one_or_none()
 
             if existing is not None:
@@ -1204,7 +1178,7 @@ class ProfileApprovalService:
 
             change_id = uuid4()
 
-            stmt = pg_insert(change_requests).values(
+            stmt = pg_insert(change_requests()).values(
                 change_id=change_id,
                 user_id=self.user_id,
                 domain="financial",
@@ -1216,20 +1190,20 @@ class ProfileApprovalService:
                 status="pending",
             ).on_conflict_do_nothing(
                 index_elements=[
-                    change_requests.c.user_id,
-                    change_requests.c.source_change_id,
+                    change_requests().c.user_id,
+                    change_requests().c.source_change_id,
                 ],
-                index_where=change_requests.c.source_change_id.is_not(None),
-            ).returning(change_requests.c.change_id)
+                index_where=change_requests().c.source_change_id.is_not(None),
+            ).returning(change_requests().c.change_id)
 
             inserted_id = db.execute(stmt).scalar_one_or_none()
 
             if inserted_id is None:
                 # 동시 요청으로 다른 트랜잭션이 먼저 등록한 경우
                 existing = db.execute(
-                    select(change_requests)
-                    .where(change_requests.c.user_id == self.user_id)
-                    .where(change_requests.c.source_change_id == source_id)
+                    select(change_requests())
+                    .where(change_requests().c.user_id == self.user_id)
+                    .where(change_requests().c.source_change_id == source_id)
                 ).mappings().one()
 
                 if (

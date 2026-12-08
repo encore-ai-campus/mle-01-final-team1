@@ -2,7 +2,7 @@
 All results still pass the existing SearchAgent decision/constraint validators.
 """
 from __future__ import annotations
-from agent.execution_policy import current_budget
+from agent.graph.execution_policy import current_budget
 from .selector import live_review
 from .catalog_conditions import public_review_checks
 

@@ -14,7 +14,7 @@ from agent.node_agents.financial_product_agent.financial_product_agent_main impo
 from agent.node_agents.search.neo4j_searcher import Neo4jSearcher
 from agent.supervisor import Supervisor
 from agent.supervisor.runtime import make_input
-from agent.workflow import build_workflow
+from agent.graph.workflow import build_workflow
 
 
 class VariableRateAdvice:

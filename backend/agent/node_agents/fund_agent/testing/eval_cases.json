@@ -17,12 +17,12 @@
     },
     "replay_calls": [
       {
-        "name": "calculate_principal",
+        "name": "calculate_savings_principal",
         "arguments": {
           "monthly_contribution_krw": {
             "quote": "50만 원"
           },
-          "months": {
+          "term_months": {
             "quote": "2년"
           }
         }
@@ -31,17 +31,17 @@
     "expected": {
       "status": "completed",
       "required_tools": [
-        "calculate_principal"
+        "calculate_savings_principal"
       ],
       "values": [
         {
-          "tool": "calculate_principal",
+          "tool": "calculate_savings_principal",
           "path": "principal_krw",
           "equals": 12000000
         }
       ],
       "allowed_tools": [
-        "calculate_principal"
+        "calculate_savings_principal"
       ]
     }
   },

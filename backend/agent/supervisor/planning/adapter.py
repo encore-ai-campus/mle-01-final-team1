@@ -24,12 +24,12 @@ def validate_against_repo(preview):
     from agent.supervisor.contracts import validate_decision,validate_questions,validate_intent_scenarios,normalize_plan,execution_waves
     from agent.supervisor.tools.scenarios import prepare_scenarios
     from agent.supervisor.candidate_budget import apply_candidate_limits
-    from agent.candidate_fanout import prepare_draft
+    from agent.candidates.fanout import prepare_draft
     d=decision_from_preview(preview,structural_only=True)
     if d is None:return {'status':'not_applicable','reason':'conditional, adaptive or approval/history service required'}
     validate_decision(d)
     if d['kind']=='ask_user':
-        from agent.consultation_context import field_info
+        from agent.consultation.context import field_info
         qs=validate_questions(d['pending_input'])
         unsupported=[f for q in qs for f in q['fields'] if field_info(f)[1]=='unsupported']
         return {'status':'passed','kind':'ask_user','questions':qs,'unsupported_existing_form_fields':unsupported}

@@ -2,12 +2,11 @@
 import unittest
 import os
 from unittest.mock import patch
-from types import SimpleNamespace
 from copy import deepcopy
-from agent.node_agents.search import retrieval_phase2 as r
+import agent.node_agents.search.retrieval as r
 from agent.node_agents.search.validation import filter_and_order, validate_facts
-from agent.node_agents.search.retrieval_stability import policy_priority
-from agent.search_spec import normalize_spec
+from agent.node_agents.search.retrieval_stability import policy_priority, region_info
+from agent.contracts.search_spec import normalize_spec
 
 
 def request(target=None,fields=None):
@@ -46,6 +45,32 @@ class SearchRetrievalTests(unittest.TestCase):
             '26110': {'sido': '부산광역시', 'sigungu': '중구'},
         }, 'nationwide_codes': []}
         self.assertEqual(r.region_terms(['서울'], book)[1], ['11110', '11440'])
+
+    def test_national_codebook_matches_province_alias_and_city(self):
+        from pathlib import Path
+        from agent.node_agents.search.retrieval_stability import load_region_codebook
+        book = load_region_codebook(Path(__file__).resolve().parents[1] / 'config' / 'policy_regions_seoul_2026.json')
+        self.assertIn('44200', r.region_terms(['충남 아산시'], book)[1])
+        self.assertIn('44200', r.region_terms(['아산시'], book)[1])
+        self.assertIn('12800', r.region_terms(['전남'], book)[1])
+        self.assertNotIn('12800', r.region_terms(['광주'], book)[1])
+        self.assertIn('12330', r.region_terms(['광주'], book)[1])
+
+    def test_city_includes_district_codes_used_by_national_policies(self):
+        from pathlib import Path
+        from agent.node_agents.search.retrieval_stability import load_region_codebook
+        book = load_region_codebook(Path(__file__).resolve().parents[1] / 'config' / 'policy_regions_seoul_2026.json')
+        codes = r.region_terms(['경기 수원시'], book)[1]
+        self.assertEqual(codes, ['41110', '41111', '41113', '41115', '41117'])
+        self.assertEqual(r.region_terms(['경기 수원시 영통구'], book)[1], ['41110', '41117'])
+
+        profile = {'basic_profile': {'region_sido': '경기', 'region_sigungu': '수원시'}}
+        self.assertEqual(region_info(codes[1:], profile, book)['status'], 'matched_area')
+        self.assertEqual(region_info(['41117'], profile, book)['status'], 'possible_area')
+        self.assertEqual(region_info(['41131'], profile, book)['status'], 'different_area')
+        profile['basic_profile']['region_sigungu'] = '수원시 영통구'
+        self.assertEqual(region_info(['41110'], profile, book)['status'], 'matched_area')
+        self.assertEqual(region_info(['41111'], profile, book)['status'], 'different_area')
 
     def test_policy_region_is_not_required_in_policy_prose(self):
         spec = {'retrieval': {'target_regions': ['서울 마포구'],
@@ -122,6 +147,37 @@ class SearchRetrievalTests(unittest.TestCase):
 
     def test_region_does_not_guess_numeric_codes(self):self.assertEqual(r.region_terms(['영암군'],None)[1:],([],[]))
 
+    def test_verified_nationwide_policy_uses_official_coverage_for_new_districts(self):
+        book = {'regions': {
+            '28155': {'sido': '인천광역시', 'sigungu': '영종구'},
+            '28275': {'sido': '인천광역시', 'sigungu': '서해구'},
+        }, 'source': 'test', 'nationwide_codes': []}
+        pid = '20250123005400110393'
+        searcher = r.Phase2Neo4jSearcher(None, region_codebook=book)
+        row = dict.fromkeys(r.base.POLICY_PREVIEW_FIELDS)
+        row.update(id=pid, name='국민내일배움카드', area=2, application_period_code='0057001')
+        detail = {**row, 'regions': ['28125'], 'institutions': [], 'evidence': [], 'benefits': []}
+
+        for district in ('영종구', '서해구'):
+            with self.subTest(district=district):
+                req = {'domain': 'policy', 'objective': '직업훈련 지원', 'user_query': '',
+                       'profile_view': {'basic_profile': {'region_sido': '인천', 'region_sigungu': district}},
+                       'as_of': '2026-12-07', 'limit': 1, 'search_criteria': {},
+                       'search_spec': normalize_spec('policy', {
+                           'mode': 'recommendations',
+                           'retrieval': {'strategy': 'graph', 'target_regions': ['인천 ' + district],
+                                         'keywords': {'required': ['국민내일배움카드']}},
+                       })}
+                with patch.object(searcher, '_run', side_effect=[[{'scanned': 100, 'rows': [row]}], [detail]]) as run:
+                    hits, _, _, _ = searcher._policy_lexical(req, 'graph')
+                self.assertIn(pid, run.call_args_list[0].kwargs['national_policy_ids'])
+                attrs = hits[0]['key_attributes']
+                self.assertEqual(attrs['region_codes'], ['28125'])
+                self.assertEqual(attrs['region_match']['status'], 'matched_area')
+                self.assertEqual(attrs['region_match']['region_labels'], ['전국'])
+                self.assertIn('work24.go.kr', attrs['region_match']['coverage_source_url'])
+                self.assertEqual(attrs['retrieval_target_area'], 'graph_nationwide')
+
     def test_unmapped_region_keeps_vector_policy_for_review(self):
         searcher = r.Phase2Neo4jSearcher(None)
         row = {key: None for key in r.base.POLICY_PREVIEW_FIELDS}
@@ -194,7 +250,8 @@ class SearchRetrievalTests(unittest.TestCase):
     def test_validated_public_source(self):
         s=request()['search_spec'];self.assertEqual(validate_facts([fact()],s,{},'product')[0]['entity_ref']['id'],'p1')
         forged={**fact(),'source_kind':'policy_record'}
-        with self.assertRaises(ValueError):validate_facts([forged],s,{},'product')
+        # A forged source is dropped (target stays missing), never accepted or repaired.
+        self.assertEqual(validate_facts([forged],s,{},'product'),[])
 
     def test_discovery_does_not_exclude_expired(self):
         hit={'category':'youth_policy','source_id':'a','key_attributes':{'benefits':[]},'availability':'expired','eligibility':{'status':'ineligible'}}

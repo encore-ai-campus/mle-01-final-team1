@@ -6,14 +6,13 @@ import unittest
 from copy import deepcopy
 from threading import Barrier
 from agent.supervisor.supervisor_main import Supervisor
-from agent.supervisor.contract_aware import ContractAwareSupervisor
-from agent.supervisor.adaptive import AdaptiveSupervisor
+from agent.supervisor.core.controller import TemplateSupervisor
 from agent.supervisor.tools.ports import SupervisorPorts
 from agent.supervisor.planning.adapter import validate_against_repo
 from agent.supervisor.planning.engine import PlanningEngine
 from agent.supervisor.nodes.template_gate import direct_decision
 from agent.supervisor.nodes.context_load import load
-from agent.consultation_context import collect_context
+from agent.consultation.context import collect_context
 from agent.supervisor.node_planning.calculation_catalog import CALCULATIONS
 from agent.supervisor.node_planning.lookup_catalog import LOOKUPS
 from agent.supervisor.clarification import resolve_validated_answers
@@ -32,7 +31,8 @@ def no_llm(_):raise AssertionError('정형 템플릿이 LLM을 재호출했습�
 
 class RuntimeContractTests(unittest.TestCase):
     def test_public_aliases(self):
-        self.assertIs(Supervisor,AdaptiveSupervisor);self.assertIs(Supervisor,ContractAwareSupervisor)
+        # The public Supervisor path is the template-first controller.
+        self.assertIs(Supervisor,TemplateSupervisor)
     def test_preview_structural_native_validation(self):
         engine=PlanningEngine.from_fixture()
         # The actual main validator must accept both the template-generated

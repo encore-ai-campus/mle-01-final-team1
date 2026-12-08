@@ -1,6 +1,5 @@
 """금융 프로필을 숫자 조건·검토 문맥으로 변환한다. LLM/DB 호출 없음."""
 from __future__ import annotations
-import re
 
 
 def product_types(objective: str) -> list[str]:

@@ -1,9 +1,10 @@
 """Guided Fund: one candidate, one independent task, no extra LLM call."""
-from agent.execution_policy import current_budget
+from agent.graph.execution_policy import current_budget
 from .runtime.agent import run_calculations, _envelope_error
 from .runtime.tool_manager import ToolManager
 from .runtime.core import Blocked
 from .inputs.search_adapter import normalize_product
+from .inputs.adapters import DEFAULT_COMPOUNDS_PER_YEAR, DEFAULT_CONTRIBUTION_TIMING
 
 
 def _ref(key):
@@ -36,10 +37,10 @@ def _candidate_call(ref, entry, savings):
              'rate_option_id': option, 'rate_basis': 'base_rate'}
     # Preserve v36's documented assumptions only when the source is missing.
     if opt.get('rate_type', opt.get('rate_type_code')) in ('복리', 'M', 'compound') and opt.get('compounds_per_year') is None:
-        terms['compounds_per_year'] = 12
+        terms['compounds_per_year'] = DEFAULT_COMPOUNDS_PER_YEAR
     terms['tax_rate_pct'] = 15.4
     if savings:
-        terms.update(monthly_contribution_krw=_ref('monthly_contribution_krw'), contribution_timing='end')
+        terms.update(monthly_contribution_krw=_ref('monthly_contribution_krw'), contribution_timing=DEFAULT_CONTRIBUTION_TIMING)
     else:
         terms['principal_krw'] = {'ref': 'result.allocation.principal_krw'}
     return {'name': 'calculate_savings_maturity' if savings else 'calculate_deposit_maturity',

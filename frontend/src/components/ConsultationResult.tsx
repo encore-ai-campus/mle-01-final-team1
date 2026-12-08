@@ -83,7 +83,11 @@ function CandidateCard({card,result,groups,busy,registerBlocked,onRegister}:{car
     </div>}
     {rates.length>0&&<div className="fp-rate">{rates.slice(0,3).map((rate,i)=><div key={i} className="fp-rate-preview"><span className="xs muted">{fmt(obj(rate.term_months).value,obj(rate.term_months).unit)}{rates.length>1?' · 공시 옵션 '+(i+1):''}</span>{['base_rate','max_rate','average_rate','min_rate'].filter(k=>obj(rate[k]).value!=null).map(k=><div className="fp-value-row" key={k}><span>{label(k)}</span><strong className="num">{fmt(obj(rate[k]).value,obj(rate[k]).unit)}</strong></div>)}</div>)}{rates.length>3&&<span className="xs muted">나머지 옵션은 상세 정보에서 확인</span>}{(cond.preferential_rate_caveat===true||(cond.preferential_rate_caveat===undefined&&rates.some(o=>obj(o.max_rate).value!=null)))&&<span className="xs muted">최고금리는 공시 금리이며 실제 적용금리와 다를 수 있습니다.</span>}</div>}
     <div className="fp-condition small">{candidateConditionHeadline(card)}</div>
-    {sources.length>0&&<p className="xs muted">출처 · {sources.join(' · ')}</p>}
+    {sources.length>0&&<p className="xs muted">출처 · {sources.map((name,index)=><span key={name}>
+      {index>0&&' · '}{name==='금융감독원 금융상품통합비교공시'
+        ? <a href="https://finlife.fss.or.kr/finlife/main/main.do?menuNo=700000" target="_blank" rel="noopener noreferrer">{name}</a>
+        : name}
+    </span>)}</p>}
     {policy && (applicationUrl || url || policyReferences.length > 0) && <div className="fp-policy-links">
       {applicationUrl && <a className="btn btn-sm" href={applicationUrl} target="_blank" rel="noopener noreferrer">신청 페이지</a>}
       {!applicationUrl && url && <a className="btn btn-sm" href={url} target="_blank" rel="noopener noreferrer">공식 정보</a>}

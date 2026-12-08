@@ -6,9 +6,10 @@ from threading import Barrier
 from copy import deepcopy
 sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
 from agent.supervisor.planning.engine import PlanningEngine
-from agent.supervisor.context.collector import collect,merge_context
+from agent.supervisor.context.collector import collect
 from agent.supervisor.context.intake import fact,money
-from agent.supervisor.node_planning.compiler import validate,allocate_goals
+from agent.supervisor.node_planning.commands import validate
+from agent.supervisor.planning.allocation import allocate_goals
 from agent.supervisor.node_planning.registry import REGISTRY
 from agent.supervisor.planning.adapter import decision_from_preview
 

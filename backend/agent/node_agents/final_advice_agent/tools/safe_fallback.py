@@ -2,7 +2,7 @@
 from __future__ import annotations
 import re
 
-from agent.search_spec import compare
+from agent.contracts.search_spec import compare
 from .response_builder import _resolve_token
 from .source_text import safe_source_text
 from agent.node_agents.search.catalog_conditions import catalog_records, public_condition_summary

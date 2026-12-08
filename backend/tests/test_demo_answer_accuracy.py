@@ -3,8 +3,8 @@ from datetime import date
 
 import pytest
 
-from agent.consultation_context import collect_context
-from agent.guardrails.output_guard import validate_advice
+from agent.consultation.context import collect_context
+from agent.nodes.output_guard import validate_advice
 from agent.node_agents.final_advice_agent import run_final_advice
 from agent.node_agents.final_advice_agent.testing.fixtures import (
     ReplayModel, envelope, fund, policy, product, state, task,
@@ -16,7 +16,7 @@ from agent.node_agents.search.neo4j_searcher import (
 )
 from agent.nodes.renderer import render_response
 from agent.supervisor.supervisor_main import Supervisor
-from agent.workflow import build_workflow
+from agent.graph.workflow import build_workflow
 from api.consultation_followup_final import prepare_turn
 from api.consultation_sessions import ConsultationSessions
 

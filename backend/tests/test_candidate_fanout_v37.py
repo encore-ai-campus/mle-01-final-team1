@@ -3,7 +3,7 @@ Run via unittest discover inside backend, plus the integration test below.
 """
 from copy import deepcopy
 import unittest
-from agent.candidate_fanout import (
+from agent.candidates.fanout import (
     SOURCE, SCOPE, PREFIX, prepare_draft, inherit_scope, validate_inherited_families,
     validate_candidate_plan, expand_ready, project_candidate_input, scope_issues,
 )

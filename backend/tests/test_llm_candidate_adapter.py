@@ -1,4 +1,3 @@
-from services.golden_candidate_pipeline import RuleBasedCritic
 from services.llm_candidate_adapter import (
     LLMGenerator,
     LLMCritic,

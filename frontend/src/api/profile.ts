@@ -1,4 +1,4 @@
-import { authFetch } from './authFetch'
+import { authFetch, readJson } from './authFetch'
 
 type ChangeRequest = {
   change_id: string
@@ -8,41 +8,19 @@ type ChangeRequest = {
   expected_version: number
 }
 
+// Shares authFetch so an expired token signs the user out like every other API call.
 async function profileRequest(
   path: string,
   body?: unknown,
   method: 'GET' | 'POST' = 'POST'
 ) {
-  const token = sessionStorage.getItem('finpath:access_token')
-
-  if (!token) {
-    throw new Error('로그인이 필요합니다.')
-  }
-
-  const response = await fetch(`/api/profile${path}`, {
+  const response = await authFetch(`/api/profile${path}`, {
     method,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...(body !== undefined
-        ? { 'Content-Type': 'application/json' }
-        : {}),
-    },
     ...(body !== undefined
-      ? { body: JSON.stringify(body) }
+      ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
       : {}),
   })
-
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(
-      typeof data.detail === 'string'
-        ? data.detail
-        : '프로필 요청에 실패했습니다.'
-    )
-  }
-
-  return data
+  return readJson(response, '프로필 요청에 실패했습니다.')
 }
 
 export async function createInitialProfile(
@@ -135,13 +113,5 @@ export type MyProfileResponse = {
 }
 
 export async function getMyProfile(): Promise<MyProfileResponse> {
-  const response = await authFetch('/api/profile/me', {
-    method: 'GET',
-  })
-
-  if (!response.ok) {
-    throw new Error('프로필 조회에 실패했습니다.')
-  }
-
-  return response.json() as Promise<MyProfileResponse>
+  return profileRequest('/me', undefined, 'GET') as Promise<MyProfileResponse>
 }

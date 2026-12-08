@@ -26,19 +26,6 @@ class ProfileResult(TypedDict):
     ambiguities: NotRequired[list[dict[str, Any]]]
 
 
-def extract_monthly_income(text: str) -> int | None:
-    """월급이나 월소득을 만 원 단위 표현에서 추출한다."""
-    pattern = (
-        r"(?:세후\s*)?(?:월급|월\s*소득)"
-        r"\s*(?:은|이|을|을\s*기준으로|이\s*되면)?"
-        r"\s*(\d[\d,]*)\s*만\s*원"
-    )
-    match = re.search(pattern, text)
-    if not match:
-        return None
-    return int(match.group(1).replace(",", "")) * 10000
-
-
 def extract_emergency_goal(text: str) -> dict[str, Any] | None:
     """'비상금 1,000만 원 목표' 형태를 추출한다."""
     match = re.search(

@@ -1,7 +1,7 @@
 """SearchSpec compatibility and v2 boundary regressions (no network)."""
 import unittest
-from agent.search_spec import normalize_spec, SearchSpecError
-from agent.retrieval_contract import normal_name, name_matches, route_for
+from agent.contracts.search_spec import normalize_spec, SearchSpecError
+from agent.contracts.retrieval import normal_name, name_matches, route_for
 from agent.supervisor.llm.schema_constraints import search_schema
 
 

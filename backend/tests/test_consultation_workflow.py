@@ -9,8 +9,8 @@ import unittest
 
 from agent.supervisor import Supervisor
 from agent.supervisor.runtime import make_input
-from agent.workflow import AgentBinding,build_workflow
-from agent.workflow_input import run_stream
+from agent.graph.workflow import AgentBinding,build_workflow
+from agent.graph.cli import run_stream
 from agent.node_agents.fund_agent import run_calculations
 from agent.node_agents.final_advice_agent.testing.fixtures import ReplayModel
 
@@ -31,7 +31,7 @@ class ReviewModel:
 
 
 def calculate(payload,config):
-    return run_calculations(payload,[{'name':'calculate_principal','arguments':{'monthly_contribution_krw':100000,'months':12},'alias':'principal'}],trusted=True,as_of=date(2026,11,30))
+    return run_calculations(payload,[{'name':'calculate_savings_principal','arguments':{'monthly_contribution_krw':100000,'term_months':12},'alias':'principal'}],trusted=True,as_of=date(2026,11,30))
 
 
 def binding(invoke=calculate): return AgentBinding(prepare=lambda s,t:{'profile_view':{}},invoke=invoke)

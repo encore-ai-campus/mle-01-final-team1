@@ -28,3 +28,14 @@ dev = [
     "httpx>=0.28.1",
     "pytest>=9.2.0",
 ]
+
+[tool.pytest.ini_options]
+# Run from backend/: `uv run pytest`. Root-level tests/ cover scripts/ (see docs/development).
+testpaths = ["tests", "agent"]
+
+[tool.ruff.lint]
+# CI gate is correctness only (pyflakes + syntax errors); style is not enforced.
+select = ["F", "E9"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/test_fund_agent.py" = ["F403", "F405"]

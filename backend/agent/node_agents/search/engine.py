@@ -9,11 +9,11 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from .contracts import Domain, Searcher, Selector, rate_option_evidence_matches
-from agent.tests.dev_evaluation.trace import capture as dev_evaluation_trace
+from agent.dev_evaluation.trace import capture as dev_evaluation_trace
 from .profile_context import project_profile
-from agent.search_spec import compare, normalize_spec, resolve_spec, SearchSpecError, UnresolvedReference, RECORDS
-from agent.retrieval_contract import fact_matches_target
-from .validation import filter_and_order, enrich_policy_benefits, validate_facts, validate_constraint_checks, sort_for
+from agent.contracts.search_spec import compare, normalize_spec, resolve_spec, UnresolvedReference, RECORDS
+from agent.contracts.retrieval import fact_matches_target
+from .validation import filter_and_order, enrich_policy_benefits, validate_facts, validate_constraint_checks
 from .retrieval_stability import order_policy_hits, policy_amount_order_requested
 from .catalog_conditions import KEY as CATALOG_CONDITIONS, SCOPE as CATALOG_SCOPE, catalog_records, unresolved_eligibility, grounded_review_checks
 
@@ -123,95 +123,144 @@ def _url(value: Any) -> bool:
     return parsed.scheme in {"http", "https"} and bool(parsed.hostname) and not parsed.username and not parsed.password
 
 
-def _validate_hits(raw: Any, domain: Domain, limit: int) -> list[dict]:
+def _validate_hit(row: Any, domain: Domain) -> dict:
+    """One retriever hit, normalized; raises ValueError when it cannot be grounded."""
+    if not isinstance(row, dict) or row.get("domain") != domain:
+        raise ValueError("wrong search domain")
+    if not all(_text(row.get(k)) for k in ("source_id", "name", "category")):
+        raise ValueError("missing hit identity")
+    if not _strings(row.get("evidence_refs")) or not row["evidence_refs"]:
+        raise ValueError("missing evidence")
+    if row.get("availability") not in ("active", "expired", "upcoming", "unknown") or type(row.get("conditions_complete")) is not bool:
+        raise ValueError("invalid eligibility metadata")
+    refs = set(row["evidence_refs"])
+    if not isinstance(row.get("key_attributes"), dict) or not isinstance(row.get("conditions"), list):
+        raise ValueError("invalid attributes or conditions")
+    _metric_refs(row["key_attributes"], refs)
+    if CATALOG_CONDITIONS in row["key_attributes"] and catalog_records(row) is None:
+        raise ValueError("invalid catalog condition assessment")
+    if domain == "policy" and not isinstance(row["key_attributes"].get("benefits"), list):
+        raise ValueError("policy benefits must be a list (empty if unknown)")
+    for c in row["conditions"]:
+        if (not isinstance(c, dict) or not all(k in c for k in ("field", "op", "value", "label", "evidence_ref"))
+            or not _text(c["field"]) or not _text(c["label"]) or not _text(c["evidence_ref"]) or c["evidence_ref"] not in refs
+            or c["op"] not in ("eq", "in", "min", "max", "manual")):
+            raise ValueError("invalid condition")
+        if c["op"] != "manual" and c["field"] not in PROFILE_FIELDS[domain]:
+            raise ValueError("unsupported automatic condition; use manual")
+        if c["op"] in ("min", "max") and not _number(c["value"]):
+            raise ValueError("invalid numeric condition")
+        if c["op"] == "eq" and type(c["value"]) not in (str, int, float, bool):
+            raise ValueError("invalid equality condition")
+        if c["op"] == "in" and (not isinstance(c["value"], list) or not c["value"] or any(type(v) not in (str, int, float, bool) for v in c["value"])):
+            raise ValueError("invalid membership condition")
+    if "review_text" in row:
+        if not isinstance(row["review_text"], list) or any(
+            not isinstance(t, dict) or not _text(t.get("field")) or not _text(t.get("text"))
+            or t.get("evidence_ref") not in refs for t in row["review_text"]):
+            raise ValueError("invalid review text or evidence")
+    if "as_of" in row:
+        date.fromisoformat(row["as_of"])
+    if "linked_ids" in row and not _strings(row["linked_ids"]):
+        raise ValueError("invalid linked IDs")
+    allowed = ("domain", "source_id", "name", "category", "key_attributes", "evidence_refs",
+               "availability", "conditions", "conditions_complete", "official_url", "application_url", "as_of", "linked_ids", "review_text")
+    clean = {k: deepcopy(row[k]) for k in allowed if k in row}
+    # An unsafe link is withheld, not a reason to lose the source record.
+    for key in ("official_url", "application_url"):
+        if key in clean and not _url(clean[key]):
+            clean.pop(key)
+    json.dumps(clean, ensure_ascii=False, allow_nan=False)
+    return clean
+
+
+def _validate_hits(raw: Any, domain: Domain, limit: int) -> tuple[list[dict], int]:
+    """Strict pool contract, per-hit isolation.
+
+    The pool itself (type, size) must be valid. A malformed, ungrounded or duplicate
+    hit is dropped and counted; one bad source record no longer fails the search.
+    """
     if not isinstance(raw, list) or len(raw) > limit:
         raise ValueError("invalid search pool")
     seen = set()
     hits = []
     for row in raw:
-        if not isinstance(row, dict) or row.get("domain") != domain:
-            raise ValueError("wrong search domain")
-        if not all(_text(row.get(k)) for k in ("source_id", "name", "category")):
-            raise ValueError("missing hit identity")
-        sid = row["source_id"]
-        if sid in seen:
-            raise ValueError("duplicate source ID; group options in the retriever adapter")
-        seen.add(sid)
-        if not _strings(row.get("evidence_refs")) or not row["evidence_refs"]:
-            raise ValueError("missing evidence")
-        if row.get("availability") not in ("active", "expired", "upcoming", "unknown") or type(row.get("conditions_complete")) is not bool:
-            raise ValueError("invalid eligibility metadata")
-        refs = set(row["evidence_refs"])
-        if not isinstance(row.get("key_attributes"), dict) or not isinstance(row.get("conditions"), list):
-            raise ValueError("invalid attributes or conditions")
-        _metric_refs(row["key_attributes"], refs)
-        if CATALOG_CONDITIONS in row["key_attributes"] and catalog_records(row) is None:
-            raise ValueError("invalid catalog condition assessment")
-        if domain == "policy" and not isinstance(row["key_attributes"].get("benefits"), list):
-            raise ValueError("policy benefits must be a list (empty if unknown)")
-        for c in row["conditions"]:
-            if (not isinstance(c, dict) or not all(k in c for k in ("field", "op", "value", "label", "evidence_ref"))
-                or not _text(c["field"]) or not _text(c["label"]) or not _text(c["evidence_ref"]) or c["evidence_ref"] not in refs
-                or c["op"] not in ("eq", "in", "min", "max", "manual")):
-                raise ValueError("invalid condition")
-            if c["op"] != "manual" and c["field"] not in PROFILE_FIELDS[domain]:
-                raise ValueError("unsupported automatic condition; use manual")
-            if c["op"] in ("min", "max") and not _number(c["value"]):
-                raise ValueError("invalid numeric condition")
-            if c["op"] == "eq" and type(c["value"]) not in (str, int, float, bool):
-                raise ValueError("invalid equality condition")
-            if c["op"] == "in" and (not isinstance(c["value"], list) or not c["value"] or any(type(v) not in (str, int, float, bool) for v in c["value"])):
-                raise ValueError("invalid membership condition")
-        if "review_text" in row:
-            if not isinstance(row["review_text"], list) or any(
-                not isinstance(t, dict) or not _text(t.get("field")) or not _text(t.get("text"))
-                or t.get("evidence_ref") not in refs for t in row["review_text"]):
-                raise ValueError("invalid review text or evidence")
-        for key in ("official_url", "application_url"):
-            if key in row and not _url(row[key]):
-                raise ValueError("invalid source URL")
-        if "as_of" in row:
-            date.fromisoformat(row["as_of"])
-        if "linked_ids" in row and not _strings(row["linked_ids"]):
-            raise ValueError("invalid linked IDs")
-        allowed = ("domain", "source_id", "name", "category", "key_attributes", "evidence_refs",
-                   "availability", "conditions", "conditions_complete", "official_url", "application_url", "as_of", "linked_ids", "review_text")
-        clean = {k: deepcopy(row[k]) for k in allowed if k in row}
-        json.dumps(clean, ensure_ascii=False, allow_nan=False)
+        try:
+            clean = _validate_hit(row, domain)
+        except (ValueError, TypeError, KeyError, AttributeError):
+            continue
+        if clean["source_id"] in seen:
+            continue
+        seen.add(clean["source_id"])
         hits.append(clean)
-    return hits
+    return hits, len(raw) - len(hits)
 
 
-def _validate_decision(decision: Any, hits: dict, limit: int, domain: Domain, profile: dict) -> tuple[str, list[dict], list[str]]:
+MAX_REASON_CHARS = 350
+MAX_REVIEW_CHECKS = 8
+
+
+def _selected_item(item: Any, hits: dict, seen: set, mode: str) -> dict | None:
+    """One selected item, normalized, or None when it cannot be grounded in `hits`.
+
+    Item-level problems never invalidate the other, valid selections: an unknown,
+    duplicate or ineligible ID, or a caveat citing evidence the hit does not have,
+    removes only that candidate (it is not recommended without grounded caveats).
+    """
+    if not isinstance(item, dict) or not _text(item.get("source_id")) or not _text(item.get("reason")):
+        return None
+    sid = item["source_id"]
+    if sid not in hits or sid in seen:
+        return None
+    notes = item.get("review_checks", [])
+    if not isinstance(notes, list) or len(notes) > MAX_REVIEW_CHECKS or any(
+            not isinstance(n, dict) or not _text(n.get("condition"))
+            or n.get("evidence_ref") not in hits[sid]["evidence_refs"] for n in notes):
+        return None
+    if mode == "recommendations" and hits[sid]["eligibility"]["status"] == "ineligible":
+        return None
+    reason = item["reason"].strip()
+    if len(reason) > MAX_REASON_CHARS:
+        reason = reason[:MAX_REASON_CHARS - 1].rstrip() + "…"
+    clean = {**item, "reason": reason,
+             "review_checks": [{**n, "condition": n["condition"].strip()[:MAX_REASON_CHARS]} for n in notes]}
+    seen.add(sid)
+    return clean
+
+
+LIMIT_NOTES = {'monthly_limit_krw': '월 납입 한도는 상품 공시에서 추가 확인이 필요합니다.',
+               'principal_limit_krw': '예치 한도는 상품 공시에서 추가 확인이 필요합니다.'}
+
+
+def _validate_decision(decision: Any, hits: dict, limit: int, domain: Domain, profile: dict) -> tuple[str, list[dict], list[str], int]:
+    """Strict mode-level contract, tolerant item-level filtering.
+
+    Returns (mode, selected, needed_fields, dropped_count). Raises only when the
+    decision itself is unusable: bad mode/fields, or every selected item invalid.
+    """
     if not isinstance(decision, dict) or decision.get("mode") not in ("recommendations", "facts", "no_match", "needs_input"):
         raise ValueError("invalid selection mode")
     mode = decision["mode"]
-    selected, needed = decision.get("selected"), decision.get("needed_fields")
-    if not isinstance(selected, list) or len(selected) > limit or not _strings(needed):
+    raw, needed = decision.get("selected"), decision.get("needed_fields")
+    if not isinstance(raw, list) or not _strings(needed):
         raise ValueError("invalid selection list")
-    if mode in ("no_match", "needs_input") and selected or mode in ("recommendations", "facts") and not selected:
+    if mode in ("no_match", "needs_input") and raw or mode in ("recommendations", "facts") and not raw:
         raise ValueError("selection inconsistent with mode")
     if mode == "needs_input":
-        if not needed or len(needed) > 3 or any(f not in CLARIFICATION_FIELDS[domain] or _get(profile, "basic_profile.age" if f == "basic_profile.birth_date" else f) is not None for f in needed):
+        # Ask only for allowed fields that are still empty; a field already known
+        # (e.g. stated in this consultation) is dropped instead of re-asked.
+        needed = [f for f in dict.fromkeys(needed) if f in CLARIFICATION_FIELDS[domain]
+                  and _get(profile, "basic_profile.age" if f == "basic_profile.birth_date" else f) is None][:3]
+        if not needed:
             raise ValueError("invalid clarification field")
     elif needed:
         raise ValueError("unexpected clarification")
-    seen = set()
-    for item in selected:
-        if not isinstance(item, dict) or not _text(item.get("source_id")) or not _text(item.get("reason")) or len(item["reason"]) > 350:
-            raise ValueError("invalid selected ID or reason")
-        sid = item["source_id"]
-        if sid not in hits or sid in seen:
-            raise ValueError("unknown or duplicate source ID")
-        seen.add(sid)
-        notes = item.get("review_checks", [])
-        if not isinstance(notes, list) or len(notes) > 8 or any(
-            not isinstance(n, dict) or not _text(n.get("condition")) or len(n["condition"]) > 350
-            or n.get("evidence_ref") not in hits[sid]["evidence_refs"] for n in notes):
-            raise ValueError("invalid text review references")
-        if mode == "recommendations" and hits[sid]["eligibility"]["status"] == "ineligible":
-            raise ValueError("ineligible recommendation")
-    return mode, selected, list(dict.fromkeys(needed))
+    seen: set = set()
+    valid = [x for x in (_selected_item(item, hits, seen, mode) for item in raw) if x is not None]
+    if raw and not valid:
+        raise ValueError("no valid selected item")
+    # `dropped` counts only ungrounded items, not those trimmed by the limit.
+    return mode, valid[:limit], list(dict.fromkeys(needed)), len(raw) - len(valid)
 
 
 def _candidate(hit: dict, reason: str, rank: int) -> dict:
@@ -373,11 +422,12 @@ class SearchAgent:
         try:
             if isinstance(raw,list) and mode=='recommendations': raw={'hits':raw,'facts':[],'outcome':'found' if raw else 'no_match','warnings':[]}
             if not isinstance(raw,dict) or set(raw)!={'hits','facts','outcome','warnings'} or raw['outcome'] not in {'found','partial','no_match','unsupported_scope'} or not _strings(raw['warnings']): raise ValueError('search response contract')
-            hits=_validate_hits(raw['hits'],self.domain,request['limit']); retrieved=len(hits)
+            hits,dropped_hits=_validate_hits(raw['hits'],self.domain,request['limit']); retrieved=len(hits)
             dev_evaluation_trace(config,identity,self.domain,'retrieved',hits)
             if raw['outcome'] in {'no_match','unsupported_scope'} and (hits or raw['facts']): raise ValueError('inconsistent search outcome')
             if mode=='recommendations' and raw['facts']: raise ValueError('facts not requested')
             remote_facts=validate_facts(raw['facts'],spec,profile,self.domain)
+            dropped_facts=len(raw['facts'])-len(remote_facts)
             by_key={(f['entity_ref']['kind'],f['entity_ref']['id'],f['field']):f for f in local_facts}
             for f in remote_facts:
                 key=(f['entity_ref']['kind'],f['entity_ref']['id'],f['field'])
@@ -394,6 +444,8 @@ class SearchAgent:
             ) if mode!='facts' else ([],0,0)
             warnings=list(raw['warnings'])
             if unknown: warnings.append('REQUIRED_FILTER_UNVERIFIED')
+            if dropped_hits: warnings.append('SEARCH_HITS_DROPPED')
+            if dropped_facts: warnings.append('SEARCH_FACTS_DROPPED')
             if len(facts)>0 and any(f['status']!='verified' for f in facts): warnings.append('FACTS_NOT_ALL_VERIFIED')
             if self.domain == 'product' and mode == 'facts':
                 import logging
@@ -425,7 +477,7 @@ class SearchAgent:
             summary={'found':'요청한 조사 사실을 반환했습니다.','partial':'확인되지 않은 검색 조건 또는 조사 사실이 있습니다.','no_match':'검색 범위 내 조건을 충족한 후보를 찾지 못했습니다.','unsupported_scope':'현재 데이터에 요청 범위가 포함되지 않습니다.'}.get(outcome,'검색을 완료했습니다.')
             return result('completed',summary,outcome=outcome,facts=facts,warnings=warnings)
         reviewed=len(hits)
-        review_hits=deepcopy([{k:v for k,v in h.items() if k!='_rank_key'} for h in hits])
+        review_hits=deepcopy([{k:v for k,v in h.items() if not k.startswith('_')} for h in hits])
         for h in review_hits:
             attrs=h['key_attributes']; fields={t['field'] for t in h.get('review_text',[])}
             for field in fields & set(attrs):
@@ -464,8 +516,9 @@ class SearchAgent:
             return result('failed','검색 후보 판단 실패',warnings=['SELECTOR_FAILED']+([str(exc)] if isinstance(exc,LiveReviewError) else []))
         try:
             by_id={h['source_id']:h for h in hits}
-            decision_mode,selected,needed=_validate_decision(decision,by_id,len(hits),self.domain,profile)
+            decision_mode,selected,needed,dropped=_validate_decision(decision,by_id,len(hits),self.domain,profile)
             if decision_mode=='facts': raise ValueError('LLM cannot switch mode')
+            if dropped: warnings.append('SELECTION_ITEMS_DROPPED')
             if decision_mode=='needs_input': return result('needs_input','필수 프로필 정보가 부족합니다.',outcome='insufficient_input',facts=(),needed=needed,warnings=warnings)
             chosen=[]
             for item in selected:
@@ -475,12 +528,13 @@ class SearchAgent:
                     warnings.append('REQUIRED_TEXT_CONSTRAINT_UNVERIFIED_OR_FAILED'); continue
                 c=_candidate(h,item['reason'],0)
                 checks=grounded_review_checks(h,item.get('review_checks',[])); eligibility=c['eligibility']
-                if (criteria.get('monthly_contribution_krw') and
-                        'monthly_limit_krw' not in h['key_attributes']):
-                    catalog = catalog_records(h) or []
-                    if not any(record['field'] == 'monthly_limit_krw' and record['status'] in ('no_limit', 'not_listed')
-                               for record in catalog):
-                        notes = [*notes, '월 납입 한도는 상품 공시에서 추가 확인이 필요합니다.']
+                open_limits = set(h.get('_unverified_limits', []))
+                if criteria.get('monthly_contribution_krw') and 'monthly_limit_krw' not in h['key_attributes']:
+                    open_limits.add('monthly_limit_krw')
+                catalog = catalog_records(h) or []
+                for field in sorted(open_limits):
+                    if not any(record['field'] == field and record['status'] in ('no_limit', 'not_listed') for record in catalog):
+                        notes = [*notes, LIMIT_NOTES[field]]
                 if checks or notes:
                     eligibility['text_review_checks']=checks
                     eligibility['unverified_conditions']=list(dict.fromkeys([*eligibility['unverified_conditions'],*(x['condition'] for x in checks),*notes]))
@@ -514,5 +568,11 @@ class SearchAgent:
         if incomplete_review: warnings.append('REVIEW_POOL_EXHAUSTED')
         if self.domain=='product' and len(spec.get('product_types',[]))>1 and not spec.get('sort') and limit>=len(spec['product_types']) and set(spec['product_types'])-{c['product_type'] for c in items}:
             warnings.append('PRODUCT_TYPE_COVERAGE_INCOMPLETE')
-        outcome='partial' if unknown or missing_facts or raw['outcome']=='partial' or incomplete_review or 'PRODUCT_TYPE_COVERAGE_INCOMPLETE' in warnings or 'REQUIRED_TEXT_CONSTRAINT_UNVERIFIED_OR_FAILED' in warnings or 'REVIEW_TEXT_CLIPPED' in warnings or any(c['eligibility']['status']=='needs_check' for c in items) else 'found' if items or facts else 'no_match'
+        # `partial` means the requested result itself is short: missing facts, a missing
+        # product type, or fewer candidates than the slot while some hits could not be
+        # verified. A delivered candidate with conditions to confirm (needs_check) is a
+        # complete, conditional recommendation; its card and warnings carry the conditions.
+        shortfall=len(items)<limit and bool(unknown or raw['outcome']=='partial' or incomplete_review
+                                              or 'REQUIRED_TEXT_CONSTRAINT_UNVERIFIED_OR_FAILED' in warnings or 'REVIEW_TEXT_CLIPPED' in warnings)
+        outcome='partial' if missing_facts or shortfall or 'PRODUCT_TYPE_COVERAGE_INCOMPLETE' in warnings else 'found' if items or facts else 'no_match'
         return result('completed',f'추천 후보 {len(items)}개 및 조사 사실 {len(facts)}건을 반환했습니다.',outcome=outcome,items=items,facts=facts,warnings=warnings)

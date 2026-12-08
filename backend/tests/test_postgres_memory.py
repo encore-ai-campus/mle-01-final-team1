@@ -41,6 +41,7 @@ def sample_request():
     }
 
 
+@pytest.mark.postgres
 def test_save_and_search(service, test_user_id, sample_request):
     saved = service.save_memory(
         sample_request,
@@ -61,6 +62,7 @@ def test_save_and_search(service, test_user_id, sample_request):
     assert result["retrieved"][0]["memory_id"] == saved["memory_id"]
 
 
+@pytest.mark.postgres
 def test_duplicate_prevention(service, test_user_id, sample_request):
     first = service.save_memory(
         sample_request,
@@ -77,6 +79,7 @@ def test_duplicate_prevention(service, test_user_id, sample_request):
     assert first["memory_id"] == second["memory_id"]
 
 
+@pytest.mark.postgres
 def test_user_isolation(service, test_user_id, sample_request):
     saved = service.save_memory(
         sample_request,

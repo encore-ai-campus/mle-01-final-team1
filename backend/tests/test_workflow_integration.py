@@ -4,8 +4,8 @@ import unittest
 
 from agent.supervisor import Supervisor, SupervisorContractError
 from agent.supervisor.runtime import make_input
-from agent.workflow import AgentBinding, build_workflow, profile_view_for_task
-from agent.workflow_input import run_stream
+from agent.graph.workflow import AgentBinding, build_workflow, profile_view_for_task
+from agent.graph.cli import run_stream
 
 
 def task(tid, agent, deps=(), scenario=None):

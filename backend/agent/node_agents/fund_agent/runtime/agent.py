@@ -3,14 +3,13 @@ LLM은 필요한 연산/대상/명시된 조건의 참조만 선택하고 산술
 """
 from __future__ import annotations
 import json
-from copy import deepcopy
 from datetime import date, datetime, timezone, timedelta
 from typing import Any, Callable
 from .core import Blocked, json_value
 from .tool_manager import ToolManager
 from .result_view import RESULT_SCHEMA_VERSION
-from agent.consultation_recovery import bind_maturity_candidate
-from agent.consultation_scope import deterministic_calls, KEEP_MARKER, ROADMAP_MARKER, CANDIDATE_MARKER
+from agent.consultation.recovery import MATURITY_TOOLS,bind_maturity_candidate,candidate_maturity_call
+from agent.consultation.scope import deterministic_calls, KEEP_MARKER
 
 SYSTEM_PROMPT = '''
 For standalone calculations, search results and a financial profile are optional. If the question contains sufficient amounts and conditions, use quotes from the question and compute directly; do not request a product or policy candidate. For principal-only questions, no interest rate or product is required. When only interest/fees/tax or other optional details are missing, preserve valid partial calculations and report the applicable limitations. Never infer an unstated required rate, debt payment, or expense as zero.
@@ -25,19 +24,19 @@ For standalone calculations, search results and a financial profile are optional
 각 도구 arguments에는 다음 입력 형식을 사용한다.
 - 금융 프로필의 동일 이름 필드는 생략하면 서버가 읽는다. 목표일은 calculate_target_horizon에 저장된 목표일 참조와 서버 기준일을 사용한다. 다른 키는 {"ref":"profile.financial_profile.available_assets_krw"}처럼 참조한다.
 - 원질문/상위 지시의 수치는 {"quote":"50만 원"}, {"quote":"24개월"}, {"quote":"3.5%"}처럼 실제 문구를 인용한다. 수치를 직접 입력하지 마라.
-- 검색 후보의 금리와 계약조건은 {"candidate_terms":{"candidate_ref":"task/run/candidate","kind":"deposit|savings|loan","rate_option_id":"...","rate_basis":"base_rate","principal_krw":{"quote":"500만 원"}}}로 읽는다. 적금은 monthly_contribution_krw 및 contribution_timing, 대출은 필요 시 term_months/fees_krw를 지정한다.
+- 검색 후보의 금리와 계약조건은 {"candidate_terms":{"candidate_ref":"task/run/candidate","kind":"deposit|savings|loan","rate_option_id":"...","rate_basis":"base_rate","principal_krw":{"quote":"500만 원"}}}로 읽는다. 적금은 monthly_contribution_krw를 지정하고 contribution_timing은 사용자가 납입 시점을 말한 경우에만 지정한다. 대출은 필요 시 term_months/fees_krw를 지정한다.
 - solve_savings_goal에서 후보를 쓸 때는 candidate_goal_terms와 목표·예산을 같은 arguments에 넣는다. 후보의 금리/기간/한도를 직접 복사하지 마라.
 - 프로젝트 예측의 deposits/savings/loans 각 terms에는 candidate_terms 객체, benefits 항목에는 {"candidate_benefit":{"candidate_ref":"task/run/candidate","benefit_id":"..."}} 객체를 사용할 수 있다.
 - 최신 검색 결과의 rate_options는 value/unit/evidence_ref 객체다. 원래 숫자를 직접 복사하지 말고 candidate_terms에 검색기가 선택한 selected_rate_option_id 및 rate_basis를 지정한다.
-- 배정된 적금/예금 후보의 만기 계산은 candidate_terms로 이미 선택된 옵션의 term_months/금리/단복리를 읽는다. 사용자의 신규 희망기간이 없더라도 옵션 기간으로 계산 가능하면 request_missing_inputs를 호출하지 않는다. 기존 계약기간/경과/평가 기간을 신규 옵션 기간으로 복사하지 않는다. 실제 신규 월 납입액과 기존 계약 납입액은 구분하고 세율·납입시점·복리주기의 미확인 조건은 임의 확정하지 않는다.
+- 배정된 적금/예금 후보의 만기 계산은 candidate_terms로 이미 선택된 옵션의 term_months/금리/단복리를 읽는다. 사용자의 신규 희망기간이 없더라도 옵션 기간으로 계산 가능하면 request_missing_inputs를 호출하지 않는다. 기존 계약기간/경과/평가 기간을 신규 옵션 기간으로 복사하지 않는다. 실제 신규 월 납입액과 기존 계약 납입액은 구분하고 세율·납입시점·복리주기의 미확인 조건은 임의 확정하지 않고 생략한다. 생략한 적금 납입시점은 서버가 문서화된 기본 가정(월말 납입)을 적용해 가정으로 표시하므로, 이것만으로 request_missing_inputs를 호출하지 않는다.
 - extra_answers에 있는 서버 검증 답변은 {"ref":"extra_answers.<question_id>.<field>"}로 같은 의미의 입력에만 참조한다. 질문 ID와 필드를 실제 전달된 키에서 선택하고 다른 분기의 답변이나 다른 기간 의미를 대입하지 않는다.
 - facts의 계약값은 {"fact_ref":"task/run/fact_id"}로 참조한다. 계약별 식별자 및 스냅샷이 일치해야 한다. unknown/conflicting과 불명확한 분할상환 방식, 중도해지 원문은 확정 계산하지 않는다.
-- 검색 outcome이 partial/no_match/unsupported_scope인 것은 실제 혜택이나 상품이 없다는 확정이 아니다. 필요한 경우 정보 확인을 요청한다.
+- 검색 outcome이 partial/no_match/unsupported_scope인 것은 실제 혜택이나 상품이 없다는 확정이 아니다. partial은 일부 조건 미확인일 뿐이므로 배정된 후보나 참조 가능한 결과가 있으면 그대로 계산한다. 계산에 필수인 결과 자체가 없을 때만 정보 확인을 요청한다.
 - 정책 matching_contribution의 support_amount_krw는 조건부 적립 금액이지 지급 확정액이 아니다. 지급 시점/기간/수단이 불명확하면 해당 도구를 차단하거나 request_missing_inputs를 호출한다. 후보 상품들을 모두 동시에 가입한다고 가정하지 않는다.
 - 동일 선택 응답에서 선행 계산을 먼저 호출하고 alias를 정한 뒤 {"ref":"result.alias.funding_gap_krw"}처럼 숫자를 참조한다.
 - 열거형/부울/고유 ID는 계획 선택값이다. 가정은 명시적이고 확인된 근거만 사용하라. 실제 지급 확정은 후보/서버가 확인한 경우만 허용.
 - 금리 누락 시 원금만 요청한 계산은 그대로 실행. 상품 효과가 필수이면 차단 사유를 남겨야 한다.
-- objective가 요구하는 필수 계산만 선택한다. 사용자가 월 납입액·기간을 제시한 원금/후보 만기금 계산에 소득·생활비·부채 확인을 필수로 만들지 마라. 실제 납입 여력/재무 진단이 요청된 경우에만 그 도구의 필수 프로필을 사용한다. 먼저 현재 consultation_inputs, profile_view, extra_answers, 배정된 후보 공시 참조에서 필요한 입력을 해결한다. 독립 계산은 수행하고 확인할 수 없는 부가 평가는 제한사항으로 남긴다. 필수 값이 정말 부족한 도구만 실행 차단 또는 request_missing_inputs로 알린다.
+- objective가 요구하는 필수 계산만 선택한다. 사용자가 정한 월 납입액은 이미 정한 저축 계획이다. 납입 여력/재무 진단이 요청되지 않았으면 소득·생활비 기반 여력 도구를 호출하지 않고, 선택적 부가 계산은 필요한 입력이 모두 있을 때만 호출한다. 후보의 금리·기간·이자 방식은 배정된 공시 옵션이 근거이므로 다시 적지 않는다. 먼저 현재 consultation_inputs, profile_view, extra_answers, 배정된 후보 공시 참조에서 필요한 입력을 해결한다. 독립 계산은 수행하고 확인할 수 없는 부가 평가는 제한사항으로 남긴다. 필수 값이 정말 부족한 도구만 실행 차단 또는 request_missing_inputs로 알린다.
 - 현재 잉여액과 신규 저축 가능액을 구분하고, 지원금·대출·가입 예정 상품을 실제 확정 소득으로 가정하지 마라.
 - 명시된 새 월세, 지출, 대출 상환을 포함해야 하는 작업에서 기본 현금흐름만 반환하지 마라.
 - [independent_candidate_maturity] 작업은 현재 배정된 신규 상품의 만기/이자 계산만 수행한다. 기존 계약의 환급액, 유지 기간, 실제 계약금리와 혼합하거나 기존 환급액을 필수 입력으로 요청하지 않는다.
@@ -92,10 +91,19 @@ def _missing_schema():
         'parameters':{'type':'object','properties':{'tool_name':{'type':'string'},'arguments':{'type':'object','additionalProperties':True},'alias':{'type':'string'}},'required':['tool_name','arguments'],'additionalProperties':False}}}
 
 
-def _envelope_error(request,status,summary,fields=(),source='input'):
+def _envelope_error(request,status,summary,fields=(),source='input',code=None):
     return {**{k:request[k] for k in ('task_id','run_id','plan_revision','scenario_id')},'status':status,'summary':summary,
             'data':{'result_schema_version':RESULT_SCHEMA_VERSION,'calculations':[],'metrics':[],'series':[],'goal_results':[],'asset_snapshots':[],'calculation_evidence':{},'assumptions':[],'financial_diagnosis':{},'roadmap':[],'missing_requirements':[{'field':f,'reason':summary,'source':source} for f in fields]},
-            'evidence_refs':[],'warnings':[summary],'needed_fields':list(fields) if status=='needs_input' else []}
+            'evidence_refs':[],'warnings':[summary,*([code] if code else [])],'needed_fields':list(fields) if status=='needs_input' else []}
+
+
+def _failure_code(exc):
+    """A machine code for diagnostics only; never the exception message."""
+    from agent.graph.execution_policy import BudgetExceeded
+    if isinstance(exc,BudgetExceeded):return 'FUND_WORK_BUDGET_EXHAUSTED'
+    from ..llm.openai_api import FundAPIError
+    if isinstance(exc,FundAPIError):return 'FUND_MODEL_API_ERROR'
+    return 'AGENT_ERROR:'+type(exc).__name__ if type(exc).__name__.endswith(('Error','Exception')) else 'FUND_EXECUTION_ERROR'
 
 
 def _stamp(output,as_of):
@@ -106,9 +114,17 @@ def _stamp(output,as_of):
     return output
 
 
+def _unbound_diagnostics(output,unbound):
+    # Evaluation only: argument names (never values) of candidate calls the server could not bind.
+    if unbound and output.get('status')!='completed':
+        output['data']['call_diagnostics']={'unbound_argument_keys':sorted({k for a in unbound for k in a if isinstance(k,str)})[:24]}
+    return output
+
+
 def run_calculations(request:dict,calls:list[dict],*,expected_tools=(),trusted=False,as_of=None)->dict:
     """LLM 없이 직접 동일한 실행기를 재현할 수 있는 진입점. trusted=True는 서버/테스트 전용이다."""
     if not calls or len(calls)>32:return _envelope_error(request,'failed','유효한 계산 호출은 1~32개여야 합니다.')
+    unbound=[]
     try:
         baseline=(request.get('profile_view') or {}).get('holding_baseline') or {}
         if baseline.get('as_of'):
@@ -123,14 +139,16 @@ def run_calculations(request:dict,calls:list[dict],*,expected_tools=(),trusted=F
             if name=='request_missing_inputs':
                 tool=call['tool_name']
                 repaired,changed=bind_maturity_candidate(request,m.candidates,tool,args)
+                if not changed and tool in MATURITY_TOOLS and request.get('candidate_scope') and isinstance(args,dict):unbound.append(args)
                 # Same requested pure maturity tool, exact server-assigned candidate.
                 # Only a proven reconstruction is executed; otherwise keep check_only.
                 m.execute(tool,repaired,alias=alias,trusted=trusted,check_only=not changed)
             else:
-                repaired,_=bind_maturity_candidate(request,m.candidates,name,args)
+                repaired,changed=bind_maturity_candidate(request,m.candidates,name,args)
+                if not changed and name in MATURITY_TOOLS and request.get('candidate_scope') and isinstance(args,dict) and 'candidate_terms' not in args:unbound.append(args)
                 m.execute(name,repaired,alias=alias,trusted=trusted)
-        return _stamp(m.envelope(expected_tools=expected_tools),as_of)
-    except Blocked as e:return _envelope_error(request,'needs_input',e.reason,e.fields,e.source)
+        return _unbound_diagnostics(_stamp(m.envelope(expected_tools=expected_tools),as_of),unbound)
+    except Blocked as e:return _unbound_diagnostics(_envelope_error(request,'needs_input',e.reason,e.fields,e.source),unbound)
     except (ValueError,TypeError,KeyError):return _envelope_error(request,'failed','계산 호출 또는 입력 형식 오류')
 
 
@@ -162,21 +180,24 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
                 output['warnings'].append('사용자 진술 기반 조건부 계산; 단리·월초 납입 가정이며 실제 해지 환급액/은행 약관/세후 금액이 아님.')
             return output
         manager=ToolManager(request,as_of=as_of)
+        # A candidate task needs no model choice: option + stated amount are the whole input.
+        direct=candidate_maturity_call(request,manager.candidates)
+        if direct:return run_calculations(request,direct,expected_tools=expected_tools,as_of=as_of)
         if model is None:return _envelope_error(request,'failed','Tool Calling 모델 주입 필요')
         bound=model.bind_tools([_schema_for(s) for s in manager.specs.values()]+[_missing_schema()],tool_choice='required')
         messages=[('system',SYSTEM_PROMPT),('human',json.dumps(selection_context(manager),ensure_ascii=False,default=str))]
         response=bound.invoke(messages,config=config) if config is not None else bound.invoke(messages)
         calls=getattr(response,'tool_calls',None) or []
-        if not calls or len(calls)>32 or getattr(response,'invalid_tool_calls',None):return _envelope_error(request,'failed','유효한 Tool Calling 응답 없음')
+        if not calls or len(calls)>32 or getattr(response,'invalid_tool_calls',None):return _envelope_error(request,'failed','유효한 Tool Calling 응답 없음',code='FUND_NO_VALID_TOOL_CALL')
         prepared=[]
         for call in calls:
             args=call.get('args')
             if not isinstance(args,dict) or set(args)-{'arguments','alias','tool_name'} or 'arguments' not in args:
-                return _envelope_error(request,'failed','도구 호출 형식 오류')
+                return _envelope_error(request,'failed','도구 호출 형식 오류',code='FUND_TOOL_CALL_INVALID')
             prepared.append({'name':call.get('name'),**args})
         return run_calculations(request,prepared,expected_tools=expected_tools,as_of=as_of)
     except Blocked as e:return _envelope_error(request,'needs_input',e.reason,e.fields,e.source)
-    except Exception:return _envelope_error(request,'failed','Fund 도구 선택 또는 입력 처리 실패')
+    except Exception as exc:return _envelope_error(request,'failed','Fund 도구 선택 또는 입력 처리 실패',code=_failure_code(exc))
 
 
 def make_fund_node(model:Any)->Callable:
@@ -189,7 +210,7 @@ def make_fund_binding(model:Any=None,*,prepare=None,include_holdings=False,inclu
     """구 버전 이름 호환. 신규 운영 연결점은 fund_agent_main.build_fund_binding."""
     from ..fund_agent_main import build_fund_binding
     if prepare is None and (include_holdings or include_liabilities):
-        from agent.workflow import profile_view_for_task
+        from agent.graph.workflow import profile_view_for_task
         def prepare(state,task):
             return {'profile_view':profile_view_for_task(state,task,'fund',include_holdings=include_holdings,include_liabilities=include_liabilities)}
     return build_fund_binding(model,prepare=prepare)

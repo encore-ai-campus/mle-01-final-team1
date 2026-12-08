@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from copy import deepcopy
 from hashlib import sha256
 
-from agent.execution_policy import budget_scope, measured
+from agent.graph.execution_policy import budget_scope, measured
 from ..state import create_working_state
 from ..tools.profile_inspection import inspect_fields
 from ..tools.ports import MEMORY_TYPES, normalize_memory_result, select_memory_items

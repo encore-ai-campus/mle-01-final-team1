@@ -2,9 +2,9 @@
 import unittest
 from copy import deepcopy
 from unittest.mock import patch
-from agent.consultation_context import collect_context, guided_plan, guided_questions, resolve_questions, checked_answer, values
-from agent.clarification_intake import ClarificationInputError, combined_query, valid_fact, validate_model_quotes
-from agent.resume_search import fingerprint, snapshot, restore
+from agent.consultation.context import collect_context, guided_plan, guided_questions, resolve_questions, checked_answer, values
+from agent.consultation.clarification import ClarificationInputError, combined_query, valid_fact, validate_model_quotes
+from agent.consultation.resume_search import fingerprint, snapshot, restore
 
 Q='취업하고 조금씩 모아서 1,000만 원 정도가 생겼어요. 당분간 쓸 계획은 없는데, 그냥 통장에 두기보다 예금에 넣는 게 좋을까요?'
 REPLY='나머지 700만 원은 앞으로 1년 동안 사용할 계획이 없어요.'
@@ -20,7 +20,7 @@ class Intake(unittest.TestCase):
 
     def test_two_turn_deposit(self):
         c=collect_context(self.ctx,REPLY,'t2',resume=True)
-        with patch('agent.clarification_intake.model_quotes',side_effect=AssertionError('No LLM for deterministic case')):
+        with patch('agent.consultation.clarification.model_quotes',side_effect=AssertionError('No LLM for deterministic case')):
             done,partial=resolve_questions(self.qs,c,REPLY,'t2')
         self.assertEqual(len(done),2);self.assertEqual(partial,{})
         self.assertEqual(values(c)['emergency_reserve_krw'],3000000)
@@ -121,8 +121,8 @@ class Integration(unittest.TestCase):
             oid=f'option-{i}'; disclosure=f'disclosure-{i}'; er=f'rate:{i}'; tr=f'term:{i}'
             refs.extend([er,tr]); candidates.append({'candidate_id':f'c{i}','product_id':f'p{i}','name':f'예금 {i}', 'product_type':'deposit','selected_rate_option_id':oid,'disclosure_id':disclosure,'availability':'unknown','eligibility':{'status':'needs_check'},'evidence_refs':[er,tr], 'key_attributes':{'rate_options':[{'rate_option_id':oid,'disclosure_id':disclosure,'rate_type':'복리','rate_type_code':'M','base_rate_basis':'advertised_base_rate','base_rate':{'value':rate,'unit':'%/year','evidence_ref':er},'term_months':{'value':12,'unit':'month','evidence_ref':tr}}]}})
         req={'task_id':'guided_interest','run_id':'f','plan_revision':1,'scenario_id':None,'objective':'후보별 예상 이자','user_query':Q,'profile_view':{'basic_profile':{},'financial_profile':{}},'consultation_inputs':c['facts'],'upstream_results':{'guided_product':{'task_id':'guided_product','run_id':'p','plan_revision':1,'scenario_id':None,'status':'completed','data':{'candidates':candidates,'facts':[],'search_meta':{}},'evidence_refs':refs}}}
-        from agent.candidate_fanout import expand_ready, project_candidate_input, SCOPE
-        from agent.workflow_control import is_current_result, candidate_issue
+        from agent.candidates.fanout import expand_ready, project_candidate_input, SCOPE
+        from agent.graph.control import is_current_result, candidate_issue
         from agent.supervisor.candidate_budget import validate_candidate_limits
         parent={'task_id':'guided_product','agent':'product','objective':'정기예금 추천','scenario_id':None,
                 'depends_on':[],'status':'completed','run_id':'p','candidate_limit':3,
@@ -136,7 +136,7 @@ class Integration(unittest.TestCase):
                                              candidate_issue=candidate_issue,validate=validate_candidate_limits)
         children=[t for t in plan['tasks'] if t.get(SCOPE)]
         self.assertEqual(len(children),3);self.assertEqual(len({t['task_id'] for t in children}),3)
-        from agent.candidate_fanout import scope_issues
+        from agent.candidates.fanout import scope_issues
         for i,task in enumerate(children):
             payload={**req,'task_id':task['task_id'],'run_id':f'fund-{i}','candidate_scope':task[SCOPE],
                      'upstream_results':project_candidate_input(task,results,1)}

@@ -1,4 +1,5 @@
 
+import pytest
 from uuid import uuid4
 from unittest.mock import patch
 
@@ -9,6 +10,9 @@ from sqlalchemy.orm import sessionmaker
 from api.main import app
 from services.auth_service import create_access_token
 from services.database import engine
+
+# Uses the real PostgreSQL schema; skipped when the DB is unreachable (see conftest.py).
+pytestmark = pytest.mark.postgres
 
 
 def test_initial_profile_http_approval():
