@@ -3,6 +3,7 @@
 from urllib.parse import quote
 
 from agent.nodes.output_guard import validate_advice
+from agent.nodes.renderer import render_response
 from agent.node_agents.search.neo4j_searcher import product_hit
 from agent.node_agents.final_advice_agent.agent import prepare_advice, run_final_advice, run_safe_fallback
 from agent.node_agents.final_advice_agent.testing.fixtures import ReplayModel, case
@@ -106,6 +107,50 @@ def test_graph_rate_evidence_requires_matching_record_field_and_value():
 
     assert read_rate_ref(invalid_sources) == f"neo4j:RateOption:{quote(option_id, safe='')}#base_rate"
     assert read_rate_ref([*invalid_sources, correct]) == correct_id
+
+
+def _render_fallback(state):
+    drafts = []
+    state['final_advice'] = run_safe_fallback(state, draft_sink=drafts.append)['final_advice']
+    state['final_advice'], issues = validate_advice(state, drafts[0])
+    assert not issues
+    return render_response(state)
+
+
+def test_public_product_lookup_renders_a_card_with_verified_rates_and_terms():
+    pid = 'fss:saving:test:abc'
+    rates = _fact(pid, '자유적금', '가상은행', [
+        _option(pid, 12, '단리', base=4.1, dataset='savings'),
+        _option(pid, 6, '단리', base=3.8, dataset='savings'),
+    ])
+    for option in rates['value']:
+        option['max_rate'] = _metric('savings', option['rate_option_id'], 'max_rate', 4.5)
+    eligibility = {
+        **rates, 'fact_id': 'eligible', 'field': 'eligible_member',
+        'value': '만 14세 이상', 'evidence_ref': 'fixture:eligible',
+    }
+    state = _state('가상은행 자유적금에 대해서 알려줘', rates, eligibility)
+    view = _render_fallback(state)
+
+    assert not view['candidate_cards']
+    (card,) = view['product_fact_cards']
+    assert (card['name'], card['institution_name']) == ('자유적금', '가상은행')
+    assert [option['term_months'] for option in card['rate_options']] == [6, 12]
+    assert card['rate_options'][1]['rates'] == {'base_rate': 4.1, 'max_rate': 4.5}
+    assert card['details'] == [{'field': 'eligible_member', 'value': '만 14세 이상'}]
+
+
+def test_public_product_card_preserves_the_selected_period_and_verified_rate():
+    pid = 'fss:deposit:test:abc'
+    selected = _option(pid, 12, '단리')
+    other = _option(pid, 6, '단리')
+    selected['max_rate'] = other['base_rate']
+    state = _state('정기예금 12개월 단리 금리를 알려줘',
+                   _fact(pid, '정기예금', '가상은행', [other, selected]))
+    (card,) = _render_fallback(state)['product_fact_cards']
+    (option,) = card['rate_options']
+    assert option['term_months'] == 12
+    assert option['rates'] == {'base_rate': 4.1}
 
 
 def test_rate_fallback_applies_explicit_conditions_before_display_limit():

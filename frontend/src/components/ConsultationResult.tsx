@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import type { ChatResponse } from '../api/chat'
+import type { ChatResponse, ProductFactCard, ProductFactRateField } from '../api/chat'
 import { saveConsultationItem } from '../api/savedConsultations'
 import { obj, rows, str, texts, fmt, label, inferUnit, candidateKey, safeUrl, kindLabel, primaryMetrics, groupCalculations, linkedToCard, scenarioName, agentNames, verifiedComparisonRows, coverageReasons, conditionStatusLabel, candidateConditionHeadline, candidateSourceNames, policyCardDetails, type Obj, type CalculationGroup } from './consultationView'
 import './consultation-result.css'
@@ -91,6 +91,62 @@ function SaveControls({ action, result, groups, busy }: {
     </div>
   )
 }
+const productFactRateFields: ProductFactRateField[] = ['base_rate', 'max_rate', 'min_rate', 'average_rate']
+const productFactDetailLabels: Record<string, string> = {
+  eligible_member: '가입 대상',
+  join_method: '가입 방법',
+  min_subscription_amount_krw: '최소 가입금액',
+  special_condition: '우대 조건',
+  early_termination_terms: '중도해지 조건',
+  early_repayment_terms: '중도상환 조건',
+  repayment_method: '상환 방법',
+}
+
+function ProductLookupCard({ card }: { card: ProductFactCard }) {
+  const months = new Set(card.rate_options.map(option => option.disclosure_month))
+  const sharedMonth = months.size === 1 ? card.rate_options[0].disclosure_month : ''
+  const disclosure = (month: string) => `${month.slice(0, 4)}년 ${Number(month.slice(4))}월 공시`
+  const details = card.details.filter(entry => entry.field in productFactDetailLabels)
+  const note = card.details.find(entry => entry.field === 'additional_note')
+  return <article className="card fp-candidate fp-product-lookup">
+    <div className="fp-candidate-title">
+      {card.institution_name && <span className="xs muted">{card.institution_name}</span>}
+      <b>{card.name}</b>
+    </div>
+    {card.rate_options.length > 0 && <div className="fp-product-rates">
+      <div className="fp-product-rates-title">
+        <b>공시 금리</b>
+        {sharedMonth && <span className="xs muted">{disclosure(sharedMonth)}</span>}
+      </div>
+      <div className="fp-product-rate-grid">
+        {card.rate_options.map(option => {
+          const types = [option.rate_type, option.saving_type, option.repayment_type].filter(Boolean).join(' · ')
+          return <div key={option.rate_option_id} className="fp-rate fp-product-rate">
+            {option.term_months && <b>{fmt(option.term_months, 'month')}</b>}
+            {types && <span className="xs muted">{types}</span>}
+            {!sharedMonth && <span className="xs muted">{disclosure(option.disclosure_month)}</span>}
+            {productFactRateFields.map(field => {
+              const value = option.rates[field]
+              if (value === undefined) return null
+              const title = field === 'average_rate' && option.rate_bases?.average_rate === 'average_new_loans'
+                ? '신규 대출 평균금리' : label(field)
+              return <div className="fp-value-row" key={field}><span>{title}</span><strong className="num">{fmt(value, '%/year')}</strong></div>
+            })}
+            {option.average_rate_status === 'not_provided' && <span className="xs muted">평균금리 미제공</span>}
+          </div>
+        })}
+      </div>
+    </div>}
+    {details.length > 0 && <dl className="fp-product-details">{details.map(({field,value}) =>
+      <div key={field}><dt>{productFactDetailLabels[field]}</dt><dd>{fmt(value, inferUnit(field))}</dd></div>
+    )}</dl>}
+    {note && <details className="fp-product-note">
+      <summary>상품 공시 상세</summary>
+      <p>{note.value}</p>
+    </details>}
+  </article>
+}
+
 function CandidateCard({card,result,groups,busy,registerBlocked,onRegister}:{card:Obj;result:ChatResponse;groups:CalculationGroup[];busy:boolean;registerBlocked:boolean;onRegister:(card:Obj)=>void}) {
   const r=obj(result.response),a=obj(card.key_attributes),cond=obj(card.condition_assessment), url=safeUrl(card.official_url)||safeUrl(card.application_url),key=candidateKey(card.ref)
   const action=rows(r.saved_item_actions).find(x=>x.candidate_key===key)||{}
@@ -171,13 +227,20 @@ function ContractSuggestion({suggestion,busy,receipt,onApprove}:{suggestion:Obj;
 }
 export default function ConsultationResult({result,busy,activeSession,registerBlocked,onRegister,handled,onApprove}:{result:ChatResponse;busy:boolean;activeSession:boolean;registerBlocked:boolean;onRegister:(card:Obj)=>void;handled:Record<string,string>;onApprove:(id:string,action:'approve'|'reject')=>void}){
   const r=obj(result.response),dashboard=r.dashboard,cards=rows(r.candidate_cards),{groups,unlinked,invalid}=groupCalculations(dashboard),summary=str(r.summary),sections=rows(r.sections),warnings=texts(r.warnings)
+  const productFacts = result.response.product_fact_cards ?? []
   const coverage=obj(r.objective_coverage||obj(dashboard).objective_coverage)
   const grouped=new Map<string,Obj[]>()
   for(const card of cards){const key=JSON.stringify([card.scenario_id??null,card.agent]);grouped.set(key,[...(grouped.get(key)||[]),card])}
   const standalone=groups.filter(g=>!cards.some(c=>linkedToCard(g,c)))
-  const hasVisual=cards.length>0||groups.length>0||unlinked.length>0
+  const hasVisual=cards.length>0||productFacts.length>0||groups.length>0||unlinked.length>0
   return <div className="fp-result">
     <div className="card fp-summary"><div className="xs muted">{result.status==='partial'?'부분 완료 · 검증된 범위':'상담 결과'}</div><div className="fp-summary-text">{hasVisual&&summary?summary:result.response.answer}</div>{(result.status==='partial'||coverage.status==='partial')&&<div className="fp-warning">일부 요청 또는 조건은 확인되지 않았습니다. 검증된 범위만 표시합니다.</div>}</div>
+    {productFacts.length > 0 && <section className="fp-candidate-group">
+      <h3>상품 정보</h3>
+      <div className="fp-grid">{productFacts.map(card =>
+        <ProductLookupCard key={`${card.source_task_id}/${card.product_id}`} card={card}/>
+      )}</div>
+    </section>}
     {!activeSession&&cards.length>0&&<p className="xs muted">이전 상담 결과입니다. 저장하거나 등록하려면 현재 상담에서 다시 확인해 주세요.</p>}
     {Array.from(grouped.entries()).map(([key,list])=><section className="fp-candidate-group" key={key}><h3>{agentNames[str(list[0].agent)]||'후보'}{list[0].scenario_id?' · '+scenarioName(list[0].scenario_id,dashboard):''}</h3><div className={'fp-grid fp-grid-'+Math.min(list.length===4?2:list.length,3)}>{list.map((c,i)=><CandidateCard key={candidateKey(c.ref)||i} card={c} result={result} groups={groups.filter(g=>linkedToCard(g,c))} busy={busy||!activeSession} registerBlocked={registerBlocked} onRegister={onRegister}/>)}</div></section>)}
     {standalone.length>0&&<section><h3>검증된 재무 계산</h3><div className="fp-grid fp-grid-auto">{standalone.map(g=><div key={str(g.calc.calculation_id)} className="card fp-general"><span className="xs muted">{scenarioName(g.calc.scenario_id,dashboard)}{texts(g.calc.candidate_refs).length>1?' · 복합 계산':''}</span><Calculation group={g} dashboard={dashboard}/></div>)}</div></section>}

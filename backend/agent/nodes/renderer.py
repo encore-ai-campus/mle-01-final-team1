@@ -88,7 +88,7 @@ def render_response(state,*,general=False):
         raise ValueError('ADVICE_NOT_VALIDATED')
     resolved=resolve_state(state,general=general)
     from agent.candidates.partial_fund import mark_partial_omissions
-    from agent.nodes.presentation import enrich_response
+    from agent.nodes.presentation import enrich_response, product_fact_cards
     mark_partial_omissions(resolved)
     retained_task_ids, search_limits = _independent_search_feedback(state, resolved)
     requested=[]; metrics=[]; comparisons=[]
@@ -135,5 +135,6 @@ def render_response(state,*,general=False):
                             *(['주의사항\n'+'\n'.join('- '+w for w in warnings)] if warnings else [])])
     response={'schema_version':'consultation.v1','advice_id':advice['advice_id'],'answer':answer,
             'summary':advice['summary'],'sections':sections,'warnings':warnings,
-            'candidate_cards':cards,'comparisons':comparisons,'dashboard':dashboard}
+            'candidate_cards':cards,'product_fact_cards':product_fact_cards(resolved, sections),
+            'comparisons':comparisons,'dashboard':dashboard}
     return enrich_response(state,resolved,response)
