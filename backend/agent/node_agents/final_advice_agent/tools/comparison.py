@@ -10,6 +10,8 @@ _RULES = {
         {'projected_net_worth_krw','projected_total_assets_krw','projected_total_debt_krw','ending_cash_krw','total_product_interest_krw','total_loan_interest_krw','total_cash_support_krw','total_expense_offset_krw'}),
     'calculate_deposit_maturity': ('term_months', ('principal_krw',), {'gross_maturity_krw','net_maturity_krw','gross_interest_krw','net_interest_krw'}),
     'calculate_savings_maturity': ('term_months', ('monthly_contribution_krw','contribution_timing'), {'gross_maturity_krw','net_maturity_krw','gross_interest_krw','net_interest_krw'}),
+    # Same horizon and same total invested principal: strategy totals are directly comparable.
+    'calculate_strategy_assets': ('horizon_months', ('principal_krw',), {'projected_total_assets_krw','total_product_interest_krw'}),
     'calculate_goal_amount': ('months', ('target_amount_krw','initial_goal_assets_krw'), {'projected_goal_amount_krw','funding_gap_krw','achievement_pct','required_monthly_contribution_krw'}),
     'solve_savings_goal': ('term_months', ('target_amount_krw','initial_goal_assets_krw'), {'projected_goal_amount_krw','funding_gap_krw','achievement_pct','required_monthly_contribution_krw'}),
 }
@@ -142,6 +144,8 @@ def _candidate_comparison(resolved):
 
 
 def compare_if_needed(resolved):
+    if resolved.info_template:
+        return None
     if len(resolved.scenarios)>1:
         return _scenario_comparison(resolved)
     intent=resolved.intent

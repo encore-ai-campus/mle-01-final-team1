@@ -6,7 +6,7 @@ from decimal import Decimal
 from datetime import date
 from typing import Any
 from pydantic import ValidationError
-from .core import Blocked, json_value, validate
+from .core import Blocked, json_value, stated_key, validate
 from ..inputs.adapters import profile_fields, candidate_index, candidate_terms, candidate_benefit, get_path
 from ..inputs.search_adapter import fact_index, resolve_fact, metric
 from ..tools import discover_tools
@@ -50,7 +50,7 @@ def quote_value(quote: str, key: str, texts: tuple[str,...]):
 
 class ToolManager:
     def __init__(self,request:dict,as_of=None):
-        self.request=deepcopy(request)
+        self.request=deepcopy(request);self._stated={}
         self.specs=discover_tools()
         self.profile_issue=None
         try:self.profile=profile_fields(request)
@@ -92,7 +92,7 @@ class ToolManager:
                 elif ref.startswith('consultation.'):
                     from agent.consultation.context import canonical
                     parts=ref.split('.')
-                    if len(parts)!=3 or parts[2]!='value' or canonical(key)!=parts[1]:
+                    if len(parts)!=3 or parts[2]!='value' or parts[1] not in (canonical(key),self._stated.get(key)):
                         raise Blocked([key],'Consultation reference field mismatch')
                     fact=(self.request.get('consultation_inputs') or {}).get(parts[1])
                     from agent.consultation.clarification import valid_fact
@@ -156,6 +156,7 @@ class ToolManager:
     def prepare(self,name:str,arguments:dict,*,trusted=False):
         spec=self.specs.get(name)
         if spec is None:raise Blocked(['tool_name'],'등록되지 않은 연산 도구')
+        self._stated={k:stated_key(spec.schema,k) for k in spec.schema.model_fields}
         if not isinstance(arguments,dict):raise Blocked(['arguments'],'인자는 객체여야 합니다.')
         provenance=[]
         if name=='solve_savings_goal' and 'candidate_goal_terms' in arguments:
@@ -198,10 +199,11 @@ class ToolManager:
         # 사용자 값(consultation_inputs), 그다음 프로필의 같은 키를 채운다. 이미 말한 값을 다시 묻지 않는다.
         known=self.request.get('consultation_inputs') or {}
         for key in spec.schema.model_fields:
-            if key not in values and isinstance(known.get(key),dict):
+            src=self._stated[key]
+            if key not in values and isinstance(known.get(src),dict):
                 from agent.consultation.clarification import valid_fact
-                if valid_fact(key,known[key],known):
-                    values[key]=self.resolve({'ref':f'consultation.{key}.value'},key,provenance,trusted=trusted)
+                if valid_fact(src,known[src],known):
+                    values[key]=self.resolve({'ref':f'consultation.{src}.value'},key,provenance,trusted=trusted)
         for key in spec.schema.model_fields:
             if key not in values and key in self.profile:
                 values[key]=self.profile[key];provenance.append({'field':key,'ref':'profile.financial_profile.'+key})

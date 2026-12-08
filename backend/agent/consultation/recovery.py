@@ -210,10 +210,14 @@ def bind_maturity_candidate(request, candidates, tool_name, arguments):
         return arguments, False
     if amount not in args:
         from agent.consultation.clarification import valid_fact
+        from agent.node_agents.fund_agent.runtime.core import stated_key
+        from agent.node_agents.fund_agent.tools.deposits import DepositInput, SavingsInput
+        # The amount the user stated under the field's declared meaning (deposit: 예치 예정 금액).
+        source = stated_key(DepositInput if kind == 'deposit' else SavingsInput, amount)
         known = _dict(request.get('consultation_inputs'))
-        if not valid_fact(amount, known.get(amount), known):
+        if not valid_fact(source, known.get(source), known):
             return arguments, False
-        args[amount] = {'ref': f'consultation.{amount}.value'}
+        args[amount] = {'ref': f'consultation.{source}.value'}
     if kind == 'savings' and args.get('contribution_timing', 'end') not in ('beginning', 'end'):
         return arguments, False
     return {'candidate_terms': {'candidate_ref': ref, 'kind': kind, 'rate_option_id': scope['rate_option_id'],
@@ -295,13 +299,56 @@ def task_diagnostics(output, record):
     return {k: v for k, v in out.items() if v not in (None, [], {})}
 
 
+_TRANSITION = re.compile(r'^(?:[a-z_]+|None|new:[a-z_]+)(?:→[a-z_]+(?: \(rerun\))?)?$')
+_REVIEW = re.compile(r'^[a-z_]+(?: \(\d{1,3} issues\))?$')
+
+
+def delta_diagnostics(delta):
+    """Re-validate a node's state delta (agent.graph.state_delta) token by token."""
+    d = _dict(delta)
+    _list = lambda v: v if isinstance(v, list) else []
+    out = {}
+    writes = [f for x in _list(d.get('writes')) if (f := diagnostic_field(x))]
+    if writes:
+        out['writes'] = writes[:24]
+    for key in ('phase', 'plan_revision'):
+        if isinstance(d.get(key), str) and re.fullmatch(r'^[A-Za-z0-9_]+→[A-Za-z0-9_]+$', d[key]):
+            out[key] = d[key]
+    tasks = {t: v for t, v in list(_dict(d.get('tasks')).items())[:24]
+             if isinstance(t, str) and _TASK_ID.fullmatch(t) and isinstance(v, str) and _TRANSITION.fullmatch(v)}
+    if tasks:
+        out['tasks'] = tasks
+    results = {}
+    for t, r in list(_dict(d.get('results')).items())[:24]:
+        r = _dict(r)
+        if isinstance(t, str) and _TASK_ID.fullmatch(t) and diagnostic_field(r.get('status')):
+            row = {'status': r['status'], 'codes': [c for x in _list(r.get('codes')) if (c := diagnostic_code(x))],
+                   'needed_fields': [f for x in _list(r.get('needed_fields')) if (f := diagnostic_field(x))],
+                   'missing_sources': [f for x in _list(r.get('missing_sources')) if (f := diagnostic_field(x))]}
+            results[t] = {k: v for k, v in row.items() if v}
+    if results:
+        out['results'] = results
+    reviews = {t: {k: v for k, v in _dict(r).items() if k in ('evidence', 'reflection') and isinstance(v, str) and _REVIEW.fullmatch(v)}
+               for t, r in list(_dict(d.get('reviews')).items())[:24] if isinstance(t, str) and _TASK_ID.fullmatch(t)}
+    if any(reviews.values()):
+        out['reviews'] = {t: v for t, v in reviews.items() if v}
+    pending = _dict(d.get('pending_input'))
+    if 'count' in pending and type(pending['count']) is int:
+        out['pending_input'] = {'count': min(pending['count'], 32), 'fields': [f for x in _list(pending.get('fields')) if (f := diagnostic_field(x))][:24]}
+    return out
+
+
 def execution_diagnostics(state):
     """Structured, bounded projection for evaluation logs only."""
     report = _dict(state.get('workflow_report'))
     result = {'plan_revision': _dict(state.get('execution_plan')).get('revision'), 'stages': []}
-    for stage in _rows(report.get('stages'))[-40:]:
+    stages = report.get('stages') if isinstance(report.get('stages'), list) else []
+    deltas = {d.get('index'): d for d in _rows(report.get('stage_deltas')) if type(d.get('index')) is int}
+    for i, stage in list(enumerate(stages))[-80:]:
+        stage = _dict(stage)
         result['stages'].append({k: v for k, v in {'stage': diagnostic_field(stage.get('stage')),
-            'status': diagnostic_field(stage.get('status')), 'reason_code': diagnostic_code(stage.get('reason'))}.items() if v is not None})
+            'status': diagnostic_field(stage.get('status')), 'reason_code': diagnostic_code(stage.get('reason')),
+            'delta': delta_diagnostics(deltas.get(i))}.items() if v})
     coverage = _dict(report.get('objective_coverage'))
     if coverage.get('status') in ('covered','partial','not_applicable'):
         result['objective_coverage'] = {'status': coverage['status'], **{k: coverage[k] for k in ('verified_task_count','unresolved_task_count') if type(coverage.get(k)) is int and 0 <= coverage[k] <= 100}}
@@ -319,6 +366,14 @@ def execution_diagnostics(state):
         code = diagnostic_code(report.get(key))
         if code:
             result[key] = code
+    gate = _dict(report.get('template_gate'))
+    if gate.get('decision') in ('direct', 'guided') and diagnostic_field(gate.get('template_id')):
+        result['template_gate'] = {'template_id': gate['template_id'], 'decision': gate['decision'],
+                                   **({'reason': code} if (code := diagnostic_code(gate.get('reason'))) else {})}
+    intake = [s for s in _rows(_dict(report.get('contract_intake')).get('statuses'))[:4]
+              if all(diagnostic_field(s.get(k)) for k in ('kind', 'profile', 'catalog'))]
+    if intake:
+        result['contract_intake'] = [{k: s[k] for k in ('kind', 'profile', 'catalog')} for s in intake]
     if isinstance(report.get('supervisor_error_detail'), str):
         result['supervisor_error_detail'] = report['supervisor_error_detail'][:200]
     for key in ('composition', 'fallback'):

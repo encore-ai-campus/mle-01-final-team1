@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Activity, ArrowUp, Check, Loader2, RotateCcw, Square, UserRound, X } from 'lucide-react'
+import { Activity, ArrowUp, Check, CircleAlert, Loader2, RotateCcw, Square, UserRound, X } from 'lucide-react'
 import { Finy } from '../components/Finy'
 import { Notice } from '../components/ui'
 import {
@@ -69,20 +69,79 @@ const stageNames: Record<string, string> = {
 const traceChipNames: Record<string, string> = {
   supervisor: 'Supervisor',
   'context.memory': 'Memory',
+  'profile.confirmation': 'Profile',
   'agent.product': 'Product',
   'agent.policy': 'Policy',
   'agent.fund': 'Fund',
 }
 
-function traceChips(result?: ChatResponse) {
+type ChipState = 'done' | 'review' | 'failed'
+
+// 검수(evidence/reflection)를 통과하지 못했거나 최종 답변 범위에서 빠진 에이전트
+function reviewBlockedAgents(result: ChatResponse) {
+  const blocked = new Set<string>()
+  const delivery = (result.execution as { candidate_delivery?: unknown }).candidate_delivery
+  for (const d of Array.isArray(delivery) ? delivery : []) {
+    const row = obj(d)
+    if (['revise', 'failed'].includes(str(row.reflection_status)) || ['revise', 'failed'].includes(str(row.evidence_status))) {
+      blocked.add(str(row.agent))
+    }
+  }
+  const r = obj(result.response)
+  const coverage = obj(r.objective_coverage || obj(r.dashboard).objective_coverage)
+  if (coverage.status === 'partial') {
+    for (const t of Array.isArray(coverage.tasks) ? coverage.tasks : []) {
+      const row = obj(t)
+      if (row.status !== 'covered' && str(row.agent)) blocked.add(str(row.agent))
+    }
+  }
+  return blocked
+}
+
+function traceChips(result?: ChatResponse, profileConfirmed = false) {
   const events = result?.execution?.events || []
+  const blocked = result ? reviewBlockedAgents(result) : new Set<string>()
   return Object.keys(traceChipNames)
-    .filter(name => events.some(e => e.name === name))
-    .map(name => ({
-      name,
-      label: traceChipNames[name],
-      failed: events.some(e => e.name === name && e.status === 'failed'),
-    }))
+    .filter(name => name === 'profile.confirmation'
+      ? profileConfirmed
+      : events.some(e => e.name === name))
+    .map(name => {
+      // 같은 단계가 여러 번 실행되면(재계획 등) 마지막 실행 결과를 기준으로 표시
+      const lastRun = [...events].reverse().find(e => e.name === name)
+      const agent = name.startsWith('agent.') ? name.slice(6) : ''
+      const state: ChipState = lastRun?.status === 'failed' ? 'failed'
+        : agent && blocked.has(agent) ? 'review'
+        : 'done'
+      return { name, label: traceChipNames[name], state }
+    })
+}
+
+function hasProfileConfirmation(result: ChatResponse | undefined, messages: Msg[]) {
+  return !!result?.consultation_id && messages.some(message =>
+    message.role === 'bot' &&
+    message.result?.consultation_id === result.consultation_id &&
+    !!message.result.response.input_confirmation,
+  )
+}
+
+const chipTitles: Record<ChipState, string> = {
+  done: '완료',
+  review: '검수 미통과 · 답변에서 제외되었거나 확인 필요',
+  failed: '실행 실패',
+}
+
+// 실행 로그 패널: 같은 단계는 한 줄로 합치고 소요 시간을 더한다 (첫 등장 순서 유지)
+function stageRows(events?: { name: string; elapsed_ms: number; status?: string }[]) {
+  const rows = new Map<string, { name: string; ms: number; count: number; failed: boolean }>()
+  for (const e of events || []) {
+    if (!stageNames[e.name]) continue
+    const row = rows.get(e.name) || { name: e.name, ms: 0, count: 0, failed: false }
+    row.ms += e.elapsed_ms || 0
+    row.count += 1
+    row.failed = row.failed || e.status === 'failed'
+    rows.set(e.name, row)
+  }
+  return [...rows.values()]
 }
 
 const suggestions = [
@@ -336,6 +395,7 @@ export default function Chat() {
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
+  const [profileIntakeLoading, setProfileIntakeLoading] = useState(false)
   const [progress, setProgress] = useState(initialProgress)
   const [profile, setProfile] = useState<Obj | null>(null)
   const [profileError, setProfileError] = useState(false)
@@ -348,6 +408,7 @@ export default function Chat() {
   const active = useRef<AbortController | null>(null)
   const session = useRef<string | null>(null)
   const scroll = useRef<HTMLDivElement>(null)
+  const latestAnswer = useRef<HTMLDivElement>(null)
   const endOfChat = useRef<HTMLDivElement>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
 
@@ -410,10 +471,18 @@ export default function Chat() {
   }, [])
 
   useEffect(() => {
-    requestAnimationFrame(() => {
+    const frame = requestAnimationFrame(() => {
       const pane = scroll.current
-      if (pane) pane.scrollTo({ top: pane.scrollHeight, behavior: 'smooth' })
+      if (!pane) return
+
+      const answer = busy ? null : latestAnswer.current
+      const top = answer
+        ? pane.scrollTop + answer.getBoundingClientRect().top - pane.getBoundingClientRect().top - 16
+        : pane.scrollHeight
+      pane.scrollTo({ top, behavior: 'smooth' })
     })
+
+    return () => cancelAnimationFrame(frame)
   }, [msgs, busy, progress, pending.length])
 
   async function run(
@@ -435,9 +504,11 @@ export default function Chat() {
     }
 
     const c = new AbortController()
+    const checkingProfile = !session.current && !clarificationReply && !confirmationAction
 
     active.current = c
     setProgress(initialProgress())
+    setProfileIntakeLoading(checkingProfile)
     setBusy(true)
     setApprovalError('')
 
@@ -531,6 +602,7 @@ export default function Chat() {
       if (active.current === c) {
         active.current = null
         setProgress(initialProgress())
+        setProfileIntakeLoading(false)
         setBusy(false)
       }
     }
@@ -569,6 +641,7 @@ export default function Chat() {
     session.current = null
 
     setProgress(initialProgress())
+    setProfileIntakeLoading(false)
     setBusy(false)
 
     setMsgs(p => [
@@ -590,6 +663,7 @@ export default function Chat() {
     setMsgs([])
     setInput('')
     setProgress(initialProgress())
+    setProfileIntakeLoading(false)
     setBusy(false)
     setHandled({})
     setApprovalError('')
@@ -820,15 +894,17 @@ export default function Chat() {
                 />
 
                 <div className="bot-body">
-                  {traceChips(m.result).length > 0 && (
+                  {traceChips(m.result, hasProfileConfirmation(m.result, msgs)).length > 0 && (
                     <div className="agent-trace" aria-label="Agent 처리 상태">
-                      {traceChips(m.result).map(c => (
+                      {traceChips(m.result, hasProfileConfirmation(m.result, msgs)).map(c => (
                         <span
                           key={c.name}
-                          className="agent-step done"
-                          style={c.failed ? { color: 'var(--red)' } : undefined}
+                          className={`agent-step done trace-${c.state}`}
+                          title={chipTitles[c.state]}
                         >
-                          {c.failed ? <X size={12} /> : <Check size={12} />}
+                          {c.state === 'failed' ? <X size={12} />
+                            : c.state === 'review' ? <CircleAlert size={12} />
+                            : <Check size={12} />}
                           {c.label}
                         </span>
                       ))}
@@ -839,27 +915,29 @@ export default function Chat() {
                   ['completed', 'partial'].includes(
                     m.result.status,
                   ) ? (
-                    <ConsultationResult
-                      result={m.result}
-                      busy={busy || !!changes.length}
-                      activeSession={
-                        !!m.result.consultation_id &&
-                        m.result.consultation_id ===
-                          session.current
-                      }
-                      registerBlocked={
-                        pending.length > 0 &&
-                        last?.status === 'waiting_for_user'
-                      }
-                      onRegister={prepareRegistration}
-                      handled={handled}
-                      onApprove={(change_id, action) =>
-                        void approve(
-                          { change_id },
-                          action,
-                        )
-                      }
-                    />
+                    <div ref={m === msgs[msgs.length - 1] ? latestAnswer : undefined}>
+                      <ConsultationResult
+                        result={m.result}
+                        busy={busy || !!changes.length}
+                        activeSession={
+                          !!m.result.consultation_id &&
+                          m.result.consultation_id ===
+                            session.current
+                        }
+                        registerBlocked={
+                          pending.length > 0 &&
+                          last?.status === 'waiting_for_user'
+                        }
+                        onRegister={prepareRegistration}
+                        handled={handled}
+                        onApprove={(change_id, action) =>
+                          void approve(
+                            { change_id },
+                            action,
+                          )
+                        }
+                      />
+                    </div>
                   ) : m.error ? (
                     <Notice tone="danger">
                       {m.result && (
@@ -883,16 +961,16 @@ export default function Chat() {
           {/* 입력 정보 확인 카드 */}
           {confirmation && m.result === last && (
             <div
-              className="card-flat stack"
+              className="card-flat stack profile-confirmation"
               style={{
                 padding: 16,
                 gap: 12,
               }}
             >
-              <div className="card-title">상담 정보를 확인해 주세요</div>
+              <div className="card-title">추출된 프로필 정보</div>
 
               <span className="small muted">
-                입력하신 조건이 맞나요?
+                입력하신 내용이 맞는지 확인해 주세요.
                 {confirmation.save_consent_required
                   ? ' 확인하면 프로필 저장 후보 생성에 동의하고 상담을 진행합니다.'
                   : ' 확인 후 상담을 진행합니다.'}
@@ -900,34 +978,29 @@ export default function Chat() {
 
               {confirmation.profile_candidates?.length ? (
                 <div className="stack" style={{ gap: 8 }}>
-                  <b className="small">프로필 반영 후보</b>
+                  <b className="small">확인 후 저장할 수 있는 정보</b>
+                  <div className="profile-confirmation-grid">
                   {confirmation.profile_candidates.map(item => (
-                    <div key={item.field} className="stack" style={{ gap: 2 }}>
-                      <div className="row between small" style={{ gap: 12 }}>
-                        <span className="muted">{item.label}</span>
-                        <b>{confirmationValue(item.field, item.value)}</b>
-                      </div>
-                      <span className="xs muted">
-                        {item.db_field ? `DB 필드 있음${item.db_path ? ` · ${item.db_path}` : ''}` : 'DB 필드 없음'}
-                        {' · '}
-                        {item.approval_supported
-                          ? '채팅 승인 지원'
-                          : '현재 채팅 승인 API 미지원'}
-                      </span>
+                    <div key={item.field} className="profile-confirmation-item">
+                      <span className="small muted">{item.label}</span>
+                      <b>{confirmationValue(item.field, item.value)}</b>
                     </div>
                   ))}
+                  </div>
                 </div>
               ) : null}
 
               {confirmation.consultation_only?.length ? (
                 <div className="stack" style={{ gap: 8 }}>
                   <b className="small">이번 상담에만 사용할 정보</b>
+                  <div className="profile-confirmation-grid">
                   {confirmation.consultation_only.map(item => (
-                    <div key={item.field} className="row between small" style={{ gap: 12 }}>
-                      <span className="muted">{item.label}</span>
+                    <div key={item.field} className="profile-confirmation-item">
+                      <span className="small muted">{item.label}</span>
                       <b>{confirmationValue(item.field, item.value)}</b>
                     </div>
                   ))}
+                  </div>
                   <span className="xs muted">
                     월 저축 예정액·현재 저축액·나이 등은 프로필 자산이나 생년월일로 저장하지 않습니다.
                   </span>
@@ -935,14 +1008,18 @@ export default function Chat() {
               ) : null}
 
               {!confirmation.profile_candidates?.length && !confirmation.consultation_only?.length ? (
-                <div className="stack" style={{ gap: 8 }}>
-                  {Object.entries(confirmation.fields).map(([key, value]) => (
-                    <div key={key} className="row between small" style={{ gap: 12 }}>
-                      <span className="muted">{confirmation.labels[key] || key}</span>
-                      <b>{confirmationValue(key, value)}</b>
-                    </div>
-                  ))}
-                </div>
+                Object.keys(confirmation.fields).length ? (
+                  <div className="profile-confirmation-grid">
+                    {Object.entries(confirmation.fields).map(([key, value]) => (
+                      <div key={key} className="profile-confirmation-item">
+                        <span className="small muted">{confirmation.labels[key] || key}</span>
+                        <b>{confirmationValue(key, value)}</b>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="small muted">이번 질문에서 추출한 프로필 항목은 없습니다. 상담을 진행하면 저장된 프로필을 조회해 사용합니다.</span>
+                )
               ) : null}
 
               <div
@@ -1030,7 +1107,15 @@ export default function Chat() {
           )}
 
           {busy && (active.current ? (
-            <ChatProgress state={progress} />
+            <ChatProgress
+              state={progress}
+              profileIntake={profileIntakeLoading}
+              profileCompleted={!!session.current && msgs.some(message =>
+                message.role === 'bot' &&
+                message.result?.consultation_id === session.current &&
+                !!message.result.response.input_confirmation,
+              )}
+            />
           ) : (
             <div className="row small muted">
               <Loader2 size={16} />
@@ -1039,7 +1124,7 @@ export default function Chat() {
           ))}
 
           {/* 기존 추가 질문 */}
-          {pending.length > 0 &&
+          {!busy && pending.length > 0 &&
             !changes.length && (
               <Clarifications
                 questions={pending}
@@ -1125,7 +1210,7 @@ export default function Chat() {
             </p>
           )}
 
-          {pending.length > 0 &&
+          {!busy && pending.length > 0 &&
             last?.status === 'partial' && (
               <p className="xs muted">
                 위 항목에 답하면 미완료 계산을 다시 검토합니다.
@@ -1284,96 +1369,85 @@ export default function Chat() {
         />
 
         <div
-          className="card stack"
-          style={{
-            padding: 18,
-            gap: 8,
-          }}
+          className="card"
+          style={{ padding: 18 }}
         >
-          <details>
-            <summary className="card-title" style={{ cursor: 'pointer' }}>
+          <div className="card-head" style={{ marginBottom: 10 }}>
+            <h3 className="card-title">
               <Activity size={15} />
-              개발자용 실행 정보
-            </summary>
+              Agent 실행 로그
+            </h3>
+          </div>
 
-            {last?.execution ? (
-              <>
-                <div className="small">
-                  {last.execution.route ||
-                    '입력 확인'}
-                  {' · '}
-                  {typeof last.execution
-                    .elapsed_ms === 'number'
-                    ? (
-                        last.execution
-                          .elapsed_ms / 1000
-                      ).toFixed(1) + '초'
-                    : '실행 전'}
-                  {' · LLM '}
-                  {last.execution.llm_calls ??
-                    0}
-                  회
+          {last?.execution ? (
+            <div className="stack" style={{ gap: 8 }}>
+              <div className="xs faint">
+                route{' '}
+                <b style={{ color: 'var(--text-2)' }}>
+                  {last.execution.route || '입력 확인'}
+                </b>
+                {' · LLM '}
+                <span className="num" style={{ color: 'var(--text-2)' }}>
+                  {last.execution.llm_calls ?? 0}회
+                </span>
+              </div>
+
+              {stageRows(last.execution.events).map(e => (
+                <div key={e.name} className="row between small">
+                  <span className="row" style={{ gap: 6 }}>
+                    {e.failed
+                      ? <X size={13} color="var(--red)" />
+                      : <Check size={13} color="var(--green)" />}
+                    {stageNames[e.name]}
+                    {e.count > 1 && <span className="xs faint">×{e.count}</span>}
+                  </span>
+                  <span className="num faint">
+                    {(e.ms / 1000).toFixed(2)}s
+                  </span>
                 </div>
+              ))}
 
-                {(last.execution.tasks || []).map(
-                  t => (
+              <div
+                className="row between small"
+                style={{ borderTop: '1px solid var(--border)', paddingTop: 8 }}
+              >
+                <span className="muted">총 처리 시간</span>
+                <span className="num" style={{ fontWeight: 700 }}>
+                  {typeof last.execution.elapsed_ms === 'number'
+                    ? (last.execution.elapsed_ms / 1000).toFixed(2) + 's'
+                    : '실행 전'}
+                </span>
+              </div>
+
+              {(last.execution.tasks || []).length > 0 && (
+                <details>
+                  <summary className="xs faint" style={{ cursor: 'pointer' }}>
+                    작업 상세
+                  </summary>
+                  {(last.execution.tasks || []).map(t => (
                     <div
                       key={t.task_id}
-                      className="small"
-                      style={{
-                        borderTop:
-                          '1px solid var(--border)',
-                        paddingTop: 5,
-                      }}
+                      className="xs muted"
+                      style={{ borderTop: '1px solid var(--border)', paddingTop: 5, marginTop: 5 }}
                     >
-                      {agentNames[t.agent] ||
-                        t.agent}
+                      {agentNames[t.agent] || t.agent}
                       {' · '}
-                      {t.scenario_id ||
-                        '공통/단일'}
+                      {t.scenario_id || '공통/단일'}
                       {t.candidate_scope
-                        ? ' · 후보 ' +
-                          t.candidate_scope
-                            .candidate_id
+                        ? ' · 후보 ' + t.candidate_scope.candidate_id
                         : ''}
                       {' · '}
-                      {statusNames[t.status] ||
-                        t.status}
-                    </div>
-                  ),
-                )}
-
-                {last.execution.events
-                  ?.filter(
-                    e => stageNames[e.name],
-                  )
-                  .map((e, i) => (
-                    <div
-                      key={i}
-                      className="row between xs muted"
-                    >
-                      <span>
-                        {stageNames[e.name]}
-                        {e.status === 'failed'
-                          ? ' (실패)'
-                          : ''}
-                      </span>
-
-                      <span>
-                        {(
-                          e.elapsed_ms / 1000
-                        ).toFixed(1)}
-                        초
-                      </span>
+                      {statusNames[t.status] || t.status}
                     </div>
                   ))}
-              </>
-            ) : (
-              <span className="small muted">
-                실제 실행 결과가 여기에 표시됩니다.
-              </span>
-            )}
-          </details>
+                </details>
+              )}
+            </div>
+          ) : (
+            <div className="small faint">
+              실제 실행 결과가 여기에 표시됩니다.
+            </div>
+          )}
         </div>
       </aside>
     </div>

@@ -1,7 +1,7 @@
 """계획의 독립 검색 목적별 후보 예산. facts는 별도 한도만 사용한다."""
 from copy import deepcopy
 from .contracts import SupervisorContractError, validate_plan
-from agent.contracts.search_spec import normalize_spec, SearchSpecError
+from agent.contracts.search_spec import normalize_spec, SearchSpecError, delegated, executed_for
 
 SEARCH_AGENTS = frozenset({'product','policy'})
 DEFAULT_CANDIDATE_LIMIT = 3
@@ -95,7 +95,11 @@ def validate_candidate_output(task,result):
     if not isinstance(meta,dict) or meta.get('candidate_limit')!=limit or meta.get('selected_count')!=len(c) or meta.get('outcome') not in {'found','partial','no_match','unsupported_scope'}: raise SupervisorContractError('검색 상태 계약 오류')
 
     if data['search_meta']['outcome'] in {'no_match','unsupported_scope'} and (c or f): raise SupervisorContractError('빈 결과 상태와 반환 데이터 충돌')
+    if delegated(spec) and (c or f) and meta.get('executed_spec') is not None:
+        # The agent planned this search; its executed plan must keep every passed condition.
+        try: spec=executed_for(task['agent'],spec,meta.get('executed_spec'),task.get('depends_on',[]))
+        except (SearchSpecError,KeyError,TypeError) as exc: raise SupervisorContractError('검색 실행 계획이 전달 조건을 보존하지 않음') from exc
     if any(x.get('field') not in spec.get('fact_fields',[]) for x in f): raise SupervisorContractError('요청하지 않은 사실 필드')
-    if task['agent']=='product' and any(x.get('product_type') not in spec.get('product_types',[]) for x in c): raise SupervisorContractError('요청하지 않은 금융상품 유형')
+    if task['agent']=='product' and (spec.get('product_types') or not delegated(spec)) and any(x.get('product_type') not in spec.get('product_types',[]) for x in c): raise SupervisorContractError('요청하지 않은 금융상품 유형')
     if task['agent']=='policy' and any(not x.get('policy_id') for x in c): raise SupervisorContractError('정책 ID 누락')
     if any(x.get('eligibility',{}).get('status') not in {'eligible','needs_check'} for x in c): raise SupervisorContractError('부적격 추천 금지')

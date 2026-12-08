@@ -4,7 +4,7 @@ Run via unittest discover inside backend, plus the integration test below.
 from copy import deepcopy
 import unittest
 from agent.candidates.fanout import (
-    SOURCE, SCOPE, PREFIX, prepare_draft, inherit_scope, validate_inherited_families,
+    SOURCE, SCOPE, PREFIX, prepare_draft, inherit_scope, normalize_families, validate_inherited_families,
     validate_candidate_plan, expand_ready, project_candidate_input, scope_issues,
 )
 
@@ -172,6 +172,20 @@ class IndependentTasks(unittest.TestCase):
         with self.assertRaises(ValueError):inherit_scope(forged,deepcopy(forged),previous)
         changed={k:v for k,v in drafts[0].items() if k!=SCOPE};changed['objective']='different'
         with self.assertRaises(ValueError):inherit_scope(changed,deepcopy(changed),previous)
+
+    def test_edited_or_partial_family_becomes_its_template_again(self):
+        # Eval #6: a replan resubmitted issued children with changes, failing the whole plan.
+        plan,_,_,_=self.materialize();children=child_tasks(plan);previous={t['task_id']:t for t in plan['tasks']}
+        raws=[{k:v for k,v in t.items() if k not in (SCOPE,'run_id','status')} for t in children]
+        self.assertEqual(normalize_families([self.parent,*raws],previous),[self.parent,*raws])  # exact family kept
+        edited=[{**raws[0],'objective':'후보의 독립 재무 분석 (재시도)'},*raws[1:]]
+        for submitted in (edited, raws[:1]):
+            out=normalize_families([self.parent,*submitted],previous)
+            self.assertEqual([t['task_id'] for t in out],['search','analysis'])
+            self.assertEqual(out[1][SOURCE],'search');self.assertNotIn(SCOPE,out[1])
+        self.assertEqual(normalize_families([self.parent,*edited],previous)[1]['objective'],'후보의 독립 재무 분석 (재시도)')
+        forged={**raws[0],'task_id':PREFIX+'fake'}  # unknown IDs are still refused later
+        self.assertIn(forged,normalize_families([forged],previous))
 
     def test_advanced_candidate_compare_inference_preserves_strategy_combination(self):
         raw=deepcopy(self.plan);raw['tasks'][1].pop(SOURCE)

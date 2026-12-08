@@ -24,7 +24,7 @@
 |---|---|---|---|
 | `birth_date` | `date \| null` | 정확한 생년월일. 나이는 필요할 때 계산 | 연령 확인 시 |
 | `region_sido` | `str \| null` | 거주 시·도 | 개인화 추천 시 |
-| `region_sigungu` | `str \| null` | 거주 시·군·구 | 지역별 정책 시 |
+| `region_sigungu` | `str \| null` | 거주 시·군·구 | 지역별 정책 시. 상담에서 시·도 없이 시·군·구만 진술하면(예: "영암군에 살아요") 시·군·구만 이번 검색에 쓰고 시·도는 추정하지 않으며, 저장된 다른 시·군·구의 시·도는 제외 |
 | `employment_status` | `str \| null` | 현재 주된 상태: `employed`, `self_employed`, `student`, `job_seeking`, `unemployed`, `other` | 개인화 시 |
 | `has_regular_income` | `bool \| null` | 정기적인 소득 유무. 재직 상태로 단정하지 않음 | 자금 계획 시 |
 | `household_size` | `int \| null` | 가구원 수 | 가구 자격 시 |

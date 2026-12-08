@@ -2,6 +2,7 @@
 from __future__ import annotations
 from copy import deepcopy
 from agent.consultation.context import task_inputs
+from agent.consultation.requirements import drop_unpaired_sido
 from agent.contracts.search_spec import normalize_spec, RECORDS
 from .engine import korea_today
 
@@ -38,6 +39,7 @@ def _prepare(state,task):
             if 'region_sido' in reported and 'region_sigungu' not in reported:
                 basic.pop('region_sigungu', None)
                 supplied.pop('region_sigungu', None)
+            drop_unpaired_sido(basic, supplied, reported)
             intent['supplied_values'] = {**supplied, **reported}
             state = {**state, 'basic_profile': basic, 'intent': intent}
     assumptions=branch.get('assumptions',{})
@@ -88,11 +90,11 @@ def _prepare_policy(state,task): return _prepare(state,{**task,'agent':'policy'}
 def _prepare_product(state,task): return _prepare(state,{**task,'agent':'product'})
 
 
-def build_search_bindings(*,policy_searcher=None,product_searcher=None,policy_selector=None,product_selector=None):
+def build_search_bindings(*,policy_searcher=None,product_searcher=None,policy_selector=None,product_selector=None,policy_planner=None,product_planner=None):
     """두 에이전트 본체의 연결 함수를 조합한다. 실제 Agent 등록은 상위 그래프가 담당한다."""
     from ..policy_agent.policy_agent_main import build_policy_binding
     from ..financial_product_agent.financial_product_agent_main import build_financial_product_binding
     return {
-        'policy': build_policy_binding(policy_searcher, selector=policy_selector),
-        'product': build_financial_product_binding(product_searcher, selector=product_selector),
+        'policy': build_policy_binding(policy_searcher, selector=policy_selector, planner=policy_planner),
+        'product': build_financial_product_binding(product_searcher, selector=product_selector, planner=product_planner),
     }

@@ -9,14 +9,17 @@ from ..node_planning.compiler import compile_template
 from ..contracts import validate_decision, validate_questions, validate_intent_scenarios, normalize_plan
 from ..candidate_budget import apply_candidate_limits, validate_candidate_limits
 from ..tools.scenarios import prepare_scenarios
-from .scoped_template_gate import scoped_decision
+from .scoped_template_gate import scoped_decision, _no
 from .calculation_gate import calculation_decision
 from ..node_planning.calculation_catalog import CALCULATIONS
 from ..node_planning.lookup_catalog import LOOKUPS,parse_lookup
+from ..node_planning.info_catalog import INFO
 from agent.consultation.context import field_info, checked_answer, canonical
 from agent.candidates.fanout import prepare_draft
+from ..context.requirements import required_user_fields
 
 SIMPLE = {'saving_recommendation','deposit_allocation','product_policy_combination'}
+SCOPED = frozenset({'maintain_and_add','contract_switch','multi_goal_planning'})
 
 def _known(ctx,field):
     row=(ctx.get('facts') or {}).get(field)
@@ -33,14 +36,26 @@ def _reported_profile(ctx):
     from agent.consultation.requirements import reported_profile_values
     return reported_profile_values(ctx)
 
-def direct_decision(template_id,question,source,*,simple_proven=False):
+def _fresh_public_turn(source):
+    """A new planning turn with no work, approval or history to preserve."""
+    if source.get('phase')!='planning':return False
+    if any(source.get(k) for k in ('execution_plan','scenario_state','agent_results','review_results','pending_input','basic_profile_changes','financial_profile_changes')):return False
+    return not ((source.get('intent') or {}).get('profile_update_status') in {'pending','waiting'} or (source.get('consultation_context') or {}).get('historical_advice_ref'))
+
+def _public_plan(template_id,question,facts,reason):
+    draft=compile_template(template_id,question,facts)
+    if not draft['execution_plan']['tasks']:return None
+    return _validated_plan({'kind':'submit_plan','reason':reason,'intent':{'purpose':question,'operation':'new','analysis_mode':'candidate_compare','supplied_values':{}},'execution_plan':draft['execution_plan']})
+
+def direct_decision(template_id,question,source,*,simple_proven=False,why=None,slots=None):
+    if template_id in INFO:
+        # Slots are the server-grounded output of verify_info, never raw model text.
+        if not slots or not _fresh_public_turn(source):return None
+        return _public_plan(template_id,question,slots,'정보 요청 템플릿: 담당 에이전트와 순서만 지정')
     if template_id in LOOKUPS:
         lookup=parse_lookup(question)
-        if not lookup or lookup[0]!=template_id or source.get('phase')!='planning':return None
-        if any(source.get(k) for k in ('execution_plan','scenario_state','agent_results','review_results','pending_input','basic_profile_changes','financial_profile_changes')):return None
-        if (source.get('intent') or {}).get('profile_update_status') in {'pending','waiting'} or (source.get('consultation_context') or {}).get('historical_advice_ref'):return None
-        draft=compile_template(template_id,question,lookup[1])
-        return _validated_plan({'kind':'submit_plan','reason':'명시된 공개 대상의 사실 조회만 실행','intent':{'purpose':question,'operation':'new','analysis_mode':'candidate_compare','supplied_values':{}},'execution_plan':draft['execution_plan']})
+        if not lookup or lookup[0]!=template_id or not _fresh_public_turn(source):return None
+        return _public_plan(template_id,question,lookup[1],'명시된 공개 대상의 사실 조회만 실행')
     if template_id in CALCULATIONS:
         decision=calculation_decision(template_id,question,source)
         if decision is None:return None
@@ -52,20 +67,23 @@ def direct_decision(template_id,question,source,*,simple_proven=False):
     # Pending approval, existing tasks and previously issued scenarios must not
     # be overwritten. Replanning/revision/retry ownership remains with the old
     # validated Reason/Plan path.
-    if any(source.get(k) for k in ('execution_plan','scenario_state','basic_profile_changes','financial_profile_changes','agent_results','review_results')):return None
-    if (source.get('intent') or {}).get('profile_update_status') in {'pending','waiting'}:return None
-    if (source.get('memory') or {}).get('retrieval_status')=='found':return None
+    if any(source.get(k) for k in ('execution_plan','scenario_state','basic_profile_changes','financial_profile_changes','agent_results','review_results')):return _no(why,'EXISTING_WORK_STATE')
+    if (source.get('intent') or {}).get('profile_update_status') in {'pending','waiting'}:return _no(why,'PROFILE_UPDATE_PENDING')
+    # Retrieved memory needs review before a profile-shaped direct plan. Scoped
+    # recipes are exempt: they execute only verified quotes of the current turn
+    # (and the authenticated contract-intake status), which memory cannot change.
+    if (source.get('memory') or {}).get('retrieval_status')=='found' and template_id not in SCOPED:return _no(why,'MEMORY_REVIEW_REQUIRED')
     if template_id in ('general','public_rate'):return None # handled by exact fast_decision
     if template_id in SIMPLE and not simple_proven:return None
-    if template_id in {'maintain_and_add','contract_switch','multi_goal_planning'}:
+    if template_id in SCOPED:
         intent={'purpose':question,'operation':'new','analysis_mode':'candidate_compare','supplied_values':_reported_profile(ctx)}
-        decision=scoped_decision(template_id,question,source,intent)
+        decision=scoped_decision(template_id,question,source,intent,why)
         return _validated_plan(decision) if decision else None
     if template_id not in SIMPLE and template_id!='policy_eligibility':return None
     # Policy searches first: individual eligibility requirements come from the
     # actual returned policy, not a guessed list of universal conditions.
     deposit=template_id=='deposit_allocation' or (template_id=='product_policy_combination' and '예금' in question and '적금' not in question)
-    required=(() if template_id=='policy_eligibility' else ('deposit_total_krw','emergency_reserve_krw','term_months') if deposit else ('monthly_contribution_krw','term_months'))
+    required=required_user_fields(template_id,question)
     known={f:_known(ctx,f) for f in required}
     if deposit:
         total,reserve,principal=known.get('deposit_total_krw'),known.get('emergency_reserve_krw'),_known(ctx,'deposit_principal_krw')

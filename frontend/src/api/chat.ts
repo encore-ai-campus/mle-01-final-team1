@@ -23,10 +23,31 @@ export type ConfirmationField = {
   approval_supported: boolean
   reason: string
 }
+export type ProductFactRateField = 'base_rate' | 'max_rate' | 'min_rate' | 'average_rate'
+export type ProductFactCard = {
+  product_id: string
+  source_task_id: string
+  scenario_id: string | null
+  name: string
+  institution_name: string
+  rate_options: {
+    rate_option_id: string
+    disclosure_month: string
+    term_months?: number
+    rate_type?: string
+    saving_type?: string
+    repayment_type?: string
+    rates: Partial<Record<ProductFactRateField, number>>
+    rate_bases?: Partial<Record<ProductFactRateField, string>>
+    average_rate_status?: 'not_provided'
+  }[]
+  details: { field: string; value: string | number }[]
+}
 export type ConsultationResponse = {
   schema_version: string
   answer: string
   candidate_cards: unknown[]
+  product_fact_cards?: ProductFactCard[]
   comparisons: unknown[]
   dashboard: unknown
   questions?: Question[]
@@ -55,6 +76,9 @@ export async function chatApi(
       ...(answers ? { answers } : {}),
       ...(clarificationReply ? { clarification_reply: true } : {}),
       ...(confirmationAction ? { confirmation_action: confirmationAction } : {}),
+      ...(!consultationId && !clarificationReply && !confirmationAction
+        ? { request_profile_confirmation: true }
+        : {}),
     }),
     signal,
   }

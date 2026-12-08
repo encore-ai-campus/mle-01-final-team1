@@ -1,6 +1,8 @@
 # 노드 연결 계획 템플릿 카탈로그
 
-등록 35종. 실행 코드의 registry/compiler/recipes에서 자동 생성한 **예시 기반 구조**입니다. 실제로 발행하는 TaskDraft는 원래 MainState 검증을 통과해야 합니다. 입력 금액과 상품명은 문서용 가상 예시입니다.
+등록 41종(단순 정보 요청 6종 포함). 실행 코드의 registry/compiler/recipes에서 자동 생성한 **예시 기반 구조**입니다. 실제로 발행하는 TaskDraft는 원래 MainState 검증을 통과해야 합니다. 입력 금액과 상품명은 문서용 가상 예시입니다.
+
+`requirements`는 필수 입력 계약, `reads`는 관련 프로필의 선택 조회 목록이다. 기존 직접 실행 게이트는 `context/requirements.py:required_user_fields()`로 사용자 제공 필수 intake 입력을 얻는다. 적금·예금·정책의 보조 정보 조회는 기존 Dispatcher/Search binding이 이미 사용하는 필드 범위에서만 보완한다. 자격 조건 판단, 검색 selector, Fund 계산, 메모리 검토 및 복합 상담 보호 경로는 기존 main 동작을 유지한다. 적응형 Supervisor에는 위 구분을 계획 안내로 제공하며, 미리보기 값만으로 실행이나 자격을 확정하지 않는다. `--describe`로 실제 등록 목록을 확인할 수 있다.
 
 ## 전체 연결 목록
 
@@ -76,7 +78,7 @@
 - 예시: 매달 30만원씩 1년 동안 저축하고 싶어. 적금 추천해줘.
 - 실행 방식: `direct_if_validated`
 - 시나리오: `single` / 경제 전략 분기 없음
-- Profile: `basic_profile.birth_date`, `basic_profile.employment_status`, `financial_profile.monthly_net_income_krw`, `financial_profile.holdings`
+- Profile: `registry.py:SAVING_READS` 및 `financial_profile.holdings` (선택 조회)
 - Memory: 필요 시 관련 기억 조회
 - 사용자 필수 입력: 월 신규 저축 가능액 (`monthly_contribution_krw`), 희망 저축 기간 (`term_months`)
 - 사전 준비된 연결:
@@ -92,7 +94,7 @@
 - 예시: 보유자금 1000만원, 비상금 300만원, 1년 동안 예치할 계획이야. 예금 추천해줘.
 - 실행 방식: `direct_if_validated`
 - 시나리오: `single` / 경제 전략 분기 없음
-- Profile: `basic_profile.birth_date`, `basic_profile.employment_status`, `financial_profile.monthly_net_income_krw`, `financial_profile.available_assets_krw`
+- Profile: `registry.py:SAVING_READS` (선택 조회)
 - Memory: 필요 시 관련 기억 조회
 - 사용자 필수 입력: 운용할 보유자금 (`deposit_total_krw`), 별도 비상금 (`emergency_reserve_krw`), 희망 예치 기간 (`term_months`)
 - 사전 준비된 연결:
@@ -123,7 +125,7 @@
 - 예시: 나에게 맞는 청년 지원정책 알려줘.
 - 실행 방식: `direct_if_validated`
 - 시나리오: `single` / 경제 전략 분기 없음
-- Profile: `basic_profile.birth_date`, `basic_profile.region_sido`, `basic_profile.region_sigungu`, `basic_profile.employment_status`, `basic_profile.household_size`, `financial_profile.annual_gross_income_krw`, `financial_profile.policy_benefits`
+- Profile: `registry.py:POLICY_READS` (선택 조회)
 - Memory: 필요 시 관련 기억 조회
 - 사용자 필수 입력: 템플릿 공통 필수 입력 없음
 - 사전 준비된 연결:
@@ -137,7 +139,7 @@
 - 예시: 매달 30만원씩 1년 동안 저축하고 싶은데 적금과 청년 지원정책 함께 추천해줘.
 - 실행 방식: `direct_if_validated`
 - 시나리오: `complementary` / 경제 전략 분기 없음
-- Profile: `basic_profile.birth_date`, `basic_profile.employment_status`, `financial_profile.monthly_net_income_krw`, `basic_profile.region_sido`, `basic_profile.region_sigungu`, `basic_profile.household_size`, `financial_profile.annual_gross_income_krw`, `financial_profile.policy_benefits`, `financial_profile.holdings`
+- Profile: `registry.py:SAVING_READS`와 `POLICY_READS`, `financial_profile.holdings`의 중복 제거 합집합 (선택 조회)
 - Memory: 필요 시 관련 기억 조회
 - 사용자 필수 입력: 월 신규 저축 가능액 (`monthly_contribution_krw`), 희망 저축 기간 (`term_months`)
 - 사전 준비된 연결:
@@ -576,3 +578,16 @@
 
 상세 명령 JSON: `python backend/agent/supervisor/supervisor_main.py --describe policy_facts_lookup`
 
+
+## 단순 정보 요청 템플릿 (6종)
+
+`info_catalog.py`의 정보 요청 템플릿은 담당 Agent와 순서만 고정한다. 의미 분류 결과의 슬롯은 서버가 원문 근거로 채택하며(`verify_info`), 검색어·검색 전략은 담당 Agent가 스스로 계획한다(위임형 `search_spec`, `planning: "agent"`).
+
+| 템플릿 ID | 예시 | 연결 |
+|---|---|---|
+| `product_lookup` | 카카오뱅크 자유적금 알려줘 | Product facts |
+| `product_search` | 이자 많이 주는 적금 3개 | Product recommendations |
+| `institution_products` | 카카오뱅크 적금 종류 | Product recommendations |
+| `policy_lookup` | 청년도약계좌 알려줘 | Policy facts |
+| `policy_search` | 청년 취업 지원 정책 | Policy recommendations |
+| `info_compare` | 두 상품의 가입조건 비교 | 도메인별 facts → Final Advice 종합 |

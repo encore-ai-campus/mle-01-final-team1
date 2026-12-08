@@ -57,11 +57,11 @@ class EvaluationTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             x,c=write_report(tables,Path(td)); x2,c2=write_report(tables,Path(td))
             self.assertNotEqual(x,x2);self.assertTrue(x.exists());self.assertTrue(c.read_bytes().startswith(b'\xef\xbb\xbf'))
-            w=load_workbook(x);self.assertEqual(len(w.sheetnames),9);self.assertEqual(w.sheetnames[0],'00_정리');self.assertEqual(w['02_검색근거추적'].max_row,4)
+            w=load_workbook(x);self.assertEqual(len(w.sheetnames),10);self.assertEqual(w.sheetnames[0],'00_정리');self.assertIn('08_노드상태추적',w.sheetnames);self.assertEqual(w['02_검색근거추적'].max_row,4)
             self.assertEqual(w['01_상담기록']['F2'].data_type,'s');self.assertNotIn('010-1234-5678',w['01_상담기록']['F2'].value)
             self.assertTrue(any(p==cell.value for row in w['02_검색근거추적'].iter_rows() for cell in row))
             self.assertNotIn('semantic_embedding',str([cell.value for row in w['04_금융상품원본'].iter_rows() for cell in row]))
-            self.assertEqual(w['08_긴텍스트'].cell(2,3).data_type,'s'); w.close()
+            self.assertEqual(w['09_긴텍스트'].cell(2,3).data_type,'s'); w.close()
             with c.open(encoding='utf-8-sig',newline='') as f: self.assertEqual(len(list(csv.DictReader(f))),3)
     def test_production_and_error_isolation(self):
         state={'turn_id':'x'}; cfg={'configurable':{'supervisor_ports':None}}

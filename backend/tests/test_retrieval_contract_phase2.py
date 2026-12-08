@@ -56,13 +56,36 @@ class RetrievalContractTests(unittest.TestCase):
         self.assertFalse(name_matches({'name':'푸른적금'},{'target_name':'푸른플러스적금'}))
         self.assertFalse(name_matches({'name':'푸른적금','institution_name':'A은행'},{'target_name':'푸른적금','institution_name':'B은행'}))
 
+    def test_catalogue_names_with_institution_prefix_and_legal_form(self):
+        # The catalogue stores "주식회사 카카오뱅크" / "카카오뱅크 자유적금"; people say
+        # "카카오뱅크 자유적금" or split it into institution + "자유적금".
+        db={'target_name':'카카오뱅크 자유적금','institution_name':'주식회사 카카오뱅크'}
+        for target in ({'name':'자유적금','institution_name':'카카오뱅크'},{'name':'카카오뱅크 자유적금'},
+                       {'name':'카카오뱅크 자유적금','institution_name':'(주)카카오뱅크'}):
+            with self.subTest(target=target):self.assertTrue(name_matches(target,db))
+        self.assertFalse(name_matches({'name':'자유적금','institution_name':'토스뱅크'},db))
+        self.assertFalse(name_matches({'name':'적금','institution_name':'카카오뱅크'},db))
+        self.assertFalse(name_matches({'name':'자유','institution_name':'카카오뱅크'},db))
+
+    def test_identify_finds_split_target_in_catalogue_naming(self):
+        from agent.node_agents.search.retrieval import Phase2Neo4jSearcher
+        rows=[{'id':'kb-free','name':'카카오뱅크 자유적금','institution_name':'주식회사 카카오뱅크'}]
+        seen={}
+        searcher=Phase2Neo4jSearcher.__new__(Phase2Neo4jSearcher)
+        searcher._run=lambda query,**params:(seen.update(params),[{'scanned':1,'rows':rows}])[1]
+        found,status=searcher._identify('product',{'kind':'product_name','name':'자유적금','institution_name':'카카오뱅크'})
+        self.assertEqual((status,[r['id'] for r in found]),('matched',['kb-free']))
+        self.assertEqual(seen['institution'],'카카오뱅크')  # legal form dropped before the containment test
+
     def test_schema_product_no_semantic(self):
         for branch in search_schema('product')['anyOf']:
             self.assertNotIn('semantic_query',branch['properties'])
 
     def test_schema_discovery_branch(self):
+        # Discovery (no named target) is a facts request without targets; the agent plans retrieval.
         branches=search_schema('policy')['anyOf']
-        self.assertTrue(any('retrieval' in b['required'] and 'fact_fields' in b['required'] and 'targets' not in b['required'] for b in branches))
+        facts=[b for b in branches if b['properties']['mode']['enum']==['facts']]
+        self.assertTrue(facts and all(b['required']==['mode'] and 'retrieval' not in b['properties'] for b in facts))
 
     def test_no_new_private_target_in_identify(self):
         with self.assertRaises(SearchSpecError):normalize_spec('product',{'mode':'facts','targets':[{'kind':'holding_id','id':'h1'}],'fact_fields':['annual_rate_pct'],'retrieval':{'purpose':'identify_reported_contract'}})

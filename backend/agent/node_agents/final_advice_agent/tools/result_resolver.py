@@ -121,6 +121,7 @@ class Resolved:
         self.scenarios = scenarios
         self.baseline_ref = baseline
         self.general = general
+        self.info_template = None
         self.items = {}
         self.accepted = {}
         self.blocked = {}
@@ -254,7 +255,10 @@ def _resolve_search(resolved, out, agent):
     refs = set(out['evidence_refs'])
     outcome = obj(data.get('search_meta')).get('outcome')
     resolved.outcomes.append({**_source(out), 'agent': agent, 'outcome': outcome or 'unknown', 'mode': data.get('mode')})
-    if outcome != 'found':
+    has_lookup_facts = resolved.info_template in ('product_lookup', 'policy_lookup') and any(
+        isinstance(f, dict) and f.get('status') == 'verified' for f in rows(data.get('facts'))
+    )
+    if outcome != 'found' and not has_lookup_facts:
         resolved.warnings.append('검색 결과가 전체 상품·정책의 존재 여부를 확정하지 않습니다.')
     cs = rows(data.get('candidates'))
     ids = [x.get('candidate_id') for x in cs if isinstance(x, dict) and text(x.get('candidate_id'))]
@@ -430,6 +434,11 @@ def resolve_state(state: Mapping[str, Any], *, general=False):
     require(baseline is None or text(baseline),'INVALID_BASELINE')
     resolved = Resolved(question,{k:deepcopy(intent[k]) for k in ('purpose','operation','analysis_mode','strategy_preference') if k in intent},
                         [{'id':s['id'],'label':s['label'],'horizon_months':obj(s.get('assumptions')).get('horizon_months')} for s in scenarios],baseline,general=general)
+    gate = obj(obj(state.get('workflow_report')).get('template_gate'))
+    if not general and not scenarios and gate.get('decision') == 'direct' and gate.get('template_id') in (
+        'product_lookup', 'policy_lookup', 'institution_products', 'product_search', 'policy_search'
+    ):
+        resolved.info_template = gate['template_id']
     plan = state.get('execution_plan'); results = obj(state.get('agent_results')); reviews = obj(state.get('review_results'))
     if general:
         require(not plan and not results and not reviews and not scenarios, 'GENERAL_ROUTE_WITH_ANALYSIS_STATE')

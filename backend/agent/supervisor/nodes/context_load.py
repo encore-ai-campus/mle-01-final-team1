@@ -26,7 +26,7 @@ def load(supervisor, source, fields, query, *, timeout=12):
                  previous.get('prefetch_status') in {'found','no_match','access_denied'})
     cached=(same and previous.get('prefetch_status') in TERMINAL) or resume_same
     args={'query':query,'limit':10,'memory_types':list(MEMORY_TYPES)}
-    request={'operation':'inspect','instruction':'템플릿 필수 프로필 일괄 조회','is_temporary':True,'fields':fields}
+    request={'operation':'inspect','instruction':'템플릿 관련 프로필 일괄 조회(필수 질문과 조회 범위는 별개)','is_temporary':True,'fields':fields}
     budget=supervisor.budget
     def profile():
         with budget_scope(budget),measured(budget,'context.profile'):

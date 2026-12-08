@@ -13,6 +13,19 @@
 .fp-candidate-title b { font-size:16px; line-height:1.35; }
 .fp-rate { display:flex; flex-direction:column; background:var(--primary-soft); border-radius:12px; padding:11px; gap:3px; }
 .fp-rate strong { color:var(--primary); font-size:22px; font-weight:750; }
+.fp-product-lookup { gap:14px; }
+.fp-product-rates-title { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px 12px; margin-bottom:7px; }
+.fp-product-rate-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr)); gap:8px; }
+.fp-product-rate { gap:4px; min-width:0; }
+.fp-product-rate .fp-value-row { padding:3px 0; align-items:baseline; font-size:12px; }
+.fp-product-rate strong { font-size:15px; white-space:nowrap; }
+.fp-product-details { display:grid; gap:8px; margin:0; font-size:13px; line-height:1.55; }
+.fp-product-details > div { display:grid; grid-template-columns:84px minmax(0,1fr); gap:8px; }
+.fp-product-details dt { color:var(--text-2); }
+.fp-product-details dd, .fp-product-note p { margin:0; white-space:pre-line; }
+.fp-product-note { border-top:1px solid var(--border); padding-top:9px; font-size:13px; line-height:1.55; }
+.fp-product-note summary { cursor:pointer; }
+.fp-product-note p { margin-top:7px; }
 .fp-policy-facts { font-size:12px; line-height:1.55; }
 .fp-policy-facts dl { margin:0; }
 .fp-policy-facts dl > div { display:grid; grid-template-columns:60px 1fr; gap:7px; padding:4px 0; }
@@ -45,8 +58,6 @@
 .fp-card-actions { margin-top:auto; }
 .fp-save-controls { display:flex; align-items:flex-start; gap:6px; flex-wrap:wrap; }
 .fp-save-controls .btn { flex:1 1 auto; }
-.fp-plan-confirm { flex:1 1 100%; border:1px solid var(--border); border-radius:10px; padding:10px; min-width:0; }
-.fp-plan-confirm select { width:100%; min-width:0; margin-top:5px; }
 .fp-rate-option,.fp-condition-line { border-top:1px solid var(--border); padding-top:7px; margin-top:7px; }
 .fp-section-text p { white-space:pre-wrap; font-size:13px; line-height:1.6; }
 .fp-table { overflow-x:auto; }

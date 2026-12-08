@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from .calculation_catalog import CALCULATIONS
 from .lookup_catalog import LOOKUPS
+from .info_catalog import INFO
 
 @dataclass(frozen=True)
 class Requirement:
@@ -18,6 +19,7 @@ class Template:
     id: str
     title: str
     pattern: str
+    # Relevant read scope, not a list of mandatory user questions.
     reads: tuple[str, ...] = ()
     requirements: tuple[Requirement, ...] = ()
     mode: str = 'candidate_compare'
@@ -28,6 +30,10 @@ B = 'basic_profile.'
 F = 'financial_profile.'
 PERSON = (B+'birth_date', B+'employment_status', F+'monthly_net_income_krw')
 POLICY = (B+'birth_date', B+'region_sido', B+'region_sigungu', B+'employment_status', B+'household_size', F+'annual_gross_income_krw', F+'policy_benefits')
+# Reuse the existing projections; no changes to the shared profile or search payload schema.
+# The search binding already reads goals/risk/assets/cashflow and policy basic fields.
+SAVING_READS = PERSON + (B+'goals', B+'risk_tolerance', B+'owns_home', B+'region_sido', B+'region_sigungu', F+'available_assets_krw', F+'monthly_living_expenses_krw', F+'monthly_debt_payment_krw')
+POLICY_READS = POLICY + (B+'owns_home', B+'marital_status', B+'goals')
 HOLD = (F+'holdings', F+'available_assets_krw', F+'monthly_net_income_krw')
 DEBT = (F+'liabilities', F+'available_assets_krw', F+'monthly_net_income_krw', F+'monthly_debt_payment_krw')
 R = Requirement
@@ -39,11 +45,11 @@ SWITCH = CONTRACT + (R('horizon_months','비교 기간','months'), R('early_term
 TEMPLATES = (
     Template('general','금융 개념 설명',r'금융 용어/개념에 관한 일반 질문',memory=False),
     Template('public_rate','공개 금융상품 금리 조회',r'개인화 없는 금리 순위/상품 조회',memory=False),
-    Template('saving_recommendation','맞춤 적금 추천',r'새로운 적금 추천 및 저축 계획',PERSON+(F+'holdings',),SAVING),
-    Template('deposit_allocation','목돈·비상금 분리 예금',r'보유 현금의 예금 운용',PERSON+(F+'available_assets_krw',),DEPOSIT),
+    Template('saving_recommendation','맞춤 적금 추천',r'새로운 적금 추천 및 저축 계획',SAVING_READS+(F+'holdings',),SAVING),
+    Template('deposit_allocation','목돈·비상금 분리 예금',r'보유 현금의 예금 운용',SAVING_READS,DEPOSIT),
     Template('loan_eligibility','전세/기타 대출 자격 검토',r'필요액 및 대출 자격 검토',PERSON+(B+'owns_home',B+'region_sido',B+'region_sigungu',F+'annual_gross_income_krw',F+'liabilities'),(R('jeonse_deposit_krw','전세보증금',required=False),R('own_funds_krw','전세에 사용할 자기자금',required=False),R('loan_amount_krw','필요 대출액',required=False))),
-    Template('policy_eligibility','정책 검색·자격 판단',r'개인화 정책 지원 검색',POLICY,()),
-    Template('product_policy_combination','상품·정책 병행 활용',r'금융상품과 정책을 함께 활용',tuple(dict.fromkeys(PERSON+POLICY+(F+'holdings',))),SAVING),
+    Template('policy_eligibility','정책 검색·자격 판단',r'개인화 정책 지원 검색',POLICY_READS,()),
+    Template('product_policy_combination','상품·정책 병행 활용',r'금융상품과 정책을 함께 활용',tuple(dict.fromkeys(SAVING_READS+POLICY_READS+(F+'holdings',))),SAVING),
     Template('context_correction','이전 상담 설명·오해 정정',r'직전 답변·추천 조건 재확인',(),(),mode='followup'),
     Template('multi_goal_planning','다중 목표 저축',r'서로 다른 금액/기간 목표를 동시에 달성',PERSON+(B+'goals',F+'available_assets_krw',F+'holdings'),(R('goals','목표별 이름·금액·기한','goals'),R('monthly_budget_krw','전체 월 저축 예산'),R('initial_savings_krw','목표에 배정 가능한 초기 저축액')),mode='roadmap'),
     Template('maintain_and_add','기존 계약 유지 및 추가 가입',r'기존 계약 변경 금지, 신규 예산 사용',HOLD,CONTRACT[:-1]+(R('additional_monthly_krw','추가 월 저축 가능액'),R('new_term_months','신규 적금 희망 기간','months',required=False))),
@@ -63,5 +69,6 @@ TEMPLATES = (
 )
 TEMPLATES += tuple(Template(k,s.title,'사용자가 직접 지정한 조건의 계산; 상품/정책 추천 아님',(),tuple(R(f.key,f.label,f.kind) for f in s.fields),mode='strategy_compare' if k=='fixed_rate_comparison' else 'candidate_compare',memory=False,version=2) for k,s in CALCULATIONS.items())
 TEMPLATES += tuple(Template(k,s.title,'명시된 공개 상품/정책의 특정 사실만 조회',(),(),memory=False,version=2) for k,s in LOOKUPS.items())
+TEMPLATES += tuple(Template(k,s.title,'명시된 상품/정책 정보의 조회·검색·비교; 개인 상담 아님',(),(),memory=False,version=3) for k,s in INFO.items())
 REGISTRY = {t.id:t for t in TEMPLATES}
 assert len(REGISTRY) == len(TEMPLATES)

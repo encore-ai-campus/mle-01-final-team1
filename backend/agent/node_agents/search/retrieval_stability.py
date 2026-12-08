@@ -309,10 +309,22 @@ def parent_city(district):
     return None
 
 
+def profile_sido(profile, book):
+    """The profile's province, or the one province the verified codebook lists for a
+    district stated alone ("영암군에 살아요"). A district name found in several
+    provinces (중구, 동구) stays unresolved; nothing is guessed."""
+    basic=profile.get('basic_profile', {}); sido=basic.get('region_sido'); district=basic.get('region_sigungu')
+    if isinstance(sido,str) and sido.strip(): return sido
+    if not book or not isinstance(district,str) or not district.strip(): return None
+    district=district.strip()
+    found={entry['sido'] for entry in book['regions'].values() if entry.get('sigungu')==district}
+    return found.pop() if len(found)==1 else None
+
+
 def region_info(codes, profile, book, *, policy_id=None):
     """Geographic coverage hint from graph relationships or an official source."""
     if not book: return None
-    basic=profile.get('basic_profile', {}); sido=basic.get('region_sido'); district=basic.get('region_sigungu')
+    basic=profile.get('basic_profile', {}); sido=profile_sido(profile, book); district=basic.get('region_sigungu')
     if not isinstance(sido,str) or not sido.strip(): return None
     if source := VERIFIED_NATIONWIDE_POLICIES.get(policy_id):
         return {'status': 'matched_area', 'region_labels': ['전국'],

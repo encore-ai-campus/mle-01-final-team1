@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any, Literal, NotRequired, TypedDict
 
 # Legacy imports remain valid; the actual internal State is defined in state.py.
-from agent.contracts.search_spec import normalize_spec
+from agent.contracts.search_spec import delegate_spec
 import json
 
 
@@ -58,9 +58,13 @@ class MemoryRequest(TypedDict):
 
 
 def normalize_task_search_spec(task: dict[str, Any]) -> dict[str, Any] | None:
-    """새 검색 계획은 구조화 명령 필수. 잘못된 명령은 계획 복구 경로로 반환."""
+    """새 검색 계획은 구조화 명령 필수. 잘못된 명령은 계획 복구 경로로 반환.
+
+    Supervisor는 작업 목적(mode)과 사용자 명시 조건·검증 ID만 전달한다. 검색어와
+    검색 전략은 전문 에이전트 소유이므로 위임형 요청(planning='agent')으로 정규화한다.
+    """
     try:
-        return normalize_spec(task.get("agent"), task.get("search_spec"), task.get("depends_on", []))
+        return delegate_spec(task.get("agent"), task.get("search_spec"), task.get("depends_on", []))
     except (ValueError, TypeError, KeyError) as exc:
         raise SupervisorContractError("검색 작업 search_spec 오류: " + str(exc)[:180]) from None
 
@@ -441,9 +445,10 @@ def normalize_plan(
     tasks = raw.get("tasks")
     if not isinstance(tasks, list):
         raise SupervisorContractError("계획의 tasks[]가 필요합니다.")
-    from agent.candidates.fanout import inherit_scope, validate_inherited_families
+    from agent.candidates.fanout import inherit_scope, normalize_families, validate_inherited_families
     old = previous if isinstance(previous, dict) else {}
     previous_tasks = {t["task_id"]: t for t in old.get("tasks", []) if isinstance(t, dict) and isinstance(t.get("task_id"), str)}
+    tasks = normalize_families(tasks, previous_tasks)
     cleaned_tasks = []
     for task in tasks:
         if not isinstance(task, dict):

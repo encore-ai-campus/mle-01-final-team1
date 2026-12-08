@@ -86,8 +86,9 @@ class CurrentSearchTests(unittest.TestCase):
         c=product();c['key_attributes']['rate_options'][0]['base_rate']['evidence_ref']='not-in-envelope';self.assertEqual(run_calculations(request(envelope('product',[c])),[call()])['status'],'needs_input')
     def test_expired_candidate(self):
         c=product();c['availability']='expired';self.assertEqual(run_calculations(request(envelope('product',[c])),[call()])['status'],'needs_input')
-    def test_compound_requires_frequency(self):
-        c=product();c['key_attributes']['rate_options'][0]['rate_type']='복리';r=request(envelope('product',[c]));out=run_calculations(r,[call()]);self.assertEqual(out['status'],'needs_input');self.assertIn('compounds_per_year',out['needed_fields'])
+    def test_compound_without_disclosed_frequency_assumes_monthly(self):
+        c=product();c['key_attributes']['rate_options'][0]['rate_type']='복리';r=request(envelope('product',[c]));out=run_calculations(r,[call()]);self.assertEqual(out['status'],'completed',out)
+        self.assertTrue(any('월복리' in w for w in out['warnings']),out['warnings'])
     def test_policy_raw_matching_and_product_partial(self):
         out=run_calculations(request(envelope('product',[product()]),envelope('policy',[policy()])),[call(),benefit_call()]);self.assertEqual(out['status'],'needs_input');self.assertEqual([c['status'] for c in out['data']['calculations']],['completed','needs_input']);self.assertIn('benefits.duration_months',out['needed_fields']);self.assertFalse(any(m['name']=='cash_support_krw' for m in out['data']['metrics']))
     def test_policy_explicit_schedule_conditional(self):
