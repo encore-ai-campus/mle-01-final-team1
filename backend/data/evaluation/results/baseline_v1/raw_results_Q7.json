@@ -1,0 +1,2294 @@
+[
+  {
+    "test_id": "Q7",
+    "session_group": "Q7",
+    "consultation_id": "consultation_ef0b71d051534b4cbc2b36636af10311",
+    "status": "partial",
+    "blocker": null,
+    "duration_ms_client": 82265,
+    "turn_count": 1,
+    "scripted_followups_sent": 0,
+    "final_response": {
+      "consultation_id": "consultation_ef0b71d051534b4cbc2b36636af10311",
+      "status": "partial",
+      "error_code": null,
+      "answer": "두 목표를 함께 관리하려면 여행비와 독립자금을 분리해 적립하고, 여행 목표를 채운 뒤 그 적립분을 독립자금으로 돌리는 방식이 적절합니다. 다만 확인된 자료에 통합 저축 계산 결과가 없어, 월별 배분액이나 두 목표의 달성 가능성을 확정할 수는 없습니다.\n\n저축 진행 방식\n여행비와 독립자금을 별도 계좌나 통장으로 나누고, 급여일에 말씀하신 저축 가능액을 두 목표에 자동 배분하는 방식으로 관리하세요. 첫해에는 여행비 목표를 우선 확보하면서 독립자금 적립도 이어가고, 여행비를 마련한 뒤에는 여행비로 보내던 금액을 독립자금으로 전환하는 단계형 계획이 적절합니다. 정확한 월별 배분액과 목표 달성 여부는 별도 확인이 필요합니다.\n\n기간별 적립 후보\n여행비에는 단비 정기적금을 검토할 수 있습니다. 이 상품은 상품 기간 12개월 적립 상품이며, 공시 기본금리는 공시 기본금리 6%/년입니다. 독립자금에는 단비 정기적금를 검토할 수 있습니다. 이 상품은 상품 기간 24개월 적립 상품이며, 공시 기본금리는 공시 기본금리 5%/년입니다. 공시 금리는 실제 적용을 보장하지 않으며, 두 후보의 금리만으로 어느 쪽이 더 유리하다고 판단할 수는 없습니다.\n\n가입 전 확인과 한계\n단비 정기적금은 자료상 가입 대상 제한이 없고 월 납입한도는 별도 기재가 없습니다. 단비 정기적금도 자료상 가입 대상 제한이 없지만, 월 납입액을 나중에 늘릴 수 있는지와 그 조건은 확인되지 않았습니다. 두 상품 모두 실제 판매 여부와 적용금리는 확인되지 않았으므로 가입 전에 금융기관에서 확인하세요. 청년 정책 검색은 일부 결과만 확인되어 검토 가능한 정책이 없다고 단정할 수 없고, 통합 계획 계산도 완료되지 않았습니다.\n\n비교 기준 및 결과\n동일한 조건으로 확인된 항목을 비교하거나, 조건이 다른 항목은 구분하여 표시합니다.\n\n주의사항\n- 청년정책의 모집 상태나 신청 조건을 추가 확인해야 합니다.\n- 검색 결과가 전체 상품·정책의 존재 여부를 확정하지 않습니다.\n- 월별 배분액과 목표 달성 가능성을 검증된 계산으로 확정하지 못했습니다.\n- 정책 검색 결과가 일부에 그쳐 청년 정책 지원 여부는 확인되지 않았습니다.\n- 일부 작업 또는 참조가 검증되지 않아 제외되었습니다. 아래 안내는 확인된 범위의 결과입니다.\n- 후보별 공시 조건과 자격을 나란히 표시합니다. 최고금리를 실제 적용금리로 보거나 서로 다른 정책 혜택을 합산하지 않습니다.\n\n요청의 일부 작업 또는 조건을 확인하지 못했습니다. 아래 내용은 검증된 범위의 결과이며 전체 추천이나 비교가 완료된 것은 아닙니다.",
+      "questions": [
+        {
+          "id": "ask_01",
+          "question": "목표 금액 정보를 확인해 주세요.",
+          "fields": [
+            "target_amount_krw"
+          ],
+          "target": "combined_savings_roadmap",
+          "scenario_id": null,
+          "status": "pending",
+          "field_specs": [
+            {
+              "key": "target_amount_krw",
+              "label": "목표 금액",
+              "kind": "money"
+            }
+          ],
+          "partial_values": {}
+        }
+      ],
+      "candidate_cards": [
+        {
+          "ref": {
+            "source_task_id": "travel_savings_search",
+            "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+            "candidate_id": "product:fss:saving:0010489:310012"
+          },
+          "scenario_id": null,
+          "agent": "product",
+          "name": "단비 정기적금",
+          "institution_name": "청주저축은행",
+          "category": "savings",
+          "eligibility": {
+            "status": "eligible",
+            "checks": [],
+            "matched_conditions": [],
+            "unverified_conditions": [],
+            "unmatched_conditions": [],
+            "assessment_scope": "catalog_record"
+          },
+          "availability": "unknown",
+          "as_of": "2026-09-21",
+          "summary_reason": "단비 정기적금은 12개월 정액적립식이며, 공시된 기본·최고 금리는 각각 연 6.0%입니다. 가입 대상 제한은 없고 영업점·인터넷·스마트폰 가입이 가능해 여행 목적의 12개월 적립 후보로 볼 수 있습니다. 금리는 공시 기준이며 적용을 보장하지 않습니다.",
+          "key_attributes": {
+            "institution_id": "0010489",
+            "institution_name": "청주저축은행",
+            "disclosure_status": "unknown",
+            "disclosure_month": "202610",
+            "disclosure_start_date": "2026-09-21",
+            "disclosure_end_date": null,
+            "disclosure_end_date_status": "not_provided",
+            "rate_options": [
+              {
+                "rate_option_id": "fss:saving:0010489:310012:202610:S:12:S",
+                "disclosure_id": "fss:saving:0010489:310012:202610",
+                "base_rate": {
+                  "value": 6.0,
+                  "unit": "%/year",
+                  "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:12:S|base_rate|processed",
+                  "as_of": "2026-09-21"
+                },
+                "max_rate": {
+                  "value": 6.0,
+                  "unit": "%/year",
+                  "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:12:S|max_rate|processed",
+                  "as_of": "2026-09-21"
+                },
+                "term_months": {
+                  "value": 12,
+                  "unit": "month",
+                  "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010489%3A310012%3A202610%3AS%3A12%3AS#term_months",
+                  "as_of": "2026-09-21"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate",
+                "rate_type": "단리",
+                "rate_type_code": "S",
+                "saving_type": "정액적립식",
+                "saving_type_code": "S"
+              }
+            ],
+            "join_method": [
+              "영업점",
+              "인터넷",
+              "스마트폰"
+            ],
+            "eligible_member": "제한없음",
+            "special_condition": "없음",
+            "additional_note": "상품 문의 ☎ 043-256-9114",
+            "join_restriction_code": "1",
+            "catalog_conditions": {
+              "schema_version": "catalog_conditions.v1",
+              "basis": "catalog_record",
+              "detail_loaded": true,
+              "records": [
+                {
+                  "field": "eligible_member",
+                  "scope": "eligibility",
+                  "label": "가입 대상",
+                  "status": "no_restriction",
+                  "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed"
+                },
+                {
+                  "field": "special_condition",
+                  "scope": "preferential_rate",
+                  "label": "우대 및 특별 조건",
+                  "status": "no_preferential_condition",
+                  "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed"
+                },
+                {
+                  "field": "join_restriction_code",
+                  "scope": "eligibility",
+                  "label": "가입 제한 분류",
+                  "status": "no_restriction",
+                  "evidence_ref": "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#join_restriction_code"
+                },
+                {
+                  "field": "additional_note",
+                  "scope": "note",
+                  "label": "기타 공시 사항",
+                  "status": "disclosed",
+                  "evidence_ref": "savings|fss:saving:0010489:310012|additional_note|processed"
+                },
+                {
+                  "field": "monthly_limit_krw",
+                  "scope": "amount_limit",
+                  "label": "월 납입한도",
+                  "status": "not_listed"
+                }
+              ]
+            },
+            "condition_source_refs": [
+              {
+                "field": "eligible_member",
+                "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed"
+              },
+              {
+                "field": "special_condition",
+                "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed"
+              }
+            ]
+          },
+          "evidence_refs": [
+            "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#join_restriction_code",
+            "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#product_name",
+            "neo4j:Institution:0010489#institution_name",
+            "neo4j:ProductDisclosure:fss%3Asaving%3A0010489%3A310012%3A202610#disclosure_month",
+            "neo4j:ProductDisclosure:fss%3Asaving%3A0010489%3A310012%3A202610#disclosure_start_date",
+            "neo4j:RateOption:fss%3Asaving%3A0010489%3A310012%3A202610%3AS%3A12%3AS#term_months",
+            "savings|fss:saving:0010489:310012:202610:S:12:S|base_rate|processed",
+            "savings|fss:saving:0010489:310012:202610:S:12:S|max_rate|processed",
+            "savings|fss:saving:0010489:310012|additional_note|processed",
+            "savings|fss:saving:0010489:310012|eligible_member|processed",
+            "savings|fss:saving:0010489:310012|join_method|processed",
+            "savings|fss:saving:0010489:310012|special_condition|processed"
+          ],
+          "selected_for_answer": true,
+          "condition_assessment": {
+            "assessment_scope": "catalog_record",
+            "eligibility_status": "eligible",
+            "availability_status": "unknown",
+            "conditions": [
+              {
+                "field": "eligible_member",
+                "scope": "eligibility",
+                "label": "가입 대상",
+                "status": "no_restriction",
+                "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed",
+                "source_text": "제한없음"
+              },
+              {
+                "field": "special_condition",
+                "scope": "preferential_rate",
+                "label": "우대 및 특별 조건",
+                "status": "no_preferential_condition",
+                "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed",
+                "source_text": "없음"
+              },
+              {
+                "field": "monthly_limit_krw",
+                "scope": "amount_limit",
+                "label": "월 납입한도",
+                "status": "not_listed"
+              }
+            ],
+            "actual_rate_status": "not_confirmed",
+            "preferential_rate_caveat": false,
+            "complete": true,
+            "note": "공시 기록 기준이며 실제 가입·수혜 심사 및 적용금리와 구분합니다."
+          },
+          "dashboard_calculation_ids": []
+        },
+        {
+          "ref": {
+            "source_task_id": "independence_savings_search",
+            "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+            "candidate_id": "product:fss:saving:0010489:310012"
+          },
+          "scenario_id": null,
+          "agent": "product",
+          "name": "단비 정기적금",
+          "institution_name": "청주저축은행",
+          "category": "savings",
+          "eligibility": {
+            "status": "needs_check",
+            "checks": [],
+            "matched_conditions": [],
+            "unverified_conditions": [
+              "텍스트 조건 검토: contract_condition / 월 납입액을 이후 증액할 수 있는지와 그 조건을 확인 (unknown)"
+            ],
+            "unmatched_conditions": [],
+            "assessment_scope": "catalog_record",
+            "text_review_checks": []
+          },
+          "availability": "unknown",
+          "as_of": "2026-09-21",
+          "summary_reason": "24개월 정액적립식이며 공시 기본금리 기준 후보 중 가입 대상 제한이 없어 장기 적립 검토에 적합합니다. 우대 조건은 없다고 기재되어 있으며, 월 납입한도와 납입액 증액 가능 여부는 자료에서 확인되지 않습니다.",
+          "key_attributes": {
+            "institution_id": "0010489",
+            "institution_name": "청주저축은행",
+            "disclosure_status": "unknown",
+            "disclosure_month": "202610",
+            "disclosure_start_date": "2026-09-21",
+            "disclosure_end_date": null,
+            "disclosure_end_date_status": "not_provided",
+            "rate_options": [
+              {
+                "rate_option_id": "fss:saving:0010489:310012:202610:S:24:S",
+                "disclosure_id": "fss:saving:0010489:310012:202610",
+                "base_rate": {
+                  "value": 5.0,
+                  "unit": "%/year",
+                  "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:24:S|base_rate|processed",
+                  "as_of": "2026-09-21"
+                },
+                "max_rate": {
+                  "value": 5.0,
+                  "unit": "%/year",
+                  "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:24:S|max_rate|processed",
+                  "as_of": "2026-09-21"
+                },
+                "term_months": {
+                  "value": 24,
+                  "unit": "month",
+                  "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010489%3A310012%3A202610%3AS%3A24%3AS#term_months",
+                  "as_of": "2026-09-21"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate",
+                "rate_type": "단리",
+                "rate_type_code": "S",
+                "saving_type": "정액적립식",
+                "saving_type_code": "S"
+              }
+            ],
+            "join_method": [
+              "영업점",
+              "인터넷",
+              "스마트폰"
+            ],
+            "eligible_member": "제한없음",
+            "special_condition": "없음",
+            "additional_note": "상품 문의 ☎ 043-256-9114",
+            "join_restriction_code": "1",
+            "catalog_conditions": {
+              "schema_version": "catalog_conditions.v1",
+              "basis": "catalog_record",
+              "detail_loaded": true,
+              "records": [
+                {
+                  "field": "eligible_member",
+                  "scope": "eligibility",
+                  "label": "가입 대상",
+                  "status": "no_restriction",
+                  "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed"
+                },
+                {
+                  "field": "special_condition",
+                  "scope": "preferential_rate",
+                  "label": "우대 및 특별 조건",
+                  "status": "no_preferential_condition",
+                  "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed"
+                },
+                {
+                  "field": "join_restriction_code",
+                  "scope": "eligibility",
+                  "label": "가입 제한 분류",
+                  "status": "no_restriction",
+                  "evidence_ref": "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#join_restriction_code"
+                },
+                {
+                  "field": "additional_note",
+                  "scope": "note",
+                  "label": "기타 공시 사항",
+                  "status": "disclosed",
+                  "evidence_ref": "savings|fss:saving:0010489:310012|additional_note|processed"
+                },
+                {
+                  "field": "monthly_limit_krw",
+                  "scope": "amount_limit",
+                  "label": "월 납입한도",
+                  "status": "not_listed"
+                }
+              ]
+            },
+            "condition_source_refs": [
+              {
+                "field": "eligible_member",
+                "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed"
+              },
+              {
+                "field": "special_condition",
+                "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed"
+              }
+            ]
+          },
+          "evidence_refs": [
+            "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#join_restriction_code",
+            "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#product_name",
+            "neo4j:Institution:0010489#institution_name",
+            "neo4j:ProductDisclosure:fss%3Asaving%3A0010489%3A310012%3A202610#disclosure_month",
+            "neo4j:ProductDisclosure:fss%3Asaving%3A0010489%3A310012%3A202610#disclosure_start_date",
+            "neo4j:RateOption:fss%3Asaving%3A0010489%3A310012%3A202610%3AS%3A24%3AS#term_months",
+            "savings|fss:saving:0010489:310012:202610:S:24:S|base_rate|processed",
+            "savings|fss:saving:0010489:310012:202610:S:24:S|max_rate|processed",
+            "savings|fss:saving:0010489:310012|additional_note|processed",
+            "savings|fss:saving:0010489:310012|eligible_member|processed",
+            "savings|fss:saving:0010489:310012|join_method|processed",
+            "savings|fss:saving:0010489:310012|special_condition|processed"
+          ],
+          "selected_for_answer": true,
+          "condition_assessment": {
+            "assessment_scope": "catalog_record",
+            "eligibility_status": "needs_check",
+            "availability_status": "unknown",
+            "conditions": [
+              {
+                "field": "eligible_member",
+                "scope": "eligibility",
+                "label": "가입 대상",
+                "status": "no_restriction",
+                "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed",
+                "source_text": "제한없음"
+              },
+              {
+                "field": "special_condition",
+                "scope": "preferential_rate",
+                "label": "우대 및 특별 조건",
+                "status": "no_preferential_condition",
+                "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed",
+                "source_text": "없음"
+              },
+              {
+                "field": "monthly_limit_krw",
+                "scope": "amount_limit",
+                "label": "월 납입한도",
+                "status": "not_listed"
+              }
+            ],
+            "actual_rate_status": "not_confirmed",
+            "preferential_rate_caveat": false,
+            "complete": false,
+            "note": "공시 기록 기준이며 실제 가입·수혜 심사 및 적용금리와 구분합니다."
+          },
+          "dashboard_calculation_ids": []
+        }
+      ],
+      "comparisons": [
+        {
+          "kind": "candidate",
+          "status": "side_by_side",
+          "groups": [
+            {
+              "scenario_id": null,
+              "agent": "product",
+              "category": "savings",
+              "columns": [
+                {
+                  "candidate_ref": {
+                    "source_task_id": "travel_savings_search",
+                    "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                    "candidate_id": "product:fss:saving:0010489:310012"
+                  },
+                  "name": "단비 정기적금",
+                  "eligibility_status": "eligible",
+                  "availability": "unknown",
+                  "as_of": "2026-09-21"
+                },
+                {
+                  "candidate_ref": {
+                    "source_task_id": "independence_savings_search",
+                    "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                    "candidate_id": "product:fss:saving:0010489:310012"
+                  },
+                  "name": "단비 정기적금",
+                  "eligibility_status": "needs_check",
+                  "availability": "unknown",
+                  "as_of": "2026-09-21"
+                }
+              ],
+              "rows": [
+                {
+                  "name": "base_rate",
+                  "cells": [
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "travel_savings_search",
+                        "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                        "candidate_id": "product:fss:saving:0010489:310012"
+                      },
+                      "metric": {
+                        "source_task_id": "travel_savings_search",
+                        "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                        "plan_revision": 1,
+                        "scenario_id": null,
+                        "name": "base_rate",
+                        "value": 6.0,
+                        "unit": "%/year",
+                        "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:12:S|base_rate|processed",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:saving:0010489:310012",
+                        "source_path": "key_attributes.rate_options.0.base_rate",
+                        "candidate_ref": {
+                          "source_task_id": "travel_savings_search",
+                          "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                          "candidate_id": "product:fss:saving:0010489:310012"
+                        },
+                        "as_of": "2026-09-21",
+                        "rate_basis": "advertised_base_rate"
+                      }
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "independence_savings_search",
+                        "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                        "candidate_id": "product:fss:saving:0010489:310012"
+                      },
+                      "metric": {
+                        "source_task_id": "independence_savings_search",
+                        "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                        "plan_revision": 1,
+                        "scenario_id": null,
+                        "name": "base_rate",
+                        "value": 5.0,
+                        "unit": "%/year",
+                        "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:24:S|base_rate|processed",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:saving:0010489:310012",
+                        "source_path": "key_attributes.rate_options.0.base_rate",
+                        "candidate_ref": {
+                          "source_task_id": "independence_savings_search",
+                          "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                          "candidate_id": "product:fss:saving:0010489:310012"
+                        },
+                        "as_of": "2026-09-21",
+                        "rate_basis": "advertised_base_rate"
+                      }
+                    }
+                  ],
+                  "status": "side_by_side_only"
+                },
+                {
+                  "name": "max_rate",
+                  "cells": [
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "travel_savings_search",
+                        "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                        "candidate_id": "product:fss:saving:0010489:310012"
+                      },
+                      "metric": {
+                        "source_task_id": "travel_savings_search",
+                        "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                        "plan_revision": 1,
+                        "scenario_id": null,
+                        "name": "max_rate",
+                        "value": 6.0,
+                        "unit": "%/year",
+                        "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:12:S|max_rate|processed",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:saving:0010489:310012",
+                        "source_path": "key_attributes.rate_options.0.max_rate",
+                        "candidate_ref": {
+                          "source_task_id": "travel_savings_search",
+                          "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                          "candidate_id": "product:fss:saving:0010489:310012"
+                        },
+                        "as_of": "2026-09-21",
+                        "rate_basis": "advertised_max_rate"
+                      }
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "independence_savings_search",
+                        "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                        "candidate_id": "product:fss:saving:0010489:310012"
+                      },
+                      "metric": {
+                        "source_task_id": "independence_savings_search",
+                        "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                        "plan_revision": 1,
+                        "scenario_id": null,
+                        "name": "max_rate",
+                        "value": 5.0,
+                        "unit": "%/year",
+                        "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:24:S|max_rate|processed",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:saving:0010489:310012",
+                        "source_path": "key_attributes.rate_options.0.max_rate",
+                        "candidate_ref": {
+                          "source_task_id": "independence_savings_search",
+                          "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                          "candidate_id": "product:fss:saving:0010489:310012"
+                        },
+                        "as_of": "2026-09-21",
+                        "rate_basis": "advertised_max_rate"
+                      }
+                    }
+                  ],
+                  "status": "side_by_side_only"
+                },
+                {
+                  "name": "term_months",
+                  "cells": [
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "travel_savings_search",
+                        "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                        "candidate_id": "product:fss:saving:0010489:310012"
+                      },
+                      "metric": {
+                        "source_task_id": "travel_savings_search",
+                        "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                        "plan_revision": 1,
+                        "scenario_id": null,
+                        "name": "term_months",
+                        "value": 12,
+                        "unit": "month",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010489%3A310012%3A202610%3AS%3A12%3AS#term_months",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:saving:0010489:310012",
+                        "source_path": "key_attributes.rate_options.0.term_months",
+                        "candidate_ref": {
+                          "source_task_id": "travel_savings_search",
+                          "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                          "candidate_id": "product:fss:saving:0010489:310012"
+                        },
+                        "as_of": "2026-09-21"
+                      }
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "independence_savings_search",
+                        "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                        "candidate_id": "product:fss:saving:0010489:310012"
+                      },
+                      "metric": {
+                        "source_task_id": "independence_savings_search",
+                        "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                        "plan_revision": 1,
+                        "scenario_id": null,
+                        "name": "term_months",
+                        "value": 24,
+                        "unit": "month",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010489%3A310012%3A202610%3AS%3A24%3AS#term_months",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:saving:0010489:310012",
+                        "source_path": "key_attributes.rate_options.0.term_months",
+                        "candidate_ref": {
+                          "source_task_id": "independence_savings_search",
+                          "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                          "candidate_id": "product:fss:saving:0010489:310012"
+                        },
+                        "as_of": "2026-09-21"
+                      }
+                    }
+                  ],
+                  "status": "side_by_side_only"
+                }
+              ]
+            }
+          ],
+          "warnings": [
+            "후보별 공시 조건과 자격을 나란히 표시합니다. 최고금리를 실제 적용금리로 보거나 서로 다른 정책 혜택을 합산하지 않습니다."
+          ]
+        }
+      ],
+      "dashboard": {
+        "schema_version": "dashboard.v1",
+        "presentation_version": 2,
+        "scope": "consultation",
+        "scenarios": [],
+        "metrics": [],
+        "series": [],
+        "goals": [],
+        "asset_snapshots": [],
+        "roadmap": [],
+        "calculations": [],
+        "warnings": [],
+        "limitations": [
+          "일부 작업은 필요한 정보가 부족하거나 완료되지 않았습니다."
+        ],
+        "limitation_details": [
+          {
+            "source_task_id": "combined_savings_roadmap",
+            "code": "TASK_NOT_COMPLETED"
+          }
+        ],
+        "candidate_catalog": [
+          {
+            "key": "travel_savings_search/run_961e35f91de04644b38116960a62b35c/product:fss:saving:0010489:310012",
+            "ref": {
+              "source_task_id": "travel_savings_search",
+              "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+              "candidate_id": "product:fss:saving:0010489:310012"
+            },
+            "name": "단비 정기적금",
+            "linked_to_calculation": false,
+            "agent": "product",
+            "institution_name": "청주저축은행",
+            "scenario_id": null,
+            "category": "savings",
+            "availability": "unknown",
+            "as_of": "2026-09-21",
+            "eligibility_status": "eligible",
+            "eligibility": {
+              "status": "eligible",
+              "matched_conditions": [],
+              "unverified_conditions": [],
+              "checks": [],
+              "assessment_scope": "catalog_record"
+            },
+            "summary_reason": "단비 정기적금은 12개월 정액적립식이며, 공시된 기본·최고 금리는 각각 연 6.0%입니다. 가입 대상 제한은 없고 영업점·인터넷·스마트폰 가입이 가능해 여행 목적의 12개월 적립 후보로 볼 수 있습니다. 금리는 공시 기준이며 적용을 보장하지 않습니다.",
+            "key_attributes": {
+              "institution_id": "0010489",
+              "institution_name": "청주저축은행",
+              "disclosure_status": "unknown",
+              "disclosure_month": "202610",
+              "disclosure_start_date": "2026-09-21",
+              "disclosure_end_date": null,
+              "disclosure_end_date_status": "not_provided",
+              "rate_options": [
+                {
+                  "rate_option_id": "fss:saving:0010489:310012:202610:S:12:S",
+                  "disclosure_id": "fss:saving:0010489:310012:202610",
+                  "base_rate": {
+                    "value": 6.0,
+                    "unit": "%/year",
+                    "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:12:S|base_rate|processed",
+                    "as_of": "2026-09-21"
+                  },
+                  "max_rate": {
+                    "value": 6.0,
+                    "unit": "%/year",
+                    "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:12:S|max_rate|processed",
+                    "as_of": "2026-09-21"
+                  },
+                  "term_months": {
+                    "value": 12,
+                    "unit": "month",
+                    "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010489%3A310012%3A202610%3AS%3A12%3AS#term_months",
+                    "as_of": "2026-09-21"
+                  },
+                  "base_rate_basis": "advertised_base_rate",
+                  "max_rate_basis": "advertised_max_rate",
+                  "rate_type": "단리",
+                  "rate_type_code": "S",
+                  "saving_type": "정액적립식",
+                  "saving_type_code": "S"
+                }
+              ],
+              "join_method": [
+                "영업점",
+                "인터넷",
+                "스마트폰"
+              ],
+              "eligible_member": "제한없음",
+              "special_condition": "없음",
+              "additional_note": "상품 문의 ☎ 043-256-9114",
+              "join_restriction_code": "1",
+              "catalog_conditions": {
+                "schema_version": "catalog_conditions.v1",
+                "basis": "catalog_record",
+                "detail_loaded": true,
+                "records": [
+                  {
+                    "field": "eligible_member",
+                    "scope": "eligibility",
+                    "label": "가입 대상",
+                    "status": "no_restriction",
+                    "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed"
+                  },
+                  {
+                    "field": "special_condition",
+                    "scope": "preferential_rate",
+                    "label": "우대 및 특별 조건",
+                    "status": "no_preferential_condition",
+                    "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed"
+                  },
+                  {
+                    "field": "join_restriction_code",
+                    "scope": "eligibility",
+                    "label": "가입 제한 분류",
+                    "status": "no_restriction",
+                    "evidence_ref": "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#join_restriction_code"
+                  },
+                  {
+                    "field": "additional_note",
+                    "scope": "note",
+                    "label": "기타 공시 사항",
+                    "status": "disclosed",
+                    "evidence_ref": "savings|fss:saving:0010489:310012|additional_note|processed"
+                  },
+                  {
+                    "field": "monthly_limit_krw",
+                    "scope": "amount_limit",
+                    "label": "월 납입한도",
+                    "status": "not_listed"
+                  }
+                ]
+              },
+              "condition_source_refs": [
+                {
+                  "field": "eligible_member",
+                  "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed"
+                },
+                {
+                  "field": "special_condition",
+                  "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed"
+                }
+              ]
+            },
+            "evidence_refs": [
+              "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#join_restriction_code",
+              "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#product_name",
+              "neo4j:Institution:0010489#institution_name",
+              "neo4j:ProductDisclosure:fss%3Asaving%3A0010489%3A310012%3A202610#disclosure_month",
+              "neo4j:ProductDisclosure:fss%3Asaving%3A0010489%3A310012%3A202610#disclosure_start_date",
+              "neo4j:RateOption:fss%3Asaving%3A0010489%3A310012%3A202610%3AS%3A12%3AS#term_months",
+              "savings|fss:saving:0010489:310012:202610:S:12:S|base_rate|processed",
+              "savings|fss:saving:0010489:310012:202610:S:12:S|max_rate|processed",
+              "savings|fss:saving:0010489:310012|additional_note|processed",
+              "savings|fss:saving:0010489:310012|eligible_member|processed",
+              "savings|fss:saving:0010489:310012|join_method|processed",
+              "savings|fss:saving:0010489:310012|special_condition|processed"
+            ],
+            "condition_assessment": {
+              "assessment_scope": "catalog_record",
+              "eligibility_status": "eligible",
+              "availability_status": "unknown",
+              "conditions": [
+                {
+                  "field": "eligible_member",
+                  "scope": "eligibility",
+                  "label": "가입 대상",
+                  "status": "no_restriction",
+                  "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed",
+                  "source_text": "제한없음"
+                },
+                {
+                  "field": "special_condition",
+                  "scope": "preferential_rate",
+                  "label": "우대 및 특별 조건",
+                  "status": "no_preferential_condition",
+                  "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed",
+                  "source_text": "없음"
+                },
+                {
+                  "field": "monthly_limit_krw",
+                  "scope": "amount_limit",
+                  "label": "월 납입한도",
+                  "status": "not_listed"
+                }
+              ],
+              "actual_rate_status": "not_confirmed",
+              "preferential_rate_caveat": false,
+              "complete": true,
+              "note": "공시 기록 기준이며 실제 가입·수혜 심사 및 적용금리와 구분합니다."
+            },
+            "dashboard_calculation_ids": []
+          },
+          {
+            "key": "independence_savings_search/run_ccbdbb7726f845e0b68342fcb6a90b45/product:fss:saving:0010489:310012",
+            "ref": {
+              "source_task_id": "independence_savings_search",
+              "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+              "candidate_id": "product:fss:saving:0010489:310012"
+            },
+            "name": "단비 정기적금",
+            "linked_to_calculation": false,
+            "agent": "product",
+            "institution_name": "청주저축은행",
+            "scenario_id": null,
+            "category": "savings",
+            "availability": "unknown",
+            "as_of": "2026-09-21",
+            "eligibility_status": "needs_check",
+            "eligibility": {
+              "status": "needs_check",
+              "matched_conditions": [],
+              "unverified_conditions": [
+                "텍스트 조건 검토: contract_condition / 월 납입액을 이후 증액할 수 있는지와 그 조건을 확인 (unknown)"
+              ],
+              "checks": [],
+              "assessment_scope": "catalog_record"
+            },
+            "summary_reason": "24개월 정액적립식이며 공시 기본금리 기준 후보 중 가입 대상 제한이 없어 장기 적립 검토에 적합합니다. 우대 조건은 없다고 기재되어 있으며, 월 납입한도와 납입액 증액 가능 여부는 자료에서 확인되지 않습니다.",
+            "key_attributes": {
+              "institution_id": "0010489",
+              "institution_name": "청주저축은행",
+              "disclosure_status": "unknown",
+              "disclosure_month": "202610",
+              "disclosure_start_date": "2026-09-21",
+              "disclosure_end_date": null,
+              "disclosure_end_date_status": "not_provided",
+              "rate_options": [
+                {
+                  "rate_option_id": "fss:saving:0010489:310012:202610:S:24:S",
+                  "disclosure_id": "fss:saving:0010489:310012:202610",
+                  "base_rate": {
+                    "value": 5.0,
+                    "unit": "%/year",
+                    "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:24:S|base_rate|processed",
+                    "as_of": "2026-09-21"
+                  },
+                  "max_rate": {
+                    "value": 5.0,
+                    "unit": "%/year",
+                    "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:24:S|max_rate|processed",
+                    "as_of": "2026-09-21"
+                  },
+                  "term_months": {
+                    "value": 24,
+                    "unit": "month",
+                    "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010489%3A310012%3A202610%3AS%3A24%3AS#term_months",
+                    "as_of": "2026-09-21"
+                  },
+                  "base_rate_basis": "advertised_base_rate",
+                  "max_rate_basis": "advertised_max_rate",
+                  "rate_type": "단리",
+                  "rate_type_code": "S",
+                  "saving_type": "정액적립식",
+                  "saving_type_code": "S"
+                }
+              ],
+              "join_method": [
+                "영업점",
+                "인터넷",
+                "스마트폰"
+              ],
+              "eligible_member": "제한없음",
+              "special_condition": "없음",
+              "additional_note": "상품 문의 ☎ 043-256-9114",
+              "join_restriction_code": "1",
+              "catalog_conditions": {
+                "schema_version": "catalog_conditions.v1",
+                "basis": "catalog_record",
+                "detail_loaded": true,
+                "records": [
+                  {
+                    "field": "eligible_member",
+                    "scope": "eligibility",
+                    "label": "가입 대상",
+                    "status": "no_restriction",
+                    "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed"
+                  },
+                  {
+                    "field": "special_condition",
+                    "scope": "preferential_rate",
+                    "label": "우대 및 특별 조건",
+                    "status": "no_preferential_condition",
+                    "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed"
+                  },
+                  {
+                    "field": "join_restriction_code",
+                    "scope": "eligibility",
+                    "label": "가입 제한 분류",
+                    "status": "no_restriction",
+                    "evidence_ref": "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#join_restriction_code"
+                  },
+                  {
+                    "field": "additional_note",
+                    "scope": "note",
+                    "label": "기타 공시 사항",
+                    "status": "disclosed",
+                    "evidence_ref": "savings|fss:saving:0010489:310012|additional_note|processed"
+                  },
+                  {
+                    "field": "monthly_limit_krw",
+                    "scope": "amount_limit",
+                    "label": "월 납입한도",
+                    "status": "not_listed"
+                  }
+                ]
+              },
+              "condition_source_refs": [
+                {
+                  "field": "eligible_member",
+                  "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed"
+                },
+                {
+                  "field": "special_condition",
+                  "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed"
+                }
+              ]
+            },
+            "evidence_refs": [
+              "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#join_restriction_code",
+              "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#product_name",
+              "neo4j:Institution:0010489#institution_name",
+              "neo4j:ProductDisclosure:fss%3Asaving%3A0010489%3A310012%3A202610#disclosure_month",
+              "neo4j:ProductDisclosure:fss%3Asaving%3A0010489%3A310012%3A202610#disclosure_start_date",
+              "neo4j:RateOption:fss%3Asaving%3A0010489%3A310012%3A202610%3AS%3A24%3AS#term_months",
+              "savings|fss:saving:0010489:310012:202610:S:24:S|base_rate|processed",
+              "savings|fss:saving:0010489:310012:202610:S:24:S|max_rate|processed",
+              "savings|fss:saving:0010489:310012|additional_note|processed",
+              "savings|fss:saving:0010489:310012|eligible_member|processed",
+              "savings|fss:saving:0010489:310012|join_method|processed",
+              "savings|fss:saving:0010489:310012|special_condition|processed"
+            ],
+            "condition_assessment": {
+              "assessment_scope": "catalog_record",
+              "eligibility_status": "needs_check",
+              "availability_status": "unknown",
+              "conditions": [
+                {
+                  "field": "eligible_member",
+                  "scope": "eligibility",
+                  "label": "가입 대상",
+                  "status": "no_restriction",
+                  "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed",
+                  "source_text": "제한없음"
+                },
+                {
+                  "field": "special_condition",
+                  "scope": "preferential_rate",
+                  "label": "우대 및 특별 조건",
+                  "status": "no_preferential_condition",
+                  "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed",
+                  "source_text": "없음"
+                },
+                {
+                  "field": "monthly_limit_krw",
+                  "scope": "amount_limit",
+                  "label": "월 납입한도",
+                  "status": "not_listed"
+                }
+              ],
+              "actual_rate_status": "not_confirmed",
+              "preferential_rate_caveat": false,
+              "complete": false,
+              "note": "공시 기록 기준이며 실제 가입·수혜 심사 및 적용금리와 구분합니다."
+            },
+            "dashboard_calculation_ids": []
+          }
+        ],
+        "baseline_ref": null,
+        "objective_coverage": {
+          "schema_version": "coverage.v1",
+          "status": "partial",
+          "basis": "reviewed_task_and_reference_coverage_not_semantic_guarantee",
+          "tasks": [
+            {
+              "task_id": "travel_savings_search",
+              "run_id": "run_961e35f91de04644b38116960a62b35c",
+              "scenario_id": null,
+              "agent": "product",
+              "status": "covered",
+              "reason_codes": [],
+              "reference_count": 5,
+              "search_outcome": "found"
+            },
+            {
+              "task_id": "independence_savings_search",
+              "run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+              "scenario_id": null,
+              "agent": "product",
+              "status": "covered",
+              "reason_codes": [],
+              "reference_count": 5,
+              "search_outcome": "found"
+            },
+            {
+              "task_id": "youth_savings_policy_search",
+              "run_id": "run_d6aaa01724d041aaa4e2058502f511de",
+              "scenario_id": null,
+              "agent": "policy",
+              "status": "partial",
+              "reason_codes": [
+                "SEARCH_PARTIAL",
+                "NO_VERIFIED_CANDIDATE"
+              ],
+              "reference_count": 0,
+              "search_outcome": "partial"
+            },
+            {
+              "task_id": "combined_savings_roadmap",
+              "run_id": "run_18456e86a28f4743b61dbeccf149a58b",
+              "scenario_id": null,
+              "agent": "fund",
+              "status": "unavailable",
+              "reason_codes": [
+                "TASK_NOT_COMPLETED"
+              ],
+              "reference_count": 0
+            }
+          ],
+          "scenarios": [],
+          "goals": [],
+          "verified_task_count": 3,
+          "unresolved_task_count": 2
+        },
+        "verified_comparison_view": {
+          "status": "unavailable",
+          "coverage_status": "partial",
+          "groups": [],
+          "candidate_metric_rows": [],
+          "winner": null,
+          "note": "검증된 독립 계산을 표시합니다. 평가 기간·세금·납입 조건이 다른 수치를 직접 비교하지 않습니다."
+        }
+      },
+      "pending_input": [
+        {
+          "id": "ask_01",
+          "question": "목표 금액 정보를 확인해 주세요.",
+          "fields": [
+            "target_amount_krw"
+          ],
+          "target": "combined_savings_roadmap",
+          "scenario_id": null,
+          "status": "pending",
+          "field_specs": [
+            {
+              "key": "target_amount_krw",
+              "label": "목표 금액",
+              "kind": "money"
+            }
+          ],
+          "partial_values": {}
+        }
+      ],
+      "final_advice_validation": "passed",
+      "execution": {
+        "elapsed_ms": 78516,
+        "llm_calls": 6,
+        "tasks": [
+          {
+            "task_id": "travel_savings_search",
+            "agent": "product",
+            "scenario_id": null,
+            "run_id": "run_961e35f91de04644b38116960a62b35c",
+            "status": "completed",
+            "depends_on": [],
+            "error_type": null,
+            "candidate_scope": null
+          },
+          {
+            "task_id": "independence_savings_search",
+            "agent": "product",
+            "scenario_id": null,
+            "run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+            "status": "completed",
+            "depends_on": [],
+            "error_type": null,
+            "candidate_scope": null
+          },
+          {
+            "task_id": "youth_savings_policy_search",
+            "agent": "policy",
+            "scenario_id": null,
+            "run_id": "run_d6aaa01724d041aaa4e2058502f511de",
+            "status": "completed",
+            "depends_on": [],
+            "error_type": null,
+            "candidate_scope": null
+          },
+          {
+            "task_id": "combined_savings_roadmap",
+            "agent": "fund",
+            "scenario_id": null,
+            "run_id": "run_18456e86a28f4743b61dbeccf149a58b",
+            "status": "needs_input",
+            "depends_on": [
+              "travel_savings_search",
+              "independence_savings_search",
+              "youth_savings_policy_search"
+            ],
+            "error_type": null,
+            "candidate_scope": null
+          }
+        ],
+        "candidate_delivery": [
+          {
+            "task_id": "travel_savings_search",
+            "agent": "product",
+            "status": "completed",
+            "mode": "recommendations",
+            "search_outcome": "found",
+            "search_selected_count": 1,
+            "evidence_status": "passed",
+            "reflection_status": "passed",
+            "verified_catalog_count": 1,
+            "displayed_card_count": 1
+          },
+          {
+            "task_id": "independence_savings_search",
+            "agent": "product",
+            "status": "completed",
+            "mode": "recommendations",
+            "search_outcome": "found",
+            "search_selected_count": 1,
+            "evidence_status": "passed",
+            "reflection_status": "passed",
+            "verified_catalog_count": 1,
+            "displayed_card_count": 1
+          },
+          {
+            "task_id": "youth_savings_policy_search",
+            "agent": "policy",
+            "status": "completed",
+            "mode": "recommendations",
+            "search_outcome": "partial",
+            "search_selected_count": 0,
+            "evidence_status": "passed",
+            "reflection_status": "passed",
+            "verified_catalog_count": 0,
+            "displayed_card_count": 0
+          }
+        ],
+        "clarification_origin": "agent_required_input"
+      }
+    },
+    "turns": [
+      {
+        "request_type": "initial",
+        "http_status": 200,
+        "result": {
+          "consultation_id": "consultation_ef0b71d051534b4cbc2b36636af10311",
+          "status": "partial",
+          "error_code": null,
+          "answer": "두 목표를 함께 관리하려면 여행비와 독립자금을 분리해 적립하고, 여행 목표를 채운 뒤 그 적립분을 독립자금으로 돌리는 방식이 적절합니다. 다만 확인된 자료에 통합 저축 계산 결과가 없어, 월별 배분액이나 두 목표의 달성 가능성을 확정할 수는 없습니다.\n\n저축 진행 방식\n여행비와 독립자금을 별도 계좌나 통장으로 나누고, 급여일에 말씀하신 저축 가능액을 두 목표에 자동 배분하는 방식으로 관리하세요. 첫해에는 여행비 목표를 우선 확보하면서 독립자금 적립도 이어가고, 여행비를 마련한 뒤에는 여행비로 보내던 금액을 독립자금으로 전환하는 단계형 계획이 적절합니다. 정확한 월별 배분액과 목표 달성 여부는 별도 확인이 필요합니다.\n\n기간별 적립 후보\n여행비에는 단비 정기적금을 검토할 수 있습니다. 이 상품은 상품 기간 12개월 적립 상품이며, 공시 기본금리는 공시 기본금리 6%/년입니다. 독립자금에는 단비 정기적금를 검토할 수 있습니다. 이 상품은 상품 기간 24개월 적립 상품이며, 공시 기본금리는 공시 기본금리 5%/년입니다. 공시 금리는 실제 적용을 보장하지 않으며, 두 후보의 금리만으로 어느 쪽이 더 유리하다고 판단할 수는 없습니다.\n\n가입 전 확인과 한계\n단비 정기적금은 자료상 가입 대상 제한이 없고 월 납입한도는 별도 기재가 없습니다. 단비 정기적금도 자료상 가입 대상 제한이 없지만, 월 납입액을 나중에 늘릴 수 있는지와 그 조건은 확인되지 않았습니다. 두 상품 모두 실제 판매 여부와 적용금리는 확인되지 않았으므로 가입 전에 금융기관에서 확인하세요. 청년 정책 검색은 일부 결과만 확인되어 검토 가능한 정책이 없다고 단정할 수 없고, 통합 계획 계산도 완료되지 않았습니다.\n\n비교 기준 및 결과\n동일한 조건으로 확인된 항목을 비교하거나, 조건이 다른 항목은 구분하여 표시합니다.\n\n주의사항\n- 청년정책의 모집 상태나 신청 조건을 추가 확인해야 합니다.\n- 검색 결과가 전체 상품·정책의 존재 여부를 확정하지 않습니다.\n- 월별 배분액과 목표 달성 가능성을 검증된 계산으로 확정하지 못했습니다.\n- 정책 검색 결과가 일부에 그쳐 청년 정책 지원 여부는 확인되지 않았습니다.\n- 일부 작업 또는 참조가 검증되지 않아 제외되었습니다. 아래 안내는 확인된 범위의 결과입니다.\n- 후보별 공시 조건과 자격을 나란히 표시합니다. 최고금리를 실제 적용금리로 보거나 서로 다른 정책 혜택을 합산하지 않습니다.\n\n요청의 일부 작업 또는 조건을 확인하지 못했습니다. 아래 내용은 검증된 범위의 결과이며 전체 추천이나 비교가 완료된 것은 아닙니다.",
+          "questions": [
+            {
+              "id": "ask_01",
+              "question": "목표 금액 정보를 확인해 주세요.",
+              "fields": [
+                "target_amount_krw"
+              ],
+              "target": "combined_savings_roadmap",
+              "scenario_id": null,
+              "status": "pending",
+              "field_specs": [
+                {
+                  "key": "target_amount_krw",
+                  "label": "목표 금액",
+                  "kind": "money"
+                }
+              ],
+              "partial_values": {}
+            }
+          ],
+          "candidate_cards": [
+            {
+              "ref": {
+                "source_task_id": "travel_savings_search",
+                "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                "candidate_id": "product:fss:saving:0010489:310012"
+              },
+              "scenario_id": null,
+              "agent": "product",
+              "name": "단비 정기적금",
+              "institution_name": "청주저축은행",
+              "category": "savings",
+              "eligibility": {
+                "status": "eligible",
+                "checks": [],
+                "matched_conditions": [],
+                "unverified_conditions": [],
+                "unmatched_conditions": [],
+                "assessment_scope": "catalog_record"
+              },
+              "availability": "unknown",
+              "as_of": "2026-09-21",
+              "summary_reason": "단비 정기적금은 12개월 정액적립식이며, 공시된 기본·최고 금리는 각각 연 6.0%입니다. 가입 대상 제한은 없고 영업점·인터넷·스마트폰 가입이 가능해 여행 목적의 12개월 적립 후보로 볼 수 있습니다. 금리는 공시 기준이며 적용을 보장하지 않습니다.",
+              "key_attributes": {
+                "institution_id": "0010489",
+                "institution_name": "청주저축은행",
+                "disclosure_status": "unknown",
+                "disclosure_month": "202610",
+                "disclosure_start_date": "2026-09-21",
+                "disclosure_end_date": null,
+                "disclosure_end_date_status": "not_provided",
+                "rate_options": [
+                  {
+                    "rate_option_id": "fss:saving:0010489:310012:202610:S:12:S",
+                    "disclosure_id": "fss:saving:0010489:310012:202610",
+                    "base_rate": {
+                      "value": 6.0,
+                      "unit": "%/year",
+                      "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:12:S|base_rate|processed",
+                      "as_of": "2026-09-21"
+                    },
+                    "max_rate": {
+                      "value": 6.0,
+                      "unit": "%/year",
+                      "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:12:S|max_rate|processed",
+                      "as_of": "2026-09-21"
+                    },
+                    "term_months": {
+                      "value": 12,
+                      "unit": "month",
+                      "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010489%3A310012%3A202610%3AS%3A12%3AS#term_months",
+                      "as_of": "2026-09-21"
+                    },
+                    "base_rate_basis": "advertised_base_rate",
+                    "max_rate_basis": "advertised_max_rate",
+                    "rate_type": "단리",
+                    "rate_type_code": "S",
+                    "saving_type": "정액적립식",
+                    "saving_type_code": "S"
+                  }
+                ],
+                "join_method": [
+                  "영업점",
+                  "인터넷",
+                  "스마트폰"
+                ],
+                "eligible_member": "제한없음",
+                "special_condition": "없음",
+                "additional_note": "상품 문의 ☎ 043-256-9114",
+                "join_restriction_code": "1",
+                "catalog_conditions": {
+                  "schema_version": "catalog_conditions.v1",
+                  "basis": "catalog_record",
+                  "detail_loaded": true,
+                  "records": [
+                    {
+                      "field": "eligible_member",
+                      "scope": "eligibility",
+                      "label": "가입 대상",
+                      "status": "no_restriction",
+                      "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed"
+                    },
+                    {
+                      "field": "special_condition",
+                      "scope": "preferential_rate",
+                      "label": "우대 및 특별 조건",
+                      "status": "no_preferential_condition",
+                      "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed"
+                    },
+                    {
+                      "field": "join_restriction_code",
+                      "scope": "eligibility",
+                      "label": "가입 제한 분류",
+                      "status": "no_restriction",
+                      "evidence_ref": "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#join_restriction_code"
+                    },
+                    {
+                      "field": "additional_note",
+                      "scope": "note",
+                      "label": "기타 공시 사항",
+                      "status": "disclosed",
+                      "evidence_ref": "savings|fss:saving:0010489:310012|additional_note|processed"
+                    },
+                    {
+                      "field": "monthly_limit_krw",
+                      "scope": "amount_limit",
+                      "label": "월 납입한도",
+                      "status": "not_listed"
+                    }
+                  ]
+                },
+                "condition_source_refs": [
+                  {
+                    "field": "eligible_member",
+                    "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed"
+                  },
+                  {
+                    "field": "special_condition",
+                    "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed"
+                  }
+                ]
+              },
+              "evidence_refs": [
+                "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#join_restriction_code",
+                "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#product_name",
+                "neo4j:Institution:0010489#institution_name",
+                "neo4j:ProductDisclosure:fss%3Asaving%3A0010489%3A310012%3A202610#disclosure_month",
+                "neo4j:ProductDisclosure:fss%3Asaving%3A0010489%3A310012%3A202610#disclosure_start_date",
+                "neo4j:RateOption:fss%3Asaving%3A0010489%3A310012%3A202610%3AS%3A12%3AS#term_months",
+                "savings|fss:saving:0010489:310012:202610:S:12:S|base_rate|processed",
+                "savings|fss:saving:0010489:310012:202610:S:12:S|max_rate|processed",
+                "savings|fss:saving:0010489:310012|additional_note|processed",
+                "savings|fss:saving:0010489:310012|eligible_member|processed",
+                "savings|fss:saving:0010489:310012|join_method|processed",
+                "savings|fss:saving:0010489:310012|special_condition|processed"
+              ],
+              "selected_for_answer": true,
+              "condition_assessment": {
+                "assessment_scope": "catalog_record",
+                "eligibility_status": "eligible",
+                "availability_status": "unknown",
+                "conditions": [
+                  {
+                    "field": "eligible_member",
+                    "scope": "eligibility",
+                    "label": "가입 대상",
+                    "status": "no_restriction",
+                    "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed",
+                    "source_text": "제한없음"
+                  },
+                  {
+                    "field": "special_condition",
+                    "scope": "preferential_rate",
+                    "label": "우대 및 특별 조건",
+                    "status": "no_preferential_condition",
+                    "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed",
+                    "source_text": "없음"
+                  },
+                  {
+                    "field": "monthly_limit_krw",
+                    "scope": "amount_limit",
+                    "label": "월 납입한도",
+                    "status": "not_listed"
+                  }
+                ],
+                "actual_rate_status": "not_confirmed",
+                "preferential_rate_caveat": false,
+                "complete": true,
+                "note": "공시 기록 기준이며 실제 가입·수혜 심사 및 적용금리와 구분합니다."
+              },
+              "dashboard_calculation_ids": []
+            },
+            {
+              "ref": {
+                "source_task_id": "independence_savings_search",
+                "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                "candidate_id": "product:fss:saving:0010489:310012"
+              },
+              "scenario_id": null,
+              "agent": "product",
+              "name": "단비 정기적금",
+              "institution_name": "청주저축은행",
+              "category": "savings",
+              "eligibility": {
+                "status": "needs_check",
+                "checks": [],
+                "matched_conditions": [],
+                "unverified_conditions": [
+                  "텍스트 조건 검토: contract_condition / 월 납입액을 이후 증액할 수 있는지와 그 조건을 확인 (unknown)"
+                ],
+                "unmatched_conditions": [],
+                "assessment_scope": "catalog_record",
+                "text_review_checks": []
+              },
+              "availability": "unknown",
+              "as_of": "2026-09-21",
+              "summary_reason": "24개월 정액적립식이며 공시 기본금리 기준 후보 중 가입 대상 제한이 없어 장기 적립 검토에 적합합니다. 우대 조건은 없다고 기재되어 있으며, 월 납입한도와 납입액 증액 가능 여부는 자료에서 확인되지 않습니다.",
+              "key_attributes": {
+                "institution_id": "0010489",
+                "institution_name": "청주저축은행",
+                "disclosure_status": "unknown",
+                "disclosure_month": "202610",
+                "disclosure_start_date": "2026-09-21",
+                "disclosure_end_date": null,
+                "disclosure_end_date_status": "not_provided",
+                "rate_options": [
+                  {
+                    "rate_option_id": "fss:saving:0010489:310012:202610:S:24:S",
+                    "disclosure_id": "fss:saving:0010489:310012:202610",
+                    "base_rate": {
+                      "value": 5.0,
+                      "unit": "%/year",
+                      "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:24:S|base_rate|processed",
+                      "as_of": "2026-09-21"
+                    },
+                    "max_rate": {
+                      "value": 5.0,
+                      "unit": "%/year",
+                      "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:24:S|max_rate|processed",
+                      "as_of": "2026-09-21"
+                    },
+                    "term_months": {
+                      "value": 24,
+                      "unit": "month",
+                      "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010489%3A310012%3A202610%3AS%3A24%3AS#term_months",
+                      "as_of": "2026-09-21"
+                    },
+                    "base_rate_basis": "advertised_base_rate",
+                    "max_rate_basis": "advertised_max_rate",
+                    "rate_type": "단리",
+                    "rate_type_code": "S",
+                    "saving_type": "정액적립식",
+                    "saving_type_code": "S"
+                  }
+                ],
+                "join_method": [
+                  "영업점",
+                  "인터넷",
+                  "스마트폰"
+                ],
+                "eligible_member": "제한없음",
+                "special_condition": "없음",
+                "additional_note": "상품 문의 ☎ 043-256-9114",
+                "join_restriction_code": "1",
+                "catalog_conditions": {
+                  "schema_version": "catalog_conditions.v1",
+                  "basis": "catalog_record",
+                  "detail_loaded": true,
+                  "records": [
+                    {
+                      "field": "eligible_member",
+                      "scope": "eligibility",
+                      "label": "가입 대상",
+                      "status": "no_restriction",
+                      "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed"
+                    },
+                    {
+                      "field": "special_condition",
+                      "scope": "preferential_rate",
+                      "label": "우대 및 특별 조건",
+                      "status": "no_preferential_condition",
+                      "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed"
+                    },
+                    {
+                      "field": "join_restriction_code",
+                      "scope": "eligibility",
+                      "label": "가입 제한 분류",
+                      "status": "no_restriction",
+                      "evidence_ref": "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#join_restriction_code"
+                    },
+                    {
+                      "field": "additional_note",
+                      "scope": "note",
+                      "label": "기타 공시 사항",
+                      "status": "disclosed",
+                      "evidence_ref": "savings|fss:saving:0010489:310012|additional_note|processed"
+                    },
+                    {
+                      "field": "monthly_limit_krw",
+                      "scope": "amount_limit",
+                      "label": "월 납입한도",
+                      "status": "not_listed"
+                    }
+                  ]
+                },
+                "condition_source_refs": [
+                  {
+                    "field": "eligible_member",
+                    "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed"
+                  },
+                  {
+                    "field": "special_condition",
+                    "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed"
+                  }
+                ]
+              },
+              "evidence_refs": [
+                "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#join_restriction_code",
+                "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#product_name",
+                "neo4j:Institution:0010489#institution_name",
+                "neo4j:ProductDisclosure:fss%3Asaving%3A0010489%3A310012%3A202610#disclosure_month",
+                "neo4j:ProductDisclosure:fss%3Asaving%3A0010489%3A310012%3A202610#disclosure_start_date",
+                "neo4j:RateOption:fss%3Asaving%3A0010489%3A310012%3A202610%3AS%3A24%3AS#term_months",
+                "savings|fss:saving:0010489:310012:202610:S:24:S|base_rate|processed",
+                "savings|fss:saving:0010489:310012:202610:S:24:S|max_rate|processed",
+                "savings|fss:saving:0010489:310012|additional_note|processed",
+                "savings|fss:saving:0010489:310012|eligible_member|processed",
+                "savings|fss:saving:0010489:310012|join_method|processed",
+                "savings|fss:saving:0010489:310012|special_condition|processed"
+              ],
+              "selected_for_answer": true,
+              "condition_assessment": {
+                "assessment_scope": "catalog_record",
+                "eligibility_status": "needs_check",
+                "availability_status": "unknown",
+                "conditions": [
+                  {
+                    "field": "eligible_member",
+                    "scope": "eligibility",
+                    "label": "가입 대상",
+                    "status": "no_restriction",
+                    "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed",
+                    "source_text": "제한없음"
+                  },
+                  {
+                    "field": "special_condition",
+                    "scope": "preferential_rate",
+                    "label": "우대 및 특별 조건",
+                    "status": "no_preferential_condition",
+                    "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed",
+                    "source_text": "없음"
+                  },
+                  {
+                    "field": "monthly_limit_krw",
+                    "scope": "amount_limit",
+                    "label": "월 납입한도",
+                    "status": "not_listed"
+                  }
+                ],
+                "actual_rate_status": "not_confirmed",
+                "preferential_rate_caveat": false,
+                "complete": false,
+                "note": "공시 기록 기준이며 실제 가입·수혜 심사 및 적용금리와 구분합니다."
+              },
+              "dashboard_calculation_ids": []
+            }
+          ],
+          "comparisons": [
+            {
+              "kind": "candidate",
+              "status": "side_by_side",
+              "groups": [
+                {
+                  "scenario_id": null,
+                  "agent": "product",
+                  "category": "savings",
+                  "columns": [
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "travel_savings_search",
+                        "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                        "candidate_id": "product:fss:saving:0010489:310012"
+                      },
+                      "name": "단비 정기적금",
+                      "eligibility_status": "eligible",
+                      "availability": "unknown",
+                      "as_of": "2026-09-21"
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "independence_savings_search",
+                        "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                        "candidate_id": "product:fss:saving:0010489:310012"
+                      },
+                      "name": "단비 정기적금",
+                      "eligibility_status": "needs_check",
+                      "availability": "unknown",
+                      "as_of": "2026-09-21"
+                    }
+                  ],
+                  "rows": [
+                    {
+                      "name": "base_rate",
+                      "cells": [
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "travel_savings_search",
+                            "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                            "candidate_id": "product:fss:saving:0010489:310012"
+                          },
+                          "metric": {
+                            "source_task_id": "travel_savings_search",
+                            "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                            "plan_revision": 1,
+                            "scenario_id": null,
+                            "name": "base_rate",
+                            "value": 6.0,
+                            "unit": "%/year",
+                            "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:12:S|base_rate|processed",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:saving:0010489:310012",
+                            "source_path": "key_attributes.rate_options.0.base_rate",
+                            "candidate_ref": {
+                              "source_task_id": "travel_savings_search",
+                              "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                              "candidate_id": "product:fss:saving:0010489:310012"
+                            },
+                            "as_of": "2026-09-21",
+                            "rate_basis": "advertised_base_rate"
+                          }
+                        },
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "independence_savings_search",
+                            "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                            "candidate_id": "product:fss:saving:0010489:310012"
+                          },
+                          "metric": {
+                            "source_task_id": "independence_savings_search",
+                            "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                            "plan_revision": 1,
+                            "scenario_id": null,
+                            "name": "base_rate",
+                            "value": 5.0,
+                            "unit": "%/year",
+                            "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:24:S|base_rate|processed",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:saving:0010489:310012",
+                            "source_path": "key_attributes.rate_options.0.base_rate",
+                            "candidate_ref": {
+                              "source_task_id": "independence_savings_search",
+                              "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                              "candidate_id": "product:fss:saving:0010489:310012"
+                            },
+                            "as_of": "2026-09-21",
+                            "rate_basis": "advertised_base_rate"
+                          }
+                        }
+                      ],
+                      "status": "side_by_side_only"
+                    },
+                    {
+                      "name": "max_rate",
+                      "cells": [
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "travel_savings_search",
+                            "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                            "candidate_id": "product:fss:saving:0010489:310012"
+                          },
+                          "metric": {
+                            "source_task_id": "travel_savings_search",
+                            "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                            "plan_revision": 1,
+                            "scenario_id": null,
+                            "name": "max_rate",
+                            "value": 6.0,
+                            "unit": "%/year",
+                            "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:12:S|max_rate|processed",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:saving:0010489:310012",
+                            "source_path": "key_attributes.rate_options.0.max_rate",
+                            "candidate_ref": {
+                              "source_task_id": "travel_savings_search",
+                              "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                              "candidate_id": "product:fss:saving:0010489:310012"
+                            },
+                            "as_of": "2026-09-21",
+                            "rate_basis": "advertised_max_rate"
+                          }
+                        },
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "independence_savings_search",
+                            "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                            "candidate_id": "product:fss:saving:0010489:310012"
+                          },
+                          "metric": {
+                            "source_task_id": "independence_savings_search",
+                            "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                            "plan_revision": 1,
+                            "scenario_id": null,
+                            "name": "max_rate",
+                            "value": 5.0,
+                            "unit": "%/year",
+                            "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:24:S|max_rate|processed",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:saving:0010489:310012",
+                            "source_path": "key_attributes.rate_options.0.max_rate",
+                            "candidate_ref": {
+                              "source_task_id": "independence_savings_search",
+                              "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                              "candidate_id": "product:fss:saving:0010489:310012"
+                            },
+                            "as_of": "2026-09-21",
+                            "rate_basis": "advertised_max_rate"
+                          }
+                        }
+                      ],
+                      "status": "side_by_side_only"
+                    },
+                    {
+                      "name": "term_months",
+                      "cells": [
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "travel_savings_search",
+                            "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                            "candidate_id": "product:fss:saving:0010489:310012"
+                          },
+                          "metric": {
+                            "source_task_id": "travel_savings_search",
+                            "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                            "plan_revision": 1,
+                            "scenario_id": null,
+                            "name": "term_months",
+                            "value": 12,
+                            "unit": "month",
+                            "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010489%3A310012%3A202610%3AS%3A12%3AS#term_months",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:saving:0010489:310012",
+                            "source_path": "key_attributes.rate_options.0.term_months",
+                            "candidate_ref": {
+                              "source_task_id": "travel_savings_search",
+                              "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                              "candidate_id": "product:fss:saving:0010489:310012"
+                            },
+                            "as_of": "2026-09-21"
+                          }
+                        },
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "independence_savings_search",
+                            "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                            "candidate_id": "product:fss:saving:0010489:310012"
+                          },
+                          "metric": {
+                            "source_task_id": "independence_savings_search",
+                            "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                            "plan_revision": 1,
+                            "scenario_id": null,
+                            "name": "term_months",
+                            "value": 24,
+                            "unit": "month",
+                            "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010489%3A310012%3A202610%3AS%3A24%3AS#term_months",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:saving:0010489:310012",
+                            "source_path": "key_attributes.rate_options.0.term_months",
+                            "candidate_ref": {
+                              "source_task_id": "independence_savings_search",
+                              "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                              "candidate_id": "product:fss:saving:0010489:310012"
+                            },
+                            "as_of": "2026-09-21"
+                          }
+                        }
+                      ],
+                      "status": "side_by_side_only"
+                    }
+                  ]
+                }
+              ],
+              "warnings": [
+                "후보별 공시 조건과 자격을 나란히 표시합니다. 최고금리를 실제 적용금리로 보거나 서로 다른 정책 혜택을 합산하지 않습니다."
+              ]
+            }
+          ],
+          "dashboard": {
+            "schema_version": "dashboard.v1",
+            "presentation_version": 2,
+            "scope": "consultation",
+            "scenarios": [],
+            "metrics": [],
+            "series": [],
+            "goals": [],
+            "asset_snapshots": [],
+            "roadmap": [],
+            "calculations": [],
+            "warnings": [],
+            "limitations": [
+              "일부 작업은 필요한 정보가 부족하거나 완료되지 않았습니다."
+            ],
+            "limitation_details": [
+              {
+                "source_task_id": "combined_savings_roadmap",
+                "code": "TASK_NOT_COMPLETED"
+              }
+            ],
+            "candidate_catalog": [
+              {
+                "key": "travel_savings_search/run_961e35f91de04644b38116960a62b35c/product:fss:saving:0010489:310012",
+                "ref": {
+                  "source_task_id": "travel_savings_search",
+                  "source_run_id": "run_961e35f91de04644b38116960a62b35c",
+                  "candidate_id": "product:fss:saving:0010489:310012"
+                },
+                "name": "단비 정기적금",
+                "linked_to_calculation": false,
+                "agent": "product",
+                "institution_name": "청주저축은행",
+                "scenario_id": null,
+                "category": "savings",
+                "availability": "unknown",
+                "as_of": "2026-09-21",
+                "eligibility_status": "eligible",
+                "eligibility": {
+                  "status": "eligible",
+                  "matched_conditions": [],
+                  "unverified_conditions": [],
+                  "checks": [],
+                  "assessment_scope": "catalog_record"
+                },
+                "summary_reason": "단비 정기적금은 12개월 정액적립식이며, 공시된 기본·최고 금리는 각각 연 6.0%입니다. 가입 대상 제한은 없고 영업점·인터넷·스마트폰 가입이 가능해 여행 목적의 12개월 적립 후보로 볼 수 있습니다. 금리는 공시 기준이며 적용을 보장하지 않습니다.",
+                "key_attributes": {
+                  "institution_id": "0010489",
+                  "institution_name": "청주저축은행",
+                  "disclosure_status": "unknown",
+                  "disclosure_month": "202610",
+                  "disclosure_start_date": "2026-09-21",
+                  "disclosure_end_date": null,
+                  "disclosure_end_date_status": "not_provided",
+                  "rate_options": [
+                    {
+                      "rate_option_id": "fss:saving:0010489:310012:202610:S:12:S",
+                      "disclosure_id": "fss:saving:0010489:310012:202610",
+                      "base_rate": {
+                        "value": 6.0,
+                        "unit": "%/year",
+                        "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:12:S|base_rate|processed",
+                        "as_of": "2026-09-21"
+                      },
+                      "max_rate": {
+                        "value": 6.0,
+                        "unit": "%/year",
+                        "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:12:S|max_rate|processed",
+                        "as_of": "2026-09-21"
+                      },
+                      "term_months": {
+                        "value": 12,
+                        "unit": "month",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010489%3A310012%3A202610%3AS%3A12%3AS#term_months",
+                        "as_of": "2026-09-21"
+                      },
+                      "base_rate_basis": "advertised_base_rate",
+                      "max_rate_basis": "advertised_max_rate",
+                      "rate_type": "단리",
+                      "rate_type_code": "S",
+                      "saving_type": "정액적립식",
+                      "saving_type_code": "S"
+                    }
+                  ],
+                  "join_method": [
+                    "영업점",
+                    "인터넷",
+                    "스마트폰"
+                  ],
+                  "eligible_member": "제한없음",
+                  "special_condition": "없음",
+                  "additional_note": "상품 문의 ☎ 043-256-9114",
+                  "join_restriction_code": "1",
+                  "catalog_conditions": {
+                    "schema_version": "catalog_conditions.v1",
+                    "basis": "catalog_record",
+                    "detail_loaded": true,
+                    "records": [
+                      {
+                        "field": "eligible_member",
+                        "scope": "eligibility",
+                        "label": "가입 대상",
+                        "status": "no_restriction",
+                        "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed"
+                      },
+                      {
+                        "field": "special_condition",
+                        "scope": "preferential_rate",
+                        "label": "우대 및 특별 조건",
+                        "status": "no_preferential_condition",
+                        "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed"
+                      },
+                      {
+                        "field": "join_restriction_code",
+                        "scope": "eligibility",
+                        "label": "가입 제한 분류",
+                        "status": "no_restriction",
+                        "evidence_ref": "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#join_restriction_code"
+                      },
+                      {
+                        "field": "additional_note",
+                        "scope": "note",
+                        "label": "기타 공시 사항",
+                        "status": "disclosed",
+                        "evidence_ref": "savings|fss:saving:0010489:310012|additional_note|processed"
+                      },
+                      {
+                        "field": "monthly_limit_krw",
+                        "scope": "amount_limit",
+                        "label": "월 납입한도",
+                        "status": "not_listed"
+                      }
+                    ]
+                  },
+                  "condition_source_refs": [
+                    {
+                      "field": "eligible_member",
+                      "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed"
+                    },
+                    {
+                      "field": "special_condition",
+                      "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed"
+                    }
+                  ]
+                },
+                "evidence_refs": [
+                  "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#join_restriction_code",
+                  "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#product_name",
+                  "neo4j:Institution:0010489#institution_name",
+                  "neo4j:ProductDisclosure:fss%3Asaving%3A0010489%3A310012%3A202610#disclosure_month",
+                  "neo4j:ProductDisclosure:fss%3Asaving%3A0010489%3A310012%3A202610#disclosure_start_date",
+                  "neo4j:RateOption:fss%3Asaving%3A0010489%3A310012%3A202610%3AS%3A12%3AS#term_months",
+                  "savings|fss:saving:0010489:310012:202610:S:12:S|base_rate|processed",
+                  "savings|fss:saving:0010489:310012:202610:S:12:S|max_rate|processed",
+                  "savings|fss:saving:0010489:310012|additional_note|processed",
+                  "savings|fss:saving:0010489:310012|eligible_member|processed",
+                  "savings|fss:saving:0010489:310012|join_method|processed",
+                  "savings|fss:saving:0010489:310012|special_condition|processed"
+                ],
+                "condition_assessment": {
+                  "assessment_scope": "catalog_record",
+                  "eligibility_status": "eligible",
+                  "availability_status": "unknown",
+                  "conditions": [
+                    {
+                      "field": "eligible_member",
+                      "scope": "eligibility",
+                      "label": "가입 대상",
+                      "status": "no_restriction",
+                      "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed",
+                      "source_text": "제한없음"
+                    },
+                    {
+                      "field": "special_condition",
+                      "scope": "preferential_rate",
+                      "label": "우대 및 특별 조건",
+                      "status": "no_preferential_condition",
+                      "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed",
+                      "source_text": "없음"
+                    },
+                    {
+                      "field": "monthly_limit_krw",
+                      "scope": "amount_limit",
+                      "label": "월 납입한도",
+                      "status": "not_listed"
+                    }
+                  ],
+                  "actual_rate_status": "not_confirmed",
+                  "preferential_rate_caveat": false,
+                  "complete": true,
+                  "note": "공시 기록 기준이며 실제 가입·수혜 심사 및 적용금리와 구분합니다."
+                },
+                "dashboard_calculation_ids": []
+              },
+              {
+                "key": "independence_savings_search/run_ccbdbb7726f845e0b68342fcb6a90b45/product:fss:saving:0010489:310012",
+                "ref": {
+                  "source_task_id": "independence_savings_search",
+                  "source_run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                  "candidate_id": "product:fss:saving:0010489:310012"
+                },
+                "name": "단비 정기적금",
+                "linked_to_calculation": false,
+                "agent": "product",
+                "institution_name": "청주저축은행",
+                "scenario_id": null,
+                "category": "savings",
+                "availability": "unknown",
+                "as_of": "2026-09-21",
+                "eligibility_status": "needs_check",
+                "eligibility": {
+                  "status": "needs_check",
+                  "matched_conditions": [],
+                  "unverified_conditions": [
+                    "텍스트 조건 검토: contract_condition / 월 납입액을 이후 증액할 수 있는지와 그 조건을 확인 (unknown)"
+                  ],
+                  "checks": [],
+                  "assessment_scope": "catalog_record"
+                },
+                "summary_reason": "24개월 정액적립식이며 공시 기본금리 기준 후보 중 가입 대상 제한이 없어 장기 적립 검토에 적합합니다. 우대 조건은 없다고 기재되어 있으며, 월 납입한도와 납입액 증액 가능 여부는 자료에서 확인되지 않습니다.",
+                "key_attributes": {
+                  "institution_id": "0010489",
+                  "institution_name": "청주저축은행",
+                  "disclosure_status": "unknown",
+                  "disclosure_month": "202610",
+                  "disclosure_start_date": "2026-09-21",
+                  "disclosure_end_date": null,
+                  "disclosure_end_date_status": "not_provided",
+                  "rate_options": [
+                    {
+                      "rate_option_id": "fss:saving:0010489:310012:202610:S:24:S",
+                      "disclosure_id": "fss:saving:0010489:310012:202610",
+                      "base_rate": {
+                        "value": 5.0,
+                        "unit": "%/year",
+                        "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:24:S|base_rate|processed",
+                        "as_of": "2026-09-21"
+                      },
+                      "max_rate": {
+                        "value": 5.0,
+                        "unit": "%/year",
+                        "evidence_ref": "savings|fss:saving:0010489:310012:202610:S:24:S|max_rate|processed",
+                        "as_of": "2026-09-21"
+                      },
+                      "term_months": {
+                        "value": 24,
+                        "unit": "month",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010489%3A310012%3A202610%3AS%3A24%3AS#term_months",
+                        "as_of": "2026-09-21"
+                      },
+                      "base_rate_basis": "advertised_base_rate",
+                      "max_rate_basis": "advertised_max_rate",
+                      "rate_type": "단리",
+                      "rate_type_code": "S",
+                      "saving_type": "정액적립식",
+                      "saving_type_code": "S"
+                    }
+                  ],
+                  "join_method": [
+                    "영업점",
+                    "인터넷",
+                    "스마트폰"
+                  ],
+                  "eligible_member": "제한없음",
+                  "special_condition": "없음",
+                  "additional_note": "상품 문의 ☎ 043-256-9114",
+                  "join_restriction_code": "1",
+                  "catalog_conditions": {
+                    "schema_version": "catalog_conditions.v1",
+                    "basis": "catalog_record",
+                    "detail_loaded": true,
+                    "records": [
+                      {
+                        "field": "eligible_member",
+                        "scope": "eligibility",
+                        "label": "가입 대상",
+                        "status": "no_restriction",
+                        "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed"
+                      },
+                      {
+                        "field": "special_condition",
+                        "scope": "preferential_rate",
+                        "label": "우대 및 특별 조건",
+                        "status": "no_preferential_condition",
+                        "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed"
+                      },
+                      {
+                        "field": "join_restriction_code",
+                        "scope": "eligibility",
+                        "label": "가입 제한 분류",
+                        "status": "no_restriction",
+                        "evidence_ref": "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#join_restriction_code"
+                      },
+                      {
+                        "field": "additional_note",
+                        "scope": "note",
+                        "label": "기타 공시 사항",
+                        "status": "disclosed",
+                        "evidence_ref": "savings|fss:saving:0010489:310012|additional_note|processed"
+                      },
+                      {
+                        "field": "monthly_limit_krw",
+                        "scope": "amount_limit",
+                        "label": "월 납입한도",
+                        "status": "not_listed"
+                      }
+                    ]
+                  },
+                  "condition_source_refs": [
+                    {
+                      "field": "eligible_member",
+                      "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed"
+                    },
+                    {
+                      "field": "special_condition",
+                      "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed"
+                    }
+                  ]
+                },
+                "evidence_refs": [
+                  "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#join_restriction_code",
+                  "neo4j:FinancialProduct:fss%3Asaving%3A0010489%3A310012#product_name",
+                  "neo4j:Institution:0010489#institution_name",
+                  "neo4j:ProductDisclosure:fss%3Asaving%3A0010489%3A310012%3A202610#disclosure_month",
+                  "neo4j:ProductDisclosure:fss%3Asaving%3A0010489%3A310012%3A202610#disclosure_start_date",
+                  "neo4j:RateOption:fss%3Asaving%3A0010489%3A310012%3A202610%3AS%3A24%3AS#term_months",
+                  "savings|fss:saving:0010489:310012:202610:S:24:S|base_rate|processed",
+                  "savings|fss:saving:0010489:310012:202610:S:24:S|max_rate|processed",
+                  "savings|fss:saving:0010489:310012|additional_note|processed",
+                  "savings|fss:saving:0010489:310012|eligible_member|processed",
+                  "savings|fss:saving:0010489:310012|join_method|processed",
+                  "savings|fss:saving:0010489:310012|special_condition|processed"
+                ],
+                "condition_assessment": {
+                  "assessment_scope": "catalog_record",
+                  "eligibility_status": "needs_check",
+                  "availability_status": "unknown",
+                  "conditions": [
+                    {
+                      "field": "eligible_member",
+                      "scope": "eligibility",
+                      "label": "가입 대상",
+                      "status": "no_restriction",
+                      "evidence_ref": "savings|fss:saving:0010489:310012|eligible_member|processed",
+                      "source_text": "제한없음"
+                    },
+                    {
+                      "field": "special_condition",
+                      "scope": "preferential_rate",
+                      "label": "우대 및 특별 조건",
+                      "status": "no_preferential_condition",
+                      "evidence_ref": "savings|fss:saving:0010489:310012|special_condition|processed",
+                      "source_text": "없음"
+                    },
+                    {
+                      "field": "monthly_limit_krw",
+                      "scope": "amount_limit",
+                      "label": "월 납입한도",
+                      "status": "not_listed"
+                    }
+                  ],
+                  "actual_rate_status": "not_confirmed",
+                  "preferential_rate_caveat": false,
+                  "complete": false,
+                  "note": "공시 기록 기준이며 실제 가입·수혜 심사 및 적용금리와 구분합니다."
+                },
+                "dashboard_calculation_ids": []
+              }
+            ],
+            "baseline_ref": null,
+            "objective_coverage": {
+              "schema_version": "coverage.v1",
+              "status": "partial",
+              "basis": "reviewed_task_and_reference_coverage_not_semantic_guarantee",
+              "tasks": [
+                {
+                  "task_id": "travel_savings_search",
+                  "run_id": "run_961e35f91de04644b38116960a62b35c",
+                  "scenario_id": null,
+                  "agent": "product",
+                  "status": "covered",
+                  "reason_codes": [],
+                  "reference_count": 5,
+                  "search_outcome": "found"
+                },
+                {
+                  "task_id": "independence_savings_search",
+                  "run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                  "scenario_id": null,
+                  "agent": "product",
+                  "status": "covered",
+                  "reason_codes": [],
+                  "reference_count": 5,
+                  "search_outcome": "found"
+                },
+                {
+                  "task_id": "youth_savings_policy_search",
+                  "run_id": "run_d6aaa01724d041aaa4e2058502f511de",
+                  "scenario_id": null,
+                  "agent": "policy",
+                  "status": "partial",
+                  "reason_codes": [
+                    "SEARCH_PARTIAL",
+                    "NO_VERIFIED_CANDIDATE"
+                  ],
+                  "reference_count": 0,
+                  "search_outcome": "partial"
+                },
+                {
+                  "task_id": "combined_savings_roadmap",
+                  "run_id": "run_18456e86a28f4743b61dbeccf149a58b",
+                  "scenario_id": null,
+                  "agent": "fund",
+                  "status": "unavailable",
+                  "reason_codes": [
+                    "TASK_NOT_COMPLETED"
+                  ],
+                  "reference_count": 0
+                }
+              ],
+              "scenarios": [],
+              "goals": [],
+              "verified_task_count": 3,
+              "unresolved_task_count": 2
+            },
+            "verified_comparison_view": {
+              "status": "unavailable",
+              "coverage_status": "partial",
+              "groups": [],
+              "candidate_metric_rows": [],
+              "winner": null,
+              "note": "검증된 독립 계산을 표시합니다. 평가 기간·세금·납입 조건이 다른 수치를 직접 비교하지 않습니다."
+            }
+          },
+          "pending_input": [
+            {
+              "id": "ask_01",
+              "question": "목표 금액 정보를 확인해 주세요.",
+              "fields": [
+                "target_amount_krw"
+              ],
+              "target": "combined_savings_roadmap",
+              "scenario_id": null,
+              "status": "pending",
+              "field_specs": [
+                {
+                  "key": "target_amount_krw",
+                  "label": "목표 금액",
+                  "kind": "money"
+                }
+              ],
+              "partial_values": {}
+            }
+          ],
+          "final_advice_validation": "passed",
+          "execution": {
+            "elapsed_ms": 78516,
+            "llm_calls": 6,
+            "tasks": [
+              {
+                "task_id": "travel_savings_search",
+                "agent": "product",
+                "scenario_id": null,
+                "run_id": "run_961e35f91de04644b38116960a62b35c",
+                "status": "completed",
+                "depends_on": [],
+                "error_type": null,
+                "candidate_scope": null
+              },
+              {
+                "task_id": "independence_savings_search",
+                "agent": "product",
+                "scenario_id": null,
+                "run_id": "run_ccbdbb7726f845e0b68342fcb6a90b45",
+                "status": "completed",
+                "depends_on": [],
+                "error_type": null,
+                "candidate_scope": null
+              },
+              {
+                "task_id": "youth_savings_policy_search",
+                "agent": "policy",
+                "scenario_id": null,
+                "run_id": "run_d6aaa01724d041aaa4e2058502f511de",
+                "status": "completed",
+                "depends_on": [],
+                "error_type": null,
+                "candidate_scope": null
+              },
+              {
+                "task_id": "combined_savings_roadmap",
+                "agent": "fund",
+                "scenario_id": null,
+                "run_id": "run_18456e86a28f4743b61dbeccf149a58b",
+                "status": "needs_input",
+                "depends_on": [
+                  "travel_savings_search",
+                  "independence_savings_search",
+                  "youth_savings_policy_search"
+                ],
+                "error_type": null,
+                "candidate_scope": null
+              }
+            ],
+            "candidate_delivery": [
+              {
+                "task_id": "travel_savings_search",
+                "agent": "product",
+                "status": "completed",
+                "mode": "recommendations",
+                "search_outcome": "found",
+                "search_selected_count": 1,
+                "evidence_status": "passed",
+                "reflection_status": "passed",
+                "verified_catalog_count": 1,
+                "displayed_card_count": 1
+              },
+              {
+                "task_id": "independence_savings_search",
+                "agent": "product",
+                "status": "completed",
+                "mode": "recommendations",
+                "search_outcome": "found",
+                "search_selected_count": 1,
+                "evidence_status": "passed",
+                "reflection_status": "passed",
+                "verified_catalog_count": 1,
+                "displayed_card_count": 1
+              },
+              {
+                "task_id": "youth_savings_policy_search",
+                "agent": "policy",
+                "status": "completed",
+                "mode": "recommendations",
+                "search_outcome": "partial",
+                "search_selected_count": 0,
+                "evidence_status": "passed",
+                "reflection_status": "passed",
+                "verified_catalog_count": 0,
+                "displayed_card_count": 0
+              }
+            ],
+            "clarification_origin": "agent_required_input"
+          }
+        }
+      }
+    ],
+    "grading_status": "NOT_GRADED",
+    "grading_note": "HTTP status, agent validation and golden correctness are distinct. Human/LLM rubric judge not implemented."
+  }
+]

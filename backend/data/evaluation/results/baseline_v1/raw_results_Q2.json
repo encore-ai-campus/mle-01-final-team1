@@ -1,0 +1,3423 @@
+[
+  {
+    "test_id": "Q2",
+    "session_group": "Q2",
+    "consultation_id": "consultation_dec09bb74b844c7d9da54ddcbc4f05ae",
+    "status": "partial",
+    "blocker": null,
+    "duration_ms_client": 74943,
+    "turn_count": 2,
+    "scripted_followups_sent": 1,
+    "final_response": {
+      "consultation_id": "consultation_dec09bb74b844c7d9da54ddcbc4f05ae",
+      "status": "partial",
+      "error_code": null,
+      "answer": "말씀하신 자금은 일부를 바로 쓸 수 있게 남기고, 나머지만 예금으로 묶는 방식이 목적에 맞습니다. 예금 후보는 공시 조건을 확인한 뒤 선택하되, 실제 적용금리와 판매 여부는 가입 전에 확인하세요.\n\n자금 배분\n확인된 배분안은 추정 10,000,000원 중 추정 3,000,000원을 비상자금으로 남기고 추정 7,000,000원를 예치하는 것입니다. 당장 꺼내 쓸 가능성이 있는 돈은 정기예금에 넣지 말고, 바로 인출 가능한 곳에 두는 편이 요청하신 유동성 조건에 맞습니다. 이 자료에서는 비상자금을 둘 구체적인 상품 후보까지 비교하지 않았습니다.\n\n예금 후보 선택\n예치분은 e-정기예금, e-회전정기예금, 인터넷정기예금의 상품 기간 12개월, 상품 기간 12개월, 상품 기간 12개월 기간 조건을 기준으로 검토할 수 있습니다. 각 후보의 공시 기본금리와 최고금리는 각각 공시 기본금리 4.21%/년·공시 최고금리 4.21%/년, 공시 기본금리 4.2%/년·공시 최고금리 4.2%/년, 공시 기본금리 4.15%/년·공시 최고금리 4.15%/년입니다. 비교 자료가 나란히 제시하는 수준이므로 금리 차이로 우열이나 예상 수익을 단정하지 않겠습니다. 공시 금리가 실제로 적용되는지는 확정되지 않았습니다.\n\n가입 전 확인\n후보들의 가입 자격 판정은 자료상 기록이며 실제 가입 승인과 다릅니다. 판매 여부도 확인되지 않았으므로, 가입 전 현재 판매 중인지와 중도해지 시 조건을 확인한 뒤 예치하세요.\n\n비교 기준 및 결과\n동일한 조건으로 확인된 항목을 비교하거나, 조건이 다른 항목은 구분하여 표시합니다.\n\n주의사항\n- 일부 작업 또는 참조가 검증되지 않아 제외되었습니다. 아래 안내는 확인된 범위의 결과입니다.\n- 후보별 공시 조건과 자격을 나란히 표시합니다. 최고금리를 실제 적용금리로 보거나 서로 다른 정책 혜택을 합산하지 않습니다.\n\n요청의 일부 작업 또는 조건을 확인하지 못했습니다. 아래 내용은 검증된 범위의 결과이며 전체 추천이나 비교가 완료된 것은 아닙니다.",
+      "questions": null,
+      "candidate_cards": [
+        {
+          "ref": {
+            "source_task_id": "product_search",
+            "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+            "candidate_id": "product:fss:deposit:0010438:240016"
+          },
+          "scenario_id": null,
+          "agent": "product",
+          "name": "e-정기예금",
+          "institution_name": "유니온저축은행",
+          "category": "deposit",
+          "eligibility": {
+            "status": "eligible",
+            "checks": [],
+            "matched_conditions": [],
+            "unverified_conditions": [],
+            "unmatched_conditions": [],
+            "assessment_scope": "catalog_record"
+          },
+          "availability": "unknown",
+          "as_of": "2026-11-17",
+          "summary_reason": "12개월 복리 옵션의 공시 기본·최고금리가 후보 중 가장 높으며, 가입 대상 제한 없음·우대조건 없음으로 기재되어 있습니다. 예치 한도는 공시 기록에 별도 기재되지 않았고, 인터넷·스마트폰 가입 방식입니다.",
+          "key_attributes": {
+            "institution_id": "0010438",
+            "institution_name": "유니온저축은행",
+            "disclosure_status": "unknown",
+            "disclosure_month": "202610",
+            "disclosure_start_date": "2026-11-17",
+            "disclosure_end_date": null,
+            "disclosure_end_date_status": "not_provided",
+            "rate_options": [
+              {
+                "rate_option_id": "fss:deposit:0010438:240016:202610:M:12",
+                "disclosure_id": "fss:deposit:0010438:240016:202610",
+                "base_rate": {
+                  "value": 4.21,
+                  "unit": "%/year",
+                  "evidence_ref": "deposit|fss:deposit:0010438:240016:202610:M:12|base_rate|processed",
+                  "as_of": "2026-11-17"
+                },
+                "max_rate": {
+                  "value": 4.21,
+                  "unit": "%/year",
+                  "evidence_ref": "deposit|fss:deposit:0010438:240016:202610:M:12|max_rate|processed",
+                  "as_of": "2026-11-17"
+                },
+                "term_months": {
+                  "value": 12,
+                  "unit": "month",
+                  "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010438%3A240016%3A202610%3AM%3A12#term_months",
+                  "as_of": "2026-11-17"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate",
+                "rate_type": "복리",
+                "rate_type_code": "M"
+              }
+            ],
+            "join_method": [
+              "인터넷",
+              "스마트폰"
+            ],
+            "eligible_member": "제한없음",
+            "special_condition": "없음",
+            "additional_note": "2019년 7월 1일 이후 신규분\n*1개월미만 :계약일의 보통예금 이율\n*1개월~3개월 미만 :약정이율의 50%\n*3개월~6개월 미만 :약정이율의 55%\n* 6개월~24개월 미만 :약정이율의 60%\n* 24개월 이상 :약정이율의 70%",
+            "join_restriction_code": "1",
+            "catalog_conditions": {
+              "schema_version": "catalog_conditions.v1",
+              "basis": "catalog_record",
+              "detail_loaded": true,
+              "records": [
+                {
+                  "field": "eligible_member",
+                  "scope": "eligibility",
+                  "label": "가입 대상",
+                  "status": "no_restriction",
+                  "evidence_ref": "deposit|fss:deposit:0010438:240016|eligible_member|processed"
+                },
+                {
+                  "field": "special_condition",
+                  "scope": "preferential_rate",
+                  "label": "우대 및 특별 조건",
+                  "status": "no_preferential_condition",
+                  "evidence_ref": "deposit|fss:deposit:0010438:240016|special_condition|processed"
+                },
+                {
+                  "field": "join_restriction_code",
+                  "scope": "eligibility",
+                  "label": "가입 제한 분류",
+                  "status": "no_restriction",
+                  "evidence_ref": "neo4j:FinancialProduct:fss%3Adeposit%3A0010438%3A240016#join_restriction_code"
+                },
+                {
+                  "field": "additional_note",
+                  "scope": "note",
+                  "label": "기타 공시 사항",
+                  "status": "disclosed",
+                  "evidence_ref": "deposit|fss:deposit:0010438:240016|additional_note|processed"
+                },
+                {
+                  "field": "principal_limit_krw",
+                  "scope": "amount_limit",
+                  "label": "예치 한도",
+                  "status": "not_listed"
+                }
+              ]
+            },
+            "condition_source_refs": [
+              {
+                "field": "eligible_member",
+                "evidence_ref": "deposit|fss:deposit:0010438:240016|eligible_member|processed"
+              },
+              {
+                "field": "special_condition",
+                "evidence_ref": "deposit|fss:deposit:0010438:240016|special_condition|processed"
+              }
+            ]
+          },
+          "evidence_refs": [
+            "deposit|fss:deposit:0010438:240016:202610:M:12|base_rate|processed",
+            "deposit|fss:deposit:0010438:240016:202610:M:12|max_rate|processed",
+            "deposit|fss:deposit:0010438:240016|additional_note|processed",
+            "deposit|fss:deposit:0010438:240016|eligible_member|processed",
+            "deposit|fss:deposit:0010438:240016|join_method|processed",
+            "deposit|fss:deposit:0010438:240016|special_condition|processed",
+            "neo4j:FinancialProduct:fss%3Adeposit%3A0010438%3A240016#join_restriction_code",
+            "neo4j:FinancialProduct:fss%3Adeposit%3A0010438%3A240016#product_name",
+            "neo4j:Institution:0010438#institution_name",
+            "neo4j:ProductDisclosure:fss%3Adeposit%3A0010438%3A240016%3A202610#disclosure_month",
+            "neo4j:ProductDisclosure:fss%3Adeposit%3A0010438%3A240016%3A202610#disclosure_start_date",
+            "neo4j:RateOption:fss%3Adeposit%3A0010438%3A240016%3A202610%3AM%3A12#term_months"
+          ],
+          "selected_for_answer": true,
+          "condition_assessment": {
+            "assessment_scope": "catalog_record",
+            "eligibility_status": "eligible",
+            "availability_status": "unknown",
+            "conditions": [
+              {
+                "field": "eligible_member",
+                "scope": "eligibility",
+                "label": "가입 대상",
+                "status": "no_restriction",
+                "evidence_ref": "deposit|fss:deposit:0010438:240016|eligible_member|processed",
+                "source_text": "제한없음"
+              },
+              {
+                "field": "special_condition",
+                "scope": "preferential_rate",
+                "label": "우대 및 특별 조건",
+                "status": "no_preferential_condition",
+                "evidence_ref": "deposit|fss:deposit:0010438:240016|special_condition|processed",
+                "source_text": "없음"
+              },
+              {
+                "field": "principal_limit_krw",
+                "scope": "amount_limit",
+                "label": "예치 한도",
+                "status": "not_listed"
+              }
+            ],
+            "actual_rate_status": "not_confirmed",
+            "preferential_rate_caveat": false,
+            "complete": true,
+            "note": "공시 기록 기준이며 실제 가입·수혜 심사 및 적용금리와 구분합니다."
+          },
+          "dashboard_calculation_ids": []
+        },
+        {
+          "ref": {
+            "source_task_id": "product_search",
+            "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+            "candidate_id": "product:fss:deposit:0010488:240050"
+          },
+          "scenario_id": null,
+          "agent": "product",
+          "name": "e-회전정기예금",
+          "institution_name": "우리금융저축은행",
+          "category": "deposit",
+          "eligibility": {
+            "status": "eligible",
+            "checks": [],
+            "matched_conditions": [],
+            "unverified_conditions": [],
+            "unmatched_conditions": [],
+            "assessment_scope": "catalog_record"
+          },
+          "availability": "unknown",
+          "as_of": "2026-11-18",
+          "summary_reason": "12개월 복리 옵션의 공시 기본·최고금리가 다음으로 높고, 가입 대상 제한 없음으로 기재되어 있습니다. 예치 한도와 우대조건은 공시 기록에 별도 기재되지 않았으며, 인터넷·스마트폰 가입 방식입니다.",
+          "key_attributes": {
+            "institution_id": "0010488",
+            "institution_name": "우리금융저축은행",
+            "disclosure_status": "unknown",
+            "disclosure_month": "202610",
+            "disclosure_start_date": "2026-11-18",
+            "disclosure_end_date": null,
+            "disclosure_end_date_status": "not_provided",
+            "rate_options": [
+              {
+                "rate_option_id": "fss:deposit:0010488:240050:202610:M:12",
+                "disclosure_id": "fss:deposit:0010488:240050:202610",
+                "base_rate": {
+                  "value": 4.2,
+                  "unit": "%/year",
+                  "evidence_ref": "deposit|fss:deposit:0010488:240050:202610:M:12|base_rate|processed",
+                  "as_of": "2026-11-18"
+                },
+                "max_rate": {
+                  "value": 4.2,
+                  "unit": "%/year",
+                  "evidence_ref": "deposit|fss:deposit:0010488:240050:202610:M:12|max_rate|processed",
+                  "as_of": "2026-11-18"
+                },
+                "term_months": {
+                  "value": 12,
+                  "unit": "month",
+                  "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010488%3A240050%3A202610%3AM%3A12#term_months",
+                  "as_of": "2026-11-18"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate",
+                "rate_type": "복리",
+                "rate_type_code": "M"
+              }
+            ],
+            "join_method": [
+              "인터넷",
+              "스마트폰"
+            ],
+            "eligible_member": "제한없음",
+            "special_condition": "-",
+            "additional_note": "-",
+            "join_restriction_code": "1",
+            "catalog_conditions": {
+              "schema_version": "catalog_conditions.v1",
+              "basis": "catalog_record",
+              "detail_loaded": true,
+              "records": [
+                {
+                  "field": "eligible_member",
+                  "scope": "eligibility",
+                  "label": "가입 대상",
+                  "status": "no_restriction",
+                  "evidence_ref": "deposit|fss:deposit:0010488:240050|eligible_member|processed"
+                },
+                {
+                  "field": "special_condition",
+                  "scope": "preferential_rate",
+                  "label": "우대 및 특별 조건",
+                  "status": "not_listed",
+                  "evidence_ref": "deposit|fss:deposit:0010488:240050|special_condition|processed"
+                },
+                {
+                  "field": "join_restriction_code",
+                  "scope": "eligibility",
+                  "label": "가입 제한 분류",
+                  "status": "no_restriction",
+                  "evidence_ref": "neo4j:FinancialProduct:fss%3Adeposit%3A0010488%3A240050#join_restriction_code"
+                },
+                {
+                  "field": "additional_note",
+                  "scope": "note",
+                  "label": "기타 공시 사항",
+                  "status": "not_listed",
+                  "evidence_ref": "deposit|fss:deposit:0010488:240050|additional_note|processed"
+                },
+                {
+                  "field": "principal_limit_krw",
+                  "scope": "amount_limit",
+                  "label": "예치 한도",
+                  "status": "not_listed"
+                }
+              ]
+            },
+            "condition_source_refs": [
+              {
+                "field": "eligible_member",
+                "evidence_ref": "deposit|fss:deposit:0010488:240050|eligible_member|processed"
+              },
+              {
+                "field": "special_condition",
+                "evidence_ref": "deposit|fss:deposit:0010488:240050|special_condition|processed"
+              }
+            ]
+          },
+          "evidence_refs": [
+            "deposit|fss:deposit:0010488:240050:202610:M:12|base_rate|processed",
+            "deposit|fss:deposit:0010488:240050:202610:M:12|max_rate|processed",
+            "deposit|fss:deposit:0010488:240050|additional_note|processed",
+            "deposit|fss:deposit:0010488:240050|eligible_member|processed",
+            "deposit|fss:deposit:0010488:240050|join_method|processed",
+            "deposit|fss:deposit:0010488:240050|special_condition|processed",
+            "neo4j:FinancialProduct:fss%3Adeposit%3A0010488%3A240050#join_restriction_code",
+            "neo4j:FinancialProduct:fss%3Adeposit%3A0010488%3A240050#product_name",
+            "neo4j:Institution:0010488#institution_name",
+            "neo4j:ProductDisclosure:fss%3Adeposit%3A0010488%3A240050%3A202610#disclosure_month",
+            "neo4j:ProductDisclosure:fss%3Adeposit%3A0010488%3A240050%3A202610#disclosure_start_date",
+            "neo4j:RateOption:fss%3Adeposit%3A0010488%3A240050%3A202610%3AM%3A12#term_months"
+          ],
+          "selected_for_answer": true,
+          "condition_assessment": {
+            "assessment_scope": "catalog_record",
+            "eligibility_status": "eligible",
+            "availability_status": "unknown",
+            "conditions": [
+              {
+                "field": "eligible_member",
+                "scope": "eligibility",
+                "label": "가입 대상",
+                "status": "no_restriction",
+                "evidence_ref": "deposit|fss:deposit:0010488:240050|eligible_member|processed",
+                "source_text": "제한없음"
+              },
+              {
+                "field": "special_condition",
+                "scope": "preferential_rate",
+                "label": "우대 및 특별 조건",
+                "status": "not_listed",
+                "evidence_ref": "deposit|fss:deposit:0010488:240050|special_condition|processed",
+                "source_text": "-"
+              },
+              {
+                "field": "principal_limit_krw",
+                "scope": "amount_limit",
+                "label": "예치 한도",
+                "status": "not_listed"
+              }
+            ],
+            "actual_rate_status": "not_confirmed",
+            "preferential_rate_caveat": false,
+            "complete": true,
+            "note": "공시 기록 기준이며 실제 가입·수혜 심사 및 적용금리와 구분합니다."
+          },
+          "dashboard_calculation_ids": []
+        },
+        {
+          "ref": {
+            "source_task_id": "product_search",
+            "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+            "candidate_id": "product:fss:deposit:0010551:240007"
+          },
+          "scenario_id": null,
+          "agent": "product",
+          "name": "인터넷정기예금",
+          "institution_name": "드림저축은행",
+          "category": "deposit",
+          "eligibility": {
+            "status": "eligible",
+            "checks": [],
+            "matched_conditions": [],
+            "unverified_conditions": [],
+            "unmatched_conditions": [],
+            "assessment_scope": "catalog_record"
+          },
+          "availability": "unknown",
+          "as_of": "2026-11-13",
+          "summary_reason": "12개월 복리 옵션의 공시 기본·최고금리가 세 번째로 높습니다. 가입 대상 제한 없음으로 기재되어 있고 인터넷 전용 상품입니다. 예치 한도와 우대조건은 공시 기록에 별도 기재되지 않았습니다.",
+          "key_attributes": {
+            "institution_id": "0010551",
+            "institution_name": "드림저축은행",
+            "disclosure_status": "unknown",
+            "disclosure_month": "202610",
+            "disclosure_start_date": "2026-11-13",
+            "disclosure_end_date": null,
+            "disclosure_end_date_status": "not_provided",
+            "rate_options": [
+              {
+                "rate_option_id": "fss:deposit:0010551:240007:202610:M:12",
+                "disclosure_id": "fss:deposit:0010551:240007:202610",
+                "base_rate": {
+                  "value": 4.15,
+                  "unit": "%/year",
+                  "evidence_ref": "deposit|fss:deposit:0010551:240007:202610:M:12|base_rate|processed",
+                  "as_of": "2026-11-13"
+                },
+                "max_rate": {
+                  "value": 4.15,
+                  "unit": "%/year",
+                  "evidence_ref": "deposit|fss:deposit:0010551:240007:202610:M:12|max_rate|processed",
+                  "as_of": "2026-11-13"
+                },
+                "term_months": {
+                  "value": 12,
+                  "unit": "month",
+                  "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010551%3A240007%3A202610%3AM%3A12#term_months",
+                  "as_of": "2026-11-13"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate",
+                "rate_type": "복리",
+                "rate_type_code": "M"
+              }
+            ],
+            "join_method": [
+              "인터넷"
+            ],
+            "eligible_member": "-제한없음",
+            "special_condition": "-",
+            "additional_note": "-인터넷 전용",
+            "join_restriction_code": "1",
+            "catalog_conditions": {
+              "schema_version": "catalog_conditions.v1",
+              "basis": "catalog_record",
+              "detail_loaded": true,
+              "records": [
+                {
+                  "field": "eligible_member",
+                  "scope": "eligibility",
+                  "label": "가입 대상",
+                  "status": "disclosed",
+                  "evidence_ref": "deposit|fss:deposit:0010551:240007|eligible_member|processed"
+                },
+                {
+                  "field": "special_condition",
+                  "scope": "preferential_rate",
+                  "label": "우대 및 특별 조건",
+                  "status": "not_listed",
+                  "evidence_ref": "deposit|fss:deposit:0010551:240007|special_condition|processed"
+                },
+                {
+                  "field": "join_restriction_code",
+                  "scope": "eligibility",
+                  "label": "가입 제한 분류",
+                  "status": "no_restriction",
+                  "evidence_ref": "neo4j:FinancialProduct:fss%3Adeposit%3A0010551%3A240007#join_restriction_code"
+                },
+                {
+                  "field": "additional_note",
+                  "scope": "note",
+                  "label": "기타 공시 사항",
+                  "status": "disclosed",
+                  "evidence_ref": "deposit|fss:deposit:0010551:240007|additional_note|processed"
+                },
+                {
+                  "field": "principal_limit_krw",
+                  "scope": "amount_limit",
+                  "label": "예치 한도",
+                  "status": "not_listed"
+                }
+              ]
+            },
+            "condition_source_refs": [
+              {
+                "field": "eligible_member",
+                "evidence_ref": "deposit|fss:deposit:0010551:240007|eligible_member|processed"
+              },
+              {
+                "field": "special_condition",
+                "evidence_ref": "deposit|fss:deposit:0010551:240007|special_condition|processed"
+              }
+            ]
+          },
+          "evidence_refs": [
+            "deposit|fss:deposit:0010551:240007:202610:M:12|base_rate|processed",
+            "deposit|fss:deposit:0010551:240007:202610:M:12|max_rate|processed",
+            "deposit|fss:deposit:0010551:240007|additional_note|processed",
+            "deposit|fss:deposit:0010551:240007|eligible_member|processed",
+            "deposit|fss:deposit:0010551:240007|join_method|processed",
+            "deposit|fss:deposit:0010551:240007|special_condition|processed",
+            "neo4j:FinancialProduct:fss%3Adeposit%3A0010551%3A240007#join_restriction_code",
+            "neo4j:FinancialProduct:fss%3Adeposit%3A0010551%3A240007#product_name",
+            "neo4j:Institution:0010551#institution_name",
+            "neo4j:ProductDisclosure:fss%3Adeposit%3A0010551%3A240007%3A202610#disclosure_month",
+            "neo4j:ProductDisclosure:fss%3Adeposit%3A0010551%3A240007%3A202610#disclosure_start_date",
+            "neo4j:RateOption:fss%3Adeposit%3A0010551%3A240007%3A202610%3AM%3A12#term_months"
+          ],
+          "selected_for_answer": true,
+          "condition_assessment": {
+            "assessment_scope": "catalog_record",
+            "eligibility_status": "eligible",
+            "availability_status": "unknown",
+            "conditions": [
+              {
+                "field": "eligible_member",
+                "scope": "eligibility",
+                "label": "가입 대상",
+                "status": "disclosed",
+                "evidence_ref": "deposit|fss:deposit:0010551:240007|eligible_member|processed",
+                "source_text": "-제한없음"
+              },
+              {
+                "field": "special_condition",
+                "scope": "preferential_rate",
+                "label": "우대 및 특별 조건",
+                "status": "not_listed",
+                "evidence_ref": "deposit|fss:deposit:0010551:240007|special_condition|processed",
+                "source_text": "-"
+              },
+              {
+                "field": "principal_limit_krw",
+                "scope": "amount_limit",
+                "label": "예치 한도",
+                "status": "not_listed"
+              }
+            ],
+            "actual_rate_status": "not_confirmed",
+            "preferential_rate_caveat": false,
+            "complete": true,
+            "note": "공시 기록 기준이며 실제 가입·수혜 심사 및 적용금리와 구분합니다."
+          },
+          "dashboard_calculation_ids": []
+        }
+      ],
+      "comparisons": [
+        {
+          "kind": "candidate",
+          "status": "side_by_side",
+          "groups": [
+            {
+              "scenario_id": null,
+              "agent": "product",
+              "category": "deposit",
+              "columns": [
+                {
+                  "candidate_ref": {
+                    "source_task_id": "product_search",
+                    "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                    "candidate_id": "product:fss:deposit:0010438:240016"
+                  },
+                  "name": "e-정기예금",
+                  "eligibility_status": "eligible",
+                  "availability": "unknown",
+                  "as_of": "2026-11-17"
+                },
+                {
+                  "candidate_ref": {
+                    "source_task_id": "product_search",
+                    "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                    "candidate_id": "product:fss:deposit:0010488:240050"
+                  },
+                  "name": "e-회전정기예금",
+                  "eligibility_status": "eligible",
+                  "availability": "unknown",
+                  "as_of": "2026-11-18"
+                },
+                {
+                  "candidate_ref": {
+                    "source_task_id": "product_search",
+                    "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                    "candidate_id": "product:fss:deposit:0010551:240007"
+                  },
+                  "name": "인터넷정기예금",
+                  "eligibility_status": "eligible",
+                  "availability": "unknown",
+                  "as_of": "2026-11-13"
+                }
+              ],
+              "rows": [
+                {
+                  "name": "base_rate",
+                  "cells": [
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "product_search",
+                        "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                        "candidate_id": "product:fss:deposit:0010438:240016"
+                      },
+                      "metric": {
+                        "source_task_id": "product_search",
+                        "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                        "plan_revision": 2,
+                        "scenario_id": null,
+                        "name": "base_rate",
+                        "value": 4.21,
+                        "unit": "%/year",
+                        "evidence_ref": "deposit|fss:deposit:0010438:240016:202610:M:12|base_rate|processed",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:deposit:0010438:240016",
+                        "source_path": "key_attributes.rate_options.0.base_rate",
+                        "candidate_ref": {
+                          "source_task_id": "product_search",
+                          "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                          "candidate_id": "product:fss:deposit:0010438:240016"
+                        },
+                        "as_of": "2026-11-17",
+                        "rate_basis": "advertised_base_rate"
+                      }
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "product_search",
+                        "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                        "candidate_id": "product:fss:deposit:0010488:240050"
+                      },
+                      "metric": {
+                        "source_task_id": "product_search",
+                        "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                        "plan_revision": 2,
+                        "scenario_id": null,
+                        "name": "base_rate",
+                        "value": 4.2,
+                        "unit": "%/year",
+                        "evidence_ref": "deposit|fss:deposit:0010488:240050:202610:M:12|base_rate|processed",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:deposit:0010488:240050",
+                        "source_path": "key_attributes.rate_options.0.base_rate",
+                        "candidate_ref": {
+                          "source_task_id": "product_search",
+                          "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                          "candidate_id": "product:fss:deposit:0010488:240050"
+                        },
+                        "as_of": "2026-11-18",
+                        "rate_basis": "advertised_base_rate"
+                      }
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "product_search",
+                        "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                        "candidate_id": "product:fss:deposit:0010551:240007"
+                      },
+                      "metric": {
+                        "source_task_id": "product_search",
+                        "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                        "plan_revision": 2,
+                        "scenario_id": null,
+                        "name": "base_rate",
+                        "value": 4.15,
+                        "unit": "%/year",
+                        "evidence_ref": "deposit|fss:deposit:0010551:240007:202610:M:12|base_rate|processed",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:deposit:0010551:240007",
+                        "source_path": "key_attributes.rate_options.0.base_rate",
+                        "candidate_ref": {
+                          "source_task_id": "product_search",
+                          "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                          "candidate_id": "product:fss:deposit:0010551:240007"
+                        },
+                        "as_of": "2026-11-13",
+                        "rate_basis": "advertised_base_rate"
+                      }
+                    }
+                  ],
+                  "status": "side_by_side_only"
+                },
+                {
+                  "name": "max_rate",
+                  "cells": [
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "product_search",
+                        "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                        "candidate_id": "product:fss:deposit:0010438:240016"
+                      },
+                      "metric": {
+                        "source_task_id": "product_search",
+                        "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                        "plan_revision": 2,
+                        "scenario_id": null,
+                        "name": "max_rate",
+                        "value": 4.21,
+                        "unit": "%/year",
+                        "evidence_ref": "deposit|fss:deposit:0010438:240016:202610:M:12|max_rate|processed",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:deposit:0010438:240016",
+                        "source_path": "key_attributes.rate_options.0.max_rate",
+                        "candidate_ref": {
+                          "source_task_id": "product_search",
+                          "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                          "candidate_id": "product:fss:deposit:0010438:240016"
+                        },
+                        "as_of": "2026-11-17",
+                        "rate_basis": "advertised_max_rate"
+                      }
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "product_search",
+                        "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                        "candidate_id": "product:fss:deposit:0010488:240050"
+                      },
+                      "metric": {
+                        "source_task_id": "product_search",
+                        "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                        "plan_revision": 2,
+                        "scenario_id": null,
+                        "name": "max_rate",
+                        "value": 4.2,
+                        "unit": "%/year",
+                        "evidence_ref": "deposit|fss:deposit:0010488:240050:202610:M:12|max_rate|processed",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:deposit:0010488:240050",
+                        "source_path": "key_attributes.rate_options.0.max_rate",
+                        "candidate_ref": {
+                          "source_task_id": "product_search",
+                          "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                          "candidate_id": "product:fss:deposit:0010488:240050"
+                        },
+                        "as_of": "2026-11-18",
+                        "rate_basis": "advertised_max_rate"
+                      }
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "product_search",
+                        "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                        "candidate_id": "product:fss:deposit:0010551:240007"
+                      },
+                      "metric": {
+                        "source_task_id": "product_search",
+                        "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                        "plan_revision": 2,
+                        "scenario_id": null,
+                        "name": "max_rate",
+                        "value": 4.15,
+                        "unit": "%/year",
+                        "evidence_ref": "deposit|fss:deposit:0010551:240007:202610:M:12|max_rate|processed",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:deposit:0010551:240007",
+                        "source_path": "key_attributes.rate_options.0.max_rate",
+                        "candidate_ref": {
+                          "source_task_id": "product_search",
+                          "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                          "candidate_id": "product:fss:deposit:0010551:240007"
+                        },
+                        "as_of": "2026-11-13",
+                        "rate_basis": "advertised_max_rate"
+                      }
+                    }
+                  ],
+                  "status": "side_by_side_only"
+                },
+                {
+                  "name": "term_months",
+                  "cells": [
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "product_search",
+                        "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                        "candidate_id": "product:fss:deposit:0010438:240016"
+                      },
+                      "metric": {
+                        "source_task_id": "product_search",
+                        "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                        "plan_revision": 2,
+                        "scenario_id": null,
+                        "name": "term_months",
+                        "value": 12,
+                        "unit": "month",
+                        "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010438%3A240016%3A202610%3AM%3A12#term_months",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:deposit:0010438:240016",
+                        "source_path": "key_attributes.rate_options.0.term_months",
+                        "candidate_ref": {
+                          "source_task_id": "product_search",
+                          "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                          "candidate_id": "product:fss:deposit:0010438:240016"
+                        },
+                        "as_of": "2026-11-17"
+                      }
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "product_search",
+                        "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                        "candidate_id": "product:fss:deposit:0010488:240050"
+                      },
+                      "metric": {
+                        "source_task_id": "product_search",
+                        "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                        "plan_revision": 2,
+                        "scenario_id": null,
+                        "name": "term_months",
+                        "value": 12,
+                        "unit": "month",
+                        "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010488%3A240050%3A202610%3AM%3A12#term_months",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:deposit:0010488:240050",
+                        "source_path": "key_attributes.rate_options.0.term_months",
+                        "candidate_ref": {
+                          "source_task_id": "product_search",
+                          "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                          "candidate_id": "product:fss:deposit:0010488:240050"
+                        },
+                        "as_of": "2026-11-18"
+                      }
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "product_search",
+                        "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                        "candidate_id": "product:fss:deposit:0010551:240007"
+                      },
+                      "metric": {
+                        "source_task_id": "product_search",
+                        "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                        "plan_revision": 2,
+                        "scenario_id": null,
+                        "name": "term_months",
+                        "value": 12,
+                        "unit": "month",
+                        "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010551%3A240007%3A202610%3AM%3A12#term_months",
+                        "value_kind": "estimated",
+                        "candidate_id": "product:fss:deposit:0010551:240007",
+                        "source_path": "key_attributes.rate_options.0.term_months",
+                        "candidate_ref": {
+                          "source_task_id": "product_search",
+                          "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                          "candidate_id": "product:fss:deposit:0010551:240007"
+                        },
+                        "as_of": "2026-11-13"
+                      }
+                    }
+                  ],
+                  "status": "side_by_side_only"
+                }
+              ]
+            }
+          ],
+          "warnings": [
+            "후보별 공시 조건과 자격을 나란히 표시합니다. 최고금리를 실제 적용금리로 보거나 서로 다른 정책 혜택을 합산하지 않습니다."
+          ]
+        }
+      ],
+      "dashboard": {
+        "schema_version": "dashboard.v1",
+        "presentation_version": 2,
+        "scope": "consultation",
+        "scenarios": [],
+        "metrics": [
+          {
+            "source_task_id": "principal_check",
+            "source_run_id": "run_30e2d7290f02424095823ee69e2bf179",
+            "plan_revision": 2,
+            "scenario_id": null,
+            "metric_id": "principal_check:run_30e2d7290f02424095823ee69e2bf179:allocation:deposit_total_krw",
+            "name": "deposit_total_krw",
+            "value": 10000000,
+            "unit": "KRW",
+            "value_kind": "estimated",
+            "evidence_ref": "calc:principal_check:run_30e2d7290f02424095823ee69e2bf179:allocation",
+            "as_of": "2026-12-08",
+            "calculation_alias": "allocation",
+            "dashboard_calculation_id": "calculation_77e7d064fdd2d3055807bcbd94e77f25",
+            "calculation_id": "calculation_77e7d064fdd2d3055807bcbd94e77f25",
+            "selected_for_answer": true
+          },
+          {
+            "source_task_id": "principal_check",
+            "source_run_id": "run_30e2d7290f02424095823ee69e2bf179",
+            "plan_revision": 2,
+            "scenario_id": null,
+            "metric_id": "principal_check:run_30e2d7290f02424095823ee69e2bf179:allocation:emergency_reserve_krw",
+            "name": "emergency_reserve_krw",
+            "value": 3000000,
+            "unit": "KRW",
+            "value_kind": "estimated",
+            "evidence_ref": "calc:principal_check:run_30e2d7290f02424095823ee69e2bf179:allocation",
+            "as_of": "2026-12-08",
+            "calculation_alias": "allocation",
+            "dashboard_calculation_id": "calculation_77e7d064fdd2d3055807bcbd94e77f25",
+            "calculation_id": "calculation_77e7d064fdd2d3055807bcbd94e77f25",
+            "selected_for_answer": true
+          },
+          {
+            "source_task_id": "principal_check",
+            "source_run_id": "run_30e2d7290f02424095823ee69e2bf179",
+            "plan_revision": 2,
+            "scenario_id": null,
+            "metric_id": "principal_check:run_30e2d7290f02424095823ee69e2bf179:allocation:principal_krw",
+            "name": "principal_krw",
+            "value": 7000000,
+            "unit": "KRW",
+            "value_kind": "estimated",
+            "evidence_ref": "calc:principal_check:run_30e2d7290f02424095823ee69e2bf179:allocation",
+            "as_of": "2026-12-08",
+            "calculation_alias": "allocation",
+            "dashboard_calculation_id": "calculation_77e7d064fdd2d3055807bcbd94e77f25",
+            "calculation_id": "calculation_77e7d064fdd2d3055807bcbd94e77f25",
+            "selected_for_answer": true
+          }
+        ],
+        "series": [],
+        "goals": [],
+        "asset_snapshots": [],
+        "roadmap": [],
+        "calculations": [
+          {
+            "calculation_id": "calculation_77e7d064fdd2d3055807bcbd94e77f25",
+            "tool": "calculate_deposit_allocation",
+            "label": "예치 자금 배분",
+            "scenario_id": null,
+            "source_task_id": "principal_check",
+            "source_run_id": "run_30e2d7290f02424095823ee69e2bf179",
+            "plan_revision": 2,
+            "calculation_alias": "allocation",
+            "evidence_ref": "calc:principal_check:run_30e2d7290f02424095823ee69e2bf179:allocation",
+            "as_of": "2026-12-08",
+            "value_kind": "estimated",
+            "amount_basis": null,
+            "feasible": null,
+            "candidate_refs": [],
+            "inputs": {
+              "deposit_total_krw": 10000000,
+              "emergency_reserve_krw": 3000000
+            },
+            "outputs": {
+              "deposit_total_krw": 10000000,
+              "emergency_reserve_krw": 3000000,
+              "principal_krw": 7000000
+            },
+            "assumptions": [],
+            "warnings": [],
+            "baseline": null,
+            "events": [],
+            "first_cash_deficit": null
+          }
+        ],
+        "warnings": [],
+        "limitations": [
+          "일부 작업은 필요한 정보가 부족하거나 완료되지 않았습니다."
+        ],
+        "limitation_details": [
+          {
+            "source_task_id": "candidate__e4bef37cdcf1300e873dcab4912e7091",
+            "code": "REVIEW_NOT_PASSED"
+          },
+          {
+            "source_task_id": "candidate__435399d5081f20e29ea10fcd229c8ef7",
+            "code": "REVIEW_NOT_PASSED"
+          },
+          {
+            "source_task_id": "candidate__8d8af8f3631f0d8689f805894b5d6299",
+            "code": "REVIEW_NOT_PASSED"
+          }
+        ],
+        "candidate_catalog": [
+          {
+            "key": "product_search/run_1d20dc2e0575495db0226b56e00a3f29/product:fss:deposit:0010438:240016",
+            "ref": {
+              "source_task_id": "product_search",
+              "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+              "candidate_id": "product:fss:deposit:0010438:240016"
+            },
+            "name": "e-정기예금",
+            "linked_to_calculation": false,
+            "agent": "product",
+            "institution_name": "유니온저축은행",
+            "scenario_id": null,
+            "category": "deposit",
+            "availability": "unknown",
+            "as_of": "2026-11-17",
+            "eligibility_status": "eligible",
+            "eligibility": {
+              "status": "eligible",
+              "matched_conditions": [],
+              "unverified_conditions": [],
+              "checks": [],
+              "assessment_scope": "catalog_record"
+            },
+            "summary_reason": "12개월 복리 옵션의 공시 기본·최고금리가 후보 중 가장 높으며, 가입 대상 제한 없음·우대조건 없음으로 기재되어 있습니다. 예치 한도는 공시 기록에 별도 기재되지 않았고, 인터넷·스마트폰 가입 방식입니다.",
+            "key_attributes": {
+              "institution_id": "0010438",
+              "institution_name": "유니온저축은행",
+              "disclosure_status": "unknown",
+              "disclosure_month": "202610",
+              "disclosure_start_date": "2026-11-17",
+              "disclosure_end_date": null,
+              "disclosure_end_date_status": "not_provided",
+              "rate_options": [
+                {
+                  "rate_option_id": "fss:deposit:0010438:240016:202610:M:12",
+                  "disclosure_id": "fss:deposit:0010438:240016:202610",
+                  "base_rate": {
+                    "value": 4.21,
+                    "unit": "%/year",
+                    "evidence_ref": "deposit|fss:deposit:0010438:240016:202610:M:12|base_rate|processed",
+                    "as_of": "2026-11-17"
+                  },
+                  "max_rate": {
+                    "value": 4.21,
+                    "unit": "%/year",
+                    "evidence_ref": "deposit|fss:deposit:0010438:240016:202610:M:12|max_rate|processed",
+                    "as_of": "2026-11-17"
+                  },
+                  "term_months": {
+                    "value": 12,
+                    "unit": "month",
+                    "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010438%3A240016%3A202610%3AM%3A12#term_months",
+                    "as_of": "2026-11-17"
+                  },
+                  "base_rate_basis": "advertised_base_rate",
+                  "max_rate_basis": "advertised_max_rate",
+                  "rate_type": "복리",
+                  "rate_type_code": "M"
+                }
+              ],
+              "join_method": [
+                "인터넷",
+                "스마트폰"
+              ],
+              "eligible_member": "제한없음",
+              "special_condition": "없음",
+              "additional_note": "2019년 7월 1일 이후 신규분\n*1개월미만 :계약일의 보통예금 이율\n*1개월~3개월 미만 :약정이율의 50%\n*3개월~6개월 미만 :약정이율의 55%\n* 6개월~24개월 미만 :약정이율의 60%\n* 24개월 이상 :약정이율의 70%",
+              "join_restriction_code": "1",
+              "catalog_conditions": {
+                "schema_version": "catalog_conditions.v1",
+                "basis": "catalog_record",
+                "detail_loaded": true,
+                "records": [
+                  {
+                    "field": "eligible_member",
+                    "scope": "eligibility",
+                    "label": "가입 대상",
+                    "status": "no_restriction",
+                    "evidence_ref": "deposit|fss:deposit:0010438:240016|eligible_member|processed"
+                  },
+                  {
+                    "field": "special_condition",
+                    "scope": "preferential_rate",
+                    "label": "우대 및 특별 조건",
+                    "status": "no_preferential_condition",
+                    "evidence_ref": "deposit|fss:deposit:0010438:240016|special_condition|processed"
+                  },
+                  {
+                    "field": "join_restriction_code",
+                    "scope": "eligibility",
+                    "label": "가입 제한 분류",
+                    "status": "no_restriction",
+                    "evidence_ref": "neo4j:FinancialProduct:fss%3Adeposit%3A0010438%3A240016#join_restriction_code"
+                  },
+                  {
+                    "field": "additional_note",
+                    "scope": "note",
+                    "label": "기타 공시 사항",
+                    "status": "disclosed",
+                    "evidence_ref": "deposit|fss:deposit:0010438:240016|additional_note|processed"
+                  },
+                  {
+                    "field": "principal_limit_krw",
+                    "scope": "amount_limit",
+                    "label": "예치 한도",
+                    "status": "not_listed"
+                  }
+                ]
+              },
+              "condition_source_refs": [
+                {
+                  "field": "eligible_member",
+                  "evidence_ref": "deposit|fss:deposit:0010438:240016|eligible_member|processed"
+                },
+                {
+                  "field": "special_condition",
+                  "evidence_ref": "deposit|fss:deposit:0010438:240016|special_condition|processed"
+                }
+              ]
+            },
+            "evidence_refs": [
+              "deposit|fss:deposit:0010438:240016:202610:M:12|base_rate|processed",
+              "deposit|fss:deposit:0010438:240016:202610:M:12|max_rate|processed",
+              "deposit|fss:deposit:0010438:240016|additional_note|processed",
+              "deposit|fss:deposit:0010438:240016|eligible_member|processed",
+              "deposit|fss:deposit:0010438:240016|join_method|processed",
+              "deposit|fss:deposit:0010438:240016|special_condition|processed",
+              "neo4j:FinancialProduct:fss%3Adeposit%3A0010438%3A240016#join_restriction_code",
+              "neo4j:FinancialProduct:fss%3Adeposit%3A0010438%3A240016#product_name",
+              "neo4j:Institution:0010438#institution_name",
+              "neo4j:ProductDisclosure:fss%3Adeposit%3A0010438%3A240016%3A202610#disclosure_month",
+              "neo4j:ProductDisclosure:fss%3Adeposit%3A0010438%3A240016%3A202610#disclosure_start_date",
+              "neo4j:RateOption:fss%3Adeposit%3A0010438%3A240016%3A202610%3AM%3A12#term_months"
+            ],
+            "condition_assessment": {
+              "assessment_scope": "catalog_record",
+              "eligibility_status": "eligible",
+              "availability_status": "unknown",
+              "conditions": [
+                {
+                  "field": "eligible_member",
+                  "scope": "eligibility",
+                  "label": "가입 대상",
+                  "status": "no_restriction",
+                  "evidence_ref": "deposit|fss:deposit:0010438:240016|eligible_member|processed",
+                  "source_text": "제한없음"
+                },
+                {
+                  "field": "special_condition",
+                  "scope": "preferential_rate",
+                  "label": "우대 및 특별 조건",
+                  "status": "no_preferential_condition",
+                  "evidence_ref": "deposit|fss:deposit:0010438:240016|special_condition|processed",
+                  "source_text": "없음"
+                },
+                {
+                  "field": "principal_limit_krw",
+                  "scope": "amount_limit",
+                  "label": "예치 한도",
+                  "status": "not_listed"
+                }
+              ],
+              "actual_rate_status": "not_confirmed",
+              "preferential_rate_caveat": false,
+              "complete": true,
+              "note": "공시 기록 기준이며 실제 가입·수혜 심사 및 적용금리와 구분합니다."
+            },
+            "dashboard_calculation_ids": []
+          },
+          {
+            "key": "product_search/run_1d20dc2e0575495db0226b56e00a3f29/product:fss:deposit:0010488:240050",
+            "ref": {
+              "source_task_id": "product_search",
+              "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+              "candidate_id": "product:fss:deposit:0010488:240050"
+            },
+            "name": "e-회전정기예금",
+            "linked_to_calculation": false,
+            "agent": "product",
+            "institution_name": "우리금융저축은행",
+            "scenario_id": null,
+            "category": "deposit",
+            "availability": "unknown",
+            "as_of": "2026-11-18",
+            "eligibility_status": "eligible",
+            "eligibility": {
+              "status": "eligible",
+              "matched_conditions": [],
+              "unverified_conditions": [],
+              "checks": [],
+              "assessment_scope": "catalog_record"
+            },
+            "summary_reason": "12개월 복리 옵션의 공시 기본·최고금리가 다음으로 높고, 가입 대상 제한 없음으로 기재되어 있습니다. 예치 한도와 우대조건은 공시 기록에 별도 기재되지 않았으며, 인터넷·스마트폰 가입 방식입니다.",
+            "key_attributes": {
+              "institution_id": "0010488",
+              "institution_name": "우리금융저축은행",
+              "disclosure_status": "unknown",
+              "disclosure_month": "202610",
+              "disclosure_start_date": "2026-11-18",
+              "disclosure_end_date": null,
+              "disclosure_end_date_status": "not_provided",
+              "rate_options": [
+                {
+                  "rate_option_id": "fss:deposit:0010488:240050:202610:M:12",
+                  "disclosure_id": "fss:deposit:0010488:240050:202610",
+                  "base_rate": {
+                    "value": 4.2,
+                    "unit": "%/year",
+                    "evidence_ref": "deposit|fss:deposit:0010488:240050:202610:M:12|base_rate|processed",
+                    "as_of": "2026-11-18"
+                  },
+                  "max_rate": {
+                    "value": 4.2,
+                    "unit": "%/year",
+                    "evidence_ref": "deposit|fss:deposit:0010488:240050:202610:M:12|max_rate|processed",
+                    "as_of": "2026-11-18"
+                  },
+                  "term_months": {
+                    "value": 12,
+                    "unit": "month",
+                    "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010488%3A240050%3A202610%3AM%3A12#term_months",
+                    "as_of": "2026-11-18"
+                  },
+                  "base_rate_basis": "advertised_base_rate",
+                  "max_rate_basis": "advertised_max_rate",
+                  "rate_type": "복리",
+                  "rate_type_code": "M"
+                }
+              ],
+              "join_method": [
+                "인터넷",
+                "스마트폰"
+              ],
+              "eligible_member": "제한없음",
+              "special_condition": "-",
+              "additional_note": "-",
+              "join_restriction_code": "1",
+              "catalog_conditions": {
+                "schema_version": "catalog_conditions.v1",
+                "basis": "catalog_record",
+                "detail_loaded": true,
+                "records": [
+                  {
+                    "field": "eligible_member",
+                    "scope": "eligibility",
+                    "label": "가입 대상",
+                    "status": "no_restriction",
+                    "evidence_ref": "deposit|fss:deposit:0010488:240050|eligible_member|processed"
+                  },
+                  {
+                    "field": "special_condition",
+                    "scope": "preferential_rate",
+                    "label": "우대 및 특별 조건",
+                    "status": "not_listed",
+                    "evidence_ref": "deposit|fss:deposit:0010488:240050|special_condition|processed"
+                  },
+                  {
+                    "field": "join_restriction_code",
+                    "scope": "eligibility",
+                    "label": "가입 제한 분류",
+                    "status": "no_restriction",
+                    "evidence_ref": "neo4j:FinancialProduct:fss%3Adeposit%3A0010488%3A240050#join_restriction_code"
+                  },
+                  {
+                    "field": "additional_note",
+                    "scope": "note",
+                    "label": "기타 공시 사항",
+                    "status": "not_listed",
+                    "evidence_ref": "deposit|fss:deposit:0010488:240050|additional_note|processed"
+                  },
+                  {
+                    "field": "principal_limit_krw",
+                    "scope": "amount_limit",
+                    "label": "예치 한도",
+                    "status": "not_listed"
+                  }
+                ]
+              },
+              "condition_source_refs": [
+                {
+                  "field": "eligible_member",
+                  "evidence_ref": "deposit|fss:deposit:0010488:240050|eligible_member|processed"
+                },
+                {
+                  "field": "special_condition",
+                  "evidence_ref": "deposit|fss:deposit:0010488:240050|special_condition|processed"
+                }
+              ]
+            },
+            "evidence_refs": [
+              "deposit|fss:deposit:0010488:240050:202610:M:12|base_rate|processed",
+              "deposit|fss:deposit:0010488:240050:202610:M:12|max_rate|processed",
+              "deposit|fss:deposit:0010488:240050|additional_note|processed",
+              "deposit|fss:deposit:0010488:240050|eligible_member|processed",
+              "deposit|fss:deposit:0010488:240050|join_method|processed",
+              "deposit|fss:deposit:0010488:240050|special_condition|processed",
+              "neo4j:FinancialProduct:fss%3Adeposit%3A0010488%3A240050#join_restriction_code",
+              "neo4j:FinancialProduct:fss%3Adeposit%3A0010488%3A240050#product_name",
+              "neo4j:Institution:0010488#institution_name",
+              "neo4j:ProductDisclosure:fss%3Adeposit%3A0010488%3A240050%3A202610#disclosure_month",
+              "neo4j:ProductDisclosure:fss%3Adeposit%3A0010488%3A240050%3A202610#disclosure_start_date",
+              "neo4j:RateOption:fss%3Adeposit%3A0010488%3A240050%3A202610%3AM%3A12#term_months"
+            ],
+            "condition_assessment": {
+              "assessment_scope": "catalog_record",
+              "eligibility_status": "eligible",
+              "availability_status": "unknown",
+              "conditions": [
+                {
+                  "field": "eligible_member",
+                  "scope": "eligibility",
+                  "label": "가입 대상",
+                  "status": "no_restriction",
+                  "evidence_ref": "deposit|fss:deposit:0010488:240050|eligible_member|processed",
+                  "source_text": "제한없음"
+                },
+                {
+                  "field": "special_condition",
+                  "scope": "preferential_rate",
+                  "label": "우대 및 특별 조건",
+                  "status": "not_listed",
+                  "evidence_ref": "deposit|fss:deposit:0010488:240050|special_condition|processed",
+                  "source_text": "-"
+                },
+                {
+                  "field": "principal_limit_krw",
+                  "scope": "amount_limit",
+                  "label": "예치 한도",
+                  "status": "not_listed"
+                }
+              ],
+              "actual_rate_status": "not_confirmed",
+              "preferential_rate_caveat": false,
+              "complete": true,
+              "note": "공시 기록 기준이며 실제 가입·수혜 심사 및 적용금리와 구분합니다."
+            },
+            "dashboard_calculation_ids": []
+          },
+          {
+            "key": "product_search/run_1d20dc2e0575495db0226b56e00a3f29/product:fss:deposit:0010551:240007",
+            "ref": {
+              "source_task_id": "product_search",
+              "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+              "candidate_id": "product:fss:deposit:0010551:240007"
+            },
+            "name": "인터넷정기예금",
+            "linked_to_calculation": false,
+            "agent": "product",
+            "institution_name": "드림저축은행",
+            "scenario_id": null,
+            "category": "deposit",
+            "availability": "unknown",
+            "as_of": "2026-11-13",
+            "eligibility_status": "eligible",
+            "eligibility": {
+              "status": "eligible",
+              "matched_conditions": [],
+              "unverified_conditions": [],
+              "checks": [],
+              "assessment_scope": "catalog_record"
+            },
+            "summary_reason": "12개월 복리 옵션의 공시 기본·최고금리가 세 번째로 높습니다. 가입 대상 제한 없음으로 기재되어 있고 인터넷 전용 상품입니다. 예치 한도와 우대조건은 공시 기록에 별도 기재되지 않았습니다.",
+            "key_attributes": {
+              "institution_id": "0010551",
+              "institution_name": "드림저축은행",
+              "disclosure_status": "unknown",
+              "disclosure_month": "202610",
+              "disclosure_start_date": "2026-11-13",
+              "disclosure_end_date": null,
+              "disclosure_end_date_status": "not_provided",
+              "rate_options": [
+                {
+                  "rate_option_id": "fss:deposit:0010551:240007:202610:M:12",
+                  "disclosure_id": "fss:deposit:0010551:240007:202610",
+                  "base_rate": {
+                    "value": 4.15,
+                    "unit": "%/year",
+                    "evidence_ref": "deposit|fss:deposit:0010551:240007:202610:M:12|base_rate|processed",
+                    "as_of": "2026-11-13"
+                  },
+                  "max_rate": {
+                    "value": 4.15,
+                    "unit": "%/year",
+                    "evidence_ref": "deposit|fss:deposit:0010551:240007:202610:M:12|max_rate|processed",
+                    "as_of": "2026-11-13"
+                  },
+                  "term_months": {
+                    "value": 12,
+                    "unit": "month",
+                    "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010551%3A240007%3A202610%3AM%3A12#term_months",
+                    "as_of": "2026-11-13"
+                  },
+                  "base_rate_basis": "advertised_base_rate",
+                  "max_rate_basis": "advertised_max_rate",
+                  "rate_type": "복리",
+                  "rate_type_code": "M"
+                }
+              ],
+              "join_method": [
+                "인터넷"
+              ],
+              "eligible_member": "-제한없음",
+              "special_condition": "-",
+              "additional_note": "-인터넷 전용",
+              "join_restriction_code": "1",
+              "catalog_conditions": {
+                "schema_version": "catalog_conditions.v1",
+                "basis": "catalog_record",
+                "detail_loaded": true,
+                "records": [
+                  {
+                    "field": "eligible_member",
+                    "scope": "eligibility",
+                    "label": "가입 대상",
+                    "status": "disclosed",
+                    "evidence_ref": "deposit|fss:deposit:0010551:240007|eligible_member|processed"
+                  },
+                  {
+                    "field": "special_condition",
+                    "scope": "preferential_rate",
+                    "label": "우대 및 특별 조건",
+                    "status": "not_listed",
+                    "evidence_ref": "deposit|fss:deposit:0010551:240007|special_condition|processed"
+                  },
+                  {
+                    "field": "join_restriction_code",
+                    "scope": "eligibility",
+                    "label": "가입 제한 분류",
+                    "status": "no_restriction",
+                    "evidence_ref": "neo4j:FinancialProduct:fss%3Adeposit%3A0010551%3A240007#join_restriction_code"
+                  },
+                  {
+                    "field": "additional_note",
+                    "scope": "note",
+                    "label": "기타 공시 사항",
+                    "status": "disclosed",
+                    "evidence_ref": "deposit|fss:deposit:0010551:240007|additional_note|processed"
+                  },
+                  {
+                    "field": "principal_limit_krw",
+                    "scope": "amount_limit",
+                    "label": "예치 한도",
+                    "status": "not_listed"
+                  }
+                ]
+              },
+              "condition_source_refs": [
+                {
+                  "field": "eligible_member",
+                  "evidence_ref": "deposit|fss:deposit:0010551:240007|eligible_member|processed"
+                },
+                {
+                  "field": "special_condition",
+                  "evidence_ref": "deposit|fss:deposit:0010551:240007|special_condition|processed"
+                }
+              ]
+            },
+            "evidence_refs": [
+              "deposit|fss:deposit:0010551:240007:202610:M:12|base_rate|processed",
+              "deposit|fss:deposit:0010551:240007:202610:M:12|max_rate|processed",
+              "deposit|fss:deposit:0010551:240007|additional_note|processed",
+              "deposit|fss:deposit:0010551:240007|eligible_member|processed",
+              "deposit|fss:deposit:0010551:240007|join_method|processed",
+              "deposit|fss:deposit:0010551:240007|special_condition|processed",
+              "neo4j:FinancialProduct:fss%3Adeposit%3A0010551%3A240007#join_restriction_code",
+              "neo4j:FinancialProduct:fss%3Adeposit%3A0010551%3A240007#product_name",
+              "neo4j:Institution:0010551#institution_name",
+              "neo4j:ProductDisclosure:fss%3Adeposit%3A0010551%3A240007%3A202610#disclosure_month",
+              "neo4j:ProductDisclosure:fss%3Adeposit%3A0010551%3A240007%3A202610#disclosure_start_date",
+              "neo4j:RateOption:fss%3Adeposit%3A0010551%3A240007%3A202610%3AM%3A12#term_months"
+            ],
+            "condition_assessment": {
+              "assessment_scope": "catalog_record",
+              "eligibility_status": "eligible",
+              "availability_status": "unknown",
+              "conditions": [
+                {
+                  "field": "eligible_member",
+                  "scope": "eligibility",
+                  "label": "가입 대상",
+                  "status": "disclosed",
+                  "evidence_ref": "deposit|fss:deposit:0010551:240007|eligible_member|processed",
+                  "source_text": "-제한없음"
+                },
+                {
+                  "field": "special_condition",
+                  "scope": "preferential_rate",
+                  "label": "우대 및 특별 조건",
+                  "status": "not_listed",
+                  "evidence_ref": "deposit|fss:deposit:0010551:240007|special_condition|processed",
+                  "source_text": "-"
+                },
+                {
+                  "field": "principal_limit_krw",
+                  "scope": "amount_limit",
+                  "label": "예치 한도",
+                  "status": "not_listed"
+                }
+              ],
+              "actual_rate_status": "not_confirmed",
+              "preferential_rate_caveat": false,
+              "complete": true,
+              "note": "공시 기록 기준이며 실제 가입·수혜 심사 및 적용금리와 구분합니다."
+            },
+            "dashboard_calculation_ids": []
+          }
+        ],
+        "baseline_ref": null,
+        "objective_coverage": {
+          "schema_version": "coverage.v1",
+          "status": "partial",
+          "basis": "reviewed_task_and_reference_coverage_not_semantic_guarantee",
+          "tasks": [
+            {
+              "task_id": "product_search",
+              "run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+              "scenario_id": null,
+              "agent": "product",
+              "status": "covered",
+              "reason_codes": [],
+              "reference_count": 15,
+              "search_outcome": "found"
+            },
+            {
+              "task_id": "principal_check",
+              "run_id": "run_30e2d7290f02424095823ee69e2bf179",
+              "scenario_id": null,
+              "agent": "fund",
+              "status": "covered",
+              "reason_codes": [],
+              "reference_count": 3
+            },
+            {
+              "task_id": "candidate__e4bef37cdcf1300e873dcab4912e7091",
+              "run_id": "run_4eb326589a444a4bba68f637f4ea3da1",
+              "scenario_id": null,
+              "agent": "fund",
+              "status": "unavailable",
+              "reason_codes": [
+                "REVIEW_NOT_PASSED"
+              ],
+              "reference_count": 0,
+              "candidate_scope": {
+                "template_task_id": "candidate_maturity_calculation_v2",
+                "source_task_id": "product_search",
+                "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                "plan_revision": 2,
+                "candidate_id": "product:fss:deposit:0010438:240016",
+                "rate_option_id": "fss:deposit:0010438:240016:202610:M:12"
+              }
+            },
+            {
+              "task_id": "candidate__435399d5081f20e29ea10fcd229c8ef7",
+              "run_id": "run_6d4e1097d8d842eb9c961e3f3dc0ed50",
+              "scenario_id": null,
+              "agent": "fund",
+              "status": "unavailable",
+              "reason_codes": [
+                "REVIEW_NOT_PASSED"
+              ],
+              "reference_count": 0,
+              "candidate_scope": {
+                "template_task_id": "candidate_maturity_calculation_v2",
+                "source_task_id": "product_search",
+                "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                "plan_revision": 2,
+                "candidate_id": "product:fss:deposit:0010488:240050",
+                "rate_option_id": "fss:deposit:0010488:240050:202610:M:12"
+              }
+            },
+            {
+              "task_id": "candidate__8d8af8f3631f0d8689f805894b5d6299",
+              "run_id": "run_bb1c56a08c444a6cb24a0bc6d2038905",
+              "scenario_id": null,
+              "agent": "fund",
+              "status": "unavailable",
+              "reason_codes": [
+                "REVIEW_NOT_PASSED"
+              ],
+              "reference_count": 0,
+              "candidate_scope": {
+                "template_task_id": "candidate_maturity_calculation_v2",
+                "source_task_id": "product_search",
+                "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                "plan_revision": 2,
+                "candidate_id": "product:fss:deposit:0010551:240007",
+                "rate_option_id": "fss:deposit:0010551:240007:202610:M:12"
+              }
+            }
+          ],
+          "scenarios": [],
+          "goals": [],
+          "verified_task_count": 2,
+          "unresolved_task_count": 3
+        },
+        "verified_comparison_view": {
+          "status": "side_by_side_only",
+          "coverage_status": "partial",
+          "groups": [
+            {
+              "calculation_id": "calculation_77e7d064fdd2d3055807bcbd94e77f25",
+              "source_task_id": "principal_check",
+              "source_run_id": "run_30e2d7290f02424095823ee69e2bf179",
+              "scenario_id": null,
+              "candidate_refs": [],
+              "metric_ids": [
+                "principal_check:run_30e2d7290f02424095823ee69e2bf179:allocation:deposit_total_krw",
+                "principal_check:run_30e2d7290f02424095823ee69e2bf179:allocation:emergency_reserve_krw",
+                "principal_check:run_30e2d7290f02424095823ee69e2bf179:allocation:principal_krw"
+              ]
+            }
+          ],
+          "candidate_metric_rows": [],
+          "winner": null,
+          "note": "검증된 독립 계산을 표시합니다. 평가 기간·세금·납입 조건이 다른 수치를 직접 비교하지 않습니다."
+        }
+      },
+      "pending_input": [],
+      "final_advice_validation": "passed",
+      "execution": {
+        "elapsed_ms": 68718,
+        "llm_calls": 16,
+        "tasks": [
+          {
+            "task_id": "product_search",
+            "agent": "product",
+            "scenario_id": null,
+            "run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+            "status": "completed",
+            "depends_on": [],
+            "error_type": null,
+            "candidate_scope": null
+          },
+          {
+            "task_id": "principal_check",
+            "agent": "fund",
+            "scenario_id": null,
+            "run_id": "run_30e2d7290f02424095823ee69e2bf179",
+            "status": "completed",
+            "depends_on": [],
+            "error_type": null,
+            "candidate_scope": null
+          },
+          {
+            "task_id": "candidate__e4bef37cdcf1300e873dcab4912e7091",
+            "agent": "fund",
+            "scenario_id": null,
+            "run_id": "run_4eb326589a444a4bba68f637f4ea3da1",
+            "status": "completed",
+            "depends_on": [
+              "product_search"
+            ],
+            "error_type": null,
+            "candidate_scope": {
+              "template_task_id": "candidate_maturity_calculation_v2",
+              "source_task_id": "product_search",
+              "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+              "plan_revision": 2,
+              "candidate_id": "product:fss:deposit:0010438:240016",
+              "rate_option_id": "fss:deposit:0010438:240016:202610:M:12"
+            }
+          },
+          {
+            "task_id": "candidate__435399d5081f20e29ea10fcd229c8ef7",
+            "agent": "fund",
+            "scenario_id": null,
+            "run_id": "run_6d4e1097d8d842eb9c961e3f3dc0ed50",
+            "status": "completed",
+            "depends_on": [
+              "product_search"
+            ],
+            "error_type": null,
+            "candidate_scope": {
+              "template_task_id": "candidate_maturity_calculation_v2",
+              "source_task_id": "product_search",
+              "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+              "plan_revision": 2,
+              "candidate_id": "product:fss:deposit:0010488:240050",
+              "rate_option_id": "fss:deposit:0010488:240050:202610:M:12"
+            }
+          },
+          {
+            "task_id": "candidate__8d8af8f3631f0d8689f805894b5d6299",
+            "agent": "fund",
+            "scenario_id": null,
+            "run_id": "run_bb1c56a08c444a6cb24a0bc6d2038905",
+            "status": "completed",
+            "depends_on": [
+              "product_search"
+            ],
+            "error_type": null,
+            "candidate_scope": {
+              "template_task_id": "candidate_maturity_calculation_v2",
+              "source_task_id": "product_search",
+              "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+              "plan_revision": 2,
+              "candidate_id": "product:fss:deposit:0010551:240007",
+              "rate_option_id": "fss:deposit:0010551:240007:202610:M:12"
+            }
+          }
+        ],
+        "candidate_delivery": [
+          {
+            "task_id": "product_search",
+            "agent": "product",
+            "status": "completed",
+            "mode": "recommendations",
+            "search_outcome": "found",
+            "search_selected_count": 3,
+            "evidence_status": "passed",
+            "reflection_status": "passed",
+            "verified_catalog_count": 3,
+            "displayed_card_count": 3
+          }
+        ],
+        "clarification_origin": null
+      }
+    },
+    "turns": [
+      {
+        "request_type": "initial",
+        "http_status": 200,
+        "result": {
+          "consultation_id": "consultation_dec09bb74b844c7d9da54ddcbc4f05ae",
+          "status": "waiting_for_user",
+          "error_code": null,
+          "answer": "별도로 보관할 비상금을(를) 알려주세요.\n희망 저축 또는 예치 기간을(를) 알려주세요.",
+          "questions": [
+            {
+              "id": "ask_01",
+              "question": "별도로 보관할 비상금을(를) 알려주세요.",
+              "fields": [
+                "emergency_reserve_krw"
+              ],
+              "target": "supervisor",
+              "scenario_id": null,
+              "status": "pending",
+              "field_specs": [
+                {
+                  "key": "emergency_reserve_krw",
+                  "label": "별도로 보관할 비상금",
+                  "kind": "money"
+                }
+              ],
+              "partial_values": {}
+            },
+            {
+              "id": "ask_02",
+              "question": "희망 저축 또는 예치 기간을(를) 알려주세요.",
+              "fields": [
+                "term_months"
+              ],
+              "target": "supervisor",
+              "scenario_id": null,
+              "status": "pending",
+              "field_specs": [
+                {
+                  "key": "term_months",
+                  "label": "희망 저축 또는 예치 기간",
+                  "kind": "months"
+                }
+              ],
+              "partial_values": {}
+            }
+          ],
+          "candidate_cards": [],
+          "comparisons": [],
+          "dashboard": null,
+          "pending_input": [
+            {
+              "id": "ask_01",
+              "question": "별도로 보관할 비상금을(를) 알려주세요.",
+              "fields": [
+                "emergency_reserve_krw"
+              ],
+              "target": "supervisor",
+              "scenario_id": null,
+              "status": "pending",
+              "field_specs": [
+                {
+                  "key": "emergency_reserve_krw",
+                  "label": "별도로 보관할 비상금",
+                  "kind": "money"
+                }
+              ],
+              "partial_values": {}
+            },
+            {
+              "id": "ask_02",
+              "question": "희망 저축 또는 예치 기간을(를) 알려주세요.",
+              "fields": [
+                "term_months"
+              ],
+              "target": "supervisor",
+              "scenario_id": null,
+              "status": "pending",
+              "field_specs": [
+                {
+                  "key": "term_months",
+                  "label": "희망 저축 또는 예치 기간",
+                  "kind": "months"
+                }
+              ],
+              "partial_values": {}
+            }
+          ],
+          "final_advice_validation": null,
+          "execution": {
+            "elapsed_ms": 1953,
+            "llm_calls": 0,
+            "tasks": [],
+            "candidate_delivery": [],
+            "clarification_origin": "supervisor_required_input"
+          }
+        }
+      },
+      {
+        "request_type": "followup",
+        "http_status": 200,
+        "result": {
+          "consultation_id": "consultation_dec09bb74b844c7d9da54ddcbc4f05ae",
+          "status": "partial",
+          "error_code": null,
+          "answer": "말씀하신 자금은 일부를 바로 쓸 수 있게 남기고, 나머지만 예금으로 묶는 방식이 목적에 맞습니다. 예금 후보는 공시 조건을 확인한 뒤 선택하되, 실제 적용금리와 판매 여부는 가입 전에 확인하세요.\n\n자금 배분\n확인된 배분안은 추정 10,000,000원 중 추정 3,000,000원을 비상자금으로 남기고 추정 7,000,000원를 예치하는 것입니다. 당장 꺼내 쓸 가능성이 있는 돈은 정기예금에 넣지 말고, 바로 인출 가능한 곳에 두는 편이 요청하신 유동성 조건에 맞습니다. 이 자료에서는 비상자금을 둘 구체적인 상품 후보까지 비교하지 않았습니다.\n\n예금 후보 선택\n예치분은 e-정기예금, e-회전정기예금, 인터넷정기예금의 상품 기간 12개월, 상품 기간 12개월, 상품 기간 12개월 기간 조건을 기준으로 검토할 수 있습니다. 각 후보의 공시 기본금리와 최고금리는 각각 공시 기본금리 4.21%/년·공시 최고금리 4.21%/년, 공시 기본금리 4.2%/년·공시 최고금리 4.2%/년, 공시 기본금리 4.15%/년·공시 최고금리 4.15%/년입니다. 비교 자료가 나란히 제시하는 수준이므로 금리 차이로 우열이나 예상 수익을 단정하지 않겠습니다. 공시 금리가 실제로 적용되는지는 확정되지 않았습니다.\n\n가입 전 확인\n후보들의 가입 자격 판정은 자료상 기록이며 실제 가입 승인과 다릅니다. 판매 여부도 확인되지 않았으므로, 가입 전 현재 판매 중인지와 중도해지 시 조건을 확인한 뒤 예치하세요.\n\n비교 기준 및 결과\n동일한 조건으로 확인된 항목을 비교하거나, 조건이 다른 항목은 구분하여 표시합니다.\n\n주의사항\n- 일부 작업 또는 참조가 검증되지 않아 제외되었습니다. 아래 안내는 확인된 범위의 결과입니다.\n- 후보별 공시 조건과 자격을 나란히 표시합니다. 최고금리를 실제 적용금리로 보거나 서로 다른 정책 혜택을 합산하지 않습니다.\n\n요청의 일부 작업 또는 조건을 확인하지 못했습니다. 아래 내용은 검증된 범위의 결과이며 전체 추천이나 비교가 완료된 것은 아닙니다.",
+          "questions": null,
+          "candidate_cards": [
+            {
+              "ref": {
+                "source_task_id": "product_search",
+                "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                "candidate_id": "product:fss:deposit:0010438:240016"
+              },
+              "scenario_id": null,
+              "agent": "product",
+              "name": "e-정기예금",
+              "institution_name": "유니온저축은행",
+              "category": "deposit",
+              "eligibility": {
+                "status": "eligible",
+                "checks": [],
+                "matched_conditions": [],
+                "unverified_conditions": [],
+                "unmatched_conditions": [],
+                "assessment_scope": "catalog_record"
+              },
+              "availability": "unknown",
+              "as_of": "2026-11-17",
+              "summary_reason": "12개월 복리 옵션의 공시 기본·최고금리가 후보 중 가장 높으며, 가입 대상 제한 없음·우대조건 없음으로 기재되어 있습니다. 예치 한도는 공시 기록에 별도 기재되지 않았고, 인터넷·스마트폰 가입 방식입니다.",
+              "key_attributes": {
+                "institution_id": "0010438",
+                "institution_name": "유니온저축은행",
+                "disclosure_status": "unknown",
+                "disclosure_month": "202610",
+                "disclosure_start_date": "2026-11-17",
+                "disclosure_end_date": null,
+                "disclosure_end_date_status": "not_provided",
+                "rate_options": [
+                  {
+                    "rate_option_id": "fss:deposit:0010438:240016:202610:M:12",
+                    "disclosure_id": "fss:deposit:0010438:240016:202610",
+                    "base_rate": {
+                      "value": 4.21,
+                      "unit": "%/year",
+                      "evidence_ref": "deposit|fss:deposit:0010438:240016:202610:M:12|base_rate|processed",
+                      "as_of": "2026-11-17"
+                    },
+                    "max_rate": {
+                      "value": 4.21,
+                      "unit": "%/year",
+                      "evidence_ref": "deposit|fss:deposit:0010438:240016:202610:M:12|max_rate|processed",
+                      "as_of": "2026-11-17"
+                    },
+                    "term_months": {
+                      "value": 12,
+                      "unit": "month",
+                      "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010438%3A240016%3A202610%3AM%3A12#term_months",
+                      "as_of": "2026-11-17"
+                    },
+                    "base_rate_basis": "advertised_base_rate",
+                    "max_rate_basis": "advertised_max_rate",
+                    "rate_type": "복리",
+                    "rate_type_code": "M"
+                  }
+                ],
+                "join_method": [
+                  "인터넷",
+                  "스마트폰"
+                ],
+                "eligible_member": "제한없음",
+                "special_condition": "없음",
+                "additional_note": "2019년 7월 1일 이후 신규분\n*1개월미만 :계약일의 보통예금 이율\n*1개월~3개월 미만 :약정이율의 50%\n*3개월~6개월 미만 :약정이율의 55%\n* 6개월~24개월 미만 :약정이율의 60%\n* 24개월 이상 :약정이율의 70%",
+                "join_restriction_code": "1",
+                "catalog_conditions": {
+                  "schema_version": "catalog_conditions.v1",
+                  "basis": "catalog_record",
+                  "detail_loaded": true,
+                  "records": [
+                    {
+                      "field": "eligible_member",
+                      "scope": "eligibility",
+                      "label": "가입 대상",
+                      "status": "no_restriction",
+                      "evidence_ref": "deposit|fss:deposit:0010438:240016|eligible_member|processed"
+                    },
+                    {
+                      "field": "special_condition",
+                      "scope": "preferential_rate",
+                      "label": "우대 및 특별 조건",
+                      "status": "no_preferential_condition",
+                      "evidence_ref": "deposit|fss:deposit:0010438:240016|special_condition|processed"
+                    },
+                    {
+                      "field": "join_restriction_code",
+                      "scope": "eligibility",
+                      "label": "가입 제한 분류",
+                      "status": "no_restriction",
+                      "evidence_ref": "neo4j:FinancialProduct:fss%3Adeposit%3A0010438%3A240016#join_restriction_code"
+                    },
+                    {
+                      "field": "additional_note",
+                      "scope": "note",
+                      "label": "기타 공시 사항",
+                      "status": "disclosed",
+                      "evidence_ref": "deposit|fss:deposit:0010438:240016|additional_note|processed"
+                    },
+                    {
+                      "field": "principal_limit_krw",
+                      "scope": "amount_limit",
+                      "label": "예치 한도",
+                      "status": "not_listed"
+                    }
+                  ]
+                },
+                "condition_source_refs": [
+                  {
+                    "field": "eligible_member",
+                    "evidence_ref": "deposit|fss:deposit:0010438:240016|eligible_member|processed"
+                  },
+                  {
+                    "field": "special_condition",
+                    "evidence_ref": "deposit|fss:deposit:0010438:240016|special_condition|processed"
+                  }
+                ]
+              },
+              "evidence_refs": [
+                "deposit|fss:deposit:0010438:240016:202610:M:12|base_rate|processed",
+                "deposit|fss:deposit:0010438:240016:202610:M:12|max_rate|processed",
+                "deposit|fss:deposit:0010438:240016|additional_note|processed",
+                "deposit|fss:deposit:0010438:240016|eligible_member|processed",
+                "deposit|fss:deposit:0010438:240016|join_method|processed",
+                "deposit|fss:deposit:0010438:240016|special_condition|processed",
+                "neo4j:FinancialProduct:fss%3Adeposit%3A0010438%3A240016#join_restriction_code",
+                "neo4j:FinancialProduct:fss%3Adeposit%3A0010438%3A240016#product_name",
+                "neo4j:Institution:0010438#institution_name",
+                "neo4j:ProductDisclosure:fss%3Adeposit%3A0010438%3A240016%3A202610#disclosure_month",
+                "neo4j:ProductDisclosure:fss%3Adeposit%3A0010438%3A240016%3A202610#disclosure_start_date",
+                "neo4j:RateOption:fss%3Adeposit%3A0010438%3A240016%3A202610%3AM%3A12#term_months"
+              ],
+              "selected_for_answer": true,
+              "condition_assessment": {
+                "assessment_scope": "catalog_record",
+                "eligibility_status": "eligible",
+                "availability_status": "unknown",
+                "conditions": [
+                  {
+                    "field": "eligible_member",
+                    "scope": "eligibility",
+                    "label": "가입 대상",
+                    "status": "no_restriction",
+                    "evidence_ref": "deposit|fss:deposit:0010438:240016|eligible_member|processed",
+                    "source_text": "제한없음"
+                  },
+                  {
+                    "field": "special_condition",
+                    "scope": "preferential_rate",
+                    "label": "우대 및 특별 조건",
+                    "status": "no_preferential_condition",
+                    "evidence_ref": "deposit|fss:deposit:0010438:240016|special_condition|processed",
+                    "source_text": "없음"
+                  },
+                  {
+                    "field": "principal_limit_krw",
+                    "scope": "amount_limit",
+                    "label": "예치 한도",
+                    "status": "not_listed"
+                  }
+                ],
+                "actual_rate_status": "not_confirmed",
+                "preferential_rate_caveat": false,
+                "complete": true,
+                "note": "공시 기록 기준이며 실제 가입·수혜 심사 및 적용금리와 구분합니다."
+              },
+              "dashboard_calculation_ids": []
+            },
+            {
+              "ref": {
+                "source_task_id": "product_search",
+                "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                "candidate_id": "product:fss:deposit:0010488:240050"
+              },
+              "scenario_id": null,
+              "agent": "product",
+              "name": "e-회전정기예금",
+              "institution_name": "우리금융저축은행",
+              "category": "deposit",
+              "eligibility": {
+                "status": "eligible",
+                "checks": [],
+                "matched_conditions": [],
+                "unverified_conditions": [],
+                "unmatched_conditions": [],
+                "assessment_scope": "catalog_record"
+              },
+              "availability": "unknown",
+              "as_of": "2026-11-18",
+              "summary_reason": "12개월 복리 옵션의 공시 기본·최고금리가 다음으로 높고, 가입 대상 제한 없음으로 기재되어 있습니다. 예치 한도와 우대조건은 공시 기록에 별도 기재되지 않았으며, 인터넷·스마트폰 가입 방식입니다.",
+              "key_attributes": {
+                "institution_id": "0010488",
+                "institution_name": "우리금융저축은행",
+                "disclosure_status": "unknown",
+                "disclosure_month": "202610",
+                "disclosure_start_date": "2026-11-18",
+                "disclosure_end_date": null,
+                "disclosure_end_date_status": "not_provided",
+                "rate_options": [
+                  {
+                    "rate_option_id": "fss:deposit:0010488:240050:202610:M:12",
+                    "disclosure_id": "fss:deposit:0010488:240050:202610",
+                    "base_rate": {
+                      "value": 4.2,
+                      "unit": "%/year",
+                      "evidence_ref": "deposit|fss:deposit:0010488:240050:202610:M:12|base_rate|processed",
+                      "as_of": "2026-11-18"
+                    },
+                    "max_rate": {
+                      "value": 4.2,
+                      "unit": "%/year",
+                      "evidence_ref": "deposit|fss:deposit:0010488:240050:202610:M:12|max_rate|processed",
+                      "as_of": "2026-11-18"
+                    },
+                    "term_months": {
+                      "value": 12,
+                      "unit": "month",
+                      "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010488%3A240050%3A202610%3AM%3A12#term_months",
+                      "as_of": "2026-11-18"
+                    },
+                    "base_rate_basis": "advertised_base_rate",
+                    "max_rate_basis": "advertised_max_rate",
+                    "rate_type": "복리",
+                    "rate_type_code": "M"
+                  }
+                ],
+                "join_method": [
+                  "인터넷",
+                  "스마트폰"
+                ],
+                "eligible_member": "제한없음",
+                "special_condition": "-",
+                "additional_note": "-",
+                "join_restriction_code": "1",
+                "catalog_conditions": {
+                  "schema_version": "catalog_conditions.v1",
+                  "basis": "catalog_record",
+                  "detail_loaded": true,
+                  "records": [
+                    {
+                      "field": "eligible_member",
+                      "scope": "eligibility",
+                      "label": "가입 대상",
+                      "status": "no_restriction",
+                      "evidence_ref": "deposit|fss:deposit:0010488:240050|eligible_member|processed"
+                    },
+                    {
+                      "field": "special_condition",
+                      "scope": "preferential_rate",
+                      "label": "우대 및 특별 조건",
+                      "status": "not_listed",
+                      "evidence_ref": "deposit|fss:deposit:0010488:240050|special_condition|processed"
+                    },
+                    {
+                      "field": "join_restriction_code",
+                      "scope": "eligibility",
+                      "label": "가입 제한 분류",
+                      "status": "no_restriction",
+                      "evidence_ref": "neo4j:FinancialProduct:fss%3Adeposit%3A0010488%3A240050#join_restriction_code"
+                    },
+                    {
+                      "field": "additional_note",
+                      "scope": "note",
+                      "label": "기타 공시 사항",
+                      "status": "not_listed",
+                      "evidence_ref": "deposit|fss:deposit:0010488:240050|additional_note|processed"
+                    },
+                    {
+                      "field": "principal_limit_krw",
+                      "scope": "amount_limit",
+                      "label": "예치 한도",
+                      "status": "not_listed"
+                    }
+                  ]
+                },
+                "condition_source_refs": [
+                  {
+                    "field": "eligible_member",
+                    "evidence_ref": "deposit|fss:deposit:0010488:240050|eligible_member|processed"
+                  },
+                  {
+                    "field": "special_condition",
+                    "evidence_ref": "deposit|fss:deposit:0010488:240050|special_condition|processed"
+                  }
+                ]
+              },
+              "evidence_refs": [
+                "deposit|fss:deposit:0010488:240050:202610:M:12|base_rate|processed",
+                "deposit|fss:deposit:0010488:240050:202610:M:12|max_rate|processed",
+                "deposit|fss:deposit:0010488:240050|additional_note|processed",
+                "deposit|fss:deposit:0010488:240050|eligible_member|processed",
+                "deposit|fss:deposit:0010488:240050|join_method|processed",
+                "deposit|fss:deposit:0010488:240050|special_condition|processed",
+                "neo4j:FinancialProduct:fss%3Adeposit%3A0010488%3A240050#join_restriction_code",
+                "neo4j:FinancialProduct:fss%3Adeposit%3A0010488%3A240050#product_name",
+                "neo4j:Institution:0010488#institution_name",
+                "neo4j:ProductDisclosure:fss%3Adeposit%3A0010488%3A240050%3A202610#disclosure_month",
+                "neo4j:ProductDisclosure:fss%3Adeposit%3A0010488%3A240050%3A202610#disclosure_start_date",
+                "neo4j:RateOption:fss%3Adeposit%3A0010488%3A240050%3A202610%3AM%3A12#term_months"
+              ],
+              "selected_for_answer": true,
+              "condition_assessment": {
+                "assessment_scope": "catalog_record",
+                "eligibility_status": "eligible",
+                "availability_status": "unknown",
+                "conditions": [
+                  {
+                    "field": "eligible_member",
+                    "scope": "eligibility",
+                    "label": "가입 대상",
+                    "status": "no_restriction",
+                    "evidence_ref": "deposit|fss:deposit:0010488:240050|eligible_member|processed",
+                    "source_text": "제한없음"
+                  },
+                  {
+                    "field": "special_condition",
+                    "scope": "preferential_rate",
+                    "label": "우대 및 특별 조건",
+                    "status": "not_listed",
+                    "evidence_ref": "deposit|fss:deposit:0010488:240050|special_condition|processed",
+                    "source_text": "-"
+                  },
+                  {
+                    "field": "principal_limit_krw",
+                    "scope": "amount_limit",
+                    "label": "예치 한도",
+                    "status": "not_listed"
+                  }
+                ],
+                "actual_rate_status": "not_confirmed",
+                "preferential_rate_caveat": false,
+                "complete": true,
+                "note": "공시 기록 기준이며 실제 가입·수혜 심사 및 적용금리와 구분합니다."
+              },
+              "dashboard_calculation_ids": []
+            },
+            {
+              "ref": {
+                "source_task_id": "product_search",
+                "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                "candidate_id": "product:fss:deposit:0010551:240007"
+              },
+              "scenario_id": null,
+              "agent": "product",
+              "name": "인터넷정기예금",
+              "institution_name": "드림저축은행",
+              "category": "deposit",
+              "eligibility": {
+                "status": "eligible",
+                "checks": [],
+                "matched_conditions": [],
+                "unverified_conditions": [],
+                "unmatched_conditions": [],
+                "assessment_scope": "catalog_record"
+              },
+              "availability": "unknown",
+              "as_of": "2026-11-13",
+              "summary_reason": "12개월 복리 옵션의 공시 기본·최고금리가 세 번째로 높습니다. 가입 대상 제한 없음으로 기재되어 있고 인터넷 전용 상품입니다. 예치 한도와 우대조건은 공시 기록에 별도 기재되지 않았습니다.",
+              "key_attributes": {
+                "institution_id": "0010551",
+                "institution_name": "드림저축은행",
+                "disclosure_status": "unknown",
+                "disclosure_month": "202610",
+                "disclosure_start_date": "2026-11-13",
+                "disclosure_end_date": null,
+                "disclosure_end_date_status": "not_provided",
+                "rate_options": [
+                  {
+                    "rate_option_id": "fss:deposit:0010551:240007:202610:M:12",
+                    "disclosure_id": "fss:deposit:0010551:240007:202610",
+                    "base_rate": {
+                      "value": 4.15,
+                      "unit": "%/year",
+                      "evidence_ref": "deposit|fss:deposit:0010551:240007:202610:M:12|base_rate|processed",
+                      "as_of": "2026-11-13"
+                    },
+                    "max_rate": {
+                      "value": 4.15,
+                      "unit": "%/year",
+                      "evidence_ref": "deposit|fss:deposit:0010551:240007:202610:M:12|max_rate|processed",
+                      "as_of": "2026-11-13"
+                    },
+                    "term_months": {
+                      "value": 12,
+                      "unit": "month",
+                      "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010551%3A240007%3A202610%3AM%3A12#term_months",
+                      "as_of": "2026-11-13"
+                    },
+                    "base_rate_basis": "advertised_base_rate",
+                    "max_rate_basis": "advertised_max_rate",
+                    "rate_type": "복리",
+                    "rate_type_code": "M"
+                  }
+                ],
+                "join_method": [
+                  "인터넷"
+                ],
+                "eligible_member": "-제한없음",
+                "special_condition": "-",
+                "additional_note": "-인터넷 전용",
+                "join_restriction_code": "1",
+                "catalog_conditions": {
+                  "schema_version": "catalog_conditions.v1",
+                  "basis": "catalog_record",
+                  "detail_loaded": true,
+                  "records": [
+                    {
+                      "field": "eligible_member",
+                      "scope": "eligibility",
+                      "label": "가입 대상",
+                      "status": "disclosed",
+                      "evidence_ref": "deposit|fss:deposit:0010551:240007|eligible_member|processed"
+                    },
+                    {
+                      "field": "special_condition",
+                      "scope": "preferential_rate",
+                      "label": "우대 및 특별 조건",
+                      "status": "not_listed",
+                      "evidence_ref": "deposit|fss:deposit:0010551:240007|special_condition|processed"
+                    },
+                    {
+                      "field": "join_restriction_code",
+                      "scope": "eligibility",
+                      "label": "가입 제한 분류",
+                      "status": "no_restriction",
+                      "evidence_ref": "neo4j:FinancialProduct:fss%3Adeposit%3A0010551%3A240007#join_restriction_code"
+                    },
+                    {
+                      "field": "additional_note",
+                      "scope": "note",
+                      "label": "기타 공시 사항",
+                      "status": "disclosed",
+                      "evidence_ref": "deposit|fss:deposit:0010551:240007|additional_note|processed"
+                    },
+                    {
+                      "field": "principal_limit_krw",
+                      "scope": "amount_limit",
+                      "label": "예치 한도",
+                      "status": "not_listed"
+                    }
+                  ]
+                },
+                "condition_source_refs": [
+                  {
+                    "field": "eligible_member",
+                    "evidence_ref": "deposit|fss:deposit:0010551:240007|eligible_member|processed"
+                  },
+                  {
+                    "field": "special_condition",
+                    "evidence_ref": "deposit|fss:deposit:0010551:240007|special_condition|processed"
+                  }
+                ]
+              },
+              "evidence_refs": [
+                "deposit|fss:deposit:0010551:240007:202610:M:12|base_rate|processed",
+                "deposit|fss:deposit:0010551:240007:202610:M:12|max_rate|processed",
+                "deposit|fss:deposit:0010551:240007|additional_note|processed",
+                "deposit|fss:deposit:0010551:240007|eligible_member|processed",
+                "deposit|fss:deposit:0010551:240007|join_method|processed",
+                "deposit|fss:deposit:0010551:240007|special_condition|processed",
+                "neo4j:FinancialProduct:fss%3Adeposit%3A0010551%3A240007#join_restriction_code",
+                "neo4j:FinancialProduct:fss%3Adeposit%3A0010551%3A240007#product_name",
+                "neo4j:Institution:0010551#institution_name",
+                "neo4j:ProductDisclosure:fss%3Adeposit%3A0010551%3A240007%3A202610#disclosure_month",
+                "neo4j:ProductDisclosure:fss%3Adeposit%3A0010551%3A240007%3A202610#disclosure_start_date",
+                "neo4j:RateOption:fss%3Adeposit%3A0010551%3A240007%3A202610%3AM%3A12#term_months"
+              ],
+              "selected_for_answer": true,
+              "condition_assessment": {
+                "assessment_scope": "catalog_record",
+                "eligibility_status": "eligible",
+                "availability_status": "unknown",
+                "conditions": [
+                  {
+                    "field": "eligible_member",
+                    "scope": "eligibility",
+                    "label": "가입 대상",
+                    "status": "disclosed",
+                    "evidence_ref": "deposit|fss:deposit:0010551:240007|eligible_member|processed",
+                    "source_text": "-제한없음"
+                  },
+                  {
+                    "field": "special_condition",
+                    "scope": "preferential_rate",
+                    "label": "우대 및 특별 조건",
+                    "status": "not_listed",
+                    "evidence_ref": "deposit|fss:deposit:0010551:240007|special_condition|processed",
+                    "source_text": "-"
+                  },
+                  {
+                    "field": "principal_limit_krw",
+                    "scope": "amount_limit",
+                    "label": "예치 한도",
+                    "status": "not_listed"
+                  }
+                ],
+                "actual_rate_status": "not_confirmed",
+                "preferential_rate_caveat": false,
+                "complete": true,
+                "note": "공시 기록 기준이며 실제 가입·수혜 심사 및 적용금리와 구분합니다."
+              },
+              "dashboard_calculation_ids": []
+            }
+          ],
+          "comparisons": [
+            {
+              "kind": "candidate",
+              "status": "side_by_side",
+              "groups": [
+                {
+                  "scenario_id": null,
+                  "agent": "product",
+                  "category": "deposit",
+                  "columns": [
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "product_search",
+                        "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                        "candidate_id": "product:fss:deposit:0010438:240016"
+                      },
+                      "name": "e-정기예금",
+                      "eligibility_status": "eligible",
+                      "availability": "unknown",
+                      "as_of": "2026-11-17"
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "product_search",
+                        "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                        "candidate_id": "product:fss:deposit:0010488:240050"
+                      },
+                      "name": "e-회전정기예금",
+                      "eligibility_status": "eligible",
+                      "availability": "unknown",
+                      "as_of": "2026-11-18"
+                    },
+                    {
+                      "candidate_ref": {
+                        "source_task_id": "product_search",
+                        "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                        "candidate_id": "product:fss:deposit:0010551:240007"
+                      },
+                      "name": "인터넷정기예금",
+                      "eligibility_status": "eligible",
+                      "availability": "unknown",
+                      "as_of": "2026-11-13"
+                    }
+                  ],
+                  "rows": [
+                    {
+                      "name": "base_rate",
+                      "cells": [
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "product_search",
+                            "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                            "candidate_id": "product:fss:deposit:0010438:240016"
+                          },
+                          "metric": {
+                            "source_task_id": "product_search",
+                            "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                            "plan_revision": 2,
+                            "scenario_id": null,
+                            "name": "base_rate",
+                            "value": 4.21,
+                            "unit": "%/year",
+                            "evidence_ref": "deposit|fss:deposit:0010438:240016:202610:M:12|base_rate|processed",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:deposit:0010438:240016",
+                            "source_path": "key_attributes.rate_options.0.base_rate",
+                            "candidate_ref": {
+                              "source_task_id": "product_search",
+                              "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                              "candidate_id": "product:fss:deposit:0010438:240016"
+                            },
+                            "as_of": "2026-11-17",
+                            "rate_basis": "advertised_base_rate"
+                          }
+                        },
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "product_search",
+                            "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                            "candidate_id": "product:fss:deposit:0010488:240050"
+                          },
+                          "metric": {
+                            "source_task_id": "product_search",
+                            "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                            "plan_revision": 2,
+                            "scenario_id": null,
+                            "name": "base_rate",
+                            "value": 4.2,
+                            "unit": "%/year",
+                            "evidence_ref": "deposit|fss:deposit:0010488:240050:202610:M:12|base_rate|processed",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:deposit:0010488:240050",
+                            "source_path": "key_attributes.rate_options.0.base_rate",
+                            "candidate_ref": {
+                              "source_task_id": "product_search",
+                              "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                              "candidate_id": "product:fss:deposit:0010488:240050"
+                            },
+                            "as_of": "2026-11-18",
+                            "rate_basis": "advertised_base_rate"
+                          }
+                        },
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "product_search",
+                            "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                            "candidate_id": "product:fss:deposit:0010551:240007"
+                          },
+                          "metric": {
+                            "source_task_id": "product_search",
+                            "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                            "plan_revision": 2,
+                            "scenario_id": null,
+                            "name": "base_rate",
+                            "value": 4.15,
+                            "unit": "%/year",
+                            "evidence_ref": "deposit|fss:deposit:0010551:240007:202610:M:12|base_rate|processed",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:deposit:0010551:240007",
+                            "source_path": "key_attributes.rate_options.0.base_rate",
+                            "candidate_ref": {
+                              "source_task_id": "product_search",
+                              "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                              "candidate_id": "product:fss:deposit:0010551:240007"
+                            },
+                            "as_of": "2026-11-13",
+                            "rate_basis": "advertised_base_rate"
+                          }
+                        }
+                      ],
+                      "status": "side_by_side_only"
+                    },
+                    {
+                      "name": "max_rate",
+                      "cells": [
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "product_search",
+                            "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                            "candidate_id": "product:fss:deposit:0010438:240016"
+                          },
+                          "metric": {
+                            "source_task_id": "product_search",
+                            "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                            "plan_revision": 2,
+                            "scenario_id": null,
+                            "name": "max_rate",
+                            "value": 4.21,
+                            "unit": "%/year",
+                            "evidence_ref": "deposit|fss:deposit:0010438:240016:202610:M:12|max_rate|processed",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:deposit:0010438:240016",
+                            "source_path": "key_attributes.rate_options.0.max_rate",
+                            "candidate_ref": {
+                              "source_task_id": "product_search",
+                              "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                              "candidate_id": "product:fss:deposit:0010438:240016"
+                            },
+                            "as_of": "2026-11-17",
+                            "rate_basis": "advertised_max_rate"
+                          }
+                        },
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "product_search",
+                            "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                            "candidate_id": "product:fss:deposit:0010488:240050"
+                          },
+                          "metric": {
+                            "source_task_id": "product_search",
+                            "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                            "plan_revision": 2,
+                            "scenario_id": null,
+                            "name": "max_rate",
+                            "value": 4.2,
+                            "unit": "%/year",
+                            "evidence_ref": "deposit|fss:deposit:0010488:240050:202610:M:12|max_rate|processed",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:deposit:0010488:240050",
+                            "source_path": "key_attributes.rate_options.0.max_rate",
+                            "candidate_ref": {
+                              "source_task_id": "product_search",
+                              "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                              "candidate_id": "product:fss:deposit:0010488:240050"
+                            },
+                            "as_of": "2026-11-18",
+                            "rate_basis": "advertised_max_rate"
+                          }
+                        },
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "product_search",
+                            "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                            "candidate_id": "product:fss:deposit:0010551:240007"
+                          },
+                          "metric": {
+                            "source_task_id": "product_search",
+                            "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                            "plan_revision": 2,
+                            "scenario_id": null,
+                            "name": "max_rate",
+                            "value": 4.15,
+                            "unit": "%/year",
+                            "evidence_ref": "deposit|fss:deposit:0010551:240007:202610:M:12|max_rate|processed",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:deposit:0010551:240007",
+                            "source_path": "key_attributes.rate_options.0.max_rate",
+                            "candidate_ref": {
+                              "source_task_id": "product_search",
+                              "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                              "candidate_id": "product:fss:deposit:0010551:240007"
+                            },
+                            "as_of": "2026-11-13",
+                            "rate_basis": "advertised_max_rate"
+                          }
+                        }
+                      ],
+                      "status": "side_by_side_only"
+                    },
+                    {
+                      "name": "term_months",
+                      "cells": [
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "product_search",
+                            "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                            "candidate_id": "product:fss:deposit:0010438:240016"
+                          },
+                          "metric": {
+                            "source_task_id": "product_search",
+                            "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                            "plan_revision": 2,
+                            "scenario_id": null,
+                            "name": "term_months",
+                            "value": 12,
+                            "unit": "month",
+                            "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010438%3A240016%3A202610%3AM%3A12#term_months",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:deposit:0010438:240016",
+                            "source_path": "key_attributes.rate_options.0.term_months",
+                            "candidate_ref": {
+                              "source_task_id": "product_search",
+                              "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                              "candidate_id": "product:fss:deposit:0010438:240016"
+                            },
+                            "as_of": "2026-11-17"
+                          }
+                        },
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "product_search",
+                            "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                            "candidate_id": "product:fss:deposit:0010488:240050"
+                          },
+                          "metric": {
+                            "source_task_id": "product_search",
+                            "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                            "plan_revision": 2,
+                            "scenario_id": null,
+                            "name": "term_months",
+                            "value": 12,
+                            "unit": "month",
+                            "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010488%3A240050%3A202610%3AM%3A12#term_months",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:deposit:0010488:240050",
+                            "source_path": "key_attributes.rate_options.0.term_months",
+                            "candidate_ref": {
+                              "source_task_id": "product_search",
+                              "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                              "candidate_id": "product:fss:deposit:0010488:240050"
+                            },
+                            "as_of": "2026-11-18"
+                          }
+                        },
+                        {
+                          "candidate_ref": {
+                            "source_task_id": "product_search",
+                            "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                            "candidate_id": "product:fss:deposit:0010551:240007"
+                          },
+                          "metric": {
+                            "source_task_id": "product_search",
+                            "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                            "plan_revision": 2,
+                            "scenario_id": null,
+                            "name": "term_months",
+                            "value": 12,
+                            "unit": "month",
+                            "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010551%3A240007%3A202610%3AM%3A12#term_months",
+                            "value_kind": "estimated",
+                            "candidate_id": "product:fss:deposit:0010551:240007",
+                            "source_path": "key_attributes.rate_options.0.term_months",
+                            "candidate_ref": {
+                              "source_task_id": "product_search",
+                              "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                              "candidate_id": "product:fss:deposit:0010551:240007"
+                            },
+                            "as_of": "2026-11-13"
+                          }
+                        }
+                      ],
+                      "status": "side_by_side_only"
+                    }
+                  ]
+                }
+              ],
+              "warnings": [
+                "후보별 공시 조건과 자격을 나란히 표시합니다. 최고금리를 실제 적용금리로 보거나 서로 다른 정책 혜택을 합산하지 않습니다."
+              ]
+            }
+          ],
+          "dashboard": {
+            "schema_version": "dashboard.v1",
+            "presentation_version": 2,
+            "scope": "consultation",
+            "scenarios": [],
+            "metrics": [
+              {
+                "source_task_id": "principal_check",
+                "source_run_id": "run_30e2d7290f02424095823ee69e2bf179",
+                "plan_revision": 2,
+                "scenario_id": null,
+                "metric_id": "principal_check:run_30e2d7290f02424095823ee69e2bf179:allocation:deposit_total_krw",
+                "name": "deposit_total_krw",
+                "value": 10000000,
+                "unit": "KRW",
+                "value_kind": "estimated",
+                "evidence_ref": "calc:principal_check:run_30e2d7290f02424095823ee69e2bf179:allocation",
+                "as_of": "2026-12-08",
+                "calculation_alias": "allocation",
+                "dashboard_calculation_id": "calculation_77e7d064fdd2d3055807bcbd94e77f25",
+                "calculation_id": "calculation_77e7d064fdd2d3055807bcbd94e77f25",
+                "selected_for_answer": true
+              },
+              {
+                "source_task_id": "principal_check",
+                "source_run_id": "run_30e2d7290f02424095823ee69e2bf179",
+                "plan_revision": 2,
+                "scenario_id": null,
+                "metric_id": "principal_check:run_30e2d7290f02424095823ee69e2bf179:allocation:emergency_reserve_krw",
+                "name": "emergency_reserve_krw",
+                "value": 3000000,
+                "unit": "KRW",
+                "value_kind": "estimated",
+                "evidence_ref": "calc:principal_check:run_30e2d7290f02424095823ee69e2bf179:allocation",
+                "as_of": "2026-12-08",
+                "calculation_alias": "allocation",
+                "dashboard_calculation_id": "calculation_77e7d064fdd2d3055807bcbd94e77f25",
+                "calculation_id": "calculation_77e7d064fdd2d3055807bcbd94e77f25",
+                "selected_for_answer": true
+              },
+              {
+                "source_task_id": "principal_check",
+                "source_run_id": "run_30e2d7290f02424095823ee69e2bf179",
+                "plan_revision": 2,
+                "scenario_id": null,
+                "metric_id": "principal_check:run_30e2d7290f02424095823ee69e2bf179:allocation:principal_krw",
+                "name": "principal_krw",
+                "value": 7000000,
+                "unit": "KRW",
+                "value_kind": "estimated",
+                "evidence_ref": "calc:principal_check:run_30e2d7290f02424095823ee69e2bf179:allocation",
+                "as_of": "2026-12-08",
+                "calculation_alias": "allocation",
+                "dashboard_calculation_id": "calculation_77e7d064fdd2d3055807bcbd94e77f25",
+                "calculation_id": "calculation_77e7d064fdd2d3055807bcbd94e77f25",
+                "selected_for_answer": true
+              }
+            ],
+            "series": [],
+            "goals": [],
+            "asset_snapshots": [],
+            "roadmap": [],
+            "calculations": [
+              {
+                "calculation_id": "calculation_77e7d064fdd2d3055807bcbd94e77f25",
+                "tool": "calculate_deposit_allocation",
+                "label": "예치 자금 배분",
+                "scenario_id": null,
+                "source_task_id": "principal_check",
+                "source_run_id": "run_30e2d7290f02424095823ee69e2bf179",
+                "plan_revision": 2,
+                "calculation_alias": "allocation",
+                "evidence_ref": "calc:principal_check:run_30e2d7290f02424095823ee69e2bf179:allocation",
+                "as_of": "2026-12-08",
+                "value_kind": "estimated",
+                "amount_basis": null,
+                "feasible": null,
+                "candidate_refs": [],
+                "inputs": {
+                  "deposit_total_krw": 10000000,
+                  "emergency_reserve_krw": 3000000
+                },
+                "outputs": {
+                  "deposit_total_krw": 10000000,
+                  "emergency_reserve_krw": 3000000,
+                  "principal_krw": 7000000
+                },
+                "assumptions": [],
+                "warnings": [],
+                "baseline": null,
+                "events": [],
+                "first_cash_deficit": null
+              }
+            ],
+            "warnings": [],
+            "limitations": [
+              "일부 작업은 필요한 정보가 부족하거나 완료되지 않았습니다."
+            ],
+            "limitation_details": [
+              {
+                "source_task_id": "candidate__e4bef37cdcf1300e873dcab4912e7091",
+                "code": "REVIEW_NOT_PASSED"
+              },
+              {
+                "source_task_id": "candidate__435399d5081f20e29ea10fcd229c8ef7",
+                "code": "REVIEW_NOT_PASSED"
+              },
+              {
+                "source_task_id": "candidate__8d8af8f3631f0d8689f805894b5d6299",
+                "code": "REVIEW_NOT_PASSED"
+              }
+            ],
+            "candidate_catalog": [
+              {
+                "key": "product_search/run_1d20dc2e0575495db0226b56e00a3f29/product:fss:deposit:0010438:240016",
+                "ref": {
+                  "source_task_id": "product_search",
+                  "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                  "candidate_id": "product:fss:deposit:0010438:240016"
+                },
+                "name": "e-정기예금",
+                "linked_to_calculation": false,
+                "agent": "product",
+                "institution_name": "유니온저축은행",
+                "scenario_id": null,
+                "category": "deposit",
+                "availability": "unknown",
+                "as_of": "2026-11-17",
+                "eligibility_status": "eligible",
+                "eligibility": {
+                  "status": "eligible",
+                  "matched_conditions": [],
+                  "unverified_conditions": [],
+                  "checks": [],
+                  "assessment_scope": "catalog_record"
+                },
+                "summary_reason": "12개월 복리 옵션의 공시 기본·최고금리가 후보 중 가장 높으며, 가입 대상 제한 없음·우대조건 없음으로 기재되어 있습니다. 예치 한도는 공시 기록에 별도 기재되지 않았고, 인터넷·스마트폰 가입 방식입니다.",
+                "key_attributes": {
+                  "institution_id": "0010438",
+                  "institution_name": "유니온저축은행",
+                  "disclosure_status": "unknown",
+                  "disclosure_month": "202610",
+                  "disclosure_start_date": "2026-11-17",
+                  "disclosure_end_date": null,
+                  "disclosure_end_date_status": "not_provided",
+                  "rate_options": [
+                    {
+                      "rate_option_id": "fss:deposit:0010438:240016:202610:M:12",
+                      "disclosure_id": "fss:deposit:0010438:240016:202610",
+                      "base_rate": {
+                        "value": 4.21,
+                        "unit": "%/year",
+                        "evidence_ref": "deposit|fss:deposit:0010438:240016:202610:M:12|base_rate|processed",
+                        "as_of": "2026-11-17"
+                      },
+                      "max_rate": {
+                        "value": 4.21,
+                        "unit": "%/year",
+                        "evidence_ref": "deposit|fss:deposit:0010438:240016:202610:M:12|max_rate|processed",
+                        "as_of": "2026-11-17"
+                      },
+                      "term_months": {
+                        "value": 12,
+                        "unit": "month",
+                        "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010438%3A240016%3A202610%3AM%3A12#term_months",
+                        "as_of": "2026-11-17"
+                      },
+                      "base_rate_basis": "advertised_base_rate",
+                      "max_rate_basis": "advertised_max_rate",
+                      "rate_type": "복리",
+                      "rate_type_code": "M"
+                    }
+                  ],
+                  "join_method": [
+                    "인터넷",
+                    "스마트폰"
+                  ],
+                  "eligible_member": "제한없음",
+                  "special_condition": "없음",
+                  "additional_note": "2019년 7월 1일 이후 신규분\n*1개월미만 :계약일의 보통예금 이율\n*1개월~3개월 미만 :약정이율의 50%\n*3개월~6개월 미만 :약정이율의 55%\n* 6개월~24개월 미만 :약정이율의 60%\n* 24개월 이상 :약정이율의 70%",
+                  "join_restriction_code": "1",
+                  "catalog_conditions": {
+                    "schema_version": "catalog_conditions.v1",
+                    "basis": "catalog_record",
+                    "detail_loaded": true,
+                    "records": [
+                      {
+                        "field": "eligible_member",
+                        "scope": "eligibility",
+                        "label": "가입 대상",
+                        "status": "no_restriction",
+                        "evidence_ref": "deposit|fss:deposit:0010438:240016|eligible_member|processed"
+                      },
+                      {
+                        "field": "special_condition",
+                        "scope": "preferential_rate",
+                        "label": "우대 및 특별 조건",
+                        "status": "no_preferential_condition",
+                        "evidence_ref": "deposit|fss:deposit:0010438:240016|special_condition|processed"
+                      },
+                      {
+                        "field": "join_restriction_code",
+                        "scope": "eligibility",
+                        "label": "가입 제한 분류",
+                        "status": "no_restriction",
+                        "evidence_ref": "neo4j:FinancialProduct:fss%3Adeposit%3A0010438%3A240016#join_restriction_code"
+                      },
+                      {
+                        "field": "additional_note",
+                        "scope": "note",
+                        "label": "기타 공시 사항",
+                        "status": "disclosed",
+                        "evidence_ref": "deposit|fss:deposit:0010438:240016|additional_note|processed"
+                      },
+                      {
+                        "field": "principal_limit_krw",
+                        "scope": "amount_limit",
+                        "label": "예치 한도",
+                        "status": "not_listed"
+                      }
+                    ]
+                  },
+                  "condition_source_refs": [
+                    {
+                      "field": "eligible_member",
+                      "evidence_ref": "deposit|fss:deposit:0010438:240016|eligible_member|processed"
+                    },
+                    {
+                      "field": "special_condition",
+                      "evidence_ref": "deposit|fss:deposit:0010438:240016|special_condition|processed"
+                    }
+                  ]
+                },
+                "evidence_refs": [
+                  "deposit|fss:deposit:0010438:240016:202610:M:12|base_rate|processed",
+                  "deposit|fss:deposit:0010438:240016:202610:M:12|max_rate|processed",
+                  "deposit|fss:deposit:0010438:240016|additional_note|processed",
+                  "deposit|fss:deposit:0010438:240016|eligible_member|processed",
+                  "deposit|fss:deposit:0010438:240016|join_method|processed",
+                  "deposit|fss:deposit:0010438:240016|special_condition|processed",
+                  "neo4j:FinancialProduct:fss%3Adeposit%3A0010438%3A240016#join_restriction_code",
+                  "neo4j:FinancialProduct:fss%3Adeposit%3A0010438%3A240016#product_name",
+                  "neo4j:Institution:0010438#institution_name",
+                  "neo4j:ProductDisclosure:fss%3Adeposit%3A0010438%3A240016%3A202610#disclosure_month",
+                  "neo4j:ProductDisclosure:fss%3Adeposit%3A0010438%3A240016%3A202610#disclosure_start_date",
+                  "neo4j:RateOption:fss%3Adeposit%3A0010438%3A240016%3A202610%3AM%3A12#term_months"
+                ],
+                "condition_assessment": {
+                  "assessment_scope": "catalog_record",
+                  "eligibility_status": "eligible",
+                  "availability_status": "unknown",
+                  "conditions": [
+                    {
+                      "field": "eligible_member",
+                      "scope": "eligibility",
+                      "label": "가입 대상",
+                      "status": "no_restriction",
+                      "evidence_ref": "deposit|fss:deposit:0010438:240016|eligible_member|processed",
+                      "source_text": "제한없음"
+                    },
+                    {
+                      "field": "special_condition",
+                      "scope": "preferential_rate",
+                      "label": "우대 및 특별 조건",
+                      "status": "no_preferential_condition",
+                      "evidence_ref": "deposit|fss:deposit:0010438:240016|special_condition|processed",
+                      "source_text": "없음"
+                    },
+                    {
+                      "field": "principal_limit_krw",
+                      "scope": "amount_limit",
+                      "label": "예치 한도",
+                      "status": "not_listed"
+                    }
+                  ],
+                  "actual_rate_status": "not_confirmed",
+                  "preferential_rate_caveat": false,
+                  "complete": true,
+                  "note": "공시 기록 기준이며 실제 가입·수혜 심사 및 적용금리와 구분합니다."
+                },
+                "dashboard_calculation_ids": []
+              },
+              {
+                "key": "product_search/run_1d20dc2e0575495db0226b56e00a3f29/product:fss:deposit:0010488:240050",
+                "ref": {
+                  "source_task_id": "product_search",
+                  "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                  "candidate_id": "product:fss:deposit:0010488:240050"
+                },
+                "name": "e-회전정기예금",
+                "linked_to_calculation": false,
+                "agent": "product",
+                "institution_name": "우리금융저축은행",
+                "scenario_id": null,
+                "category": "deposit",
+                "availability": "unknown",
+                "as_of": "2026-11-18",
+                "eligibility_status": "eligible",
+                "eligibility": {
+                  "status": "eligible",
+                  "matched_conditions": [],
+                  "unverified_conditions": [],
+                  "checks": [],
+                  "assessment_scope": "catalog_record"
+                },
+                "summary_reason": "12개월 복리 옵션의 공시 기본·최고금리가 다음으로 높고, 가입 대상 제한 없음으로 기재되어 있습니다. 예치 한도와 우대조건은 공시 기록에 별도 기재되지 않았으며, 인터넷·스마트폰 가입 방식입니다.",
+                "key_attributes": {
+                  "institution_id": "0010488",
+                  "institution_name": "우리금융저축은행",
+                  "disclosure_status": "unknown",
+                  "disclosure_month": "202610",
+                  "disclosure_start_date": "2026-11-18",
+                  "disclosure_end_date": null,
+                  "disclosure_end_date_status": "not_provided",
+                  "rate_options": [
+                    {
+                      "rate_option_id": "fss:deposit:0010488:240050:202610:M:12",
+                      "disclosure_id": "fss:deposit:0010488:240050:202610",
+                      "base_rate": {
+                        "value": 4.2,
+                        "unit": "%/year",
+                        "evidence_ref": "deposit|fss:deposit:0010488:240050:202610:M:12|base_rate|processed",
+                        "as_of": "2026-11-18"
+                      },
+                      "max_rate": {
+                        "value": 4.2,
+                        "unit": "%/year",
+                        "evidence_ref": "deposit|fss:deposit:0010488:240050:202610:M:12|max_rate|processed",
+                        "as_of": "2026-11-18"
+                      },
+                      "term_months": {
+                        "value": 12,
+                        "unit": "month",
+                        "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010488%3A240050%3A202610%3AM%3A12#term_months",
+                        "as_of": "2026-11-18"
+                      },
+                      "base_rate_basis": "advertised_base_rate",
+                      "max_rate_basis": "advertised_max_rate",
+                      "rate_type": "복리",
+                      "rate_type_code": "M"
+                    }
+                  ],
+                  "join_method": [
+                    "인터넷",
+                    "스마트폰"
+                  ],
+                  "eligible_member": "제한없음",
+                  "special_condition": "-",
+                  "additional_note": "-",
+                  "join_restriction_code": "1",
+                  "catalog_conditions": {
+                    "schema_version": "catalog_conditions.v1",
+                    "basis": "catalog_record",
+                    "detail_loaded": true,
+                    "records": [
+                      {
+                        "field": "eligible_member",
+                        "scope": "eligibility",
+                        "label": "가입 대상",
+                        "status": "no_restriction",
+                        "evidence_ref": "deposit|fss:deposit:0010488:240050|eligible_member|processed"
+                      },
+                      {
+                        "field": "special_condition",
+                        "scope": "preferential_rate",
+                        "label": "우대 및 특별 조건",
+                        "status": "not_listed",
+                        "evidence_ref": "deposit|fss:deposit:0010488:240050|special_condition|processed"
+                      },
+                      {
+                        "field": "join_restriction_code",
+                        "scope": "eligibility",
+                        "label": "가입 제한 분류",
+                        "status": "no_restriction",
+                        "evidence_ref": "neo4j:FinancialProduct:fss%3Adeposit%3A0010488%3A240050#join_restriction_code"
+                      },
+                      {
+                        "field": "additional_note",
+                        "scope": "note",
+                        "label": "기타 공시 사항",
+                        "status": "not_listed",
+                        "evidence_ref": "deposit|fss:deposit:0010488:240050|additional_note|processed"
+                      },
+                      {
+                        "field": "principal_limit_krw",
+                        "scope": "amount_limit",
+                        "label": "예치 한도",
+                        "status": "not_listed"
+                      }
+                    ]
+                  },
+                  "condition_source_refs": [
+                    {
+                      "field": "eligible_member",
+                      "evidence_ref": "deposit|fss:deposit:0010488:240050|eligible_member|processed"
+                    },
+                    {
+                      "field": "special_condition",
+                      "evidence_ref": "deposit|fss:deposit:0010488:240050|special_condition|processed"
+                    }
+                  ]
+                },
+                "evidence_refs": [
+                  "deposit|fss:deposit:0010488:240050:202610:M:12|base_rate|processed",
+                  "deposit|fss:deposit:0010488:240050:202610:M:12|max_rate|processed",
+                  "deposit|fss:deposit:0010488:240050|additional_note|processed",
+                  "deposit|fss:deposit:0010488:240050|eligible_member|processed",
+                  "deposit|fss:deposit:0010488:240050|join_method|processed",
+                  "deposit|fss:deposit:0010488:240050|special_condition|processed",
+                  "neo4j:FinancialProduct:fss%3Adeposit%3A0010488%3A240050#join_restriction_code",
+                  "neo4j:FinancialProduct:fss%3Adeposit%3A0010488%3A240050#product_name",
+                  "neo4j:Institution:0010488#institution_name",
+                  "neo4j:ProductDisclosure:fss%3Adeposit%3A0010488%3A240050%3A202610#disclosure_month",
+                  "neo4j:ProductDisclosure:fss%3Adeposit%3A0010488%3A240050%3A202610#disclosure_start_date",
+                  "neo4j:RateOption:fss%3Adeposit%3A0010488%3A240050%3A202610%3AM%3A12#term_months"
+                ],
+                "condition_assessment": {
+                  "assessment_scope": "catalog_record",
+                  "eligibility_status": "eligible",
+                  "availability_status": "unknown",
+                  "conditions": [
+                    {
+                      "field": "eligible_member",
+                      "scope": "eligibility",
+                      "label": "가입 대상",
+                      "status": "no_restriction",
+                      "evidence_ref": "deposit|fss:deposit:0010488:240050|eligible_member|processed",
+                      "source_text": "제한없음"
+                    },
+                    {
+                      "field": "special_condition",
+                      "scope": "preferential_rate",
+                      "label": "우대 및 특별 조건",
+                      "status": "not_listed",
+                      "evidence_ref": "deposit|fss:deposit:0010488:240050|special_condition|processed",
+                      "source_text": "-"
+                    },
+                    {
+                      "field": "principal_limit_krw",
+                      "scope": "amount_limit",
+                      "label": "예치 한도",
+                      "status": "not_listed"
+                    }
+                  ],
+                  "actual_rate_status": "not_confirmed",
+                  "preferential_rate_caveat": false,
+                  "complete": true,
+                  "note": "공시 기록 기준이며 실제 가입·수혜 심사 및 적용금리와 구분합니다."
+                },
+                "dashboard_calculation_ids": []
+              },
+              {
+                "key": "product_search/run_1d20dc2e0575495db0226b56e00a3f29/product:fss:deposit:0010551:240007",
+                "ref": {
+                  "source_task_id": "product_search",
+                  "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                  "candidate_id": "product:fss:deposit:0010551:240007"
+                },
+                "name": "인터넷정기예금",
+                "linked_to_calculation": false,
+                "agent": "product",
+                "institution_name": "드림저축은행",
+                "scenario_id": null,
+                "category": "deposit",
+                "availability": "unknown",
+                "as_of": "2026-11-13",
+                "eligibility_status": "eligible",
+                "eligibility": {
+                  "status": "eligible",
+                  "matched_conditions": [],
+                  "unverified_conditions": [],
+                  "checks": [],
+                  "assessment_scope": "catalog_record"
+                },
+                "summary_reason": "12개월 복리 옵션의 공시 기본·최고금리가 세 번째로 높습니다. 가입 대상 제한 없음으로 기재되어 있고 인터넷 전용 상품입니다. 예치 한도와 우대조건은 공시 기록에 별도 기재되지 않았습니다.",
+                "key_attributes": {
+                  "institution_id": "0010551",
+                  "institution_name": "드림저축은행",
+                  "disclosure_status": "unknown",
+                  "disclosure_month": "202610",
+                  "disclosure_start_date": "2026-11-13",
+                  "disclosure_end_date": null,
+                  "disclosure_end_date_status": "not_provided",
+                  "rate_options": [
+                    {
+                      "rate_option_id": "fss:deposit:0010551:240007:202610:M:12",
+                      "disclosure_id": "fss:deposit:0010551:240007:202610",
+                      "base_rate": {
+                        "value": 4.15,
+                        "unit": "%/year",
+                        "evidence_ref": "deposit|fss:deposit:0010551:240007:202610:M:12|base_rate|processed",
+                        "as_of": "2026-11-13"
+                      },
+                      "max_rate": {
+                        "value": 4.15,
+                        "unit": "%/year",
+                        "evidence_ref": "deposit|fss:deposit:0010551:240007:202610:M:12|max_rate|processed",
+                        "as_of": "2026-11-13"
+                      },
+                      "term_months": {
+                        "value": 12,
+                        "unit": "month",
+                        "evidence_ref": "neo4j:RateOption:fss%3Adeposit%3A0010551%3A240007%3A202610%3AM%3A12#term_months",
+                        "as_of": "2026-11-13"
+                      },
+                      "base_rate_basis": "advertised_base_rate",
+                      "max_rate_basis": "advertised_max_rate",
+                      "rate_type": "복리",
+                      "rate_type_code": "M"
+                    }
+                  ],
+                  "join_method": [
+                    "인터넷"
+                  ],
+                  "eligible_member": "-제한없음",
+                  "special_condition": "-",
+                  "additional_note": "-인터넷 전용",
+                  "join_restriction_code": "1",
+                  "catalog_conditions": {
+                    "schema_version": "catalog_conditions.v1",
+                    "basis": "catalog_record",
+                    "detail_loaded": true,
+                    "records": [
+                      {
+                        "field": "eligible_member",
+                        "scope": "eligibility",
+                        "label": "가입 대상",
+                        "status": "disclosed",
+                        "evidence_ref": "deposit|fss:deposit:0010551:240007|eligible_member|processed"
+                      },
+                      {
+                        "field": "special_condition",
+                        "scope": "preferential_rate",
+                        "label": "우대 및 특별 조건",
+                        "status": "not_listed",
+                        "evidence_ref": "deposit|fss:deposit:0010551:240007|special_condition|processed"
+                      },
+                      {
+                        "field": "join_restriction_code",
+                        "scope": "eligibility",
+                        "label": "가입 제한 분류",
+                        "status": "no_restriction",
+                        "evidence_ref": "neo4j:FinancialProduct:fss%3Adeposit%3A0010551%3A240007#join_restriction_code"
+                      },
+                      {
+                        "field": "additional_note",
+                        "scope": "note",
+                        "label": "기타 공시 사항",
+                        "status": "disclosed",
+                        "evidence_ref": "deposit|fss:deposit:0010551:240007|additional_note|processed"
+                      },
+                      {
+                        "field": "principal_limit_krw",
+                        "scope": "amount_limit",
+                        "label": "예치 한도",
+                        "status": "not_listed"
+                      }
+                    ]
+                  },
+                  "condition_source_refs": [
+                    {
+                      "field": "eligible_member",
+                      "evidence_ref": "deposit|fss:deposit:0010551:240007|eligible_member|processed"
+                    },
+                    {
+                      "field": "special_condition",
+                      "evidence_ref": "deposit|fss:deposit:0010551:240007|special_condition|processed"
+                    }
+                  ]
+                },
+                "evidence_refs": [
+                  "deposit|fss:deposit:0010551:240007:202610:M:12|base_rate|processed",
+                  "deposit|fss:deposit:0010551:240007:202610:M:12|max_rate|processed",
+                  "deposit|fss:deposit:0010551:240007|additional_note|processed",
+                  "deposit|fss:deposit:0010551:240007|eligible_member|processed",
+                  "deposit|fss:deposit:0010551:240007|join_method|processed",
+                  "deposit|fss:deposit:0010551:240007|special_condition|processed",
+                  "neo4j:FinancialProduct:fss%3Adeposit%3A0010551%3A240007#join_restriction_code",
+                  "neo4j:FinancialProduct:fss%3Adeposit%3A0010551%3A240007#product_name",
+                  "neo4j:Institution:0010551#institution_name",
+                  "neo4j:ProductDisclosure:fss%3Adeposit%3A0010551%3A240007%3A202610#disclosure_month",
+                  "neo4j:ProductDisclosure:fss%3Adeposit%3A0010551%3A240007%3A202610#disclosure_start_date",
+                  "neo4j:RateOption:fss%3Adeposit%3A0010551%3A240007%3A202610%3AM%3A12#term_months"
+                ],
+                "condition_assessment": {
+                  "assessment_scope": "catalog_record",
+                  "eligibility_status": "eligible",
+                  "availability_status": "unknown",
+                  "conditions": [
+                    {
+                      "field": "eligible_member",
+                      "scope": "eligibility",
+                      "label": "가입 대상",
+                      "status": "disclosed",
+                      "evidence_ref": "deposit|fss:deposit:0010551:240007|eligible_member|processed",
+                      "source_text": "-제한없음"
+                    },
+                    {
+                      "field": "special_condition",
+                      "scope": "preferential_rate",
+                      "label": "우대 및 특별 조건",
+                      "status": "not_listed",
+                      "evidence_ref": "deposit|fss:deposit:0010551:240007|special_condition|processed",
+                      "source_text": "-"
+                    },
+                    {
+                      "field": "principal_limit_krw",
+                      "scope": "amount_limit",
+                      "label": "예치 한도",
+                      "status": "not_listed"
+                    }
+                  ],
+                  "actual_rate_status": "not_confirmed",
+                  "preferential_rate_caveat": false,
+                  "complete": true,
+                  "note": "공시 기록 기준이며 실제 가입·수혜 심사 및 적용금리와 구분합니다."
+                },
+                "dashboard_calculation_ids": []
+              }
+            ],
+            "baseline_ref": null,
+            "objective_coverage": {
+              "schema_version": "coverage.v1",
+              "status": "partial",
+              "basis": "reviewed_task_and_reference_coverage_not_semantic_guarantee",
+              "tasks": [
+                {
+                  "task_id": "product_search",
+                  "run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                  "scenario_id": null,
+                  "agent": "product",
+                  "status": "covered",
+                  "reason_codes": [],
+                  "reference_count": 15,
+                  "search_outcome": "found"
+                },
+                {
+                  "task_id": "principal_check",
+                  "run_id": "run_30e2d7290f02424095823ee69e2bf179",
+                  "scenario_id": null,
+                  "agent": "fund",
+                  "status": "covered",
+                  "reason_codes": [],
+                  "reference_count": 3
+                },
+                {
+                  "task_id": "candidate__e4bef37cdcf1300e873dcab4912e7091",
+                  "run_id": "run_4eb326589a444a4bba68f637f4ea3da1",
+                  "scenario_id": null,
+                  "agent": "fund",
+                  "status": "unavailable",
+                  "reason_codes": [
+                    "REVIEW_NOT_PASSED"
+                  ],
+                  "reference_count": 0,
+                  "candidate_scope": {
+                    "template_task_id": "candidate_maturity_calculation_v2",
+                    "source_task_id": "product_search",
+                    "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                    "plan_revision": 2,
+                    "candidate_id": "product:fss:deposit:0010438:240016",
+                    "rate_option_id": "fss:deposit:0010438:240016:202610:M:12"
+                  }
+                },
+                {
+                  "task_id": "candidate__435399d5081f20e29ea10fcd229c8ef7",
+                  "run_id": "run_6d4e1097d8d842eb9c961e3f3dc0ed50",
+                  "scenario_id": null,
+                  "agent": "fund",
+                  "status": "unavailable",
+                  "reason_codes": [
+                    "REVIEW_NOT_PASSED"
+                  ],
+                  "reference_count": 0,
+                  "candidate_scope": {
+                    "template_task_id": "candidate_maturity_calculation_v2",
+                    "source_task_id": "product_search",
+                    "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                    "plan_revision": 2,
+                    "candidate_id": "product:fss:deposit:0010488:240050",
+                    "rate_option_id": "fss:deposit:0010488:240050:202610:M:12"
+                  }
+                },
+                {
+                  "task_id": "candidate__8d8af8f3631f0d8689f805894b5d6299",
+                  "run_id": "run_bb1c56a08c444a6cb24a0bc6d2038905",
+                  "scenario_id": null,
+                  "agent": "fund",
+                  "status": "unavailable",
+                  "reason_codes": [
+                    "REVIEW_NOT_PASSED"
+                  ],
+                  "reference_count": 0,
+                  "candidate_scope": {
+                    "template_task_id": "candidate_maturity_calculation_v2",
+                    "source_task_id": "product_search",
+                    "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                    "plan_revision": 2,
+                    "candidate_id": "product:fss:deposit:0010551:240007",
+                    "rate_option_id": "fss:deposit:0010551:240007:202610:M:12"
+                  }
+                }
+              ],
+              "scenarios": [],
+              "goals": [],
+              "verified_task_count": 2,
+              "unresolved_task_count": 3
+            },
+            "verified_comparison_view": {
+              "status": "side_by_side_only",
+              "coverage_status": "partial",
+              "groups": [
+                {
+                  "calculation_id": "calculation_77e7d064fdd2d3055807bcbd94e77f25",
+                  "source_task_id": "principal_check",
+                  "source_run_id": "run_30e2d7290f02424095823ee69e2bf179",
+                  "scenario_id": null,
+                  "candidate_refs": [],
+                  "metric_ids": [
+                    "principal_check:run_30e2d7290f02424095823ee69e2bf179:allocation:deposit_total_krw",
+                    "principal_check:run_30e2d7290f02424095823ee69e2bf179:allocation:emergency_reserve_krw",
+                    "principal_check:run_30e2d7290f02424095823ee69e2bf179:allocation:principal_krw"
+                  ]
+                }
+              ],
+              "candidate_metric_rows": [],
+              "winner": null,
+              "note": "검증된 독립 계산을 표시합니다. 평가 기간·세금·납입 조건이 다른 수치를 직접 비교하지 않습니다."
+            }
+          },
+          "pending_input": [],
+          "final_advice_validation": "passed",
+          "execution": {
+            "elapsed_ms": 68718,
+            "llm_calls": 16,
+            "tasks": [
+              {
+                "task_id": "product_search",
+                "agent": "product",
+                "scenario_id": null,
+                "run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                "status": "completed",
+                "depends_on": [],
+                "error_type": null,
+                "candidate_scope": null
+              },
+              {
+                "task_id": "principal_check",
+                "agent": "fund",
+                "scenario_id": null,
+                "run_id": "run_30e2d7290f02424095823ee69e2bf179",
+                "status": "completed",
+                "depends_on": [],
+                "error_type": null,
+                "candidate_scope": null
+              },
+              {
+                "task_id": "candidate__e4bef37cdcf1300e873dcab4912e7091",
+                "agent": "fund",
+                "scenario_id": null,
+                "run_id": "run_4eb326589a444a4bba68f637f4ea3da1",
+                "status": "completed",
+                "depends_on": [
+                  "product_search"
+                ],
+                "error_type": null,
+                "candidate_scope": {
+                  "template_task_id": "candidate_maturity_calculation_v2",
+                  "source_task_id": "product_search",
+                  "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                  "plan_revision": 2,
+                  "candidate_id": "product:fss:deposit:0010438:240016",
+                  "rate_option_id": "fss:deposit:0010438:240016:202610:M:12"
+                }
+              },
+              {
+                "task_id": "candidate__435399d5081f20e29ea10fcd229c8ef7",
+                "agent": "fund",
+                "scenario_id": null,
+                "run_id": "run_6d4e1097d8d842eb9c961e3f3dc0ed50",
+                "status": "completed",
+                "depends_on": [
+                  "product_search"
+                ],
+                "error_type": null,
+                "candidate_scope": {
+                  "template_task_id": "candidate_maturity_calculation_v2",
+                  "source_task_id": "product_search",
+                  "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                  "plan_revision": 2,
+                  "candidate_id": "product:fss:deposit:0010488:240050",
+                  "rate_option_id": "fss:deposit:0010488:240050:202610:M:12"
+                }
+              },
+              {
+                "task_id": "candidate__8d8af8f3631f0d8689f805894b5d6299",
+                "agent": "fund",
+                "scenario_id": null,
+                "run_id": "run_bb1c56a08c444a6cb24a0bc6d2038905",
+                "status": "completed",
+                "depends_on": [
+                  "product_search"
+                ],
+                "error_type": null,
+                "candidate_scope": {
+                  "template_task_id": "candidate_maturity_calculation_v2",
+                  "source_task_id": "product_search",
+                  "source_run_id": "run_1d20dc2e0575495db0226b56e00a3f29",
+                  "plan_revision": 2,
+                  "candidate_id": "product:fss:deposit:0010551:240007",
+                  "rate_option_id": "fss:deposit:0010551:240007:202610:M:12"
+                }
+              }
+            ],
+            "candidate_delivery": [
+              {
+                "task_id": "product_search",
+                "agent": "product",
+                "status": "completed",
+                "mode": "recommendations",
+                "search_outcome": "found",
+                "search_selected_count": 3,
+                "evidence_status": "passed",
+                "reflection_status": "passed",
+                "verified_catalog_count": 3,
+                "displayed_card_count": 3
+              }
+            ],
+            "clarification_origin": null
+          }
+        }
+      }
+    ],
+    "grading_status": "NOT_GRADED",
+    "grading_note": "HTTP status, agent validation and golden correctness are distinct. Human/LLM rubric judge not implemented."
+  }
+]
