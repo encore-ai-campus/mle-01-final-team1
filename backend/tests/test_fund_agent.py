@@ -256,7 +256,7 @@ class AdapterAndAgentTests(unittest.TestCase):
         expected={'allocate_goal_budget','allocate_goal_schedule','calculate_cashflow','calculate_debt_burden','calculate_deposit_allocation',
                   'calculate_deposit_maturity','calculate_early_repayment','calculate_early_termination','calculate_funding_gap','calculate_goal_amount',
                   'calculate_housing_funding_gap','calculate_loan_schedule','calculate_net_worth','calculate_policy_benefit','calculate_savings_principal',
-                  'calculate_savings_capacity','calculate_savings_maturity','calculate_savings_principal','calculate_strategy_assets','calculate_target_horizon',
+                  'calculate_savings_capacity','calculate_savings_maturity','calculate_savings_principal','calculate_strategy_assets','calculate_switch_break_even_rate','calculate_target_horizon',
                   'estimate_savings_termination','project_future_assets','solve_goal_period','solve_loan_capacity','solve_savings_goal'}
         self.assertEqual(set(specs),expected);self.assertTrue(all(s.description and s.schema.model_fields for s in specs.values()))
     def test_document_candidate_rate(self):

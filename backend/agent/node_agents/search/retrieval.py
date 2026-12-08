@@ -14,7 +14,7 @@ from threading import Lock
 from time import monotonic
 from weakref import WeakKeyDictionary
 
-from agent.contracts.retrieval import normal_name, route_for, discovery_requested, name_matches, lexical_requested
+from agent.contracts.retrieval import normal_name, institution_key, route_for, discovery_requested, name_matches, lexical_requested
 from agent.contracts.search_spec import normalize_spec, RECORDS, number
 import agent.node_agents.search.neo4j_searcher as base
 from agent.node_agents.search.validation import filter_and_order, validate_facts, enrich_policy_benefits
@@ -46,7 +46,7 @@ CALL {{ WITH pool UNWIND pool AS p
  MATCH (p)-[:OFFERED_BY]->(i:Institution)
  WITH p,i,{_compact('p.product_name')} AS n,{_compact('i.institution_name')} AS inst
  WHERE n<>'' AND (n CONTAINS $name OR $name CONTAINS n)
- AND ($institution='' OR inst=$institution)
+ AND ($institution='' OR inst CONTAINS $institution OR $institution CONTAINS inst)
  RETURN collect(DISTINCT {{id:p.product_id,name:p.product_name,institution_name:i.institution_name}})[..4] AS rows }}
 RETURN size(pool) AS scanned,rows''',
     'policy': f'''MATCH (p:YouthPolicy) WITH p LIMIT $scan_cap
@@ -263,7 +263,7 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
 
     def _identify(self,domain,target):
         if not normal_name(target.get('name')):return [],'unavailable'
-        rows=self._run(NAME_QUERIES[domain],scan_cap=SCAN_CAP,name=normal_name(target['name']),institution=normal_name(target.get('institution_name')))
+        rows=self._run(NAME_QUERIES[domain],scan_cap=SCAN_CAP,name=normal_name(target['name']),institution=institution_key(target.get('institution_name')))
         if len(rows)!=1 or type(rows[0].get('scanned')) is not int or not isinstance(rows[0].get('rows'),list):
             return [],'unavailable'
         candidates=[r for r in rows[0]['rows'] if isinstance(r,dict) and isinstance(r.get('id'),str) and isinstance(r.get('name'),str)]

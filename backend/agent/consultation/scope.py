@@ -226,6 +226,7 @@ def project_inputs(state, task, legacy):
                 actions=(branch.get('assumptions') or {}).get('holding_actions') or []
                 if not any(isinstance(a,dict) and a.get('action')=='subscribe' and 'monthly_contribution_krw' in (a.get('target_criteria') or {}) for a in actions):
                     out['monthly_contribution_krw']=deepcopy(switch)
+    out.update(replacement_inputs(state,task,reg))
     # Special independent tasks receive only their own typed fields, no other branch's registry.
     if task.get('task_id','').startswith(TASK_PREFIX) and task.get('agent')=='fund':
         if task.get('objective','').startswith(ROADMAP_MARKER) and task.get('scenario_id') is None:
@@ -234,6 +235,29 @@ def project_inputs(state, task, legacy):
         elif task.get('objective','').startswith((KEEP_MARKER,SWITCH_MARKER)) and holding:
             out={'scoped_registry':{'schema_version':1,'reported_holding':deepcopy(holding),
                     'facts':{k:deepcopy(v) for k,v in reg['facts'].items() if k in holding['fields'].values() or k=='comparison:horizon_months'}}}
+    return out
+
+
+def replacement_inputs(state,task,reg):
+    """What a replacement search must know: the amounts the switch projection invests.
+
+    A product search feeding the server-owned switch projection of a reported
+    savings contract is told the same figures that projection will use (see
+    switch_calls): the refund (stated or derived paid principal) for the deposit,
+    the unchanged monthly amount for the savings, both for the comparison
+    horizon. Each value keeps its quote/derivation; the selector then checks
+    limits against them instead of asking for the user's assets. Nothing else
+    from the registry is shared, and other tasks get nothing.
+    """
+    holding=reg.get('reported_holding') or {}; fields=holding.get('fields') or {}; facts=reg.get('facts') or {}
+    sid=task.get('scenario_id'); kinds=(task.get('search_spec') or {}).get('product_types') or []
+    if task.get('agent')!='product' or sid is None or holding.get('product_type')!='savings' or len(kinds)!=1:return {}
+    tasks=(state.get('execution_plan') or {}).get('tasks') or []
+    if not any(t.get('scenario_id')==sid and str(t.get('objective','')).startswith(SWITCH_MARKER) and task.get('task_id') in (t.get('depends_on') or []) for t in tasks):return {}
+    refund=next((fields[k] for k in ('principal_krw','paid_principal_estimate_krw') if fields.get(k) in facts),None)
+    key,ref={'deposit':('deposit_principal_krw',refund),'savings':('monthly_contribution_krw',fields.get('monthly_contribution_krw'))}.get(kinds[0],(None,None))
+    out={key:deepcopy(facts[ref])} if key and ref in facts else {}
+    if out and 'comparison:horizon_months' in facts:out['term_months']=deepcopy(facts['comparison:horizon_months'])
     return out
 
 
@@ -298,6 +322,12 @@ def deterministic_calls(request):
             # At the exact maturity horizon the contract is the whole keep strategy.
             if 'comparison:horizon_months' in facts and _value(r,'comparison:horizon_months')==_value(r,fields.get('remaining_months')):
                 calls.append(_strategy_call('keep',q('comparison:horizon_months'),'keep_principal',['keep_assumed_maturity']))
+                # What a switch would need to beat this: needs only the user's
+                # quotes, so it is answered even when no replacement is found.
+                if fields.get('elapsed_months') in facts:
+                    calls.append({'name':'calculate_switch_break_even_rate','alias':'keep_break_even','arguments':{
+                        'monthly_contribution_krw':args['monthly_contribution_krw'],'contract_term_months':args['term_months'],
+                        'elapsed_months':q(fields['elapsed_months']),'annual_rate_pct':q(fields['annual_rate_pct'])}})
         return calls
     return None
 

@@ -116,7 +116,10 @@ def _fact(field, value, pid='kakao-free'):
 
 
 class Searcher:
-    """Finds the product only when the institution and product names are separated."""
+    """Answers the first plan with no match so the recovery loop can be exercised.
+
+    Real name matching is covered against catalogue naming in
+    test_retrieval_contract_phase2; this fake only drives the agent's loop."""
     def __init__(self):
         self.requests = []
 

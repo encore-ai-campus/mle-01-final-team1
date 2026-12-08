@@ -3,6 +3,8 @@
 Offline: real Supervisor controller, consultation scope and template gates; the planning
 model is forbidden, so any fallback to the guided LLM route fails the test.
 """
+from copy import deepcopy
+
 import pytest
 
 from agent.consultation.context import collect_context
@@ -181,7 +183,7 @@ def _hit(kind, rate, saving_type=None):
                         'options': [option]}, date.today().isoformat())
 
 
-def _run_switch(question, ports=None):
+def _run_switch(question, ports=None, seen=None):
     def retrieve(request):
         spec = request['search_spec']
         if spec['mode'] == 'facts':  # the stated contract is not in the public catalogue
@@ -190,6 +192,8 @@ def _run_switch(question, ports=None):
         return {'outcome': 'found', 'hits': hits, 'facts': [], 'warnings': []}
 
     def select(context):
+        if seen is not None:
+            seen[context['search_spec']['product_types'][0]] = deepcopy(context.get('consultation_inputs') or {})
         return {'mode': 'recommendations', 'needed_fields': [],
                 'selected': [{'source_id': h['source_id'], 'reason': '공시 조건 확인'} for h in context['hits']]}
 
@@ -222,6 +226,35 @@ def test_switch_question_compares_both_strategies_at_the_same_basis(question, po
     assert rows['total_product_interest_krw'] == {'keep': 315_000, 'switch': 176_250}
     switch = result['agent_results']['intake__template_switch']
     assert any('보수적 가정' in w for w in switch['warnings'])
+    # Keep also answers "from what new rate is switching better" from the quotes alone:
+    # 315,000 keep interest / (3,600,000 x 12/12 + 300,000 x 78/12) per 1 = 5.676% -> 5.68%.
+    keep = result['agent_results']['intake__template_keep']
+    breakeven, = [m for m in keep['data']['metrics'] if m['name'] == 'break_even_rate_pct']
+    assert breakeven['value'] == 5.68 and breakeven['scenario_id'] == 'keep'
+
+
+def test_break_even_rate_is_the_exact_threshold():
+    from decimal import Decimal
+    from agent.node_agents.fund_agent.runtime.arithmetic import switch_break_even
+    out = switch_break_even(300_000, 24, 12, Decimal('4.2'), Decimal(0))
+    assert out == {'remaining_months': 12, 'keep_interest_krw': 315_000, 'refund_krw': 3_600_000,
+                   'break_even_rate_pct': Decimal('5.68')}
+
+    def switch_interest(rate):  # re-deposit + new savings at the same new rate
+        return 3_600_000 * rate / 100 + 300_000 * rate / 100 / 12 * 78
+    assert switch_interest(Decimal('5.68')) >= 315_000 > switch_interest(Decimal('5.67'))
+    # A known early-termination rate lowers the threshold; a high one makes switching free.
+    assert switch_break_even(300_000, 24, 12, Decimal('4.2'), Decimal('1.0'))['break_even_rate_pct'] < Decimal('5.68')
+    assert switch_break_even(300_000, 24, 12, Decimal('4.2'), Decimal('20'))['break_even_rate_pct'] == 0
+
+
+def test_replacement_searches_know_the_amounts_the_switch_invests():
+    # Without these the selector asked for the user's assets to judge deposit limits.
+    seen = {}
+    _run_switch(SWITCH_TOTAL, None, seen)
+    values = {kind: {k: v['value'] for k, v in inputs.items()} for kind, inputs in seen.items()}
+    assert values == {'deposit': {'deposit_principal_krw': 3_600_000, 'term_months': 12},
+                      'savings': {'monthly_contribution_krw': 300_000, 'term_months': 12}}
 
 
 @pytest.mark.parametrize(('ports', 'status'), [(SIGNED_IN, 'no_matching_loaded_record'), (REGISTERED, 'possible_match')])

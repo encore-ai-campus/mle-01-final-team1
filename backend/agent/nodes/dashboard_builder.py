@@ -44,6 +44,7 @@ _TOOL_NAMES = {
     'calculate_net_worth': '순자산', 'calculate_savings_capacity': '저축 가능액',
     'calculate_debt_burden': '부채 부담률', 'calculate_funding_gap': '필요 자금',
     'calculate_early_termination': '해지 정산', 'estimate_savings_termination': '적금 해지 추정',
+    'calculate_switch_break_even_rate': '해지 손익분기 금리',
     'calculate_early_repayment': '중도상환 비교', 'solve_loan_capacity': '상환 가능 대출금',
     'allocate_goal_budget': '목표별 예산 배분', 'solve_goal_period': '목표 도달 기간',
     'calculate_target_horizon': '목표까지 남은 기간',

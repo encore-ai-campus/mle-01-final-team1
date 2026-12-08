@@ -1,8 +1,9 @@
 """Typed Fund tools; discovered by the existing registry and replayed by Reflection."""
+from decimal import Decimal
 from typing import Literal
 from pydantic import Field
 from ..runtime.core import Input, Money, Months, Rate, Blocked, fund_tool
-from agent.node_agents.fund_agent.runtime.arithmetic import savings_principal, deposit_allocation, housing_gap, schedule_goals, termination_estimate
+from agent.node_agents.fund_agent.runtime.arithmetic import savings_principal, deposit_allocation, housing_gap, schedule_goals, termination_estimate, switch_break_even
 
 class SavingsPrincipal(Input):
     monthly_contribution_krw: Money
@@ -80,3 +81,20 @@ def calculate_strategy_assets(data: StrategyAssets) -> dict:
     total=sum(p.value_krw for p in data.positions)
     return {'horizon_months':data.horizon_months,'amount_basis':data.amount_basis,'principal_krw':data.principal_krw,
             'projected_total_assets_krw':total,'total_product_interest_krw':total-data.principal_krw}
+
+class SwitchBreakEven(Input):
+    monthly_contribution_krw: Money
+    contract_term_months: Months
+    elapsed_months: Months
+    annual_rate_pct: Rate
+    assumed_early_termination_rate_pct: Rate = Decimal(0)
+
+@fund_tool('deposit_savings')
+def calculate_switch_break_even_rate(data: SwitchBreakEven) -> dict:
+    """Break-even new rate for terminating a savings contract: the lowest rate, applied to both the re-deposited refund and a new savings of the same monthly amount for the remaining months, at which switching matches keeping the contract to maturity. Simple interest, start-of-month contributions, before tax. Without a verified early-termination rate the refund is the paid principal only (conservative), so the threshold is an upper bound."""
+    if data.elapsed_months>=data.contract_term_months:raise Blocked(['elapsed_months'],'No remaining months to compare.')
+    out=switch_break_even(data.monthly_contribution_krw,data.contract_term_months,data.elapsed_months,data.annual_rate_pct,data.assumed_early_termination_rate_pct)
+    basis=('해지이율 미확인: 환급액을 납입원금으로 가정한 보수적 기준(실제 해지이자가 있으면 기준 금리는 더 낮아짐)'
+           if data.assumed_early_termination_rate_pct==0 else f'가정 해지이율 {data.assumed_early_termination_rate_pct}% 기준')
+    return {**out,'annual_rate_pct':data.annual_rate_pct,
+            'assumptions':['재예치와 신규 적금에 같은 금리, 단리·월초 납입·세전 기준. 우대 조건·세금·수수료 미반영.',basis]}

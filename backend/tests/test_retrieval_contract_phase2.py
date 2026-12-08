@@ -56,6 +56,27 @@ class RetrievalContractTests(unittest.TestCase):
         self.assertFalse(name_matches({'name':'푸른적금'},{'target_name':'푸른플러스적금'}))
         self.assertFalse(name_matches({'name':'푸른적금','institution_name':'A은행'},{'target_name':'푸른적금','institution_name':'B은행'}))
 
+    def test_catalogue_names_with_institution_prefix_and_legal_form(self):
+        # The catalogue stores "주식회사 카카오뱅크" / "카카오뱅크 자유적금"; people say
+        # "카카오뱅크 자유적금" or split it into institution + "자유적금".
+        db={'target_name':'카카오뱅크 자유적금','institution_name':'주식회사 카카오뱅크'}
+        for target in ({'name':'자유적금','institution_name':'카카오뱅크'},{'name':'카카오뱅크 자유적금'},
+                       {'name':'카카오뱅크 자유적금','institution_name':'(주)카카오뱅크'}):
+            with self.subTest(target=target):self.assertTrue(name_matches(target,db))
+        self.assertFalse(name_matches({'name':'자유적금','institution_name':'토스뱅크'},db))
+        self.assertFalse(name_matches({'name':'적금','institution_name':'카카오뱅크'},db))
+        self.assertFalse(name_matches({'name':'자유','institution_name':'카카오뱅크'},db))
+
+    def test_identify_finds_split_target_in_catalogue_naming(self):
+        from agent.node_agents.search.retrieval import Phase2Neo4jSearcher
+        rows=[{'id':'kb-free','name':'카카오뱅크 자유적금','institution_name':'주식회사 카카오뱅크'}]
+        seen={}
+        searcher=Phase2Neo4jSearcher.__new__(Phase2Neo4jSearcher)
+        searcher._run=lambda query,**params:(seen.update(params),[{'scanned':1,'rows':rows}])[1]
+        found,status=searcher._identify('product',{'kind':'product_name','name':'자유적금','institution_name':'카카오뱅크'})
+        self.assertEqual((status,[r['id'] for r in found]),('matched',['kb-free']))
+        self.assertEqual(seen['institution'],'카카오뱅크')  # legal form dropped before the containment test
+
     def test_schema_product_no_semantic(self):
         for branch in search_schema('product')['anyOf']:
             self.assertNotIn('semantic_query',branch['properties'])
