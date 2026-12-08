@@ -188,6 +188,8 @@ def enrich_response(state,resolved,response):
         'groups':groups,'candidate_metric_rows':candidate_metric_rows(dashboard),'winner':None,'note':'검증된 독립 계산을 표시합니다. 평가 기간·세금·납입 조건이 다른 수치를 직접 비교하지 않습니다.'}
     if coverage['status']=='partial':
         note='요청의 일부 작업 또는 조건을 확인하지 못했습니다. 아래 내용은 검증된 범위의 결과이며 전체 추천이나 비교가 완료된 것은 아닙니다.'
+        if getattr(resolved, 'info_template', None):
+            note='일부 항목은 조회 자료에서 확인되지 않아 확인된 내용만 안내했습니다.'
         warnings=response.setdefault('warnings',[])
         if note not in warnings: warnings.append(note)
         if note not in response['answer']: response['answer']+='\n\n'+note

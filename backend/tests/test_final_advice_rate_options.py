@@ -232,3 +232,17 @@ def test_rate_fallback_keeps_loan_rate_type_and_repayment_method_paired():
     body = section["body"]
     assert "변동금리 분할상환" in body and "고정금리 만기일시상환" in body
     assert "변동금리 만기일시상환" not in body and "고정금리 분할상환" not in body
+
+def test_lookup_explains_verified_rates_without_comparison_or_composition_model():
+    pid = "fss:deposit:test:abc"
+    state = _state("가상은행 정기예금을 알려줘", _fact(pid, "정기예금", "가상은행", [_option(pid, 12, "단리")]))
+    state["intent"]["analysis_mode"] = "candidate_compare"
+    state["workflow_report"] = {"template_gate": {"decision": "direct", "template_id": "product_lookup"}}
+    drafts = []
+    result = run_final_advice(state, draft_sink=drafts.append, model=ReplayModel())
+    assert result["diagnostics"]["model_calls"] == 0
+    state["final_advice"] = result["final_advice"]
+    answer, issues = validate_advice(state, drafts[0])
+    assert not issues
+    assert "4.1%" in str(answer["sections"])
+    assert all("comparison" not in section for section in answer["sections"])

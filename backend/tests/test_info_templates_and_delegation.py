@@ -220,3 +220,10 @@ def test_standalone_console_and_supervisor_issue_the_same_search():
         console.run_question('product', KAKAO, {k: v for k, v in spec.items() if k != 'planning'}, console.EMPTY_PROFILE,
                              standalone, lambda c: {}, write=lines.append, planner=planner, plan_source=plan['source'])
     assert production.requests[0]['search_spec'] == standalone.requests[0]['search_spec']
+
+def test_partial_candidate_search_can_refine_its_query():
+    from agent.node_agents.search.engine import _recoverable
+    result = {'status': 'completed', 'data': {'mode': 'recommendations', 'search_meta': {'outcome': 'partial'}}}
+    assert _recoverable(result)
+    result['data']['search_meta']['outcome'] = 'found'
+    assert not _recoverable(result)

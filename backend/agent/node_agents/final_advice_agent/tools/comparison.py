@@ -144,6 +144,8 @@ def _candidate_comparison(resolved):
 
 
 def compare_if_needed(resolved):
+    if resolved.info_template:
+        return None
     if len(resolved.scenarios)>1:
         return _scenario_comparison(resolved)
     intent=resolved.intent
