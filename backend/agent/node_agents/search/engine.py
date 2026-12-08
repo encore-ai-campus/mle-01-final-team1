@@ -9,6 +9,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from .contracts import Domain, Searcher, Selector, rate_option_evidence_matches
+from .display_details import HIT_KEY, KEY as DISPLAY_DETAILS, optional_display, public_display_details
 from agent.dev_evaluation.trace import capture as dev_evaluation_trace
 from .profile_context import project_profile
 from agent.contracts.search_spec import (
@@ -182,6 +183,8 @@ def _validate_hit(row: Any, domain: Domain) -> dict:
         if key in clean and not _url(clean[key]):
             clean.pop(key)
     json.dumps(clean, ensure_ascii=False, allow_nan=False)
+    snapshot = optional_display(public_display_details, row.get(HIT_KEY), clean)
+    if snapshot is not None: clean[HIT_KEY] = snapshot
     return clean
 
 
@@ -561,6 +564,8 @@ class SearchAgent:
             if isinstance(raw,list) and mode=='recommendations': raw={'hits':raw,'facts':[],'outcome':'found' if raw else 'no_match','warnings':[]}
             if not isinstance(raw,dict) or set(raw)!={'hits','facts','outcome','warnings'} or raw['outcome'] not in {'found','partial','no_match','unsupported_scope'} or not _strings(raw['warnings']): raise ValueError('search response contract')
             hits,dropped_hits=_validate_hits(raw['hits'],self.domain,request['limit']); retrieved=len(hits)
+            # Keep the sidecar out of ranking, review input and evaluation traces.
+            display_by_source = {h['source_id']: h.pop(HIT_KEY, None) for h in hits}
             dev_evaluation_trace(config,identity,self.domain,'retrieved',hits)
             if raw['outcome'] in {'no_match','unsupported_scope'} and (hits or raw['facts']): raise ValueError('inconsistent search outcome')
             if mode=='recommendations' and raw['facts']: raise ValueError('facts not requested')
@@ -702,4 +707,12 @@ class SearchAgent:
         shortfall=len(items)<limit and bool(unknown or raw['outcome']=='partial' or incomplete_review
                                               or 'REQUIRED_TEXT_CONSTRAINT_UNVERIFIED_OR_FAILED' in warnings or 'REVIEW_TEXT_CLIPPED' in warnings)
         outcome='partial' if missing_facts or shortfall or 'PRODUCT_TYPE_COVERAGE_INCOMPLETE' in warnings else 'found' if items or facts else 'no_match'
-        return result('completed',f'추천 후보 {len(items)}개 및 조사 사실 {len(facts)}건을 반환했습니다.',outcome=outcome,items=items,facts=facts,warnings=warnings)
+        out = result('completed',f'추천 후보 {len(items)}개 및 조사 사실 {len(facts)}건을 반환했습니다.',outcome=outcome,items=items,facts=facts,warnings=warnings)
+        # Only final selected candidates are returned, under a separate display key.
+        display = {}
+        for c in items:
+            source_id = c.get('product_id') or c.get('policy_id')
+            details = optional_display(public_display_details, display_by_source.get(source_id), c)
+            if details is not None: display[c['candidate_id']] = details
+        if display: out['data'][DISPLAY_DETAILS] = display
+        return out

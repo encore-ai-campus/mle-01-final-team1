@@ -60,6 +60,7 @@ class SearchHit(TypedDict):
     as_of: NotRequired[str]
     linked_ids: NotRequired[list[str]]
     review_text: NotRequired[list[dict[str, str]]]  # field, text, evidence_ref
+    _display_snapshot: NotRequired[dict[str, Any]]  # optional, display-only catalogue snapshot
 
 
 class Searcher(Protocol):

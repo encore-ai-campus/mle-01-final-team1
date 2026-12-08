@@ -11,6 +11,7 @@ from math import isfinite
 from urllib.parse import urlsplit
 import json
 from .review_common import obj, rows
+from agent.node_agents.search.display_details import candidate_details_for_card, optional_display
 
 
 # Only finance/display fields; never expose arbitrary input/provenance, profile,
@@ -387,5 +388,7 @@ def build_dashboard(resolved, selected_metrics=()):
         for field in ('official_url', 'application_url'):
             if url := _url(raw.get(field)):
                 card[field] = url
+        details = optional_display(candidate_details_for_card, resolved.accepted.get(p.get('source_task_id')), p, raw, c.get('scenario_id'))
+        if details is not None: card['display_details'] = details
         view['candidate_catalog'].append(card)
     return view

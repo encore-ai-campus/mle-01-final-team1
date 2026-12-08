@@ -15,6 +15,7 @@ from urllib.request import Request, urlopen
 
 from agent.contracts.search_spec import compare, number, RECORDS
 from .contracts import rate_option_evidence_matches
+from .display_details import HIT_KEY, POLICY_EXTRA_FIELDS, capture_product_display, capture_policy_display, optional_display
 from .engine import _eligibility
 from .amount_limits import explicit_limits
 from .catalog_conditions import capture_catalog_conditions
@@ -116,6 +117,7 @@ RETURN p.policy_id AS id, p.policy_name AS name, p.policy_description AS policy_
        p.business_period_note AS business_period_note,
        p.application_url AS application_url,p.income_condition_note AS income_condition_note,
        p['updated_at'] AS updated_at,p['reference_url_1'] AS reference_url_1,p['reference_url_2'] AS reference_url_2,
+       p{''' + ', '.join('.' + field for field in POLICY_EXTRA_FIELDS) + '''} AS display_properties,
        evidence,benefits,regions,collect(DISTINCT i.institution_name) AS institutions
 '''
 PRODUCT_CHECK = '''
@@ -613,6 +615,9 @@ class Neo4jSearcher:
                 if any(row.get(f)!=p.get(f) for f in ('join_method','min_subscription_amount_krw','additional_note')) or row['name']!=p.get('product_name'):
                     partial=True; warnings.append('CATALOG_CHANGED_DURING_READ'); continue
                 full=product_hit({**row,'options':[old]},as_of,detail,rates)
+                # Reuse all options from the same disclosure; do not expand the core option.
+                snapshot = optional_display(capture_product_display, row, detail, rid)
+                if snapshot is not None: full[HIT_KEY] = snapshot
                 partial |= bool(full.get('_clipped')); hits.append(_clean(full))
         if len(ordered)>limit: warnings.append('REVIEW_POOL_LIMITED_TO_TOP_10' if limit==10 else 'REVIEW_POOL_LIMITED')
         if len(hits)<min(limit,len(ordered)) and inspected<len(ordered):
@@ -676,6 +681,8 @@ class Neo4jSearcher:
                     if any(row.get(f)!=p.get(f) for f in POLICY_PREVIEW_FIELDS):
                         partial=True; warnings.append('CATALOG_CHANGED_DURING_READ'); continue
                     full=policy_hit(row,as_of,p); partial |= bool(full.get('_clipped')); full=_clean(full)
+                    snapshot = optional_display(capture_policy_display, p)
+                    if snapshot is not None: full[HIT_KEY] = snapshot
                     enrich_policy_benefits(full)
                     if known_benefit_conflict(full,spec): continue
                     info=region_info(full['key_attributes'].get('region_codes',[]),profile,self.region_codebook,policy_id=pid)
