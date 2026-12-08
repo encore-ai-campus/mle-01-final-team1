@@ -299,7 +299,7 @@ backend/agent/supervisor/
 | `profile_update` — 프로필 변경 요청 | 보호 | Profile 변경 후보·승인 | 공통 필수 입력 없음(개별 조건 확인) |
 | `custom` — 비정형·혼합 상담 | 보호 | 기존 제한된 LLM 계획 | 공통 필수 입력 없음(개별 조건 확인) |
 
-`maintain_and_add`, `multi_goal_planning`, `contract_switch`는 4절의 운영 직접 경로와 위 예시 DAG가 달라질 수 있다. `product_policy_combination`의 예시는 적금 기준이며 실제 요청에 따라 예금 입력/검색으로 전환한다. `loan_eligibility`의 보증금·자기자금·필요 대출액은 조건부 입력이다. 정책의 자격 필드는 검색된 실제 정책의 요건에 따라 추가 확인한다. 공통 필수 입력이 없다는 것은 무조건 자격을 판단할 수 있다는 뜻이 아니다.
+`maintain_and_add`, `multi_goal_planning`, `contract_switch`는 현재 질문의 검증된 원문 인용값만 실행하므로, 로그인 사용자의 과거 상담 메모리가 조회(`found`)되어도 직접 경로를 유지한다(다른 직접 템플릿은 메모리 검토를 위해 기존 계획 경로로 넘어간다). 이 세 템플릿은 4절의 운영 직접 경로와 위 예시 DAG가 달라질 수 있다. `product_policy_combination`의 예시는 적금 기준이며 실제 요청에 따라 예금 입력/검색으로 전환한다. `loan_eligibility`의 보증금·자기자금·필요 대출액은 조건부 입력이다. 정책의 자격 필드는 검색된 실제 정책의 요건에 따라 추가 확인한다. 공통 필수 입력이 없다는 것은 무조건 자격을 판단할 수 있다는 뜻이 아니다.
 
 ### 6.2 계산 전용 (10종)
 

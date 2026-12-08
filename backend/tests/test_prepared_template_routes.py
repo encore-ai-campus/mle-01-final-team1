@@ -38,18 +38,33 @@ def no_model(_):
     raise AssertionError('prepared template fell back to the planning model')
 
 
-def decide(question):
+def _memory(_):
+    return {'retrieval_status': 'found', 'retrieved': [{'memory_id': 'm1', 'memory_type': 'consultation_summary',
+                                                         'content': '이전 상담에서 적금 후보를 비교함', 'source_ref': 'advice_1'}]}
+
+
+def _profile(fields):
+    return {'profile': {'financial_profile': {'holdings': [], 'liabilities': []}},
+            'field_status': dict.fromkeys(fields, 'available')}
+
+
+# A signed-in user: past consultations are found in memory and the profile is readable.
+SIGNED_IN = SupervisorPorts(retrieve_memory=_memory, get_profile_fields=_profile)
+
+
+def decide(question, ports=None):
     with ConsultationSessions().checkout('prepared-template') as session:
         state, _ = prepare_turn(session, question)
     state = {**state, 'consultation_context': update_context(state, question)}
-    sup = Supervisor(no_model, SupervisorPorts(), adaptive=True, budget=ExecutionBudget(seconds=60, max_calls=20))
+    sup = Supervisor(no_model, ports or SupervisorPorts(), adaptive=True, budget=ExecutionBudget(seconds=60, max_calls=20))
     out = sup.run(state, use_graph=False)
     assert out.next_node == 'plan_validator'
     return out.update
 
 
-def test_switch_question_runs_keep_and_switch_scenarios():
-    update = decide(SWITCH)
+@pytest.mark.parametrize('ports', [None, SIGNED_IN], ids=['guest', 'signed_in'])
+def test_switch_question_runs_keep_and_switch_scenarios(ports):
+    update = decide(SWITCH, ports)
     assert {b['id'] for b in update['scenario_state']['scenarios']} == {'keep', 'switch'}
     tasks = {t['task_id']: t for t in update['execution_plan']['tasks']}
     assert tasks['early_terms']['search_spec']['targets'] == [{'kind': 'product_name', 'name': '푸른 정기적금'}]
@@ -59,16 +74,18 @@ def test_switch_question_runs_keep_and_switch_scenarios():
                for t in tasks.values() if t['agent'] == 'product')
 
 
+@pytest.mark.parametrize('ports', [None, SIGNED_IN], ids=['guest', 'signed_in'])
 @pytest.mark.parametrize('question', [ADD, ADD_TYPED])
-def test_maintain_and_add_question_searches_only_new_savings(question):
-    tasks = {t['task_id']: t for t in decide(question)['execution_plan']['tasks']}
+def test_maintain_and_add_question_searches_only_new_savings(question, ports):
+    tasks = {t['task_id']: t for t in decide(question, ports)['execution_plan']['tasks']}
     assert set(tasks) == {'new_search', 'new_candidate'}
     assert tasks['new_search']['search_spec']['product_types'] == ['savings']
     assert '20만 원' in tasks['new_candidate']['objective']
 
 
-def test_goal_plan_without_products_uses_roadmap_tool():
-    tasks = decide(GOALS)['execution_plan']['tasks']
+@pytest.mark.parametrize('ports', [None, SIGNED_IN], ids=['guest', 'signed_in'])
+def test_goal_plan_without_products_uses_roadmap_tool(ports):
+    tasks = decide(GOALS, ports)['execution_plan']['tasks']
     assert [t['agent'] for t in tasks] == ['fund'] and tasks[0]['task_id'].endswith('template_roadmap')
     reg = extract_registry(GOALS, 't')
     assert sorted((reg['facts'][g['amount_ref']]['value'], reg['facts'][g['term_ref']]['value']) for g in reg['goals']) == [
@@ -139,7 +156,7 @@ def _hit(kind, rate, saving_type=None):
                         'options': [option]}, date.today().isoformat())
 
 
-def _run_switch(question):
+def _run_switch(question, ports=None):
     def retrieve(request):
         spec = request['search_spec']
         if spec['mode'] == 'facts':  # the stated contract is not in the public catalogue
@@ -157,7 +174,7 @@ def _run_switch(question):
 
     agents = build_finance_bindings(model=NoFundModel(), product_searcher=retrieve, product_selector=select)
     graph = build_workflow(
-        configured_supervisor_factory=lambda _: Supervisor(no_model, SupervisorPorts(), adaptive=True,
+        configured_supervisor_factory=lambda _: Supervisor(no_model, ports or SupervisorPorts(), adaptive=True,
                                                             budget=ExecutionBudget(seconds=60, max_calls=20)),
         agents=agents, complete=True, advice_model=ReplayModel(), reflection_semantic=False)
     with ConsultationSessions().checkout('prepared-switch') as session:
@@ -165,9 +182,10 @@ def _run_switch(question):
     return graph.invoke(state, {'configurable': {'execution_budget': ExecutionBudget(seconds=120, max_calls=20)}})
 
 
-@pytest.mark.parametrize('question', [SWITCH, SWITCH_TOTAL])
-def test_switch_question_compares_both_strategies_at_the_same_basis(question):
-    result = _run_switch(question)
+@pytest.mark.parametrize(('question', 'ports'), [(SWITCH, None), (SWITCH_TOTAL, None), (SWITCH_TOTAL, SIGNED_IN)],
+                         ids=['guest', 'guest_total', 'signed_in_total'])
+def test_switch_question_compares_both_strategies_at_the_same_basis(question, ports):
+    result = _run_switch(question, ports)
     assert result['agent_results']['intake__template_switch']['status'] == 'completed'
     comparison, = result['workflow_report']['response']['comparisons']
     assert comparison['kind'] == 'scenario' and comparison['status'] == 'comparable_metrics'

@@ -17,6 +17,7 @@ from agent.consultation.context import field_info, checked_answer, canonical
 from agent.candidates.fanout import prepare_draft
 
 SIMPLE = {'saving_recommendation','deposit_allocation','product_policy_combination'}
+SCOPED = frozenset({'maintain_and_add','contract_switch','multi_goal_planning'})
 
 def _known(ctx,field):
     row=(ctx.get('facts') or {}).get(field)
@@ -54,10 +55,13 @@ def direct_decision(template_id,question,source,*,simple_proven=False):
     # validated Reason/Plan path.
     if any(source.get(k) for k in ('execution_plan','scenario_state','basic_profile_changes','financial_profile_changes','agent_results','review_results')):return None
     if (source.get('intent') or {}).get('profile_update_status') in {'pending','waiting'}:return None
-    if (source.get('memory') or {}).get('retrieval_status')=='found':return None
+    # Retrieved memory needs review before a profile-shaped direct plan. Scoped
+    # recipes are exempt: they execute only verified quotes of the current turn
+    # (and the authenticated contract-intake status), which memory cannot change.
+    if (source.get('memory') or {}).get('retrieval_status')=='found' and template_id not in SCOPED:return None
     if template_id in ('general','public_rate'):return None # handled by exact fast_decision
     if template_id in SIMPLE and not simple_proven:return None
-    if template_id in {'maintain_and_add','contract_switch','multi_goal_planning'}:
+    if template_id in SCOPED:
         intent={'purpose':question,'operation':'new','analysis_mode':'candidate_compare','supplied_values':_reported_profile(ctx)}
         decision=scoped_decision(template_id,question,source,intent)
         return _validated_plan(decision) if decision else None
