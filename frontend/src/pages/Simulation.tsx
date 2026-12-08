@@ -1,13 +1,16 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { CheckCircle2, Save } from 'lucide-react'
 import { compareHeld, monthsNeeded, projection } from '../data/calc'
 import { strategiesFor } from '../data/chatEngine'
 import { savingRates12 } from '../data/match'
 import type { RateOption } from '../data/real.gen'
-import { MAX_GOALS, man, pct, useStore, won } from '../store'
+import { man, pct, useStore, won } from '../store'
 import { Modal, Notice, Progress, ScenarioTag } from '../components/ui'
+import type { Goal } from '../data/mock'
+import { getSavedConsultationItems, type SavedItem } from '../api/savedConsultations'
+import { goalPlanProjection, planSummary } from '../data/goalPlan'
 
 // SCR-002-03 시뮬레이션 + FR-015 유지·해지·교체 비교 / NFR-010 가정값 분리
 export default function Simulation() {
@@ -25,31 +28,69 @@ export default function Simulation() {
           <button className={tab === 'held' ? 'on' : ''} onClick={() => setTab('held')}>유지·해지·교체 비교</button>
         </div>
       </div>
-      {tab === 'goal' ? <GoalSim strategyId={params.get('strategy')} /> : <HeldSim />}
+      {tab === 'goal' ? <GoalSim strategyId={params.get('strategy')} goalId={params.get('goal')} /> : <HeldSim />}
     </div>
   )
 }
 
-function GoalSim({ strategyId }: { strategyId: string | null }) {
-  const { profile, goals, upsertGoal, toast } = useStore()
+function GoalSim({ strategyId, goalId }: { strategyId: string | null; goalId: string | null }) {
+  const { goals, dataLoading, dataError } = useStore()
+  const goal = (goalId ? goals.find(item => item.id === goalId) : null) ?? goals[0]
+  const [savedPlan, setSavedPlan] = useState<SavedItem | null>(null)
+  const [planLoading, setPlanLoading] = useState(false)
+  const [planError, setPlanError] = useState(false)
+  const linkedPlan = savedPlan?.id === goal?.consultationPlanRef ? savedPlan : null
+
+  useEffect(() => {
+    if (!goal?.consultationPlanRef) { setSavedPlan(null); setPlanError(false); return }
+    let cancelled = false
+    setSavedPlan(null)
+    setPlanLoading(true)
+    setPlanError(false)
+    void getSavedConsultationItems().then(items => {
+      if (!cancelled) {
+        const found = items.find(item => item.id === goal.consultationPlanRef && item.status === 'planned') ?? null
+        setSavedPlan(found)
+        setPlanError(!found)
+      }
+    }).catch(() => { if (!cancelled) setPlanError(true) }).finally(() => { if (!cancelled) setPlanLoading(false) })
+    return () => { cancelled = true }
+  }, [goal?.consultationPlanRef])
+
+  if (dataLoading) return <div className="card"><Notice tone="info">저장된 목표를 불러오는 중입니다.</Notice></div>
+  if (dataError) return <div className="card"><Notice tone="danger">{dataError}</Notice></div>
+  if (!goal) return <div className="card"><Notice tone="info">저장된 목표가 없습니다. 목표 대시보드에서 먼저 목표를 설정해 주세요.</Notice></div>
+  if (goal.consultationPlanRef && !planError && (planLoading || !linkedPlan)) return <div className="card"><Notice tone="info">목표에 연결된 상품 계획을 불러오는 중입니다.</Notice></div>
+  if (goal.consultationPlanRef && (planError || !planSummary(linkedPlan?.plan))) return <div className="card"><Notice tone="warn">연결된 상품 계획을 확인하지 못했습니다. 목표 대시보드에서 저장된 계획을 확인해 주세요.</Notice></div>
+  return <GoalSimContent key={`${goal.id}:${linkedPlan?.id ?? ''}`} goal={goal} savedPlan={linkedPlan} strategyId={strategyId} />
+}
+
+function GoalSimContent({ goal, savedPlan, strategyId }: { goal: Goal; savedPlan: SavedItem | null; strategyId: string | null }) {
+  const { profile, upsertGoal, toast } = useStore()
+  const savedSummary = planSummary(savedPlan?.plan)
   const strategy = strategiesFor(profile).find((s) => s.id === strategyId)
-  const [target, setTarget] = useState(goals[0]?.target ?? Number.NaN)
-  const [current, setCurrent] = useState(Number.isFinite(goals[0]?.current) ? goals[0].current : profile.savings)
-  const [monthly, setMonthly] = useState(strategy ? strategy.monthly.reduce((a, m) => a + m.amount, 0) : profile.monthlySavable)
-  const [months, setMonths] = useState(24)
-  const [rate, setRate] = useState(strategy?.rate ?? savingRates12[0]?.base ?? 3)
+  const planRate = Number(savedPlan?.plan?.inputs.annual_rate_pct)
+  const initialRate = Number.isFinite(planRate) && planRate > 0 ? planRate : strategy?.rate ?? savingRates12[0]?.base ?? 3
+  const [target, setTarget] = useState(goal.target)
+  const [current, setCurrent] = useState(goal.current)
+  const [monthly, setMonthly] = useState(savedSummary?.monthly ?? (strategy ? strategy.monthly.reduce((a, m) => a + m.amount, 0) : Math.max(0, goal.target - goal.current) / goal.months))
+  const [months, setMonths] = useState(savedSummary?.months ?? goal.months)
+  const [rate, setRate] = useState(initialRate)
   const [picked, setPicked] = useState<string>('')
   const [confirm, setConfirm] = useState(false)
   const [calcing, setCalcing] = useState(false)
+  const planModified = !!savedSummary && (monthly !== savedSummary.monthly || months !== savedSummary.months || rate !== initialRate || !!picked)
 
-  const missingInputs = !Number.isFinite(target) || !Number.isFinite(current) || !Number.isFinite(monthly)
+  const missingInputs = !Number.isFinite(target) || !Number.isFinite(current) || !Number.isFinite(monthly) || !Number.isFinite(months)
   if (missingInputs) {
-    return <div className="card"><Notice tone="info">시뮬레이션에 필요한 목표 금액, 현재 저축액, 월 저축 가능액이 DB에 없습니다. 프로필과 목표를 먼저 저장해 주세요.</Notice></div>
+    return <div className="card"><Notice tone="info">이 목표의 금액·현재 금액·기간 또는 월 저축 계획이 확인되지 않았습니다. 목표 대시보드에서 값을 확인해 주세요.</Notice></div>
   }
 
   const err = target <= 0 ? '목표 금액을 입력해 주세요.' : months < 1 || months > 120 ? '기간은 1~120개월이에요.' : monthly < 0 ? '월 저축액을 확인해 주세요.' : rate < 0 || rate > 20 ? '금리는 0~20% 범위로 입력해 주세요.' : ''
 
-  const data = useMemo(() => projection(current, monthly, months, rate), [current, monthly, months, rate])
+  const data = savedSummary && !planModified
+    ? goalPlanProjection(savedSummary, current)
+    : projection(current, monthly, months, rate)
   const finalBal = data[data.length - 1].balance
   const mat = { interest: finalBal - data[data.length - 1].principal }
   const gap = target - finalBal
@@ -60,7 +101,8 @@ function GoalSim({ strategyId }: { strategyId: string | null }) {
   const recalc = (fn: () => void) => { fn(); setCalcing(true); setTimeout(() => setCalcing(false), 250) }
 
   const save = async () => {
-    const r = upsertGoal({ id: goals[0]?.id ?? '', name: goals[0]?.name ?? '독립 자금', kind: '독립 자금', target, current, months, startedAt: '', priority: 1 })
+    if (savedSummary && planModified) return
+    const r = upsertGoal({ ...goal, target, current, months })
     const result = await r
     setConfirm(false)
     toast(result.ok ? '목표 대시보드에 반영했어요' : result.message ?? '목표 저장에 실패했습니다.')
@@ -70,6 +112,7 @@ function GoalSim({ strategyId }: { strategyId: string | null }) {
     <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.7fr)' }}>
       <div className="card stack" style={{ gap: 16 }}>
         <div className="row between"><h3 className="card-title">입력 조건</h3><ScenarioTag /></div>
+        {savedSummary && <div className="badge b-blue" style={{ alignSelf: 'flex-start' }}>목표 연결 상품 · {savedPlan?.candidate.name}</div>}
         {strategy && <div className="badge b-blue" style={{ alignSelf: 'flex-start' }}>피니 추천 · {strategy.title}</div>}
         <Slider label="목표 금액" value={target} min={1_000_000} max={100_000_000} step={1_000_000} fmt={man} onChange={(v) => recalc(() => setTarget(v))} />
         <Slider label="현재 모은 금액" value={current} min={0} max={50_000_000} step={500_000} fmt={man} onChange={(v) => recalc(() => setCurrent(v))} />
@@ -78,7 +121,9 @@ function GoalSim({ strategyId }: { strategyId: string | null }) {
         <RatePicker value={picked} onPick={(label, r) => { setPicked(label); recalc(() => setRate(r)) }} />
         <Slider label="적용 금리 (연)" value={rate} min={0} max={15} step={0.05} fmt={(v) => `${v.toFixed(2)}%`} onChange={(v) => { setPicked(''); recalc(() => setRate(v)) }} />
         {err && <div className="err-text">{err}</div>}
-        <div className="xs faint">세전 · 월복리 단순 계산 · 상품 금리는 {savingRates12[0] ? '금융상품한눈에 12개월 공시' : '직접 입력'} 기준</div>
+        <div className="xs faint">{savedSummary && !planModified
+          ? `현재 목표 자금 ${won(current)}을 별도로 합산했습니다. 상품 ${savedSummary.basis} 예상 만기금 ${won(savedSummary.maturity)}을 사용한 계획입니다.`
+          : '변경한 조건은 세전 · 월복리 단순 가정으로 다시 계산합니다. 상담 상품의 검증된 계산 결과와 다릅니다.'}</div>
       </div>
 
       <div className="stack" style={{ gap: 16 }}>
@@ -90,8 +135,8 @@ function GoalSim({ strategyId }: { strategyId: string | null }) {
               <div className="row small" style={{ marginTop: 8, gap: 8 }}>
                 {gap <= 0
                   ? <span className="badge b-green"><CheckCircle2 size={12} />목표 달성 · {man(-gap)} 초과</span>
-                  : <span className="badge b-amber">부족 {man(gap)}</span>}
-                <span className="faint">이자 {man(mat.interest)}</span>
+                  : <span className="badge b-amber">부족 {won(gap)}</span>}
+                <span className="faint">이자 {won(mat.interest)}</span>
               </div>
             </div>
             <div style={{ minWidth: 180 }}>
@@ -101,15 +146,19 @@ function GoalSim({ strategyId }: { strategyId: string | null }) {
           </div>
           <div style={{ height: 260, marginTop: 16, marginLeft: -10 }}>
             <ResponsiveContainer>
-              <AreaChart data={data}>
+              <AreaChart data={data} margin={{ right: 110 }}>
                 <defs>
                   <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#437cef" stopOpacity={0.25} /><stop offset="100%" stopColor="#437cef" stopOpacity={0} /></linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} stroke="var(--border)" />
                 <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: 'var(--text-3)', fontSize: 12 }} tickFormatter={(v) => `${v}M`} />
-                <YAxis tickLine={false} axisLine={false} width={56} tick={{ fill: 'var(--text-3)', fontSize: 12 }} tickFormatter={(v) => `${Math.round(v / 10_000).toLocaleString()}만`} />
+                <YAxis tickLine={false} axisLine={false} width={56} domain={[0, Math.ceil(Math.max(target, finalBal) * 1.08 / 1_000_000) * 1_000_000]} tick={{ fill: 'var(--text-3)', fontSize: 12 }} tickFormatter={(v) => `${Math.round(v / 10_000).toLocaleString()}만`} />
                 <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid var(--border)', background: 'var(--bg-elev)' }} formatter={(v: number, n) => [won(v), n === 'balance' ? '원리금' : '원금']} labelFormatter={(l) => `${l}개월`} />
                 <Legend formatter={(v) => (v === 'balance' ? '원리금' : '원금')} iconType="circle" wrapperStyle={{ fontSize: 12 }} />
+                <ReferenceLine y={target} stroke="var(--amber)" strokeWidth={2} strokeDasharray="6 5" label={{ value: `목표 ${won(target)}`, position: 'insideTopRight', fill: 'var(--amber)', fontSize: 12 }} />
+                {gap > 0 && <ReferenceLine segment={[{ x: months, y: finalBal }, { x: months, y: target }]} stroke="var(--amber)" strokeWidth={3} label={{ value: `부족 ${won(gap)}`, position: 'right', fill: 'var(--amber)', fontSize: 12 }} />}
+                <ReferenceDot x={months} y={finalBal} r={4} fill="#437cef" stroke="#fff" />
+                {gap > 0 && <ReferenceDot x={months} y={target} r={4} fill="var(--amber)" stroke="#fff" />}
                 <Area type="monotone" dataKey="principal" stroke="var(--text-3)" strokeDasharray="4 4" strokeWidth={1.5} fill="none" />
                 <Area type="monotone" dataKey="balance" stroke="#437cef" strokeWidth={2.4} fill="url(#sg)" />
               </AreaChart>
@@ -119,15 +168,16 @@ function GoalSim({ strategyId }: { strategyId: string | null }) {
         <div className="grid g3">
           <div className="card"><div className="stat-label">목표 기간 내 달성에 필요한 월 저축</div><div className="stat-value num" style={{ fontSize: 22 }}>{man(needMonthly)}</div></div>
           <div className="card"><div className="stat-label">현재 저축액으로 걸리는 기간</div><div className="stat-value num" style={{ fontSize: 22 }}>{Number.isFinite(needMonths) ? `${needMonths}개월` : '-'}</div></div>
-          <div className="card"><div className="stat-label">저축 가능액 대비</div><div className="stat-value num" style={{ fontSize: 22, color: monthly > profile.monthlySavable ? 'var(--red)' : undefined }}>{pct(monthly, profile.monthlySavable)}%</div></div>
+          <div className="card"><div className="stat-label">저축 가능액 대비</div><div className="stat-value num" style={{ fontSize: 22, color: Number.isFinite(profile.monthlySavable) && monthly > profile.monthlySavable ? 'var(--red)' : undefined }}>{Number.isFinite(profile.monthlySavable) ? `${pct(monthly, profile.monthlySavable)}%` : '정보 없음'}</div></div>
         </div>
         <div className="card row between wrap">
           <div>
             <div style={{ fontWeight: 650 }}>이 결과를 목표 대시보드에 저장할까요?</div>
             <div className="small faint">동의하지 않으면 프로필과 목표에 자동 저장되지 않아요.</div>
           </div>
-          <button className="btn btn-primary" disabled={!!err} onClick={() => setConfirm(true)}><Save size={15} />대시보드에 저장</button>
+          <button className="btn btn-primary" disabled={!!err || (!!savedSummary && planModified)} onClick={() => setConfirm(true)}><Save size={15} />대시보드에 저장</button>
         </div>
+        {savedSummary && planModified && <Notice tone="info">월 납입액·기간·금리를 바꾸면 기존 상품의 검증된 계산과 달라집니다. 변경값은 화면에서 비교할 수 있고, 원래 조건으로 돌아가면 목표 금액·현재 금액을 저장할 수 있습니다.</Notice>}
       </div>
 
       <Modal open={confirm} onClose={() => setConfirm(false)} title="목표 저장 전 확인">
@@ -137,7 +187,7 @@ function GoalSim({ strategyId }: { strategyId: string | null }) {
             <div key={k} className="row between small"><span className="muted">{k}</span><b className="num">{v}</b></div>
           ))}
         </div>
-        <div style={{ marginTop: 12 }}><Notice tone="info">{goals.length > 0 ? `기존 목표 ‘${goals[0].name}’이(가) 이 값으로 갱신돼요.` : `새 목표로 추가돼요. (최대 ${MAX_GOALS}개)`}</Notice></div>
+        <div style={{ marginTop: 12 }}><Notice tone="info">기존 목표 ‘{goal.name}’이(가) 이 값으로 갱신돼요.</Notice></div>
         <div className="row" style={{ justifyContent: 'flex-end', marginTop: 18 }}>
           <button className="btn" onClick={() => setConfirm(false)}>저장하지 않음</button>
           <button className="btn btn-primary" onClick={() => void save()}>동의하고 저장</button>

@@ -58,6 +58,15 @@ FIELDS = {
  'exam_type': ('시험 종류', 'text'), 'exam_date': ('시험 응시일', 'date'),
  'contract_status': ('계약 상태', 'text'),
 }
+_HOME_SAVINGS = re.compile(r'(?:내\s*)?(?:집|주택)\s*(?:을|를)?\s*(?:사고\s*싶(?!지\s*않)|사려면|사기\s*위해|마련하고\s*싶(?!지\s*않)|마련하려면)')
+_SAVINGS_EXCLUSIONS = re.compile(r'정책|지원금|대출|전세|월세|해지|갈아타|비교|기존\s*상품|가입\s*중|여러\s*목표|두\s*목표')
+
+
+def home_savings_purpose(question):
+    """Recognise an explicitly stated home-saving goal, never its price or date."""
+    return _HOME_SAVINGS.search(question or '')
+
+
 ALIASES = {
  'monthly_savings_krw':'monthly_contribution_krw','monthly_saving_krw':'monthly_contribution_krw',
  'monthly_savings_amount_krw':'monthly_contribution_krw','monthly_saving_amount_krw':'monthly_contribution_krw',
@@ -180,6 +189,9 @@ def extract_inputs(text, turn_id):
     if liquid and 'emergency_reserve_krw' not in out: out['emergency_reserve_krw']=_fact(*liquid,turn_id)
     zero=re.search(r'(?:지금\s*)?(?:모아둔|모은)\s*돈(?:은|이|는)?\s*(?:따로\s*)?(?:없어요|없습니다|없어)(?!\w)',text)
     if zero and 'initial_savings_krw' not in out: out['initial_savings_krw']=_fact(0,zero[0],turn_id)
+    home = home_savings_purpose(text)
+    if home:
+        out['savings_purpose'] = _fact('주택 마련', home[0], turn_id)
     return extend_inputs(text,turn_id,out)
 
 
@@ -192,6 +204,10 @@ def guided_kind(question):
              r'(?:저한테|제게|나에게|내게|제상황에|내상황에)?(?:맞는|적합한)?'
              r'(?:적금상품|적금)(?:을|를|좀)?추천(?:해줄수있나요|해줄수있을까요|해주세요|해줘|해주실수있나요|받고싶어요)')
     if re.fullmatch(savings,q): return 'savings'
+    if not _SAVINGS_EXCLUSIONS.search(question or '') and (
+        home_savings_purpose(question) or re.search(r'적금\s*(?:상품\s*)?(?:을|를|좀)?\s*추천', question or '')
+    ):
+        return 'savings'
     # Funds are explicit; the actual amount is extracted from the original sentence.
     deposit=(r'(?:취업하고)?(?:조금씩)?모아서[\d,]+(?:\.\d+)?(?:억|천만|백만|십만|만|천)?원(?:정도가)?생겼어요[,.]?'
              r'(?:당분간쓸계획은없는데[,.]?)?(?:그냥통장에두기보다)?(?:정기)?예금에넣는게좋을까요')
@@ -263,10 +279,12 @@ def guided_questions(kind, context):
 def guided_plan(kind,context):
     """A server-built single-strategy DAG; still passes legacy plan validation."""
     missing=guided_questions(kind,context)
-    intent={'purpose':'목돈 마련을 위한 맞춤 적금 상담' if kind=='savings' else '비상금과 예치자금을 분리한 정기예금 상담','operation':'new','analysis_mode':'candidate_compare'}
+    v=values(context)
+    purpose = ('주택 마련을 위한 맞춤 적금 상담' if v.get('savings_purpose') == '주택 마련'
+               else '목돈 마련을 위한 맞춤 적금 상담') if kind == 'savings' else '비상금과 예치자금을 분리한 정기예금 상담'
+    intent={'purpose':purpose,'operation':'new','analysis_mode':'candidate_compare'}
     if missing:
         return {'kind':'ask_user','reason':'상담에 필요한 사용자 조건을 확인','intent':intent,'pending_input':missing}
-    v=values(context)
     if kind=='deposit':
         p=v['deposit_total_krw']-v['emergency_reserve_krw']
         if p<=0 or ('deposit_principal_krw' in v and v['deposit_principal_krw']!=p):

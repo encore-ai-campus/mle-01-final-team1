@@ -76,20 +76,26 @@ function Calculation({group,dashboard,compact=false}:{group:CalculationGroup;das
     {texts(calc.warnings).length>0&&<Notes values={texts(calc.warnings)}/>}
   </section>
 }
-function SaveControls({ action, result, groups, busy }: {
+function SaveControls({ action, result, groups, busy, productName }: {
   action: Obj
   result: ChatResponse
   groups: CalculationGroup[]
   busy: boolean
+  productName: string
 }) {
   const navigate = useNavigate()
   const [pending, setPending] = useState(false)
   const [registered, setRegistered] = useState(false)
   const [error, setError] = useState('')
+  const [selectedCalculation, setSelectedCalculation] = useState('')
   const saveRef = str(action.save_ref)
   const consultationId = result.consultation_id
   const canSetGoal = rows(action.plan_options).some(option =>
-    groups.some(group => group.calc.calculation_id === option.calculation_id),
+    groups.some(group => group.calc.calculation_id === option.calculation_id && group.calc.tool === 'calculate_savings_maturity'),
+  )
+  const goalPlans = rows(action.plan_options).flatMap(option =>
+    groups.filter(group => group.calc.calculation_id === option.calculation_id && group.calc.tool === 'calculate_savings_maturity')
+      .map(group => ({ option, group })),
   )
 
   if (!saveRef || !consultationId) return null
@@ -114,9 +120,26 @@ function SaveControls({ action, result, groups, busy }: {
         {registered ? '관심 등록됨' : '관심 등록'}
       </button>
       {canSetGoal && (
-        <button type="button" className="btn btn-sm" disabled={busy || pending} onClick={() => navigate('/goals?new=1')}>
+        <>
+        {goalPlans.length > 1 && <select className="select" aria-label="목표에 사용할 계산 결과" value={selectedCalculation} onChange={e => setSelectedCalculation(e.target.value)}>
+          <option value="">계산 조건 선택</option>
+          {goalPlans.map(({ option, group }) => <option key={str(group.calc.calculation_id)} value={str(group.calc.calculation_id)}>{str(option.label) || str(group.calc.label) || '적금 계산'}</option>)}
+        </select>}
+        <button type="button" className="btn btn-sm" disabled={busy || pending} onClick={() => {
+          const selected = goalPlans.length === 1 ? goalPlans[0] : goalPlans.find(({ group }) => group.calc.calculation_id === selectedCalculation)
+          if (!selected) return setError('목표에 사용할 계산 조건을 선택해 주세요.')
+          const { group } = selected
+          navigate('/goals?new=1', { state: {
+            goalPlanDraft: {
+              consultationId, saveRef, calculationId: str(group.calc.calculation_id),
+              productName,
+              inputs: obj(group.calc.inputs), metrics: group.metrics,
+            },
+          } })
+        }}>
           목표 설정
         </button>
+        </>
       )}
       {error && <p role="alert" className="fp-warning">{error}</p>}
     </div>
@@ -255,7 +278,7 @@ function CandidateCard({card,result,groups,busy,registerBlocked,onRegister}:{car
       </div>}
       <CandidateCatalogueDetails details={displayDetails}/>
       {rates.map((o,i)=><div key={i} className="fp-rate-option"><span className="xs muted">{str(o.rate_option_id)?'공시 옵션 '+(i+1):'금리 정보'}</span><ValueRows values={['term_months','base_rate','max_rate','min_rate','average_rate'].filter(k=>o[k]!==undefined).map(k=>({name:k,...obj(o[k])}))}/></div>)}<ValueRows values={['monthly_limit_krw','principal_limit_krw'].filter(k=>a[k]!==undefined).map(k=>({name:k,...obj(a[k])}))}/>{str(card.summary_reason)&&<p className="small">{str(card.summary_reason)}</p>}{rows(cond.conditions).map((c,i)=><div key={i} className="fp-condition-line"><div className="row between small" style={{ gap: 8 }}><span className="row" style={{ gap: 7 }}><ToneIcon tone={conditionTone(c.status)}/><b>{str(c.label)||str(c.field)}</b></span><ConditionBadge status={c.status}/></div>{str(c.source_text)&&<p className="small">{str(c.source_text)}</p>}</div>)}{str(cond.note)&&<p className="xs muted">{str(cond.note)}</p>} {!policy&&url&&<a className="btn btn-sm" href={url} target="_blank" rel="noopener noreferrer">공식 정보 확인</a>}<button type="button" className="btn btn-sm" disabled={busy||registerBlocked} onClick={()=>onRegister(card)}>이미 가입·수혜 중이라면 등록 상담</button></details>
-    <div className="fp-card-actions"><SaveControls action={action} result={result} groups={groups} busy={busy}/></div>
+    <div className="fp-card-actions"><SaveControls action={action} result={result} groups={groups} busy={busy} productName={str(card.name)}/></div>
   </article>
 }
 function Comparison({comparisons}:{comparisons:Obj[]}) {

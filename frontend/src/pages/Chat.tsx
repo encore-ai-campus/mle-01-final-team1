@@ -145,7 +145,7 @@ function stageRows(events?: { name: string; elapsed_ms: number; status?: string 
 }
 
 const suggestions = [
-  '취업한 지 얼마 안 됐는데, 앞으로 목돈을 좀 모으고 싶어요. 저한테 맞는 적금 상품을 추천해 줄 수 있나요?',
+  '세후 월급 300만원 받는 직장인인데 나중에 집 사려면 어떻게 모아야 할까?',
   '금리 높은 적금 3개 추천해줘',
   '내 조건으로 받을 수 있는 청년 정책을 알아보고 싶어요.',
 ]
@@ -183,6 +183,10 @@ function Clarifications({
 }) {
   const [a, setA] = useState<Answers>({})
   const [natural, setNatural] = useState('')
+  const savingsPlanQuestions = questions.length === 2 &&
+    questions.every(q => q.fields.length === 1) &&
+    questions.some(q => q.fields[0] === 'monthly_contribution_krw') &&
+    questions.some(q => q.fields[0] === 'term_months')
 
   const questionKey = JSON.stringify(
     questions.map(q => [q.id, q.fields, q.partial_values])
@@ -270,8 +274,9 @@ function Clarifications({
       <b className="small">추가 정보 입력</b>
 
       <span className="small muted">
-        개별 항목, 자연어 또는 두 방식을 함께 사용할 수 있어요.
-        아직 모르는 항목은 비워 두세요.
+        {savingsPlanQuestions
+          ? '월 저축액과 기간을 알려주세요. 예: 매달 50만원씩 2년. 아래 칸에 한 문장으로 답해도 됩니다.'
+          : '개별 항목, 자연어 또는 두 방식을 함께 사용할 수 있어요. 아직 모르는 항목은 비워 두세요.'}
       </span>
 
       {editable.map(q => (
@@ -408,7 +413,6 @@ export default function Chat() {
   const active = useRef<AbortController | null>(null)
   const session = useRef<string | null>(null)
   const scroll = useRef<HTMLDivElement>(null)
-  const latestAnswer = useRef<HTMLDivElement>(null)
   const endOfChat = useRef<HTMLDivElement>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
 
@@ -475,11 +479,7 @@ export default function Chat() {
       const pane = scroll.current
       if (!pane) return
 
-      const answer = busy ? null : latestAnswer.current
-      const top = answer
-        ? pane.scrollTop + answer.getBoundingClientRect().top - pane.getBoundingClientRect().top - 16
-        : pane.scrollHeight
-      pane.scrollTo({ top, behavior: 'smooth' })
+      pane.scrollTo({ top: pane.scrollHeight, behavior: 'smooth' })
     })
 
     return () => cancelAnimationFrame(frame)
@@ -915,7 +915,7 @@ export default function Chat() {
                   ['completed', 'partial'].includes(
                     m.result.status,
                   ) ? (
-                    <div ref={m === msgs[msgs.length - 1] ? latestAnswer : undefined}>
+                    <div>
                       <ConsultationResult
                         result={m.result}
                         busy={busy || !!changes.length}
