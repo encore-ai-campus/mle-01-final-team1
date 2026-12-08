@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import type { ChatResponse } from '../api/chat'
-import { saveConsultationItem, type SavedKind } from '../api/savedConsultations'
+import { saveConsultationItem } from '../api/savedConsultations'
 import { obj, rows, str, texts, fmt, label, inferUnit, candidateKey, safeUrl, kindLabel, primaryMetrics, groupCalculations, linkedToCard, scenarioName, agentNames, verifiedComparisonRows, coverageReasons, conditionStatusLabel, candidateConditionHeadline, candidateSourceNames, policyCardDetails, type Obj, type CalculationGroup } from './consultationView'
 import './consultation-result.css'
 
@@ -45,16 +45,51 @@ function Calculation({group,dashboard,compact=false}:{group:CalculationGroup;das
     {texts(calc.warnings).length>0&&<Notes values={texts(calc.warnings)}/>}
   </section>
 }
-function SaveControls({action,result,groups,busy}:{action:Obj;result:ChatResponse;groups:CalculationGroup[];busy:boolean}) {
-  const [pending,setPending]=useState(false),[receipt,setReceipt]=useState<string[]>([]),[error,setError]=useState(''),[chosen,setChosen]=useState('')
-  const options=rows(action.plan_options).filter(o=>groups.some(g=>g.calc.calculation_id===o.calculation_id))
-  const [showPlan,setShowPlan]=useState(false)
-  const option=options.find(o=>o.calculation_id===chosen)||options[0],plan=groups.find(g=>g.calc.calculation_id===option?.calculation_id)
-  async function save(kind:SavedKind,cid?:string){if(!result.consultation_id||pending||busy)return;setPending(true);setError('');try{await saveConsultationItem(result.consultation_id,str(action.save_ref),kind,cid);setReceipt(p=>[...p,kind==='interested'?'interest':cid||''])}catch(e){setError(e instanceof Error?e.message:'저장 실패')}finally{setPending(false)}}
-  if(!str(action.save_ref)||!result.consultation_id)return null
-  return <div className="fp-save-controls"><button type="button" className="btn btn-sm" disabled={busy||pending||receipt.includes('interest')} onClick={()=>void save('interested')}>{receipt.includes('interest')?'관심 등록됨':'관심 등록'}</button>{options.length>0&&<button type="button" className="btn btn-sm" disabled={busy||pending} onClick={()=>setShowPlan(!showPlan)}>계획 저장</button>}
-    {showPlan&&plan&&<div className="fp-plan-confirm"><label className="small">저장할 독립 계산<select className="input" value={str(option?.calculation_id)} onChange={e=>setChosen(e.target.value)}>{options.map((o,i)=><option key={str(o.calculation_id)} value={str(o.calculation_id)}>{str(o.label)||'계산'} · {i+1}</option>)}</select></label><FieldRows values={obj(plan.calc.inputs)}/><ValueRows values={primaryMetrics(plan.metrics,plan.calc.tool)}/><p className="xs muted">예정 계획으로만 저장합니다. 실제 자산·가입 내역은 변경하지 않습니다.</p><button className="btn btn-primary btn-sm" disabled={busy||pending||receipt.includes(str(option?.calculation_id))} onClick={()=>void save('planned',str(option?.calculation_id))}>{receipt.includes(str(option?.calculation_id))?'계획 저장됨':'이 계획 저장 확인'}</button></div>}
-    {error&&<p role="alert" className="fp-warning">{error}</p>}</div>
+function SaveControls({ action, result, groups, busy }: {
+  action: Obj
+  result: ChatResponse
+  groups: CalculationGroup[]
+  busy: boolean
+}) {
+  const navigate = useNavigate()
+  const [pending, setPending] = useState(false)
+  const [registered, setRegistered] = useState(false)
+  const [error, setError] = useState('')
+  const saveRef = str(action.save_ref)
+  const consultationId = result.consultation_id
+  const canSetGoal = rows(action.plan_options).some(option =>
+    groups.some(group => group.calc.calculation_id === option.calculation_id),
+  )
+
+  if (!saveRef || !consultationId) return null
+
+  async function saveInterest() {
+    if (!consultationId || pending || busy || registered) return
+    setPending(true)
+    setError('')
+    try {
+      await saveConsultationItem(consultationId, saveRef, 'interested')
+      setRegistered(true)
+    } catch (error) {
+      setError(error instanceof Error ? error.message : '저장 실패')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <div className="fp-save-controls">
+      <button type="button" className="btn btn-sm" disabled={busy || pending || registered} onClick={() => void saveInterest()}>
+        {registered ? '관심 등록됨' : '관심 등록'}
+      </button>
+      {canSetGoal && (
+        <button type="button" className="btn btn-sm" disabled={busy || pending} onClick={() => navigate('/goals?new=1')}>
+          목표 설정
+        </button>
+      )}
+      {error && <p role="alert" className="fp-warning">{error}</p>}
+    </div>
+  )
 }
 function CandidateCard({card,result,groups,busy,registerBlocked,onRegister}:{card:Obj;result:ChatResponse;groups:CalculationGroup[];busy:boolean;registerBlocked:boolean;onRegister:(card:Obj)=>void}) {
   const r=obj(result.response),a=obj(card.key_attributes),cond=obj(card.condition_assessment), url=safeUrl(card.official_url)||safeUrl(card.application_url),key=candidateKey(card.ref)

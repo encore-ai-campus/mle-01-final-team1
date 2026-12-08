@@ -348,6 +348,7 @@ export default function Chat() {
   const active = useRef<AbortController | null>(null)
   const session = useRef<string | null>(null)
   const scroll = useRef<HTMLDivElement>(null)
+  const latestAnswer = useRef<HTMLDivElement>(null)
   const endOfChat = useRef<HTMLDivElement>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
 
@@ -410,10 +411,18 @@ export default function Chat() {
   }, [])
 
   useEffect(() => {
-    requestAnimationFrame(() => {
+    const frame = requestAnimationFrame(() => {
       const pane = scroll.current
-      if (pane) pane.scrollTo({ top: pane.scrollHeight, behavior: 'smooth' })
+      if (!pane) return
+
+      const answer = busy ? null : latestAnswer.current
+      const top = answer
+        ? pane.scrollTop + answer.getBoundingClientRect().top - pane.getBoundingClientRect().top - 16
+        : pane.scrollHeight
+      pane.scrollTo({ top, behavior: 'smooth' })
     })
+
+    return () => cancelAnimationFrame(frame)
   }, [msgs, busy, progress, pending.length])
 
   async function run(
@@ -839,27 +848,29 @@ export default function Chat() {
                   ['completed', 'partial'].includes(
                     m.result.status,
                   ) ? (
-                    <ConsultationResult
-                      result={m.result}
-                      busy={busy || !!changes.length}
-                      activeSession={
-                        !!m.result.consultation_id &&
-                        m.result.consultation_id ===
-                          session.current
-                      }
-                      registerBlocked={
-                        pending.length > 0 &&
-                        last?.status === 'waiting_for_user'
-                      }
-                      onRegister={prepareRegistration}
-                      handled={handled}
-                      onApprove={(change_id, action) =>
-                        void approve(
-                          { change_id },
-                          action,
-                        )
-                      }
-                    />
+                    <div ref={m === msgs[msgs.length - 1] ? latestAnswer : undefined}>
+                      <ConsultationResult
+                        result={m.result}
+                        busy={busy || !!changes.length}
+                        activeSession={
+                          !!m.result.consultation_id &&
+                          m.result.consultation_id ===
+                            session.current
+                        }
+                        registerBlocked={
+                          pending.length > 0 &&
+                          last?.status === 'waiting_for_user'
+                        }
+                        onRegister={prepareRegistration}
+                        handled={handled}
+                        onApprove={(change_id, action) =>
+                          void approve(
+                            { change_id },
+                            action,
+                          )
+                        }
+                      />
+                    </div>
                   ) : m.error ? (
                     <Notice tone="danger">
                       {m.result && (

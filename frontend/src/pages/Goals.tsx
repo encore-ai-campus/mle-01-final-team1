@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Calculator, Flag, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { Goal } from '../data/mock'
@@ -10,9 +10,14 @@ import { Modal, Notice, Progress, Ring } from '../components/ui'
 // SCR-004 목표 설계 대시보드 (FR-003 최대 3개, UC-06)
 const colors = ['#7c6cf2', '#2f9e6a', '#e05a9a']
 
+function newGoal(priority: number): Goal {
+  return { id: '', name: '', kind: '저축', target: 10_000_000, current: Number.NaN, months: 12, startedAt: '', priority }
+}
+
 export default function Goals() {
   const { goals, upsertGoal, removeGoal, profile, toast, dataLoading, dataError } = useStore()
   const [edit, setEdit] = useState<Goal | null>(null)
+  const [params, setParams] = useSearchParams()
   const [selected, setSelected] = useState(goals[0]?.id)
   const sel = goals.find((g) => g.id === selected) ?? goals[0]
 
@@ -21,7 +26,19 @@ export default function Goals() {
   const monthlyNeed = goals.reduce((a, g) => a + Math.max(0, g.target - g.current) / Math.max(1, g.months), 0)
   const conflict = monthlyNeed > profile.monthlySavable
 
-  const newGoal = (): Goal => ({ id: '', name: '', kind: '저축', target: 10_000_000, current: Number.NaN, months: 12, startedAt: '', priority: goals.length + 1 })
+  useEffect(() => {
+    if (params.get('new') !== '1' || dataLoading || dataError) return
+
+    if (goals.length < MAX_GOALS) {
+      setEdit(newGoal(goals.length + 1))
+    } else {
+      toast(`목표는 최대 ${MAX_GOALS}개까지 관리할 수 있어요.`)
+    }
+
+    const next = new URLSearchParams(params)
+    next.delete('new')
+    setParams(next, { replace: true })
+  }, [params, setParams, dataLoading, dataError, goals.length, toast])
 
   return (
     <div className="page">
@@ -32,7 +49,7 @@ export default function Goals() {
         </div>
         <div className="row">
           <Link to="/simulation" className="btn"><Calculator size={15} />시뮬레이션</Link>
-          <button className="btn btn-primary" disabled={goals.length >= MAX_GOALS} onClick={() => setEdit(newGoal())}><Plus size={16} />목표 추가</button>
+          <button className="btn btn-primary" disabled={goals.length >= MAX_GOALS} onClick={() => setEdit(newGoal(goals.length + 1))}><Plus size={16} />목표 추가</button>
         </div>
       </div>
 
@@ -61,7 +78,7 @@ export default function Goals() {
           <Flag size={28} />
           <div style={{ fontWeight: 650, color: 'var(--text)', marginTop: 10 }}>아직 저장된 목표가 없어요</div>
           <div className="small">상담이나 시뮬레이션 결과를 목표로 저장해 보세요.</div>
-          <button className="btn btn-primary" style={{ marginTop: 14 }} onClick={() => setEdit(newGoal())}>목표 추가</button>
+          <button className="btn btn-primary" style={{ marginTop: 14 }} onClick={() => setEdit(newGoal(goals.length + 1))}>목표 추가</button>
         </div>
       ) : (
         <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.3fr)', marginTop: 16 }}>
@@ -103,13 +120,15 @@ export default function Goals() {
         </div>
       )}
 
-      <GoalModal goal={edit} onClose={() => setEdit(null)} onSave={async (g) => {
-        const r = await upsertGoal(g)
-        if (!r.ok) return r.message
-        toast('목표가 저장되었어요')
-        setEdit(null)
-        return undefined
-      }} />
+      {edit && (
+        <GoalModal key={edit.id} goal={edit} onClose={() => setEdit(null)} onSave={async (g) => {
+          const r = await upsertGoal(g)
+          if (!r.ok) return r.message
+          toast('목표가 저장되었어요')
+          setEdit(null)
+          return undefined
+        }} />
+      )}
     </div>
   )
 }
@@ -147,12 +166,9 @@ function GoalChart({ g, color, monthly }: { g: Goal; color: string; monthly: num
   )
 }
 
-function GoalModal({ goal, onClose, onSave }: { goal: Goal | null; onClose: () => void; onSave: (g: Goal) => Promise<string | undefined> }) {
-  const [g, setG] = useState<Goal | null>(goal)
+function GoalModal({ goal, onClose, onSave }: { goal: Goal; onClose: () => void; onSave: (g: Goal) => Promise<string | undefined> }) {
+  const [g, setG] = useState(goal)
   const [err, setErr] = useState('')
-  const [lastId, setLastId] = useState<string | undefined>()
-  if (goal && goal.id !== lastId) { setG(goal); setLastId(goal.id); setErr('') }
-  if (!goal || !g) return null
   const submit = async () => {
     if (!g.name.trim()) return setErr('목표 이름을 입력해 주세요.')
     if (!Number.isFinite(g.target) || g.target <= 0) return setErr('DB에 목표 금액이 없어 저장할 수 없어요.')
@@ -165,7 +181,7 @@ function GoalModal({ goal, onClose, onSave }: { goal: Goal | null; onClose: () =
   return (
     <Modal open onClose={onClose} title={goal.name ? '목표 수정' : '새 목표'}>
       <div className="stack" style={{ gap: 14 }}>
-        <div className="field"><label>목표 이름</label><input className="input" value={g.name} onChange={(e) => setG({ ...g, name: e.target.value })} placeholder="예: 2년 뒤 독립" /></div>
+        <div className="field"><label>목표 이름</label><input className="input" autoFocus value={g.name} onChange={(e) => setG({ ...g, name: e.target.value })} placeholder="예: 2년 뒤 독립" /></div>
         <div className="field">
           <label>유형</label>
           <div className="seg">{(['독립 자금', '비상금', '주거 마련', '저축'] as const).map((k) => <button key={k} className={g.kind === k ? 'on' : ''} onClick={() => setG({ ...g, kind: k })}>{k}</button>)}</div>
