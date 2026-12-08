@@ -8,7 +8,7 @@ from typing import Any, Callable
 from .core import Blocked, json_value
 from .tool_manager import ToolManager
 from .result_view import RESULT_SCHEMA_VERSION
-from agent.consultation.recovery import bind_maturity_candidate
+from agent.consultation.recovery import MATURITY_TOOLS,bind_maturity_candidate
 from agent.consultation.scope import deterministic_calls, KEEP_MARKER
 
 SYSTEM_PROMPT = '''
@@ -36,7 +36,7 @@ For standalone calculations, search results and a financial profile are optional
 - 동일 선택 응답에서 선행 계산을 먼저 호출하고 alias를 정한 뒤 {"ref":"result.alias.funding_gap_krw"}처럼 숫자를 참조한다.
 - 열거형/부울/고유 ID는 계획 선택값이다. 가정은 명시적이고 확인된 근거만 사용하라. 실제 지급 확정은 후보/서버가 확인한 경우만 허용.
 - 금리 누락 시 원금만 요청한 계산은 그대로 실행. 상품 효과가 필수이면 차단 사유를 남겨야 한다.
-- objective가 요구하는 필수 계산만 선택한다. 사용자가 월 납입액·기간을 제시한 원금/후보 만기금 계산에 소득·생활비·부채 확인을 필수로 만들지 마라. 실제 납입 여력/재무 진단이 요청된 경우에만 그 도구의 필수 프로필을 사용한다. 먼저 현재 consultation_inputs, profile_view, extra_answers, 배정된 후보 공시 참조에서 필요한 입력을 해결한다. 독립 계산은 수행하고 확인할 수 없는 부가 평가는 제한사항으로 남긴다. 필수 값이 정말 부족한 도구만 실행 차단 또는 request_missing_inputs로 알린다.
+- objective가 요구하는 필수 계산만 선택한다. 사용자가 정한 월 납입액은 이미 정한 저축 계획이다. 납입 여력/재무 진단이 요청되지 않았으면 소득·생활비 기반 여력 도구를 호출하지 않고, 선택적 부가 계산은 필요한 입력이 모두 있을 때만 호출한다. 후보의 금리·기간·이자 방식은 배정된 공시 옵션이 근거이므로 다시 적지 않는다. 먼저 현재 consultation_inputs, profile_view, extra_answers, 배정된 후보 공시 참조에서 필요한 입력을 해결한다. 독립 계산은 수행하고 확인할 수 없는 부가 평가는 제한사항으로 남긴다. 필수 값이 정말 부족한 도구만 실행 차단 또는 request_missing_inputs로 알린다.
 - 현재 잉여액과 신규 저축 가능액을 구분하고, 지원금·대출·가입 예정 상품을 실제 확정 소득으로 가정하지 마라.
 - 명시된 새 월세, 지출, 대출 상환을 포함해야 하는 작업에서 기본 현금흐름만 반환하지 마라.
 - [independent_candidate_maturity] 작업은 현재 배정된 신규 상품의 만기/이자 계산만 수행한다. 기존 계약의 환급액, 유지 기간, 실제 계약금리와 혼합하거나 기존 환급액을 필수 입력으로 요청하지 않는다.
@@ -114,9 +114,17 @@ def _stamp(output,as_of):
     return output
 
 
+def _unbound_diagnostics(output,unbound):
+    # Evaluation only: argument names (never values) of candidate calls the server could not bind.
+    if unbound and output.get('status')!='completed':
+        output['data']['call_diagnostics']={'unbound_argument_keys':sorted({k for a in unbound for k in a if isinstance(k,str)})[:24]}
+    return output
+
+
 def run_calculations(request:dict,calls:list[dict],*,expected_tools=(),trusted=False,as_of=None)->dict:
     """LLM 없이 직접 동일한 실행기를 재현할 수 있는 진입점. trusted=True는 서버/테스트 전용이다."""
     if not calls or len(calls)>32:return _envelope_error(request,'failed','유효한 계산 호출은 1~32개여야 합니다.')
+    unbound=[]
     try:
         baseline=(request.get('profile_view') or {}).get('holding_baseline') or {}
         if baseline.get('as_of'):
@@ -131,14 +139,16 @@ def run_calculations(request:dict,calls:list[dict],*,expected_tools=(),trusted=F
             if name=='request_missing_inputs':
                 tool=call['tool_name']
                 repaired,changed=bind_maturity_candidate(request,m.candidates,tool,args)
+                if not changed and tool in MATURITY_TOOLS and request.get('candidate_scope') and isinstance(args,dict):unbound.append(args)
                 # Same requested pure maturity tool, exact server-assigned candidate.
                 # Only a proven reconstruction is executed; otherwise keep check_only.
                 m.execute(tool,repaired,alias=alias,trusted=trusted,check_only=not changed)
             else:
-                repaired,_=bind_maturity_candidate(request,m.candidates,name,args)
+                repaired,changed=bind_maturity_candidate(request,m.candidates,name,args)
+                if not changed and name in MATURITY_TOOLS and request.get('candidate_scope') and isinstance(args,dict) and 'candidate_terms' not in args:unbound.append(args)
                 m.execute(name,repaired,alias=alias,trusted=trusted)
-        return _stamp(m.envelope(expected_tools=expected_tools),as_of)
-    except Blocked as e:return _envelope_error(request,'needs_input',e.reason,e.fields,e.source)
+        return _unbound_diagnostics(_stamp(m.envelope(expected_tools=expected_tools),as_of),unbound)
+    except Blocked as e:return _unbound_diagnostics(_envelope_error(request,'needs_input',e.reason,e.fields,e.source),unbound)
     except (ValueError,TypeError,KeyError):return _envelope_error(request,'failed','계산 호출 또는 입력 형식 오류')
 
 

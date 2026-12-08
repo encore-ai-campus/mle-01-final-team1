@@ -127,11 +127,26 @@ class RecoveryTests(unittest.TestCase):
         s,a,_,_,candidate,_ = fixture()
         req={'candidate_scope': a['candidate_scope'], 'plan_revision':2}
         entry={'candidate':candidate,'current_search':True,'source_task_id':'new','source_run_id':'run_search','issue':None}
-        # Never guess an amount or accept a rate/interest override.
+        # Never guess an amount, another candidate, or an unknown argument.
         for args in [{'contribution_timing':'end'}, {'candidate_terms':{'candidate_ref':'other'}},
-                     {'monthly_contribution_krw':{'quote':'20만원'},'annual_rate_pct':{'quote':'5%'}},
+                     {'monthly_contribution_krw':{'quote':'20만원'},'candidate_ref':'new/run_search/b'},
+                     {'monthly_contribution_krw':{'quote':'20만원'},'rate_option_id':'other-option'},
+                     {'monthly_contribution_krw':{'quote':'20만원'},'goal_amount_krw':{'quote':'1000만원'}},
                      {'monthly_contribution_krw':{'quote':'20만원'},'contribution_timing':'sometime'}]:
             self.assertEqual(bind_maturity_candidate(req,{'new/run_search/a':entry},'calculate_savings_maturity',args),(args,False))
+        # The assigned option is the evidence for rate/interest: a model copy is dropped,
+        # restated identity is accepted when it matches the scope, and nulls are ignored.
+        args={'monthly_contribution_krw':{'quote':'20만원'},'annual_rate_pct':{'quote':'5%'},'interest_type':'compound',
+              'candidate_ref':'new/run_search/a','rate_option_id':a['candidate_scope']['rate_option_id'],'kind':'savings',
+              'tax_rate_pct':None,'contribution_timing':None}
+        repaired,changed=bind_maturity_candidate(req,{'new/run_search/a':entry},'calculate_savings_maturity',args)
+        self.assertTrue(changed)
+        self.assertEqual(set(repaired['candidate_terms']),{'candidate_ref','kind','rate_option_id','rate_basis','monthly_contribution_krw'})
+        # A missing amount comes only from this consultation's validated user fact.
+        fact={'value':200000,'source':'user_reported','quote':'20만원'}
+        repaired,changed=bind_maturity_candidate({**req,'consultation_inputs':{'monthly_contribution_krw':fact}},{'new/run_search/a':entry},'calculate_savings_maturity',{})
+        self.assertTrue(changed)
+        self.assertEqual(repaired['candidate_terms']['monthly_contribution_krw'],{'ref':'consultation.monthly_contribution_krw.value'})
         # An omitted timing (documented month-end default) and a restated term (checked
         # against the option by the adapter) are wrapped for the assigned candidate.
         for args in [{'monthly_contribution_krw':{'quote':'20만원'}},

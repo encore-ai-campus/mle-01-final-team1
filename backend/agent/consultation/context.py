@@ -133,8 +133,9 @@ def extract_inputs(text, turn_id):
     if not isinstance(text,str) or len(text)>6000: return {}
     if re.search(r'(?:저축|납입|적립|예치|모으)(?:을|를|은|는)?\s*(?:하지|못|안\s*할|안\s*해)|(?:아니라|아닌데|말고)',text): return {}
     patterns={
-      'monthly_contribution_krw': (rf'(?:매달|매월|한\s*달에|월)\s*(?:최대\s*)?(?P<v>{MONEY})\s*(?:씩|까지|을|를|정도)?\s*(?=저축|납입|적금|모으|\d+\s*(?:년|개월|달)\s*동안|더\s*저축)',parse_money),
-      'term_months': (rf'(?P<v>{DURATION})\s*(?:동안|짜리|만기)(?=\s*(?:모으|저축|예치|적금|예금|납입|사용|쓸|은|는|의|$))',parse_duration),
+      'monthly_contribution_krw': (rf'(?:매달|매월|한\s*달에|월)\s*(?:최대\s*)?(?P<v>{MONEY})\s*(?:씩|까지|을|를|정도)?\s*(?=저축|납입|적금|모으|\d+\s*(?:년|개월|달)\s*(?:동안|간|짜리)?\s*(?:저축|납입|적금|모으)|\d+\s*(?:년|개월|달)\s*동안|더\s*저축)',parse_money),
+      # "12개월 동안 모으기" and the bare "12개월 적금" both state the term of that saving.
+      'term_months': (rf'(?P<v>{DURATION})\s*(?:(?:동안|짜리|만기)(?=\s*(?:모으|저축|예치|적금|예금|납입|사용|쓸|은|는|의|$))|(?=\s*(?:적금|예금|정기\s*예금|저축|납입|모으|예치)))',parse_duration),
       'initial_savings_krw': (rf'(?:지금\s*)?(?:모아둔|모은|기존\s*저축)\s*(?:돈|금액|액)?\s*(?:은|는|이|가)?\s*(?P<v>{MONEY})',parse_money),
       'deposit_total_krw': (rf'(?:보유자금|보유한\s*돈|모아서|모아\s*둔\s*돈)\s*(?:은|는|이|가)?\s*(?P<v>{MONEY})\s*(?:정도)?',parse_money),
       'emergency_reserve_krw': (rf'(?:비상금(?:으로|은|을)?\s*(?P<v>{MONEY}))',parse_money),

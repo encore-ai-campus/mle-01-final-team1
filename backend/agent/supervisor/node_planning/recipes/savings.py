@@ -8,7 +8,7 @@ def recipe_saving_recommendation(b, tid, question, facts, v, term, h, amount, na
     principal_objective = ('예치 원금 및 사용자가 지정한 비상금 분리액을 계산. ' if deposit
                            else '사용자가 제시한 월 납입 예정액과 기간으로 총 납입 원금을 계산. ')
     b.fund('principal_check',principal_objective+obj+
-           ' 이미 확보된 정보로 가능하면 납입/예치 여력도 검토하되, 요청되지 않은 소득·생활비·자산 확인 때문에 독립 원금 계산을 중단하지 말 것.'+
+           ' 사용자가 정한 납입액을 그대로 쓰며, 요청되지 않은 소득·생활비 기반 여력 진단은 하지 않음.'+
            (f' 비상금 {v("emergency_reserve_krw")}원은 예치하지 않음.' if deposit else ''))
     b.fund('candidate_calculation',f'배정된 단일 후보의 예상 세전·세후 만기금. {obj}',('product_search',),source='product_search')
     if tid=='product_policy_combination':

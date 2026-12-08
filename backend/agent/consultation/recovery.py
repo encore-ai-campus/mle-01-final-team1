@@ -161,20 +161,28 @@ def blocked_fund_tasks(state):
     return found
 
 
-def bind_maturity_candidate(request, candidates, tool_name, arguments):
-    """Repair a flat maturity call only when candidate scope proves a unique option.
+# The assigned option is the evidence for these; a model copy is redundant.
+OPTION_FIELDS = frozenset({'annual_rate_pct', 'interest_type'})
+IDENTITY_FIELDS = frozenset({'candidate_ref', 'rate_option_id', 'kind', 'rate_basis'})
 
-    Do not fill missing amounts, taxes or compound rules. An omitted savings payment
-    timing is left to the adapter's documented default (shown as an assumption),
-    as the Fund prompt instructs. A restated term must equal the option's term
-    (checked by the adapter). Rate/interest arguments are never accepted: the
-    option governs. Existing candidate_terms and ToolManager validation still apply.
+
+def bind_maturity_candidate(request, candidates, tool_name, arguments):
+    """Build the assigned candidate's maturity call from evidence.
+
+    The model decides *that* the assigned candidate's maturity is computed; the
+    server supplies what the evidence already fixes: the candidate's selected
+    option (rate, term, simple/compound) and this consultation's stated amount.
+    Flat arguments are wrapped into candidate_terms when they only restate that
+    evidence: identity keys must match the scope, rate/interest copies are dropped
+    (the option governs), a restated term is checked by the adapter, and an
+    omitted savings payment timing uses the documented month-end assumption.
+    Never selects another candidate or invents an amount the user did not state.
     """
     kind = MATURITY_TOOLS.get(tool_name)
     scope = _dict(request.get('candidate_scope'))
     if not kind or not scope or not isinstance(arguments, dict) or not isinstance(candidates, dict) or len(candidates) != 1:
         return arguments, False
-    if scope.get('plan_revision') != request.get('plan_revision'):
+    if 'candidate_terms' in arguments or scope.get('plan_revision') != request.get('plan_revision'):
         return arguments, False
     if not all(isinstance(scope.get(k), str) and scope[k] for k in ('source_task_id', 'source_run_id', 'candidate_id', 'rate_option_id')):
         return arguments, False
@@ -188,15 +196,28 @@ def bind_maturity_candidate(request, candidates, tool_name, arguments):
     expected_types = {'deposit': {'deposit'}, 'savings': {'saving', 'savings', 'installment_savings'}}
     if c.get('product_type') not in expected_types[kind]:
         return arguments, False
+    args = {k: v for k, v in arguments.items() if v is not None}
+    # Identity restated by the model must be exactly the assigned candidate.
+    identity = {k: args.pop(k) for k in list(args) if k in IDENTITY_FIELDS}
+    if (identity.get('candidate_ref', ref) != ref or identity.get('rate_option_id', scope['rate_option_id']) != scope['rate_option_id']
+            or identity.get('kind', kind) != kind or identity.get('rate_basis', 'base_rate') not in ('base_rate', 'max_rate')):
+        return arguments, False
+    for k in OPTION_FIELDS:
+        args.pop(k, None)
     amount = 'principal_krw' if kind == 'deposit' else 'monthly_contribution_krw'
     allowed = {amount, 'tax_rate_pct', 'compounds_per_year', 'term_months'} | ({'contribution_timing'} if kind == 'savings' else set())
-    # Explicit fields (including None) cannot be dropped or silently overridden.
-    if set(arguments) - allowed or amount not in arguments or arguments[amount] is None:
+    if set(args) - allowed:
         return arguments, False
-    if kind == 'savings' and arguments.get('contribution_timing', 'end') not in ('beginning', 'end'):
+    if amount not in args:
+        from agent.consultation.clarification import valid_fact
+        known = _dict(request.get('consultation_inputs'))
+        if not valid_fact(amount, known.get(amount), known):
+            return arguments, False
+        args[amount] = {'ref': f'consultation.{amount}.value'}
+    if kind == 'savings' and args.get('contribution_timing', 'end') not in ('beginning', 'end'):
         return arguments, False
     return {'candidate_terms': {'candidate_ref': ref, 'kind': kind, 'rate_option_id': scope['rate_option_id'],
-                                'rate_basis': 'base_rate', **deepcopy(arguments)}}, True
+                                'rate_basis': identity.get('rate_basis', 'base_rate'), **deepcopy(args)}}, True
 
 
 # Narrow machine-token validation for dev-only diagnostics. Never export free text,
@@ -238,6 +259,9 @@ def task_diagnostics(output, record):
     out = {'reason_code': diagnostic_code(record.get('reason')), 'warning_codes': list(dict.fromkeys(c for c in codes if c))[:16],
            'needed_fields': list(dict.fromkeys(f for x in (fields if isinstance(fields, list) else []) if (f := diagnostic_field(x))))[:24],
            'missing_requirements': missing_diagnostics(output)}
+    unbound = _dict(_dict(output.get('data')).get('call_diagnostics')).get('unbound_argument_keys')
+    if isinstance(unbound, list):
+        out['unbound_argument_keys'] = [f for x in unbound[:24] if (f := diagnostic_field(x))]
     marker = _dict(_dict(output.get('data')).get('partial_calculation'))
     if marker.get('scope') == 'terminal_display_only':
         out['partial_calculation'] = {'original_status': marker.get('original_status') if marker.get('original_status') in ('failed','needs_input') else 'unknown',
@@ -259,7 +283,7 @@ def execution_diagnostics(state):
     # Why each replan happened: the triggering tasks as they were then (codes only).
     replans = []
     for r in _rows(report.get('replans'))[-4:]:
-        tasks = {tid: {k: v for k, v in _dict(d).items() if k in ('status', 'reason_code', 'warning_codes', 'needed_fields', 'missing_requirements')}
+        tasks = {tid: {k: v for k, v in _dict(d).items() if k in ('status', 'reason_code', 'warning_codes', 'needed_fields', 'missing_requirements', 'unbound_argument_keys')}
                  for tid, d in list(_dict(r.get('diagnostics')).items())[:12] if isinstance(tid, str) and _TASK_ID.fullmatch(tid)}
         blocked = r.get('blocked_fund_tasks')
         replans.append({'reason_code': diagnostic_code(r.get('reason')), 'plan_revision': r.get('plan_revision') if type(r.get('plan_revision')) is int else None,

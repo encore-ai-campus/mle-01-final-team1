@@ -90,7 +90,7 @@ def _elapse(budget, seconds):
 
 
 def _run(search_seconds=0, rows=None, bad_terms=False, *, question=QUESTION, plans=(PLAN, REPLAN, REPLAN),
-         fund_model=None):
+         fund_model=None, with_context=False):
     budget = ExecutionBudget(seconds=30, max_calls=18, terminal_seconds=5, review_seconds=5,
                              terminal_calls=1, review_calls=1)
 
@@ -118,7 +118,11 @@ def _run(search_seconds=0, rows=None, bad_terms=False, *, question=QUESTION, pla
     graph = build_workflow(configured_supervisor_factory=lambda cfg: Supervisor(
         decide=decide, budget=cfg['configurable']['execution_budget']),
         agents=agents, complete=True, advice_model=ReplayModel(), reflection_model=PassingReflection())
-    out = graph.invoke({'messages': [{'role': 'user', 'content': question}], 'turn_id': 't1', 'consultation_id': 'c1'},
+    state = {'messages': [{'role': 'user', 'content': question}], 'turn_id': 't1', 'consultation_id': 'c1'}
+    if with_context:  # what the session extracts from the user's message before the graph runs
+        from agent.consultation.context import collect_context
+        state['consultation_context'] = collect_context(None, question, 't1', first=True)
+    out = graph.invoke(state,
                        config={'configurable': {'execution_budget': budget}})
     return out, budget
 
@@ -298,9 +302,33 @@ class LiveLikeFundModel:
         return SimpleNamespace(tool_calls=[{'name': name, 'alias': 'c', 'args': {'arguments': args}}], invalid_tool_calls=[])
 
 
-def test_live_like_flat_calls_compute_in_one_pass():
-    out, _ = _run(fund_model=LiveLikeFundModel())
+class EvidenceOnlyFundModel(LiveLikeFundModel):
+    """The model only decides which calculation runs: it restates the candidate's
+    identity and rate flat, sends nulls, and leaves the stated amount to the server."""
+    def invoke(self, messages, config=None):
+        ctx = json.loads(messages[1][1])
+        scope = ctx.get('candidate_scope')
+        if not scope:
+            return SimpleNamespace(tool_calls=[{'name': 'calculate_savings_principal', 'alias': 'p', 'args': {'arguments': {}}}], invalid_tool_calls=[])
+        ref = next(iter(ctx['candidate_refs']))
+        args = {'candidate_ref': ref, 'rate_option_id': scope['rate_option_id'], 'annual_rate_pct': {'quote': '9.9%'},
+                'interest_type': 'compound', 'tax_rate_pct': None, 'contribution_timing': None}
+        return SimpleNamespace(tool_calls=[{'name': 'calculate_savings_maturity', 'alias': 'c', 'args': {'arguments': args}}], invalid_tool_calls=[])
+
+
+@pytest.mark.parametrize('model', [LiveLikeFundModel, EvidenceOnlyFundModel])
+def test_live_like_flat_calls_compute_in_one_pass(model):
+    out, _ = _run(fund_model=model(), with_context=True)
     report = out['workflow_report']
     assert report['replans'] == []
     assert {t['status'] for t in out['execution_plan']['tasks']} == {'completed'}
     assert report['status'] == 'completed'
+
+
+def test_evidence_governs_candidate_terms():
+    # A model-restated rate is not evidence: both call shapes compute the option's maturity.
+    def maturities(model):
+        out, _ = _run(fund_model=model(), with_context=True)
+        return {tid: c['data']['gross_maturity_krw'] for tid, r in out['agent_results'].items()
+                for c in r['data'].get('calculations', []) if c.get('tool') == 'calculate_savings_maturity'}
+    assert maturities(EvidenceOnlyFundModel) == maturities(LiveLikeFundModel) != {}

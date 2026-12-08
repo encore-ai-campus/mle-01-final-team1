@@ -18,6 +18,19 @@ class Contracts(unittest.TestCase):
         result=run_calculations(req,[{'name':'calculate_savings_principal','alias':'principal','arguments':{'monthly_contribution_krw':{'ref':'consultation.monthly_contribution_krw.value'},'term_months':{'ref':'consultation.term_months.value'}}}])
         self.assertEqual(result['status'],'completed',result)
         self.assertEqual(result['data']['calculations'][0]['data']['principal_krw'],12000000)
+    def test_omitted_arguments_use_stated_consultation_facts(self):
+        # The user already said the amount and term: the Fund call need not restate them,
+        # and the server never asks again for a validated consultation fact.
+        facts={'monthly_contribution_krw':{'value':300000,'source':'user_reported','source_turn_id':'t'},
+               'term_months':{'value':12,'source':'user_reported','source_turn_id':'t'}}
+        req={'task_id':'fund','run_id':'r','plan_revision':1,'scenario_id':None,'objective':'저축 원금','user_query':'매달 30만 원씩 1년',
+             'profile_view':{'basic_profile':{},'financial_profile':{}},'consultation_inputs':facts}
+        result=run_calculations(req,[{'name':'calculate_savings_principal','alias':'principal','arguments':{}}])
+        self.assertEqual(result['status'],'completed',result)
+        self.assertEqual(result['data']['calculations'][0]['data']['principal_krw'],3600000)
+        # An unvalidated fact is not evidence: the field stays missing.
+        req['consultation_inputs']={**facts,'term_months':{'value':12,'source':'model_guess'}}
+        self.assertEqual(run_calculations(req,[{'name':'calculate_savings_principal','alias':'principal','arguments':{}}])['status'],'needs_input')
     def test_session_resume(self):
         store=ConsultationSessions()
         with store.checkout('test') as s:

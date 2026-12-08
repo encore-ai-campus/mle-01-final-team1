@@ -194,7 +194,14 @@ class ToolManager:
                 elif isinstance(x,list):
                     for v in x:check_benefits(v)
             check_benefits(values)
-        # 직접 제공한 null은 자동 채우지 않는다. 없는 필드에만 프로필의 같은 키를 채운다.
+        # 직접 제공한 null은 자동 채우지 않는다. 없는 필드에만 이번 상담에서 확인된 같은 의미의
+        # 사용자 값(consultation_inputs), 그다음 프로필의 같은 키를 채운다. 이미 말한 값을 다시 묻지 않는다.
+        known=self.request.get('consultation_inputs') or {}
+        for key in spec.schema.model_fields:
+            if key not in values and isinstance(known.get(key),dict):
+                from agent.consultation.clarification import valid_fact
+                if valid_fact(key,known[key],known):
+                    values[key]=self.resolve({'ref':f'consultation.{key}.value'},key,provenance,trusted=trusted)
         for key in spec.schema.model_fields:
             if key not in values and key in self.profile:
                 values[key]=self.profile[key];provenance.append({'field':key,'ref':'profile.financial_profile.'+key})
