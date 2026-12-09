@@ -5,12 +5,16 @@ import base64
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date
+import errno
+from http.client import IncompleteRead
 import json
 import os
 from pathlib import Path
 import re
+import socket
 import subprocess
 import sys
+import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
 from urllib.request import Request, urlopen
@@ -206,6 +210,53 @@ def load_queries():
     return ["UNWIND $rows AS row\n" + body for body in bodies]
 
 
+DEFAULT_MAX_RETRIES = 3
+RETRYABLE_HTTP = {408, 429, 500, 502, 503, 504}
+RETRYABLE_CURL = {7, 18, 28, 52, 55, 56}
+RETRYABLE_ERRNOS = {errno.ECONNABORTED, errno.ECONNREFUSED, errno.ECONNRESET,
+                    errno.EHOSTUNREACH, errno.ENETUNREACH, errno.EPIPE, errno.ETIMEDOUT}
+
+
+class QueryError(RuntimeError):
+    def __init__(self, message, *, retryable=False):
+        super().__init__(message)
+        self.retryable = retryable
+
+
+def http_error(status):
+    return QueryError(f"Neo4j Query API returned HTTP {status}", retryable=status in RETRYABLE_HTTP)
+
+
+def send_windows_curl(endpoint, headers, body):
+    # Use Windows' native trust store through Schannel and keep credentials on stdin.
+    def escape(value):
+        return json.dumps(value, ensure_ascii=False)
+
+    config = [
+        f"url = {escape(endpoint)}",
+        *(f"header = {escape(key + ': ' + value)}" for key, value in headers.items()),
+        f"data-binary = {escape(body)}",
+    ]
+    try:
+        result = subprocess.run(
+            ["curl.exe", "--silent", "--show-error", "--fail-with-body", "--max-time", "90",
+             "--write-out", r"\n%{http_code}", "--config", "-"],
+            input="\n".join(config).encode("utf-8"),
+            capture_output=True,
+            timeout=95,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except subprocess.TimeoutExpired:
+        raise QueryError("Neo4j curl request timed out", retryable=True) from None
+    response, _, status = result.stdout.rpartition(b"\n")
+    if result.returncode == 22 and status.isdigit():
+        raise http_error(int(status))
+    if result.returncode:
+        raise QueryError(f"Neo4j curl request failed (exit {result.returncode})",
+                         retryable=result.returncode in RETRYABLE_CURL)
+    return json.loads(response)
+
+
 class QueryAPI:
     def __init__(self, file, *, read_only=False):
         settings = dict(os.environ)
@@ -238,10 +289,18 @@ class QueryAPI:
         if self.bookmarks:
             payload["bookmarks"] = self.bookmarks
         body = json.dumps(payload, ensure_ascii=False, allow_nan=False)
-        result = self.send(body)
+        try:
+            result = self.send(body)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            raise QueryError("Neo4j Query API returned invalid JSON") from None
+        if not isinstance(result, dict):
+            raise QueryError("Neo4j Query API returned an invalid response")
         if result.get("errors"):
-            error = result["errors"][0]
-            raise RuntimeError(f'{error.get("code")}: {error.get("message")}')
+            errors = result["errors"]
+            codes = [str(error.get("code") or "unknown") for error in errors]
+            # Keep retry diagnostics to server codes so they don't echo input rows.
+            raise QueryError(", ".join(codes),
+                             retryable=all(code.startswith("Neo.TransientError.") for code in codes))
         counters = result.get("counters", {})
         if self.read_only and (
             result.get("queryType") not in (None, "r")
@@ -253,44 +312,52 @@ class QueryAPI:
 
     def send(self, body):
         if os.name == "nt" and self.endpoint.startswith("https:"):
-            # Use Windows' native trust store through Schannel. Keep credentials off the command line.
-            escape = lambda value: json.dumps(value, ensure_ascii=False)
-            config = [
-                f"url = {escape(self.endpoint)}",
-                *(f"header = {escape(key + ': ' + value)}" for key, value in self.headers.items()),
-                f"data-binary = {escape(body)}",
-            ]
-            result = subprocess.run(
-                ["curl.exe", "--silent", "--show-error", "--fail-with-body", "--max-time", "90", "--config", "-"],
-                input="\n".join(config).encode("utf-8"),
-                capture_output=True,
-                timeout=95,
-                creationflags=subprocess.CREATE_NO_WINDOW,
-            )
-            if result.returncode:
-                raise RuntimeError(result.stderr.decode("utf-8", errors="replace").strip() or f"curl error {result.returncode}")
-            return json.loads(result.stdout)
+            return send_windows_curl(self.endpoint, self.headers, body)
         request = Request(self.endpoint, data=body.encode("utf-8"), headers=self.headers)
         try:
             with urlopen(request, timeout=90) as response:
                 return json.load(response)
         except HTTPError as exc:
-            raise RuntimeError(f"Neo4j Query API returned HTTP {exc.code}") from None
+            raise http_error(exc.code) from None
         except URLError as exc:
-            raise RuntimeError(f"Cannot connect to {self.target}: {exc.reason}") from None
+            reason = exc.reason
+            retryable = isinstance(reason, (TimeoutError, ConnectionError)) or (
+                isinstance(reason, OSError) and reason.errno in RETRYABLE_ERRNOS | {socket.EAI_AGAIN}
+            )
+            raise QueryError(f"Cannot connect to {self.target}: {type(reason).__name__}",
+                             retryable=retryable) from None
+        except (TimeoutError, ConnectionError, IncompleteRead) as exc:
+            raise QueryError(f"Neo4j request interrupted: {type(exc).__name__}", retryable=True) from None
 
 
-def graph_counts(api):
-    values, _ = api.query("""
+def query_with_retry(api, statement, parameters=None, *, max_retries, label):
+    """Retry only calls the ingestion script knows are safe to replay."""
+    for attempt in range(1, max_retries + 2):
+        try:
+            return api.query(statement, parameters) if parameters is not None else api.query(statement)
+        except QueryError as exc:
+            if not exc.retryable or attempt > max_retries:
+                raise RuntimeError(f"{label} failed after {attempt} attempts: {exc}") from exc
+            delay = min(2 ** (attempt - 1), 8)
+            print(f"{label}: {exc}; retry {attempt}/{max_retries} in {delay}s",
+                  file=sys.stderr, flush=True)
+            time.sleep(delay)
+
+
+def graph_counts(api, *, max_retries=0):
+    values, _ = query_with_retry(api, """
         CALL () { MATCH (n) UNWIND labels(n) AS k WITH k, count(*) AS c RETURN collect([k, c]) AS nodes }
         CALL () { MATCH ()-[r]->() WITH type(r) AS k, count(*) AS c RETURN collect([k, c]) AS relationships }
         RETURN nodes, relationships
-    """)
+    """, max_retries=max_retries, label="Graph count verification")
     return dict(values[0][0]), dict(values[0][1])
 
 
-def run(api, data, batch_size):
-    schema, _ = api.query("SHOW CONSTRAINTS YIELD type, labelsOrTypes, properties RETURN type, labelsOrTypes, properties")
+def run(api, data, batch_size, *, max_retries=DEFAULT_MAX_RETRIES):
+    schema, _ = query_with_retry(
+        api, "SHOW CONSTRAINTS YIELD type, labelsOrTypes, properties RETURN type, labelsOrTypes, properties",
+        max_retries=max_retries, label="Uniqueness constraint check",
+    )
     unique = {
         (labels[0], props_[0]) for kind, labels, props_ in schema
         if kind in {"UNIQUENESS", "NODE_PROPERTY_UNIQUENESS"} and len(labels) == len(props_) == 1
@@ -304,9 +371,14 @@ def run(api, data, batch_size):
     for kind, rows, query in zip(("institutions", "products", "policies"), groups, load_queries(), strict=True):
         for offset in range(0, len(rows), batch_size):
             batch = rows[offset:offset + batch_size]
-            values, counters = api.query(query, {"rows": batch})
-            if values[0][0] != len(batch):
-                raise RuntimeError(f"Incomplete {kind} batch starting at row {offset}")
+            label = f"{kind} rows {offset + 1}-{offset + len(batch)} of {len(rows)}"
+            # Each query MERGEs by stable identity. If commit succeeded but the
+            # response was lost, a replay matches the existing nodes and edges.
+            values, counters = query_with_retry(
+                api, query, {"rows": batch}, max_retries=max_retries, label=label,
+            )
+            if len(values) != 1 or not values[0] or values[0][0] != len(batch):
+                raise RuntimeError(f"Incomplete {label}: expected {len(batch)} processed rows")
             totals.update({key: counters.get(key, 0) for key in ("nodesCreated", "relationshipsCreated")})
             if offset + len(batch) == len(rows) or (offset // batch_size + 1) % 10 == 0:
                 print(f"{kind}: {offset + len(batch)}/{len(rows)}", flush=True)
@@ -319,10 +391,14 @@ def main():
     parser.add_argument("--credentials", type=Path)
     parser.add_argument("--sample", action="store_true", help="Use the existing sample IDs")
     parser.add_argument("--batch-size", type=int, default=60)
+    parser.add_argument("--max-retries", type=int, default=DEFAULT_MAX_RETRIES,
+                        help="Retries per request for temporary errors (0-10, default: 3)")
     parser.add_argument("--mode", choices=("dry-run", "probe", "load", "verify"), default="dry-run")
     args = parser.parse_args()
     if args.batch_size < 1:
         parser.error("--batch-size must be positive")
+    if not 0 <= args.max_retries <= 10:
+        parser.error("--max-retries must be between 0 and 10")
     data = prepare(args.data_dir, args.sample)
     print(json.dumps({
         "expected_nodes": data.nodes, "expected_relationships": data.relationships,
@@ -333,8 +409,9 @@ def main():
     api = QueryAPI(args.credentials, read_only=args.mode != "load")
     print(f"target: {api.target}", flush=True)
     if args.mode == "load":
-        print("write counters:", json.dumps(run(api, data, args.batch_size)), flush=True)
-    nodes, relationships = graph_counts(api)
+        totals = run(api, data, args.batch_size, max_retries=args.max_retries)
+        print("write counters:", json.dumps(totals), flush=True)
+    nodes, relationships = graph_counts(api, max_retries=args.max_retries)
     print(json.dumps({
         "nodes": nodes, "relationships": relationships,
         "total_nodes": sum(nodes.values()), "total_relationships": sum(relationships.values()),
