@@ -291,3 +291,14 @@ def test_lookup_explains_verified_rates_without_comparison_or_composition_model(
     assert not issues
     assert "4.1%" in str(answer["sections"])
     assert all("comparison" not in section for section in answer["sections"])
+
+
+def test_advice_cannot_claim_profile_storage_without_approval():
+    draft = {
+        "summary": "월 저축 가능액을 프로필에 반영했습니다.",
+        "sections": [{"title": "상담 안내", "body": "입력하신 조건을 바탕으로 안내합니다.", "refs": []}],
+        "warnings": [],
+    }
+    output = run_final_advice(case("general"), model=ReplayModel(draft), general=True)
+    assert output["final_advice"] is None
+    assert output["diagnostics"]["code"] == "UNVERIFIED_PROFILE_SAVE"

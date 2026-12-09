@@ -20,6 +20,7 @@ export type ConfirmationField = {
   label: string
   db_field: boolean
   db_path?: string | null
+  expected_value?: string | number | null
   approval_supported: boolean
   reason: string
 }
@@ -43,6 +44,14 @@ export type ProductFactCard = {
   }[]
   details: { field: string; value: string | number }[]
 }
+export type IncomeBasis = 'net' | 'gross' | 'skip'
+export type ProfileSaveOffer = {
+  change_id: string
+  fields: { field: string; label: string; value: Scalar; current_value: Scalar | null }[]
+  reported_monthly_income_krw?: number
+  current_monthly_net_income_krw?: number | null
+  current_annual_gross_income_krw?: number | null
+}
 export type ConsultationResponse = {
   schema_version: string
   answer: string
@@ -54,6 +63,9 @@ export type ConsultationResponse = {
   objective_coverage?: unknown
   profile_registration_suggestions?: RegistrationSuggestion[]
   input_confirmation?: InputConfirmation
+  profile_save?: ProfileSaveOffer
+  profile_saved?: boolean
+  profile_save_unavailable?: boolean
 }
 export type ExecutionReport = { route: string; route_reason: string; llm_calls: number; max_llm_calls: number; elapsed_ms: number; budget_error: string | null; events: { name: string; elapsed_ms: number; status: string }[]; tasks?: { task_id: string; agent: string; scenario_id?: string | null; status: string; depends_on: string[]; candidate_scope?: { template_task_id: string; source_task_id: string; source_run_id: string; plan_revision: number; candidate_id: string; rate_option_id: string | null } | null }[] }
 export type ChatResponse = { consultation_id: string | null; status: ConsultationStatus; error_code: string | null; response: ConsultationResponse; final_advice: unknown; post_response: unknown; pending_input: Question[]; basic_profile_changes: Change[]; financial_profile_changes: Change[]; profile_registration_suggestions?: RegistrationSuggestion[]; execution: ExecutionReport }
@@ -99,8 +111,24 @@ export async function chatApi(
 
   return data as ChatResponse
 }
-export async function approveChatChange(consultationId:string,changeId:string,action:'approve'|'reject') {
-  const data=await read(await authFetch('/api/chat/approval',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({consultation_id:consultationId,change_id:changeId,action})}))
+export async function approveChatChange(
+  consultationId: string,
+  changeId: string,
+  action: 'approve' | 'reject',
+  incomeBasis?: IncomeBasis,
+  annualGrossIncome?: number,
+) {
+  const data = await read(await authFetch('/api/chat/approval', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      consultation_id: consultationId,
+      change_id: changeId,
+      action,
+      income_basis: incomeBasis,
+      annual_gross_income_krw: annualGrossIncome,
+    }),
+  }))
   if (data.change_id!==changeId || data.status!==(action==='approve'?'approved':'rejected')) throw new Error('승인 상태를 확인하지 못했습니다.')
   return data as {change_id:string;status:'approved'|'rejected';new_version?:number}
 }

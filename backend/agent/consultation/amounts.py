@@ -67,3 +67,18 @@ def parse_months(text) -> int | None:
         return None
     months = int(m[1]) * (12 if m[2] == '년' else 1)
     return months if 1 <= months <= MAX_MONTHS else None
+
+
+def parse_monthly_savings_shorthand(text):
+    """Parse a complete recurring amount and period, such as '매달 50만원 2년'."""
+    pair = re.fullmatch(
+        rf"\s*(?:매달|매월|월)\s*(?P<amount>{MONEY})\s*(?:씩\s*)?"
+        rf"(?P<term>{DURATION})\s*(?:동안|간)?\s*(?:이에요|입니다|이요|요)?\s*[.!?。]*\s*",
+        text,
+    )
+    if pair is None:
+        return {}
+    amount, months = parse_money(pair["amount"]), parse_months(pair["term"])
+    if amount is None or months is None:
+        return {}
+    return {"monthly_contribution_krw": (amount, pair["amount"]), "term_months": (months, pair["term"])}

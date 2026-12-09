@@ -104,6 +104,7 @@ export type MyProfileResponse = {
   financial_profile: (Record<string, unknown> & {
     monthly_net_income_krw: number | null
     monthly_living_expenses_krw: number | null
+    reported_monthly_savings_capacity_krw?: number | null
     total_assets_krw?: number | null
     available_assets_krw?: number | null
     total_debt_krw?: number | null

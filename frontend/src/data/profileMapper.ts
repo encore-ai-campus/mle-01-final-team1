@@ -56,10 +56,10 @@ export function mapProfile(data: MyProfileResponse): Profile {
     assets: financial?.total_assets_krw ?? Number.NaN,
     debt: totalDebt ?? Number.NaN,
     savings: financial?.available_assets_krw ?? Number.NaN,
-    monthlySavable:
-      income !== null && expenses !== null && effectiveDebtPayment !== null
+    monthlySavable: financial?.reported_monthly_savings_capacity_krw
+      ?? (income !== null && expenses !== null && effectiveDebtPayment !== null
         ? Math.max(0, income - expenses - effectiveDebtPayment)
-        : Number.NaN,
+        : Number.NaN),
     region:
       [basic?.region_sido, basic?.region_sigungu]
         .filter((value): value is string => typeof value === 'string' && !!value)

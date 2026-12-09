@@ -77,6 +77,7 @@ class _Session:
     continuation: dict|None=None
     partial_answers: dict=field(default_factory=dict)
     approval_ids: dict=field(default_factory=dict)
+    profile_save_offers: dict=field(default_factory=dict)
 
     # 상담 입력 확인 전용 상태
     # 실제 프로필 DB 변경과는 별개

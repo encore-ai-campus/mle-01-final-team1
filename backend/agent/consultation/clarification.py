@@ -7,6 +7,8 @@ import os
 import re
 from urllib.request import Request, urlopen
 
+from .amounts import DURATION, MONEY, parse_money, parse_monthly_savings_shorthand, parse_months
+
 STRUCTURED_MESSAGE = '추가 질문에 대한 답변입니다.'
 SYNTHETIC = {STRUCTURED_MESSAGE, '추가 질문에 답변했습니다.', '추가 답변'}
 
@@ -201,6 +203,22 @@ def validate_model_quotes(raw, question, allowed):
     return {ref: v for ref, v in result.items() if ref not in conflicts and quotes[v[1]] == 1}
 
 
+def _short_savings_reply(question):
+    """Read an unlabelled amount only when the caller has a paired savings period question."""
+    amount_first = parse_monthly_savings_shorthand(question)
+    if amount_first:
+        return amount_first
+    pair = re.fullmatch(rf"\s*(?P<term>{DURATION})\s*(?:동안|간)\s*"
+                        rf"(?:매달\s*|매월\s*)?(?P<amount>{MONEY})(?:씩)?"
+                        r"(?:\s*(?:이에요|입니다|이요|요))?\s*[.!?。]*\s*", question)
+    if pair is None:
+        return {}
+    months, amount = parse_months(pair["term"]), parse_money(pair["amount"])
+    if months is None or amount is None:
+        return {}
+    return {"term_months": (months, pair["term"]), "monthly_contribution_krw": (amount, pair["amount"])}
+
+
 def resolve_intake(pending, context, question, turn_id, explicit=None, previous_partial=None, *, budget=None):
     from agent.consultation.context import canonical, checked_answer, field_info, FIELDS, extract_inputs, _answer_natural, _fact
     from agent.consultation.amounts import DURATION, MONEY, parse_money, parse_months
@@ -231,6 +249,11 @@ def resolve_intake(pending, context, question, turn_id, explicit=None, previous_
                 value = parser(quote)
                 if value is not None and field not in fresh:
                     fresh[field] = _fact(value, quote, turn_id)
+    paired_savings = (_short_savings_reply(question)
+                      if actual_text(question) and not scoped
+                      and count["monthly_contribution_krw"] == count["term_months"] == 1 else {})
+    for field, (value, quote) in paired_savings.items():
+        fresh.setdefault(field, _fact(value, quote, turn_id))
     allowed = {}
     natural = {}
     for q in rows:
@@ -243,7 +266,7 @@ def resolve_intake(pending, context, question, turn_id, explicit=None, previous_
                 value = _answer_natural(f, question, fresh, single=all_fields == 1) if actual_text(question) else None
                 if value is not None:
                     natural[ref] = (value, (fresh.get(canonical(f)) or {}).get('quote', question[:500]))
-                elif kind != 'unsupported' and actual_text(question):
+                elif not paired_savings and kind != 'unsupported' and actual_text(question):
                     allowed[ref] = {'question_id': qid, 'field': f, 'label': label, 'question': q['question'], 'kind': kind}
     # First merge deterministic and explicit values; resolve simple derived reserve
     # before deciding whether any model call is necessary.

@@ -82,6 +82,9 @@ def collect(read_profile,read_memory,fields,query,timeout=12):
 
 def merge_context(user_facts,profile,memory):
     facts={k:fact(v['value'],k,'profile_snapshot') for k,v in profile.items() if v['status']=='available'}
+    saved=profile.get('financial_profile.reported_monthly_savings_capacity_krw') or {}
+    if saved.get('status')=='available' and type(saved.get('value')) is int and 0 <= saved['value'] <= 100_000_000:
+        facts['monthly_contribution_krw']=fact(saved['value'], 'financial_profile.reported_monthly_savings_capacity_krw', 'profile_snapshot')
     # Memory items are references only; free-form memory is never a current balance or rate.
     conflicts=[]
     for k,v in user_facts.items():

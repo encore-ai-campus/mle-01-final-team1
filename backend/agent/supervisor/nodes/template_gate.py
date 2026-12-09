@@ -85,6 +85,15 @@ def direct_decision(template_id,question,source,*,simple_proven=False,why=None,s
     deposit=template_id=='deposit_allocation' or (template_id=='product_policy_combination' and '예금' in question and '적금' not in question)
     required=required_user_fields(template_id,question)
     known={f:_known(ctx,f) for f in required}
+    # Use the authenticated, explicitly saved capacity only for an unscoped
+    # savings recommendation; a current consultation amount always wins.
+    if not deposit and 'monthly_contribution_krw' in known and known['monthly_contribution_krw'] is None:
+        saved=(source.get('financial_profile') or {}).get('reported_monthly_savings_capacity_krw')
+        if saved is not None:
+            try:
+                known['monthly_contribution_krw']=checked_answer('monthly_contribution_krw',saved)
+            except (ValueError, TypeError, KeyError):
+                pass
     if deposit:
         total,reserve,principal=known.get('deposit_total_krw'),known.get('emergency_reserve_krw'),_known(ctx,'deposit_principal_krw')
         if total is not None and reserve is not None:

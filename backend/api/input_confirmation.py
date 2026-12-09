@@ -8,7 +8,8 @@ from __future__ import annotations
 import re
 
 from agent.consultation.context import extract_inputs
-from agent.consultation.amounts import MONEY, parse_money
+from agent.consultation.amounts import MONEY, parse_money, parse_monthly_savings_shorthand
+from agent.supervisor.tools.profile_fields import MAX_REPORTED_SAVINGS_CAPACITY, REPORTED_SAVINGS_CAPACITY
 
 
 CONFIRMATION_FIELDS = (
@@ -20,11 +21,13 @@ CONFIRMATION_FIELDS = (
     "company_type",
     "tenure_months",
     "monthly_net_income_krw",
+    "annual_gross_income_krw",
     "reported_monthly_income_krw",
     "savings_purpose",
     "goal_amount_krw",
     "goal_term_months",
     "monthly_contribution_krw",
+    REPORTED_SAVINGS_CAPACITY,
     "term_months",
     "initial_savings_krw",
 )
@@ -38,11 +41,13 @@ LABELS = {
     "company_type": "재직 기업",
     "tenure_months": "근속 기간",
     "monthly_net_income_krw": "세후 월급",
+    "annual_gross_income_krw": "세전 연소득",
     "reported_monthly_income_krw": "월급 (세전·세후 미확인)",
     "savings_purpose": "저축 목적",
     "goal_amount_krw": "목표 금액",
     "goal_term_months": "목표 기간",
     "monthly_contribution_krw": "월 저축 예정액",
+    REPORTED_SAVINGS_CAPACITY: "월 저축 가능액",
     "term_months": "저축 기간",
     "initial_savings_krw": "현재 저축액",
 }
@@ -79,6 +84,7 @@ PROFILE_DB_FIELDS = {
     "household_size": "basic_profile.household_size",
     "monthly_net_income_krw": "financial_profile.monthly_net_income_krw",
     "annual_gross_income_krw": "financial_profile.annual_gross_income_krw",
+    REPORTED_SAVINGS_CAPACITY: f"financial_profile.{REPORTED_SAVINGS_CAPACITY}",
 }
 
 # These are scalar profile fields that the authenticated ProfileApprovalService
@@ -212,6 +218,23 @@ def _extract_additional(
         if reported_income:
             _put(fields, "reported_monthly_income_krw", parse_money(reported_income.group("money")))
 
+    annual_income = re.search(
+        rf"(?:세전\s*(?:연봉|연\s*소득)|연\s*세전\s*소득)"
+        rf"\s*(?:은|는|이|가)?\s*(?P<money>{MONEY})",
+        question,
+    )
+    if annual_income:
+        _put(fields, "annual_gross_income_krw", parse_money(annual_income.group("money")))
+
+    # Explicitly reported capacity; a product deposit plan stays consultation-only.
+    capacity = re.search(
+        rf"(?:월|매달|매월)\s*저축\s*가능\s*(?:액|금액)(?:은|는|이|가)?\s*(?P<money>{MONEY})"
+        r"(?![\d,])(?!(?:\s*(?:이|이었|이었을)?라면|\s*이면|\s*일\s*경우))",
+        question,
+    )
+    if capacity:
+        _put(fields, REPORTED_SAVINGS_CAPACITY, parse_money(capacity.group("money")))
+
     # 5. 목표 시점: 3년 뒤, 24개월 후 등
     goal_term = re.search(
         rf"(?P<duration>{DURATION})\s*"
@@ -279,6 +302,8 @@ def _extract_additional(
 def build_input_confirmation(
     question: str,
     turn_id: str,
+    *,
+    allow_savings_shorthand: bool = True,
 ) -> dict | None:
     """맞춤형 상담을 시작하기 전 입력 정보 확인 데이터 생성."""
 
@@ -296,6 +321,11 @@ def build_input_confirmation(
 
     # 기존 추출기에서 다루지 않는 항목 보완
     _extract_additional(question, fields)
+    if allow_savings_shorthand and parse_monthly_savings_shorthand(question):
+        amount = fields["monthly_contribution_krw"]
+        if amount <= MAX_REPORTED_SAVINGS_CAPACITY:
+            fields[REPORTED_SAVINGS_CAPACITY] = amount
+            fields.pop("monthly_contribution_krw")
 
     # 첫 상담에서는 추출된 항목이 없어도 확인 단계를 보여준다.
     # 표시 순서를 일정하게 유지

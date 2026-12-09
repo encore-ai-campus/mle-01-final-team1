@@ -8,7 +8,8 @@ from copy import deepcopy
 from decimal import Decimal
 import re
 from datetime import date
-from agent.consultation.amounts import DURATION, MONEY, MONEY_MAX, parse_money, parse_months as parse_duration
+from agent.consultation.amounts import DURATION, MONEY, MONEY_MAX, parse_money, parse_monthly_savings_shorthand
+from agent.consultation.amounts import parse_months as parse_duration
 from agent.consultation.clarification import plain_money, extend_inputs, derive_deposit, resolve_intake, actual_text
 
 _REGION = (
@@ -163,7 +164,7 @@ def extract_inputs(text, turn_id):
       'monthly_average_remuneration_krw': (rf'월\s*평균\s*보수액(?:은|이)?\s*(?P<v>{MONEY})',parse_money),
       'age': (r'(?<!\d)(?P<v>\d{1,3})\s*(?:살|세)(?!\d)',lambda x:int(x) if 0<=int(x)<=120 else None),
     }
-    out={}
+    out={key: _fact(value, quote, turn_id) for key, (value, quote) in parse_monthly_savings_shorthand(text).items()}
     for key,(pattern,parser) in patterns.items():
         pair=_unique_matches(text,pattern,parser)
         if pair: out[key]=_fact(pair[0],pair[1],turn_id)

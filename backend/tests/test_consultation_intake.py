@@ -476,3 +476,197 @@ def test_chat_does_not_resume_when_confirmed_profile_save_fails(monkeypatch):
         )
 
     assert error.value.status_code == 409
+
+
+def test_followup_profile_save_is_optional_and_persists_on_approval(monkeypatch):
+    import api.chat as chat_module
+    from api import profile_save
+    from agent.supervisor.tools.ports import SupervisorPorts
+
+    user_id = uuid4()
+    user = {"user_id": str(user_id)}
+    saved = []
+    monkeypatch.setattr(chat_module, "bind_authenticated_ports", lambda **_: SupervisorPorts(
+        get_profile_fields=lambda paths: {"financial_profile": {"monthly_net_income_krw": 2_500_000}},
+    ))
+    monkeypatch.setattr(chat_module, "invoke_consultation", lambda state, **_: {
+        "workflow_report": {"status": "completed", "response": {"answer": "상담 답변"}},
+        "final_advice": {"validation": "passed", "advice_id": "advice_1"},
+    })
+    monkeypatch.setattr(chat_module, "finish_turn", lambda *args, **kwargs: None)
+    monkeypatch.setattr(profile_save, "save_confirmed_profile_fields", lambda data, **kwargs:
+        saved.append((data["profile_candidates"], kwargs["authenticated_user_id"])) or {"status": "approved"})
+
+    first = chat_module.chat(chat_module.ChatRequest(message="적금 추천해줘"), current_user=user)
+    sid = first["consultation_id"]
+    request = chat_module.ChatRequest(message="세후 월급은 300만 원이에요", consultation_id=sid)
+    followup = chat_module.chat(request, current_user=user)
+    assert followup["response"]["answer"] == "상담 답변"
+    proposal = followup["response"]["profile_save"]
+    assert proposal["fields"] == [{
+        "field": "monthly_net_income_krw", "label": "세후 월급",
+        "value": 3_000_000, "current_value": 2_500_000,
+    }]
+    assert not saved
+
+    action = chat_module.ApprovalRequest(consultation_id=sid, change_id=proposal["change_id"], action="approve")
+    assert chat_module.approval(action, current_user=user)["status"] == "approved"
+    assert chat_module.approval(action, current_user=user)["status"] == "approved"
+    assert len(saved) == 1
+    assert saved[0][1] == user_id
+    assert saved[0][0][0]["expected_value"] == 2_500_000
+
+
+def test_followup_ambiguous_income_requires_confirmation_and_accepts_net_or_annual_gross(monkeypatch):
+    from api import profile_save
+    from api.consultation_sessions import ConsultationSessions
+    from unittest.mock import Mock
+
+    user_id = uuid4()
+    saved = Mock(return_value={"status": "approved"})
+    monkeypatch.setattr(profile_save, "save_confirmed_profile_fields", saved)
+    sessions = ConsultationSessions()
+    with sessions.checkout(str(user_id)) as session:
+        reader = lambda paths: {"financial_profile": {
+            "monthly_net_income_krw": None, "annual_gross_income_krw": None,
+        }}
+        proposal = profile_save.offer_profile_save(session, "월급은 300만 원이에요", {}, None, reader)
+        assert proposal["reported_monthly_income_krw"] == 3_000_000
+        with pytest.raises(ValueError):
+            profile_save.resolve_profile_save(session, user_id, proposal["change_id"], "approve")
+        saved.assert_not_called()
+
+        profile_save.resolve_profile_save(session, user_id, proposal["change_id"], "approve", "net")
+        assert saved.call_args.args[0]["profile_candidates"][0]["value"] == 3_000_000
+
+        gross = profile_save.offer_profile_save(session, "월급은 320만 원이에요", {}, None, reader)
+        profile_save.resolve_profile_save(session, user_id, gross["change_id"], "approve", "gross", 43_000_000)
+        assert saved.call_args.args[0]["profile_candidates"][0]["field"] == "annual_gross_income_krw"
+        assert saved.call_args.args[0]["profile_candidates"][0]["value"] == 43_000_000
+
+
+def test_followup_only_offers_newly_resolved_shared_profile_answers():
+    from api.profile_save import offer_profile_save
+    from api.consultation_sessions import ConsultationSessions
+
+    previous = {"pending_input": [{"id": "salary", "status": "pending"}]}
+    resolved = {"pending_input": [{
+        "id": "salary", "status": "resolved", "target": "supervisor",
+        "answers": {"monthly_net_income_krw": 3_000_000},
+    }]}
+    reader = lambda paths: {"financial_profile": {"monthly_net_income_krw": None}}
+    with ConsultationSessions().checkout(str(uuid4())) as session:
+        proposal = offer_profile_save(session, "추가 질문에 대한 답변입니다.", resolved, previous, reader)
+        assert proposal["fields"][0]["value"] == 3_000_000
+        assert offer_profile_save(session, "추가 질문에 대한 답변입니다.", resolved, resolved, reader) is None
+        assert offer_profile_save(session, "세후 월급 400만 원이면 집 살 수 있을까?", {}, None, reader) is None
+
+
+def test_clarified_monthly_saving_capacity_is_offered_separately_from_period():
+    from api.profile_save import offer_profile_save
+    from api.consultation_sessions import ConsultationSessions
+    from agent.consultation.context import resolve_questions
+
+    question = "2년 동안 50만원"
+    questions = [
+        {"id": "amount", "status": "pending", "question": "매달 얼마까지 저축할 수 있으신가요?",
+         "target": "supervisor", "scenario_id": None, "fields": ["monthly_contribution_krw"]},
+        {"id": "period", "status": "pending", "question": "몇 개월 동안 저축할 계획인가요?",
+         "target": "supervisor", "scenario_id": None, "fields": ["term_months"]},
+    ]
+    done, partial = resolve_questions(questions, {}, question, "second_turn", budget=None)
+    assert not partial
+    assert done == {"amount": {"monthly_contribution_krw": 500_000}, "period": {"term_months": 24}}
+    resolved = [{**item, "status": "resolved", "answers": done[item["id"]]} for item in questions]
+    field = "reported_monthly_savings_capacity_krw"
+    with ConsultationSessions().checkout(str(uuid4())) as session:
+        result = offer_profile_save(
+            session, question, {"pending_input": resolved}, {"pending_input": questions},
+            lambda paths: {"financial_profile": {field: None}},
+        )
+        assert result["fields"] == [{"field": field, "label": "월 저축 가능액", "value": 500_000, "current_value": None}]
+
+
+def test_specific_saving_plan_does_not_set_monthly_capacity():
+    from api.profile_save import offer_profile_save
+    from api.consultation_sessions import ConsultationSessions
+
+    plan = {"id": "amount", "status": "pending", "question": "이 상품에 매달 얼마를 납입하시겠어요?",
+            "target": "supervisor", "scenario_id": None, "fields": ["monthly_contribution_krw"]}
+    with ConsultationSessions().checkout(str(uuid4())) as session:
+        def unexpected_read(paths):
+            raise AssertionError("A specific plan must not offer a profile write")
+        resolved = {**plan, "status": "resolved", "answers": {"monthly_contribution_krw": 500_000}}
+        assert offer_profile_save(session, "매달 50만원씩 저축하고 싶어요",
+                                  {"pending_input": [resolved]}, {"pending_input": [plan]}, unexpected_read) is None
+
+
+@pytest.mark.parametrize("natural_reply", [False, True])
+def test_partial_clarification_can_offer_savings_capacity_before_other_fields(monkeypatch, natural_reply):
+    import api.chat as chat_module
+    from api import profile_save
+    from agent.supervisor.tools.ports import SupervisorPorts
+
+    field = "reported_monthly_savings_capacity_krw"
+    person = uuid4()
+    user = {"user_id": str(person)}
+    persisted = []
+    pending = {
+        "id": "ask_capacity", "status": "pending", "target": "supervisor", "scenario_id": None,
+        "question": "월 저축 가능액, 희망 저축 기간, 현재 모아둔 저축액을 알려주세요.",
+        "fields": ["monthly_contribution_krw", "term_months", "initial_savings_krw"],
+    }
+    monkeypatch.setattr(chat_module, "bind_authenticated_ports", lambda **_: SupervisorPorts(
+        get_profile_fields=lambda paths: {"financial_profile": {field: None}},
+    ))
+    monkeypatch.setattr(chat_module, "invoke_consultation", lambda state, **_: {
+        **state, "pending_input": [pending], "phase": "waiting_for_user",
+        "workflow_report": {"status": "waiting_for_user", "response": {"answer": pending["question"]}},
+    })
+    monkeypatch.setattr(chat_module, "finish_turn", lambda *args, **kwargs: None)
+    monkeypatch.setattr(profile_save, "save_confirmed_profile_fields", lambda confirmation, **kwargs:
+        persisted.extend(confirmation["profile_candidates"]) or {"status": "approved"})
+
+    first = chat_module.chat(chat_module.ChatRequest(message="적금 추천해줘"), current_user=user)
+    sid = first["consultation_id"]
+    structured = {"ask_capacity": {"monthly_contribution_krw": 500_000}}
+    reply = chat_module.ChatRequest(
+        message="매달 50만원 2년" if natural_reply else "추가 질문에 대한 답변입니다.",
+        consultation_id=sid, clarification_reply=True, answers={} if natural_reply else structured,
+    )
+    second = chat_module.chat(reply, current_user=user)
+    assert second["status"] == "waiting_for_user"
+    assert "이번 상담" in second["response"]["answer"]
+    proposal = second["response"]["profile_save"]
+    assert proposal["fields"] == [{"field": field, "label": "월 저축 가능액", "value": 500_000, "current_value": None}]
+    assert not persisted
+    approval = chat_module.ApprovalRequest(consultation_id=sid, change_id=proposal["change_id"], action="approve")
+    assert chat_module.approval(approval, current_user=user)["status"] == "approved"
+    assert [item["value"] for item in persisted] == [500_000]
+
+    another_answer = reply.model_copy(update={
+        "message": "추가 질문에 대한 답변입니다.", "answers": {"ask_capacity": {"term_months": 24}},
+    })
+    assert "profile_save" not in chat_module.chat(another_answer, current_user=user)["response"]
+
+
+def test_monthly_amount_first_shorthand_is_a_capacity_candidate_on_initial_question():
+    result = input_confirmation.build_input_confirmation("매달 50만원 2년", "turn_1")
+    assert result["fields"]["term_months"] == 24
+    assert [(item["field"], item["value"]) for item in result["profile_candidates"]] == [
+        ("reported_monthly_savings_capacity_krw", 500_000),
+    ]
+
+
+def test_product_payment_reply_does_not_offer_a_profile_change_even_with_monthly_shorthand():
+    from api.profile_save import offer_profile_save
+    from api.consultation_sessions import ConsultationSessions
+
+    pending = {"id": "amount", "status": "pending", "target": "supervisor", "scenario_id": None,
+               "question": "이 상품에 매달 얼마를 납입하시겠어요?", "fields": ["monthly_contribution_krw"]}
+    with ConsultationSessions().checkout(str(uuid4())) as session:
+        def unexpected_read(paths):
+            raise AssertionError("A specific product payment must not update the profile")
+        resolved = {**pending, "status": "resolved", "answers": {"monthly_contribution_krw": 500_000}}
+        assert offer_profile_save(session, "매달 50만원 2년", {"pending_input": [resolved]},
+                                  {"pending_input": [pending]}, unexpected_read) is None

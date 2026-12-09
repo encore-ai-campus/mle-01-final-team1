@@ -19,6 +19,7 @@ import { ageFromBirthDate } from '../data/profileMapper'
 import { Notice } from '../components/ui'
 import {
   getMyProfile,
+  createInitialProfile,
   createFinancialChange,
   createBasicChange,
   approveProfileChange,
@@ -35,10 +36,9 @@ type NumKey =
   | 'savings'
   | 'monthlySavable'
 
-type EditableKey = Exclude<NumKey, 'monthlySavable'>
-type FinancialDraft = Record<EditableKey, string>
+type FinancialDraft = Record<NumKey, string>
 
-const financialColumns: Record<EditableKey, string> = {
+const financialColumns: Record<NumKey, string> = {
   monthlyIncome: 'monthly_net_income_krw',
   annualIncome: 'annual_gross_income_krw',
   monthlyExpense: 'monthly_living_expenses_krw',
@@ -46,9 +46,10 @@ const financialColumns: Record<EditableKey, string> = {
   debt: 'total_debt_krw',
   monthlyDebtPayment: 'monthly_debt_payment_krw',
   savings: 'available_assets_krw',
+  monthlySavable: 'reported_monthly_savings_capacity_krw',
 }
 
-const editableFields = Object.keys(financialColumns) as EditableKey[]
+const editableFields = Object.keys(financialColumns) as NumKey[]
 
 function readFinancialDraft(financial: Record<string, unknown> | null): FinancialDraft {
   return Object.fromEntries(editableFields.map((key) => {
@@ -81,8 +82,8 @@ const numFields: {
   icon: typeof Wallet
   max: number
 }[] = [
-  { key: 'monthlyIncome', label: '월 소득', icon: Wallet, max: 100_000_000 },
-  { key: 'annualIncome', label: '연간 총소득', icon: Wallet, max: 1_200_000_000 },
+  { key: 'monthlyIncome', label: '월 실수령액', icon: Wallet, max: 100_000_000 },
+  { key: 'annualIncome', label: '세전 연소득', icon: Wallet, max: 1_200_000_000 },
   { key: 'monthlyExpense', label: '월 지출', icon: Coins, max: 100_000_000 },
   { key: 'assets', label: '보유 자산', icon: Landmark, max: 10_000_000_000 },
   { key: 'debt', label: '부채', icon: Building2, max: 10_000_000_000 },
@@ -146,8 +147,9 @@ export default function ProfilePage() {
     }
   }, [user?.id])
 
-  const changedFields = dbDraft && financialDraft
-    ? editableFields.filter((key) => financialDraft[key] !== dbDraft[key])
+  const initialFinancialDraft = dbDraft ? editableFinancialDraft(dbDraft) : null
+  const changedFields = initialFinancialDraft && financialDraft
+    ? editableFields.filter((key) => financialDraft[key] !== initialFinancialDraft[key])
     : []
   const changedBasicFields = dbBasicDraft && basicDraft
     ? basicFields.filter((key) => basicDraft[key] !== dbBasicDraft[key])
@@ -157,15 +159,17 @@ export default function ProfilePage() {
     !dbLoading &&
     !dbError &&
     !saving &&
-    dbDraft !== null &&
-    dbVersion !== null
+    dbDraft !== null
+  const canEditFinancialField = (key: NumKey) =>
+    canEditFinancial && (dbVersion !== null || key === 'monthlySavable')
   const canEditBasic = !dbLoading && !dbError && !saving && basicVersion !== null
   const canEditProfile = canEditFinancial || canEditBasic
 
   const invalidField = changedFields.find((key) => {
     const value = financialDraft?.[key] ?? ''
     const max = numFields.find((field) => field.key === key)?.max ?? 0
-    return value === '' || !Number.isSafeInteger(Number(value)) || Number(value) > max
+    if (value === '') return key !== 'monthlySavable'
+    return !Number.isSafeInteger(Number(value)) || Number(value) < 0 || Number(value) > max
   })
   const amountError = invalidField
     ? `${numFields.find((field) => field.key === invalidField)?.label}은 0원 이상으로 입력해 주세요.`
@@ -195,7 +199,7 @@ export default function ProfilePage() {
   const onSave = async (goChat = false) => {
     if (saving) return
 
-    if (!canEditProfile || (changedFields.length > 0 && (!canEditFinancial || !financialDraft || !dbDraft || dbVersion === null)) || (changedBasicFields.length > 0 && (!canEditBasic || !basicDraft || !dbBasicDraft || basicVersion === null))) {
+    if (!canEditProfile || changedFields.some(key => !canEditFinancialField(key)) || (changedBasicFields.length > 0 && (!canEditBasic || !basicDraft || !dbBasicDraft || basicVersion === null))) {
       setSaveError('DB 프로필을 불러온 후 수정해 주세요.')
       return
     }
@@ -213,8 +217,9 @@ export default function ProfilePage() {
       return
     }
 
+    const formatAmount = (value: string) => value === '' ? '미입력' : Number(value).toLocaleString('ko-KR') + '원'
     const confirmed = window.confirm(
-      `${changedFields.map((key) => `${numFields.find((field) => field.key === key)?.label}: ${dbDraft![key] === '' ? '정보 없음' : Number(dbDraft![key]).toLocaleString('ko-KR') + '원'} → ${Number(financialDraft![key]).toLocaleString('ko-KR')}원`).join('\n')}\n` +
+      `${changedFields.map((key) => `${numFields.find((field) => field.key === key)?.label}: ${dbDraft![key] === '' ? '정보 없음' : Number(dbDraft![key]).toLocaleString('ko-KR') + '원'} → ${formatAmount(financialDraft![key])}`).join('\n')}\n` +
       `${changedBasicFields.map((key) => `${basicColumns[key]}: ${dbBasicDraft![key] || '정보 없음'} → ${basicDraft![key]}`).join('\n')}\n\n` +
       `승인하면 공용 Supabase DB에 실제로 반영됩니다.`
     )
@@ -228,9 +233,11 @@ export default function ProfilePage() {
       // 각 승인마다 프로필 버전이 올라가므로 순서대로 처리한다.
       let version = dbVersion
       for (const key of changedFields) {
-        const change = await createFinancialChange(
-          financialColumns[key], Number(financialDraft![key]), version!, 'update'
-        )
+        const input = financialDraft![key]
+        const value = input === '' ? null : Number(input)
+        const change = version === null
+          ? await createInitialProfile('financial', financialColumns[key], value)
+          : await createFinancialChange(financialColumns[key], value, version)
         const approved = await approveProfileChange(change.change_id)
         version = approved.new_version
       }
@@ -297,7 +304,7 @@ export default function ProfilePage() {
   const surplus = draft.monthlyIncome - draft.monthlyExpense
   const displayNumber = (value: number) => Number.isFinite(value) ? value.toLocaleString('ko-KR') : ''
   const previewSavable = (() => {
-    if (!editing || !financialDraft) return draft.monthlySavable
+    if (!financialDraft) return Number.NaN
     const income = financialDraft.monthlyIncome
     const expenses = financialDraft.monthlyExpense
     const debt = financialDraft.debt
@@ -307,6 +314,8 @@ export default function ProfilePage() {
       ? Math.max(0, Number(income) - Number(expenses) - payment)
       : Number.NaN
   })()
+
+  const enteredSavingsCapacity = financialDraft?.monthlySavable ?? ''
 
   return (
     <div className="page">
@@ -331,7 +340,7 @@ export default function ProfilePage() {
               </button>
               <button
                 className="btn btn-primary"
-                disabled={(changedFields.length === 0 && changedBasicFields.length === 0) || saving || !!amountError || !!basicError || (changedFields.length > 0 && !canEditFinancial) || (changedBasicFields.length > 0 && !canEditBasic)}
+                disabled={(changedFields.length === 0 && changedBasicFields.length === 0) || saving || !!amountError || !!basicError || changedFields.some(key => !canEditFinancialField(key)) || (changedBasicFields.length > 0 && !canEditBasic)}
                 onClick={() => void onSave()}
               >
                 {saving ? '저장 중…' : '확인·저장'}
@@ -385,8 +394,7 @@ export default function ProfilePage() {
 
             {!dbLoading && !dbError && dbVersion === null && (
               <div className="small muted">
-                DB에 등록된 금융 프로필이 없습니다.
-                먼저 금융 프로필을 생성해야 합니다.
+                월 저축 가능액을 저장하면 금융 프로필을 만들 수 있습니다.
               </div>
             )}
 
@@ -412,21 +420,19 @@ export default function ProfilePage() {
                       }`}
                       disabled={
                         !editing ||
-                        f.key === 'monthlySavable' ||
                         (f.key === 'monthlyDebtPayment' && financialDraft?.debt === '0') ||
-                        !canEditFinancial
+                        !canEditFinancialField(f.key)
                       }
                       inputMode="numeric"
+                      placeholder={dbLoading ? "불러오는 중…" : undefined}
                       value={
-                        f.key === 'monthlySavable'
+                        f.key === 'monthlySavable' && !editing && enteredSavingsCapacity === ''
                           ? displayNumber(previewSavable)
                           : !financialDraft || financialDraft[f.key] === ''
                             ? ''
                             : Number(financialDraft[f.key]).toLocaleString('ko-KR')
                       }
                       onChange={(e) => {
-                        if (f.key === 'monthlySavable') return
-
                         const raw = e.target.value.replace(/[^\d]/g, '')
 
                         setFinancialDraft((current) => {
@@ -441,6 +447,16 @@ export default function ProfilePage() {
                     <span className="suffix">원</span>
                   </div>
 
+                  {f.key === 'monthlySavable' && !dbLoading && !dbError && (
+                    <span className="small muted">
+                      {enteredSavingsCapacity !== ''
+                        ? '직접 입력'
+                        : Number.isFinite(previewSavable) ? '재무 정보로 계산' : '미입력'}
+                      {enteredSavingsCapacity !== '' && Number.isFinite(previewSavable)
+                        ? ` · 재무 정보로 계산한 금액 ${displayNumber(previewSavable)}원`
+                        : ''}
+                    </span>
+                  )}
                   {f.key === invalidField && editing && amountError && (
                     <span className="err-text">
                       {amountError}
@@ -453,7 +469,7 @@ export default function ProfilePage() {
             <div style={{ marginTop: 12 }}>
               <Notice tone="info">
                 입력한 재무 정보는 확인 후 DB에 저장됩니다.
-                월 저축 가능액은 소득·지출·월 부채 상환액을 기준으로 계산되며 직접 입력하지 않습니다.
+                월 저축 가능액은 직접 입력할 수 있습니다. 직접 입력한 값을 비우면 재무 정보가 충분할 때 계산한 금액을 표시합니다.
                 부채가 0원이면 월 상환액도 0원으로 계산합니다.
                 DB에 값이 없는 항목은 빈칸으로 표시됩니다.
               </Notice>
@@ -463,6 +479,7 @@ export default function ProfilePage() {
           <div className="card">
             <div className="card-head">
               <h3 className="card-title">기본 조건</h3>
+              {dbLoading && <span className="badge" role="status">불러오는 중</span>}
             </div>
 
             {basicVersion === null && !dbLoading && !dbError && (
@@ -669,11 +686,9 @@ export default function ProfilePage() {
                 className="num"
                 style={{ fontWeight: 700 }}
               >
-                {Number.isFinite(surplus) && surplus > 0
-                  ? Math.round(
-                      (draft.monthlySavable / surplus) * 100
-                    )
-                  : '정보 없음'}{Number.isFinite(surplus) && surplus > 0 ? '%' : ''}
+                {Number.isFinite(surplus) && surplus > 0 && Number.isFinite(draft.monthlySavable)
+                  ? `${Math.round((draft.monthlySavable / surplus) * 100)}%`
+                  : '정보 없음'}
               </span>
             </div>
 
