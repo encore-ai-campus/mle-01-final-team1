@@ -1,5 +1,3 @@
-from copy import deepcopy
-import pytest
 from agent.consultation.context import collect_context
 from agent.supervisor.supervisor_main import Supervisor
 from agent.supervisor.tools.ports import SupervisorPorts
