@@ -1,4 +1,5 @@
-import { Check, CalendarDays, ExternalLink } from 'lucide-react'
+import { useState } from 'react'
+import { Check, CalendarDays, ExternalLink, Pencil, Trash2 } from 'lucide-react'
 import { pct, useStore } from '../store'
 import { Progress, Ring } from '../components/ui'
 
@@ -10,7 +11,14 @@ const dday = (d: string) => {
 }
 
 export default function Checklist() {
-  const { checklist, toggleCheck } = useStore()
+  const { checklist, toggleCheck, renameCheck, removeChecklist } = useStore()
+  const [editing, setEditing] = useState<string | null>(null)
+  const [draft, setDraft] = useState('')
+  const saveEdit = (gid: string, iid: string) => {
+    if (!draft.trim()) return
+    renameCheck(gid, iid, draft)
+    setEditing(null)
+  }
   const all = checklist.flatMap((g) => g.items)
   const done = all.filter((i) => i.done).length
   return (
@@ -44,15 +52,37 @@ export default function Checklist() {
               <div className="card-head">
                 <div>
                   <h3 className="card-title">{g.title}</h3>
-                  <div className="row small faint" style={{ gap: 6, marginTop: 4 }}><CalendarDays size={13} />{g.deadline === '상시' ? '상시 신청' : `마감 ${g.deadline}`}{g.deadline !== '상시' && dday(g.deadline)}</div>
+                  <div className="row small faint" style={{ gap: 6, marginTop: 4 }}><CalendarDays size={13} />{g.deadline === '상시' ? '상시 신청' : g.deadline === '미확인' ? '신청 기간 확인 필요' : `마감 ${g.deadline}`}{g.deadline !== '상시' && g.deadline !== '미확인' && dday(g.deadline)}</div>
                 </div>
-                <a href={g.url} target="_blank" rel="noreferrer" className="btn btn-sm">공식 URL <ExternalLink size={12} /></a>
+                <div className="row checklist-card-actions">
+                  {g.url && <a href={g.url} target="_blank" rel="noreferrer" className="btn btn-sm">공식 URL <ExternalLink size={12} /></a>}
+                  <button type="button" className="btn btn-sm" aria-label={`${g.title} 체크리스트 삭제`} onClick={() => {
+                    if (window.confirm(`‘${g.title}’ 체크리스트와 체크 상태를 삭제할까요?`)) {
+                      removeChecklist(g.id)
+                      setEditing(null)
+                    }
+                  }}><Trash2 size={14} />삭제</button>
+                </div>
               </div>
               {g.items.map((i) => (
-                <div key={i.id} className="list-row" style={{ cursor: 'pointer' }} onClick={() => toggleCheck(g.id, i.id)}>
-                  <span className={`check ${i.done ? 'on' : ''}`} role="checkbox" aria-checked={i.done} tabIndex={0} onKeyDown={(e) => e.key === ' ' && toggleCheck(g.id, i.id)}>{i.done && <Check size={13} strokeWidth={3} />}</span>
-                  <span style={{ flex: 1, textDecoration: i.done ? 'line-through' : undefined, color: i.done ? 'var(--text-3)' : undefined }}>{i.label}</span>
+                <div key={i.id} className="list-row checklist-row">
+                  <button type="button" className={`check checklist-toggle ${i.done ? 'on' : ''}`} role="checkbox" aria-checked={i.done} aria-label={`${i.label} ${i.done ? '완료 취소' : '완료'}`} onClick={() => toggleCheck(g.id, i.id)}>{i.done && <Check size={13} strokeWidth={3} />}</button>
+                  <div className="checklist-row-content">
+                    {editing === i.id ? (
+                      <div className="checklist-edit-controls">
+                        <input className="input" aria-label="체크리스트 항목 수정" autoFocus maxLength={300} value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => {
+                          if (e.key === 'Enter') saveEdit(g.id, i.id)
+                          if (e.key === 'Escape') setEditing(null)
+                        }} />
+                        <button type="button" className="btn btn-sm btn-primary" disabled={!draft.trim()} onClick={() => saveEdit(g.id, i.id)}>저장</button>
+                        <button type="button" className="btn btn-sm" onClick={() => setEditing(null)}>취소</button>
+                      </div>
+                    ) : <button type="button" className={`checklist-row-label ${i.done ? 'is-done' : ''}`} onClick={() => toggleCheck(g.id, i.id)}>{i.label}</button>}
+                    {i.edited && <span className="checklist-edited-note">직접 수정한 준비 메모</span>}
+                    {(i.detail || i.originalLabel) && <details className="checklist-row-detail"><summary>원문 보기</summary>{i.originalLabel && <p>{i.originalLabel}</p>}{i.detail && <p>{i.detail}</p>}</details>}
+                  </div>
                   <span className={`badge ${kindCls[i.kind]}`}>{i.kind}</span>
+                  {editing !== i.id && <button type="button" className="btn btn-ghost btn-icon btn-sm checklist-edit-button" aria-label={`${i.label} 수정`} onClick={() => { setEditing(i.id); setDraft(i.label) }}><Pencil size={15} /></button>}
                 </div>
               ))}
             </div>

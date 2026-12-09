@@ -78,6 +78,7 @@ export async function chatApi(
   clarificationReply = false,
   confirmationAction?: 'confirm' | 'consult_only',
   onProgress?: ProgressListener,
+  incomeBasis?: 'net' | 'gross',
 ): Promise<ChatResponse> {
   const init: RequestInit = {
     method: 'POST',
@@ -88,6 +89,7 @@ export async function chatApi(
       ...(answers ? { answers } : {}),
       ...(clarificationReply ? { clarification_reply: true } : {}),
       ...(confirmationAction ? { confirmation_action: confirmationAction } : {}),
+      ...(incomeBasis ? { income_basis: incomeBasis } : {}),
       ...(!consultationId && !clarificationReply && !confirmationAction
         ? { request_profile_confirmation: true }
         : {}),

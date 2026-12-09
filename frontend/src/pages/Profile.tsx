@@ -301,7 +301,9 @@ export default function ProfilePage() {
     }
   }
 
-  const surplus = draft.monthlyIncome - draft.monthlyExpense
+  const savingsShare = Number.isFinite(draft.monthlyIncome) && draft.monthlyIncome > 0 && Number.isFinite(draft.monthlySavable)
+    ? Math.round((draft.monthlySavable / draft.monthlyIncome) * 100)
+    : null
   const displayNumber = (value: number) => Number.isFinite(value) ? value.toLocaleString('ko-KR') : ''
   const previewSavable = (() => {
     if (!financialDraft) return Number.NaN
@@ -447,13 +449,13 @@ export default function ProfilePage() {
                     <span className="suffix">원</span>
                   </div>
 
-                  {f.key === 'monthlySavable' && !dbLoading && !dbError && (
+                  {f.key === 'monthlySavable' && !dbLoading && !dbError && (enteredSavingsCapacity === '' || Number.isFinite(previewSavable)) && (
                     <span className="small muted">
                       {enteredSavingsCapacity !== ''
-                        ? '직접 입력'
+                        ? ''
                         : Number.isFinite(previewSavable) ? '재무 정보로 계산' : '미입력'}
                       {enteredSavingsCapacity !== '' && Number.isFinite(previewSavable)
-                        ? ` · 재무 정보로 계산한 금액 ${displayNumber(previewSavable)}원`
+                        ? `재무 정보로 계산한 금액 ${displayNumber(previewSavable)}원`
                         : ''}
                     </span>
                   )}
@@ -647,19 +649,20 @@ export default function ProfilePage() {
             }}
           >
             <div className="stat-label">
-              월 여유 자금 (DB 기반 계산)
+              이번 달 저축 계획
             </div>
 
             <div
               className="big-value num"
               style={{ margin: '6px 0 4px' }}
             >
-              {man(surplus)}
+              {man(draft.monthlySavable)}
             </div>
 
             <div className="small muted">
-              소득 {man(draft.monthlyIncome)}
-              {' '}− 지출 {man(draft.monthlyExpense)}
+              {Number.isFinite(draft.monthlySavable)
+                ? '프로필에 입력된 월 저축 가능액 기준'
+                : '월 저축 가능액을 입력하면 여기에 표시됩니다.'}
             </div>
 
             <div className="divider" />
@@ -679,16 +682,14 @@ export default function ProfilePage() {
               style={{ marginTop: 6 }}
             >
               <span className="muted">
-                저축 가능액 / 여유자금 (DB 기반 계산)
+                월 실수령액 대비 저축 계획
               </span>
 
               <span
                 className="num"
                 style={{ fontWeight: 700 }}
               >
-                {Number.isFinite(surplus) && surplus > 0 && Number.isFinite(draft.monthlySavable)
-                  ? `${Math.round((draft.monthlySavable / surplus) * 100)}%`
-                  : '정보 없음'}
+                {savingsShare !== null ? `${savingsShare}%` : '계산 대기'}
               </span>
             </div>
 

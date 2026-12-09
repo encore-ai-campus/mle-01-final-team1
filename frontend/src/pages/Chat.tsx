@@ -16,6 +16,7 @@ import {
   type ProfileSaveOffer,
 } from '../api/chat'
 import ConsultationResult from '../components/ConsultationResult'
+import { clearChatSession, getChatSession, saveChatSession } from '../chatSession'
 import ChatProgress from '../components/ChatProgress'
 import { initialProgress, reduceProgress } from '../api/chatProgress'
 import SavedConsultations from '../components/SavedConsultations'
@@ -40,6 +41,7 @@ type Msg = {
     clarificationReply?: boolean
     displayText?: string
     confirmationAction?: 'confirm' | 'consult_only'
+    incomeBasis?: 'net' | 'gross'
   }
 }
 
@@ -362,7 +364,7 @@ function Clarifications({
 
   return (
     <div className="clarification-card">
-      <b className="small">추가 정보 입력</b>
+      <h3 className="clarification-title">추가 정보 입력</h3>
 
       <span className="small muted">
         {savingsPlanQuestions
@@ -371,17 +373,13 @@ function Clarifications({
       </span>
 
       {editable.map(q => (
-        <div key={q.id}>
+        <div key={q.id} className="clarification-fields">
           {q.field_specs
             ?.filter(f => f.kind !== 'unsupported')
             .map(f => (
               <label
                 key={f.key}
-                className="small"
-                style={{
-                  display: 'block',
-                  marginTop: 5,
-                }}
+                className="clarification-input-label"
               >
                 {f.label}
                 {f.kind === 'money'
@@ -450,8 +448,7 @@ function Clarifications({
       ))}
 
       <label
-        className="small"
-        style={{ display: 'block' }}
+        className="clarification-input-label"
       >
         또는 편하게 말씀해 주세요
 
@@ -488,25 +485,33 @@ function Clarifications({
 }
 
 export default function Chat() {
-  const { refreshData } = useStore()
-  const [msgs, setMsgs] = useState<Msg[]>([])
-  const [input, setInput] = useState('')
+  const { refreshData, user } = useStore()
+  const cachedSession = getChatSession<Msg>(user?.id)
+  const [msgs, setMsgs] = useState<Msg[]>(() => cachedSession?.messages ?? [])
+  const [input, setInput] = useState(() => cachedSession?.input ?? '')
   const [busy, setBusy] = useState(false)
   const [profileIntakeLoading, setProfileIntakeLoading] = useState(false)
   const [progress, setProgress] = useState(initialProgress)
   const [profile, setProfile] = useState<Obj | null>(null)
   const [profileError, setProfileError] = useState(false)
-  const [handled, setHandled] = useState<Record<string, string>>({})
+  const [handled, setHandled] = useState<Record<string, string>>(() => cachedSession?.handled ?? {})
   const [approvalError, setApprovalError] = useState('')
+  const [intakeIncomeBasis, setIntakeIncomeBasis] = useState<'net' | 'gross' | ''>(() => cachedSession?.incomeBasis ?? '')
 
   const [params, setParams] = useSearchParams()
   const sentQ = useRef<string | null>(null)
 
   const active = useRef<AbortController | null>(null)
-  const session = useRef<string | null>(null)
+  const session = useRef<string | null>(cachedSession?.consultationId ?? null)
   const scroll = useRef<HTMLDivElement>(null)
+  const answerStart = useRef<HTMLDivElement>(null)
   const endOfChat = useRef<HTMLDivElement>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    if (!user) return
+    saveChatSession({ userId: user.id, messages: msgs, input, consultationId: session.current, handled, incomeBasis: intakeIncomeBasis })
+  }, [user, msgs, input, handled, intakeIncomeBasis])
 
   const last = [...msgs]
     .reverse()
@@ -570,8 +575,13 @@ export default function Chat() {
     const frame = requestAnimationFrame(() => {
       const pane = scroll.current
       if (!pane) return
-
-      pane.scrollTo({ top: pane.scrollHeight, behavior: 'smooth' })
+      const latest = msgs[msgs.length - 1]
+      if (!busy && latest?.role === 'bot' && latest.result && ['completed', 'partial'].includes(latest.result.status) && answerStart.current) {
+        const top = answerStart.current.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - 12
+        pane.scrollTo({ top, behavior: 'smooth' })
+      } else {
+        pane.scrollTo({ top: pane.scrollHeight, behavior: 'smooth' })
+      }
     })
 
     return () => cancelAnimationFrame(frame)
@@ -584,6 +594,7 @@ export default function Chat() {
     clarificationReply = false,
     displayText?: string,
     confirmationAction?: 'confirm' | 'consult_only',
+    incomeBasis?: 'net' | 'gross',
   ): Promise<boolean> {
     if (
       active.current ||
@@ -597,6 +608,7 @@ export default function Chat() {
 
     const c = new AbortController()
     const checkingProfile = !session.current && !clarificationReply && !confirmationAction
+    if (checkingProfile) setIntakeIncomeBasis('')
 
     active.current = c
     setProgress(initialProgress())
@@ -632,6 +644,7 @@ export default function Chat() {
             setProgress(prev => reduceProgress(prev, event))
           }
         },
+        incomeBasis,
       )
 
       if (active.current !== c) {
@@ -656,11 +669,12 @@ export default function Chat() {
             clarificationReply,
             displayText,
             confirmationAction,
+            incomeBasis,
           },
         },
       ])
 
-      if (confirmationAction === 'confirm' && confirmation?.save_consent_required) {
+      if (confirmationAction === 'confirm' && (confirmation?.save_consent_required || incomeBasis === 'net')) {
         void refresh()
         void refreshData()
       }
@@ -690,6 +704,7 @@ export default function Chat() {
             clarificationReply,
             displayText,
             confirmationAction,
+            incomeBasis,
           },
         },
       ])
@@ -753,6 +768,7 @@ export default function Chat() {
   }
 
   function reset() {
+    clearChatSession()
     active.current?.abort()
     active.current = null
     session.current = null
@@ -764,6 +780,7 @@ export default function Chat() {
     setBusy(false)
     setHandled({})
     setApprovalError('')
+    setIntakeIncomeBasis('')
   }
 
   // 기존 대화는 남기고, 수정한 질문으로 새 상담을 시작한다.
@@ -888,8 +905,23 @@ export default function Chat() {
     composer.current?.focus()
   }
 
+  function renderProfileSaveCard(m: Msg) {
+    const offer = m.result?.response.profile_save
+    if (!offer || m.result?.consultation_id !== session.current) return null
+    return <ProfileSaveCard key={offer.change_id}
+      offer={offer}
+      busy={busy}
+      receipt={handled[offer.change_id]}
+      onAction={(action, basis, gross) => { void approve(offer, action, basis, gross) }}
+    />
+  }
+
   const b = obj(profile?.basic_profile)
   const f = obj(profile?.financial_profile)
+  const reportedIncome = confirmation?.fields.reported_monthly_income_krw
+  const needsIncomeBasis = typeof reportedIncome === 'number'
+  const hasProfileSave = Boolean(confirmation?.profile_candidates?.length) ||
+    (needsIncomeBasis && intakeIncomeBasis === 'net')
 
   return (
     <div
@@ -1017,6 +1049,7 @@ export default function Chat() {
                     m.result.status,
                   ) ? (
                     <div>
+                      {m === msgs[msgs.length - 1] && <div ref={answerStart} />}
                       <ConsultationResult
                         result={m.result}
                         busy={busy || !!changes.length}
@@ -1030,6 +1063,7 @@ export default function Chat() {
                           last?.status === 'waiting_for_user'
                         }
                         onRegister={prepareRegistration}
+                        profileSaveCard={renderProfileSaveCard(m)}
                         handled={handled}
                         onApprove={(change_id, action) =>
                           void approve(
@@ -1059,17 +1093,7 @@ export default function Chat() {
                     </>
                   )}
 
-          {m.result?.response.profile_save && m.result.consultation_id === session.current && (
-            <ProfileSaveCard key={m.result.response.profile_save.change_id}
-              offer={m.result.response.profile_save}
-              busy={busy}
-              receipt={handled[m.result.response.profile_save.change_id]}
-              onAction={(action, basis, gross) => {
-                const offer = m.result?.response.profile_save
-                if (offer) void approve(offer, action, basis, gross)
-              }}
-            />
-          )}
+          {!['completed', 'partial'].includes(m.result?.status || '') && renderProfileSaveCard(m)}
 
           {m.result?.response.profile_saved && (
             <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
@@ -1086,25 +1110,37 @@ export default function Chat() {
           {confirmation && m.result === last && (
             <div
               className="card-flat stack profile-confirmation"
-              style={{
-                padding: 16,
-                gap: 12,
-              }}
             >
               <div className="card-title">추출된 프로필 정보</div>
 
               <span className="small muted">
                 입력하신 내용이 맞는지 확인해 주세요.
-                {confirmation.save_consent_required
-                  ? ' 확인하면 아래 정보를 프로필에 저장하고 상담을 진행합니다.'
-                  : ' 확인 후 상담을 진행합니다.'}
+                {' 저장 대상으로 표시된 정보만 프로필에 반영됩니다.'}
               </span>
 
-              {confirmation.profile_candidates?.length ? (
-                <div className="stack" style={{ gap: 8 }}>
+              {needsIncomeBasis && (
+                <fieldset className="income-basis-fieldset" disabled={busy}>
+                  <legend>입력한 월급 {confirmationValue('reported_monthly_income_krw', reportedIncome)}은 어떤 금액인가요?</legend>
+                  <div className="income-basis-options">
+                    <label className={`income-basis-option ${intakeIncomeBasis === 'net' ? 'selected' : ''}`}>
+                      <input type="radio" name="intake-income-basis" value="net" checked={intakeIncomeBasis === 'net'} onChange={() => setIntakeIncomeBasis('net')} />
+                      <span className="income-basis-mark" aria-hidden="true"><Check size={15} /></span>
+                      <span className="income-basis-copy"><strong>세후 월급</strong><small>월 수령액으로 프로필에 저장</small></span>
+                    </label>
+                    <label className={`income-basis-option ${intakeIncomeBasis === 'gross' ? 'selected' : ''}`}>
+                      <input type="radio" name="intake-income-basis" value="gross" checked={intakeIncomeBasis === 'gross'} onChange={() => setIntakeIncomeBasis('gross')} />
+                      <span className="income-basis-mark" aria-hidden="true"><Check size={15} /></span>
+                      <span className="income-basis-copy"><strong>세전 월급</strong><small>이번 상담에만 사용하고 소득은 저장하지 않음</small></span>
+                    </label>
+                  </div>
+                </fieldset>
+              )}
+
+              {(confirmation.profile_candidates?.length || (needsIncomeBasis && intakeIncomeBasis === 'net')) ? (
+                <div className="stack profile-confirmation-section">
                   <b className="small">확인 후 저장할 수 있는 정보</b>
                   <div className="profile-confirmation-grid">
-                  {confirmation.profile_candidates.map(item => (
+                  {confirmation.profile_candidates?.map(item => (
                     <div key={item.field} className="profile-confirmation-item">
                       <span className="small muted">{item.label}</span>
                       <b>
@@ -1114,15 +1150,25 @@ export default function Chat() {
                       </b>
                     </div>
                   ))}
+                  {needsIncomeBasis && intakeIncomeBasis === 'net' && (
+                    <div className="profile-confirmation-item">
+                      <span className="small muted">세후 월급 · 월 수령액</span>
+                      <b>{confirmationValue('monthly_net_income_krw', reportedIncome)}</b>
+                    </div>
+                  )}
                   </div>
                 </div>
               ) : null}
 
+              {needsIncomeBasis && intakeIncomeBasis === 'gross' && (
+                <span className="small muted">세전 월급은 이번 상담에만 사용합니다. 세전 연소득으로 자동 환산하거나 저장하지 않습니다.</span>
+              )}
+
               {confirmation.consultation_only?.length ? (
-                <div className="stack" style={{ gap: 8 }}>
+                <div className="stack profile-confirmation-section">
                   <b className="small">이번 상담에만 사용할 정보</b>
                   <div className="profile-confirmation-grid">
-                  {confirmation.consultation_only.map(item => (
+                  {confirmation.consultation_only.filter(item => !(needsIncomeBasis && intakeIncomeBasis === 'net' && item.field === 'reported_monthly_income_krw')).map(item => (
                     <div key={item.field} className="profile-confirmation-item">
                       <span className="small muted">{item.label}</span>
                       <b>{confirmationValue(item.field, item.value)}</b>
@@ -1151,13 +1197,12 @@ export default function Chat() {
               ) : null}
 
               <div
-                className="row"
-                style={{ gap: 8 }}
+                className="row profile-confirmation-actions"
               >
                 <button
                   type="button"
                   className="btn btn-primary"
-                  disabled={busy}
+                  disabled={busy || (needsIncomeBasis && !intakeIncomeBasis)}
                   onClick={() =>
                     void run(
                       '상담 정보가 맞습니다. 상담을 진행해 주세요.',
@@ -1166,22 +1211,23 @@ export default function Chat() {
                       false,
                       undefined,
                       'confirm',
+                      intakeIncomeBasis || undefined,
                     )
                   }
                 >
-                  {confirmation.save_consent_required
+                  {hasProfileSave
                     ? '확인 및 저장 동의 후 상담 진행'
                     : '맞아요, 상담 진행'}
                 </button>
 
-                {confirmation.save_consent_required && (
+                {(confirmation.save_consent_required || needsIncomeBasis) && (
                   <button
                     type="button"
                     className="btn"
                     disabled={busy}
                     onClick={() => void run(
                       '프로필에는 저장하지 않고 상담만 진행해 주세요.',
-                      undefined, false, false, undefined, 'consult_only',
+                      undefined, false, false, undefined, 'consult_only', intakeIncomeBasis || undefined,
                     )}
                   >
                     저장 없이 상담
@@ -1222,6 +1268,7 @@ export default function Chat() {
                             m.request!.displayText,
                             m.request!
                               .confirmationAction,
+                            m.request!.incomeBasis,
                           )
                         }
                       >

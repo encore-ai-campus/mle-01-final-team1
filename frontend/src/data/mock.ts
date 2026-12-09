@@ -106,7 +106,7 @@ export type ChecklistGroup = {
   infoId: string
   deadline: string
   url: string
-  items: { id: string; label: string; kind: '자격' | '서류' | '절차'; done: boolean }[]
+  items: { id: string; label: string; detail?: string; originalLabel?: string; edited?: boolean; kind: '자격' | '서류' | '절차'; done: boolean }[]
 }
 
 export const consultHistory = [
