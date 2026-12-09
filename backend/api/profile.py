@@ -20,6 +20,7 @@ class ChangeRequestBody(BaseModel):
         "monthly_net_income_krw",
         "annual_gross_income_krw",
         "monthly_living_expenses_krw",
+        "reported_monthly_savings_capacity_krw",
         "total_assets_krw",
         "available_assets_krw",
         "total_debt_krw",

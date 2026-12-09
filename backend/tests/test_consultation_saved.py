@@ -156,7 +156,7 @@ def rebased_chat(mod,monkeypatch):
         monkeypatch.setitem(sys.modules,name,module)
     sid='consultation_'+'a'*32
     owner_id=str(uuid4())
-    session=SimpleNamespace(consultation_id=sid,continuation=None,load_advice=lambda *a:None)
+    session=SimpleNamespace(consultation_id=sid,continuation=None,partial_answers={},load_advice=lambda *a:None)
     events=[]
     context={'state':{},'partial':{},'result':None,'fail_publish':False}
     @contextmanager
@@ -204,6 +204,7 @@ def rebased_chat(mod,monkeypatch):
     stub('api.contract_suggestions',collect_suggestions=collect,resolve_optional=resolve)
     # Profile confirmation intake is a separate API boundary (covered by test_consultation_intake).
     stub('api.consultation_intake',prepare_consultation_confirmation=lambda *a,**k:None,save_confirmed_profile_fields=lambda *a,**k:None)
+    stub('api.input_confirmation',build_input_confirmation=lambda *a,**k:None)
     path=Path(__file__).resolve().parents[1]/'api'/'chat.py'
     spec=spec_from_file_location('_finpath_rebased_chat_test',path)
     chat=module_from_spec(spec);monkeypatch.setitem(sys.modules,spec.name,chat);spec.loader.exec_module(chat)

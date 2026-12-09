@@ -3,7 +3,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import func, insert, select, update
 from services.database import SessionLocal, reflected_table
-from agent.supervisor.tools.profile_fields import validate_profile
+from agent.supervisor.tools.profile_fields import REPORTED_SAVINGS_CAPACITY, validate_profile
 
 
 # Existing PostgreSQL tables, reflected on first use (no DB access at import).
@@ -26,6 +26,7 @@ class ProfileApprovalService:
         "monthly_net_income_krw",
         "annual_gross_income_krw",
         "monthly_living_expenses_krw",
+        REPORTED_SAVINGS_CAPACITY,
         "total_assets_krw",
         "available_assets_krw",
         "total_debt_krw",
@@ -41,6 +42,7 @@ class ProfileApprovalService:
         "household_size": "basic",
         "monthly_net_income_krw": "financial",
         "annual_gross_income_krw": "financial",
+        REPORTED_SAVINGS_CAPACITY: "financial",
     }
 
 
@@ -383,6 +385,7 @@ class ProfileApprovalService:
                 "field": field,
                 "value": value,
                 "domain": domain,
+                **({"expected_value": candidate["expected_value"]} if "expected_value" in candidate else {}),
             }
 
         if not normalized:
@@ -412,6 +415,11 @@ class ProfileApprovalService:
                 ).mappings().one_or_none()
 
                 values = {item["field"]: item["value"] for item in items}
+                for item in items:
+                    field = item["field"]
+                    current_value = current[field] if current is not None else None
+                    if "expected_value" in item and current_value not in (item["expected_value"], values[field]):
+                        raise ValueError("상담 이후 프로필 값이 변경되었습니다.")
                 if current is None:
                     version = 1
                     db.execute(
@@ -509,7 +517,7 @@ class ProfileApprovalService:
             if operation != "update":
                 raise ValueError("금액 필드는 update만 지원합니다.")
 
-            if type(value) is not int or value < 0:
+            if (type(value) is not int or value < 0) and not (field == REPORTED_SAVINGS_CAPACITY and value is None):
                 raise ValueError("올바른 금액이 필요합니다.")
 
             validate_profile("financial_profile", {field: value})
@@ -984,7 +992,7 @@ class ProfileApprovalService:
                 if operation != "update":
                     raise ValueError("금액 필드는 update만 지원합니다.")
 
-                if type(value) is not int or value < 0:
+                if (type(value) is not int or value < 0) and not (field == REPORTED_SAVINGS_CAPACITY and value is None):
                     raise ValueError("올바르지 않은 금액입니다.")
 
                 updated_value = value

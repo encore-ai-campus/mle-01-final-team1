@@ -18,6 +18,12 @@ VALUE_LABEL = {'actual':'실제','estimated':'추정','planned':'계획','assume
 UNIT_LABEL = {'KRW':'원','KRW/month':'원/월','%':'%','%/year':'%/년','month':'개월','percentage_point':'%p'}
 BASIS = {'gross':'세전','net':'세후'}
 MAX_CONTEXT_BYTES = 180_000
+_PROFILE_WRITE_CLAIM = re.compile(
+    r"프로필\s*(?:에|을|를|이|은|는)?[^.!?\n]{0,40}?"
+    r"(?:저장|반영|갱신|수정|업데이트)\s*(?:이\s*)?"
+    r"(?:했(?:습니다|어요)|하였습니다|(?:됐|되었)(?:습니다|어요)|된\s*상태(?:입니다|예요)|"
+    r"해\s*(?:두었|뒀)(?:습니다|어요)|완료(?:(?:됐|되었|했)(?:습니다|어요)|입니다|(?=\s*[.!?。]*$)))"
+)
 
 
 def unique(values):
@@ -35,6 +41,8 @@ def _invalid(code, field, reason, keys=()):
 def _plain(value, max_len, field='text', keys=()):
     if not text(value) or len(value)>max_len:
         _invalid('INVALID_DRAFT_TEXT',field,'empty_or_too_long',keys)
+    if _PROFILE_WRITE_CLAIM.search(value):
+        _invalid('UNVERIFIED_PROFILE_SAVE', field, 'profile_save_receipt_required', keys)
     reason=None
     if RAW_LINK.search(value): reason='raw_link'
     elif '[[' in value or ']]' in value: reason='malformed_token'

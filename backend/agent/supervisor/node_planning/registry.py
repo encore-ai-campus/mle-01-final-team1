@@ -32,7 +32,7 @@ PERSON = (B+'birth_date', B+'employment_status', F+'monthly_net_income_krw')
 POLICY = (B+'birth_date', B+'region_sido', B+'region_sigungu', B+'employment_status', B+'household_size', F+'annual_gross_income_krw', F+'policy_benefits')
 # Reuse the existing projections; no changes to the shared profile or search payload schema.
 # The search binding already reads goals/risk/assets/cashflow and policy basic fields.
-SAVING_READS = PERSON + (B+'goals', B+'risk_tolerance', B+'owns_home', B+'region_sido', B+'region_sigungu', F+'available_assets_krw', F+'monthly_living_expenses_krw', F+'monthly_debt_payment_krw')
+SAVING_READS = PERSON + (B+'goals', B+'risk_tolerance', B+'owns_home', B+'region_sido', B+'region_sigungu', F+'available_assets_krw', F+'monthly_living_expenses_krw', F+'monthly_debt_payment_krw', F+'reported_monthly_savings_capacity_krw')
 POLICY_READS = POLICY + (B+'owns_home', B+'marital_status', B+'goals')
 HOLD = (F+'holdings', F+'available_assets_krw', F+'monthly_net_income_krw')
 DEBT = (F+'liabilities', F+'available_assets_krw', F+'monthly_net_income_krw', F+'monthly_debt_payment_krw')

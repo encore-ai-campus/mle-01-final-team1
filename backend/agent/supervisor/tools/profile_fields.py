@@ -9,6 +9,9 @@ from uuid import UUID
 from typing import Any
 from ..contracts import SupervisorContractError
 
+REPORTED_SAVINGS_CAPACITY = 'reported_monthly_savings_capacity_krw'
+MAX_REPORTED_SAVINGS_CAPACITY = 100_000_000
+
 # Supervisor는 TypedDict 자체가 아니라 v3.4의 허용 필드만 검사한다.
 # 공통 모델을 복제하거나 다른 Agent를 import하지 않는다. 정합성은 테스트로 확인한다.
 FIELDS = {
@@ -30,6 +33,7 @@ FIELDS = {
         "monthly_net_income_krw",
         "annual_gross_income_krw",
         "monthly_living_expenses_krw",
+        REPORTED_SAVINGS_CAPACITY,
         "total_assets_krw",
         "available_assets_krw",
         "total_debt_krw",
@@ -98,6 +102,8 @@ def _scalar_json_schema(field: str) -> dict[str, Any]:
         spec: dict[str, Any] = {"type": ["integer", "null"], "minimum": 1 if field == "household_size" else 0}
         if field == "age":
             spec["maximum"] = 120
+        elif field == REPORTED_SAVINGS_CAPACITY:
+            spec["maximum"] = MAX_REPORTED_SAVINGS_CAPACITY
         return spec
     if field in {"owns_home", "has_regular_income"}:
         return {"type": ["boolean", "null"]}
@@ -195,6 +201,8 @@ def _scalar(field: str, value: Any) -> None:
     if field.endswith("_krw") or field in {"version", "priority", "household_size", "age"}:
         if type(value) is not int or value < 0 or (field == "household_size" and value == 0) or (field == "age" and value > 120):
             _fail(field, "nonnegative integer required")
+        if field == REPORTED_SAVINGS_CAPACITY and value > MAX_REPORTED_SAVINGS_CAPACITY:
+            _fail(field, "monthly savings capacity exceeds the supported limit")
     elif field in {"owns_home", "has_regular_income"}:
         if type(value) is not bool:
             _fail(field, "bool required")

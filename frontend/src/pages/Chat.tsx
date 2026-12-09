@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Activity, ArrowUp, Check, CircleAlert, Loader2, RotateCcw, Square, UserRound, X } from 'lucide-react'
 import { Finy } from '../components/Finy'
 import { Notice } from '../components/ui'
+import { useStore } from '../store'
 import {
   chatApi,
   approveChatChange,
@@ -11,6 +12,8 @@ import {
   type Answers,
   type Question,
   type Change,
+  type IncomeBasis,
+  type ProfileSaveOffer,
 } from '../api/chat'
 import ConsultationResult from '../components/ConsultationResult'
 import ChatProgress from '../components/ChatProgress'
@@ -166,6 +169,94 @@ function confirmationValue(key: string, value: string | number) {
     return `${value}명`
   }
   return String(value)
+}
+
+const employmentNames: Record<string, string> = {
+  employed: '재직 중', self_employed: '자영업', student: '학생',
+  job_seeking: '구직 중', unemployed: '미재직', other: '기타',
+}
+
+function ProfileSaveCard({ offer, busy, receipt, onAction }: {
+  offer: ProfileSaveOffer
+  busy: boolean
+  receipt?: string
+  onAction: (action: 'approve' | 'reject', basis?: IncomeBasis, gross?: number) => void
+}) {
+  const [basis, setBasis] = useState<IncomeBasis | ''>('')
+  const [gross, setGross] = useState('')
+  const reported = offer.reported_monthly_income_krw
+  const annual = gross === '' ? undefined : Number(gross)
+  const validAnnual = annual !== undefined && Number.isSafeInteger(annual) && annual >= 0 && annual <= 1_000_000_000_000
+  const canSave = reported === undefined || basis === 'net'
+    || (basis === 'gross' && validAnnual) || (basis === 'skip' && offer.fields.length > 0)
+  const format = (field: string, value: string | number | boolean | null | undefined) => {
+    if (value == null) return '미입력'
+    if (field === 'employment_status') return employmentNames[String(value)] || String(value)
+    return confirmationValue(field, typeof value === 'boolean' ? String(value) : value)
+  }
+
+  return (
+    <section className="card-flat stack profile-confirmation" style={{ padding: 16, gap: 12 }}>
+      <div className="card-title">상담에서 확인한 프로필 정보</div>
+      {offer.fields.map(field => (
+        <div className="profile-confirmation-item" key={field.field}>
+          <span className="small muted">{field.label}</span>
+          <b>{format(field.field, field.current_value)} → {format(field.field, field.value)}</b>
+        </div>
+      ))}
+      {reported !== undefined && (
+        <div className="stack" style={{ gap: 8 }}>
+          {receipt ? (
+            <span className="small">입력한 월급 {format('monthly_net_income_krw', reported)}</span>
+          ) : (
+            <>
+              <label className="field">
+                <span>월급 {format('monthly_net_income_krw', reported)}은 세전인가요, 세후인가요?</span>
+                <select className="select" value={basis} disabled={busy}
+                  onChange={e => setBasis(e.target.value as IncomeBasis | '')}>
+                  <option value="">선택해 주세요</option>
+                  <option value="net">세후 월급</option>
+                  <option value="gross">세전 월급</option>
+                  {offer.fields.length > 0 && <option value="skip">소득은 이번 상담에만 사용</option>}
+                </select>
+              </label>
+              {basis === 'net' && (
+                <div className="profile-confirmation-item">
+                  <span className="small muted">세후 월급</span>
+                  <b>{format('monthly_net_income_krw', offer.current_monthly_net_income_krw)} → {format('monthly_net_income_krw', reported)}</b>
+                </div>
+              )}
+              {basis === 'gross' && (
+                <label className="field">
+                  <span>세전 연소득 · 기존 {format('annual_gross_income_krw', offer.current_annual_gross_income_krw)}</span>
+                  <input className="input" inputMode="numeric" disabled={busy}
+                    value={annual === undefined ? '' : annual.toLocaleString('ko-KR')}
+                    placeholder="세전 연소득을 원 단위로 입력"
+                    onChange={e => setGross(e.target.value.replace(/[^0-9]/g, '').slice(0, 13))} />
+                </label>
+              )}
+            </>
+          )}
+        </div>
+      )}
+      {receipt ? (
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <b className="small" role="status">{receipt === 'approved' ? '프로필에 저장했습니다.' : '이번 상담에만 사용했습니다.'}</b>
+          {receipt === 'approved' && <Link className="btn btn-sm" to="/profile">프로필에서 확인</Link>}
+        </div>
+      ) : (
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-primary" disabled={busy || !canSave}
+            onClick={() => onAction('approve', basis || undefined, basis === 'gross' ? annual : undefined)}>
+            프로필에 저장
+          </button>
+          <button type="button" className="btn" disabled={busy} onClick={() => onAction('reject')}>
+            이번 상담에만 사용
+          </button>
+        </div>
+      )}
+    </section>
+  )
 }
 
 function Clarifications({
@@ -390,13 +481,14 @@ function Clarifications({
 
       <span className="xs muted">
         서로 다른 금액을 입력하면 해당 항목을 다시 확인합니다.
-        입력은 승인이나 프로필 저장으로 처리되지 않습니다.
+        프로필에 반영할 수 있는 정보는 저장 카드에서 확인하고 저장할 수 있습니다.
       </span>
     </div>
   )
 }
 
 export default function Chat() {
+  const { refreshData } = useStore()
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -568,6 +660,11 @@ export default function Chat() {
         },
       ])
 
+      if (confirmationAction === 'confirm' && confirmation?.save_consent_required) {
+        void refresh()
+        void refreshData()
+      }
+
       return r.status !== 'failed'
     } catch (e) {
       if (
@@ -699,6 +796,8 @@ export default function Chat() {
   async function approve(
     c: Pick<Change, 'change_id'>,
     action: 'approve' | 'reject',
+    incomeBasis?: IncomeBasis,
+    annualGrossIncome?: number,
   ) {
     if (!session.current || busy) {
       return
@@ -714,6 +813,8 @@ export default function Chat() {
         sid,
         c.change_id,
         action,
+        incomeBasis,
+        annualGrossIncome,
       )
 
       if (session.current !== sid) {
@@ -730,13 +831,13 @@ export default function Chat() {
           ? '프로필 변경이 승인되어 저장되었습니다.'
           : '프로필 변경 요청을 취소했습니다.'
 
-      setMsgs(prev => [
-        ...prev,
-        { id: uid(), role: 'bot', text },
-      ])
+      if (!c.change_id.startsWith('profile_save_')) {
+        setMsgs(prev => [...prev, { id: uid(), role: 'bot', text }])
+      }
 
       if (r.status === 'approved') {
         void refresh()
+        void refreshData()
       }
     } catch (e) {
       if (session.current === sid) {
@@ -958,6 +1059,29 @@ export default function Chat() {
                     </>
                   )}
 
+          {m.result?.response.profile_save && m.result.consultation_id === session.current && (
+            <ProfileSaveCard key={m.result.response.profile_save.change_id}
+              offer={m.result.response.profile_save}
+              busy={busy}
+              receipt={handled[m.result.response.profile_save.change_id]}
+              onAction={(action, basis, gross) => {
+                const offer = m.result?.response.profile_save
+                if (offer) void approve(offer, action, basis, gross)
+              }}
+            />
+          )}
+
+          {m.result?.response.profile_saved && (
+            <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+              <b className="small" role="status">프로필에 저장했습니다.</b>
+              <Link className="btn btn-sm" to="/profile">프로필에서 확인</Link>
+            </div>
+          )}
+
+          {m.result?.response.profile_save_unavailable && (
+            <div className="small muted" role="status">프로필 저장에 필요한 정보를 확인하지 못했습니다.</div>
+          )}
+
           {/* 입력 정보 확인 카드 */}
           {confirmation && m.result === last && (
             <div
@@ -972,7 +1096,7 @@ export default function Chat() {
               <span className="small muted">
                 입력하신 내용이 맞는지 확인해 주세요.
                 {confirmation.save_consent_required
-                  ? ' 확인하면 프로필 저장 후보 생성에 동의하고 상담을 진행합니다.'
+                  ? ' 확인하면 아래 정보를 프로필에 저장하고 상담을 진행합니다.'
                   : ' 확인 후 상담을 진행합니다.'}
               </span>
 
@@ -983,7 +1107,11 @@ export default function Chat() {
                   {confirmation.profile_candidates.map(item => (
                     <div key={item.field} className="profile-confirmation-item">
                       <span className="small muted">{item.label}</span>
-                      <b>{confirmationValue(item.field, item.value)}</b>
+                      <b>
+                        {item.expected_value !== undefined &&
+                          `${item.expected_value === null ? '미입력' : confirmationValue(item.field, item.expected_value)} → `}
+                        {confirmationValue(item.field, item.value)}
+                      </b>
                     </div>
                   ))}
                   </div>

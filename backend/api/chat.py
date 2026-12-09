@@ -45,6 +45,8 @@ class ApprovalRequest(BaseModel):
     consultation_id: str=Field(pattern=r'^consultation_[0-9a-f]{32}$')
     change_id: str=Field(min_length=1,max_length=100)
     action: Literal['approve','reject']
+    income_basis: Literal['net', 'gross', 'skip'] | None = None
+    annual_gross_income_krw: int | None = Field(default=None, strict=True, ge=0, le=1_000_000_000_000)
 
 def _owner(current_user):
     try:return UUID(str(current_user['user_id']))
@@ -166,6 +168,7 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
     try:
         with sessions.checkout(str(user_id),body.consultation_id) as session:
             budget=ExecutionBudget.from_env()
+            profile_saved = False
             # 사용자 상담 정보 확인 처리
             if body.confirmation_action in ('confirm', 'consult_only'):
                 if (
@@ -207,6 +210,10 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                             '프로필 저장 결과를 확인하지 못해 상담을 재개하지 않았습니다.',
                         )
                     session.input_confirmation['_save_completed'] = True
+                    session.input_confirmation['_profile_saved'] = bool(save_receipt.get('fields'))
+                profile_saved = (
+                    body.confirmation_action == 'confirm' and session.input_confirmation.get('_profile_saved') is True
+                )
                 # consult_only resumes the same original question without a DB write.
 
                 # 클라이언트 메시지 대신 서버에 보관된 원래 질문 사용
@@ -309,6 +316,8 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     }
             if body.clarification_reply and not any(q.get('status')=='pending' for q in (session.continuation or {}).get('pending_input',[])):
                 raise HTTPException(422,ClarificationInputError('NO_PENDING_QUESTIONS','현재 답변할 추가 질문이 없습니다. 새 질문을 입력해 주세요.').detail())
+            previous_continuation = session.continuation
+            previous_partial_answers = session.partial_answers
             try:state,partial=prepare_turn(session,question,answers=body.answers,budget=budget,clarification_reply=body.clarification_reply)
             except ClarificationInputError as exc:
                 logger.info('Clarification intake rejected: %s',exc.code)
@@ -324,8 +333,11 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                 if pending and (body.clarification_reply or body.answers or partial or any(q.get('status')=='resolved' for q in state.get('pending_input',[]))):
                     # Partial input is a normal conversational state. No search,
                     # planner retry or LLM composition is needed until sufficient.
+                    accepted = any(partial.values()) or any(q.get('status') == 'resolved' for q in state.get('pending_input', []))
+                    message = ('확인된 답변은 이번 상담에 반영했습니다. 남은 항목을 입력해 주세요.'
+                               if accepted else '아래 항목을 확인해 답변해 주세요.')
                     result={**state,'phase':'waiting_for_user','workflow_report':{'status':'waiting_for_user','intake_only':True,
-                        'response':{**_failure_response('확인된 답변은 반영했습니다. 남은 항목만 입력해 주세요.'),'questions':pending}}}
+                        'response':{**_failure_response(message),'questions':pending}}}
                 else:
                     ports=bind_authenticated_ports(authenticated_user_id=user_id,load_advice_snapshot=session.load_advice)
                     observation_kwargs={'observation':observation} if observation is not None else {}
@@ -348,6 +360,25 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     # 정상적으로 상담이 시작된 후 확인 대기 상태 해제
                     if body.confirmation_action in ('confirm', 'consult_only'):
                         session.input_confirmation = None
+                if (body.consultation_id and body.confirmation_action is None
+                        and envelope['status'] in {'completed', 'partial', 'waiting_for_user'}
+                        and not (envelope['basic_profile_changes'] or envelope['financial_profile_changes'])):
+                    try:
+                        from api.profile_save import offer_profile_save
+
+                        def read_current_profile(paths):
+                            reader_ports = ports or bind_authenticated_ports(authenticated_user_id=user_id)
+                            return reader_ports.get_profile_fields(paths)
+
+                        proposal = offer_profile_save(
+                            session, question, state, previous_continuation, read_current_profile,
+                            partial_answers=partial, previous_partial_answers=previous_partial_answers,
+                        )
+                        if proposal:
+                            envelope['response']['profile_save'] = proposal
+                    except Exception as exc:
+                        logger.warning('Optional profile save offer unavailable: %s', type(exc).__name__)
+                        envelope['response']['profile_save_unavailable'] = True
                 # Optional proposal errors never replace a valid consultation envelope.
                 if envelope['status'] in {'completed','partial'} and ports is not None:
                     try:
@@ -370,6 +401,8 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
             except Exception as exc:
                 logger.warning('Consultation failed: %s',type(exc).__name__)
                 envelope=response_envelope({'consultation_id':session.consultation_id},budget)
+            if profile_saved:
+                envelope['response']['profile_saved'] = True
             if envelope['status']=='failed':
                 report = result.get('workflow_report') or {}
                 composition = report.get('composition') or {}
@@ -466,6 +499,18 @@ def approval(body:ApprovalRequest,current_user=Depends(get_current_user)):
     user_id=_owner(current_user)
     try:
         with sessions.checkout(str(user_id),body.consultation_id) as session:
+            if body.change_id.startswith('profile_save_'):
+                from api.profile_save import resolve_profile_save
+                try:
+                    return resolve_profile_save(
+                        session, user_id, body.change_id, body.action,
+                        body.income_basis, body.annual_gross_income_krw,
+                    )
+                except Exception as exc:
+                    logger.warning('Follow-up profile save failed: %s', type(exc).__name__)
+                    raise HTTPException(409, '프로필을 저장하지 못했습니다. 제안이 만료됐거나 기존 값이 변경됐는지 확인해 주세요.') from None
+            if body.income_basis is not None or body.annual_gross_income_krw is not None:
+                raise HTTPException(422, '이 승인에는 소득 구분을 사용할 수 없습니다.')
             if body.change_id.startswith('suggestion_'):
                 try:
                     from api.contract_suggestions import resolve_optional

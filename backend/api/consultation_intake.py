@@ -11,6 +11,7 @@ from typing import Any
 from agent.supervisor.contracts import SupervisorContractError
 from agent.supervisor.supervisor_main import Supervisor
 from agent.supervisor.tools.ports import SupervisorPorts
+from agent.supervisor.tools.profile_fields import REPORTED_SAVINGS_CAPACITY
 from agent.profile.profile_approval_service import ProfileApprovalService
 
 from .input_confirmation import (
@@ -64,6 +65,7 @@ def save_confirmed_profile_fields(
             "field": field,
             "value": _approval_value(field, item["value"]),
             "approval_supported": True,
+            **({"expected_value": item["expected_value"]} if "expected_value" in item else {}),
         })
 
     if not candidates:
@@ -108,7 +110,8 @@ def _apply_profile_agent_classification(
     consultation_only = list(confirmation.get("consultation_only") or [])
     for candidate in confirmation.get("profile_candidates") or []:
         path = candidate.get("db_path")
-        if path not in profile_values or candidate.get("value") == profile_values[path]:
+        if (candidate.get("field") == REPORTED_SAVINGS_CAPACITY
+                or path not in profile_values or candidate.get("value") == profile_values[path]):
             profile_candidates.append(candidate)
             continue
         consultation_only.append({
@@ -197,6 +200,12 @@ def prepare_consultation_confirmation(
         raise SupervisorContractError("상담 입력 확인이 Supervisor ask_user 상태로 전환되지 않았습니다.")
 
     confirmation = _apply_profile_agent_classification(confirmation, trace)
+    capacity_path = PROFILE_DB_FIELDS[REPORTED_SAVINGS_CAPACITY]
+    for candidate in confirmation["profile_candidates"]:
+        if candidate["field"] == REPORTED_SAVINGS_CAPACITY and ports.get_profile_fields:
+            profile = ports.get_profile_fields([capacity_path])
+            candidate["expected_value"] = profile["financial_profile"][REPORTED_SAVINGS_CAPACITY]
+
     return {
         "status": "waiting_for_user",
         "confirmation": confirmation,
