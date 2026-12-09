@@ -3,6 +3,8 @@ import { realChecklist, emptyProfile, type ChecklistGroup, type Goal, type HeldP
 import { currentUserApi, type LoginResponse } from './api/auth'
 import { approveProfileChange, getMyProfile, replaceGoals } from './api/profile'
 import { mapGoals, mapHeldProducts, mapProfile, toGoalReplacement } from './data/profileMapper'
+import { tidyPolicyChecklist } from './components/policyChecklist'
+import { clearChatSession } from './chatSession'
 
 // 인증 사용자 데이터는 API에서 읽고 저장한다. localStorage에는 비계정별 UI 설정만 둔다.
 
@@ -24,7 +26,10 @@ type Store = {
   dataError: string | null
   refreshData: () => Promise<void>
   checklist: ChecklistGroup[]
+  addChecklist: (group: ChecklistGroup) => void
   toggleCheck: (gid: string, iid: string) => void
+  renameCheck: (gid: string, iid: string, label: string) => void
+  removeChecklist: (gid: string) => void
   toast: (msg: string) => void
   toastMsg: string | null
   theme: 'light' | 'dark' | 'system'
@@ -69,7 +74,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [dataError, setDataError] = useState<string | null>(null)
   const activeUserId = useRef<string | null>(user?.id ?? null)
   // 체크리스트 진행상태는 아직 계정 데이터가 아닌 화면 설정으로만 유지한다.
-  const [checklist, setChecklist] = useState<ChecklistGroup[]>(() => load('checklist.v2', realChecklist))
+  const [checklist, setChecklist] = useState<ChecklistGroup[]>(() => tidyPolicyChecklist(load('checklist.v2', realChecklist)))
   const [toastMsg, setToast] = useState<string | null>(null)
   const [theme, setThemeState] = useState<'light' | 'dark' | 'system'>(() => load('theme', 'system'))
 
@@ -77,6 +82,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // JWT 만료 시 React 로그인 상태 초기화
   useEffect(() => {
     const handleAuthExpired = () => {
+      clearChatSession()
       setUser(null)
     }
 
@@ -177,6 +183,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setUser(next)
     },
     logout: () => {
+      clearChatSession()
       sessionStorage.removeItem('finpath:access_token')
       sessionStorage.removeItem('finpath:user')
       setUser(null)
@@ -197,8 +204,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     dataError,
     refreshData,
     checklist,
+    addChecklist: (group) => setChecklist((current) => {
+      const existing = current.find((item) => item.id === group.id)
+      return existing ? current : [group, ...current]
+    }),
     toggleCheck: (gid, iid) =>
       setChecklist((p) => p.map((g) => (g.id !== gid ? g : { ...g, items: g.items.map((i) => (i.id === iid ? { ...i, done: !i.done } : i)) }))),
+    renameCheck: (gid, iid, label) => setChecklist((groups) => groups.map((group) => group.id !== gid ? group : {
+      ...group, items: group.items.map((item) => item.id !== iid ? item : {
+        ...item, label: label.trim(), originalLabel: item.originalLabel ?? item.label, edited: true,
+      }),
+    })),
+    removeChecklist: (gid) => setChecklist((groups) => groups.filter((group) => group.id !== gid)),
     toast,
     toastMsg,
     theme,

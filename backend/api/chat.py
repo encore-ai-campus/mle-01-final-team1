@@ -37,6 +37,7 @@ class ChatRequest(BaseModel):
     answers: dict[str,dict[str,str|int|float|bool]]=Field(default_factory=dict,max_length=12)
     clarification_reply: bool=False
     confirmation_action: Literal['confirm', 'consult_only'] | None = None
+    income_basis: Literal['net', 'gross'] | None = None
     # Explicit UI/API opt-in only; ordinary natural-language 상담 goes to the main Supervisor.
     request_profile_confirmation: bool = False
 
@@ -190,6 +191,20 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
 
                 # The stored snapshot is server-owned. A normal retry after a
                 # failed graph must not submit the already successful DB save twice.
+                if body.confirmation_action == 'confirm':
+                    from api.consultation_intake import selected_income_confirmation
+                    if 'reported_monthly_income_krw' in session.input_confirmation.get('fields', {}):
+                        if body.income_basis is None:
+                            raise HTTPException(422, '월급이 세전인지 세후인지 선택해 주세요.')
+                        if session.input_confirmation.get('_income_basis') not in (None, body.income_basis):
+                            raise HTTPException(409, '앞서 선택한 월급 구분과 다릅니다. 새 상담을 시작해 주세요.')
+                        if session.input_confirmation.get('_income_basis') is None:
+                            session.input_confirmation = selected_income_confirmation(
+                                session.input_confirmation, body.income_basis,
+                            )
+                            session.input_confirmation['_income_basis'] = body.income_basis
+                    elif body.income_basis is not None:
+                        raise HTTPException(422, '선택할 월급 정보가 없습니다.')
                 if (body.confirmation_action == 'confirm'
                         and session.input_confirmation.get('_save_completed') is not True):
                     try:
@@ -218,6 +233,11 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
 
                 # 클라이언트 메시지 대신 서버에 보관된 원래 질문 사용
                 question = session.input_confirmation['original_question']
+                selected_basis = session.input_confirmation.get('_income_basis') or body.income_basis
+                reported_income = session.input_confirmation.get('fields', {}).get('reported_monthly_income_krw')
+                if selected_basis in ('net', 'gross') and type(reported_income) is int:
+                    basis_text = '세후' if selected_basis == 'net' else '세전'
+                    question += f' 입력한 월급 {reported_income}원은 {basis_text} 월급입니다.'
 
             elif getattr(session, 'input_confirmation', None):
                 raise HTTPException(

@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Calculator, Flag, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, Calculator, ChevronDown, Flag, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { Goal } from '../data/mock'
 import { projection } from '../data/calc'
 import { MAX_GOALS, man, pct, useStore, won } from '../store'
 import { Modal, Notice, Progress, Ring } from '../components/ui'
 import { getSavedConsultationItems, saveConsultationItem, type SavedItem } from '../api/savedConsultations'
 import { goalPlanProjection, planSummary, type GoalPlanDraft } from '../data/goalPlan'
+import { hasChatSession } from '../chatSession'
 
 // SCR-004 목표 설계 대시보드 (FR-003 최대 3개, UC-06)
 const colors = ['#7c6cf2', '#2f9e6a', '#e05a9a']
@@ -17,7 +18,7 @@ function newGoal(priority: number): Goal {
 }
 
 export default function Goals() {
-  const { goals, upsertGoal, removeGoal, profile, toast, dataLoading, dataError } = useStore()
+  const { goals, upsertGoal, removeGoal, profile, toast, dataLoading, dataError, user } = useStore()
   const [edit, setEdit] = useState<Goal | null>(null)
   const [planDraft, setPlanDraft] = useState<GoalPlanDraft | null>(null)
   const [savedPlans, setSavedPlans] = useState<SavedItem[]>([])
@@ -66,6 +67,7 @@ export default function Goals() {
           <p className="page-sub">목표는 최대 {MAX_GOALS}개까지 관리할 수 있어요. ({goals.length}/{MAX_GOALS})</p>
         </div>
         <div className="row">
+          {hasChatSession(user?.id) && <Link to="/chat" className="btn"><ArrowLeft size={15} />상담으로 돌아가기</Link>}
           <Link to={sel ? `/simulation?goal=${encodeURIComponent(sel.id)}` : '/simulation'} className="btn"><Calculator size={15} />시뮬레이션</Link>
           <button className="btn btn-primary" disabled={goals.length >= MAX_GOALS} onClick={() => setEdit(newGoal(goals.length + 1))}><Plus size={16} />목표 추가</button>
         </div>
@@ -230,18 +232,29 @@ function ProductGoalChart({ g, color, item }: { g: Goal; color: string; item: Sa
 function GoalModal({ goal, planDraft, onClose, onSave }: { goal: Goal; planDraft: GoalPlanDraft | null; onClose: () => void; onSave: (g: Goal) => Promise<string | undefined> }) {
   const [g, setG] = useState(goal)
   const [err, setErr] = useState('')
+  const [saving, setSaving] = useState(false)
   const submit = async () => {
+    if (saving) return
     if (!g.name.trim()) return setErr('목표 이름을 입력해 주세요.')
     if (!Number.isFinite(g.target) || g.target <= 0) return setErr('DB에 목표 금액이 없어 저장할 수 없어요.')
     if (Number.isFinite(g.current) && (g.current < 0 || g.current > g.target)) return setErr('현재 금액은 0 이상, 목표 금액 이하로 입력해 주세요.')
     if (!Number.isFinite(g.months) || g.months < 1 || g.months > 120) return setErr('DB에 목표 기간이 없어 저장할 수 없어요.')
-    const m = await onSave(g)
-    if (m) setErr(m)
+    setErr('')
+    setSaving(true)
+    try {
+      const m = await onSave(g)
+      if (m) setErr(m)
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : '목표 저장에 실패했습니다.')
+    } finally {
+      setSaving(false)
+    }
   }
   const num = (k: 'target' | 'current' | 'months', v: string) => setG({ ...g, [k]: Number(v.replace(/[^\d]/g, '')) })
   return (
-    <Modal open onClose={onClose} title={goal.name ? '목표 수정' : '새 목표'}>
+    <Modal open onClose={saving ? () => {} : onClose} title={goal.name ? '목표 수정' : '새 목표'}>
       <div className="stack" style={{ gap: 14 }}>
+        <fieldset disabled={saving} className="goal-modal-fields">
         {planDraft && planSummary(planDraft) && <Notice tone="info">선택한 상품: {planDraft.productName} · 월 {won(planSummary(planDraft)!.monthly)} · {planSummary(planDraft)!.months}개월 · {planSummary(planDraft)!.basis} 예상 만기금 {won(planSummary(planDraft)!.maturity)}. 실제 가입·납입 내역이 아닌 상담 계획입니다.</Notice>}
         <div className="field"><label>목표 이름</label><input className="input" autoFocus value={g.name} onChange={(e) => setG({ ...g, name: e.target.value })} placeholder="예: 2년 뒤 독립" /></div>
         <div className="field">
@@ -252,13 +265,14 @@ function GoalModal({ goal, planDraft, onClose, onSave }: { goal: Goal; planDraft
           <div className="field"><label>목표 금액</label><div className="input-wrap"><input className="input num" value={Number.isFinite(g.target) ? g.target.toLocaleString() : ''} onChange={(e) => num('target', e.target.value)} /><span className="suffix">원</span></div></div>
           <div className="field"><label>현재 금액</label><div className="input-wrap"><input className="input num" value={Number.isFinite(g.current) ? g.current.toLocaleString() : ''} onChange={(e) => num('current', e.target.value)} placeholder="정보 없음" /><span className="suffix">원</span></div></div>
           <div className="field"><label>목표 기간</label><div className="input-wrap"><input className="input num" value={g.months} onChange={(e) => num('months', e.target.value)} /><span className="suffix">개월</span></div></div>
-          <div className="field"><label>우선순위</label><select className="select" value={Number.isFinite(g.priority) ? g.priority : 1} onChange={(e) => setG({ ...g, priority: Number(e.target.value) })}>{[1, 2, 3].map((p) => <option key={p} value={p}>{p}순위</option>)}</select></div>
+          <div className="field"><label>우선순위</label><div className="goal-priority-select"><select className="select" value={Number.isFinite(g.priority) ? g.priority : 1} onChange={(e) => setG({ ...g, priority: Number(e.target.value) })}>{[1, 2, 3].map((p) => <option key={p} value={p}>{p}순위</option>)}</select><ChevronDown size={18} aria-hidden="true" /></div></div>
         </div>
         {err && <div className="err-text">{err}</div>}
         <div className="row" style={{ justifyContent: 'flex-end' }}>
-          <button className="btn" onClick={onClose}>취소</button>
-          <button className="btn btn-primary" onClick={submit}>저장</button>
+          <button className="btn" disabled={saving} onClick={onClose}>취소</button>
+          <button className="btn btn-primary" disabled={saving} onClick={submit} aria-busy={saving}>{saving && <Loader2 size={16} className="spin" />}{saving ? '저장 중…' : '저장'}</button>
         </div>
+        </fieldset>
       </div>
     </Modal>
   )

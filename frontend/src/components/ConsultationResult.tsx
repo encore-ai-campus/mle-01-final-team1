@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { ChatResponse, ProductFactCard, ProductFactRateField } from '../api/chat'
 import { saveConsultationItem } from '../api/savedConsultations'
+import { useStore } from '../store'
+import { policyChecklistGroup } from './policyChecklist'
 import { obj, rows, str, texts, fmt, label, inferUnit, candidateKey, safeUrl, kindLabel, primaryMetrics, groupCalculations, linkedToCard, scenarioName, agentNames, verifiedComparisonRows, coverageReasons, conditionStatusLabel, candidateConditionHeadline, candidateSourceNames, policyCardDetails, type Obj, type CalculationGroup } from './consultationView'
 import './consultation-result.css'
 import { CheckCircle2, FileText, HelpCircle, XCircle } from 'lucide-react'
@@ -227,6 +229,8 @@ function CandidateCatalogueDetails({details}:{details:Obj}) {
 }
 
 function CandidateCard({card,result,groups,busy,registerBlocked,onRegister}:{card:Obj;result:ChatResponse;groups:CalculationGroup[];busy:boolean;registerBlocked:boolean;onRegister:(card:Obj)=>void}) {
+  const navigate = useNavigate()
+  const { addChecklist, checklist } = useStore()
   const r=obj(result.response),a=obj(card.key_attributes),cond=obj(card.condition_assessment), url=safeUrl(card.official_url)||safeUrl(card.application_url),key=candidateKey(card.ref)
   const action=rows(r.saved_item_actions).find(x=>x.candidate_key===key)||{}
   const catalog=rows(obj(r.dashboard).candidate_catalog).find(c=>key&&candidateKey(c.ref)===key&&(c.scenario_id??null)===(card.scenario_id??null))
@@ -278,7 +282,17 @@ function CandidateCard({card,result,groups,busy,registerBlocked,onRegister}:{car
       </div>}
       <CandidateCatalogueDetails details={displayDetails}/>
       {rates.map((o,i)=><div key={i} className="fp-rate-option"><span className="xs muted">{str(o.rate_option_id)?'공시 옵션 '+(i+1):'금리 정보'}</span><ValueRows values={['term_months','base_rate','max_rate','min_rate','average_rate'].filter(k=>o[k]!==undefined).map(k=>({name:k,...obj(o[k])}))}/></div>)}<ValueRows values={['monthly_limit_krw','principal_limit_krw'].filter(k=>a[k]!==undefined).map(k=>({name:k,...obj(a[k])}))}/>{str(card.summary_reason)&&<p className="small">{str(card.summary_reason)}</p>}{rows(cond.conditions).map((c,i)=><div key={i} className="fp-condition-line"><div className="row between small" style={{ gap: 8 }}><span className="row" style={{ gap: 7 }}><ToneIcon tone={conditionTone(c.status)}/><b>{str(c.label)||str(c.field)}</b></span><ConditionBadge status={c.status}/></div>{str(c.source_text)&&<p className="small">{str(c.source_text)}</p>}</div>)}{str(cond.note)&&<p className="xs muted">{str(cond.note)}</p>} {!policy&&url&&<a className="btn btn-sm" href={url} target="_blank" rel="noopener noreferrer">공식 정보 확인</a>}<button type="button" className="btn btn-sm" disabled={busy||registerBlocked} onClick={()=>onRegister(card)}>이미 가입·수혜 중이라면 등록 상담</button></details>
-    <div className="fp-card-actions"><SaveControls action={action} result={result} groups={groups} busy={busy} productName={str(card.name)}/></div>
+    <div className="fp-card-actions fp-policy-actions">
+      <SaveControls action={action} result={result} groups={groups} busy={busy} productName={str(card.name)}/>
+      {policy && (() => {
+        const group = policyChecklistGroup(card)
+        if (!group) return null
+        const exists = checklist.some(item => item.id === group.id)
+        return <button type="button" className="btn btn-sm fp-checklist-action" onClick={() => { addChecklist(group); navigate('/checklist') }}>
+          {exists ? '체크리스트 보기' : '체크리스트 만들기'}
+        </button>
+      })()}
+    </div>
   </article>
 }
 function Comparison({comparisons}:{comparisons:Obj[]}) {
@@ -307,7 +321,7 @@ function ContractSuggestion({suggestion,busy,receipt,onApprove}:{suggestion:Obj;
   const values=Object.fromEntries(Object.entries(obj(suggestion.proposed_value)).filter(([k])=>fields.includes(k)).map(([k,v])=>[k,enums[str(v)]||v]))
   return <section className="card fp-approval"><b>실제 계약 정보 등록 제안 (선택)</b><p className="small muted">사용자 진술을 기준으로 제안된 변경입니다. 금융기관에서 확인한 계약 정보가 아니며, 승인할 때만 기존 프로필에 저장합니다. 승인하지 않아도 상담할 수 있습니다.</p>{Object.entries(values).map(([k,v])=><div className="fp-value-row" key={k}><span>{k==='annual_rate_pct'?'실제 약정금리':label(k)}</span><b>{fmt(v,k==='annual_rate_pct'?'%/year':inferUnit(k))}</b></div>)}{texts(suggestion.missing_fields).length>0&&<p className="xs muted">아직 미확인: {texts(suggestion.missing_fields).map(label).join(', ')}</p>}{receipt?<b className="small">{receipt==='approved'?'승인 및 저장 완료':'등록 취소됨'}</b>:<div className="row"><button className="btn btn-primary btn-sm" disabled={busy} onClick={()=>onApprove(id,'approve')}>확인 후 승인</button><button className="btn btn-sm" disabled={busy} onClick={()=>onApprove(id,'reject')}>등록하지 않기</button><Link className="small" to="/profile">프로필 관리</Link></div>}</section>
 }
-export default function ConsultationResult({result,busy,activeSession,registerBlocked,onRegister,handled,onApprove}:{result:ChatResponse;busy:boolean;activeSession:boolean;registerBlocked:boolean;onRegister:(card:Obj)=>void;handled:Record<string,string>;onApprove:(id:string,action:'approve'|'reject')=>void}){
+export default function ConsultationResult({result,busy,activeSession,registerBlocked,onRegister,handled,onApprove,profileSaveCard}:{result:ChatResponse;busy:boolean;activeSession:boolean;registerBlocked:boolean;onRegister:(card:Obj)=>void;handled:Record<string,string>;onApprove:(id:string,action:'approve'|'reject')=>void;profileSaveCard?:ReactNode}){
   const r=obj(result.response),dashboard=r.dashboard,cards=rows(r.candidate_cards),{groups,unlinked,invalid}=groupCalculations(dashboard),summary=str(r.summary),sections=rows(r.sections),warnings=texts(r.warnings)
   const productFacts = result.response.product_fact_cards ?? []
   const coverage=obj(r.objective_coverage||obj(dashboard).objective_coverage)
@@ -317,6 +331,7 @@ export default function ConsultationResult({result,busy,activeSession,registerBl
   const hasVisual=cards.length>0||productFacts.length>0||groups.length>0||unlinked.length>0
   return <div className="fp-result">
     <div className="card fp-summary"><div className="xs muted">{result.status==='partial'?'부분 완료 · 검증된 범위':'상담 결과'}</div><div className="fp-summary-text">{hasVisual&&summary?summary:result.response.answer}</div>{(result.status==='partial'||coverage.status==='partial')&&<div className="fp-warning">일부 요청 또는 조건은 확인되지 않았습니다. 검증된 범위만 표시합니다.</div>}</div>
+    {profileSaveCard}
     {productFacts.length > 0 && <section className="fp-candidate-group">
       <h3>상품 정보</h3>
       <div className="fp-grid">{productFacts.map(card =>

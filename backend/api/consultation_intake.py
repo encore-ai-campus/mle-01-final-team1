@@ -15,6 +15,7 @@ from agent.supervisor.tools.profile_fields import REPORTED_SAVINGS_CAPACITY
 from agent.profile.profile_approval_service import ProfileApprovalService
 
 from .input_confirmation import (
+    LABELS,
     PROFILE_DB_FIELDS,
     build_input_confirmation,
 )
@@ -36,6 +37,29 @@ def _approval_value(field: str, value: Any) -> Any:
     if field == "employment_status" and isinstance(value, str):
         return _EMPLOYMENT_STATUS_ALIASES.get(value, value)
     return value
+
+
+def selected_income_confirmation(confirmation: dict[str, Any], income_basis: str) -> dict[str, Any]:
+    """Apply the user's tax-basis choice to the server-held intake snapshot."""
+    if income_basis not in {"net", "gross"}:
+        raise ValueError("월급의 세전·세후 구분을 선택해 주세요.")
+    reported = confirmation.get("fields", {}).get("reported_monthly_income_krw")
+    if type(reported) is not int or reported < 0:
+        raise ValueError("확인할 월급 정보가 없습니다.")
+    result = {**confirmation,
+              "profile_candidates": list(confirmation.get("profile_candidates") or []),
+              "consultation_only": list(confirmation.get("consultation_only") or [])}
+    if income_basis == "net":
+        result["consultation_only"] = [item for item in result["consultation_only"]
+                                       if item.get("field") != "reported_monthly_income_krw"]
+        result["profile_candidates"].append({
+            "field": "monthly_net_income_krw", "value": reported,
+            "label": LABELS["monthly_net_income_krw"], "db_field": True,
+            "db_path": PROFILE_DB_FIELDS["monthly_net_income_krw"],
+            "approval_supported": True, "reason": "사용자가 세후 월급임을 확인했습니다.",
+        })
+    result["save_consent_required"] = bool(result["profile_candidates"])
+    return result
 
 
 def save_confirmed_profile_fields(

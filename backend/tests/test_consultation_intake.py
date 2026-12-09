@@ -29,6 +29,61 @@ def test_profile_statement_without_request_keeps_ambiguous_salary_out_of_db():
     assert not confirmation["profile_candidates"]
 
 
+def test_selected_net_salary_becomes_save_candidate_but_gross_stays_consultation_only():
+    from api.consultation_intake import selected_income_confirmation
+
+    original = input_confirmation.build_input_confirmation(
+        "직장인이고 월급 300만원인데 적금 추천해줘", "turn_1"
+    )
+    net = selected_income_confirmation(original, "net")
+    assert {item["field"]: item["value"] for item in net["profile_candidates"]} == {
+        "employment_status": "직장인", "monthly_net_income_krw": 3_000_000,
+    }
+    assert all(item["field"] != "reported_monthly_income_krw" for item in net["consultation_only"])
+    gross = selected_income_confirmation(original, "gross")
+    assert {item["field"] for item in gross["profile_candidates"]} == {"employment_status"}
+    assert any(item["field"] == "reported_monthly_income_krw" for item in gross["consultation_only"])
+
+
+@pytest.mark.parametrize("basis,expected_fields", [
+    ("net", {"employment_status", "monthly_net_income_krw"}),
+    ("gross", {"employment_status"}),
+])
+def test_confirmed_ambiguous_income_saves_only_selected_fields(monkeypatch, basis, expected_fields):
+    import api.chat as chat_module
+
+    confirmation = input_confirmation.build_input_confirmation(
+        "직장인이고 월급 300만원인데 적금 추천해줘", "turn_1"
+    )
+    monkeypatch.setattr(chat_module, "prepare_consultation_confirmation", lambda *args, **kwargs: {
+        "confirmation": confirmation, "pending_input": [],
+    })
+    monkeypatch.setattr(chat_module, "bind_authenticated_ports", lambda **kwargs: None)
+    saved = []
+    questions = []
+    monkeypatch.setattr(chat_module, "save_confirmed_profile_fields", lambda candidate, **kwargs:
+                        saved.append(candidate) or {"status": "approved", "fields": [
+                            row["field"] for row in candidate["profile_candidates"]]})
+    monkeypatch.setattr(chat_module, "prepare_turn", lambda session, question, **kwargs:
+                        questions.append(question) or ({"pending_input": []}, {}))
+    monkeypatch.setattr(chat_module, "invoke_consultation", lambda *args, **kwargs: {
+        "workflow_report": {"status": "completed", "response": {"answer": "완료", "candidate_cards": [],
+                                                            "comparisons": [], "dashboard": None}},
+        "final_advice": {"validation": "passed", "advice_id": "advice_1"},
+    })
+    chat_module.sessions._sessions.clear()
+    owner = {"user_id": str(uuid4())}
+    first = chat_module.chat(chat_module.ChatRequest(
+        message="직장인이고 월급 300만원인데 적금 추천해줘", request_profile_confirmation=True,
+    ), current_user=owner)
+    chat_module.chat(chat_module.ChatRequest(
+        message="확인", consultation_id=first["consultation_id"], confirmation_action="confirm",
+        income_basis=basis,
+    ), current_user=owner)
+    assert {row["field"] for row in saved[0]["profile_candidates"]} == expected_fields
+    assert ("세후" if basis == "net" else "세전") in questions[0]
+
+
 def test_first_chat_question_returns_confirmation_for_ambiguous_salary(monkeypatch):
     import api.chat as chat_module
 

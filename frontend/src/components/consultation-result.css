@@ -58,6 +58,9 @@
 .fp-card-actions { margin-top:auto; }
 .fp-save-controls { display:flex; align-items:flex-start; gap:6px; flex-wrap:wrap; }
 .fp-save-controls .btn { flex:1 1 auto; }
+.fp-policy-actions { display:flex; flex-wrap:wrap; align-items:stretch; gap:8px; }
+.fp-policy-actions .fp-save-controls { flex:1 1 150px; }
+.fp-policy-actions .fp-checklist-action { flex:1 1 150px; border-color:var(--primary); color:var(--primary); background:var(--bg-elev); font-weight:700; }
 .fp-rate-option,.fp-condition-line { border-top:1px solid var(--border); padding-top:7px; margin-top:7px; }
 .fp-section-text p { white-space:pre-wrap; font-size:13px; line-height:1.6; }
 .fp-table { overflow-x:auto; }
