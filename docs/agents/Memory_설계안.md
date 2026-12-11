@@ -1,26 +1,27 @@
-# Memory 시스템 설계안 v1.0
+# 상담 기억 시스템 설계안 — Profile 내부 서비스
 
-**작성일:** 2026-11-24  
-**상태:** 1차 설계 초안  
-**연동 대상:** Supervisor / Memory Retrieval / Memory Writer
+**설계 상태:** 목표 소유권 및 연동 계약 (기준 main `9bb00fb5`, 구현 이관 전).
+**연동 대상:** Profile Agent 내부 Memory Retrieval/Writer/Store, 인증 조회·저장 및 실제 전달 후처리 서비스.
+**원칙:** 독립 Memory Agent를 두지 않는다. 기존 저장소와 개인정보 보호/정정/삭제 규칙은 유지한다.
 
 ## 1. 목적
 
-Memory 시스템은 사용자의 과거 금융 상담, 추천 이력, 사용자 결정과 선호사항을 저장하고 이후 상담에서 관련 정보를 검색해 제공한다.
+Memory는 Profile Agent 내부에서 사용자의 과거 금융 상담·추천 이력·결정·선호를 필요한 범위에서 조회하고 실제 전달된 답변과 명시적 결정만 저장하는 기능이다. 논리적 책임 통합은 기존 DB 테이블/저장소를 물리적으로 합치거나 제거한다는 뜻이 아니다.
 
-Memory는 과거 상담의 맥락을 제공하는 기능이며, 현재 금융정보를 관리하는 Profile DB나 실제 금융상품 정보를 제공하는 Product DB를 대체하지 않는다.
+과거 상담 맥락은 현재 금융정보의 Profile DB, 인증 계약 사실 또는 공개 금융상품 정보를 대체하지 않는다.
 
 ## 2. 책임 범위
 
 | 구성 요소 | 책임 |
 |---|---|
-| Supervisor | Memory 호출 여부 판단, 검색 결과 활용 |
-| Memory Retrieval | 과거 상담 및 결정 검색 |
-| Memory Writer | 검증된 상담 결과와 사용자 결정 저장 |
-| Memory Store | 사용자별 기억 저장 및 조회 |
-| Profile / 계약 서비스 | 현재 금융정보와 실제 가입 사실 확인 |
+| Supervisor | 상담 목적과 필요한 사용자 정보/과거 참조의 요구사항 판단 |
+| Profile Agent | 실제 조회·Context 구성·기억 활용/관리, 충돌·정정·삭제 요청 및 질문 담당 |
+| Memory Retrieval | Profile 내부 서비스로 관련 과거 상담 및 결정 검색 |
+| Memory Writer | 실제 전달 확인 후 상담 결과·명시적 사용자 결정 저장 |
+| Memory Store | 인증 사용자별 기억 저장 및 조회 |
+| 인증 Profile / 계약 서비스 | 현재 금융정보와 실제 가입 사실 확인 |
 
-Memory Retrieval과 Writer는 Supervisor의 판단을 대신하지 않는다.
+Retrieval/Writer는 별도 Agent나 최상위 실행 노드가 아니다. 기존 인증 및 저장 포트를 Profile에서 재사용한다.
 
 ## 3. Memory 저장 대상
 
@@ -138,9 +139,9 @@ class MemoryWriteResult(TypedDict):
 - Memory 저장 실패를 상담 답변 성공이나 기억 저장 성공으로 표시하지 않는다.
 - 사용자가 정정·삭제한 기억이 이후 검색에서 잘못 사용되지 않도록 관리한다.
 
-## 7. Supervisor 연동
+## 7. Profile 및 Supervisor 연동
 
-기존 MainState의 `memory` 필드를 재사용한다.
+기존 MainState의 `memory` 필드를 재사용한다. Profile이 조회 결과를 준비하고 기존 상위 어댑터를 통해 반영한다. Supervisor는 정보 요구와 계획을 담당하고 기억 내용을 직접 관리하지 않는다.
 
 ```json
 {
@@ -154,13 +155,13 @@ class MemoryWriteResult(TypedDict):
 
 ### 7.1 검색 흐름
 
-사용자 요청 → Supervisor의 호출 판단 → Memory Retrieval → Supervisor의 `memory` State 갱신 → 필요한 전문 Agent 실행
+사용자 요청 → Supervisor의 목적·필수/추가 정보 요구 → Profile의 필요 기억/현재 정보 조회 → 최소 Context 및 확인 질문 → 필요한 전문 Agent 실행.
 
 ### 7.2 저장 흐름
 
-전문 Agent 실행 → Evidence / Reflection → Final Advice → Output Guard → Renderer → 사용자에게 실제 전달 → Memory Writer
+전문 Agent 실행·자체 검증 → Collector 수락 → 계층형 Final Advice → Output Guard → Renderer → 실제 전달 성공 확인 → Profile 소유 Memory Writer/Snapshot 서비스.
 
-Memory Writer는 실제 전달이 확인된 답변과 사용자 결정을 저장한다.
+Memory Writer는 실제로 전달된 답변과 명시적 사용자 결정만 저장한다. 기록 실패는 최초 상담 답변을 막지 않는다. 현재 계약·보유 자산과 기억을 혼합하지 않는다.
 
 ## 8. 기억의 갱신·삭제
 
@@ -200,7 +201,7 @@ Memory Writer는 실제 전달이 확인된 답변과 사용자 결정을 저장
 - Memory Retrieval 기본 인터페이스
 - 사용자별 기억 저장·조회
 - 중복 저장 방지
-- Supervisor `memory` State에 연결 가능한 반환 구조
+- 기존 `memory` State 및 Profile 결과 어댑터에 연결 가능한 반환 구조
 - 기본 pytest 테스트
 
 ### 2차
@@ -218,14 +219,14 @@ Memory Writer는 실제 전달이 확인된 답변과 사용자 결정을 저장
 - 기억 유형
 - 저장소 기본 구조
 - Writer/Retrieval 입출력 초안
-- Supervisor 연동 흐름
+- Profile 중심의 정보/기억 연동 목표 흐름
 - 1차 평가 시나리오
 
 **미완료**
 
 - 실제 PostgreSQL 테이블 생성
 - Memory Writer/Retrieval 코드
-- Supervisor 실제 인터페이스 연동
+- Profile 통합 인터페이스와 실제 서비스 연동 및 권한 확인
 - pytest 작성 및 실행
 - 기억 삭제 및 갱신 세부 구현
 - pgvector 적용 여부 최종 결정
@@ -237,4 +238,4 @@ Memory Writer는 실제 전달이 확인된 답변과 사용자 결정을 저장
 - `Profile_State_설계안.md`
 - `Profile_Agent_설계안.md`
 
-이 문서는 Memory 시스템의 책임과 구현 방향을 정의하며, Supervisor의 기존 MainState 구조를 변경하지 않는다.
+이 문서는 Profile Agent 소유의 상담 기억 내부 서비스 계약을 정의한다. 기존 MainState/Memory 저장·조회 스키마를 유지하며 독립 Memory 실행 단계는 이관 완료 후 정리한다.

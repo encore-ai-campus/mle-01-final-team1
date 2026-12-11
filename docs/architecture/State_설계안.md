@@ -1,11 +1,11 @@
 # 청년 금융 Multi-Agent State 설계안
 
-> **기준일:** 2026-11-25 (Supervisor v27 / main `855561c` 및 상위 그래프 연결 패치 적용 기준)  
-> **역할:** LangGraph `MainState`의 **최상위 Key, 생명주기, 실행·반환·검증·시나리오 계약**을 정의한다.  
-> **프로필 세부 정본:** [`Profile_State_설계안.md`](../agents/Profile_State_설계안.md) — `BasicProfile`, `FinancialProfile`, `Goal`, `Holding`, `Liability`의 모든 세부 필드와 조회·저장 규칙.  
-> **실행 그래프 정본:** [`멀티에이전트_설계안.md`](멀티에이전트_설계안.md) — Supervisor 및 전문 Agent의 노드 위치·역할·흐름.
+> **설계 상태:** 목표 State 계약 (기준 main `9bb00fb5`, 코드 이관 전).
+> **역할:** LangGraph `MainState` 최상위 Key, 생명주기, 정보·실행·수락·종합 계약.
+> **프로필 세부 정본:** [Profile State](../agents/Profile_State_설계안.md) · [Profile Agent](../agents/Profile_Agent_설계안.md).
+> **실행 정본:** [멀티에이전트 설계안](멀티에이전트_설계안.md) · [전달 계약](노드_권한과_전달_계약.md).
 
-**핵심 결정:** 기존 20개 최상위 Key, 병렬 `agent_outbox`, Supervisor 내부 조건부 Profile 도구, `policy/product/fund`, Evidence/Reflection, Final/Guard/Renderer, 후속 A/B를 유지한다. 프로필 DB와 MainState의 두 프로필은 **동일한 논리 스키마**를 공유하되, LLM 입력으로 전체 State를 보내지 않는다. `housing` Agent와 부동산 매물 검색은 없다.
+**핵심 결정:** 기존 20개 공용 Key와 병렬 `agent_outbox`, Supervisor 내부 Profile, `policy/product/fund`, Final/Guard/Renderer 및 후속 A/B를 유지한다. Profile이 상담 기억과 정보 요청을 관리하고 Supervisor는 필수/추가 정보 요구와 계획을 결정한다. Evidence·Reflection 독립 실행을 제거하되 `review_results`를 Collector의 통합 수락 기록으로 계승한다. 기존 근거 및 안전 검증은 이관한다. Final Advice의 계층형 내부 결과 객체는 새 최상위 State 키가 아니다. 전체 State를 LLM에 보내지 않으며 Housing Agent는 없다.
 
 ## 0. 개발자 빠른 읽기 순서
 
@@ -32,12 +32,12 @@
 | `basic_profile` | `BasicProfile` | 상담 | 기본정보·저장 목표 스냅샷 |
 | `financial_profile` | `FinancialProfile` | 상담 | 소득·지출·자산·부채·선택적 보유 내역 스냅샷 |
 | `scenario_state` | `dict[str, Any] \| None` | 요청·조건부 | 임시 비교 분기·가정·준비 결과 |
-| `memory` | `dict[str, Any]` | 상담 참조·조건부 조회 | 과거 상담/선택·직전 답변 참조 |
+| `memory` | `dict[str, Any]` | 상담 참조·조건부 조회 | Profile이 준비한 과거 상담/선택·직전 답변 참조 |
 | `intent` | `dict[str, Any] \| None` | 요청 | 목적, 이번 입력, 실제 저장 의도 |
 | `execution_plan` | `dict[str, Any] \| None` | 요청 | 작업·선행 의존·실행 ID |
-| `pending_input` | `list[dict[str, Any]]` | 요청·조건부 | 추가 질문과 재개 대상 |
-| `agent_results` | `dict[str, dict[str, Any]]` | 요청 | Collector가 수락한 최신 결과 |
-| `review_results` | `dict[str, dict[str, Any]]` | 요청 | Evidence·Reflection 검수 |
+| `pending_input` | `list[dict[str, Any]]` | 요청·조건부 | Profile 작성 질문 및 서버 재개 대상 |
+| `agent_results` | `dict[str, dict[str, Any]]` | 요청 | Collector가 수락한 최신 전문 결과 |
+| `review_results` | `dict[str, dict[str, Any]]` | 요청 | 현재 실행의 통합 수락 판정·오류 근거 |
 | `superseded_results` | `dict[str, dict[str, Any]]` | 요청 | 이전 실행 참조·오류 요약 |
 | `final_advice` | `dict[str, Any] \| None` | 요청 | 검증된 상담 내용·화면 참조 |
 | `post_response` | `dict[str, Any] \| None` | 후속·조건부 | A 시뮬레이션 / B 대시보드 |
@@ -139,7 +139,7 @@
 
 #### Profile 준비 결과
 
-현재는 Supervisor 내부 Tools의 `observations[].result`를 사용한다. Profile의 추출값·누락·변경 후보·소득 모호성 및 계약 준비 결과를 바탕으로 Supervisor가 확정 intent/scenario_state와 질문을 작성한다. 부모 State에 `scenario_state.preparation`을 남기지 않는다.
+Supervisor 내부 Tools의 `observations[].result`를 사용한다. Supervisor가 목적별 필수/추가 요구사항을 전달하고 Profile이 사용자 발화·현재 프로필·기억·계약 참조를 확보하여 정규화/충돌/누락 확인 및 질문 후보를 반환한다. Supervisor는 확정 intent/scenario_state/실행 계획과 서버 대기 상태를 작성한다. 부모 State에 `scenario_state.preparation`을 남기지 않는다.
 
 ### 3.3 `pending_input`
 
@@ -147,10 +147,10 @@
 [{"id": "ask_01", "question": "세전 연소득을 알려주시겠어요?", "fields": ["annual_gross_income_krw"], "target": "task_policy_01", "scenario_id": null, "status": "pending"}]
 ```
 
-- `target`: `profile` / `supervisor` / 전문 작업 ID. `status`: `pending / resolved`. 필요하면 `answers{}`.
-- 실제로 답변이 없으면 진행할 수 없는 **중요 필드만** 질문한다. 단순 탐색이면 `needs_check`로 진행 가능.
-- `ask_user → END`; 서비스 목표는 다음 사용자 메시지를 Entry Router가 분류하고 **같은 `turn_id`**로 재개하는 것이다. 현재 개발 실행점은 질문 출력 및 종료까지 연결되어 있으며 자연어 답변의 검증·재개는 별도 연동한다. Profile 도구 자체 `interrupt`를 만들지 않는다.
-- 특정 분기 질문은 `scenario_id`와 연결한다. 가입 여부·과거 납입 등 동일한 사실은 분기별로 반복 질문하지 않는다.
+- `target`: `profile` / `supervisor` / 전문 작업 ID. `status`: `pending / resolved`, 필요 시 `answers{}`. 기존 UI/API 계약을 유지한다.
+- Supervisor가 요구 필드의 필수/추가 여부를 목적별로 분류한다. Profile이 기존 정보와 기억 참조를 확인하고 필수 누락·모호함에 대한 질문 본문을 작성한다. 사용자가 이미 제공한 정보는 반복해서 묻지 않는다.
+- `ask_user`는 Profile 질문의 전달 및 재개 경계다. 영향을 받는 작업만 보류하고 독립 수락 결과가 있으면 부분 답변과 질문을 함께 전달할 수 있어야 한다. 다음 사용자 응답은 같은 `turn_id`/질문 ID로 연결하고 Profile이 해석·검증한다. 새로운 Profile interrupt는 만들지 않는다.
+- 특정 분기 질문은 `scenario_id`와 연결한다. 가입 여부·과거 납입 등 동일한 사실은 분기별로 반복 질문하지 않는다. 추가 정보가 없다는 이유로 독립 작업 전체를 중단하지 않는다.
 
 ### 3.4 `basic_profile_changes` / `financial_profile_changes`
 
@@ -198,13 +198,13 @@
 | `profile_view` | Dispatcher가 **선택된 프로필 필드만** 구성. 전체 MainState·계좌 원문을 LLM에 전달하지 않는다 |
 | `profile_view.holding_baseline`(선택) | 실제 계약 시점·납입 이력의 **필요 사실/참조·as_of**만 조회해 전달 |
 | `profile_view.holding_actions`(선택) | 해당 분기 임시 경제적 행동. 저장/실행 명령 아님 |
-| `upstream_results` | 모든 직접 필수 선행 작업의 현재 완료 Envelope를 자동 전달. Agent는 필요한 값만 LLM에 투영 |
+| `upstream_results` | 모든 직접 필수 선행 작업의 현재 **수락된** Envelope를 자동 전달. Agent는 필요한 값만 LLM에 투영 |
 | `extra_answers` | 동일 작업·분기의 검증 완료 답변(`question_id: answers`) |
 | `prior_advice` | 이전 상담 수정 요청 때만 필요한 부분 |
 | `revision_feedback` | 검증 반려 후 재실행 시만 `previous_run_id, previous_output_ref?, issues[]` |
 | `candidate_limit` | 검색 작업 확장 입력. 서버 상한, 공용 AgentInput 타입 변경 없음 |
 
-필드 선택 규칙과 Tool API는 프로필 정본을 따른다. 기본적인 필드 선택은 Python의 whitelist/Field Set으로 처리하며, 누락한 상세만 읽기 전용 Profile Tool로 **묶어서 호출**한다.
+필드 계약과 Tool API는 Profile State를 따른다. Profile은 필요한 인증 조회·발화·상담 기억을 통합해 최소 Context를 제공한다. Dispatcher는 Python whitelist/Field Set으로 작업별 View를 구성하며 개별 필드 LLM 호출 루프를 만들지 않는다.
 
 ### 4.3 전문 Agent 출력 — 최소 Envelope
 
@@ -217,7 +217,7 @@
 }
 ```
 
-- 전문 Agent는 자기 내부 `data` 구조를 소유한다. 기본 Envelope만 공통으로 고정한다.
+- 전문 Agent는 자기 내부 `data` 구조와 도메인 자체 검증을 소유한다. 기본 Envelope와 원본 `evidence_refs`는 공통 계약으로 유지한다. 결함이 있는 항목은 분리하며 확인되지 않은 데이터를 정상값으로 고쳐 쓰지 않는다.
 - Policy: `data.candidates[]`의 `eligibility.status`(`eligible / ineligible / needs_check`), `checks[]`, `key_attributes.benefits[]`, 공식 URL·개별 근거.
 - Product/Policy의 완료 결과는 `data.candidates[]` 필수(사실 조회/미발견은 `[]`). 상한 초과/누락은 Collector 반려.
 - Product: `data.candidates[]`의 유형·상품 금리·기간·한도·상환/수익·공식 URL·미확인 가입조건. 실제 상품 존재/적용금리 검증.
@@ -228,11 +228,23 @@
 
 ### 4.4 Collector·검증·반려
 
-- Collector가 `task_id + run_id + plan_revision + scenario_id`를 검사해 현재 유효한 결과만 `agent_results[task_id]`에 채택.
-- `review_results[task_id] = {target_run_id, evidence?: {status, issues[]}, reflection?: {status, issues[]}}`이며 두 검사는 서로의 값을 덮어쓰지 않는다. `status`는 `passed / needs_check / revise`.
-- 무효화된 실제 검수 반려 run은 `superseded_results[old_run_id]`에 task_id/scenario_id/plan_revision/issues만 보존하고 동일 작업 재실행에 revision_feedback을 전달한다. 실제 저장 참조가 없으면 previous_output_ref는 생략한다.
-- 저장·checkpoint의 실제 `previous_output_ref`가 없는 경우 이를 임의 생성하지 않는다.
-- 비교는 **동일한 `baseline_ref`/현재 기준일/평가 종료일**을 검사한다. 기납입 원금·해지 환급액·월 적립액 중복 계산 및 시나리오 교차 사용을 차단한다.
+Evidence/Reflection 별도 노드를 없애되 수락 경계에서 기존 필수 검증을 수행한다. 다음은 목표 계약이며 아직 기준 소스의 두 슬롯을 자동 대체하지 않는다.
+
+```json
+{
+  "task_fund_01": {
+    "target_run_id": "run_01",
+    "acceptance": {"status": "passed", "issues": [], "reason_codes": []}
+  }
+}
+```
+
+- `review_results` 최상위 키는 유지한다. Collector가 현재 `task_id + run_id + plan_revision + scenario_id`, Envelope, 식별자·상한, 근거 참조 및 필수 선행 수락 상태를 검사한다. 해당 작업과 원본 근거·입력·등록 계산 도구의 일치, 계산 재현, 필요한 불변조건을 결정론적 검증 함수로 확인한다.
+- `acceptance.status`: `passed / needs_check / revise`. `passed`는 검사 범위의 통과이며 모든 금융 의미의 완전 보증을 뜻하지 않는다. 작업/후보별 오류·누락·제한 사유를 구분한다. 수락이 확인된 독립 범위만 전달하고 `needs_check/revise`인 오류/검증 미완료 범위는 확정 결과로 사용하지 않는다. 부분 항목 수락의 세부 계약은 기존 결과 타입과 맞춰 구현한다.
+- 후보 자격의 `needs_check`는 검증 실패가 아니라 조건부 안내 상태일 수 있다. 미확인 원본·근거 없는 확정 수치와 구분한다.
+- 후속 작업에 선행 결과를 전달하기 전에 수락을 확인한다. 선행 반려의 영향은 실제 의존 작업에만 전파한다. 무효화된 run은 `superseded_results`에 식별자와 오류 요약만 남기고, 존재하는 `previous_output_ref`와 `revision_feedback`만 전달한다.
+- 구 `evidence/reflection` 슬롯은 이관 기간에 현행 실행/기록으로 구분한다. 두 슬롯을 일괄 `passed`로 조작하거나 새 acceptance를 근거 없이 승격하지 않는다. 이전 결과를 새 계약으로 사용할 경우 현재 실행·원본·수락 조건을 명시적으로 재검증한다. 모든 소비처가 전환된 후 기존 독립 노드를 제거한다.
+- Final Advice의 병합/비교는 동일 기준·실제/가정·시나리오 격리·원금/지원금/공유 자원 중복 여부를 확인한다. 새로운 금융 계산은 Fund 수락 결과를 사용한다.
 
 ---
 
@@ -244,10 +256,10 @@
 {"last_advice_ref": "advice_001", "retrieval_status": "not_requested", "retrieved": []}
 ```
 
-- 연결된 Memory 포트에서 새 turn 기본 조회를 수행하며 상세 조회는 필요한 경우만 실행한다. `retrieval_status`: `not_requested / found / no_match / failed / access_denied`. 동일 turn의 기본 조회는 재사용한다. `agent/memory/memory_integration.py`에 인증된 PostgreSQL 포트 생성 함수가 추가되어 있으나 기본 개발 그래프에는 인증 사용자/DB 서비스가 주입되지 않는다.
-- 사용자의 과거 추천 `accepted/rejected/changed`를 `type="user_decision", target_ref, decision, reason?, source_ref` 등으로 필요할 때만 기록.
-- 기억에서 발견된 “가입했어”라는 발화는 **현재 실제 가입 사실을 증명하지 않는다**. 실제 보유·납입은 인증 가입 서비스에서 확인한다.
-- 최근 답변 수정은 `last_advice_ref`/checkpoint 사용. 과거 금리를 현재 사실로 재사용 금지.
+- Profile이 기존 인증된 Memory 포트를 사용하여 필요한 과거 상담/결정·선호 참조를 조회한다. `retrieval_status`: `not_requested / found / no_match / failed / access_denied`. 동일 요청의 조회 결과를 재사용하고 일반 안내에서 불필요한 조회를 생략한다. 기존 `agent/memory/memory_integration.py` 포트는 저장 서비스로 계승한다.
+- 과거 추천 `accepted/rejected/changed` 등 사용자가 명시한 결정만 필요한 범위에서 기록한다. 사용자별 조회·정정/삭제·중복 방지 규칙을 유지한다.
+- 기억에서 발견된 “가입했어”라는 발화는 현재 실제 가입 사실을 증명하지 않는다. 현재 보유·납입은 인증 가입 서비스에서 확인한다.
+- 최근 답변 수정은 유효한 `last_advice_ref`/checkpoint를 사용한다. 과거 금리/정책 상태를 현재 사실로 재사용하지 않는다.
 
 ### 5.2 `final_advice`
 
@@ -263,21 +275,21 @@
 }
 ```
 
-추천 섹션에만 선택적 `candidate_refs[]`를 둔다:
+`candidate_refs[]`는 추천뿐 아니라 검증된 정보/대안 표시에도 사용할 수 있다. 기존 외부 참조 형식은 유지한다.
 
 ```json
 {"title":"추천 상품·정책","candidate_refs":[{"source_task_id":"task_product_01","source_run_id":"run_product_01","candidate_id":"product_001"}]}
 ```
 
-- `candidate_refs`의 실행·후보 ID는 최신 `agent_results[source_task_id]`에 존재해야 하며 검수된 결과만 표시한다.
-- Final은 수치·혜택·금리·URL·후보를 새로 검색하거나 재계산하지 않는다. 검증된 Agent 결과를 요약하고 참조한다.
-- Renderer는 `candidate_refs`로 기존 후보를 찾아 카드/표로 표시한다. 원문에 없는 공식 URL·출처를 만들지 않는다.
-- 화면 수치 공통형: `name/value/unit/source_task_id/source_run_id`, 해당 시 `as_of`, `value_kind`, `scenario_id`, `goal_ref`, `evidence_ref`. 저장 목표의 `goal_ref`는 `Goal.goal_id`와 같은 값이며 일회성 목표에 영속 참조를 만들지 않는다.
-- 분기 비교는 동일 기간·근거·가정/실제 구분이 통과된 뒤 설명한다.
+- `candidate_refs`와 모든 수치/근거는 현재 수락된 원본과 일치해야 한다. Final Advice의 내부 요청 단위 결과 모델은 기존 참조와 식별자로 후보·전략·목표·시나리오·계산을 관계 기반으로 종합한다. 새 최상위 State/영속 테이블은 필요하지 않다.
+- Level 1은 시나리오 또는 비분기 범위 내부를 종합하고, Level 2는 복수 분석 분기의 경우에만 실행한다. 시나리오 내부 비교와 시나리오 간 비교가 동시에 가능하며 기존 `response.comparisons[]`와 화면 계약을 유지한다.
+- 검증된 기본 결과와 LLM 추천/조언을 독립적으로 구성한다. `selected_for_answer`는 추천/본문 선택 상태이지 검증 데이터 전체의 표시 여부를 의미하지 않는다. LLM 실패 시 현재 수락 원본의 기본 답변을 Guard를 거쳐 제공하며 조언 미완료를 명시한다.
+- 화면 수치 공통형: `name/value/unit/source_task_id/source_run_id`, 해당 시 `as_of`, `value_kind`, `scenario_id`, `goal_ref`, `evidence_ref`. 저장 목표의 `goal_ref=goal_id`, 일회성 참조는 영속 사실로 저장하지 않는다.
+- 새로운 수치·혜택·URL·금융 계산을 생성하지 않는다. 비교는 같은 기간·기준·근거·실제/가정 여부를 확인한 범위만 제공한다. 요청 목적별 누락 및 조언 상태를 기존 응답/진단 내부에서 구분하고 API 필수 키를 보존한다.
 
 ### 5.3 `memory_candidates`, `post_response`, 대시보드
 
-- `memory_candidates`: **실제 전달한** 질문·답변·가정과 사용자가 명시한 추천 결정만 저장 후보로 기록. Memory Writer 실패는 첫 답변을 막지 않는다.
+- `memory_candidates`: 실제 전달한 질문·답변·가정과 사용자가 명시한 결정만 저장 후보로 기록한다. Profile 소유 Memory Writer 포트의 실패는 첫 답변을 막지 않는다.
 - `post_response`: 후속 요청 시만 `{modes, base_advice_ref, result_refs}`. 첫 답변에서 A 시뮬레이션/B 대시보드를 자동 실행하지 않는다.
 - 검증된 답변의 재표시용 Snapshot은 **Renderer 전달 후 서비스 계층**에서 `advice_ref` 기준으로 보관. 화면에 표시된 후보의 최소 값과 근거·가정·metrics만 저장하며 새 Agent/State Key는 만들지 않는다.
 - 목표 진행 실적(`goal_ref`, `as_of`, `actual_amount_krw`)은 별도 서비스에 저장한다(`goal_ref = goal_id`). 계획/추정과 구분하며 총자산 전액을 목표 실적으로 간주하지 않는다.
@@ -295,23 +307,23 @@
 flowchart LR
     U[사용자] --> E[Entry / Loader]
     E --> S[Supervisor]
-    S <-.-> P[내부 Profile 도구]
-    S <-.-> M[Memory Retrieval]
+    S <-->|필수·추가 요구 / Context·질문| P[Profile: 프로필·내부 Memory]
     S --> V[Validator / Dispatcher]
-    V --> A[Policy / Product / Fund]
+    V --> A[Policy / Product / Fund: 자체 검증]
     A --> O[agent_outbox]
-    O --> C[Collector]
-    C --> R[Evidence / Reflection]
-    R --> F[Final / Guard / Renderer]
-    R -.->|반려| S
-    C -.->|후속| V
-    C -.->|실제 실행 실패 또는 정보 부족: 최대 1회| S
-    S -.->|질문| Q[ask_user / END]
+    O --> C[Collector: 수락 검사]
+    C --> F[Final Advice: Level 1 / 조건부 Level 2]
+    F --> G[Output Guard / Renderer]
+    C -.->|다음 wave| V
+    C -.->|고칠 수 있는 실패·입력 부족| S
+    F -.->|구체적인 목적 누락| S
+    S -.->|Profile 작성 질문| Q[ask_user / 재개]
+    G --> M[실제 전달 후 Profile Memory / Snapshot]
 ```
 
-- 비교 준비는 Supervisor 내부 관찰에서 수행하며 확정 분기만 부모 State에 반영한다.
-- Agent의 병렬 결과는 Collector 하나만 `agent_results`에 반영하며 `review_results`는 검수 노드가 순차 갱신한다.
-- A/B는 첫 답변 후 **다음 사용자 요청**에서만 시작한다.
+- 비교 분기와 실행 계획은 Supervisor만 확정하고 Profile의 준비 결과는 기존 내부 관찰을 사용한다.
+- Agent의 병렬 결과는 Collector 하나만 `agent_results`와 통합 수락 `review_results`에 반영한다. 수락 후에만 후속 작업이 소비한다.
+- Final Advice는 원본 State를 직접 수정하거나 수락 판정을 승격하지 않는다. A/B는 첫 답변 후 별도 사용자 요청에서만 시작한다.
 
 ## 7. 생명주기·데이터 안전 규칙
 
@@ -323,7 +335,7 @@ flowchart LR
 | 실제 프로필 변경 | 명시적 저장 승인 → 저장 성공/버전 검사 → 해당 두 프로필 최신 스냅샷 재조회 |
 | 목표 관리 | 저장 `basic_profile.goals[]`는 다음 turn에서도 유지. 특정 목표만 추가·수정·삭제, 다른 목표 보존 |
 | 시나리오 수정 | 원본 프로필 보존; 영향을 받는 작업의 `run_id`·구 결과·검수 무효화 |
-| 답변 완료 | 사용자에게 전달한 뒤 `memory.last_advice_ref` 갱신, Snapshot·Memory는 서비스 후처리 |
+| 답변 완료 | 실제 전달 확인 뒤 `memory.last_advice_ref` 갱신, Snapshot 및 Profile 소유 Memory 서비스 후처리 |
 
 **필수 규칙:** `null` ≠ `0`; 누락 ≠ 미확인 ≠ 빈 배열. 연·월/세전·세후 구분. 생활비·상환액·기존 적금 납입액 중복 차감 금지. `total_assets_krw`와 `available_assets_krw` 동일 가정 금지. 실제 보유상품 스냅샷·출처·기준일 확인. 사용자 미확인 정책 자격 `needs_check`. 가상 가입·해지 실거래 실행 금지. 입력·출력에서 주민번호, 계좌 전체번호, 인증 토큰·비밀번호 금지. **State checkpoint**는 접근 통제·암호화·보존·삭제 정책 적용.
 
@@ -380,10 +392,10 @@ class MainState(TypedDict, total=False):
 8. Product 공통 조회 결과를 `s_keep/s_switch`의 Fund 작업에서 재사용한다.
 9. `policy/product/fund`만 실행되고 `housing` 작업은 거부된다. Fund 단독 로드맵이 가능하다.
 10. 전문 Agent LLM 입력에는 업무별 `profile_view`만 들어가고 전체 State를 전달하지 않는다.
-11. Collector가 최신 `task_id/run_id/plan_revision/scenario_id`만 수락하며, Evidence·Reflection은 구별된다.
+11. Collector가 최신 `task_id/run_id/plan_revision/scenario_id`와 근거·필수 계산/의존 조건이 수락된 결과만 채택한다. 기존 Evidence/Reflection 슬롯을 가짜 통과시키지 않는다.
 12. 정책 미확인 자격은 `needs_check`, 5% 가정은 실제 적용금리로 확정하지 않는다.
 13. 추천 후보 `candidate_refs`가 최신 수락 후보와 일치하고 검증된 값·근거·공식 URL만 표시한다.
-14. 첫 답변 이후 A/B와 Snapshot·Memory 저장이 조건부로 처리되며, 저장 실패를 성공으로 표기하지 않는다.
+14. 실제 전달 후에만 Profile 소유 Memory/Snapshot이 동작하고 A/B는 별도 요청으로 처리한다. 저장 실패를 성공으로 표기하지 않는다.
 15. 금융값의 영속 저장은 승인·버전 검증·`change_id` 멱등성을 만족한다.
 16. 질문 대기 시 같은 `turn_id`와 대상 작업으로 재개하고, 다른 시나리오의 실행을 불필요하게 중단하지 않는다.
 17. 반려 사유·실제 조회 가능한 구 출력 참조만 재실행에 전달하고 새 `run_id`의 검수로 교체한다.
@@ -391,7 +403,10 @@ class MainState(TypedDict, total=False):
 19. 저장 목표의 `goal_ref = goal_id`, 실제 계약의 `holding_ref = holding_id` 연결이 정확하다. 일회성 참조는 영속 사실로 사용하지 않는다.
 20. 일회성 나이·소득 및 선택 분기 가정을 병합한 후 허용 필드만 전달한다. 날짜 정밀도와 `null/0/[]`가 보존된다.
 21. 동일 기준일·종료일이 아닌 분기는 비교를 제한하고, 실패한 분기의 수치와 실제 가입·수급 미확정 값을 확정 표시하지 않는다.
-22. 검증된 목표 실적과 계획/가정은 구분하며, 과거 Snapshot 조회에 실패하면 복원했다고 표시하지 않는다.
+22. 검증된 목표 실적과 계획/가정을 구분하고 과거 Snapshot 조회 실패를 복원 성공으로 표시하지 않는다.
+23. Profile이 이미 제공된 정보·과거 기억을 확인하여 필수 누락만 질문하고, 선택 정보 누락이나 일부 입력 대기로 독립 결과가 소실되지 않는다.
+24. 단일 범위의 여러 후보와 복수 목표는 가짜 시나리오를 만들지 않는다. 복수 분기 내부 비교 및 전체 비교가 함께 제공된다.
+25. LLM 장애 또는 추천 참조 누락에도 수락된 기본 결과·계산·유효한 대안·출처가 전달되고, 수락되지 않은 사실·비교·추천은 차단된다.
 
 세부 비교 회귀 테스트와 평가·호출 제한은 [`멀티에이전트_설계안.md` §13~§14](멀티에이전트_설계안.md) 참조.
 

@@ -1,36 +1,35 @@
 # Supervisor 개발 및 연동 가이드
 
-> **기준:** 2026-12-08 · 기존 main 기반 최소 입력 계약 및 선택 프로필 조회 보완
+> **기준:** main `9bb00fb5`의 현행 구현 참고 및 목표 책임 전환 안내.
 >
-> **기준 원본:** [GitHub main `dc145bb0`](https://github.com/encore-ai-campus/mle-01-final-team1/tree/dc145bb09e2717934a69aa15d85a377fed2bc2d3) · PR #85의 첫 상담 입력 확인 및 진행 표시 유지
+> **목표 책임의 정본:** [멀티에이전트 설계안](../architecture/멀티에이전트_설계안.md), [Profile Agent](Profile_Agent_설계안.md), [노드 권한과 전달 계약](../architecture/노드_권한과_전달_계약.md). 아래 §1의 변경된 권한을 우선 적용한다.
 >
-> **정본:** `docs/agents/Supervisor_Developer_Guide.md`. 기존 Supervisor 내부 README와 v30~v34의 현재 적용 계약을 이 문서로 통합한다. 각 템플릿 폴더의 `TEMPLATES.md`는 코드와 함께 유지하는 개발자용 상세 카탈로그이며 실행 설정 파일은 아니다. 과거 패치의 적용 방법이나 수치는 현행 기준으로 사용하지 않는다.
+> **현행과 전환 구분:** §2 이후의 기존 파일·함수·명령·템플릿·환경변수는 코드 이관 전 구현 참고다. Profile/Memory 별도 포트, 기존 질문 처리, Evidence/Reflection·검수 예비분이 남아 있는 경우 새 목표 구조로 이관할 대상이다. 이 문서 변경은 코드 변경 완료를 뜻하지 않는다.
 >
-> **검증 범위:** 원본 Git 객체 일치와 패키지 검사, Python 구문 및 독립 테스트를 확인한다. 실제 애플리케이션 전체 회귀와 운영 DB·LLM·웹 통합은 로컬에서 별도로 확인해야 한다.
+> 기존 테스트와 실제 DB/LLM/웹 통합을 전환 후 다시 검증한다. 기존 템플릿 폴더 `TEMPLATES.md`는 상세 카탈로그이며 새로운 고정 답변을 정의하지 않는다.
 
 ## 1. 목적과 책임
 
-Supervisor는 사용자의 상담 목적을 파악하고 필요한 정보를 확보한 뒤, 기존 전문 Agent에 전달할 **시나리오별 작업 명령과 실행 의존성(DAG)**을 준비하는 제어 계층이다. 기존처럼 모든 상담에서 LLM이 처음부터 계획을 작성하게 하지 않고, 검증된 상담 유형은 사전 정의된 시나리오 및 노드 연결 템플릿을 활용한다.
+Supervisor는 사용자 상담 목적에 맞는 필수/추가 정보, 시나리오, 전문 작업과 실행 의존성을 판단하는 제어 계층이다. **실제 사용자 정보의 조회·관리·기억·질문 및 응답 검증은 Profile Agent가 맡는다.** Supervisor는 기존 실행 계획·상위 상태·제한적 보완 제어를 유지한다.
 
 설계 원칙은 다음과 같다.
 
-- 단순 질문은 불필요한 프로필·메모리 조회, 상품·정책 검색을 생략한다.
-- 개인화 상담은 필요한 Profile/Memory 조회를 병렬 처리하고, 이미 확인된 값과 실제 필수 누락을 구분한다.
-- 경제적 대안을 비교할 때만 독립 시나리오를 생성한다. 상품 후보, 여러 금융 목표, 상호보완적 작업을 경제적 대안과 혼동하지 않는다.
-- 노드 연결은 전문 Agent의 작업 목적, 입력 범위, 선행 결과, 실행 순서를 구조화한다. 금융계산은 Fund의 검증된 도구가 담당한다.
-- 템플릿은 질문·답변·금융상품·금리·지원금의 고정 정답이 아니다. 실제 입력 및 검증된 근거를 사용한다.
-- 직접 계획 발행에 필요한 검증을 통과하지 못하면 기존 제한된 LLM 계획 경로로 전환한다. 승인·재계획·이전 상담 복원 등 안전성이 중요한 기존 경로를 보존한다.
+- 단순 질문은 불필요한 개인 정보, 기억 및 상품·정책 조회를 생략한다.
+- 개인화 상담의 목적별 필수/추가 요구를 Profile에 전달한다. Profile이 이미 확인된 사용자 정보·기억·계약을 활용하여 누락과 질문 후보를 반환한다.
+- 필수 정보 누락은 영향받는 작업만 보류하고 추가 정보 누락은 독립 결과를 차단하지 않는다. 질문 본문과 응답 확인은 Profile이 담당한다.
+- 독립적인 가상 재무 상태가 필요한 경우에만 시나리오를 분기한다. 후보·전략·목표의 수와 분기 수를 혼동하지 않는다.
+- 작업 목적·입력 범위·선행 결과·실행 순서를 구조화하고 전문 Agent의 검색·계산 내부 방식에는 개입하지 않는다. 템플릿은 유연한 계획 참고안이다.
+- 자체 검증과 Collector 수락을 통과한 결과만 선행 작업에 제공한다. 실제 고칠 수 있는 오류/필수 목적 누락만 실행 예산 내 보완한다. Final Advice의 조언 장애만으로 검색·계산을 반복하지 않는다.
 
-| 구성 | 책임 |
+| 구성 | 목표 책임 |
 |---|---|
-| Supervisor | 의도 분류, 정보 요구사항, 템플릿 선택 및 작업 계획, 추가 질문, 예외 판단 |
-| Profile | 사용자 필드 조회·검증·추출, 실제 프로필 변경 후보 준비 |
-| Memory | 이전 상담, 사용자 선호 및 결정 등 맥락 조회 |
-| Product | 금융상품 검색 및 공시·가입 조건 확인 |
-| Policy | 정책 검색 및 신청·수혜 조건 확인 |
-| Fund | 사용자 입력·검증된 참조에 근거한 재무계산 |
-| 상위 Validator / Dispatcher / Collector | 계획 검증, 작업별 독립 실행 및 최신 결과 수집 |
-| Evidence / Reflection / Final Advice | 근거·결과 검증, 전략 비교 및 최종 답변 종합 |
+| Supervisor | 의도, 목적별 정보 요구, 시나리오·작업 계획 및 상위 실행/승인 제어 |
+| Profile | 사용자 필드·현재 발화·계약 조회/검증, 상담 기억 조회/관리, 누락 질문 및 응답 해석, 변경 후보 준비 |
+| Product / Policy | 검색·자격·공시/모집·근거 자체 검증 |
+| Fund | 검증된 입력의 금융 계산 및 결과 자체 검증 |
+| Validator / Dispatcher / Collector | 계획·독립 실행·결과 수락/의존성 검사 |
+| Final Advice | 단일 범위 종합 및 복수 시나리오 간 재종합, 추천·상담 |
+| Output Guard / Renderer | 무결성 확인 및 기본 결과/조언 전달 |
 
 ### 1.1 Supervisor와 전문 Agent의 권한 경계
 
@@ -118,7 +117,7 @@ python backend/agent/supervisor/supervisor_main.py --catalog --output supervisor
 
 ## 3. 전체 구조
 
-### 3.1 처리 흐름
+### 3.1 처리 흐름 (이관 전 내부 구현 참고)
 
 ```mermaid
 flowchart TD
@@ -486,7 +485,7 @@ class TaskDraft(TypedDict):
 - `scenario_id`가 있는 작업은 해당 시나리오 범위에서 실행한다. 순환 의존·존재하지 않는 작업·분기 간 금지 연결을 반려한다.
 - `candidate_source_task_id`는 지정 검색 후보를 독립 Fund 작업으로 분리하는 상위 candidate fan-out 계약이다.
 - `status`, `run_id`, `revision`, `candidate_limit`, `fact_limit`은 서버가 관리·검증한다. 모델 또는 미리보기에서 임의 발행하지 않는다.
-- `node_commands`, `node_connections`, `control_flow`, `calculation_contract`, `waves`는 진단/미리보기 매니페스트이다. 실제 MainGraph는 검증된 `execution_plan.tasks`를 소비한다. Evidence, Reflection, Final Advice 등을 가짜 전문 작업으로 삽입하지 않는다.
+- `node_commands`, `node_connections`, `control_flow`, `calculation_contract`, `waves`는 진단/미리보기 매니페스트다. 실제 MainGraph는 검증된 `execution_plan.tasks`를 소비한다. Profile이나 Final Advice를 가짜 전문 작업으로 삽입하지 않는다. 기존 Evidence/Reflection은 이관 이후 독립 실행 단계에서 제거한다.
 
 예시: 맞춤 적금 추천의 연결 구조(간략 TaskDraft 예시).
 
@@ -631,7 +630,7 @@ flowchart TD
 | `CONSULTATION_REVIEW_RESERVE_CALLS` | 1 | Reflection 의미 검수용 모델 호출 확보 |
 | `CONSULTATION_MAX_CONCURRENCY` | 4 | 상위 작업 그래프 동시 실행 제한 |
 
-예비분은 단계 순서(작업 → Reflection → 최종 답변)대로 계층화된다. 작업 단계는 검수·최종 예비분을, Reflection은 최종 예비분을 쓸 수 없다. 예비분은 작업 단계에 최소 1회 호출이 남도록 자동으로 줄어든다. 실제 모드는 요청별 예산과 경로 선택을 보존한다. 초기 읽기는 별도의 통제된 사전 조회이며 동적 도구 호출 횟수와 동일하게 해석하지 않는다. 직접 계산·공개 조회의 계획용 LLM 호출이 생략돼도 전문 Agent 및 최종 답변 생성에 모델이 사용될 수 있다. `reason_calls`는 제어 노드 횟수와 관련되므로 실제 API 호출 수(`llm_calls`)와 구분한다. 기존 Langfuse 연결 및 운영 예산 보고서를 사용한다.
+현행 예비분은 기존 작업 → Reflection → 최종 답변의 단계별 정책을 따른다. 위 Reflection 예비분 환경변수는 기능 이관 및 소비처 전환을 검증한 후 정리할 대상이며, 문서 수정 시 실제 설정을 바꾸지 않는다. 목표 구조에서는 Collector의 결정론적 수락과 Final Advice의 필요한 상담/최종 전달 예비분을 보호한다. `reason_calls`와 실제 API `llm_calls`를 구분하고 기존 Langfuse·운영 예산 보고서를 유지한다.
 
 | 관측 출력 | 확인할 내용 |
 |---|---|
