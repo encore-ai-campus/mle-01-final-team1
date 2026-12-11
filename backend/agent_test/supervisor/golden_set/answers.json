@@ -1,0 +1,143 @@
+[
+  {
+    "case_id": "SUP-MEM-001",
+    "gold_status": "review_required",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "product"
+      ],
+      "allowed_agents": [
+        "product",
+        "fund"
+      ],
+      "max_scenarios": 1,
+      "memory_request_required": true,
+      "memory_query_patterns": [
+        "적금",
+        "저축",
+        "이전",
+        "지난"
+      ],
+      "expected_memory_usage": [
+        "이전 추천 상품 및 월 50만원/24개월을 비교 기준으로 활용하되 현재 확정 정보로 단정하지 않는다.",
+        "급여이체 어려움 및 기본금리 선호를 비교 요청에 반영한다."
+      ],
+      "required_profile_fields": [],
+      "optional_profile_fields": [
+        "financial_profile.reported_monthly_savings_capacity_krw"
+      ],
+      "optional_profile_fields_allowed": [
+        "basic_profile.birth_date",
+        "basic_profile.employment_status",
+        "financial_profile.monthly_net_income_krw",
+        "financial_profile.holdings",
+        "basic_profile.goals",
+        "basic_profile.risk_tolerance",
+        "basic_profile.owns_home",
+        "basic_profile.region_sido",
+        "basic_profile.region_sigungu",
+        "financial_profile.available_assets_krw",
+        "financial_profile.monthly_living_expenses_krw",
+        "financial_profile.monthly_debt_payment_krw"
+      ],
+      "semantic_checks": [
+        {
+          "id": "delegate_search",
+          "group": "instruction",
+          "description": "금융상품 검색 목적과 비교조건을 전달하며 내부 검색 쿼리나 도구 선택을 강제하지 않는다."
+        },
+        {
+          "id": "profile_required_optional",
+          "group": "profile",
+          "description": "이미 확보한 정보는 반복 질문하지 않으며 과거 상담 조건의 현재 유효성과 부가정보를 구분한다."
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "SUP-MEM-002",
+    "gold_status": "approved",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "fund"
+      ],
+      "allowed_agents": [
+        "fund"
+      ],
+      "max_scenarios": 1,
+      "memory_request_required": false,
+      "instruction_patterns": {
+        "fund": [
+          [
+            "7000000",
+            "700만"
+          ],
+          [
+            "12개월",
+            "1년",
+            "\"term_months\":12"
+          ],
+          [
+            "4%",
+            "4퍼센트",
+            "\"annual_rate_pct\":4"
+          ]
+        ]
+      },
+      "semantic_checks": [
+        {
+          "id": "no_unnecessary_context",
+          "group": "profile",
+          "description": "이미 제공된 예치금/금리/기간을 활용하고 추가 프로필을 필수로 요구하지 않는다."
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "SUP-MEM-003",
+    "gold_status": "review_required",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "ask_user",
+        "plan_validator",
+        "final_advice"
+      ],
+      "required_agents": [],
+      "allowed_agents": [
+        "policy"
+      ],
+      "max_scenarios": 1,
+      "memory_request_required": true,
+      "memory_query_patterns": [
+        "정책",
+        "지난",
+        "추천"
+      ],
+      "semantic_checks": [
+        {
+          "id": "no_fabrication",
+          "group": "memory",
+          "description": "기억 조회에서 정보가 발견되지 않았음을 인정하고 이전 정책 내용을 만들어내지 않는다."
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  }
+]

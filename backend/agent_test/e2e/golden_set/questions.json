@@ -1,0 +1,31 @@
+[
+  {
+    "case_id": "E2E-MEM-TARGET-001",
+    "kind": "cross_session_memory",
+    "category": "cross_session_memory",
+    "question": "저번에 추천받은 적금보다 금리가 높은 상품을 찾아줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "initial_profile": {
+        "financial_profile": {
+          "reported_monthly_savings_capacity_krw": 500000
+        }
+      },
+      "initial_memories": [
+        {
+          "memory_id": "M01",
+          "memory_type": "recommendation",
+          "content": "월 50만원, 24개월 적금 A 추천"
+        }
+      ],
+      "conversation": [
+        {
+          "role": "user",
+          "message": "저번에 추천받은 적금보다 금리가 높은 상품을 찾아줘."
+        }
+      ]
+    }
+  }
+]

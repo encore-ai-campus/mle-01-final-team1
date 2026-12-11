@@ -1,0 +1,25 @@
+[
+  {
+    "case_id": "E2E-MEM-TARGET-001",
+    "gold_status": "draft",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": null,
+    "expected": {
+      "required_agents": [
+        "product"
+      ],
+      "expected_memory_ids": [
+        "M01"
+      ],
+      "expected_status": "completed",
+      "expected_outcomes": [
+        "다른 세션의 적금 기억 조회",
+        "비교 조건 복원",
+        "현재 금리 검색 및 비교",
+        "타 사용자 기억 차단"
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  }
+]

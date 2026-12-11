@@ -1,0 +1,108 @@
+"""Single interactive entry point: python -m agent_test.run or python agent_test/run.py."""
+from __future__ import annotations
+if __package__ in (None,''):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]));__package__='agent_test'
+
+import argparse, json, os, sys, unittest
+from pathlib import Path
+from .common.schema import AGENTS, ROOT, BACKEND, load_cases, load_metrics, write
+from .common.bootstrap import initialize
+from .common.options import Options
+from .common.runner import execute, select_cases, compare
+
+NAMES=['슈퍼바이저','프로필 에이전트 (기억 포함)','금융상품 검색 에이전트','정책 검색 에이전트','펀드 에이전트','파이널 어드바이스','전체 상담 E2E']
+
+
+def load_env():
+    # Existing backend environment; no new dependency and no key values printed.
+    try:
+        from dotenv import load_dotenv
+    except ImportError:return
+    load_dotenv(BACKEND/'.env',override=False)
+
+
+def print_json(obj):print(json.dumps(obj,ensure_ascii=False,indent=2,default=str))
+
+
+def validate():
+    print_json(initialize());bad=False
+    for agent in AGENTS:
+        try:
+            c=load_cases(agent);load_metrics(agent)
+            print(f'{agent}: {len(c)} golden cases; fixture={sum("fixture" in x["modes"] for x in c)}, live={sum("live" in x["modes"] for x in c)}')
+        except Exception as exc:bad=True;print(f'{agent}: {type(exc).__name__}: {exc}')
+    tests=unittest.defaultTestLoader.discover(str(ROOT/'tests'),pattern='test_*.py',top_level_dir=str(BACKEND))
+    result=unittest.TextTestRunner(verbosity=2).run(tests)
+    return 1 if bad or not result.wasSuccessful() else 0
+
+
+def menu():
+    print_json(initialize())
+    while True:
+        print('\n========== Agent Evaluation ==========')
+        for i,n in enumerate(NAMES,1):print(f'{i}. {n}')
+        print('8. 전체 에이전트 평가 (1~7)\n9. 골든셋 / 평가기 검증 (API 없음)\n0. 종료')
+        try:choice=input('번호 입력: ').strip()
+        except (EOFError,KeyboardInterrupt):return 0
+        if choice=='0':return 0
+        if choice=='9':validate();continue
+        if choice not in {str(i) for i in range(1,9)}:print('0~9 사이 번호를 입력하세요.');continue
+        targets=list(AGENTS) if choice=='8' else [AGENTS[int(choice)-1]]
+        try:
+            mode=input('실행 모드: 1=Fixture/Replay (무료), 2=Live (실제 API/DB) [1]: ').strip() or '1'
+            if mode not in ('1','2'):print('잘못된 실행 모드');continue
+            mode='live' if mode=='2' else 'fixture';judge=False;allow=False;version=None
+            if mode=='live':
+                if input('실제 API 비용 및 테스트 DB 사용에 동의합니까? (y/N): ').strip().lower()!='y':continue
+                load_env()
+                judge=input('별도 LLM 의미 채점 사용? (y/N): ').strip().lower()=='y'
+                version=input('검증된 DB 스냅샷 버전 (없으면 Enter): ').strip() or None
+                if 'e2e' in targets:allow=input('localhost 전용 합성 계정 테스트 서버를 준비했습니까? E2E 실행 허용 (y/N): ').strip().lower()=='y'
+            scope=input('범위: 1=전체, 2=앞 3개, 3=이전 오답만 [1]: ').strip() or '1'
+            if scope not in ('1','2','3'):print('잘못된 범위');continue
+            execute(targets,Options(mode=mode,judge=judge,data_version=version,allow_e2e=allow),quick=scope=='2',failed_only=scope=='3')
+        except (EOFError,KeyboardInterrupt):print('\n취소');continue
+        except Exception as exc:print('실행 준비 오류:',type(exc).__name__)
+
+
+def main(argv=None):
+    p=argparse.ArgumentParser(description='통합 에이전트 평가기')
+    which=p.add_mutually_exclusive_group();which.add_argument('--agent',choices=AGENTS);which.add_argument('--all',action='store_true')
+    p.add_argument('--mode',choices=['fixture','live'],default='fixture');p.add_argument('--judge',action='store_true');p.add_argument('--judge-model');p.add_argument('--allow-e2e',action='store_true');p.add_argument('--base-url',default='http://127.0.0.1:8000');p.add_argument('--timeout',type=int,default=180);p.add_argument('--max-reason-calls',type=int,default=6);p.add_argument('--data-version');p.add_argument('--case',nargs='+');p.add_argument('--quick',action='store_true');p.add_argument('--failed-only',action='store_true');p.add_argument('--include-multi',action='store_true')
+    action=p.add_mutually_exclusive_group();action.add_argument('--check',action='store_true');action.add_argument('--init',action='store_true');action.add_argument('--list',action='store_true');action.add_argument('--compare',action='store_true');action.add_argument('--export-catalog',choices=['product','policy']);action.add_argument('--build-gold',type=Path)
+    p.add_argument('--out',type=Path)
+    args=p.parse_args(argv)
+    if args.judge and args.mode!='live':p.error('--judge requires --mode live')
+    if args.case and not args.agent:p.error('--case requires --agent')
+    if args.timeout<=0 or args.max_reason_calls<=0:p.error('positive time/call limits required')
+    if args.check:return validate()
+    if args.init:print_json(initialize());return 0
+    if args.export_catalog:
+        if not args.out:p.error('--export-catalog requires --out path')
+        from .common.catalog import export_catalog
+        try:print_json(export_catalog(args.export_catalog,args.out));return 0
+        except Exception as exc:print('Catalog export failed:',type(exc).__name__);return 2
+    if args.build_gold:
+        from .common.catalog import build_gold
+        try:print_json(build_gold(args.build_gold));return 0
+        except Exception as exc:print('Gold build failed:',type(exc).__name__);return 2
+    if not (args.agent or args.all or args.list or args.compare):return menu()
+    print_json(initialize())
+    targets=[args.agent] if args.agent else list(AGENTS)
+    if args.list:
+        for a in targets:
+            print('\n'+a)
+            try:
+                for c in select_cases(a,args.mode,ids=args.case,quick=args.quick,failed_only=args.failed_only,include_multi=args.include_multi):print(c['case_id'],c['gold_status'],c['question'])
+            except ValueError as exc:print(exc);return 2
+        return 0
+    if args.compare:print_json([compare(a,args.mode) for a in targets]);return 0
+    if args.mode=='live':load_env()
+    opts=Options(mode=args.mode,judge=args.judge,judge_model=args.judge_model,base_url=args.base_url,timeout=args.timeout,data_version=args.data_version,max_reason_calls=args.max_reason_calls,allow_e2e=args.allow_e2e)
+    summary=execute(targets,opts,ids=args.case,quick=args.quick,failed_only=args.failed_only,include_multi=args.include_multi)
+    # 0 only when all selected suites actually passed. Review/not_run is not success.
+    return 0 if summary and all(s.get('run_status')=='finished' and s.get('planned_cases',0)>0 and s.get('status_counts',{}).get('passed',0)==s['planned_cases'] for s in summary.values()) else 1
+
+if __name__=='__main__':raise SystemExit(main())

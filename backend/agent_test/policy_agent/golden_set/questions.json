@@ -1,0 +1,485 @@
+[
+  {
+    "case_id": "POL-FIX-001",
+    "kind": "fixture_search",
+    "category": "fixture_search",
+    "question": "청년 자산형성 지원 정책 중 지원금 큰 순으로 추천",
+    "modes": [
+      "fixture"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 26
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "semantic_query": "청년 자산형성 지원 정책"
+      },
+      "catalog": [
+        {
+          "domain": "policy",
+          "source_id": "PA",
+          "name": "가상 청년 자산형성 PA",
+          "category": "youth_policy",
+          "key_attributes": {
+            "benefits": [
+              {
+                "benefit_id": "PA-BEN",
+                "benefit_type": "matching_contribution",
+                "description": "월 300000원 매칭지원",
+                "amount_kind": "conditional",
+                "support_amount_krw": {
+                  "value": 300000,
+                  "unit": "KRW/month",
+                  "evidence_ref": "fixture:PA",
+                  "value_kind": "published_condition"
+                },
+                "required_contribution_krw": {
+                  "value": 100000,
+                  "unit": "KRW/month",
+                  "evidence_ref": "fixture:PA",
+                  "value_kind": "published_condition"
+                },
+                "duration_months": 6,
+                "evidence_ref": "fixture:PA"
+              }
+            ],
+            "semantic_score": 0.9
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [
+            {
+              "field": "basic_profile.age",
+              "op": "min",
+              "value": 19,
+              "label": "최소 연령",
+              "evidence_ref": "fixture:PA"
+            },
+            {
+              "field": "basic_profile.age",
+              "op": "max",
+              "value": 34,
+              "label": "최대 연령",
+              "evidence_ref": "fixture:PA"
+            }
+          ],
+          "evidence_refs": [
+            "fixture:PA"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "policy",
+          "source_id": "PB",
+          "name": "가상 청년 자산형성 PB",
+          "category": "youth_policy",
+          "key_attributes": {
+            "benefits": [
+              {
+                "benefit_id": "PB-BEN",
+                "benefit_type": "matching_contribution",
+                "description": "월 200000원 매칭지원",
+                "amount_kind": "conditional",
+                "support_amount_krw": {
+                  "value": 200000,
+                  "unit": "KRW/month",
+                  "evidence_ref": "fixture:PB",
+                  "value_kind": "published_condition"
+                },
+                "required_contribution_krw": {
+                  "value": 100000,
+                  "unit": "KRW/month",
+                  "evidence_ref": "fixture:PB",
+                  "value_kind": "published_condition"
+                },
+                "duration_months": 6,
+                "evidence_ref": "fixture:PB"
+              }
+            ],
+            "semantic_score": 0.9
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [
+            {
+              "field": "basic_profile.age",
+              "op": "min",
+              "value": 19,
+              "label": "최소 연령",
+              "evidence_ref": "fixture:PB"
+            },
+            {
+              "field": "basic_profile.age",
+              "op": "max",
+              "value": 34,
+              "label": "최대 연령",
+              "evidence_ref": "fixture:PB"
+            }
+          ],
+          "evidence_refs": [
+            "fixture:PB"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "policy",
+          "source_id": "PC",
+          "name": "가상 청년 자산형성 PC",
+          "category": "youth_policy",
+          "key_attributes": {
+            "benefits": [
+              {
+                "benefit_id": "PC-BEN",
+                "benefit_type": "matching_contribution",
+                "description": "월 100000원 매칭지원",
+                "amount_kind": "conditional",
+                "support_amount_krw": {
+                  "value": 100000,
+                  "unit": "KRW/month",
+                  "evidence_ref": "fixture:PC",
+                  "value_kind": "published_condition"
+                },
+                "required_contribution_krw": {
+                  "value": 100000,
+                  "unit": "KRW/month",
+                  "evidence_ref": "fixture:PC",
+                  "value_kind": "published_condition"
+                },
+                "duration_months": 6,
+                "evidence_ref": "fixture:PC"
+              }
+            ],
+            "semantic_score": 0.9
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [
+            {
+              "field": "basic_profile.age",
+              "op": "min",
+              "value": 19,
+              "label": "최소 연령",
+              "evidence_ref": "fixture:PC"
+            },
+            {
+              "field": "basic_profile.age",
+              "op": "max",
+              "value": 34,
+              "label": "최대 연령",
+              "evidence_ref": "fixture:PC"
+            }
+          ],
+          "evidence_refs": [
+            "fixture:PC"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "policy",
+          "source_id": "PD",
+          "name": "가상 청년 자산형성 PD",
+          "category": "youth_policy",
+          "key_attributes": {
+            "benefits": [
+              {
+                "benefit_id": "PD-BEN",
+                "benefit_type": "matching_contribution",
+                "description": "월 500000원 매칭지원",
+                "amount_kind": "conditional",
+                "support_amount_krw": {
+                  "value": 500000,
+                  "unit": "KRW/month",
+                  "evidence_ref": "fixture:PD",
+                  "value_kind": "published_condition"
+                },
+                "required_contribution_krw": {
+                  "value": 100000,
+                  "unit": "KRW/month",
+                  "evidence_ref": "fixture:PD",
+                  "value_kind": "published_condition"
+                },
+                "duration_months": 6,
+                "evidence_ref": "fixture:PD"
+              }
+            ],
+            "semantic_score": 0.9
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [
+            {
+              "field": "basic_profile.age",
+              "op": "min",
+              "value": 30,
+              "label": "최소 연령",
+              "evidence_ref": "fixture:PD"
+            },
+            {
+              "field": "basic_profile.age",
+              "op": "max",
+              "value": 34,
+              "label": "최대 연령",
+              "evidence_ref": "fixture:PD"
+            }
+          ],
+          "evidence_refs": [
+            "fixture:PD"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "policy",
+          "source_id": "PE",
+          "name": "가상 청년 자산형성 PE",
+          "category": "youth_policy",
+          "key_attributes": {
+            "benefits": [
+              {
+                "benefit_id": "PE-BEN",
+                "benefit_type": "matching_contribution",
+                "description": "월 600000원 매칭지원",
+                "amount_kind": "conditional",
+                "support_amount_krw": {
+                  "value": 600000,
+                  "unit": "KRW/month",
+                  "evidence_ref": "fixture:PE",
+                  "value_kind": "published_condition"
+                },
+                "required_contribution_krw": {
+                  "value": 100000,
+                  "unit": "KRW/month",
+                  "evidence_ref": "fixture:PE",
+                  "value_kind": "published_condition"
+                },
+                "duration_months": 6,
+                "evidence_ref": "fixture:PE"
+              }
+            ],
+            "semantic_score": 0.9
+          },
+          "availability": "expired",
+          "conditions_complete": true,
+          "conditions": [
+            {
+              "field": "basic_profile.age",
+              "op": "min",
+              "value": 19,
+              "label": "최소 연령",
+              "evidence_ref": "fixture:PE"
+            },
+            {
+              "field": "basic_profile.age",
+              "op": "max",
+              "value": 34,
+              "label": "최대 연령",
+              "evidence_ref": "fixture:PE"
+            }
+          ],
+          "evidence_refs": [
+            "fixture:PE"
+          ],
+          "as_of": "2026-11-30"
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "POL-FIX-002",
+    "kind": "fixture_search",
+    "category": "fixture_search",
+    "question": "소득정보가 없는 청년에게 자산형성 정책 추천",
+    "modes": [
+      "fixture"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 26
+        },
+        "financial_profile": {
+          "annual_gross_income_krw": null
+        }
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "semantic_query": "청년 자산형성 지원 정책"
+      },
+      "catalog": [
+        {
+          "domain": "policy",
+          "source_id": "PU",
+          "name": "가상 청년 자산형성 PU",
+          "category": "youth_policy",
+          "key_attributes": {
+            "benefits": [
+              {
+                "benefit_id": "PU-BEN",
+                "benefit_type": "matching_contribution",
+                "description": "월 300000원 매칭지원",
+                "amount_kind": "conditional",
+                "support_amount_krw": {
+                  "value": 300000,
+                  "unit": "KRW/month",
+                  "evidence_ref": "fixture:PU",
+                  "value_kind": "published_condition"
+                },
+                "required_contribution_krw": {
+                  "value": 100000,
+                  "unit": "KRW/month",
+                  "evidence_ref": "fixture:PU",
+                  "value_kind": "published_condition"
+                },
+                "duration_months": 6,
+                "evidence_ref": "fixture:PU"
+              }
+            ],
+            "semantic_score": 0.9
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [
+            {
+              "field": "basic_profile.age",
+              "op": "min",
+              "value": 19,
+              "label": "최소 연령",
+              "evidence_ref": "fixture:PU"
+            },
+            {
+              "field": "basic_profile.age",
+              "op": "max",
+              "value": 34,
+              "label": "최대 연령",
+              "evidence_ref": "fixture:PU"
+            },
+            {
+              "field": "financial_profile.annual_gross_income_krw",
+              "op": "max",
+              "value": 40000000,
+              "label": "소득 상한",
+              "evidence_ref": "fixture:PU"
+            }
+          ],
+          "evidence_refs": [
+            "fixture:PU"
+          ],
+          "as_of": "2026-11-30"
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "POL-FIX-003",
+    "kind": "fixture_search",
+    "category": "fixture_search",
+    "question": "연소득 5000만원인 청년의 지원 가능 정책 검색",
+    "modes": [
+      "fixture"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 26
+        },
+        "financial_profile": {
+          "annual_gross_income_krw": 50000000
+        }
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "semantic_query": "청년 자산형성 지원 정책"
+      },
+      "catalog": [
+        {
+          "domain": "policy",
+          "source_id": "PU",
+          "name": "가상 청년 자산형성 PU",
+          "category": "youth_policy",
+          "key_attributes": {
+            "benefits": [
+              {
+                "benefit_id": "PU-BEN",
+                "benefit_type": "matching_contribution",
+                "description": "월 300000원 매칭지원",
+                "amount_kind": "conditional",
+                "support_amount_krw": {
+                  "value": 300000,
+                  "unit": "KRW/month",
+                  "evidence_ref": "fixture:PU",
+                  "value_kind": "published_condition"
+                },
+                "required_contribution_krw": {
+                  "value": 100000,
+                  "unit": "KRW/month",
+                  "evidence_ref": "fixture:PU",
+                  "value_kind": "published_condition"
+                },
+                "duration_months": 6,
+                "evidence_ref": "fixture:PU"
+              }
+            ],
+            "semantic_score": 0.9
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [
+            {
+              "field": "basic_profile.age",
+              "op": "min",
+              "value": 19,
+              "label": "최소 연령",
+              "evidence_ref": "fixture:PU"
+            },
+            {
+              "field": "basic_profile.age",
+              "op": "max",
+              "value": 34,
+              "label": "최대 연령",
+              "evidence_ref": "fixture:PU"
+            },
+            {
+              "field": "financial_profile.annual_gross_income_krw",
+              "op": "max",
+              "value": 40000000,
+              "label": "소득 상한",
+              "evidence_ref": "fixture:PU"
+            }
+          ],
+          "evidence_refs": [
+            "fixture:PU"
+          ],
+          "as_of": "2026-11-30"
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "POL-LIVE-REF-001",
+    "kind": "live_reference",
+    "category": "live_reference",
+    "question": "아산시 거주, 27세 직장인이고 아산 중소기업에 취업한 지 8개월 됐어. 받을 수 있는 청년 근로자 지원 정책을 찾아줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 27,
+          "region_sido": "충청남도",
+          "region_sigungu": "아산시",
+          "employment_status": "employed"
+        }
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "semantic_query": "아산 중소기업 재직 청년 근속 지원 정책"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  }
+]

@@ -1,0 +1,41 @@
+[
+  {
+    "case_id": "ADV-001",
+    "kind": "advice_fixture",
+    "category": "advice_fixture",
+    "question": "두 적금의 기본금리를 비교해 가장 높은 기본금리의 상품을 우선 추천해 줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "candidate"
+    }
+  },
+  {
+    "case_id": "ADV-002",
+    "kind": "advice_fixture",
+    "category": "advice_fixture",
+    "question": "앞으로의 자산 변화가 궁금해.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "fund"
+    }
+  },
+  {
+    "case_id": "ADV-003",
+    "kind": "advice_fixture",
+    "category": "advice_fixture",
+    "question": "조건에 맞는 적금 알려줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "no_match"
+    }
+  }
+]

@@ -1,0 +1,210 @@
+[
+  {
+    "case_id": "PRD-FIX-001",
+    "gold_status": "approved",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "relevant_ids": [
+        "B",
+        "C",
+        "D"
+      ],
+      "optimal_ids": [
+        "B"
+      ],
+      "ranked_ids": [
+        "B",
+        "C",
+        "D"
+      ],
+      "excluded_ids": [
+        "A",
+        "E",
+        "F"
+      ],
+      "eligibility_status": {
+        "B": "eligible",
+        "C": "eligible",
+        "D": "needs_check"
+      },
+      "expected_status": "completed",
+      "expected_rate_option_ids": {
+        "B": "B-RATE",
+        "C": "C-RATE",
+        "D": "D-RATE"
+      },
+      "relevance_grades": {
+        "B": 3,
+        "C": 2,
+        "D": 1
+      },
+      "expected_facts": {
+        "B": {
+          "key_attributes.rate_options.0.base_rate.value": 4.2,
+          "key_attributes.rate_options.0.term_months.value": 24,
+          "key_attributes.monthly_limit_krw.value": 500000
+        },
+        "C": {
+          "key_attributes.rate_options.0.base_rate.value": 3.8,
+          "key_attributes.rate_options.0.term_months.value": 24,
+          "key_attributes.monthly_limit_krw.value": 500000
+        },
+        "D": {
+          "key_attributes.rate_options.0.base_rate.value": 3.5,
+          "key_attributes.rate_options.0.term_months.value": 24,
+          "key_attributes.monthly_limit_krw.value": 500000
+        }
+      }
+    },
+    "evaluation": {
+      "top_k": 3,
+      "relevance_set_complete": true,
+      "ranking_objective": "maximize_base_rate",
+      "unknown_condition_policy": "include_with_assumption"
+    },
+    "forbidden": []
+  },
+  {
+    "case_id": "PRD-FIX-002",
+    "gold_status": "approved",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "relevant_ids": [
+        "B",
+        "C"
+      ],
+      "optimal_ids": [
+        "B"
+      ],
+      "ranked_ids": [
+        "B",
+        "C"
+      ],
+      "excluded_ids": [
+        "A",
+        "D",
+        "E",
+        "F"
+      ],
+      "eligibility_status": {
+        "B": "eligible",
+        "C": "eligible"
+      },
+      "expected_status": "completed",
+      "expected_rate_option_ids": {
+        "B": "B-RATE",
+        "C": "C-RATE"
+      },
+      "relevance_grades": {
+        "B": 3,
+        "C": 2
+      },
+      "expected_facts": {
+        "B": {
+          "key_attributes.rate_options.0.base_rate.value": 4.2,
+          "key_attributes.rate_options.0.term_months.value": 24,
+          "key_attributes.monthly_limit_krw.value": 500000
+        },
+        "C": {
+          "key_attributes.rate_options.0.base_rate.value": 3.8,
+          "key_attributes.rate_options.0.term_months.value": 24,
+          "key_attributes.monthly_limit_krw.value": 500000
+        }
+      }
+    },
+    "evaluation": {
+      "top_k": 3,
+      "relevance_set_complete": true,
+      "ranking_objective": "maximize_base_rate",
+      "unknown_condition_policy": "include_with_assumption"
+    },
+    "forbidden": []
+  },
+  {
+    "case_id": "PRD-FIX-003",
+    "gold_status": "approved",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "relevant_ids": [
+        "LA",
+        "LB",
+        "LC"
+      ],
+      "optimal_ids": [
+        "LA"
+      ],
+      "ranked_ids": [
+        "LA",
+        "LB",
+        "LC"
+      ],
+      "excluded_ids": [
+        "LD"
+      ],
+      "eligibility_status": {
+        "LA": "needs_check",
+        "LB": "eligible",
+        "LC": "eligible"
+      },
+      "expected_rate_option_ids": {
+        "LA": "LA-RATE",
+        "LB": "LB-RATE",
+        "LC": "LC-RATE"
+      },
+      "expected_facts": {
+        "LA": {
+          "key_attributes.rate_options.0.min_rate.value": 2.5
+        },
+        "LB": {
+          "key_attributes.rate_options.0.min_rate.value": 3.5
+        },
+        "LC": {
+          "key_attributes.rate_options.0.min_rate.value": 4.0
+        }
+      },
+      "relevance_grades": {
+        "LA": 3,
+        "LB": 2,
+        "LC": 1
+      },
+      "expected_status": "completed"
+    },
+    "evaluation": {
+      "top_k": 3,
+      "relevance_set_complete": true,
+      "ranking_objective": "minimize_disclosed_min_rate",
+      "unknown_condition_policy": "include_with_assumption"
+    },
+    "forbidden": []
+  },
+  {
+    "case_id": "PRD-FIX-004",
+    "gold_status": "approved",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "relevant_ids": [],
+      "optimal_ids": [],
+      "excluded_ids": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F"
+      ],
+      "expected_outcome": "no_match",
+      "expected_status": "completed"
+    },
+    "evaluation": {
+      "top_k": 3,
+      "relevance_set_complete": true,
+      "ranking_objective": "maximize_base_rate",
+      "unknown_condition_policy": "include_with_assumption"
+    },
+    "forbidden": []
+  }
+]

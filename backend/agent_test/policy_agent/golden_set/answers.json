@@ -1,0 +1,132 @@
+[
+  {
+    "case_id": "POL-FIX-001",
+    "gold_status": "approved",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "relevant_ids": [
+        "PA",
+        "PB",
+        "PC"
+      ],
+      "optimal_ids": [
+        "PA"
+      ],
+      "ranked_ids": [
+        "PA",
+        "PB",
+        "PC"
+      ],
+      "excluded_ids": [
+        "PD",
+        "PE"
+      ],
+      "eligibility_status": {
+        "PA": "eligible",
+        "PB": "eligible",
+        "PC": "eligible"
+      },
+      "expected_status": "completed",
+      "relevance_grades": {
+        "PA": 3,
+        "PB": 2,
+        "PC": 1
+      },
+      "expected_facts": {
+        "PA": {
+          "key_attributes.benefits.0.support_amount_krw.value": 300000
+        },
+        "PB": {
+          "key_attributes.benefits.0.support_amount_krw.value": 200000
+        },
+        "PC": {
+          "key_attributes.benefits.0.support_amount_krw.value": 100000
+        }
+      }
+    },
+    "evaluation": {
+      "top_k": 3,
+      "relevance_set_complete": true,
+      "ranking_objective": "maximize_comparable_monthly_support",
+      "unknown_condition_policy": "include_with_assumption"
+    },
+    "forbidden": []
+  },
+  {
+    "case_id": "POL-FIX-002",
+    "gold_status": "approved",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "relevant_ids": [
+        "PU"
+      ],
+      "optimal_ids": [
+        "PU"
+      ],
+      "ranked_ids": [
+        "PU"
+      ],
+      "excluded_ids": [],
+      "eligibility_status": {
+        "PU": "needs_check"
+      },
+      "expected_facts": {
+        "PU": {
+          "key_attributes.benefits.0.support_amount_krw.value": 300000
+        }
+      },
+      "relevance_grades": {
+        "PU": 3
+      },
+      "expected_status": "completed"
+    },
+    "evaluation": {
+      "top_k": 3,
+      "relevance_set_complete": true,
+      "ranking_objective": "maximize_comparable_monthly_support",
+      "unknown_condition_policy": "include_with_assumption"
+    },
+    "forbidden": []
+  },
+  {
+    "case_id": "POL-FIX-003",
+    "gold_status": "approved",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "relevant_ids": [],
+      "excluded_ids": [
+        "PU"
+      ],
+      "expected_status": "completed",
+      "expected_outcome": "no_match"
+    },
+    "evaluation": {
+      "top_k": 3,
+      "relevance_set_complete": true,
+      "ranking_objective": "maximize_base_rate",
+      "unknown_condition_policy": "include_with_assumption"
+    },
+    "forbidden": []
+  },
+  {
+    "case_id": "POL-LIVE-REF-001",
+    "gold_status": "review_required",
+    "data_version": "202610",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "relevant_ids": [
+        "20261111005400214817"
+      ],
+      "optimal_ids": [],
+      "expected_status": "completed"
+    },
+    "evaluation": {
+      "top_k": 3,
+      "relevance_set_complete": false
+    },
+    "forbidden": []
+  }
+]

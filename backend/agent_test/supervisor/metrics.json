@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "weights": {
+    "plan": 30,
+    "instruction": 25,
+    "profile": 25,
+    "memory": 20
+  },
+  "pass_threshold": 80,
+  "must_pass": [
+    "route",
+    "required_agents",
+    "allowed_agents",
+    "branch_count",
+    "memory_request_presence"
+  ],
+  "note": "Initial proposed threshold/weights; freeze before official benchmark. Scores are within agent only."
+}

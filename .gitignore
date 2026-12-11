@@ -37,3 +37,18 @@ data/processed/youth_policy_embeddings.db*
 
 # Local backend logs and development evaluation data (never commit)
 /backend/logs/
+
+
+# Multi-Agent 통합 평가 결과 및 임시 파일
+/backend/agent_test/*/results/*
+!/backend/agent_test/*/results/.gitkeep
+
+/backend/agent_test/reports/*
+!/backend/agent_test/reports/.gitkeep
+
+# 로컬 DB 카탈로그 추출본
+/backend/agent_test/catalog_products.json
+/backend/agent_test/catalog_policies.json
+
+# 평가 임시 파일
+/backend/agent_test/**/*.tmp
