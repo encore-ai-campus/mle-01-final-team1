@@ -1,5 +1,5 @@
 from copy import deepcopy
-from ..common.metrics import check, at, MISSING, exact
+from ..common.metrics import check, at
 from ..common.report import record
 
 

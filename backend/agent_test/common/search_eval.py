@@ -2,8 +2,7 @@
 from __future__ import annotations
 from copy import deepcopy
 from datetime import date
-from uuid import uuid4
-from .metrics import check, exact, na, at, MISSING, ranked_metrics
+from .metrics import check, exact, na, at, ranked_metrics
 from .report import record
 from .options import NotSupported
 from .judge import semantic_checks

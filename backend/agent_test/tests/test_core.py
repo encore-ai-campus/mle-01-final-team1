@@ -1,5 +1,4 @@
 """Framework tests only; the actual agents are exercised through the evaluation menu."""
-import json
 import socket
 import tempfile
 import unittest

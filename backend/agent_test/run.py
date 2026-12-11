@@ -5,9 +5,9 @@ if __package__ in (None,''):
     from pathlib import Path
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]));__package__='agent_test'
 
-import argparse, json, os, sys, unittest
+import argparse, json, sys, unittest
 from pathlib import Path
-from .common.schema import AGENTS, ROOT, BACKEND, load_cases, load_metrics, write
+from .common.schema import AGENTS, ROOT, BACKEND, load_cases, load_metrics
 from .common.bootstrap import initialize
 from .common.options import Options
 from .common.runner import execute, select_cases, compare

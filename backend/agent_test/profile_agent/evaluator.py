@@ -2,7 +2,7 @@
 No fake profile writes; no production DB is touched by these cases.
 """
 from copy import deepcopy
-from ..common.metrics import check, exact, set_metrics, na, at, MISSING
+from ..common.metrics import check, exact, set_metrics, MISSING
 from ..common.report import record
 from ..common.options import NotSupported
 

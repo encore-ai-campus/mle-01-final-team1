@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from .schema import ROOT, BACKEND, read, write, digest, safe_json
+from .schema import ROOT, BACKEND, read, write, digest
 
 QUERIES={
  'product': '''MATCH (p:FinancialProduct)-[:HAS_PRODUCT_TYPE]->(t:ProductType)

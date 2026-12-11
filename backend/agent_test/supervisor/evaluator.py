@@ -1,7 +1,7 @@
 """Actual Supervisor with read-only synthetic services, one scenario at most."""
 from copy import deepcopy
 import json
-from ..common.metrics import check, exact, set_metrics, matches_any, na
+from ..common.metrics import check, exact, set_metrics, matches_any
 from ..common.report import record
 from ..common.judge import semantic_checks
 from ..common.options import NeedsLive

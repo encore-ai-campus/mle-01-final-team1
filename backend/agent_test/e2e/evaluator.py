@@ -1,10 +1,9 @@
 """Use the current authenticated API E2E runner. Do not simulate actual E2E success."""
 from __future__ import annotations
-from pathlib import Path
 import subprocess, sys, os, csv, json
 from urllib.parse import urlsplit
 from ..common.schema import BACKEND, REPO, read
-from ..common.metrics import check, exact
+from ..common.metrics import check
 from ..common.report import record
 from ..common.judge import semantic_checks
 from ..common.search_eval import candidate_id

@@ -1,11 +1,8 @@
 from __future__ import annotations
 import os, sys, importlib, subprocess, time
 from datetime import datetime, timezone, timedelta
-from pathlib import Path
 from uuid import uuid4
-from copy import deepcopy
-from .schema import ROOT, REPO, BACKEND, AGENTS, read, write, digest, load_cases, load_metrics, safe_json
-from .metrics import check
+from .schema import ROOT, REPO, read, write, digest, load_cases, load_metrics, safe_json
 from .report import classify, report, record
 from .options import NeedsLive, NotSupported
 
