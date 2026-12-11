@@ -48,3 +48,24 @@ uvx ruff check backend
 ## CI
 
 `.github/workflows/ci.yml` 하나에서 lint, 백엔드 테스트, 루트 데이터 파이프라인 테스트를 실행한다. 배포 단계는 없다.
+
+## 검수 노드 제거 이후 테스트 기준
+
+- 운영 그래프는 별도 Evidence/Reflection 노드를 호출하지 않는다. Collector의 `run_acceptance()`가 현재 task/run/revision, 검색 출처, Fund 원본과 재현 계산, 선행 작업 정합성을 검증한다. 이전 `evidence`/`reflection` 판정은 새 `acceptance` 판정으로 재사용하지 않는다.
+- `tests/` 및 `agent/**/test_*.py`는 결정적 단위·통합·회귀 테스트다. 금융 수치, 데이터 출처, 인증 및 개인정보, 입력 범위, Output Guard, 그래프/프런트 연결 검증을 보존한다. 운영에 존재하지 않는 의미 검수 모델의 호출/응답 복구 테스트는 제거하거나 Collector 수락 검증으로 이전한다.
+- `backend/agent_test/`가 설치된 경우에는 골드셋 기반 AI 품질 평가와 실제 API E2E 실행을 이 폴더에서 선택 실행한다. pytest 기본 수집 경로(`tests`, `agent`)와 구분한다. 평가 프레임워크 자체 검증은 `uv run python -m pytest -q agent_test/tests`로 별도 실행한다(해당 폴더가 있을 때). 실제 LLM/DB 평가는 기존 실행 진입점 및 안내를 따른다.
+- 기존 회귀 테스트의 파일명에 과거 버전이 남아 있어도 검사 대상이 다르면 보존한다. 테스트를 합칠 때에는 입력·실패 조건·assertion의 동등성을 확인한다. 현재 유효한 테스트를 단순 개수 축소나 CI 통과 목적으로 삭제하지 않는다.
+- `.github/workflows/ci.yml`, 운영 코드, 골드셋과 로그 저장 정책은 변경하지 않는다. 기존 `evidence_refs` 등 원본 데이터 근거 계약은 삭제된 에이전트와 별개이므로 유지한다.
+
+### 로컬 검증 순서 (저장소 루트, PowerShell)
+
+```powershell
+uvx ruff check backend
+Push-Location backend
+uv run python -m pytest --collect-only -q
+uv run python -m pytest -q
+Pop-Location
+git diff --check
+```
+
+수집 성공과 실제 테스트 성공을 구분한다. DB 통합 테스트의 skip은 pass로 집계하지 않는다. 운영 에이전트의 실제 품질/비용/지연은 별도 골드셋 평가로 검증한다.

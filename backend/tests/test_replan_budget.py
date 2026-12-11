@@ -78,10 +78,6 @@ class FundModel:
         return SimpleNamespace(tool_calls=calls, invalid_tool_calls=[])
 
 
-class PassingReflection:
-    def invoke(self, context, config=None):
-        return {'reviews': [{'task_id': t['task_id'], 'target_run_id': t['target_run_id'], 'status': 'passed',
-                             'issues': []} for t in context['targets']]}
 
 
 def _elapse(budget, seconds):
@@ -91,8 +87,7 @@ def _elapse(budget, seconds):
 
 def _run(search_seconds=0, rows=None, bad_terms=False, *, question=QUESTION, plans=(PLAN, REPLAN, REPLAN),
          fund_model=None, with_context=False, context=None):
-    budget = ExecutionBudget(seconds=30, max_calls=18, terminal_seconds=5, review_seconds=5,
-                             terminal_calls=1, review_calls=1)
+    budget = ExecutionBudget(seconds=30, max_calls=18, terminal_seconds=5, terminal_calls=1)
 
     def retrieve(request):
         from agent.node_agents.search.retrieval import _ensure_time
@@ -117,7 +112,7 @@ def _run(search_seconds=0, rows=None, bad_terms=False, *, question=QUESTION, pla
     agents['fund'] = build_fund_binding(fund_model or FundModel(bad_terms))
     graph = build_workflow(configured_supervisor_factory=lambda cfg: Supervisor(
         decide=decide, budget=cfg['configurable']['execution_budget']),
-        agents=agents, complete=True, advice_model=ReplayModel(), reflection_model=PassingReflection())
+        agents=agents, complete=True, advice_model=ReplayModel())
     state = {'messages': [{'role': 'user', 'content': question}], 'turn_id': 't1', 'consultation_id': 'c1'}
     if with_context:  # what the session extracts from the user's message before the graph runs
         from agent.consultation.context import collect_context
@@ -130,7 +125,7 @@ def _run(search_seconds=0, rows=None, bad_terms=False, *, question=QUESTION, pla
 
 
 def test_unaffordable_replan_keeps_verified_results():
-    out, budget = _run(search_seconds=12, bad_terms=True)  # 20s work budget, 12s already spent
+    out, budget = _run(search_seconds=14, bad_terms=True)  # 25s work budget, 14s already spent
     report = out['workflow_report']
     assert report['replans'] == []
     assert {'code': 'REPLAN_SKIPPED_BUDGET', 'reason': 'execution_blocked'} in budget.report()['diagnostics']
@@ -147,11 +142,10 @@ def test_affordable_replan_still_runs():
     assert out['workflow_report']['response']['candidate_cards']
 
 
-@pytest.mark.parametrize('spent, expected', [(0, True), (9, True), (11, False)])
+@pytest.mark.parametrize('spent, expected', [(0, True), (11, True), (14, False)])
 def test_can_replan_requires_budget_for_the_work_done_so_far(spent, expected):
-    budget = ExecutionBudget(seconds=30, max_calls=18, terminal_seconds=5, review_seconds=5,
-                             terminal_calls=1, review_calls=1)
-    _elapse(budget, spent)  # 20s work budget: spent <= remaining work time to redo it
+    budget = ExecutionBudget(seconds=30, max_calls=18, terminal_seconds=5, terminal_calls=1)
+    _elapse(budget, spent)  # 25s work budget: spent <= remaining work time to redo it
     assert budget.can_replan() is expected
 
 

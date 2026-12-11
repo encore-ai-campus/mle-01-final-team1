@@ -6,7 +6,7 @@ DATE='2026-11-30'
 
 
 def review(run):
-    return {'target_run_id':run,'evidence':{'status':'passed','issues':[]},'reflection':{'status':'passed','issues':[]}}
+    return {'target_run_id':run,'acceptance':{'status':'passed','issues':[]}}
 
 
 # Real search tasks always carry a normalized search_spec (Supervisor contract).

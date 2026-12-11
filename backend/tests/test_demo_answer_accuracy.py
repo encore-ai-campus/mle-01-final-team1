@@ -152,8 +152,7 @@ def test_demo_question_passes_all_conditions_and_preserves_independent_candidate
             ]}}
     bindings = build_search_bindings(product_searcher=retrieve, policy_searcher=retrieve, product_selector=select)
     graph = build_workflow(supervisor_factory=lambda: Supervisor(decide=lambda _: plan),
-                           agents=bindings, complete=True, advice_model=ReplayModel(),
-                           reflection_model=UnavailableReflection())
+                           agents=bindings, complete=True, advice_model=ReplayModel())
     with ConsultationSessions().checkout("demo-fixture") as session:
         request_state, _ = prepare_turn(session, QUESTION)
         result = graph.invoke(request_state)
@@ -180,9 +179,6 @@ def test_policy_recommendation_does_not_replace_profile_age_with_other_age(quest
     assert profile["basic_profile"]["age"] == 26
 
 
-class UnavailableReflection:
-    def invoke(self, context, config=None):
-        raise RuntimeError("Semantic review service unavailable")
 
 
 @pytest.mark.parametrize(("policy_result", "message"), [

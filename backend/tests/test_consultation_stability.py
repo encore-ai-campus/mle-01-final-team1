@@ -265,7 +265,7 @@ def test_actual_main_workflow_known_vs_missing_profile():
     def build():
         return build_workflow(supervisor_factory=lambda: Supervisor(decide=lambda _: deepcopy(decision)),
                               agents={'fund': AgentBinding(prepare=lambda s,t: {'profile_view': profile_view_for_task(s,t,'fund')}, invoke=invoke)},
-                              complete=True, max_execution_replans=0, reflection_semantic=False, max_advice_repairs=0, advice_model=ReplayModel())
+                              complete=True, max_execution_replans=0, max_advice_repairs=0, advice_model=ReplayModel())
     for known in (True, False):
         initial = make_input({'financial_profile': {'monthly_net_income_krw': 2800000 if known else None}}, '월 저축 원금을 알려주세요.')
         result = build().invoke(initial, config={'recursion_limit': 128, 'configurable': {'execution_budget': ExecutionBudget(seconds=30,max_calls=1)}})

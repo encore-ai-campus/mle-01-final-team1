@@ -63,7 +63,6 @@ def test_cq04_youth_policy_application_period_and_deadline():
             supervisor_factory=lambda: Supervisor(decide=lambda _: deepcopy(decision)),
             agents={"policy": build_policy_binding(searcher)},
             complete=True,
-            reflection_semantic=False,
             advice_model=ReplayModel(),
         )
         state = graph.invoke(make_input(None, question), config={"recursion_limit": 128})

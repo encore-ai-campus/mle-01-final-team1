@@ -24,7 +24,7 @@ def fixture():
     f={'task_id':'fund_1','run_id':'fund_run','scenario_id':'scenario_1','status':'completed','data':{'calculations':[], 'calculation_evidence':{'calc:1':{'tool':'deposit','result_alias':'deposit','inputs':{'account_number':'secret'},'provenance':[{'candidate_ref':'task_1/run_1/product:'+p,'evidence_refs':['e-1']}]}}}}
     state={'consultation_id':'consultation_fixture','turn_id':'turn_1','execution_plan':{'tasks':[{**identity,'agent':'product'},{'task_id':'fund_1','run_id':'fund_run','agent':'fund'}]},
       'agent_results':{'task_1':{**identity,'status':'completed','data':{'mode':'recommendations','candidates':[c],'facts':[],'search_meta':{}}},'fund_1':f},
-      'review_results':{'task_1':{'target_run_id':'run_1','evidence':{'status':'passed'},'reflection':{'status':'passed'}}},
+      'review_results':{'task_1':{'target_run_id':'run_1','acceptance':{'status':'passed','issues':[]}}},
       'workflow_report':{'status':'completed','response':{'answer':'=test answer for 010-1234-5678','candidate_cards':[{'ref':cref}]}},
       'final_advice':{'validation':'passed','sections':[{'candidate_refs':[cref],'evidence_refs':['e-1'],'metrics':[{'source_task_id':'fund_1','source_run_id':'fund_run','evidence_ref':'calc:1'}]}]}}
     token=start(); config={'configurable':{CONFIG_KEY:token}}

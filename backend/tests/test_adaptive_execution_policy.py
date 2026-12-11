@@ -123,20 +123,20 @@ class AdaptiveExecutionTests(unittest.TestCase):
         self.assertEqual(budget.report()['llm_calls'],3)
         self.assertEqual(budget.report()['budget_error'],'LLM_BUDGET_EXCEEDED')
 
-    def test_stage_reserves_are_tiered(self):
-        # work < reflection < final_advice: each stage keeps the reserve of the stages after it.
-        budget = ExecutionBudget(seconds=60,max_calls=4,terminal_calls=1,review_calls=1)
-        budget.reserve('fund',30); budget.reserve('fund',30)
+    def test_only_final_answer_reserves_budget(self):
+        # Collector acceptance is deterministic and reserves no LLM call/time.
+        budget = ExecutionBudget(seconds=60,max_calls=4,terminal_calls=1,review_calls=1,review_seconds=10)
+        self.assertEqual((budget.review_calls,budget.review_seconds),(0,0))
+        self.assertEqual(budget.reserved_for('fund'),(0,1))
+        self.assertTrue(budget.can_work(min_calls=3))
+        self.assertFalse(budget.can_work(min_calls=4))
+        for _ in range(3):
+            budget.reserve('fund',30)
         with self.assertRaises(BudgetExceeded):
             budget.reserve('fund',30)
         self.assertEqual(budget.report()['budget_error'],'WORK_BUDGET_RESERVED')
-        budget.reserve('reflection',30)
-        with self.assertRaises(BudgetExceeded):
-            budget.reserve('reflection',30)
         budget.reserve('final_advice',30)
         self.assertEqual(budget.report()['llm_calls'],4)
-        self.assertFalse(ExecutionBudget(seconds=60,max_calls=4,terminal_calls=1,review_calls=1).can_work(min_calls=3))
-        # Reserves are clamped so work always keeps at least one call.
         tiny = ExecutionBudget(seconds=30,max_calls=2,terminal_calls=1,review_calls=4)
         self.assertEqual((tiny.terminal_calls,tiny.review_calls),(1,0))
 
