@@ -410,7 +410,7 @@ class ContractTests(unittest.TestCase):
                   "pending_input": [{"id": "q1", "status": "pending", "question": "필수 질문"}],
                   "execution_plan": {"revision": 2, "tasks": [{"task_id": "fund_a", "run_id": "r2", "scenario_id": "s_a"}]},
                   "agent_results": {"fund_a": {"run_id": "r1", "plan_revision": 1, "scenario_id": "s_a", "summary": "구 실행"}},
-                  "review_results": {"fund_a": {"target_run_id": "r2", "reflection": {"status": "revise", "issues": ["금리 전제 확인"]}}, "old": {"target_run_id": "r0"}}}
+                  "review_results": {"fund_a": {"target_run_id": "r2", "acceptance": {"status": "revise", "issues": ["금리 전제 확인"]}}, "old": {"target_run_id": "r0"}}}
         request = self._scenario_inputs()
         prepared = prepare_scenarios(request)
         memory_item = {"memory_id": "m1", "memory_type": "user_preference", "content": "denied-sensitive-content", "source_ref": "a1"}
@@ -1684,8 +1684,7 @@ class V29StabilityTests(unittest.TestCase):
             t.update(status=status, run_id=run)
         source["agent_results"] = {t["task_id"]: self._output(t, source["execution_plan"]["revision"])
                                    for t in tasks if t["run_id"]}
-        source["review_results"] = {"policy": {"target_run_id": "r_policy", "evidence": {"status": "passed"},
-                                                 "reflection": {"status": "passed"}}}
+        source["review_results"] = {"policy": {"target_run_id": "r_policy", "acceptance": {"status": "passed", "issues": []}}}
         return source
 
     @staticmethod
@@ -1810,8 +1809,8 @@ class V29StabilityTests(unittest.TestCase):
         for t in plan["tasks"]:
             t.update(status="completed", run_id="run_" + t["task_id"])
         source["agent_results"] = {t["task_id"]: self._output(t, plan["revision"]) for t in plan["tasks"]}
-        source["review_results"] = {"product": {"target_run_id": "run_product", "reflection": {"status": "revise", "issues": ["대출 조건 검토"]}},
-                                    "policy": {"target_run_id": "stale", "reflection": {"status": "revise", "issues": ["stale"]}}}
+        source["review_results"] = {"product": {"target_run_id": "run_product", "acceptance": {"status": "revise", "issues": ["대출 조건 검토"]}},
+                                    "policy": {"target_run_id": "stale", "acceptance": {"status": "revise", "issues": ["stale"]}}}
         new = self._run(source).update["execution_plan"]
         self.assertEqual(new["revision"], plan["revision"])
         self.assertEqual(new["review_retry_count"], 1)

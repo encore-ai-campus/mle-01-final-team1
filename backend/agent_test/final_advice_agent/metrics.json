@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "weights": {
+    "ranking": 40,
+    "grounding": 40,
+    "quality": 20
+  },
+  "pass_threshold": 80,
+  "must_pass": [
+    "advice_status",
+    "top1_recommendation"
+  ],
+  "note": "Initial proposed threshold/weights; freeze before official benchmark. Scores are within agent only."
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "weights": {
+    "completion": 25,
+    "outcomes": 50,
+    "integration": 25
+  },
+  "pass_threshold": 80,
+  "must_pass": [
+    "completion",
+    "answer_present"
+  ],
+  "note": "Initial proposed threshold/weights; freeze before official benchmark. Scores are within agent only."
+}

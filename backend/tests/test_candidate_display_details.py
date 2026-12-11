@@ -105,7 +105,7 @@ def test_integration_product_search_candidate_only_same_core_and_db_llm_counts(m
     # Reuse the repository's existing fake Neo4j and real SearchAgent path.
     from test_search_agent_stability import FakeNeo4j, product, payload, fixed_agent, review_all, build_financial_product_agent
     from agent.node_agents.search import neo4j_searcher as n
-    from agent.nodes.evidence import search_issues
+    from agent.nodes.review_common import search_issues
     a=product('A',rate=4.0); a['options'].append({'rate_option_id':'A:24','term_months':24,'base_rate':4.5,'base_rate_basis':'advertised_base_rate'})
     b=product('B',rate=3.0); calls=[]
     spec={'mode':'recommendations','product_types':['savings'],'filters':[{'field':'term_months','op':'eq','value':12}]}

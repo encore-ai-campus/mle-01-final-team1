@@ -1,0 +1,1261 @@
+[
+  {
+    "case_id": "PRD-FIX-001",
+    "kind": "fixture_search",
+    "category": "fixture_search",
+    "question": "월 50만원씩 24개월 기본금리 높은 적금 3개 추천",
+    "modes": [
+      "fixture"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 26
+        },
+        "financial_profile": {
+          "annual_gross_income_krw": null
+        }
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 24
+          },
+          {
+            "field": "monthly_limit_krw",
+            "op": "gte",
+            "value": 500000
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 500000
+        },
+        "term_months": {
+          "value": 24
+        }
+      },
+      "catalog": [
+        {
+          "domain": "product",
+          "source_id": "A",
+          "name": "가상 상품 A",
+          "category": "savings",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "A-RATE",
+                "disclosure_id": "A-DISC",
+                "term_months": {
+                  "value": 24,
+                  "unit": "month",
+                  "evidence_ref": "fixture:A"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "base_rate": {
+                  "value": 4.5,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:A"
+                },
+                "max_rate": {
+                  "value": 4.5,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:A"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "active",
+            "monthly_limit_krw": {
+              "value": 300000,
+              "unit": "KRW/month",
+              "evidence_ref": "fixture:A"
+            }
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [],
+          "evidence_refs": [
+            "fixture:A"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "product",
+          "source_id": "B",
+          "name": "가상 상품 B",
+          "category": "savings",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "B-RATE",
+                "disclosure_id": "B-DISC",
+                "term_months": {
+                  "value": 24,
+                  "unit": "month",
+                  "evidence_ref": "fixture:B"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "base_rate": {
+                  "value": 4.2,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:B"
+                },
+                "max_rate": {
+                  "value": 4.2,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:B"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "active",
+            "monthly_limit_krw": {
+              "value": 500000,
+              "unit": "KRW/month",
+              "evidence_ref": "fixture:B"
+            }
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [],
+          "evidence_refs": [
+            "fixture:B"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "product",
+          "source_id": "C",
+          "name": "가상 상품 C",
+          "category": "savings",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "C-RATE",
+                "disclosure_id": "C-DISC",
+                "term_months": {
+                  "value": 24,
+                  "unit": "month",
+                  "evidence_ref": "fixture:C"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "base_rate": {
+                  "value": 3.8,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:C"
+                },
+                "max_rate": {
+                  "value": 3.8,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:C"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "active",
+            "monthly_limit_krw": {
+              "value": 500000,
+              "unit": "KRW/month",
+              "evidence_ref": "fixture:C"
+            }
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [],
+          "evidence_refs": [
+            "fixture:C"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "product",
+          "source_id": "D",
+          "name": "가상 상품 D",
+          "category": "savings",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "D-RATE",
+                "disclosure_id": "D-DISC",
+                "term_months": {
+                  "value": 24,
+                  "unit": "month",
+                  "evidence_ref": "fixture:D"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "base_rate": {
+                  "value": 3.5,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:D"
+                },
+                "max_rate": {
+                  "value": 3.5,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:D"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "active",
+            "monthly_limit_krw": {
+              "value": 500000,
+              "unit": "KRW/month",
+              "evidence_ref": "fixture:D"
+            }
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [
+            {
+              "field": "financial_profile.annual_gross_income_krw",
+              "op": "max",
+              "value": 40000000,
+              "label": "연소득 4000만원 이하",
+              "evidence_ref": "fixture:D"
+            }
+          ],
+          "evidence_refs": [
+            "fixture:D"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "product",
+          "source_id": "E",
+          "name": "가상 상품 E",
+          "category": "savings",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "E-RATE",
+                "disclosure_id": "E-DISC",
+                "term_months": {
+                  "value": 24,
+                  "unit": "month",
+                  "evidence_ref": "fixture:E"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "base_rate": {
+                  "value": 5.0,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:E"
+                },
+                "max_rate": {
+                  "value": 5.0,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:E"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "expired",
+            "monthly_limit_krw": {
+              "value": 500000,
+              "unit": "KRW/month",
+              "evidence_ref": "fixture:E"
+            }
+          },
+          "availability": "expired",
+          "conditions_complete": true,
+          "conditions": [],
+          "evidence_refs": [
+            "fixture:E"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "product",
+          "source_id": "F",
+          "name": "가상 상품 F",
+          "category": "savings",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "F-RATE",
+                "disclosure_id": "F-DISC",
+                "term_months": {
+                  "value": 12,
+                  "unit": "month",
+                  "evidence_ref": "fixture:F"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "base_rate": {
+                  "value": 5.2,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:F"
+                },
+                "max_rate": {
+                  "value": 5.2,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:F"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "active",
+            "monthly_limit_krw": {
+              "value": 500000,
+              "unit": "KRW/month",
+              "evidence_ref": "fixture:F"
+            }
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [],
+          "evidence_refs": [
+            "fixture:F"
+          ],
+          "as_of": "2026-11-30"
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "PRD-FIX-002",
+    "kind": "fixture_search",
+    "category": "fixture_search",
+    "question": "월 50만원 24개월 적금, 연소득 5000만원",
+    "modes": [
+      "fixture"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 26
+        },
+        "financial_profile": {
+          "annual_gross_income_krw": 50000000
+        }
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 24
+          },
+          {
+            "field": "monthly_limit_krw",
+            "op": "gte",
+            "value": 500000
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 500000
+        },
+        "term_months": {
+          "value": 24
+        }
+      },
+      "catalog": [
+        {
+          "domain": "product",
+          "source_id": "A",
+          "name": "가상 상품 A",
+          "category": "savings",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "A-RATE",
+                "disclosure_id": "A-DISC",
+                "term_months": {
+                  "value": 24,
+                  "unit": "month",
+                  "evidence_ref": "fixture:A"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "base_rate": {
+                  "value": 4.5,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:A"
+                },
+                "max_rate": {
+                  "value": 4.5,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:A"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "active",
+            "monthly_limit_krw": {
+              "value": 300000,
+              "unit": "KRW/month",
+              "evidence_ref": "fixture:A"
+            }
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [],
+          "evidence_refs": [
+            "fixture:A"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "product",
+          "source_id": "B",
+          "name": "가상 상품 B",
+          "category": "savings",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "B-RATE",
+                "disclosure_id": "B-DISC",
+                "term_months": {
+                  "value": 24,
+                  "unit": "month",
+                  "evidence_ref": "fixture:B"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "base_rate": {
+                  "value": 4.2,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:B"
+                },
+                "max_rate": {
+                  "value": 4.2,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:B"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "active",
+            "monthly_limit_krw": {
+              "value": 500000,
+              "unit": "KRW/month",
+              "evidence_ref": "fixture:B"
+            }
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [],
+          "evidence_refs": [
+            "fixture:B"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "product",
+          "source_id": "C",
+          "name": "가상 상품 C",
+          "category": "savings",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "C-RATE",
+                "disclosure_id": "C-DISC",
+                "term_months": {
+                  "value": 24,
+                  "unit": "month",
+                  "evidence_ref": "fixture:C"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "base_rate": {
+                  "value": 3.8,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:C"
+                },
+                "max_rate": {
+                  "value": 3.8,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:C"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "active",
+            "monthly_limit_krw": {
+              "value": 500000,
+              "unit": "KRW/month",
+              "evidence_ref": "fixture:C"
+            }
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [],
+          "evidence_refs": [
+            "fixture:C"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "product",
+          "source_id": "D",
+          "name": "가상 상품 D",
+          "category": "savings",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "D-RATE",
+                "disclosure_id": "D-DISC",
+                "term_months": {
+                  "value": 24,
+                  "unit": "month",
+                  "evidence_ref": "fixture:D"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "base_rate": {
+                  "value": 3.5,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:D"
+                },
+                "max_rate": {
+                  "value": 3.5,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:D"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "active",
+            "monthly_limit_krw": {
+              "value": 500000,
+              "unit": "KRW/month",
+              "evidence_ref": "fixture:D"
+            }
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [
+            {
+              "field": "financial_profile.annual_gross_income_krw",
+              "op": "max",
+              "value": 40000000,
+              "label": "연소득 4000만원 이하",
+              "evidence_ref": "fixture:D"
+            }
+          ],
+          "evidence_refs": [
+            "fixture:D"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "product",
+          "source_id": "E",
+          "name": "가상 상품 E",
+          "category": "savings",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "E-RATE",
+                "disclosure_id": "E-DISC",
+                "term_months": {
+                  "value": 24,
+                  "unit": "month",
+                  "evidence_ref": "fixture:E"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "base_rate": {
+                  "value": 5.0,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:E"
+                },
+                "max_rate": {
+                  "value": 5.0,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:E"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "expired",
+            "monthly_limit_krw": {
+              "value": 500000,
+              "unit": "KRW/month",
+              "evidence_ref": "fixture:E"
+            }
+          },
+          "availability": "expired",
+          "conditions_complete": true,
+          "conditions": [],
+          "evidence_refs": [
+            "fixture:E"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "product",
+          "source_id": "F",
+          "name": "가상 상품 F",
+          "category": "savings",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "F-RATE",
+                "disclosure_id": "F-DISC",
+                "term_months": {
+                  "value": 12,
+                  "unit": "month",
+                  "evidence_ref": "fixture:F"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "base_rate": {
+                  "value": 5.2,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:F"
+                },
+                "max_rate": {
+                  "value": 5.2,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:F"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "active",
+            "monthly_limit_krw": {
+              "value": 500000,
+              "unit": "KRW/month",
+              "evidence_ref": "fixture:F"
+            }
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [],
+          "evidence_refs": [
+            "fixture:F"
+          ],
+          "as_of": "2026-11-30"
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "PRD-FIX-003",
+    "kind": "fixture_search",
+    "category": "fixture_search",
+    "question": "최저 공시 대출금리가 낮은 대출 추천, 주택 보유 정보 미확인",
+    "modes": [
+      "fixture"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "owns_home": null
+        }
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "loan"
+        ],
+        "sort": [
+          {
+            "field": "min_rate",
+            "direction": "asc"
+          }
+        ]
+      },
+      "catalog": [
+        {
+          "domain": "product",
+          "source_id": "LA",
+          "name": "가상 상품 LA",
+          "category": "loan",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "LA-RATE",
+                "disclosure_id": "LA-DISC",
+                "term_months": {
+                  "value": 12,
+                  "unit": "month",
+                  "evidence_ref": "fixture:LA"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "min_rate": {
+                  "value": 2.5,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:LA"
+                },
+                "max_rate": {
+                  "value": 3.5,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:LA"
+                },
+                "min_rate_basis": "advertised_range",
+                "max_rate_basis": "advertised_range",
+                "repayment_type_code": "S"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "active",
+            "principal_limit_krw": {
+              "value": 10000000,
+              "unit": "KRW",
+              "evidence_ref": "fixture:LA"
+            }
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [
+            {
+              "field": "basic_profile.owns_home",
+              "op": "eq",
+              "value": false,
+              "label": "무주택",
+              "evidence_ref": "fixture:LA"
+            }
+          ],
+          "evidence_refs": [
+            "fixture:LA"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "product",
+          "source_id": "LB",
+          "name": "가상 상품 LB",
+          "category": "loan",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "LB-RATE",
+                "disclosure_id": "LB-DISC",
+                "term_months": {
+                  "value": 12,
+                  "unit": "month",
+                  "evidence_ref": "fixture:LB"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "min_rate": {
+                  "value": 3.5,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:LB"
+                },
+                "max_rate": {
+                  "value": 4.5,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:LB"
+                },
+                "min_rate_basis": "advertised_range",
+                "max_rate_basis": "advertised_range",
+                "repayment_type_code": "S"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "active",
+            "principal_limit_krw": {
+              "value": 10000000,
+              "unit": "KRW",
+              "evidence_ref": "fixture:LB"
+            }
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [],
+          "evidence_refs": [
+            "fixture:LB"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "product",
+          "source_id": "LC",
+          "name": "가상 상품 LC",
+          "category": "loan",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "LC-RATE",
+                "disclosure_id": "LC-DISC",
+                "term_months": {
+                  "value": 12,
+                  "unit": "month",
+                  "evidence_ref": "fixture:LC"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "min_rate": {
+                  "value": 4.0,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:LC"
+                },
+                "max_rate": {
+                  "value": 5.0,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:LC"
+                },
+                "min_rate_basis": "advertised_range",
+                "max_rate_basis": "advertised_range",
+                "repayment_type_code": "S"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "active",
+            "principal_limit_krw": {
+              "value": 10000000,
+              "unit": "KRW",
+              "evidence_ref": "fixture:LC"
+            }
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [],
+          "evidence_refs": [
+            "fixture:LC"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "product",
+          "source_id": "LD",
+          "name": "가상 상품 LD",
+          "category": "loan",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "LD-RATE",
+                "disclosure_id": "LD-DISC",
+                "term_months": {
+                  "value": 12,
+                  "unit": "month",
+                  "evidence_ref": "fixture:LD"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "min_rate": {
+                  "value": 2.0,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:LD"
+                },
+                "max_rate": {
+                  "value": 3.0,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:LD"
+                },
+                "min_rate_basis": "advertised_range",
+                "max_rate_basis": "advertised_range",
+                "repayment_type_code": "S"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "expired",
+            "principal_limit_krw": {
+              "value": 10000000,
+              "unit": "KRW",
+              "evidence_ref": "fixture:LD"
+            }
+          },
+          "availability": "expired",
+          "conditions_complete": true,
+          "conditions": [],
+          "evidence_refs": [
+            "fixture:LD"
+          ],
+          "as_of": "2026-11-30"
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "PRD-FIX-004",
+    "kind": "fixture_search",
+    "category": "fixture_search",
+    "question": "60개월 적금 상품 검색",
+    "modes": [
+      "fixture"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 26
+        },
+        "financial_profile": {
+          "annual_gross_income_krw": null
+        }
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 60
+          },
+          {
+            "field": "monthly_limit_krw",
+            "op": "gte",
+            "value": 500000
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 500000
+        },
+        "term_months": {
+          "value": 60
+        }
+      },
+      "catalog": [
+        {
+          "domain": "product",
+          "source_id": "A",
+          "name": "가상 상품 A",
+          "category": "savings",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "A-RATE",
+                "disclosure_id": "A-DISC",
+                "term_months": {
+                  "value": 24,
+                  "unit": "month",
+                  "evidence_ref": "fixture:A"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "base_rate": {
+                  "value": 4.5,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:A"
+                },
+                "max_rate": {
+                  "value": 4.5,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:A"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "active",
+            "monthly_limit_krw": {
+              "value": 300000,
+              "unit": "KRW/month",
+              "evidence_ref": "fixture:A"
+            }
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [],
+          "evidence_refs": [
+            "fixture:A"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "product",
+          "source_id": "B",
+          "name": "가상 상품 B",
+          "category": "savings",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "B-RATE",
+                "disclosure_id": "B-DISC",
+                "term_months": {
+                  "value": 24,
+                  "unit": "month",
+                  "evidence_ref": "fixture:B"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "base_rate": {
+                  "value": 4.2,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:B"
+                },
+                "max_rate": {
+                  "value": 4.2,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:B"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "active",
+            "monthly_limit_krw": {
+              "value": 500000,
+              "unit": "KRW/month",
+              "evidence_ref": "fixture:B"
+            }
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [],
+          "evidence_refs": [
+            "fixture:B"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "product",
+          "source_id": "C",
+          "name": "가상 상품 C",
+          "category": "savings",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "C-RATE",
+                "disclosure_id": "C-DISC",
+                "term_months": {
+                  "value": 24,
+                  "unit": "month",
+                  "evidence_ref": "fixture:C"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "base_rate": {
+                  "value": 3.8,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:C"
+                },
+                "max_rate": {
+                  "value": 3.8,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:C"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "active",
+            "monthly_limit_krw": {
+              "value": 500000,
+              "unit": "KRW/month",
+              "evidence_ref": "fixture:C"
+            }
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [],
+          "evidence_refs": [
+            "fixture:C"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "product",
+          "source_id": "D",
+          "name": "가상 상품 D",
+          "category": "savings",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "D-RATE",
+                "disclosure_id": "D-DISC",
+                "term_months": {
+                  "value": 24,
+                  "unit": "month",
+                  "evidence_ref": "fixture:D"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "base_rate": {
+                  "value": 3.5,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:D"
+                },
+                "max_rate": {
+                  "value": 3.5,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:D"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "active",
+            "monthly_limit_krw": {
+              "value": 500000,
+              "unit": "KRW/month",
+              "evidence_ref": "fixture:D"
+            }
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [
+            {
+              "field": "financial_profile.annual_gross_income_krw",
+              "op": "max",
+              "value": 40000000,
+              "label": "연소득 4000만원 이하",
+              "evidence_ref": "fixture:D"
+            }
+          ],
+          "evidence_refs": [
+            "fixture:D"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "product",
+          "source_id": "E",
+          "name": "가상 상품 E",
+          "category": "savings",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "E-RATE",
+                "disclosure_id": "E-DISC",
+                "term_months": {
+                  "value": 24,
+                  "unit": "month",
+                  "evidence_ref": "fixture:E"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "base_rate": {
+                  "value": 5.0,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:E"
+                },
+                "max_rate": {
+                  "value": 5.0,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:E"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "expired",
+            "monthly_limit_krw": {
+              "value": 500000,
+              "unit": "KRW/month",
+              "evidence_ref": "fixture:E"
+            }
+          },
+          "availability": "expired",
+          "conditions_complete": true,
+          "conditions": [],
+          "evidence_refs": [
+            "fixture:E"
+          ],
+          "as_of": "2026-11-30"
+        },
+        {
+          "domain": "product",
+          "source_id": "F",
+          "name": "가상 상품 F",
+          "category": "savings",
+          "key_attributes": {
+            "rate_options": [
+              {
+                "rate_option_id": "F-RATE",
+                "disclosure_id": "F-DISC",
+                "term_months": {
+                  "value": 12,
+                  "unit": "month",
+                  "evidence_ref": "fixture:F"
+                },
+                "rate_type_code": "S",
+                "saving_type_code": "S",
+                "base_rate": {
+                  "value": 5.2,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:F"
+                },
+                "max_rate": {
+                  "value": 5.2,
+                  "unit": "%/year",
+                  "evidence_ref": "fixture:F"
+                },
+                "base_rate_basis": "advertised_base_rate",
+                "max_rate_basis": "advertised_max_rate"
+              }
+            ],
+            "institution_name": "가상 금융기관",
+            "disclosure_status": "active",
+            "monthly_limit_krw": {
+              "value": 500000,
+              "unit": "KRW/month",
+              "evidence_ref": "fixture:F"
+            }
+          },
+          "availability": "active",
+          "conditions_complete": true,
+          "conditions": [],
+          "evidence_refs": [
+            "fixture:F"
+          ],
+          "as_of": "2026-11-30"
+        }
+      ]
+    }
+  }
+]

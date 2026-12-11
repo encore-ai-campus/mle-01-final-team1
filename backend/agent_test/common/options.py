@@ -1,0 +1,18 @@
+from dataclasses import dataclass
+from pathlib import Path
+
+@dataclass(frozen=True)
+class Options:
+    mode: str = 'fixture'
+    judge: bool = False
+    judge_model: str | None = None
+    base_url: str = 'http://127.0.0.1:8000'
+    timeout: int = 180
+    data_version: str | None = None
+    max_reason_calls: int = 6
+    # E2E requires explicit acknowledgement of a synthetic test environment.
+    allow_e2e: bool = False
+    out: Path | None = None
+
+class NeedsLive(Exception): pass
+class NotSupported(Exception): pass

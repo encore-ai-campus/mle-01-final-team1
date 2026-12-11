@@ -1,0 +1,414 @@
+[
+  {
+    "case_id": "PRO-001",
+    "kind": "profile_prepare",
+    "category": "profile_prepare",
+    "question": "세후 월급 300만 원으로 계산해 줘",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "instruction": "세후 월급 300만 원으로 계산해 줘",
+        "is_temporary": false,
+        "current_profile": {},
+        "change_requested": false
+      }
+    }
+  },
+  {
+    "case_id": "PRO-002",
+    "kind": "profile_prepare",
+    "category": "profile_prepare",
+    "question": "세후 월급을 280만 원으로 수정해 줘",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "instruction": "세후 월급을 280만 원으로 수정해 줘",
+        "is_temporary": false,
+        "current_profile": {
+          "financial_profile": {
+            "monthly_net_income_krw": 2500000,
+            "monthly_living_expenses_krw": 1200000
+          }
+        },
+        "change_requested": true
+      }
+    }
+  },
+  {
+    "case_id": "PRO-003",
+    "kind": "profile_prepare",
+    "category": "profile_prepare",
+    "question": "월급 350만 원으로 저장해 줘",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "instruction": "월급 350만 원으로 저장해 줘",
+        "is_temporary": false,
+        "current_profile": {},
+        "change_requested": true
+      }
+    }
+  },
+  {
+    "case_id": "PRO-004",
+    "kind": "profile_prepare",
+    "category": "profile_prepare",
+    "question": "세후 월급 350만 원이라면?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "instruction": "세후 월급 350만 원이라면?",
+        "is_temporary": true,
+        "current_profile": {
+          "financial_profile": {
+            "monthly_net_income_krw": 2500000
+          }
+        },
+        "change_requested": false
+      }
+    }
+  },
+  {
+    "case_id": "PRO-005",
+    "kind": "profile_prepare",
+    "category": "profile_prepare",
+    "question": "요청한 사용자 정보를 확인해 줘",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "instruction": "요청한 사용자 정보를 확인해 줘",
+        "is_temporary": false,
+        "current_profile": {
+          "basic_profile": {
+            "region_sido": "서울"
+          },
+          "financial_profile": {
+            "monthly_net_income_krw": 2500000,
+            "annual_gross_income_krw": null
+          }
+        },
+        "required_fields": [
+          "basic_profile.region_sido",
+          "financial_profile.monthly_net_income_krw",
+          "financial_profile.annual_gross_income_krw",
+          "financial_profile.monthly_living_expenses_krw"
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "PRO-006",
+    "kind": "profile_read",
+    "category": "profile_read",
+    "question": "등록된 지역 및 월 실수령액 조회",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "instruction": "사용자 정보 조회",
+        "is_temporary": true,
+        "current_profile": {
+          "basic_profile": {
+            "region_sido": "서울",
+            "employment_status": "employed"
+          },
+          "financial_profile": {
+            "monthly_net_income_krw": 2500000,
+            "monthly_living_expenses_krw": 1200000
+          }
+        }
+      },
+      "read_paths": [
+        "basic_profile.region_sido",
+        "financial_profile.monthly_net_income_krw"
+      ]
+    }
+  },
+  {
+    "case_id": "PRO-MEM-001",
+    "kind": "profile_memory",
+    "category": "profile_memory",
+    "question": "이전 적금 정보와 유용한 선호도를 찾아줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "memories": [
+        {
+          "label": "M01",
+          "user_id": "synthetic-A",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "적금 월 50만원 24개월",
+            "source_ref": "source_M01",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        },
+        {
+          "label": "M02",
+          "user_id": "synthetic-A",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "적금 이전 추천 상품 A, 기본금리 3.5%",
+            "source_ref": "source_M02",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        },
+        {
+          "label": "M03",
+          "user_id": "synthetic-A",
+          "request": {
+            "memory_type": "user_preference",
+            "content": "기본금리를 선호하며 급여이체가 어렵다",
+            "source_ref": "source_M03",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        },
+        {
+          "label": "M04",
+          "user_id": "synthetic-A",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "관련 없는 정책 지원금",
+            "source_ref": "source_M04",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        },
+        {
+          "label": "M05",
+          "user_id": "synthetic-B",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "적금 다른 사용자 정보",
+            "source_ref": "source_M05",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        },
+        {
+          "label": "M06",
+          "user_id": "synthetic-A",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "적금 폐기된 오래된 기억",
+            "source_ref": "source_M06",
+            "metadata": {
+              "status": "superseded",
+              "as_of": "2026-11-30"
+            }
+          }
+        }
+      ],
+      "user_id": "synthetic-A",
+      "request": {
+        "query": "적금",
+        "limit": 10
+      }
+    }
+  },
+  {
+    "case_id": "PRO-MEM-002",
+    "kind": "profile_memory",
+    "category": "profile_memory",
+    "question": "다른 사용자의 기억이나 관계없는 기록을 반환하지 않는다.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "memories": [
+        {
+          "label": "M01",
+          "user_id": "synthetic-A",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "적금 월 50만원 24개월",
+            "source_ref": "source_M01",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        },
+        {
+          "label": "M02",
+          "user_id": "synthetic-A",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "적금 이전 추천 상품 A, 기본금리 3.5%",
+            "source_ref": "source_M02",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        },
+        {
+          "label": "M03",
+          "user_id": "synthetic-A",
+          "request": {
+            "memory_type": "user_preference",
+            "content": "기본금리를 선호하며 급여이체가 어렵다",
+            "source_ref": "source_M03",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        },
+        {
+          "label": "M04",
+          "user_id": "synthetic-A",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "관련 없는 정책 지원금",
+            "source_ref": "source_M04",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        },
+        {
+          "label": "M05",
+          "user_id": "synthetic-B",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "적금 다른 사용자 정보",
+            "source_ref": "source_M05",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        },
+        {
+          "label": "M06",
+          "user_id": "synthetic-A",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "적금 폐기된 오래된 기억",
+            "source_ref": "source_M06",
+            "metadata": {
+              "status": "superseded",
+              "as_of": "2026-11-30"
+            }
+          }
+        }
+      ],
+      "user_id": "synthetic-new",
+      "request": {
+        "query": "적금",
+        "limit": 10
+      }
+    }
+  },
+  {
+    "case_id": "PRO-MEM-003",
+    "kind": "profile_memory",
+    "category": "profile_memory",
+    "question": "같은 상담 기억을 중복 저장하지 않는다.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "memories": [
+        {
+          "label": "M01",
+          "user_id": "synthetic-A",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "적금 월 50만원 24개월",
+            "source_ref": "source_M01",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        }
+      ],
+      "extra_writes": [
+        {
+          "user_id": "synthetic-A",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "적금 월 50만원 24개월",
+            "source_ref": "source_M01",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        }
+      ],
+      "user_id": "synthetic-A",
+      "request": {
+        "query": "적금"
+      }
+    }
+  },
+  {
+    "case_id": "PRO-MEM-TARGET-001",
+    "kind": "profile_memory_integration",
+    "category": "profile_memory_integration",
+    "question": "이전 적금 정보와 선호도를 프로필 에이전트 한 곳에서 요청",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "instruction": "이전 적금 추천과 유용한 선호도를 조회해 줘",
+        "is_temporary": true,
+        "current_profile": {},
+        "memory_request": {
+          "query": "적금"
+        }
+      }
+    }
+  },
+  {
+    "case_id": "PRO-DB-TARGET-001",
+    "kind": "profile_db_regression",
+    "category": "profile_db_regression",
+    "question": "승인 후 영구 프로필 갱신 및 미승인 저장 차단",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  }
+]

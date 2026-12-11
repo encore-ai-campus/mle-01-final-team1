@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "weights": {
+    "calculation": 50,
+    "tools": 30,
+    "output": 20
+  },
+  "pass_threshold": 80,
+  "must_pass": [
+    "expected_status",
+    "required_tools",
+    "allowed_tools",
+    "missing_fields"
+  ],
+  "note": "Initial proposed threshold/weights; freeze before official benchmark. Scores are within agent only."
+}

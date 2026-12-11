@@ -1,5 +1,7 @@
 # 개발 모드 상담 검증 및 골드셋
 
+이 문서는 기존 개발 모드의 상담 추적 기능과 별도 `backend/agent_test` 통합 평가 기능을 구분한다. 아래 설치 및 활성화부터 로컬 확인까지는 기존 상담 추적 기능의 도입 기록이며, 신규 통합 평가기의 사용 방법은 마지막 절을 참조한다.
+
 ## 설치 및 활성화
 
 이 덮어쓰기 패키지는 GitHub `main` 커밋 `026eafc6ca59eeca2d606b49171f1e3ea3d7937a`의 기존 파일을 기준으로 작성했다. 압축을 풀어 루트의 `.gitignore`, `backend/`, `docs/`를 저장소 루트에 병합하고 같은 이름의 파일을 덮어쓴다. 적용 스크립트나 Git 브랜치 생성은 필요하지 않다. 기존 파일은 `backend/agent/graph/runtime.py`, `backend/agent/node_agents/search/engine.py`, `.gitignore`, `backend/pyproject.toml`만 수정했다. 해당 파일에 아직 커밋하지 않은 변경이 있다면 먼저 백업하거나 비교 병합한다. 이 기준 이후 main에 추가 변경이 들어온 경우에도 비교 병합한다.
@@ -43,3 +45,121 @@ uv run python -m unittest agent.dev_evaluation.test_dev_evaluation -v
 기존 백엔드 및 웹을 실행하고, 합성 질문으로 상품 추천/정책 추천/재무 계산/추가 질문을 각각 시험한다. `backend/logs/dev_evaluation`에 두 파일이 생성되는지, 원본의 ID/금리와 추적 시트를 대조한다. `APP_ENV=production`으로 변경 후 백엔드를 재시작하여 새 로그가 생성되지 않는지도 확인한다.
 
 기준 커밋의 기존 수정 대상 4개 파일은 Git blob SHA를 대조하여 동일함을 확인했다. 수정 후 독립 단위 테스트 5개 통과, Python 구문 검사 및 Git ignore 적용을 확인했다. 전체 저장소와 실서비스 Neo4j/LangGraph를 연결한 통합 테스트는 아직 수행하지 않았으므로 실제 로컬 검증이 필요하다. `uv.lock`은 패키지에 포함하지 않으며 `uv sync`로 기존 프로젝트 환경에서 갱신한다.
+
+---
+
+## Multi-Agent 통합 평가 (`backend/agent_test`)
+
+기존 상담 추적 기능(`agent.dev_evaluation`)과 독립적으로 에이전트별 골든셋 평가 및 전체 상담 E2E 평가를 실행한다. 기존 운영 에이전트와 `backend/tests`는 유지하고, 기존 Supervisor·Fund 평가기 및 E2E 실행기를 가능한 범위에서 재사용한다. 평가 전용 코드, 질문·정답, KPI 설정 및 실행 결과는 `backend/agent_test`에 모아 관리한다.
+
+이 절은 별도 배포된 `agent_test_package.zip`의 초기 구현을 기준으로 한다. 루트 `.gitignore` 및 이 문서만 적용해서는 평가 프로그램이 설치되지 않는다. 실제 실행 옵션 및 데이터 계약의 상세 내용은 [통합 평가기 README](../../backend/agent_test/README.md)를 기준으로 한다.
+
+### 실행 방법
+
+저장소 루트에서 기존 `agent_test_package.zip`을 압축 해제한 뒤 실행한다. 기존 평가 폴더가 있으면 직접 편집한 골든셋과 평가 결과를 먼저 보존한다. 별도 CI/CD 추가나 의존성 변경은 요구하지 않는다.
+
+```powershell
+cd backend
+uv run python -m agent_test.run
+```
+
+| 번호 | 평가 대상 | 주요 평가 기준 |
+|---:|---|---|
+| 1 | Supervisor | 단일 시나리오 에이전트 연결, 작업 요청문, 필수·부가정보 판단, 기억 요청·활용 |
+| 2 | Profile Agent | 정보 추출·조회·수정 제안·보존, 상담 기억 조회·관련성 및 사용자 격리 |
+| 3 | Financial Product Agent | 조건 적합성, 금리 및 후보 순위, 원본 정보 정확성 |
+| 4 | Policy Agent | 자격조건, 모집 상태, 지원 혜택 및 후보 순위 |
+| 5 | Fund Agent | 도구 선택, 입력값, 독립 금융 계산 기준과의 일치 |
+| 6 | Final Advice Agent | 최적 후보 추천, 수치·근거 충실도, 답변 전달력 |
+| 7 | E2E | 실제 상담 API 연결, 상담 완료 및 기대 요구사항 |
+| 8 | 전체 평가 | 1~7 통합 실행 및 종합 결과 저장 |
+| 9 | 평가기 및 골든셋 자체 검증 | API 호출 없는 구조·채점 검증 |
+| 0 | 종료 | - |
+
+1~8 선택 후 실행 모드와 평가 범위(전체/앞 3개/이전 오답)를 선택한다. Fixture/Replay는 가상 데이터와 고정 호출을 사용하는 계약 검증이며 Live는 실제 LLM/Neo4j 경로의 평가이다. 두 실행 모드의 KPI는 합산하지 않는다. E2E는 전용 합성 계정과 테스트 서버를 준비한 Live 실행에서만 사용한다. 운영 DB를 연결한 서버에서는 실행하지 않는다.
+
+```powershell
+# 평가기 자체 검증
+uv run python -m agent_test.run --check
+
+# 전체 오프라인 평가 (실제 E2E 제외)
+uv run python -m agent_test.run --all --mode fixture
+
+# 개별 에이전트 실제 평가 및 의미 평가
+uv run python -m agent_test.run --agent supervisor --mode live --judge
+
+# 동일 모드에서 이전 오답 재평가
+uv run python -m agent_test.run --agent fund_agent --mode fixture --failed-only
+
+# 평가 결과 비교
+uv run python -m agent_test.run --agent fund_agent --compare
+
+# 전용 테스트 환경에서만: 전체 실제 평가 (API 비용 및 상담 기록 생성 가능)
+uv run python -m agent_test.run --all --mode live --judge --allow-e2e
+```
+
+Live 환경은 기존 `backend/.env`와 운영 에이전트의 모델·Neo4j 설정을 사용한다. 의미 평가에는 `--judge`를 사용하고, 필요 시 `--judge-model` 또는 `EVAL_JUDGE_MODEL`을 지정한다. 기존 합성 E2E 계정 및 `E2E_SEED_PASSWORD` 등은 프로젝트의 테스트 환경에서 별도로 준비한다. 인증 정보는 골든셋과 결과에 입력하지 않는다.
+
+### 골든셋 및 평가지표 관리
+
+```text
+backend/agent_test/
+├── supervisor/
+├── profile_agent/
+├── financial_product_agent/
+├── policy_agent/
+├── fund_agent/
+├── final_advice_agent/
+├── e2e/
+├── common/
+├── reports/
+├── tests/
+├── run.py
+└── README.md
+```
+
+각 평가 대상 폴더는 `golden_set/questions.json`, `golden_set/answers.json`, `metrics.json`, `evaluator.py`, `results/`로 구성한다. 질문과 정답은 `case_id`로 연결하며 실제 에이전트에는 정답을 전달하지 않는다. 초기 패키지는 27개 예제 케이스를 제공한다. 기존 평가 자료에서 추가로 가져오는 파일은 원본을 변경하지 않으며 이미 가져온 데이터도 자동으로 덮어쓰지 않는다.
+
+| 대상 | 주요 KPI |
+|---|---|
+| Supervisor | Agent Selection, 필수·부가정보 판단, 요청문 의미 충족, Memory Request/Utilization |
+| Profile | 정보 추출·조회·보존 정확성, Memory Recall/Precision, Useful Context Recall, 사용자 격리 |
+| 금융상품·정책 검색 | Constraint Satisfaction, Recall@3, Precision@3, Optimal Hit@1, nDCG@3, 정보 정확성 |
+| Fund | 도구 선택 및 계산 정확성, 금액 오차 |
+| Final Advice | 최적 추천, 근거 및 수치 일치, 답변 품질 |
+| E2E | 상담 완료, 요구사항 충족, 관찰 가능한 연결 상태 |
+
+검색 시 명백히 불충족하는 조건은 제외하고 사용자 정보 부족은 조건부 후보(`needs_check`)로 처리한다. 미확인 조건을 확정 자격으로 표현하지 않는다. 검색 골든셋은 평가 대상 검색 결과를 그대로 정답으로 사용하지 않고 독립적인 DB 조회 및 검수를 거쳐 확정한다. 전체 정답 집합이 미확정이면 공식 Recall/Precision/최적 순위로 해석하지 않는다. 정책은 동일한 혜택·비교 기준에서만 순위를 평가한다. 계산 결과는 별도 검증 기준을 사용하며 의미 평가가 필요한 결과는 자동 통과시키지 않는다.
+
+원본 데이터 추출 명령(읽기 전용):
+
+```powershell
+uv run python -m agent_test.run --export-catalog product --out agent_test/catalog_products.json
+uv run python -m agent_test.run --export-catalog policy --out agent_test/catalog_policies.json
+```
+
+`examples/catalog_judgment_example.json`을 참고해 검수 자료를 작성하고 `--build-gold`로 초안을 추가할 수 있다. 승인된 골든셋의 스냅샷 기준, 평가 기준일, 가중치 및 통과 기준을 고정한 뒤 성능을 비교한다. `--data-version`은 사용자가 확인한 스냅샷 버전을 명시하는 옵션이지 DB의 자동 동결을 보장하는 기능이 아니다.
+
+### 결과 파일과 Git 관리 원칙
+
+실행마다 고유한 `run_id`를 사용하며 이전 실행을 덮어쓰지 않는다. 개별 결과는 `backend/agent_test/<agent>/results/<run_id>/`, 종합 결과는 `backend/agent_test/reports/<run_id>/summary.json`에 저장된다.
+
+| 파일 | 내용 |
+|---|---|
+| `results.json` | 입력, 정답, 실제 출력 및 검사 결과 |
+| `metrics.json` | KPI, 점수, 실행·채점 커버리지 및 수집 가능한 운영 지표 |
+| `wrong_answers.json` | 확정된 오답과 실패한 검사 |
+| `review_required.json` | 의미 평가 또는 추가 검수 필요 결과 |
+| `execution_errors.json` | API·DB·환경·코드 오류 |
+| `not_run.json` | 미실행 및 미지원 평가 |
+| `metadata.json` | 모델, 커밋, 실행 모드 및 골든셋 해시 등 |
+| `summary.csv` | 케이스별 평가 요약 |
+
+루트 `.gitignore`는 기존 `backend/logs/` 제외 규칙에 더해 통합 평가기의 실행 결과(`*/results/*`, `reports/*`), 기본 경로의 로컬 카탈로그 추출본(`catalog_products.json`, `catalog_policies.json`) 및 임시 파일(`*.tmp`)을 제외한다. 빈 폴더의 `.gitkeep`, 평가 소스, 검수된 합성 골든셋, 평가 기준 JSON은 추적 가능하도록 유지한다. 별도 경로에 내보낸 DB 스냅샷이나 민감한 자료는 커밋 전에 직접 확인한다. 이미 Git에서 추적 중인 결과는 `.gitignore`만으로 추적 해제되지 않는다.
+
+### 구현 및 검증 범위
+
+- 평가기 설치를 위해 운영 `backend/agent`를 변경할 필요는 없다. 현재 Profile과 Memory 서비스의 통합, 필수·부가정보의 명시적인 계약, DB 승인 전후 검증 및 세션 간 E2E 기억 활용은 별도 연동 또는 추가 검증이 필요하다.
+- 기존 MemoryService 단독 평가의 성공을 통합 Profile Agent의 기억 관리 성공으로 간주하지 않는다. 관찰할 수 없는 기능은 검수 대기 또는 미지원으로 구분한다.
+- 초기 평가 패키지의 공통 평가기 자체 테스트는 통과했으나, 실제 프로젝트 전체 checkout과 OpenAI/Neo4j/상담 API를 연결한 실연동 검증은 완료되지 않았다. 현지 개발 환경에서 9번 자체 검증과 개별 Fixture 평가를 먼저 수행한다.
+- 골든셋과 지표 설정은 공식 평가 전에 검수·고정한다. 미측정 항목, 실행 오류, 오답, 의미 평가 대기는 서로 구분한다. 평가 결과에는 실제 상담 품질이나 통과율이 아직 검증되지 않은 경우 이를 명시한다.

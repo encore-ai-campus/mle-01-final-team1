@@ -22,7 +22,7 @@ def _card(task, cid='c0'):
 
 def _state(task, **kwargs):
     return {'execution_plan':{'revision':1,'tasks':[task]}, 'agent_results':{task['task_id']:_result(task, **kwargs)},
-            'review_results':{task['task_id']:{'target_run_id':task['run_id'],'evidence':{'status':'passed'},'reflection':{'status':'passed'}}}}
+            'review_results':{task['task_id']:{'target_run_id':task['run_id'],'acceptance':{'status':'passed','issues':[]}}}}
 
 
 def test_diagnostic_disambiguates_selected_verified_displayed():
@@ -31,7 +31,7 @@ def test_diagnostic_disambiguates_selected_verified_displayed():
     before=deepcopy((s,response))
     row=candidate_delivery_summary(s,response,'partial')[0]
     assert (row['search_selected_count'],row['verified_catalog_count'],row['displayed_card_count'])==(2,2,1)
-    assert row['reflection_status']=='passed' and row['search_outcome']=='found'
+    assert row['acceptance_status']=='passed' and row['search_outcome']=='found'
     assert (s,response)==before
 
 
@@ -43,7 +43,7 @@ def test_failed_answer_does_not_claim_verified_catalog_count():
 def test_missing_current_result_is_not_no_match():
     t=_task(); s=_state(t); s['agent_results']['p']['plan_revision']=2
     row=candidate_delivery_summary(s,{'dashboard':{'candidate_catalog':[]}},'partial')[0]
-    assert row['search_selected_count'] is None and row['search_outcome'] is None and row['evidence_status'] is None
+    assert row['search_selected_count'] is None and row['search_outcome'] is None and row['acceptance_status'] is None
 
 
 def test_current_no_match_is_distinct_from_filtering():
@@ -87,7 +87,7 @@ def _real_render(*, invalid=None):
     s=state('적금 추천과 별도의 자산 전망을 알려줘.',[p,f],[product(p,count=1),fund(f)])
     if invalid=='ineligible':s['agent_results']['product']['data']['candidates'][0]['eligibility']['status']='ineligible'
     elif invalid=='expired':s['agent_results']['product']['data']['candidates'][0]['availability']='expired'
-    elif invalid=='unreviewed':s['review_results']['product']['reflection']['status']='revise'
+    elif invalid=='unreviewed':s['review_results']['product']['acceptance']['status']='revise'
     elif invalid=='stale':s['agent_results']['product']['plan_revision']=2
     elif invalid=='evidence':s['agent_results']['product']['data']['candidates'][0]['evidence_refs']=['not-in-output']
     resolved,cmp,_=prepare_advice(s)

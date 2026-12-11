@@ -1,0 +1,41 @@
+[
+  {
+    "case_id": "FUND-NATIVE-F-02",
+    "kind": "native",
+    "category": "native",
+    "question": "매달 50만 원씩 2년 동안 모으면 얼마야?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "F-02",
+      "as_of": "2026-11-27",
+      "request": {
+        "task_id": "fund_total",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "매월 500,000원을 24개월 납입하는 경우의 이자 제외 총 납입 원금을 계산하고, 금리 미반영임을 명시한다.",
+        "user_query": "매달 50만 원씩 2년 동안 모으면 얼마야?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_savings_principal",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "50만 원"
+            },
+            "term_months": {
+              "quote": "2년"
+            }
+          }
+        }
+      ]
+    }
+  }
+]

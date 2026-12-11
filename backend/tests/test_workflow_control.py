@@ -167,7 +167,7 @@ class WorkflowControlTests(unittest.TestCase):
     def test_review_replan_and_archive_current_run_only(self):
         f = task("f", "fund", status="completed", run_id="r1", scenario="s_a")
         old = {"f": result(f)}
-        reviews = {"f": {"target_run_id": "r1", "reflection": {"status": "revise", "issues": ["check term"]}}}
+        reviews = {"f": {"target_run_id": "r1", "acceptance": {"status": "revise", "issues": ["check term"]}}}
         state = {"execution_plan": plan(f), "agent_results": old, "review_results": reviews}
         self.assertEqual(review_replan_tasks(state), ["f"])
         archive = archive_review_feedback(old, reviews, {}, {})

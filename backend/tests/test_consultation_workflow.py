@@ -23,11 +23,6 @@ def decision(*tasks):
     return {'kind':'submit_plan','reason':'원금 계산','intent':{'purpose':'저축 원금 계산','operation':'new','supplied_values':{},'profile_update_status':'not_needed'},'execution_plan':{'tasks':list(tasks)}}
 
 
-class ReviewModel:
-    def __init__(self):self.calls=0
-    def invoke(self,context,config=None):
-        self.calls+=1
-        return {'reviews':[{'task_id':t['task_id'],'target_run_id':t['target_run_id'],'status':'passed','issues':[]} for t in context['targets']]}
 
 
 def calculate(payload,config):
@@ -37,9 +32,9 @@ def calculate(payload,config):
 def binding(invoke=calculate): return AgentBinding(prepare=lambda s,t:{'profile_view':{}},invoke=invoke)
 
 
-def build(d,*,invoke=calculate,advice_model=None,reflection_model=None,**kwargs):
+def build(d,*,invoke=calculate,advice_model=None,**kwargs):
     return build_workflow(supervisor_factory=lambda:Supervisor(decide=lambda _:deepcopy(d)),agents={'fund':binding(invoke)},complete=True,
-                          advice_model=advice_model or ReplayModel(),reflection_model=reflection_model or ReviewModel(),**kwargs)
+                          advice_model=advice_model or ReplayModel(),**kwargs)
 
 
 def run(graph,question='매월 십만원을 일년 저축하면 원금은 얼마인가요?'):
@@ -51,7 +46,7 @@ class ConsultationWorkflowTests(unittest.TestCase):
         graph=build(decision(task()));result=run(graph);r=result['workflow_report']
         self.assertEqual(r['status'],'completed');self.assertEqual(result['phase'],'completed')
         self.assertEqual(result['final_advice']['validation'],'passed')
-        self.assertEqual(result['review_results']['fund']['reflection']['status'],'passed')
+        self.assertEqual(result['review_results']['fund']['acceptance']['status'],'passed')
         self.assertTrue(r['response']['answer']);self.assertIsNone(result.get('advice_draft'))
         self.assertIn(1200000,[m['value'] for m in result['agent_results']['fund']['data']['metrics']])
         self.assertNotIn('comparison',[x['stage'] for x in r['stages']])

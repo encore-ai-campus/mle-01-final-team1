@@ -1,0 +1,26 @@
+[
+  {
+    "case_id": "FUND-NATIVE-F-02",
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-27",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_savings_principal"
+      ],
+      "allowed_tools": [
+        "calculate_savings_principal"
+      ],
+      "values": [
+        {
+          "tool": "calculate_savings_principal",
+          "path": "principal_krw",
+          "equals": 12000000
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  }
+]

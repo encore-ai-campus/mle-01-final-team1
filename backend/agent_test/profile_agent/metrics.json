@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "weights": {
+    "extract_update": 30,
+    "read_preserve": 25,
+    "clarification": 15,
+    "memory": 30
+  },
+  "pass_threshold": 80,
+  "must_pass": [
+    "change_proposal",
+    "extracted_fields",
+    "memory_required",
+    "memory_relevance",
+    "useful_context",
+    "missing_fields",
+    "read_fields",
+    "memory_write_status",
+    "memory_retrieval_status"
+  ],
+  "note": "Initial proposed threshold/weights; freeze before official benchmark. Scores are within agent only."
+}

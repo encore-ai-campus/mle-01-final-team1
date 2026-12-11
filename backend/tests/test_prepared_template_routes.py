@@ -205,7 +205,7 @@ def _run_switch(question, ports=None, seen=None):
     graph = build_workflow(
         configured_supervisor_factory=lambda _: Supervisor(no_model, ports or SupervisorPorts(), adaptive=True,
                                                             budget=ExecutionBudget(seconds=60, max_calls=20)),
-        agents=agents, complete=True, advice_model=ReplayModel(), reflection_semantic=False)
+        agents=agents, complete=True, advice_model=ReplayModel())
     with ConsultationSessions().checkout('prepared-switch') as session:
         state, _ = prepare_turn(session, question)
     return graph.invoke(state, {'configurable': {'execution_budget': ExecutionBudget(seconds=120, max_calls=20)}})

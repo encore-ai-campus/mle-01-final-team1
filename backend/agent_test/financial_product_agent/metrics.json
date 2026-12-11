@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "weights": {
+    "constraints": 40,
+    "ranking": 40,
+    "facts": 20
+  },
+  "pass_threshold": 80,
+  "must_pass": [
+    "expected_status",
+    "excluded_candidates",
+    "optimal_hit@1",
+    "empty_result",
+    "top_k_coverage",
+    "unique_candidate_ids"
+  ],
+  "note": "Initial proposed threshold/weights; freeze before official benchmark. Scores are within agent only."
+}

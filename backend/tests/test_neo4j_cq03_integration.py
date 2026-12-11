@@ -72,7 +72,6 @@ def test_cq03_woori_rent_loan_variable_rates_and_sources():
             supervisor_factory=lambda: Supervisor(decide=lambda _: deepcopy(decision)),
             agents={"product": build_financial_product_binding(searcher)},
             complete=True,
-            reflection_semantic=False,
             advice_model=VariableRateAdvice(),
         )
         state = graph.invoke(make_input(None, question), config={"recursion_limit": 128})

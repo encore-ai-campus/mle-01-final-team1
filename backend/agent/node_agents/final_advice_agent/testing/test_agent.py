@@ -110,13 +110,13 @@ class FinalAdviceTests(unittest.TestCase):
                 self.assertEqual(run_final_advice(s,model=ReplayModel())['status'],'blocked')
 
     def test_rejected_dependency(self):
-        s=case('mixed'); s['review_results']['product']['reflection']['status']='revise'; m=ReplayModel(); out=run_final_advice(s,model=m)
+        s=case('mixed'); s['review_results']['product']['acceptance']['status']='revise'; m=ReplayModel(); out=run_final_advice(s,model=m)
         self.assertEqual(out['status'],'partial'); self.assertEqual(out['diagnostics']['accepted_task_ids'],['policy'])
         self.assertEqual(out['diagnostics']['blocked_tasks']['fund'],'UNVERIFIED_DEPENDENCY')
         self.assertTrue(all(r.get('agent')!='product' for r in m.context['references']))
 
     def test_needs_check_review_is_not_passed(self):
-        s=case('fund'); s['review_results']['fund']['evidence']['status']='needs_check'
+        s=case('fund'); s['review_results']['fund']['acceptance']['status']='needs_check'
         self.assertEqual(run_final_advice(s,model=ReplayModel())['status'],'blocked')
 
     def test_pending_user(self):

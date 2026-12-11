@@ -10,7 +10,7 @@ from agent.node_agents.search.catalog_conditions import (
 from agent.node_agents.search.neo4j_searcher import product_hit, policy_hit
 from agent.node_agents.search.engine import _eligibility, _candidate, _validate_hits
 from agent.node_agents.search.validation import validate_constraint_checks
-from agent.nodes.evidence import search_issues
+from agent.nodes.review_common import search_issues
 from agent.nodes.presentation import condition_breakdown
 from agent.node_agents.final_advice_agent.tools.response_builder import _resolve_token
 from agent.node_agents.final_advice_agent.structured_response import public_rate_draft

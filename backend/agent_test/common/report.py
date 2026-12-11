@@ -1,0 +1,77 @@
+from __future__ import annotations
+import csv
+from collections import Counter, defaultdict
+from statistics import mean
+from .schema import write, safe_json
+from .metrics import aggregate, percentile
+
+
+def record(case, actual, checks, *, metrics=None, observations=None, review=None):
+    return {'case_id':case['case_id'], 'question':case['question'], 'kind':case['kind'],
+            'gold_status':case['gold_status'], 'input':case['input'], 'expected':case['expected'],
+            'actual':actual, 'checks':checks, 'case_metrics':metrics or {}, 'observations':observations or {},
+            'review_note':review}
+
+
+def classify(row, config):
+    if row.get('status') in {'execution_error','not_run','not_supported'}:
+        return row
+    score, groups = aggregate(row['checks'], config['weights'])
+    row['score'], row['group_scores']=score,groups
+    row['critical_error']=any(c['critical'] and c['status']=='fail' for c in row['checks'])
+    failed=[c for c in row['checks'] if c['status']=='fail']
+    pending=any(c['status']=='review' for c in row['checks']) or bool(row.get('review_note'))
+    row['failed_checks']=failed
+    row['status']=('review_required' if row.get('eligible_for_aggregation') is False or row['gold_status'] not in {'approved','frozen'}
+                   else 'failed' if row['critical_error'] or (score is not None and score < config['pass_threshold'])
+                   or any(c['name'] in config.get('must_pass',[]) for c in failed)
+                   else 'review_required' if pending or score is None or row['gold_status'] not in {'approved','frozen'}
+                   else 'passed')
+    return row
+
+
+def report(out, rows, metadata, config):
+    rows=safe_json(rows)
+    counts=Counter(r['status'] for r in rows)
+    total=metadata['planned_cases']
+    measured=[r for r in rows if r['status'] in {'passed','failed','review_required'}]
+    official=[r for r in measured if r['gold_status'] in {'approved','frozen'} and r.get('eligible_for_aggregation',True)]
+    reviewed=[r for r in official if r['status'] in {'passed','failed'}]
+    collected=defaultdict(list)
+    for r in official:
+        for k,v in r.get('case_metrics',{}).items():
+            if type(v) in (int,float): collected[k].append(v)
+    vals=[r['elapsed_seconds'] for r in rows if r.get('elapsed_seconds') is not None and r['status']!='not_run']
+    group_scores=defaultdict(list)
+    for r in official:
+        for k,v in r.get('group_scores',{}).items():
+            if v is not None:group_scores[k].append(v)
+    planned_official=metadata.get('planned_official',0)
+    summary={'agent':metadata['agent'],'mode':metadata['mode'],'planned_cases':total,'recorded_cases':len(rows),
+             'status_counts':dict(counts),'planned_approved_or_frozen':planned_official,'graded_cases':len(reviewed),
+             'pass_rate_planned':sum(r['status']=='passed' for r in reviewed)/planned_official if planned_official and reviewed else None,
+             'grading_coverage':len(reviewed)/planned_official if planned_official else None,
+             'execution_coverage':len(measured)/total if total else None,
+             'mean_score_measured_only':mean([r['score'] for r in official if r.get('score') is not None]) if any(r.get('score') is not None for r in official) else None,
+             'metrics':{k:{'mean':mean(v),'n':len(v)} for k,v in collected.items()},
+             'group_scores':{k:{'mean':mean(v),'n':len(v)} for k,v in group_scores.items()},
+             'latency_seconds':{'mean':mean(vals) if vals else None,'p95':percentile(vals,.95),'n':len(vals)},
+             'llm_calls':None,'total_tokens':None,'judge_calls':None,'judge_total_tokens':None,
+             'critical_errors':sum(bool(r.get('critical_error')) for r in rows),
+             'pass_threshold':config['pass_threshold'],'weights':config['weights'],
+             'note':'Approved/frozen cases only for KPI aggregation. Fixture, live and API E2E runs are distinct; draft results are not official scores.'}
+    for key in ('llm_calls','total_tokens','judge_calls','judge_total_tokens'):
+        known=[r['observations'][key] for r in rows if type(r.get('observations',{}).get(key)) is int]
+        summary[key]={'sum':sum(known),'n':len(known)} if known else None
+    write(out/'metadata.json',metadata)
+    write(out/'results.json',rows)
+    write(out/'metrics.json',summary)
+    write(out/'wrong_answers.json',[{**r,'failure_type':r.get('failure_type','evaluation_check_failed'), 'root_cause':None,'root_cause_status':'unverified'} for r in rows if r['status']=='failed'])
+    write(out/'review_required.json',[r for r in rows if r['status']=='review_required' or any(c.get('status')=='review' for c in r.get('checks',[]))])
+    write(out/'execution_errors.json',[r for r in rows if r['status']=='execution_error'])
+    write(out/'not_run.json',[r for r in rows if r['status'] in {'not_run','not_supported'}])
+    with (out/'summary.csv').open('w',encoding='utf-8-sig',newline='') as f:
+        cols=['case_id','kind','gold_status','status','score','elapsed_seconds','critical_error','failed_checks']
+        w=csv.DictWriter(f,fieldnames=cols);w.writeheader()
+        for r in rows:w.writerow({**{k:r.get(k) for k in cols if k!='failed_checks'},'failed_checks':';'.join(c['name'] for c in r.get('failed_checks',[]))})
+    return summary

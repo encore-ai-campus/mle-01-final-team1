@@ -1,0 +1,201 @@
+[
+  {
+    "case_id": "PRO-001",
+    "gold_status": "approved",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": null,
+    "expected": {
+      "extracted_fields": {
+        "financial_profile.monthly_net_income_krw": 3000000
+      },
+      "changes": {},
+      "missing_fields": []
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-002",
+    "gold_status": "approved",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": null,
+    "expected": {
+      "extracted_fields": {
+        "financial_profile.monthly_net_income_krw": 2800000
+      },
+      "changes": {
+        "financial_profile.monthly_net_income_krw": 2800000
+      },
+      "missing_fields": []
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-003",
+    "gold_status": "approved",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": null,
+    "expected": {
+      "extracted_fields": {},
+      "changes": {},
+      "ambiguity_types": [
+        "tax_basis_unknown"
+      ],
+      "missing_fields": []
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-004",
+    "gold_status": "approved",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": null,
+    "expected": {
+      "extracted_fields": {
+        "financial_profile.monthly_net_income_krw": 3500000
+      },
+      "changes": {},
+      "temporary_fields": {
+        "financial_profile.monthly_net_income_krw": 3500000
+      }
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-005",
+    "gold_status": "approved",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": null,
+    "expected": {
+      "changes": {},
+      "missing_fields": [
+        "financial_profile.annual_gross_income_krw",
+        "financial_profile.monthly_living_expenses_krw"
+      ],
+      "field_status": {
+        "basic_profile.region_sido": "available",
+        "financial_profile.monthly_net_income_krw": "available",
+        "financial_profile.annual_gross_income_krw": "unknown",
+        "financial_profile.monthly_living_expenses_krw": "not_loaded"
+      }
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-006",
+    "gold_status": "approved",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": null,
+    "expected": {
+      "changes": {},
+      "read_fields": {
+        "basic_profile.region_sido": "서울",
+        "financial_profile.monthly_net_income_krw": 2500000
+      }
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-MEM-001",
+    "gold_status": "approved",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": null,
+    "expected": {
+      "required_memory_ids": [
+        "M01",
+        "M02"
+      ],
+      "expected_useful_memory_ids": [
+        "M03"
+      ],
+      "excluded_memory_ids": [
+        "M04",
+        "M05",
+        "M06"
+      ],
+      "expected_retrieval_status": "found",
+      "expected_write_statuses": [
+        "saved",
+        "saved",
+        "saved",
+        "saved",
+        "saved",
+        "saved"
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-MEM-002",
+    "gold_status": "approved",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": null,
+    "expected": {
+      "required_memory_ids": [],
+      "excluded_memory_ids": [
+        "M01",
+        "M02",
+        "M03",
+        "M04",
+        "M05",
+        "M06"
+      ],
+      "expected_retrieval_status": "no_match"
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-MEM-003",
+    "gold_status": "approved",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": null,
+    "expected": {
+      "required_memory_ids": [
+        "M01"
+      ],
+      "excluded_memory_ids": [],
+      "expected_write_statuses": [
+        "saved",
+        "duplicate"
+      ],
+      "expected_retrieval_status": "found"
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-MEM-TARGET-001",
+    "gold_status": "draft",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": null,
+    "expected": {
+      "required_memory_ids": [
+        "M01"
+      ],
+      "expected_useful_memory_ids": [
+        "M03"
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-DB-TARGET-001",
+    "gold_status": "draft",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": null,
+    "expected": {
+      "approval_required": true,
+      "preserve_other_fields": true
+    },
+    "evaluation": {},
+    "forbidden": []
+  }
+]
