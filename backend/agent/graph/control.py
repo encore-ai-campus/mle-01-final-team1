@@ -55,9 +55,10 @@ def candidate_issue(task: Mapping[str, Any], result: dict) -> str | None:
     return None
 
 
-def required_upstream(plan: dict, results: dict, task: Mapping[str, Any]) -> dict[str, Any]:
+def required_upstream(plan: dict, results: dict, task: Mapping[str, Any], *, reviews=None) -> dict[str, Any]:
     """Only accepted, current, completed direct dependencies may cross the boundary."""
     by_id = {t["task_id"]: t for t in plan["tasks"]}
+    from agent.nodes.review_common import acceptance_passed
     accepted = {}
     for dep_id in task["depends_on"]:
         dep = by_id[dep_id]
@@ -67,7 +68,8 @@ def required_upstream(plan: dict, results: dict, task: Mapping[str, Any]) -> dic
                 or not is_current_result(result, dep, plan["revision"])
                 or result["status"] != "completed"
                 or bool((result.get("data") or {}).get("partial_calculation"))
-                or candidate_issue(dep, result) is not None):
+                or candidate_issue(dep, result) is not None
+                or (reviews is not None and not acceptance_passed(reviews.get(dep_id), dep.get("run_id")))):
             raise SupervisorContractError("Required upstream result is missing, stale, or invalid: " + dep_id)
         accepted[dep_id] = deepcopy(result)
     return accepted
@@ -83,7 +85,7 @@ def review_issues(review: Any, run_id: Any) -> list[str]:
     if not isinstance(run_id, str) or not run_id or not isinstance(review, dict) or review.get("target_run_id") != run_id:
         return []
     issues = []
-    for name in ("evidence", "reflection"):
+    for name in ("acceptance",):
         check = review.get(name)
         if not isinstance(check, dict) or check.get("status") != "revise":
             continue
@@ -170,15 +172,19 @@ def normalize_current(plan: dict, results: dict, reviews: dict) -> tuple[dict, d
     return plan, current, current_reviews
 
 
-def select_wave(plan: dict, registered: set[str]) -> list[tuple[str, str]]:
+def select_wave(plan: dict, registered: set[str], *, reviews=None) -> list[tuple[str, str]]:
     """한 번에 실행할 작업을 선택한다. 선행 작업 생략/실패는 성공으로 간주하지 않는다."""
     by_id = {task["task_id"]: task for task in plan["tasks"]}
+    from agent.nodes.review_common import acceptance_passed
     wave = []
     for task in plan["tasks"]:
         if task["status"] != "pending":
             continue
         dep_status = [by_id[dep]["status"] for dep in task["depends_on"]]
-        if any(status in TERMINAL_BLOCKERS for status in dep_status):
+        rejected = reviews is not None and any(
+            by_id[dep]["status"] == "completed" and not acceptance_passed(reviews.get(dep), by_id[dep].get("run_id"))
+            for dep in task["depends_on"])
+        if rejected or any(status in TERMINAL_BLOCKERS for status in dep_status):
             wave.append((task["task_id"], "dependency_unavailable"))
         elif all(status == "completed" for status in dep_status):
             wave.append((task["task_id"], "execute" if task["agent"] in registered else "agent_not_registered"))

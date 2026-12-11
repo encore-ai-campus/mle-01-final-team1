@@ -120,7 +120,7 @@ def current_review_rejections(source: dict[str, Any]) -> tuple[str, ...]:
                 or not isinstance(review, dict) or review.get("target_run_id") != run_id):
             continue
         if any(isinstance(review.get(stage), dict) and review[stage].get("status") == "revise"
-               for stage in ("evidence", "reflection")):
+               for stage in ("acceptance",)):
             ids.append(tid)
     return tuple(ids)
 

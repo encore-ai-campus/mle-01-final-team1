@@ -23,7 +23,7 @@ STATE_FIELDS = frozenset({
 GRAPH_NODES = frozenset({
     'entry', 'context_loader', 'supervisor', 'plan_validator', 'dispatcher',
     'task_runner', 'skip_unavailable', 'collector', 'replan_execution',
-    'replan_review', 'evidence', 'reflection', 'final_advice_stage',
+    'replan_review', 'final_advice_stage',
     'output_guard', 'renderer', 'ask_user', 'clarify_work', 'safe_fallback',
     'comparison',
 })
@@ -31,8 +31,6 @@ NODE_AGENTS = {
     'supervisor': frozenset({'supervisor'}),
     'supervisor.profile_agent': frozenset({'profile'}),
     'task_runner': frozenset({'product', 'policy', 'fund'}),
-    'evidence': frozenset({'evidence'}),
-    'reflection': frozenset({'reflection'}),
     'final_advice_stage': frozenset({'final_advice'}),
     'safe_fallback': frozenset({'final_advice'}),
 }

@@ -64,8 +64,9 @@ def candidate_delivery_summary(result, response, status):
                         'mode': mode,
                         'search_outcome': _status(_obj(data.get('search_meta')).get('outcome'), _OUTCOMES),
                         'search_selected_count': selected,
-                        'evidence_status': _status(_obj(review.get('evidence')).get('status'), _REVIEW_STATUS) if reviewed else None,
-                        'reflection_status': _status(_obj(review.get('reflection')).get('status'), _REVIEW_STATUS) if reviewed else None,
+                        'acceptance_status': _status(_obj(review.get('acceptance')).get('status'), _REVIEW_STATUS) if reviewed else None,
+                        'evidence_status': None,
+                        'reflection_status': None,
                         'verified_catalog_count': verified,
                         'displayed_card_count': displayed})
     return summary

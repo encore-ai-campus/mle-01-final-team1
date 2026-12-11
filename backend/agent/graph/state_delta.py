@@ -89,7 +89,7 @@ def summarize(state, update):
             if not isinstance(tid, str) or review == old:
                 continue
             row = {}
-            for k in ('evidence', 'reflection'):  # only the review this node changed
+            for k in ('acceptance',):  # only the review this node changed
                 now = _map(review.get(k))
                 if isinstance(now.get('status'), str) and now != _map(old.get(k)):
                     row[k] = now['status'] + (f" ({len(now['issues'])} issues)" if isinstance(now.get('issues'), list) and now['issues'] else '')

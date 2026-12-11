@@ -78,7 +78,7 @@ def preserve_terminal_outputs(state,outbox,*,current_result=None,verify=None):
     if current_result is None:
         from agent.graph.control import is_current_result as current_result
     if verify is None:
-        from agent.nodes.evidence import fund_issues as verify
+        from agent.nodes.review_common import fund_issues as verify
     plan=state.get('execution_plan') or {}; tasks=plan.get('tasks') or []
     consumed={d for t in tasks for d in t.get('depends_on',[])}
     candidates={t['task_id']:t for t in tasks if t.get('agent')=='fund' and t.get('status')=='running' and t['task_id'] not in consumed}

@@ -76,7 +76,7 @@ def _valid_review(review, run):
     return (isinstance(review, dict) and review.get('target_run_id') == run
             and all(isinstance(review.get(k), dict) and review[k].get('status') == 'passed'
                     and string_list(review[k].get('issues'))
-                    for k in ('evidence', 'reflection')))
+                    for k in ('acceptance',)))
 
 
 def _source(out):
@@ -466,7 +466,7 @@ def resolve_state(state: Mapping[str, Any], *, general=False):
             elif any(d not in resolved.accepted for d in t['depends_on']): resolved.blocked[tid]='UNVERIFIED_DEPENDENCY'
             else:
                 resolved.accepted[tid]=result
-                for k in ('evidence','reflection'):
+                for k in ('acceptance',):
                     resolved.warnings.extend(review[k]['issues'])
     if any(t.get('status')=='running' for t in tasks):
         raise AdviceBlocked('ACTIVE_TASKS_RUNNING')

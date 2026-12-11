@@ -191,8 +191,9 @@ def build_tables(initial,state,traces,lookup_fn=lookup):
               'run_state':'SUPERSEDED_OR_UNACCEPTED' if info['archived'] else 'CURRENT',
               'retrieved':UNKNOWN,'retrieved_rank':None,'reviewed':UNKNOWN,'reviewed_rank':None,'selected':UNKNOWN,
               'selected_rank':None,'selection_reason':None,'fact_returned':NO,'fund_used':UNKNOWN,
-              'evidence_task_review':obj(review.get('evidence')).get('status') or UNKNOWN,
-              'reflection_task_review':obj(review.get('reflection')).get('status') or UNKNOWN,
+              'acceptance_task_review':obj(review.get('acceptance')).get('status') or UNKNOWN,
+              'evidence_task_review':UNKNOWN,
+              'reflection_task_review':UNKNOWN,
               'final_used':UNKNOWN,'search_evidence_refs':[],'intermediate_refs':[],'final_refs':[],'final_evidence_refs':[],
               'rate_option_ids':[],'disclosure_ids':[],'search_snapshot':{},'search_conditions':None,'lookup_status':None}
         return key,result_rows[key]
@@ -286,7 +287,7 @@ def build_tables(initial,state,traces,lookup_fn=lookup):
     for tid,review in reviews.items():
         if not isinstance(review,dict): continue
         source={'task_id':tid,'run_id':review.get('target_run_id'),'scenario_id':task_index.get(tid,{}).get('scenario_id')}
-        for stage in ('evidence','reflection'):
+        for stage in ('acceptance',):
             r=obj(review.get(stage))
             if not r: continue
             # A review is a task-level decision, NOT proof each candidate was used.

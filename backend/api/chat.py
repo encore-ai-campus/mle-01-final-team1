@@ -475,13 +475,13 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     if not isinstance(review, dict):
                         continue
 
-                    reflection = review.get('reflection') or {}
-                    if reflection.get('status') in ('revise', 'needs_check'):
+                    acceptance = review.get('acceptance') or {}
+                    if acceptance.get('status') in ('revise', 'needs_check'):
                         logger.warning(
-                            'Reflection review: task=%s status=%s issues=%s',
+                            'Result acceptance: task=%s status=%s issues=%s',
                             task_id,
-                            reflection.get('status'),
-                            reflection.get('issues', []),
+                            acceptance.get('status'),
+                            acceptance.get('issues', []),
                         )
                 policy_routes = [note.get('route') for note in execution.get('diagnostics', [])
                                  if isinstance(note, dict) and note.get('code') == 'SEARCH_ROUTE'
@@ -500,14 +500,13 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     def stage_status(value):
                         return value if value in {'passed', 'revise', 'needs_check', 'rejected', 'pending', 'skipped'} else 'unavailable'
                     logger.warning(
-                        'Policy pipeline: route=%s task=%s search=%s retrieved=%s reviewed=%s selected=%s unknown=%s excluded=%s evidence=%s reflection=%s',
+                        'Policy pipeline: route=%s task=%s search=%s retrieved=%s reviewed=%s selected=%s unknown=%s excluded=%s acceptance=%s',
                         policy_routes[-1] if policy_routes else 'unavailable',
                         task.get('status') if task.get('status') in {'completed', 'failed', 'needs_input', 'skipped'} else 'unavailable',
                         meta.get('outcome') if meta.get('outcome') in {'found', 'partial', 'no_match', 'unsupported_scope', 'error', 'insufficient_input'} else 'unavailable',
                         count('retrieved_count'), count('reviewed_count'), count('selected_count'),
                         count('unknown_filter_count'), count('excluded_count'),
-                        stage_status((review.get('evidence') or {}).get('status')),
-                        stage_status((review.get('reflection') or {}).get('status')),
+                        stage_status((review.get('acceptance') or {}).get('status')),
                     )
             envelope.setdefault('profile_registration_suggestions',[])
             finish_turn(session,captured,state,result,envelope)

@@ -39,8 +39,7 @@ def enabled(name: str, default: bool = True) -> bool:
 
 # Stages that run after all work. Each tier may use the reserve of the tiers above it
 # in this order, but never the reserve kept for the tiers after it:
-#   work (search/fund/planner...) -> reflection (review) -> final_advice (answer)
-REVIEW_ROLE = "reflection"
+#   work (search/fund/planner...) -> final_advice (answer)
 ANSWER_ROLE = "final_advice"
 
 
@@ -48,9 +47,8 @@ class ExecutionBudget:
     """Soft deadline: clamp network timeouts and reject new calls after the deadline.
     Does not claim to interrupt a DB driver or an already-running graph worker.
 
-    Two stage reserves protect the end of the pipeline: `terminal_*` keeps time/calls
-    for the final answer, `review_*` keeps them for Reflection's semantic review.
-    Work roles cannot spend either; Reflection cannot spend the answer reserve.
+    Only the final answer has a reserved time/call budget. Legacy review
+    constructor arguments are retained for callers but no longer reserve capacity.
     """
     def __init__(self, *, seconds: int = 120, max_calls: int = 18, terminal_seconds: int = 0, terminal_calls: int = 0,
                  review_seconds: int = 0, review_calls: int = 0):
@@ -61,8 +59,8 @@ class ExecutionBudget:
         self.max_calls = max_calls
         self.terminal_seconds = max(0, min(terminal_seconds, seconds // 3))
         self.terminal_calls = max(0, min(terminal_calls, max_calls - 1))
-        self.review_seconds = max(0, min(review_seconds, seconds // 3))
-        self.review_calls = max(0, min(review_calls, max_calls - 1 - self.terminal_calls))
+        self.review_seconds = 0
+        self.review_calls = 0
         self._notes = []
         self._lock = Lock()
         self._calls = 0
@@ -77,16 +75,13 @@ class ExecutionBudget:
                    max_calls=env_int("CONSULTATION_MAX_LLM_CALLS", 18, 1, 100),
                    terminal_seconds=env_int("CONSULTATION_TERMINAL_RESERVE_SECONDS", 15, 0, 120),
                    terminal_calls=env_int("CONSULTATION_TERMINAL_RESERVE_CALLS", 1, 0, 4),
-                   review_seconds=env_int("CONSULTATION_REVIEW_RESERVE_SECONDS", 20, 0, 120),
-                   review_calls=env_int("CONSULTATION_REVIEW_RESERVE_CALLS", 1, 0, 4))
+                   review_seconds=0, review_calls=0)
 
     def reserved_for(self, role):
         """(seconds, calls) that `role` must leave for the stages after it."""
         if role == ANSWER_ROLE:
             return 0, 0
-        if role == REVIEW_ROLE:
-            return self.terminal_seconds, self.terminal_calls
-        return self.terminal_seconds + self.review_seconds, self.terminal_calls + self.review_calls
+        return self.terminal_seconds, self.terminal_calls
 
     def choose_route(self, route, reason):
         with self._lock:

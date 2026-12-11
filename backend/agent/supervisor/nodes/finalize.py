@@ -113,11 +113,9 @@ def _require_current_verified_results(source: dict[str, Any]) -> None:
                 or result.get("scenario_id") != task.get("scenario_id")
                 or not isinstance(review, dict)
                 or review.get("target_run_id") != run_id
-                or not isinstance(review.get("evidence"), dict)
-                or review["evidence"].get("status") != "passed"
-                or not isinstance(review.get("reflection"), dict)
-                or review["reflection"].get("status") != "passed"):
-            raise SupervisorContractError("현재 실행의 Evidence/Reflection 검증 결과가 부족합니다.")
+                or not isinstance(review.get("acceptance"), dict)
+                or review["acceptance"].get("status") != "passed"):
+            raise SupervisorContractError("현재 실행의 결과 수락 검증이 부족합니다.")
 
 
 def run(state: SupervisorWorkingState, *, max_repairs: int) -> dict[str, Any]:
