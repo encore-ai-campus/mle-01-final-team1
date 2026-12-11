@@ -328,7 +328,7 @@ def delta_diagnostics(delta):
             results[t] = {k: v for k, v in row.items() if v}
     if results:
         out['results'] = results
-    reviews = {t: {k: v for k, v in _dict(r).items() if k in ('evidence', 'reflection') and isinstance(v, str) and _REVIEW.fullmatch(v)}
+    reviews = {t: {k: v for k, v in _dict(r).items() if k in ('acceptance',) and isinstance(v, str) and _REVIEW.fullmatch(v)}
                for t, r in list(_dict(d.get('reviews')).items())[:24] if isinstance(t, str) and _TASK_ID.fullmatch(t)}
     if any(reviews.values()):
         out['reviews'] = {t: v for t, v in reviews.items() if v}

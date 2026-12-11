@@ -41,7 +41,7 @@ def _verified_snapshot(result,response):
         if (any(out.get(k)!=t.get(k) for k in ('task_id','run_id','scenario_id'))
                 or out.get('plan_revision')!=plan.get('revision') or out.get('status')!='completed'
                 or review.get('target_run_id')!=t.get('run_id')
-                or any((review.get(k) or {}).get('status')!='passed' for k in ('evidence','reflection'))): safe=False;break
+                or any((review.get(k) or {}).get('status')!='passed' for k in ('acceptance',))): safe=False;break
         # Contract facts and prior branch comparisons are not automatically replayed.
         if any(f.get('source_kind') in ('contract_snapshot','user_report') for f in (out.get('data') or {}).get('facts',[])):
             safe=False;break

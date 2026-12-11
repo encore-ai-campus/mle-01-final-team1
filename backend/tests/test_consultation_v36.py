@@ -114,7 +114,7 @@ class Integration(unittest.TestCase):
 
     def test_guided_independent_candidates_and_replay(self):
         from agent.node_agents.fund_agent.guided import run_guided
-        from agent.node_agents.reflection_agent import replay_fund
+        from agent.nodes.review_common import replay_fund
         c=collect_context(None,Q,'t1',first=True);c=collect_context(c,REPLY,'t2',resume=True)
         candidates=[];refs=[]
         for i,rate in enumerate([4.21,4.2,4.15]):

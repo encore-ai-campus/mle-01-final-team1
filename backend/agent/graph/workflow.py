@@ -32,6 +32,7 @@ from agent.node_agents.search.display_details import without_display_details
 from agent.consultation.recovery import (blocked_fund_tasks, catalog_period_not_user_input,
                                          shared_question_applies, task_index, diagnostic_code)
 from agent.graph.state_delta import with_state_delta
+from agent.nodes.review_common import run_acceptance, acceptance_passed
 from agent.consultation.scope import (update_context, registry_for, project_inputs, projected_quotes,
                                      add_independent_work, add_candidate_fallbacks, roadmap_ready, ROADMAP_MARKER, candidate_quotes_isolated,
                                      covered_blocker, covered_goal_requirement, completed_independent)
@@ -98,9 +99,10 @@ def profile_view_for_task(state: MainState, task: Mapping[str, Any], task_type: 
     return view
 
 
-def _build_input(binding: AgentBinding, state: WorkflowState, task: dict) -> AgentInput:
+def _build_input(binding: AgentBinding, state: WorkflowState, task: dict, *, require_acceptance=False) -> AgentInput:
     plan = state["execution_plan"]
-    upstream = required_upstream(plan, state.get("agent_results") or {}, task)
+    upstream = required_upstream(plan, state.get("agent_results") or {}, task,
+                                 reviews=(state.get("review_results") or {}) if require_acceptance else None)
     validate_dispatch_scope(task, plan, upstream, state.get("scenario_state"))
     upstream = project_candidate_input(task, upstream, plan["revision"])
     upstream = without_display_details(upstream)
@@ -179,7 +181,7 @@ def _repairable_work(state):
 def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
                    agents: Mapping[str, AgentBinding] | None = None,
                    max_execution_replans: int = 1, complete: bool = False,
-                   reflection_model=None, advice_model=None, reflection_semantic: bool = True,
+                   advice_model=None,
                    fund_replay=None, max_advice_repairs: int = 1,
                    configured_supervisor_factory: Callable[[RunnableConfig], Any] | None = None):
     """complete=True: 실제 검수·종합·출력 실행. False: 기존 연결 확인용 그래프.
@@ -223,7 +225,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
                 {"kind": r["product_type"], "profile": r["profile_match"]["status"], "catalog": r["public_reference"]["status"]}
                 for r in intake.get("records", [])]}
 
-    def supervisor(state: WorkflowState, config: RunnableConfig) -> Command[Literal["plan_validator", "ask_user", "final_advice_stage", "evidence", "renderer"]]:
+    def supervisor(state: WorkflowState, config: RunnableConfig) -> Command[Literal["plan_validator", "ask_user", "final_advice_stage", "renderer"]]:
         budget = get_budget(config)
         instance = None
         try:
@@ -265,7 +267,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
             if code:
                 report["supervisor_error_code"] = code
             if report.get("replans") and state.get("execution_plan"):
-                return Command(update={"workflow_report": report}, goto="evidence")
+                return Command(update={"workflow_report": report}, goto="final_advice_stage")
             return Command(update={"workflow_report": report, "phase": "failed", "final_advice": None}, goto="renderer")
         report = record_stage(state, "supervisor", "completed")
         report["supervisor_route"] = command.goto
@@ -281,8 +283,13 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         return Command(update={**update, "workflow_report": report}, goto=target)
 
     def expand_candidate_work(plan, results, reviews, scenario):
+        def accepted_candidate_issue(task, result):
+            issue = candidate_issue(task, result)
+            if issue is None and complete and not acceptance_passed(reviews.get(task["task_id"]), task.get("run_id")):
+                return "RESULT_NOT_ACCEPTED"
+            return issue
         return expand_ready(plan, results, reviews, scenario, current_result=is_current_result,
-                            candidate_issue=candidate_issue, validate=validate_candidate_limits)
+                            candidate_issue=accepted_candidate_issue, validate=validate_candidate_limits)
 
     def record_expansions(report, plan, scenario, events):
         if not events: return
@@ -298,13 +305,18 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         plan, scenario = state.get("execution_plan"), state.get("scenario_state")
         validate_intent_scenarios(state.get("intent"), scenario)
         validate_candidate_limits(plan, scenario)
-        resume_results, reused = validate_resume(state, plan, registry, _build_input)
+        resume_results, reused = validate_resume(state, plan, registry,
+            lambda binding, snapshot, task: _build_input(binding, snapshot, task, require_acceptance=complete))
         plan, results, reviews = normalize_current(plan, resume_results, state.get("review_results") or {})
         independent = []
         if complete:
             plan, independent = add_independent_work(plan, state, scenario, validate_candidate_limits)
+        acceptance_counts = {}
+        if complete:
+            reviews, acceptance_counts = run_acceptance({**state, "execution_plan": plan, "agent_results": results, "review_results": reviews}, replay=fund_replay)
         plan, results, reviews, expansions = expand_candidate_work(plan, results, reviews, scenario)
         report = record_stage(state, "plan_validator", "completed")
+        if complete: report["acceptance"] = acceptance_counts
         report["planned_waves"] = execution_waves(plan, scenario)
         if independent: report.setdefault("independent_work", []).extend(independent)
         if reused:
@@ -324,10 +336,10 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         return {"execution_plan": plan, "agent_results": results, "review_results": reviews,
                 "superseded_results": archived, "phase": "executing", "workflow_report": report}
 
-    def dispatcher(state: WorkflowState, config: RunnableConfig) -> Command[Literal["task_runner", "skip_unavailable", "evidence", "replan_execution", "clarify_work"]]:
+    def dispatcher(state: WorkflowState, config: RunnableConfig) -> Command:
         plan = deepcopy(state["execution_plan"])
         report = record_stage(state, "dispatcher", "completed")
-        wave = select_wave(plan, set(registry))
+        wave = select_wave(plan, set(registry), reviews=(state.get("review_results") or {}) if complete else None)
         by_id = {task["task_id"]: task for task in plan["tasks"]}
         if not wave:
             for task in plan["tasks"]:
@@ -345,7 +357,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
                 continue
             task.update(status="running", run_id=f"run_{uuid4().hex}")
             try:
-                payload = _build_input(registry[task["agent"]], state, task)
+                payload = _build_input(registry[task["agent"]], state, task, require_acceptance=complete)
                 sig=fingerprint(task,payload)
                 if sig: report.setdefault("search_input_hashes",{})[tid]=sig
             except Exception as exc:
@@ -395,7 +407,10 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         for tid, diagnostic in partial_diagnostics.items():
             report["tasks"].setdefault(tid, {})["partial_calculation"] = diagnostic
         scenario = state.get("scenario_state")
-        plan, results, reviews, expansions = expand_candidate_work(plan, results, state.get("review_results") or {}, scenario)
+        reviews = state.get("review_results") or {}
+        if complete:
+            reviews, report["acceptance"] = run_acceptance({**state, "execution_plan": plan, "agent_results": results, "review_results": reviews}, replay=fund_replay)
+        plan, results, reviews, expansions = expand_candidate_work(plan, results, reviews, scenario)
         if complete:
             # On a failed public-fact dependency, add separate candidate-only work.
             # Keep the blocked original task and its required edge for audit.
@@ -414,7 +429,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         budget = get_budget(config)
         if budget is None:  # preserve the legacy connection-check policy
             targets = work_replan_tasks(state)
-            return "replan_execution" if targets and attempts < max_execution_replans else "evidence"
+            return "replan_execution" if targets and attempts < max_execution_replans else after_acceptance(state, config)
         drafts = _clarification_drafts(state)
         questions = [*drafts, *_active_task_questions(state)]
         tasks = task_index(state)
@@ -433,9 +448,9 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
             # accompany a verified partial answer; review before making that choice.
             if (complete and not any(q.get('status')=='pending' for q in state.get('pending_input') or [])
                     and any(t.get('status')=='completed' for t in tasks.values())):
-                return "evidence"
+                return after_acceptance(state, config)
             return "clarify_work"
-        return "evidence"
+        return after_acceptance(state, config)
 
     def _active_task_questions(state):
         tasks = task_index(state)
@@ -488,7 +503,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         return {'pending_input':pending,'phase':'waiting_for_user','workflow_report':record_stage(state,'clarify_work','completed')}
 
     def after_collect(state: WorkflowState, config: RunnableConfig):
-        return "dispatcher" if select_wave(state["execution_plan"], set(registry)) else after_work(state, config)
+        return "dispatcher" if select_wave(state["execution_plan"], set(registry), reviews=(state.get("review_results") or {}) if complete else None) else after_work(state, config)
 
     def replan_node(reason: str):
         def node(state: WorkflowState, config: RunnableConfig):
@@ -507,7 +522,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
             return {"workflow_report": record_stage(state, name, "skipped", "stage_not_implemented")}
         return node
 
-    def after_reflection(state: WorkflowState, config: RunnableConfig):
+    def after_acceptance(state: WorkflowState, config: RunnableConfig):
         plan = state.get("execution_plan") or {}
         budget = get_budget(config)
         if (review_replan_tasks(state) and plan.get("review_retry_count", 0) < 1
@@ -523,20 +538,7 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
             if not has_reviewed_display(state):return "clarify_work"
         return "final_advice_stage"
 
-    def evidence(state: WorkflowState, config: RunnableConfig):
-        from agent.nodes.evidence import run_evidence
-        with measured(get_budget(config), "evidence"):
-            reviews, counts=run_evidence(state)
-        report=record_stage(state,"evidence","completed"); report["evidence"]=counts
-        return {"review_results":reviews,"workflow_report":report}
 
-    def reflection(state: WorkflowState,config: RunnableConfig):
-        from agent.node_agents.reflection_agent import run_reflection
-        budget = get_budget(config)
-        with budget_scope(budget), measured(budget,"reflection"):
-            reviews,counts=run_reflection(state,model=reflection_model,config=config,semantic=reflection_semantic and not (budget is not None and budget.route in {"guided_savings", "guided_deposit"}),replay=fund_replay)
-        report=record_stage(state,"reflection","completed"); report["reflection"]=counts
-        return {"review_results":reviews,"workflow_report":report}
 
     def final_advice(state: WorkflowState,config: RunnableConfig):
         if not complete:
@@ -682,8 +684,6 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
     add_observed_node("collector", collector)
     add_observed_node("replan_execution", replan_node("execution_blocked"))
     add_observed_node("replan_review", replan_node("review_rejected"))
-    add_observed_node("evidence", evidence if complete else skipped_stage("evidence"))
-    add_observed_node("reflection", reflection if complete else skipped_stage("reflection"))
     add_observed_node("final_advice_stage", final_advice)
     add_observed_node("output_guard", output_guard if complete else skipped_stage("output_guard"))
     add_observed_node("renderer", renderer)
@@ -700,14 +700,12 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
     graph.add_edge("plan_validator","dispatcher")
     graph.add_edge("task_runner","collector")
     graph.add_edge("skip_unavailable","collector")
-    graph.add_conditional_edges("collector",after_collect,{"dispatcher":"dispatcher","evidence":"evidence","replan_execution":"replan_execution","clarify_work":"clarify_work"})
-    graph.add_edge("replan_execution","supervisor")
-    graph.add_edge("replan_review","supervisor")
-    graph.add_edge("evidence","reflection")
-    routes={"final_advice_stage":"final_advice_stage","replan_review":"replan_review","clarify_work":"clarify_work"}
+    routes={"dispatcher":"dispatcher","final_advice_stage":"final_advice_stage","replan_execution":"replan_execution","replan_review":"replan_review","clarify_work":"clarify_work"}
     if not complete:
         routes["comparison"]="comparison"; graph.add_edge("comparison","final_advice_stage")
-    graph.add_conditional_edges("reflection",after_reflection,routes)
+    graph.add_conditional_edges("collector",after_collect,routes)
+    graph.add_edge("replan_execution","supervisor")
+    graph.add_edge("replan_review","supervisor")
     graph.add_edge("final_advice_stage","output_guard")
     if complete:
         add_observed_node("safe_fallback",safe_fallback)

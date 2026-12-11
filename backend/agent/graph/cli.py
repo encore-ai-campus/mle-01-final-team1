@@ -30,8 +30,8 @@ def check_environment():
     load_dotenv(BACKEND/'.env',override=False)
     info=environment_info(); checks={}
     for name in ('agent.graph.runtime','agent.supervisor.llm.openai_api','agent.supervisor.tools.integration',
-                 'agent.profile.profile_agent','agent.node_agents.fund_agent.fund_agent_main','agent.nodes.evidence',
-                 'agent.node_agents.reflection_agent','agent.node_agents.final_advice_agent','agent.nodes.renderer',
+                 'agent.profile.profile_agent','agent.node_agents.fund_agent.fund_agent_main','agent.nodes.review_common',
+                 'agent.node_agents.final_advice_agent','agent.nodes.renderer',
                  'agent.nodes.output_guard','services.observability','langfuse.langchain'):
         try: import_module(name); checks[name]='ok'
         except Exception as exc: checks[name]={'error_type':type(exc).__name__,'missing_module':getattr(exc,'name',None)}
@@ -84,8 +84,8 @@ def show_update(namespace,updates,emit):
             for item in report['waves'][-1]: emit(f"       {item['task_id']}: {item['action']}")
         if node in ('replan_execution','replan_review') and report.get('replans'):
             r=report['replans'][-1]; emit(f"       replan: {r['reason']} / {', '.join(r['task_ids'])}")
-        if node in ('evidence','reflection','output_guard') and isinstance(report.get(node),dict):
-            data={k:v for k,v in report[node].items() if k!='issues'}; emit('       '+json.dumps(data,ensure_ascii=False))
+        if node in ('plan_validator','collector','output_guard') and isinstance(report.get('acceptance' if node != 'output_guard' else node),dict):
+            data={k:v for k,v in report['acceptance' if node != 'output_guard' else node].items() if k!='issues'}; emit('       '+json.dumps(data,ensure_ascii=False))
         if node=='final_advice_stage' and report.get('composition_status'):
             emit(f"       composition: {report['composition_status']} / attempt {report.get('advice_attempts')}")
             details=(report.get('composition') or {}).get('error_details')

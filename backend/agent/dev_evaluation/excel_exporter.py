@@ -15,7 +15,7 @@ ROOT=Path(__file__).resolve().parents[2] / 'logs' / 'dev_evaluation'
 COMMON=['consultation_id','turn_id']
 HEADERS={
  '01_상담기록': COMMON+['recorded_at','status','question','final_answer','validation','tasks','route','llm_calls','elapsed_ms','notice'],
- '02_검색근거추적': COMMON+['task_id','run_id','scenario_id','agent','source_type','source_id','source_name','run_state','retrieved','retrieved_rank','reviewed','reviewed_rank','selected','selected_rank','selection_reason','fact_returned','fund_used','evidence_task_review','reflection_task_review','final_used','search_evidence_refs','intermediate_refs','final_refs','final_evidence_refs','rate_option_ids','disclosure_ids','search_snapshot','search_conditions','lookup_status'],
+ '02_검색근거추적': COMMON+['task_id','run_id','scenario_id','agent','source_type','source_id','source_name','run_state','retrieved','retrieved_rank','reviewed','reviewed_rank','selected','selected_rank','selection_reason','fact_returned','fund_used','acceptance_task_review','evidence_task_review','reflection_task_review','final_used','search_evidence_refs','intermediate_refs','final_refs','final_evidence_refs','rate_option_ids','disclosure_ids','search_snapshot','search_conditions','lookup_status'],
  '03_중간최종근거': COMMON+['stage','task_id','run_id','scenario_id','status','field','source_ids','evidence_refs','details'],
  '07_골드셋평가': COMMON+['source_type','source_id','gold_label','retrieval_eval','selection_eval','final_eval','note']}
 from .node_flow import HEADERS as NODE_HEADERS
