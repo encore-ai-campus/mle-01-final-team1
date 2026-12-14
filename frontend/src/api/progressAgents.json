@@ -1,0 +1,26 @@
+{
+  "supervisor": {
+    "label": "상담 분석 및 계획",
+    "chip": "Supervisor"
+  },
+  "profile": {
+    "label": "프로필 정보 확인",
+    "chip": "Profile"
+  },
+  "product": {
+    "label": "금융상품 검색",
+    "chip": "Product"
+  },
+  "policy": {
+    "label": "지원 정책 검색",
+    "chip": "Policy"
+  },
+  "fund": {
+    "label": "재무 계산 및 분석",
+    "chip": "Fund"
+  },
+  "final_advice": {
+    "label": "상담 결과 종합",
+    "chip": "Final Advice"
+  }
+}

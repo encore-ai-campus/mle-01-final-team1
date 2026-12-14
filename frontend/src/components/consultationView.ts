@@ -4,6 +4,29 @@ export const obj=(v:unknown):Obj=>v!==null&&typeof v==='object'&&!Array.isArray(
 export const rows=(v:unknown):Obj[]=>Array.isArray(v)?v.filter(x=>x!==null&&typeof x==='object'&&!Array.isArray(x)) as Obj[]:[]
 export const str=(v:unknown)=>typeof v==='string'?v:''
 export const texts=(v:unknown):string[]=>Array.isArray(v)?v.filter((x):x is string=>typeof x==='string'&&!!x.trim()):[]
+
+// Current acceptance is authoritative; older saved responses may omit this field.
+export function reviewBlockedAgents(result: unknown): Set<string> {
+  const state = obj(result)
+  const blocked = new Set<string>()
+  const rejected = new Set(['revise', 'failed', 'needs_check'])
+  for (const row of rows(obj(state.execution).candidate_delivery)) {
+    const agent = str(row.agent)
+    const statuses = Object.prototype.hasOwnProperty.call(row, 'acceptance_status')
+      ? [row.acceptance_status]
+      : [row.evidence_status, row.reflection_status]
+    if (agent && statuses.some(status => rejected.has(str(status)))) blocked.add(agent)
+  }
+  const response = obj(state.response)
+  const coverage = obj(response.objective_coverage || obj(response.dashboard).objective_coverage)
+  if (coverage.status === 'partial') {
+    for (const row of rows(coverage.tasks)) {
+      if (row.status !== 'covered' && str(row.agent)) blocked.add(str(row.agent))
+    }
+  }
+  return blocked
+}
+
 export const names:Record<string,string>={deposit_total_krw:'전체 보유자금',net_interest_krw:'세후 예상 이자',net_maturity_krw:'세후 예상 만기금',tax_krw:'예상 세금',base_rate:'기본금리',max_rate:'최고금리',min_rate:'최저금리',average_rate:'평균금리',term_months:'기간',monthly_limit_krw:'월 납입한도',principal_limit_krw:'예치 한도',principal_krw:'원금',gross_interest_krw:'세전 이자',gross_maturity_krw:'세전 만기금',funding_gap_krw:'부족액',projected_goal_amount_krw:'예상 목표금액',monthly_contribution_krw:'월 납입액',monthly_budget_krw:'월 저축 예산',monthly_net_income_krw:'월 실수령액',annual_gross_income_krw:'세전 연소득',available_assets_krw:'가용 자산',emergency_reserve_krw:'비상금',fixed_principal_krw:'적립 원금',additional_liquid_savings_krw:'별도 유동 저축',target_amount_krw:'목표 금액',monthly_allocation_krw:'월 배정액',estimated_refund_krw:'조건부 예상 환급액',confirmed_refund_krw:'확인된 환급액',projected_total_assets_krw:'예상 총자산',total_assets_krw:'총자산',net_worth_krw:'순자산',total_debt_krw:'총부채',cash_krw:'현금',other_assets_krw:'기타 자산',unmatured_principal_krw:'만기 전 원금',first_month_payment_krw:'첫 달 상환액',last_month_payment_krw:'마지막 달 상환액',total_payment_krw:'총 상환액',total_interest_krw:'총 이자',total_principal_krw:'총 원금',total_cost_krw:'총 비용',remaining_debt_krw:'남은 부채',annual_rate_pct:'연 적용 가정금리',tax_rate_pct:'세율 가정',achievement_pct:'목표 달성률',required_monthly_contribution_krw:'필요 월 납입액',monthly_surplus_krw:'월 잉여자금',monthly_deficit_krw:'월 부족액',new_savings_capacity_krw:'추가 저축 가능액',total_benefit_krw:'예상 총 지원금',monthly_benefit_krw:'월 지원금',total_support_krw:'예상 총 지원금',monthly_support_krw:'월 지원금',nominal_benefit_krw:'조건부 총 지원금',cash_support_krw:'현금 지원금',expense_offset_limit_krw:'비용 상계 한도',restricted_or_noncash_krw:'사용 제한·비현금 혜택',amount_krw:'금액',payment_krw:'상환액',interest_krw:'이자',horizon_months:'평가 기간',payment_count:'지급 횟수',contribution_timing:'납입 시점',interest_type:'이자 방식',repayment_method:'상환 방식',rate_kind:'금리 유형',goal_achieved:'목표 달성 여부',feasible:'계획 가능 여부',months:'개월 수',product_type:'상품 유형',product_name:'상품명',policy_name:'정책명',institution_name:'금융기관',status:'상태',opened_at:'가입일',maturity_date:'만기일',balance_krw:'현재 잔액',original_principal_krw:'대출 원금',monthly_payment_krw:'월 상환액',liability_type:'부채 유형',start_date:'시작일',end_date:'종료일'}
 export const agentNames:Record<string,string>={product:'금융상품',policy:'청년정책',fund:'재무 계산'}
 export const conditionStatusLabel=(status:unknown)=>({no_restriction:'제한 없음 (공시)',no_preferential_condition:'별도 우대조건 없음',no_limit:'한도 제한 없음 (공시)',not_listed:'별도 조건 기재 없음',disclosed:'조건 기재됨',satisfied:'해당 항목 충족',not_satisfied:'해당 항목 불충족',not_disclosed:'미공시',source_unresolved:'근거 확인 필요',ambiguous:'조건 상충 · 확인 필요',needs_check:'기재 조건 미확인'} as Record<string,string>)[str(status)]||'미확인'

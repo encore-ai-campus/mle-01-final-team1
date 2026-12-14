@@ -14,4 +14,20 @@ test('same candidate across scenarios stays independent; wrong scenario excluded
 test('multiple-candidate and ambiguous metric references do not yield headline',()=>{const c={ref:{source_task_id:'t',source_run_id:'r',candidate_id:'p'}};assert.equal(v.linkedToCard({calc:{candidate_refs:['t/r/p','t/r/p2']},metrics:[]},c),false);assert.equal(v.primaryMetrics([m('net_maturity_krw',10),m('net_maturity_krw',20)],'calculate_deposit_maturity').length,0)});
 test('main card calculation IDs are authoritative when present',()=>{const key='t/r/p',card={ref:{source_task_id:'t',source_run_id:'r',candidate_id:'p'},scenario_id:'s',dashboard_calculation_ids:['a']},g={calc:{calculation_id:'a',candidate_refs:[key],scenario_id:'s'},metrics:[]};assert.equal(v.linkedToCard(g,card),true);assert.equal(v.linkedToCard(g,{...card,dashboard_calculation_ids:[]}),false);assert.equal(v.linkedToCard({...g,calc:{...g.calc,calculation_id:'b'}},card),false)});
 test('latest same-basis comparisons require exact metrics and candidate scope',()=>{const keys=['t/r/p','u/r/p2'],calcs=keys.map((k,i)=>({calculation_id:'c'+i,scenario_id:'s',candidate_refs:[k]})),metrics=keys.map((k,i)=>({...m('net_maturity_krw',100+i,'s','c'+i),metric_id:'m'+i,amount_basis:'net'})),row={scenario_id:'s',name:'net_maturity_krw',amount_basis:'net',cells:keys.map((k,i)=>({candidate_ref:k,calculation_id:'c'+i,metric_id:'m'+i}))},d={calculations:calcs,metrics,verified_comparison_view:{candidate_metric_rows:[row]}};assert.deepEqual(v.verifiedComparisonRows(d)[0].cells.map(c=>c.metric.value),[100,101]);assert.equal(v.verifiedComparisonRows({...d,metrics:[metrics[0],{...metrics[1],scenario_id:'other'}]}).length,0);assert.equal(v.verifiedComparisonRows({...d,metrics:[metrics[0],{...metrics[1],amount_basis:'gross'}]}).length,0)});
+test('current acceptance governs review chips; only missing field falls back to legacy verdicts', () => {
+  const delivery = [
+    {agent:'product',acceptance_status:'passed',reflection_status:'revise'},
+    {agent:'policy',acceptance_status:'revise'},
+    {agent:'fund',acceptance_status:'needs_check'},
+    {agent:'legacy',evidence_status:'revise'},
+    {agent:'unknown',acceptance_status:null,reflection_status:'revise'},
+    {agent:'',acceptance_status:'revise'},
+  ]
+  assert.deepEqual([...v.reviewBlockedAgents({execution:{candidate_delivery:delivery}})].sort(), ['fund','legacy','policy'])
+})
+test('partial coverage still marks omitted agents and tolerates missing historical fields', () => {
+  const result = {response:{dashboard:{objective_coverage:{status:'partial',tasks:[{agent:'product',status:'covered'},{agent:'fund',status:'missing'}]}}}}
+  assert.deepEqual([...v.reviewBlockedAgents(result)], ['fund'])
+  assert.deepEqual([...v.reviewBlockedAgents(null)], [])
+})
 test('coverage reasons show incomplete requested facts without diagnostic codes',()=>{assert.deepEqual(v.coverageReasons(['REQUESTED_FACT_INCOMPLETE','SEARCH_MODE_MISMATCH','UNKNOWN_CODE','UNKNOWN_CODE']),['요청된 조사 사실 일부 누락','검색 범위 재확인 필요','추가 확인 필요']);assert.deepEqual(v.coverageReasons([]),['추가 확인 필요'])});

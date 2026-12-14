@@ -12,10 +12,10 @@ function load(name) {
   const module = { exports: {} }
   cache.set(filename, module)
   const code = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
   }).outputText
   vm.runInThisContext('(function(require,module,exports){' + code + '\n})', { filename })(
-    dependency => dependency.startsWith('./') ? load(dependency.slice(2)) : require(dependency), module, module.exports)
+    dependency => dependency.endsWith('.json') ? require(path.resolve(path.dirname(filename), dependency)) : dependency.startsWith('./') ? load(dependency.slice(2)) : require(dependency), module, module.exports)
   return module.exports
 }
 const p = load('chatProgress')
@@ -38,6 +38,20 @@ function response(text, chunkSize = 11) {
   } })
   return new Response(body, { headers: { 'Content-Type': 'text/event-stream; charset=utf-8' } })
 }
+
+test('every registered progress agent has display metadata and parses without a gap', () => {
+  const agents = Object.keys(p.agentLabels)
+  assert.ok(agents.length > 0)
+  for (const agent of agents) {
+    assert.ok(p.agentLabels[agent].trim())
+    assert.ok(p.agentChipName(agent).trim())
+    const state = reduce(started, event(2, agent, 1), event(3, agent, 1, 'completed'))
+    assert.equal(state.gap, false)
+    assert.equal(state.executions[id(1)].agent, agent)
+    assert.equal(state.executions[id(1)].status, 'completed')
+  }
+  assert.equal(p.parseProgress('progress', event(2, 'unregistered_agent_fixture', 1)), null)
+})
 
 test('parallel product, policy and distinct fund tasks are tracked by execution ID', () => {
   const state = reduce(started, event(2,'product',1),event(3,'policy',2),event(4,'fund',3),event(5,'fund',4),event(6,'fund',3,'completed'))

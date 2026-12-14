@@ -8,6 +8,7 @@ Skipped when the frontend sources are not present (e.g. a backend-only image).
 from __future__ import annotations
 
 from pathlib import Path
+import json
 import re
 
 import pytest
@@ -66,12 +67,37 @@ def test_chat_envelope_has_every_required_client_field():
     assert envelope['status'] == 'failed' and envelope['response']['answer'].strip()
 
 
+def _unique_json_object(pairs):
+    result = {}
+    for key, value in pairs:
+        assert key not in result, f'duplicate progress registry key: {key}'
+        result[key] = value
+    return result
+
+
 def test_progress_agents_match_frontend_labels():
     from services.state_observability import NODE_AGENTS
 
-    text = (FRONTEND / 'api' / 'chatProgress.ts').read_text(encoding='utf-8')
-    body = re.search(r'export const agentLabels = \{(.*?)\}', text, re.S).group(1)
-    labelled = set(re.findall(r'^\s*(\w+):', body, re.M))
+    labels = json.loads((FRONTEND / 'api' / 'progressAgents.json').read_text(encoding='utf-8'),
+                        object_pairs_hook=_unique_json_object)
+    assert isinstance(labels, dict) and labels
     emitted = set().union(*NODE_AGENTS.values())
-    # An agent missing a label is silently dropped from the progress panel.
-    assert emitted == labelled
+    labelled = set(labels)
+    assert emitted == labelled, (
+        f'missing frontend metadata: {sorted(emitted - labelled)}; '
+        f'obsolete frontend metadata: {sorted(labelled - emitted)}'
+    )
+    for agent, metadata in labels.items():
+        assert re.fullmatch(r'[a-z][a-z0-9_]{0,63}', agent)
+        assert agent not in {'constructor', 'prototype'}
+        assert isinstance(metadata, dict) and set(metadata) == {'label', 'chip'}, agent
+        assert all(isinstance(value, str) and value.strip() for value in metadata.values()), agent
+
+
+def test_progress_nodes_match_workflow():
+    from agent.graph.workflow import build_workflow
+    from services.state_observability import NODE_AGENTS
+
+    nodes = set(build_workflow(complete=True).get_graph().nodes)
+    missing = {name for name in NODE_AGENTS if name.split('.', 1)[0] not in nodes}
+    assert not missing, f'progress allowlist refers to removed graph nodes: {sorted(missing)}'

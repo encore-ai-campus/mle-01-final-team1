@@ -1,19 +1,7 @@
 import { Check, CircleAlert, Loader2 } from 'lucide-react'
-import { agentLabels, progressGroups, type Agent, type ProgressState } from '../api/chatProgress'
+import { agentLabels, agentChipName, progressGroups, type ProgressState } from '../api/chatProgress'
 import { Finy } from './Finy'
 import './chat-progress.css'
-
-// 데모와 같은 영문 칩 이름 (답변 완료 후 칩과 동일한 표기)
-const chipNames: Record<Agent, string> = {
-  supervisor: 'Supervisor',
-  profile: 'Profile',
-  product: 'Product',
-  policy: 'Policy',
-  fund: 'Fund',
-  evidence: 'Evidence',
-  reflection: 'Reflection',
-  final_advice: 'Final Advice',
-}
 
 export default function ChatProgress({ state, profileIntake = false, profileCompleted = false }: { state: ProgressState; profileIntake?: boolean; profileCompleted?: boolean }) {
   const groups = progressGroups(state)
@@ -31,13 +19,13 @@ export default function ChatProgress({ state, profileIntake = false, profileComp
           {profileCompleted && !groups.some(g => g.agent === 'profile') && (
             <span className="agent-step done" title={agentLabels.profile}>
               <Check size={12} aria-hidden="true" />
-              {chipNames.profile}
+              {agentChipName('profile')}
             </span>
           )}
           {groups.length === 0 && (
             <span className="agent-step running">
               <Loader2 size={12} className="spin" aria-hidden="true" />
-              {profileIntake ? chipNames.profile : chipNames.supervisor}
+              {agentChipName(profileIntake ? 'profile' : 'supervisor')}
             </span>
           )}
           {groups.map(g => {
@@ -53,7 +41,7 @@ export default function ChatProgress({ state, profileIntake = false, profileComp
                   : status === 'attention' ? <CircleAlert size={12} aria-hidden="true" />
                   : status === 'done' ? <Check size={12} aria-hidden="true" />
                   : <span className="dot" style={{ opacity: 0.4 }} />}
-                {chipNames[g.agent]}
+                {agentChipName(g.agent)}
                 {total > 1 && <span className="chat-progress-count">×{total}</span>}
               </span>
             )

@@ -18,7 +18,7 @@ import {
 import ConsultationResult from '../components/ConsultationResult'
 import { clearChatSession, getChatSession, saveChatSession } from '../chatSession'
 import ChatProgress from '../components/ChatProgress'
-import { initialProgress, reduceProgress } from '../api/chatProgress'
+import { agentChipName, initialProgress, progressAgentIds, reduceProgress } from '../api/chatProgress'
 import SavedConsultations from '../components/SavedConsultations'
 import {
   obj,
@@ -26,6 +26,7 @@ import {
   amount,
   names,
   agentNames,
+  reviewBlockedAgents,
   type Obj,
 } from '../components/consultationView'
 
@@ -65,6 +66,8 @@ const stageNames: Record<string, string> = {
   'agent.product': '금융상품 검색',
   'agent.policy': '정책 검색',
   'agent.fund': '재무 분석',
+  acceptance: '결과 수락 검증',
+  // 이전 상담 기록에 남은 단계 이름만 호환 표시한다.
   evidence: '근거 검증',
   reflection: '분석 검수',
   final_advice: '답변 구성',
@@ -72,36 +75,15 @@ const stageNames: Record<string, string> = {
 
 // 답변 상단에 표시할 에이전트 실행 칩 (표시 순서 = 키 순서)
 const traceChipNames: Record<string, string> = {
-  supervisor: 'Supervisor',
+  supervisor: agentChipName('supervisor'),
   'context.memory': 'Memory',
-  'profile.confirmation': 'Profile',
-  'agent.product': 'Product',
-  'agent.policy': 'Policy',
-  'agent.fund': 'Fund',
+  'profile.confirmation': agentChipName('profile'),
+  ...Object.fromEntries(progressAgentIds
+    .filter(agent => !['supervisor', 'profile', 'final_advice'].includes(agent))
+    .map(agent => [`agent.${agent}`, agentChipName(agent)])),
 }
 
 type ChipState = 'done' | 'review' | 'failed'
-
-// 검수(evidence/reflection)를 통과하지 못했거나 최종 답변 범위에서 빠진 에이전트
-function reviewBlockedAgents(result: ChatResponse) {
-  const blocked = new Set<string>()
-  const delivery = (result.execution as { candidate_delivery?: unknown }).candidate_delivery
-  for (const d of Array.isArray(delivery) ? delivery : []) {
-    const row = obj(d)
-    if (['revise', 'failed'].includes(str(row.reflection_status)) || ['revise', 'failed'].includes(str(row.evidence_status))) {
-      blocked.add(str(row.agent))
-    }
-  }
-  const r = obj(result.response)
-  const coverage = obj(r.objective_coverage || obj(r.dashboard).objective_coverage)
-  if (coverage.status === 'partial') {
-    for (const t of Array.isArray(coverage.tasks) ? coverage.tasks : []) {
-      const row = obj(t)
-      if (row.status !== 'covered' && str(row.agent)) blocked.add(str(row.agent))
-    }
-  }
-  return blocked
-}
 
 function traceChips(result?: ChatResponse, profileConfirmed = false) {
   const events = result?.execution?.events || []
