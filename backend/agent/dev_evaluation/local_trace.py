@@ -1,4 +1,4 @@
-"""Local, bounded consultation traces. Separate from scoring and Langfuse.
+"""Request-local, bounded consultation observations for local and Langfuse sinks.
 
 Only enabled in development. Summary never includes arbitrary string/number values;
 explicit detail is for synthetic data, not anonymization. Call observers never change
@@ -334,23 +334,25 @@ def _result_status(data):
 
 
 class Trace:
-    """One request, two local files, serialized sequence across worker threads."""
+    """One request, optional local files and cloud sink, serialized worker sequence."""
     def __init__(self, trace_level, source):
         self.id = 'trace_' + uuid4().hex
         self.level = trace_level
         self.source = source
-        self.console = _console_enabled()
+        self.console = trace_level != 'off' and _console_enabled()
         self.lock = Lock()
         self.seq = 0
         self.size = 0
         self.dropped = 0
         self.closed = False
         self.started = perf_counter()
+        self.cloud = None
+        self.folder = self.json_file = self.md_file = None
+        if trace_level == 'off':
+            return
         stamp = datetime.now(_KST)
         self.folder = ROOT / stamp.strftime('%Y-%m-%d') / (stamp.strftime('%H%M%S') + '_' + self.id)
         self.folder.mkdir(parents=True, exist_ok=False, mode=0o700)
-        self.json_file = None
-        self.md_file = None
         try:
             self.json_file = self._open('trace.jsonl')
             self.md_file = self._open('trace.md')
@@ -473,21 +475,33 @@ class Trace:
                             f.close()
                         except Exception:
                             pass
-            self._announce(f'[TRACE {self.id[-8:]}] saved: {self.folder}')
-            LOG.info('Local consultation trace: %s', self.folder)
+            if self.folder is not None:
+                self._announce(f'[TRACE {self.id[-8:]}] saved: {self.folder}')
+                LOG.info('Local consultation trace: %s', self.folder)
 
 
 def _new(source):
+    """Independent sinks; neither needs a new environment setting or extra invocation."""
     try:
         chosen = level()
-        if chosen == 'off':
+        try:
+            trace = Trace(chosen, source)
+        except Exception as exc:
+            LOG.warning('Local consultation trace unavailable: %s', type(exc).__name__)
+            # A local disk problem must not disable the independent cloud sink.
+            trace = Trace('off', source)
+        try:
+            from services.consultation_io import CloudRun
+            trace.cloud = CloudRun.create(trace.id, source)
+        except Exception as exc:
+            LOG.warning('Consultation Langfuse unavailable: %s', type(exc).__name__)
+        if trace.level == 'off' and trace.cloud is None:
             return None
-        trace = Trace(chosen, source)
         with _LOCK:
             _RUNS[trace.id] = trace
         return trace
     except Exception as exc:
-        LOG.warning('Local consultation trace unavailable: %s', type(exc).__name__)
+        LOG.warning('Consultation trace unavailable: %s', type(exc).__name__)
         return None
 
 
@@ -536,15 +550,24 @@ def _observe(trace, event, call, before, after, *, parent=None, task=None):
     parent_token = _PARENT.set(span)
     task_token = _TASK.set(task)
     try:
-        _emit(trace, event, 'input', _capture(before), span_id=span, parent_span_id=parent, task=task)
+        input_data = _capture(before)
+        cloud = trace.cloud
+        handle = cloud.open(event, span, parent, input_data, task) if cloud is not None else None
+        _emit(trace, event, 'input', input_data, span_id=span, parent_span_id=parent, task=task)
         try:
             result = call()
         except BaseException as exc:
+            error = {'error_type': type(exc).__name__, 'status': 'failed'}
             _emit(trace, event, 'error', {'error_type': type(exc).__name__}, span_id=span, parent_span_id=parent,
                        task=task, duration_ms=round((perf_counter() - start) * 1000, 2))
+            if cloud is not None:
+                cloud.complete(handle, error, failed=True)
             raise
-        _emit(trace, event, 'return', _capture(lambda: after(result)), span_id=span, parent_span_id=parent,
+        output_data = _capture(lambda: after(result))
+        _emit(trace, event, 'return', output_data, span_id=span, parent_span_id=parent,
                    task=task, duration_ms=round((perf_counter() - start) * 1000, 2))
+        if cloud is not None:
+            cloud.complete(handle, output_data, failed=_capture(lambda: _result_status(output_data)) in ('failed', 'rejected', 'blocked'))
         return result
     finally:
         _TASK.reset(task_token)
@@ -663,7 +686,10 @@ def supervisor_sink(trace):
         if trace is not None and isinstance(event, Mapping):
             # Node name itself is a fixed server code. Store the event in data,
             # not a model-provided field as the JSON/Markdown heading.
-            _emit(trace, 'supervisor.step', 'event', event, parent_span_id=_PARENT.get() or parent)
+            step_parent = _PARENT.get() or parent
+            _emit(trace, 'supervisor.step', 'event', event, parent_span_id=step_parent)
+            if trace.cloud is not None:
+                trace.cloud.event('supervisor.step', step_parent, event)
     return sink
 
 
