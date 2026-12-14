@@ -120,6 +120,14 @@ python scripts/neo4j_ingest.py --data-dir data/processed --credentials $neo4jCre
 python scripts/neo4j_ingest.py --data-dir data/processed --credentials $neo4jCredentials --mode verify
 ```
 
+### 배치 재시도와 복구
+
+일시적인 통신 오류, HTTP 429·503 등 지정된 상태, Neo4j의 `TransientError`에는 같은 요청을 다시 보냅니다. 기본값은 최초 요청 이후 최대 3회 재시도이며, 1초 → 2초 → 4초로 대기합니다. `--max-retries 0`으로 재시도를 끌 수 있습니다. 인증 실패, Cypher 문법 오류, 고유성 제약 미충족, 처리 건수 불일치는 원인을 확인할 수 있도록 즉시 중단합니다.
+
+배치가 끝까지 실패하면 실패 유형과 해당 그룹의 1부터 시작하는 행 범위가 표준 오류에 기록되고 종료 코드가 0이 아닌 값으로 반환됩니다. 앞서 성공한 배치는 유지됩니다. 실패 원인을 해결한 뒤 같은 DB에서 **같은 정제 JSON과 같은 적재 범위**로 `load`를 다시 실행합니다. 노드와 관계는 고정 식별자를 기준으로 `MERGE`하므로, 이미 커밋된 배치도 단일 적재 작업에서 중복 생성 없이 다시 처리할 수 있습니다. 한 대상에 여러 적재 작업을 동시에 실행하지 않습니다.
+
+커밋 후 응답 유실이 발생하면 `write counters`에 첫 실행의 쓰기 건수가 빠질 수 있습니다. 복구 결과는 `verify`의 노드·관계 건수와 전수 검증 도구의 ID·속성·관계 대조로 확인합니다. 운영 전에는 분리된 검증 DB에서 배치 중 연결을 일시적으로 끊는 경우와 연결 복구 없이 재시도 한도를 소진하는 경우를 각각 검증합니다.
+
 ### 정책 임베딩 등록
 
 기존 임베딩 JSON이 있으면 `$embeddedPolicies`에 실제 경로를 넣습니다. 새 벡터를 생성하려면 팀 백엔드 Python 환경과 `OPENAI_API_KEY`를 준비합니다. 생성 스크립트는 캐시에 없는 정책 텍스트에 대해 OpenAI API를 호출합니다.
