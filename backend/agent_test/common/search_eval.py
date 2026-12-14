@@ -6,6 +6,7 @@ from .metrics import check, exact, na, at, ranked_metrics
 from .report import record
 from .options import NotSupported
 from .judge import semantic_checks
+from .trace import current_trace
 
 
 def candidate_id(c, domain):
@@ -21,6 +22,7 @@ def run(case, opts, domain):
     from agent.node_agents.search.retrieval import live_search
     from agent.node_agents.search.selector import live_review
     from agent.node_agents.search.planner import LivePlanner
+    log=current_trace()
     inp=deepcopy(case['input']); expected=case['expected']; ev=case.get('evaluation',{})
     fixture=case['kind']=='fixture_search'
     if opts.mode=='fixture' and not fixture:raise NotSupported('Live catalog case cannot be evaluated offline')
@@ -35,15 +37,25 @@ def run(case, opts, domain):
     calls=[]; retrieval=[]; selections=[]
     searcher=fixture_searcher(inp['catalog']) if fixture else live_search
     selector=mock_selector if fixture else live_review
+    def retrieval_view(result):
+        hits=result if isinstance(result,list) else result.get('hits',[])
+        return {'hit_count':len(hits),'retrieved_ids':[h.get('source_id') for h in hits],
+                'outcome':result.get('outcome') if isinstance(result,dict) else None,
+                'warnings':result.get('warnings') if isinstance(result,dict) else None,
+                'result':result}
     def observe_search(req):
-        calls.append(deepcopy(req)); result=searcher(req);retrieval.append(deepcopy(result));return result
+        calls.append(deepcopy(req)); result=log.call('search.retrieve',searcher,req,input_data=req,message='합성 카탈로그 조회' if fixture else '실제 Neo4j 검색',console=True,result_view=retrieval_view);retrieval.append(deepcopy(result));return result
     def observe_select(ctx):
-        result=selector(ctx);selections.append({'review_pool_ids':[x.get('source_id') for x in ctx.get('hits',[])],'decision':deepcopy(result)});return result
-    agent=make_agent(domain,observe_search,observe_select,planner=None if fixture else LivePlanner())
+        result=log.call('search.select',selector,ctx,input_data={'review_pool_ids':[x.get('source_id') for x in ctx.get('hits',[])],'context':ctx},message='후보 검토 및 선택' + (' (고정 selector)' if fixture else ''),console=True);selections.append({'review_pool_ids':[x.get('source_id') for x in ctx.get('hits',[])],'decision':deepcopy(result)});return result
+    planner=None if fixture else LivePlanner()
+    def observe_plan(*args,**kwargs):
+        return log.call('search.plan',planner,*args,input_data={'domain':args[0] if args else domain,'question':args[1] if len(args)>1 else case['question'],**kwargs},message='검색 계획 또는 재계획',console=True,**kwargs)
+    agent=make_agent(domain,observe_search,observe_select,planner=None if fixture else observe_plan)
     if fixture and case.get('evaluation_as_of'):agent.today=lambda:date.fromisoformat(case['evaluation_as_of'])
-    actual=agent.invoke(payload)
+    actual=log.call('search.agent',agent.invoke,payload,input_data=payload,message='검색 에이전트 실제 입력',console=True)
     data=actual.get('data') or {}; rows=data.get('candidates') or []
     ids=[candidate_id(c,domain) for c in rows]; ids=[i for i in ids if isinstance(i,str)]
+    log.emit('search.candidate_order','process',data={'candidate_ids':ids,'candidates':[{'id':candidate_id(c,domain),'name':c.get('name'),'rank':c.get('rank'),'eligibility':c.get('eligibility'),'selected_rate_option_id':c.get('selected_rate_option_id'),'rate_options':(c.get('key_attributes') or {}).get('rate_options'),'benefits':(c.get('key_attributes') or {}).get('benefits'),'availability':c.get('availability')} for c in rows],'search_meta':data.get('search_meta'),'warnings':actual.get('warnings'),'needed_fields':actual.get('needed_fields')},message=f'최종 후보 {len(rows)}건 / 반환 순서',source='returned_record',console=True)
     checks=[exact('expected_status','constraints',actual.get('status'),expected.get('expected_status','completed')),
             check('unique_candidate_ids','constraints',len(ids)==len(set(ids))==len(rows),expected='unique nonempty IDs',actual=ids),
             check('candidate_budget','constraints',len(rows)<=k,expected=k,actual=len(rows))]

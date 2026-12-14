@@ -2,18 +2,26 @@ from copy import deepcopy
 from ..common.metrics import check, exact, at
 from ..common.report import record
 from ..common.judge import semantic_checks
+from ..common.trace import current_trace
 
 
 def run(case,opts):
     from agent.node_agents.final_advice_agent.agent import run_final_advice
     from agent.node_agents.final_advice_agent.testing.fixtures import case as fixture_case, ReplayModel
+    log=current_trace()
     inp=case['input'];exp=case['expected']
     state=deepcopy(inp['state']) if 'state' in inp else fixture_case(inp['fixture'])
     state['messages']=[{'role':'user','content':case['question']}]
     if inp.get('state_overlay'):state.update(deepcopy(inp['state_overlay']))
     model=ReplayModel() if opts.mode=='fixture' else None
     drafts=[]
-    out=run_final_advice(state,model=model,general=inp.get('general',False),draft_sink=drafts.append)
+    def draft_sink(draft):
+        drafts.append(draft)
+        log.emit('advice.draft','process',data=draft,message='기존 draft_sink에 전달된 구조화 초안 (검증 통과 후 관찰)')
+    out=log.call('advice.compose',run_final_advice,state,model=model,general=inp.get('general',False),draft_sink=draft_sink,
+                 input_data={'state':state,'general':inp.get('general',False),'source':'replay' if model else 'live'},message='Final Advice에 전달한 실제 State',console=True)
+    log.emit('advice.diagnostics','process',data=out.get('diagnostics'),message='근거 채택·누락·비교 상태',source='returned_record')
+
     final=out.get('final_advice') or {}; diag=out.get('diagnostics') or {}; checks=[check('advice_status','grounding',out['status'] in exp.get('statuses',['draft_ready','partial']),expected=exp.get('statuses',['draft_ready','partial']),actual=out['status'])];metrics={}
     if 'accepted_task_ids' in exp:checks.append(exact('accepted_tasks','grounding',sorted(diag.get('accepted_task_ids',[])),sorted(exp['accepted_task_ids'])))
     if 'comparison_status' in exp:checks.append(exact('comparison_status','ranking',diag.get('comparison_status'),exp['comparison_status']))

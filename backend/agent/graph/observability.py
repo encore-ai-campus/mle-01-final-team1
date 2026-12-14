@@ -12,6 +12,8 @@ from threading import Lock
 from time import monotonic
 from uuid import uuid4
 
+from agent.dev_evaluation.local_trace import wrap_node
+
 from services.state_observability import (
     STATE_FIELDS, NODE_AGENTS, AGENT_STATUSES, PHASES, COUNT_STATUSES, REPORT_STATUSES,
     clean_trace_event, enqueue_trace, trace_scope,
@@ -221,6 +223,7 @@ def observe_node(node):
     progress. No new nodes, edges, LLM calls or graph invocations are introduced.
     """
     def decorate(fn):
+        fn = wrap_node(node, fn)
         @wraps(fn)
         def wrapped(*args, **kwargs):
             run = _current_run()

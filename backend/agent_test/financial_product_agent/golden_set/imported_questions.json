@@ -1,0 +1,76 @@
+[
+  {
+    "case_id": "FINANCIAL_PRODUCT_AGENT-REF-Q1",
+    "question": "월 50만원을 24개월 동안 납입할 수 있는 기본금리 높은 적금을 추천해 줘.",
+    "kind": "live_reference",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {},
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 24
+          },
+          {
+            "field": "monthly_limit_krw",
+            "op": "gte",
+            "value": 500000
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "FINANCIAL_PRODUCT_AGENT-REF-Q2",
+    "question": "700만원을 12개월 동안 예치할 기본금리 높은 정기예금을 추천해 줘.",
+    "kind": "live_reference",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {},
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "deposit"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 12
+          },
+          {
+            "field": "principal_limit_krw",
+            "op": "gte",
+            "value": 7000000
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  }
+]

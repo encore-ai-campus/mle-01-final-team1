@@ -1,0 +1,659 @@
+[
+  {
+    "case_id": "FUND-NATIVE-B-07",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_funding_gap",
+        "calculate_loan_schedule",
+        "calculate_cashflow"
+      ],
+      "values": [
+        {
+          "tool": "calculate_funding_gap",
+          "path": "funding_gap_krw",
+          "equals": 5000000
+        },
+        {
+          "tool": "calculate_loan_schedule",
+          "path": "first_month_payment_krw",
+          "equals": 17875,
+          "candidate_ref": "product/fixture_product/l1"
+        },
+        {
+          "tool": "calculate_cashflow",
+          "path": "monthly_surplus_krw",
+          "equals": 682125
+        },
+        {
+          "tool": "calculate_loan_schedule",
+          "path": "last_month_payment_krw",
+          "equals": 5017875
+        }
+      ],
+      "series": [
+        {
+          "kind": "loan_repayment",
+          "count": 12
+        }
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-27"
+  },
+  {
+    "case_id": "FUND-NATIVE-C-05",
+    "expected": {
+      "status": "needs_input",
+      "required_tools": [],
+      "values": [],
+      "allowed_tools": [
+        "calculate_cashflow",
+        "calculate_savings_capacity"
+      ],
+      "needed_fields": [
+        "monthly_living_expenses_krw",
+        "monthly_debt_payment_krw"
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-27"
+  },
+  {
+    "case_id": "FUND-NATIVE-F-03",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_interest_krw",
+          "equals": 1049413
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "net_maturity_krw",
+          "equals": 10887803
+        }
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-27"
+  },
+  {
+    "case_id": "FUND-NATIVE-F-04",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_savings_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "principal_krw",
+          "equals": 7200000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_interest_krw",
+          "equals": 314109
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_maturity_krw",
+          "equals": 7514109
+        }
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-27"
+  },
+  {
+    "case_id": "FUND-NATIVE-P-01",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 5180000,
+          "candidate_ref": "product/fixture_product/d1"
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 5150000,
+          "candidate_ref": "product/fixture_product/d2"
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 5210000,
+          "candidate_ref": "product/fixture_product/d3"
+        }
+      ],
+      "allowed_tools": [
+        "calculate_deposit_maturity"
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-27"
+  },
+  {
+    "case_id": "FUND-NATIVE-P-02",
+    "expected": {
+      "status": "needs_input",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 5180000,
+          "candidate_ref": "product/fixture_product/d1"
+        }
+      ],
+      "needed_fields": [
+        "base_rate"
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-27"
+  },
+  {
+    "case_id": "FUND-NATIVE-S-01",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "project_future_assets"
+      ],
+      "values": [
+        {
+          "tool": "project_future_assets",
+          "path": "projected_total_assets_krw",
+          "equals": 24887803
+        },
+        {
+          "tool": "project_future_assets",
+          "path": "projected_net_worth_krw",
+          "equals": 24887803
+        },
+        {
+          "tool": "project_future_assets",
+          "path": "total_cash_support_krw",
+          "equals": 2000000
+        },
+        {
+          "tool": "project_future_assets",
+          "path": "total_product_interest_krw",
+          "equals": 887803
+        },
+        {
+          "tool": "project_future_assets",
+          "path": "feasible",
+          "equals": true
+        }
+      ],
+      "series": [
+        {
+          "kind": "asset_projection",
+          "count": 24
+        }
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-27"
+  },
+  {
+    "case_id": "FUND-NATIVE-S-02",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "project_future_assets"
+      ],
+      "values": [
+        {
+          "tool": "project_future_assets",
+          "path": "projected_total_assets_krw",
+          "equals": 25600000
+        },
+        {
+          "tool": "project_future_assets",
+          "path": "total_cash_support_krw",
+          "equals": 0
+        },
+        {
+          "tool": "project_future_assets",
+          "path": "schedule.0.restricted_or_noncash_krw",
+          "equals": 2000000
+        }
+      ],
+      "series": [
+        {
+          "kind": "asset_projection",
+          "count": 12
+        }
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-27"
+  },
+  {
+    "case_id": "FUND-NATIVE-S-03",
+    "expected": {
+      "status": "needs_input",
+      "required_tools": [],
+      "values": [],
+      "needed_fields": [
+        "benefit.status"
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-27"
+  },
+  {
+    "case_id": "FUND-NATIVE-G-01",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "solve_savings_goal"
+      ],
+      "values": [
+        {
+          "tool": "solve_savings_goal",
+          "path": "required_monthly_contribution_krw",
+          "equals": 399249
+        },
+        {
+          "tool": "solve_savings_goal",
+          "path": "projected_goal_amount_krw",
+          "equals": 15523515
+        },
+        {
+          "tool": "solve_savings_goal",
+          "path": "goal_achieved",
+          "equals": true
+        }
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-27"
+  },
+  {
+    "case_id": "FUND-NATIVE-G-02",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "solve_goal_period"
+      ],
+      "values": [
+        {
+          "tool": "solve_goal_period",
+          "path": "required_months",
+          "equals": 24
+        },
+        {
+          "tool": "solve_goal_period",
+          "path": "funding_gap_at_horizon_krw",
+          "equals": 0
+        }
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-27"
+  },
+  {
+    "case_id": "FUND-NATIVE-E-01A",
+    "expected": {
+      "status": "needs_input",
+      "required_tools": [],
+      "values": [],
+      "needed_fields": [
+        "term_months",
+        "repayment_method",
+        "prepayment_fee_krw"
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-27"
+  },
+  {
+    "case_id": "FUND-NATIVE-E-01B",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_interest_krw",
+          "equals": 180000
+        }
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-27"
+  },
+  {
+    "case_id": "FUND-NATIVE-E-01C",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_interest_krw",
+          "equals": 90000
+        }
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-27"
+  },
+  {
+    "case_id": "FUND-NATIVE-N-01",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 5180000
+        }
+      ],
+      "needed_fields": []
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-30"
+  },
+  {
+    "case_id": "FUND-NATIVE-N-02",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_savings_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 6117000
+        }
+      ],
+      "needed_fields": []
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-30"
+  },
+  {
+    "case_id": "FUND-NATIVE-N-03",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_loan_schedule"
+      ],
+      "values": [
+        {
+          "tool": "calculate_loan_schedule",
+          "path": "first_month_payment_krw",
+          "equals": 17875
+        }
+      ],
+      "needed_fields": []
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-30"
+  },
+  {
+    "case_id": "FUND-NATIVE-N-04",
+    "expected": {
+      "status": "needs_input",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 5180000
+        }
+      ],
+      "needed_fields": [
+        "benefits.duration_months",
+        "benefits.payment_timing"
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-30"
+  },
+  {
+    "case_id": "FUND-NATIVE-N-05",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_loan_schedule"
+      ],
+      "values": [
+        {
+          "tool": "calculate_loan_schedule",
+          "path": "total_interest_krw",
+          "equals": 300000
+        }
+      ],
+      "needed_fields": []
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-30"
+  },
+  {
+    "case_id": "FUND-NATIVE-N-06",
+    "expected": {
+      "status": "needs_input",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 5180000,
+          "candidate_ref": "product/r_product/product:p1"
+        }
+      ],
+      "needed_fields": [
+        "base_rate"
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-30"
+  },
+  {
+    "case_id": "FUND-NATIVE-F-05",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_cashflow"
+      ],
+      "allowed_tools": [
+        "calculate_cashflow"
+      ],
+      "values": [
+        {
+          "tool": "calculate_cashflow",
+          "path": "monthly_surplus_krw",
+          "equals": 1300000
+        }
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-30"
+  },
+  {
+    "case_id": "FUND-NATIVE-F-06",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_net_worth"
+      ],
+      "allowed_tools": [
+        "calculate_net_worth"
+      ],
+      "values": [
+        {
+          "tool": "calculate_net_worth",
+          "path": "net_worth_krw",
+          "equals": 8000000
+        }
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-30"
+  },
+  {
+    "case_id": "FUND-NATIVE-F-07",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_goal_amount"
+      ],
+      "allowed_tools": [
+        "calculate_goal_amount"
+      ],
+      "values": [
+        {
+          "tool": "calculate_goal_amount",
+          "path": "projected_goal_amount_krw",
+          "equals": 17000000
+        },
+        {
+          "tool": "calculate_goal_amount",
+          "path": "funding_gap_krw",
+          "equals": 3000000
+        },
+        {
+          "tool": "calculate_goal_amount",
+          "path": "required_monthly_contribution_krw",
+          "equals": 625000
+        }
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-30"
+  },
+  {
+    "case_id": "FUND-NATIVE-F-08",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_loan_schedule"
+      ],
+      "allowed_tools": [
+        "calculate_loan_schedule"
+      ],
+      "values": [
+        {
+          "tool": "calculate_loan_schedule",
+          "path": "first_month_payment_krw",
+          "equals": 25000
+        },
+        {
+          "tool": "calculate_loan_schedule",
+          "path": "total_interest_krw",
+          "equals": 300000
+        },
+        {
+          "tool": "calculate_loan_schedule",
+          "path": "last_month_payment_krw",
+          "equals": 5025000
+        }
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-30"
+  },
+  {
+    "case_id": "FUND-NATIVE-F-09",
+    "expected": {
+      "status": "needs_input",
+      "required_tools": [],
+      "allowed_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [],
+      "needed_fields": [
+        "annual_rate_pct"
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-30"
+  },
+  {
+    "case_id": "FUND-NATIVE-F-10",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "project_future_assets"
+      ],
+      "allowed_tools": [
+        "project_future_assets"
+      ],
+      "values": [
+        {
+          "tool": "project_future_assets",
+          "path": "projected_total_assets_krw",
+          "equals": 17000000
+        },
+        {
+          "tool": "project_future_assets",
+          "path": "projected_net_worth_krw",
+          "equals": 17000000
+        },
+        {
+          "tool": "project_future_assets",
+          "path": "total_product_interest_krw",
+          "equals": 0
+        }
+      ]
+    },
+    "gold_status": "approved",
+    "data_version": "legacy_fund_golden",
+    "evaluation_as_of": "2026-11-30"
+  }
+]

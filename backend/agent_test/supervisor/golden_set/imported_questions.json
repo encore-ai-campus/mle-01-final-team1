@@ -1,0 +1,77 @@
+[
+  {
+    "case_id": "SUP-NATIVE-B-07",
+    "question": "보증금 1,000만 원에 월세 60만 원인 집으로 독립하고 싶어. 지금 모은 돈으로는 보증금이 부족한데, 대출이나 청년 지원을 받을 수 있을까? 월세 외 생활비는 지금 수준으로 유지할 생각인데 독립하고 나서도 매달 저축할 여유가 있을지 궁금해.",
+    "kind": "native",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "native_case": {
+        "id": "B-07",
+        "profile": "complete"
+      }
+    }
+  },
+  {
+    "case_id": "SUP-NATIVE-C-05",
+    "question": "세후 월급은 250만 원이야. 생활비나 대출 상환 내역은 아직 등록하지 않았는데, 내 실제 지출 기준으로 매달 얼마까지 저축할 수 있을지 알고 싶어.",
+    "kind": "native",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "native_case": {
+        "id": "C-05",
+        "profile": "empty"
+      }
+    }
+  },
+  {
+    "case_id": "SUP-NATIVE-F-02",
+    "question": "매달 50만 원씩 2년 동안 모으면 얼마야?",
+    "kind": "native",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "native_case": {
+        "id": "F-02",
+        "profile": "empty"
+      }
+    }
+  },
+  {
+    "case_id": "SUP-NATIVE-P-01",
+    "question": "여유자금 500만 원을 1년 동안 넣어둘 만한 정기예금 세 개 추천해 줘. 우대조건 없이 받을 수 있는 기본금리가 중요해.",
+    "kind": "native",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "native_case": {
+        "id": "P-01",
+        "profile": "empty"
+      }
+    }
+  },
+  {
+    "case_id": "SUP-NATIVE-P-02",
+    "question": "광명에서 자취 중인 직장인인데 청년 월세 지원을 받을 수 있을까? 대출 말고 지금 신청할 수 있는 지원금이나 주거비 지원 정책이 궁금해.",
+    "kind": "native",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "native_case": {
+        "id": "P-02",
+        "profile": "complete"
+      }
+    }
+  }
+]

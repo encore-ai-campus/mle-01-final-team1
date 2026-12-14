@@ -1,10 +1,12 @@
 """Actual Supervisor with read-only synthetic services, one scenario at most."""
 from copy import deepcopy
+from dataclasses import replace
 import json
 from ..common.metrics import check, exact, set_metrics, matches_any
 from ..common.report import record
 from ..common.judge import semantic_checks
 from ..common.options import NeedsLive
+from ..common.trace import current_trace
 
 class OfflineDecider:
     model='offline_no_model'
@@ -20,6 +22,7 @@ def run(case,opts):
     from agent.supervisor.supervisor_main import Supervisor
     from agent.supervisor.llm.openai_api import OpenAIDecider
     from agent.supervisor.tools.ports import SupervisorPorts
+    log=current_trace()
     inp=deepcopy(case['input']);exp=case['expected']
     if case['kind']=='native':
         native=deepcopy(inp['native_case']);turn={'question':case['question'],**deepcopy(exp['native_turn'])}
@@ -43,6 +46,18 @@ def run(case,opts):
     services=Services(profile,with_profile_prepare=True)
     # Use the current public Profile prepare port, including supported required fields.
     ports=SupervisorPorts.with_profile_mvp(get_profile_fields=services.read,retrieve_memory=services.memory,load_memory_context=services.memory,load_advice_snapshot=services.advice)
+    # Capture the bound case recorder in callbacks: context variables alone do not
+    # propagate into the Supervisor's ThreadPoolExecutor preflight workers.
+    def observed(name, fn, description):
+        if fn is None:return None
+        def invoke(request):
+            return log.call(name,fn,request,input_data=request,message=description,console=True)
+        return invoke
+    ports=replace(ports,profile_agent=observed('supervisor.profile_prepare',ports.profile_agent,'실제 Profile 변경안/정보 추출'),
+                  get_profile_fields=observed('supervisor.profile_read',ports.get_profile_fields,'합성 프로필 조회 포트'),
+                  retrieve_memory=observed('supervisor.memory_retrieve',ports.retrieve_memory,'합성 기억 조회 포트'),
+                  load_memory_context=observed('supervisor.memory_prefetch',ports.load_memory_context,'합성 기억 사전 조회 포트'),
+                  load_advice_snapshot=observed('supervisor.advice_snapshot',ports.load_advice_snapshot,'합성 이전 상담 조회 포트'))
     base=initial_source(profile)
     if 'state' in inp:base.update(deepcopy(inp['state']))
     source=new_turn(base,case['question'],True)
@@ -50,15 +65,19 @@ def run(case,opts):
     def decide(context):
         guide=context.get('template_guidance') or {}
         contexts.append({'minimum_intake_fields':guide.get('minimum_intake_fields'),'optional_profile_read_fields':guide.get('optional_profile_read_fields')})
-        return model(context)
+        return log.call('supervisor.planner',model,context,input_data={'template_guidance_fields':contexts[-1]},message='계획/도구 선택 구조화 응답',console=True)
     # No context classifier/network in fixture; do not replace planner output.
-    kw={'adaptive':True,'max_reason_calls':opts.max_reason_calls,'trace_sink':lambda e:trace.append(as_jsonable(e))}
+    def trace_sink(event):
+        item=as_jsonable(event);trace.append(item)
+        node=item.get('node','unknown');route=item.get('route')
+        log.emit('supervisor.node','process',data=item,message=f'{node}'+(f' -> {route}' if route else ''),console=node in {'context_join','plan','finalize','return','error'})
+    kw={'adaptive':True,'max_reason_calls':opts.max_reason_calls,'trace_sink':trace_sink}
     if opts.mode=='fixture':kw['context_model']=lambda **kwargs:None
     else:
         from agent.supervisor.node_planning.info_catalog import live_info_classifier
         kw['info_classifier']=live_info_classifier()
     supervisor=Supervisor(decide,ports,**kw)
-    try: outcome=supervisor.run(source,use_graph=True)
+    try: outcome=log.call('supervisor.run',supervisor.run,source,use_graph=True,input_data=original,message='실제 Supervisor 입력 State',console=True,result_view=lambda o:{'next_node':o.next_node,'state_patch':as_jsonable(o.update),'tool_calls':o.tool_calls})
     except Exception:
         if opts.mode=='fixture' and model.calls:raise NeedsLive('Template path delegated to LLM; use live mode') from None
         raise

@@ -18,7 +18,9 @@ class WorkflowInputTests(unittest.TestCase):
                 yield {"ns": (), "type": "values", "data": {"phase": "failed", "workflow_report": {"status": "connection_check_completed"}}}
         graph = StreamFixture()
         lines = []
-        result = run_stream(graph, {"messages": []}, emit=lines.append)
+        from unittest.mock import patch
+        with patch.dict("os.environ", {"CONSULTATION_TRACE_LEVEL": "off"}):
+            result = run_stream(graph, {"messages": []}, emit=lines.append)
         self.assertEqual(graph.calls, 1)
         self.assertEqual(result["workflow_report"]["status"], "connection_check_completed")
         self.assertIn("[NODE] supervisor/reason", lines)

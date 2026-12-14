@@ -5,6 +5,7 @@ from copy import deepcopy
 from ..common.metrics import check, exact, set_metrics, MISSING
 from ..common.report import record
 from ..common.options import NotSupported
+from ..common.trace import current_trace
 
 
 def _flat(values):
@@ -12,6 +13,7 @@ def _flat(values):
 
 
 def run(case,opts):
+    log=current_trace()
     inp=deepcopy(case['input']);exp=case['expected'];kind=case['kind'];checks=[];metrics={};obs={'llm_calls':0,'total_tokens':0,'storage':'isolated_in_memory_or_read_only'}
     if kind=='profile_memory':
         # Deliberately measure the actual memory service, not a made-up integrated Profile API.
@@ -19,10 +21,10 @@ def run(case,opts):
         from agent.supervisor.tools.ports import normalize_memory_result
         service=MemoryService(); id_to_label={};writes=[]
         for item in inp['memories']:
-            result=service.save_memory(deepcopy(item['request']),authenticated_user_id=item['user_id']);writes.append(result)
+            result=log.call('memory.save',service.save_memory,deepcopy(item['request']),authenticated_user_id=item['user_id'],input_data={'request':item['request'],'user_id':item['user_id']},message='격리 메모리 적재');writes.append(result)
             if result.get('memory_id'):id_to_label[result['memory_id']]=item['label']
-        for operation in inp.get('extra_writes',[]):writes.append(service.save_memory(deepcopy(operation['request']),authenticated_user_id=operation['user_id']))
-        raw=service.search_memory(inp['request'],authenticated_user_id=inp['user_id']);normalized=normalize_memory_result(raw)
+        for operation in inp.get('extra_writes',[]):writes.append(log.call('memory.save',service.save_memory,deepcopy(operation['request']),authenticated_user_id=operation['user_id'],input_data={'request':operation['request'],'user_id':operation['user_id']},message='격리 메모리 추가 적재'))
+        raw=log.call('memory.search',service.search_memory,inp['request'],authenticated_user_id=inp['user_id'],input_data={'request':inp['request'],'user_id':inp['user_id']},message='현재 별도 MemoryService 조회',console=True);normalized=log.call('memory.normalize',normalize_memory_result,raw,input_data=raw,message='기억 반환 계약 정규화')
         returned=[id_to_label.get(x['memory_id'],x['memory_id']) for x in normalized['retrieved']]
         required=exp.get('required_memory_ids',[]); useful=exp.get('expected_useful_memory_ids',[]);optional=exp.get('allowed_optional_memory_ids',[])
         sm=set_metrics(returned,required,[*useful,*optional]);um=set_metrics(returned,useful,[*required,*optional])
@@ -36,7 +38,7 @@ def run(case,opts):
         # Target capability is not provided by the pinned production ProfileRequest.
         # Do not implement memory selection inside the evaluator to manufacture a pass.
         from agent.profile.profile_agent import run_profile_agent
-        raw=run_profile_agent(deepcopy(inp['request']))
+        raw=log.call('profile.prepare',run_profile_agent,deepcopy(inp['request']),input_data=inp['request'],message='통합 메모리 계약 확인',console=True)
         actual=raw.get('memories') if isinstance(raw,dict) else None
         if actual is None:
             return {**record(case,raw,[],observations={**obs,'boundary':'Profile Agent public function'}),'status':'not_supported','error_type':'IntegratedProfileMemoryContractNotPresent'}
@@ -46,11 +48,11 @@ def run(case,opts):
     from agent.profile.profile_agent import run_profile_agent
     from agent.supervisor.tools.profile_prepare_adapter import normalize_prepare_result
     req=inp['request']; original=deepcopy(req)
-    raw=run_profile_agent(req)
+    raw=log.call('profile.prepare',run_profile_agent,req,input_data=req,message='프로필 추출/조회/수정 제안 (영구 저장 아님)',console=True)
     # Use actual boundary normalizer: converts current profile agent output to official contract.
     if inp.get('normalize',False):
         args={k:deepcopy(v) for k,v in original.items() if k!='current_profile'}
-        out=normalize_prepare_result(raw,current_profile=original.get('current_profile',{}),args=args)
+        out=log.call('profile.normalize',normalize_prepare_result,raw,current_profile=original.get('current_profile',{}),args=args,input_data={'raw':raw,'current_profile':original.get('current_profile',{}),'args':args},message='실제 Profile 반환 계약 정규화')
     else:out=raw
     checks.append(check('input_preserved','read_preserve',req==original,expected=original,actual=req,critical=True))
     fields={f.get('target_field'):f['amount_krw'] for f in out.get('extracted_info',[]) if f.get('target_field')}
@@ -77,5 +79,5 @@ def run(case,opts):
                     d,f=path.split('.',1)
                     if d in source and f in source[d]:data.setdefault(d,{})[f]=deepcopy(source[d][f])
                 return data
-        result=build_profile_reader(FixtureDB())(inp['read_paths']);flat=_flat(result.get('profile',result));checks.append(exact('read_fields','read_preserve',flat,exp['read_fields']));metrics['read_accuracy']=float(flat==exp['read_fields']);out={'prepare_result':out,'read_result':result}
+        result=log.call('profile.read',build_profile_reader(FixtureDB()),inp['read_paths'],input_data={'fields':inp['read_paths']},message='합성 저장소 조회 계약 (SQL 미검증)',console=True);flat=_flat(result.get('profile',result));checks.append(exact('read_fields','read_preserve',flat,exp['read_fields']));metrics['read_accuracy']=float(flat==exp['read_fields']);out={'prepare_result':out,'read_result':result}
     return record(case,out,checks,metrics=metrics,observations={**obs,'boundary':'profile_prepare_and_read_contract','permanent_db_write_measured':False})

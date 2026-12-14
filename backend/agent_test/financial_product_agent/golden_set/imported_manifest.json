@@ -1,0 +1,6 @@
+{
+  "source": "data\\evaluation\\e2e_golden_cases.csv",
+  "source_hash": "0c0bb4564a805fc894411f1612cb5641fd75a1b4b7b8b69057ac3dcb82db422a",
+  "count": 2,
+  "note": "One-time import; subsequent runs never overwrite this pair."
+}

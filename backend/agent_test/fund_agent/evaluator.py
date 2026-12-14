@@ -1,15 +1,26 @@
 from copy import deepcopy
 from ..common.metrics import check, at
 from ..common.report import record
+from ..common.trace import current_trace
 
 
 def run(case,opts):
     from agent.node_agents.fund_agent.testing.evaluator import run_case
     from agent.node_agents.fund_agent.llm.openai_api import OpenAIFundModel
+    log=current_trace()
     native=deepcopy(case['input']);native['expected']=deepcopy(case['expected'])
     model=OpenAIFundModel.from_env() if opts.mode=='live' else None
     # Existing evaluator owns expectation checking. Live selection never receives replay_calls/expected.
-    result=run_case(native,model,mode='real' if model else 'replay',repeat=1)
+    result=log.call('fund.native_evaluator',run_case,native,model,mode='real' if model else 'replay',repeat=1,
+                    input_data={'request':native['request'],'as_of':native['as_of'],'execution_mode':'real' if model else 'replay'},
+                    message='기존 Fund 평가기 호출 (선택·계산·채점)',console=True,result_view=lambda r:{'status':r.get('status'),'elapsed_seconds':r.get('elapsed_seconds'),'llm_calls':r.get('llm_calls'),'replay_calls':r.get('replay_calls')})
+    log.emit('fund.request','input',data=result.get('request'),message='기존 평가기가 실제 전달한 요청 (run_id 포함)',source='returned_record')
+    log.emit('fund.tool_selection','process',data=result.get('selected_calls'),message='실제 선택된 도구 및 인자',source='returned_record')
+    data=(result.get('output') or {}).get('data') or {}
+    for calculation in data.get('calculations',[]):
+        log.emit('fund.calculation','process',data={'calculation':calculation,'evidence':(data.get('calculation_evidence') or {}).get(calculation.get('evidence_ref'))},message=f"{calculation.get('tool','unknown')} / {calculation.get('status','unknown')}",source='returned_record')
+    log.emit('fund.output','return',data=result.get('output'),message='실제 계산 및 반환 결과',source='returned_record')
+
     checks=[];metrics={}; errors=[]; val_ok=[]; tool_ok=[]
     for c in result['checks']:
         name=c['name']; detail=c.get('detail'); group='calculation' if name.startswith('value:') or name=='asset_accounting' else 'tools' if name in {'required_tools','allowed_tools','missing_fields','expected_status','one_selection_call'} else 'output'
