@@ -12,6 +12,10 @@ from typing import TYPE_CHECKING
 
 from dotenv import load_dotenv
 from services.state_observability import STATE_EVENT_ATTRIBUTE, clean_trace_attribute
+from services.consultation_io import (
+    INPUT_META, OUTPUT_META, LINK_META, SPAN_META, INPUT_ATTR, OUTPUT_ATTR,
+    clean_io_attribute, clean_link_attribute,
+)
 
 if TYPE_CHECKING:
     from langfuse.langchain import CallbackHandler
@@ -108,6 +112,20 @@ def _mask_otel_spans(*, params: MaskOtelSpansParams) -> MaskOtelSpansResult | No
         remove = []
         replace = {}
         for key, value in span.attributes.items():
+            if key in (INPUT_META, OUTPUT_META):
+                # Only our bounded structural schema can populate native I/O.
+                # Always delete the source metadata and any raw SDK I/O; the
+                # masking hook applies replacement attributes after deletions.
+                remove.append(key)
+                clean = clean_io_attribute(value)
+                if clean is not None:
+                    replace[INPUT_ATTR if key == INPUT_META else OUTPUT_ATTR] = clean
+                continue
+            if key in (LINK_META, SPAN_META):
+                clean = clean_link_attribute(value, span=key == SPAN_META)
+                if clean is not None:
+                    replace[key] = clean
+                    continue
             if _safe_attribute(key, value):
                 continue
             if key == STATE_EVENT_ATTRIBUTE:

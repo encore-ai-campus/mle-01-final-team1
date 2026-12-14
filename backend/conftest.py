@@ -21,6 +21,17 @@ def _reachable(host: str, port: str, timeout: float = 1.0) -> bool:
         return False
 
 
+@pytest.fixture(autouse=True)
+def _disable_consultation_io_transport(monkeypatch):
+    """Keep new cloud I/O offline in pytest without overriding existing flags.
+
+    Dedicated tests inject their own fake SDK after this fixture. Existing
+    Langfuse callbacks and explicit integration tests retain their own policy.
+    """
+    from services import consultation_io
+    monkeypatch.setattr(consultation_io, '_client', lambda: None)
+
+
 def pytest_configure(config):
     config.addinivalue_line("markers", "postgres: requires a reachable PostgreSQL configured by DB_* variables")
 
