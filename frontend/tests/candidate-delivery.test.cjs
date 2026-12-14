@@ -11,8 +11,8 @@ function load(name){
   const filename=path.resolve(__dirname,'../src/api',name+'.ts')
   if(cache.has(filename))return cache.get(filename).exports
   const mod={exports:{}};cache.set(filename,mod)
-  const code=ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText
-  vm.runInThisContext('(function(require,module,exports){'+code+'\n})',{filename})(dep=>dep==='./authFetch'?{authFetch:(...args)=>mockAuthFetch(...args)}:dep.startsWith('./')?load(dep.slice(2)):require(dep),mod,mod.exports)
+  const code=ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,esModuleInterop:true}}).outputText
+  vm.runInThisContext('(function(require,module,exports){'+code+'\n})',{filename})(dep=>dep==='./authFetch'?{...load('authFetch'),authFetch:(...args)=>mockAuthFetch(...args)}:dep.endsWith('.json')?require(path.resolve(path.dirname(filename),dep)):dep.startsWith('./')?load(dep.slice(2)):require(dep),mod,mod.exports)
   return mod.exports
 }
 const {readChatStream,requestChatStream}=load('chatStream')

@@ -4,29 +4,152 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     env:
-      # Offline test run: PostgreSQL/Neo4j/OpenAI-dependent tests skip themselves.
       DB_HOST: 127.0.0.1
       DB_PORT: "5432"
       DB_NAME: ci
       DB_USER: ci
       DB_PASSWORD: ci
-      JWT_SECRET_KEY: ci-only
+      JWT_SECRET_KEY: ci-only-not-for-production-00000000
       LANGFUSE_ENABLED: "false"
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - name: Lint (pyflakes + syntax)
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Select checks from changed paths
+        id: scope
+        env:
+          CI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
         run: |
-          uvx ruff check backend
-          uvx ruff check --select F,E9 tests scripts
-      - run: uv sync --project backend --frozen
-      - name: Backend tests
+          python3 - <<'PY'
+          import os
+          import re
+          import subprocess
+
+          scopes = dict.fromkeys(('backend', 'evaluation', 'data', 'frontend'), False)
+
+          def all_checks():
+              scopes.update(dict.fromkeys(scopes, True))
+
+          def select(path):
+              if path == 'README.md' or path.startswith(('docs/', 'diagrams/')):
+                  return
+              if path in {'backend/pyproject.toml', 'backend/uv.lock', 'backend/.python-version'}:
+                  scopes.update(backend=True, evaluation=True, data=True)
+              elif path.startswith('backend/agent_test/'):
+                  scopes['evaluation'] = True
+              elif path.startswith('backend/'):
+                  scopes['backend'] = True
+              elif path.startswith('frontend/'):
+                  scopes['frontend'] = True
+              elif path.startswith(('schema/', 'ontology/', 'data/')):
+                  scopes.update(backend=True, data=True)
+              elif path.startswith(('scripts/', 'tests/', 'notebooks/')):
+                  scopes['data'] = True
+              else:
+                  # CI, root configuration, or an unfamiliar path: fail safe.
+                  all_checks()
+
+          base = os.environ.get('CI_BASE_SHA', '')
+          if (os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch'
+                  or not re.fullmatch(r'[0-9a-f]{40}', base) or base == '0' * 40):
+              all_checks()
+              print('Full verification: manual run or no usable base commit.')
+          else:
+              try:
+                  changed = subprocess.check_output([
+                      'git', 'diff', '--no-ext-diff', '--name-only', '--no-renames', '-z', base, 'HEAD', '--'
+                  ])
+                  for path in changed.split(b'\0'):
+                      if path:
+                          select(os.fsdecode(path))
+              except (OSError, subprocess.CalledProcessError):
+                  all_checks()
+                  print('Full verification: base commit or diff unavailable.')
+
+          scopes['python'] = any(scopes.values())  # frontend also needs the API contract test
+          print('Selected checks:', scopes)
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
+              for name, enabled in scopes.items():
+                  out.write(f'{name}={str(enabled).lower()}\n')
+          PY
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        id: setup_uv
+        if: ${{ steps.scope.outputs.python == 'true' }}
+        with:
+          version: "0.13.14"
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: |
+            backend/uv.lock
+            backend/pyproject.toml
+      - name: Lint (selected Python scopes)
+        if: ${{ !cancelled() && steps.setup_uv.outcome == 'success' && (steps.scope.outputs.backend == 'true' || steps.scope.outputs.evaluation == 'true' || steps.scope.outputs.data == 'true') }}
+        env:
+          CHECK_BACKEND: ${{ steps.scope.outputs.backend }}
+          CHECK_EVALUATION: ${{ steps.scope.outputs.evaluation }}
+          CHECK_DATA: ${{ steps.scope.outputs.data }}
+        run: |
+          result=0
+          if [[ "$CHECK_BACKEND" == true ]]; then
+            uvx --from ruff==0.17.7 ruff check backend || result=1
+          elif [[ "$CHECK_EVALUATION" == true ]]; then
+            uvx --from ruff==0.17.7 ruff check backend/agent_test || result=1
+          fi
+          if [[ "$CHECK_DATA" == true ]]; then
+            uvx --from ruff==0.17.7 ruff check --select F,E9 tests scripts || result=1
+          fi
+          exit "$result"
+      - name: Install locked Python dependencies
+        id: backend_deps
+        if: ${{ !cancelled() && steps.setup_uv.outcome == 'success' }}
+        run: uv sync --project backend --locked
+      - name: Backend regression tests
+        if: ${{ !cancelled() && steps.backend_deps.outcome == 'success' && steps.scope.outputs.backend == 'true' }}
         working-directory: backend
-        run: uv run --no-sync python -m pytest -q
+        run: uv run --no-sync python -m pytest -q -ra
+      - name: Frontend API contract (frontend-only change)
+        if: ${{ !cancelled() && steps.backend_deps.outcome == 'success' && steps.scope.outputs.frontend == 'true' && steps.scope.outputs.backend != 'true' }}
+        working-directory: backend
+        run: uv run --no-sync python -m pytest -q -ra tests/test_frontend_api_contract.py
+      - name: Evaluation framework tests (offline)
+        if: ${{ !cancelled() && steps.backend_deps.outcome == 'success' && steps.scope.outputs.evaluation == 'true' }}
+        working-directory: backend
+        run: uv run --no-sync python -m pytest -q -ra agent_test/tests
       - name: Data pipeline tests
-        run: uv run --project backend --no-sync python -m pytest -q tests
+        if: ${{ !cancelled() && steps.backend_deps.outcome == 'success' && steps.scope.outputs.data == 'true' }}
+        run: uv run --project backend --no-sync python -m pytest -q -ra tests
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        id: setup_node
+        if: ${{ !cancelled() && steps.scope.outputs.frontend == 'true' }}
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install locked Node dependencies
+        id: frontend_deps
+        if: ${{ !cancelled() && steps.setup_node.outcome == 'success' }}
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+      - name: Frontend tests
+        if: ${{ !cancelled() && steps.frontend_deps.outcome == 'success' }}
+        working-directory: frontend
+        run: npm test
+      - name: Frontend build (TypeScript + Vite)
+        if: ${{ !cancelled() && steps.frontend_deps.outcome == 'success' }}
+        working-directory: frontend
+        run: npm run build

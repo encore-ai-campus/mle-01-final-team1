@@ -1,15 +1,12 @@
 /** Only public progress metadata from the consultation stream. No financial data. */
-export const agentLabels = {
-  supervisor: '상담 분석 및 계획',
-  profile: '프로필 정보 확인',
-  product: '금융상품 검색',
-  policy: '지원 정책 검색',
-  fund: '재무 계산 및 분석',
-  evidence: '근거 확인',
-  reflection: '결과 검증',
-  final_advice: '상담 결과 종합',
-} as const
-export type Agent = keyof typeof agentLabels
+import progressAgents from './progressAgents.json'
+
+export type Agent = keyof typeof progressAgents
+export const progressAgentIds: readonly Agent[] = Object.keys(progressAgents) as Agent[]
+export const agentLabels = Object.fromEntries(
+  Object.entries(progressAgents).map(([agent, metadata]) => [agent, metadata.label]),
+) as Record<Agent, string>
+export const agentChipName = (agent: Agent) => progressAgents[agent].chip
 export type AgentStatus = 'running' | 'completed' | 'failed' | 'needs_input' | 'skipped' | 'cancelled'
 export type RunStatus = 'running' | 'completed' | 'partial' | 'waiting_for_user' | 'failed' | 'cancelled'
 type BaseEvent = { run_id: string; sequence: number }

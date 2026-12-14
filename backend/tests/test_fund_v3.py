@@ -126,7 +126,7 @@ class ResultContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             record=self.replay('F-02');summary=write_reports(tmp,[record],{'planned':1})
             self.assertEqual(summary['reference_passed'],1);self.assertEqual(summary['llm_calls'],0)
-            self.assertTrue((Path(tmp)/'summary.csv').exists());self.assertEqual(json.loads((Path(tmp)/'results.json').read_text())['records'][0]['case_id'],'F-02')
+            self.assertTrue((Path(tmp)/'summary.csv').exists());self.assertEqual(json.loads((Path(tmp)/'results.json').read_text(encoding='utf-8'))['records'][0]['case_id'],'F-02')
 
     def test_expected_values_not_in_context(self):
         case=self.cases['F-02'];replay=ReplayModel(case['replay_calls'])
