@@ -3,9 +3,20 @@ from __future__ import annotations
 import json, os
 from urllib.request import Request, urlopen
 from .metrics import check
+from .trace import current_trace
 
 
 def semantic_checks(case, actual, criteria, *, enabled, model=None):
+    if not enabled or not criteria:
+        return _semantic_checks(case, actual, criteria, enabled=enabled, model=model)
+    # Log judge boundary separately, never its API key, prompt, or raw HTTP payload.
+    return current_trace().call('evaluation.semantic_judge',_semantic_checks,case,actual,criteria,enabled=enabled,model=model,
+                                input_data={'criteria_ids':[c['id'] for c in criteria],'model':model},
+                                result_view=lambda r:{'judge':r[1],'checks':[{'name':c['name'],'status':c['status'],'score':c['score']} for c in r[0]]},
+                                message='별도 의미 평가 (운영 에이전트 호출과 분리)',console=True,source='evaluation')
+
+
+def _semantic_checks(case, actual, criteria, *, enabled, model=None):
     """criteria: list of {id, group, description, critical?}. Never infer a pass from absent judge."""
     if not criteria: return [], {'judge_calls':0}
     def pending(note):

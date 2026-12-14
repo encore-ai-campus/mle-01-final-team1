@@ -5,6 +5,7 @@ from uuid import uuid4
 from .schema import ROOT, REPO, read, write, digest, load_cases, load_metrics, safe_json
 from .report import classify, report, record
 from .options import NeedsLive, NotSupported
+from .trace import TraceWriter, write_index
 
 _OFFLINE=False
 
@@ -58,12 +59,17 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
     for agent in agents:
         out=ROOT/agent/'results'/run_id;out.mkdir(parents=True,exist_ok=False)
         config=load_metrics(agent)
+        trace=TraceWriter(out,agent=agent,run_id=run_id,mode=opts.mode,level=opts.trace_level)
+        with trace.bind() as log:
+            log.emit('suite.start','start',message=f'{agent} / {opts.mode}')
         try:cases=select_cases(agent,opts.mode,ids=ids,quick=quick,failed_only=failed_only,include_multi=include_multi)
         except Exception as exc:
             meta={'agent':agent,'mode':opts.mode,'run_id':run_id,'planned_cases':0,'planned_official':0,'status':'selection_error','error_type':type(exc).__name__,'started_at':now(),'finished_at':now(),'commit':sha}
-            summaries[agent]=report(out,[],meta,config);summaries[agent]['run_status']='selection_error';print(f'[{agent}] case selection error: {exc}');continue
-        meta={'agent':agent,'mode':opts.mode,'run_id':run_id,'planned_cases':len(cases),'planned_official':sum(c['gold_status'] in {'approved','frozen'} for c in cases),'case_ids':[c['case_id'] for c in cases],'gold_hash':digest(cases),'metrics_hash':digest(config),'commit':sha,'baseline_tree':'8d09c55da7bcca5ba75b80d50d11a9fbd2ec33f3','data_version_attestation':opts.data_version,'judge_enabled':opts.judge,'judge_model':opts.judge_model,'model_config':{k:os.getenv(k) for k in ('OPENAI_MODEL','SUPERVISOR_PLANNING_MODEL','FUND_MODEL','FINAL_ADVICE_MODEL') if os.getenv(k)},'started_at':now(),'status':'running'}
-        rows=[]; report(out,rows,meta,config)
+            with trace.bind() as log:log.emit('suite.selection','error',data={'error_type':type(exc).__name__},message='평가 케이스 선택 실패')
+            trace.finish();meta['trace']=trace.info()
+            summaries[agent]=report(out,[],meta,config);summaries[agent]['run_status']='selection_error';print(f'[{agent}] case selection error: {exc}');write_index(report_dir,run_id,summaries);continue
+        meta={'agent':agent,'mode':opts.mode,'run_id':run_id,'planned_cases':len(cases),'planned_official':sum(c['gold_status'] in {'approved','frozen'} for c in cases),'case_ids':[c['case_id'] for c in cases],'gold_hash':digest(cases),'metrics_hash':digest(config),'commit':sha,'baseline_tree':'a8469ba7d50fa844b7a5e4be1e4bf6cd90f6f4b1','compatibility_base_commit':'5afd489fe961b51946abaf06623542cb371aedbb','data_version_attestation':opts.data_version,'judge_enabled':opts.judge,'judge_model':opts.judge_model,'model_config':{k:os.getenv(k) for k in ('OPENAI_MODEL','SUPERVISOR_PLANNING_MODEL','FUND_MODEL','FINAL_ADVICE_MODEL') if os.getenv(k)},'started_at':now(),'status':'running'}
+        rows=[];meta['trace']=trace.info();report(out,rows,meta,config)
         print(f'\n[{agent}] {opts.mode} / {len(cases)} cases',flush=True)
         _OFFLINE=opts.mode=='fixture'
         try:
@@ -74,26 +80,35 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
             if agent=='e2e':
                 api=[c for c in cases if c['kind']=='api']
                 if api:
-                    try:batch,meta['native_runner_exit_code']=module.run_batch(api,opts,out)
-                    except NotSupported as exc:batch_error=('not_supported',str(exc))
-                    except Exception as exc:batch_error=('execution_error',type(exc).__name__)
+                    with trace.bind() as log:
+                        try:batch,meta['native_runner_exit_code']=log.call('e2e.native_batch',module.run_batch,api,opts,out,input_data={'case_ids':[c['case_id'] for c in api]},message='기존 E2E 실행기 일괄 호출',console=True,result_view=lambda result:{'recorded_case_ids':list(result[0]),'native_exit_code':result[1]})
+                        except NotSupported as exc:batch_error=('not_supported',str(exc))
+                        except Exception as exc:batch_error=('execution_error',type(exc).__name__)
             for case in cases:
                 start=time.perf_counter()
-                try:
-                    if agent=='e2e':
-                        if case['kind']!='api':r=failure(case,'not_supported','Cross-session memory/DB trace adapter not implemented in current main')
-                        elif batch_error:r=failure(case,*batch_error)
-                        else:r=module.grade(case,batch.get(case['case_id']),opts)
-                    else:r=module.run(case,opts)
-                    r=classify(r,config)
-                    safe_json(r) # prevent unserializable output from breaking the whole run
-                except NeedsLive as exc:r=failure(case,'not_run',str(exc))
-                except NotSupported as exc:r=failure(case,'not_supported',str(exc))
-                except ModuleNotFoundError as exc:r=failure(case,'execution_error','MissingModule:'+str(exc.name))
-                except Exception as exc:r=failure(case,'execution_error',type(exc).__name__)
-                if 'elapsed_seconds' not in r:r['elapsed_seconds']=round(time.perf_counter()-start,4)
-                r.update(agent=agent,run_id=run_id,mode=opts.mode)
-                rows.append(r); report(out,rows,meta,config)
+                with trace.bind(case['case_id']) as log:
+                    log.emit('case.start','start',data={'question':case['question'],'kind':case['kind'],'gold_status':case['gold_status']},message='케이스 평가 시작'+(' (API 기록 채점 단계)' if agent=='e2e' else ''),console=True,source='evaluation')
+                    try:
+                        if agent=='e2e':
+                            if case['kind']!='api':r=failure(case,'not_supported','Cross-session memory/DB trace adapter not implemented in current main')
+                            elif batch_error:r=failure(case,*batch_error)
+                            else:r=module.grade(case,batch.get(case['case_id']),opts)
+                        else:r=module.run(case,opts)
+                        r=classify(r,config)
+                        safe_json(r) # prevent unserializable output from breaking the whole run
+                    except NeedsLive as exc:r=failure(case,'not_run',str(exc))
+                    except NotSupported as exc:r=failure(case,'not_supported',str(exc))
+                    except ModuleNotFoundError as exc:r=failure(case,'execution_error','MissingModule:'+str(exc.name))
+                    except Exception as exc:r=failure(case,'execution_error',type(exc).__name__)
+                    if 'elapsed_seconds' not in r:r['elapsed_seconds']=round(time.perf_counter()-start,4)
+                    r.update(agent=agent,run_id=run_id,mode=opts.mode)
+                    # Distinguish actual return status from the evaluation status. No inferred root cause.
+                    checks=r.get('checks',[])
+                    for c in checks:
+                        if c.get('status') in {'fail','review'}:
+                            log.emit('evaluation.check','evaluation',data=c,message=f"{c.get('name')}: {c.get('status')}",source='evaluation')
+                    log.emit('case.end','evaluation',data={'status':r['status'],'score':r.get('score'),'metrics':r.get('case_metrics',{}),'error_type':r.get('error_type'),'critical_error':r.get('critical_error'),'checks':[{k:c.get(k) for k in ('name','group','status','score')} for c in checks], 'observation_scope':{k:v for k,v in r.get('observations',{}).items() if k in {'source','boundary','profile_memory_integration_measured','permanent_db_write_measured','llm_calls','total_tokens','judge_calls','model_calls_scope','judge_status'}},'results_ref':'results.json'},message=f"{r['status']}"+(f" / {r['score']:.1f}점" if r.get('score') is not None else ''),source='evaluation')
+                rows.append(r);meta['trace']=trace.info();report(out,rows,meta,config)
                 print(f"  {case['case_id']}: {r['status']}"+(f" | {r['score']:.1f}" if r.get('score') is not None else '')+(f" | {r['error_type']}" if r.get('error_type') else ''),flush=True)
             meta['status']='finished'
         except KeyboardInterrupt:
@@ -106,12 +121,19 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
             for c in cases:
                 if c['case_id'] not in recorded:
                     rows.append({**failure(c,'not_run',meta['status']),'agent':agent,'run_id':run_id,'mode':opts.mode})
+                    with trace.bind(c['case_id']) as log:log.emit('case.unfinished','evaluation',data={'status':'not_run','reason':meta['status']},message='평가 결과 미확정',source='evaluation')
+            with trace.bind() as log:log.emit('suite.end','end',data={'status':meta['status'],'recorded_cases':len(rows)},message=meta['status'],source='evaluation')
+            trace.finish();meta['trace']=trace.info()
             meta['finished_at']=now();summaries[agent]=report(out,rows,meta,config);summaries[agent]['run_status']=meta['status']
+            write_index(report_dir,run_id,summaries)
             write(report_dir/'summary.json',{'run_id':run_id,'mode':opts.mode,'commit':sha,'agents':summaries,'note':'Do not average heterogeneous agent KPIs; E2E is evaluated independently.'})
             print('  JSON:',out,flush=True)
+            if meta['trace']['status']=='complete':print('  TRACE:',out/'trace.md',flush=True)
         if stopped:break
     write(report_dir/'summary.json',{'run_id':run_id,'mode':opts.mode,'commit':sha,'agents':summaries,'requested_agents':list(agents),'interrupted':stopped,'note':'Do not average heterogeneous agent KPIs; E2E is evaluated independently.'})
+    write_index(report_dir,run_id,summaries)
     print('\n종합 JSON:',report_dir/'summary.json',flush=True)
+    if (report_dir/'trace_index.md').exists():print('로그 인덱스:',report_dir/'trace_index.md',flush=True)
     return summaries
 
 

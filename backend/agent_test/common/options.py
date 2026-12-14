@@ -13,6 +13,7 @@ class Options:
     # E2E requires explicit acknowledgement of a synthetic test environment.
     allow_e2e: bool = False
     out: Path | None = None
+    trace_level: str = 'detail'
 
 class NeedsLive(Exception): pass
 class NotSupported(Exception): pass

@@ -8,6 +8,7 @@ from ..common.report import record
 from ..common.judge import semantic_checks
 from ..common.search_eval import candidate_id
 from ..common.options import NotSupported
+from ..common.trace import current_trace
 
 
 def run_batch(cases,opts,out):
@@ -35,6 +36,8 @@ def run_batch(cases,opts,out):
     native_out=out/'native';native_out.mkdir(parents=True,exist_ok=True)
     cmd=[sys.executable,str(BACKEND/'scripts/run_e2e_golden.py'),'--golden',str(path),'--base-url',opts.base_url,'--out',str(native_out),'--timeout',str(opts.timeout),'--only',*wanted,'--run']
     # Native runner writes only synthetic consultations; no profile approvals.
+    log=current_trace()
+    log.emit('e2e.native_scenarios','process',data={'test_ids':wanted},message='실제 API runner 대상 (선행 Q5 포함 가능)')
     proc=subprocess.run(cmd,cwd=BACKEND,check=False)
     raw_paths=list(native_out.glob('*/raw_results.json'))
     if len(raw_paths)!=1:raise RuntimeError('Native E2E results absent or ambiguous')
@@ -44,7 +47,15 @@ def run_batch(cases,opts,out):
 
 def grade(case,actual,opts):
     if actual is None:return {**record(case,None,[]),'status':'not_run','error_type':'NativeCaseNotRecorded'}
+    log=current_trace()
+    # Native runner does not expose exact request bodies or per-turn timestamps.
+    # Preserve the recorded turn order and do not call it a live internal trace.
+    log.emit('e2e.script','input',data={'initial_question':case['question'],'scripted_followups':case['input'].get('followup_messages',[])},message='골든셋에 정의된 대화 입력 (실제 HTTP body 아님)',source='evaluation')
+    for index,turn in enumerate(actual.get('turns') or [],1):
+        log.emit('e2e.turn','return',data={'turn_index':index,**turn},message=f"턴 {index} / {turn.get('request_type','unknown')} / HTTP {turn.get('http_status','unknown')}",source='returned_record')
+    log.emit('e2e.result','return',data={k:v for k,v in actual.items() if k!='turns'},message='API runner가 수집한 최종 상담 및 실행 정보',source='returned_record')
     exp=case['expected'];final=actual.get('final_response') or {};status=actual.get('status');checks=[];metrics={}
+
     if status in {'runner_error','auth_failed','chat_http_failed'}:
         return {**record(case,actual,[]),'status':'execution_error','error_type':status}
     checks.append(check('completion','completion',status in exp.get('expected_status',['completed']),expected=exp.get('expected_status'),actual=status))

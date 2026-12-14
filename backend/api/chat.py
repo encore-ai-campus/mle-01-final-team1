@@ -11,6 +11,7 @@ from api.consultation_sessions import sessions, SessionError
 from api.consultation_stream import stream_chat
 from api.consultation_followup_final import prepare_turn, commit_turn
 from agent.dev_evaluation.api_boundary_final import finish_turn, approval_event
+from agent.dev_evaluation.local_trace import trace_api, trace_ports
 from agent.graph.execution_policy import ExecutionBudget
 from agent.graph.runtime import invoke_consultation
 from agent.supervisor.tools.integration import bind_authenticated_ports
@@ -162,6 +163,7 @@ async def chat_stream(body:ChatRequest,current_user=Depends(get_current_user)):
     return stream_chat(body,current_user,_chat_impl)
 
 
+@trace_api
 def _chat_impl(body:ChatRequest,current_user,*,observation=None):
     question=body.message.strip()
     if not question or any(len(fields)>12 for fields in body.answers.values()):raise HTTPException(400,'질문과 추가 답변을 확인해 주세요.')
@@ -270,10 +272,10 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                                      node='supervisor.profile_agent', agent='profile',
                                      execution_id=profile_execution_id, status='running')
                 try:
-                    intake_ports = bind_authenticated_ports(
+                    intake_ports = trace_ports(bind_authenticated_ports(
                         authenticated_user_id=user_id,
                         load_advice_snapshot=session.load_advice,
-                    )
+                    ))
                     intake = prepare_consultation_confirmation(
                         question,
                         turn_id="initial_input",

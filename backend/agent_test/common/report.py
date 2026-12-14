@@ -63,6 +63,7 @@ def report(out, rows, metadata, config):
     for key in ('llm_calls','total_tokens','judge_calls','judge_total_tokens'):
         known=[r['observations'][key] for r in rows if type(r.get('observations',{}).get(key)) is int]
         summary[key]={'sum':sum(known),'n':len(known)} if known else None
+    if 'trace' in metadata:summary['trace']=metadata['trace']
     write(out/'metadata.json',metadata)
     write(out/'results.json',rows)
     write(out/'metrics.json',summary)

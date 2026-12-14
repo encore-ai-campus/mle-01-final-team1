@@ -99,13 +99,19 @@ def show_update(namespace,updates,emit):
 
 def run_stream(graph,state,*,emit:Callable[[str],None]):
     """단 한 번의 실행. 동일 질문을 invoke로 다시 호출하지 않는다."""
-    final=None
-    for part in graph.stream(state,stream_mode=['updates','values'],subgraphs=True,version='v2'):
-        namespace,mode,data=part['ns'],part['type'],part['data']
-        if mode=='updates' and isinstance(data,dict): show_update(namespace,data,emit)
-        elif mode=='values' and not namespace and isinstance(data,dict): final=data
-    if final is None or not isinstance(final.get('workflow_report'),dict): raise RuntimeError('No final workflow report')
-    return final
+    from agent.dev_evaluation.local_trace import run_graph
+
+    def execute(state, config):
+        final=None
+        stream_config = {'config': config} if config else {}
+        for part in graph.stream(state,stream_mode=['updates','values'],subgraphs=True,version='v2',**stream_config):
+            namespace,mode,data=part['ns'],part['type'],part['data']
+            if mode=='updates' and isinstance(data,dict): show_update(namespace,data,emit)
+            elif mode=='values' and not namespace and isinstance(data,dict): final=data
+        if final is None or not isinstance(final.get('workflow_report'),dict): raise RuntimeError('No final workflow report')
+        return final
+
+    return run_graph(execute, state, {}, source='graph_cli')
 
 
 def result_view(result,elapsed,*,langfuse_enabled):
