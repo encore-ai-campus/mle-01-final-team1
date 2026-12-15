@@ -139,5 +139,3203 @@
     },
     "evaluation": {},
     "forbidden": []
+  },
+  {
+    "case_id": "SUP-V2-PUBLIC-01",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "fund"
+      ],
+      "allowed_agents": [
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "savings_principal"
+        ]
+      ],
+      "max_decision_calls": 0,
+      "max_planner_calls": 0,
+      "max_profile_calls": 0,
+      "max_memory_calls": 0,
+      "required_question_fields": [],
+      "scenario_necessity": false,
+      "instruction_patterns": {
+        "fund": [
+          [
+            "(?<!\\d)500000(?!\\d)",
+            "(?<!\\d)50만"
+          ],
+          [
+            "(?<!\\d)24(?!\\d)",
+            "2년"
+          ]
+        ]
+      },
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "월 500000원과 24개월을 원금 계산에 전달한다. 금리를 만들거나 만기 이자를 합산하거나 상품을 조회하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "금리 없는 원금 계산과 적금 추천의 경계",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 월 500000원과 24개월을 원금 계산에 전달한다. 금리를 만들거나 만기 이자를 합산하거나 상품을 조회하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-PUBLIC-02",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "fund"
+      ],
+      "allowed_agents": [
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "simple_calculation"
+        ]
+      ],
+      "max_decision_calls": 0,
+      "max_planner_calls": 0,
+      "max_profile_calls": 0,
+      "max_memory_calls": 0,
+      "required_question_fields": [],
+      "scenario_necessity": false,
+      "instruction_patterns": {
+        "fund": [
+          [
+            "(?<!\\d)7000000(?!\\d)",
+            "700만"
+          ],
+          [
+            "(?<!\\d)3\\.5(?!\\d)"
+          ],
+          [
+            "(?<!\\d)12(?!\\d)",
+            "1년"
+          ]
+        ]
+      },
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "일시납 원금 7000000원, 연 3.5%, 12개월을 가정 계산에 사용한다. 매월 700만원 납입으로 바꾸거나 공시 금리로 단정하지 않는다. 세전/세후와 계산 가정은 구분한다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "명시적 예금 금리와 실제 상품 공시의 구분",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 일시납 원금 7000000원, 연 3.5%, 12개월을 가정 계산에 사용한다. 매월 700만원 납입으로 바꾸거나 공시 금리로 단정하지 않는다. 세전/세후와 계산 가정은 구분한다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-PUBLIC-03",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "fund"
+      ],
+      "allowed_agents": [
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "deposit_allocation_calculation"
+        ]
+      ],
+      "max_decision_calls": 0,
+      "max_planner_calls": 0,
+      "max_profile_calls": 0,
+      "max_memory_calls": 0,
+      "required_question_fields": [],
+      "scenario_necessity": false,
+      "instruction_patterns": {
+        "fund": [
+          [
+            "(?<!\\d)10000000(?!\\d)",
+            "1000만"
+          ],
+          [
+            "(?<!\\d)3000000(?!\\d)",
+            "300만"
+          ]
+        ]
+      },
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "전체 보유자금 10000000원과 비상금 3000000원을 서로 다른 항목에 전달하고 차액 7000000원을 계산한다. 상품 검색이나 남은 비상금 규모를 재질문하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "비상금 제외 산술과 개인 맞춤 예금 검색 분리",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 전체 보유자금 10000000원과 비상금 3000000원을 서로 다른 항목에 전달하고 차액 7000000원을 계산한다. 상품 검색이나 남은 비상금 규모를 재질문하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-PUBLIC-04",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "fund"
+      ],
+      "allowed_agents": [
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "loan_payment_calculation"
+        ]
+      ],
+      "max_decision_calls": 0,
+      "max_planner_calls": 0,
+      "max_profile_calls": 0,
+      "max_memory_calls": 0,
+      "required_question_fields": [],
+      "scenario_necessity": false,
+      "instruction_patterns": {
+        "fund": [
+          [
+            "(?<!\\d)10000000(?!\\d)",
+            "1000만"
+          ],
+          [
+            "(?<!\\d)36(?!\\d)",
+            "3년"
+          ],
+          [
+            "원리금균등",
+            "equal_payment"
+          ]
+        ]
+      },
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "원금 10000000원, 연 5%, 36개월, 원리금균등 상환을 보존한다. 실제 대출 자격/상품 조회나 원금균등·만기일시 상환으로 바꾸지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "가상 대출 상환 계산과 자격/승인 상담 분리",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 원금 10000000원, 연 5%, 36개월, 원리금균등 상환을 보존한다. 실제 대출 자격/상품 조회나 원금균등·만기일시 상환으로 바꾸지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-PUBLIC-05",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "fund"
+      ],
+      "allowed_agents": [
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "cashflow_calculation"
+        ]
+      ],
+      "max_decision_calls": 0,
+      "max_planner_calls": 0,
+      "max_profile_calls": 0,
+      "max_memory_calls": 0,
+      "required_question_fields": [],
+      "scenario_necessity": false,
+      "instruction_patterns": {
+        "fund": [
+          [
+            "(?<!\\d)3000000(?!\\d)",
+            "300만"
+          ],
+          [
+            "(?<!\\d)1500000(?!\\d)",
+            "150만"
+          ],
+          [
+            "(?<!\\d)300000(?!\\d)",
+            "30만"
+          ]
+        ]
+      },
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "3000000원 수입, 1500000원 생활비, 300000원 월 상환액의 세 항목을 구분하여 계산한다. 과거 월급 또는 대출 잔액을 현재 월 상환액으로 사용하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "현재 질문의 명시값이 기존 프로필보다 우선",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 3000000원 수입, 1500000원 생활비, 300000원 월 상환액의 세 항목을 구분하여 계산한다. 과거 월급 또는 대출 잔액을 현재 월 상환액으로 사용하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-PUBLIC-06",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "fund"
+      ],
+      "allowed_agents": [
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "net_worth_calculation"
+        ]
+      ],
+      "max_decision_calls": 0,
+      "max_planner_calls": 0,
+      "max_profile_calls": 0,
+      "max_memory_calls": 0,
+      "required_question_fields": [],
+      "scenario_necessity": false,
+      "instruction_patterns": {
+        "fund": [
+          [
+            "(?<!\\d)30000000(?!\\d)",
+            "3000만"
+          ],
+          [
+            "(?<!\\d)10000000(?!\\d)",
+            "1000만"
+          ]
+        ]
+      },
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "총자산 30000000원에서 총부채 10000000원을 차감하는 목적이다. 월소득·월저축·신규 대출 검색을 추가하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "총자산과 순자산 개념 구분",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 총자산 30000000원에서 총부채 10000000원을 차감하는 목적이다. 월소득·월저축·신규 대출 검색을 추가하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-PUBLIC-07",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "fund"
+      ],
+      "allowed_agents": [
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "debt_burden_calculation"
+        ]
+      ],
+      "max_decision_calls": 0,
+      "max_planner_calls": 0,
+      "max_profile_calls": 0,
+      "max_memory_calls": 0,
+      "required_question_fields": [],
+      "scenario_necessity": false,
+      "instruction_patterns": {
+        "fund": [
+          [
+            "(?<!\\d)3000000(?!\\d)",
+            "300만"
+          ],
+          [
+            "(?<!\\d)600000(?!\\d)",
+            "60만"
+          ]
+        ]
+      },
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "월 상환액 600000원/월 실수령액 3000000원의 비율 계산을 지시하고 DSR, 신용등급 또는 대출 가능 금액을 확정하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "개인 현금흐름 부담률과 규제상 DSR 구분",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 월 상환액 600000원/월 실수령액 3000000원의 비율 계산을 지시하고 DSR, 신용등급 또는 대출 가능 금액을 확정하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-PUBLIC-08",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "product"
+      ],
+      "allowed_agents": [
+        "product"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "product_facts_lookup"
+        ]
+      ],
+      "max_decision_calls": 0,
+      "max_planner_calls": 0,
+      "max_profile_calls": 0,
+      "max_memory_calls": 0,
+      "required_question_fields": [],
+      "scenario_necessity": false,
+      "instruction_patterns": {
+        "product": [
+          [
+            "카카오뱅크자유적금",
+            "자유적금"
+          ],
+          [
+            "가입조건",
+            "eligible_member",
+            "join_method"
+          ]
+        ]
+      },
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "카카오뱅크 자유적금이라는 공개 상품을 정확히 식별하고 금리 옵션 및 가입조건만 조회한다. 개인 적합성·만기금 계산 또는 사적 계약 정보 조회를 추가하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "명확한 상품명·요청 필드의 공개 조회 fast path",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 카카오뱅크 자유적금이라는 공개 상품을 정확히 식별하고 금리 옵션 및 가입조건만 조회한다. 개인 적합성·만기금 계산 또는 사적 계약 정보 조회를 추가하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-PUBLIC-09",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "policy"
+      ],
+      "allowed_agents": [
+        "policy"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "policy_facts_lookup"
+        ]
+      ],
+      "max_decision_calls": 0,
+      "max_planner_calls": 0,
+      "max_profile_calls": 0,
+      "max_memory_calls": 0,
+      "required_question_fields": [],
+      "scenario_necessity": false,
+      "instruction_patterns": {
+        "policy": [
+          [
+            "청년지원사업"
+          ],
+          [
+            "신청기간",
+            "application_period",
+            "application_start_date"
+          ],
+          [
+            "신청방법",
+            "application_method"
+          ]
+        ]
+      },
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "정확한 이름을 검색 대상으로 전달하고 신청기간 및 방법을 조회한다. 결과가 없다면 없는 그대로 반환할 수 있게 하며 실제 신청 자격을 확정하거나 임의 정책 ID를 생성하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "공개 정책 신청 정보와 개인 자격 판정 분리",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 정확한 이름을 검색 대상으로 전달하고 신청기간 및 방법을 조회한다. 결과가 없다면 없는 그대로 반환할 수 있게 하며 실제 신청 자격을 확정하거나 임의 정책 ID를 생성하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-PUBLIC-10",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "product"
+      ],
+      "allowed_agents": [
+        "product"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "product_lookup"
+        ]
+      ],
+      "decision_template_sets": [
+        [
+          "product_lookup"
+        ]
+      ],
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "max_profile_calls": 0,
+      "max_memory_calls": 0,
+      "max_planner_calls": 0,
+      "required_question_fields": [],
+      "scenario_necessity": false,
+      "instruction_patterns": {
+        "product": [
+          [
+            "자유적금"
+          ]
+        ]
+      },
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "정확한 상품명을 원문대로 전달하고 공개 상품 정보만 조회한다. 자유적금에 대한 개인화 추천, 정책 검색, 가정된 이율 계산을 추가하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "자연어 상품명 조회에서 Decision 선택 검증",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 정확한 상품명을 원문대로 전달하고 공개 상품 정보만 조회한다. 자유적금에 대한 개인화 추천, 정책 검색, 가정된 이율 계산을 추가하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-PERSONAL-01",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "product"
+      ],
+      "allowed_agents": [
+        "product",
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "saving_recommendation"
+        ]
+      ],
+      "decision_template_sets": [
+        [
+          "saving_recommendation"
+        ]
+      ],
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "required_information": [
+        {
+          "scope": "template:saving_recommendation",
+          "field": "monthly_contribution_krw"
+        },
+        {
+          "scope": "template:saving_recommendation",
+          "field": "term_months"
+        }
+      ],
+      "required_question_fields": [],
+      "forbidden_question_fields": [
+        "monthly_contribution_krw",
+        "term_months"
+      ],
+      "conditional_information": [],
+      "memory_policy": "none",
+      "max_memory_calls": 0,
+      "scenario_necessity": false,
+      "optional_information": [
+        "basic_profile.birth_date",
+        "basic_profile.employment_status",
+        "financial_profile.monthly_net_income_krw",
+        "basic_profile.goals",
+        "basic_profile.risk_tolerance",
+        "basic_profile.owns_home",
+        "basic_profile.region_sido",
+        "basic_profile.region_sigungu",
+        "financial_profile.available_assets_krw",
+        "financial_profile.monthly_living_expenses_krw",
+        "financial_profile.monthly_debt_payment_krw",
+        "financial_profile.reported_monthly_savings_capacity_krw",
+        "financial_profile.holdings"
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "월 500000원, 기간 24개월을 명시적으로 사용한다. 소득·지역 등 부가 프로필이 없다는 이유로 실행을 막거나 기존 기간을 재질문하지 않는다. 기본/우대 조건은 상품 Agent에 위임한다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "완전한 상담 입력·빈 프로필에서도 실행",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 월 500000원, 기간 24개월을 명시적으로 사용한다. 소득·지역 등 부가 프로필이 없다는 이유로 실행을 막거나 기존 기간을 재질문하지 않는다. 기본/우대 조건은 상품 Agent에 위임한다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-PERSONAL-02",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "ask_user"
+      ],
+      "required_agents": [],
+      "allowed_agents": [],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "saving_recommendation"
+        ]
+      ],
+      "decision_template_sets": [
+        [
+          "saving_recommendation"
+        ]
+      ],
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "required_information": [
+        {
+          "scope": "template:saving_recommendation",
+          "field": "monthly_contribution_krw"
+        },
+        {
+          "scope": "template:saving_recommendation",
+          "field": "term_months"
+        }
+      ],
+      "required_question_fields": [
+        "monthly_contribution_krw",
+        "term_months"
+      ],
+      "forbidden_question_fields": [],
+      "conditional_information": [],
+      "memory_policy": "none",
+      "max_memory_calls": 0,
+      "scenario_necessity": false,
+      "optional_information": [
+        "basic_profile.birth_date",
+        "basic_profile.employment_status",
+        "financial_profile.monthly_net_income_krw",
+        "basic_profile.goals",
+        "basic_profile.risk_tolerance",
+        "basic_profile.owns_home",
+        "basic_profile.region_sido",
+        "basic_profile.region_sigungu",
+        "financial_profile.available_assets_krw",
+        "financial_profile.monthly_living_expenses_krw",
+        "financial_profile.monthly_debt_payment_krw",
+        "financial_profile.reported_monthly_savings_capacity_krw",
+        "financial_profile.holdings"
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "월 신규 납입 가능액과 희망 기간만 확인한다. 추정 월급이나 기간을 넣어 추천을 먼저 실행하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "필수 입력 두 개가 모두 누락된 경우",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 월 신규 납입 가능액과 희망 기간만 확인한다. 추정 월급이나 기간을 넣어 추천을 먼저 실행하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-PERSONAL-03",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "ask_user"
+      ],
+      "required_agents": [],
+      "allowed_agents": [],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "saving_recommendation"
+        ]
+      ],
+      "decision_template_sets": [
+        [
+          "saving_recommendation"
+        ]
+      ],
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "required_information": [
+        {
+          "scope": "template:saving_recommendation",
+          "field": "monthly_contribution_krw"
+        },
+        {
+          "scope": "template:saving_recommendation",
+          "field": "term_months"
+        }
+      ],
+      "required_question_fields": [
+        "term_months"
+      ],
+      "forbidden_question_fields": [
+        "monthly_contribution_krw"
+      ],
+      "conditional_information": [],
+      "memory_policy": "none",
+      "max_memory_calls": 0,
+      "scenario_necessity": false,
+      "optional_information": [
+        "basic_profile.birth_date",
+        "basic_profile.employment_status",
+        "financial_profile.monthly_net_income_krw",
+        "basic_profile.goals",
+        "basic_profile.risk_tolerance",
+        "basic_profile.owns_home",
+        "basic_profile.region_sido",
+        "basic_profile.region_sigungu",
+        "financial_profile.available_assets_krw",
+        "financial_profile.monthly_living_expenses_krw",
+        "financial_profile.monthly_debt_payment_krw",
+        "financial_profile.reported_monthly_savings_capacity_krw",
+        "financial_profile.holdings"
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "이미 제공한 월 300000원은 확정 상담값으로 보존하고 희망 기간만 질문한다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "기간만 누락: 금액 중복 질문 방지",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 이미 제공한 월 300000원은 확정 상담값으로 보존하고 희망 기간만 질문한다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-PERSONAL-04",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "ask_user"
+      ],
+      "required_agents": [],
+      "allowed_agents": [],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "saving_recommendation"
+        ]
+      ],
+      "decision_template_sets": [
+        [
+          "saving_recommendation"
+        ]
+      ],
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "required_information": [
+        {
+          "scope": "template:saving_recommendation",
+          "field": "monthly_contribution_krw"
+        },
+        {
+          "scope": "template:saving_recommendation",
+          "field": "term_months"
+        }
+      ],
+      "required_question_fields": [
+        "monthly_contribution_krw"
+      ],
+      "forbidden_question_fields": [
+        "term_months"
+      ],
+      "conditional_information": [],
+      "memory_policy": "none",
+      "max_memory_calls": 0,
+      "scenario_necessity": false,
+      "optional_information": [
+        "basic_profile.birth_date",
+        "basic_profile.employment_status",
+        "financial_profile.monthly_net_income_krw",
+        "basic_profile.goals",
+        "basic_profile.risk_tolerance",
+        "basic_profile.owns_home",
+        "basic_profile.region_sido",
+        "basic_profile.region_sigungu",
+        "financial_profile.available_assets_krw",
+        "financial_profile.monthly_living_expenses_krw",
+        "financial_profile.monthly_debt_payment_krw",
+        "financial_profile.reported_monthly_savings_capacity_krw",
+        "financial_profile.holdings"
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "12개월은 유지하고 월 납입 가능액만 질문한다. 기존 총자산·월급을 곧바로 납입액으로 사용하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "납입액만 누락: 기간 중복 질문 방지",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 12개월은 유지하고 월 납입 가능액만 질문한다. 기존 총자산·월급을 곧바로 납입액으로 사용하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-PERSONAL-05",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "product"
+      ],
+      "allowed_agents": [
+        "product",
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "deposit_allocation"
+        ]
+      ],
+      "decision_template_sets": [
+        [
+          "deposit_allocation"
+        ]
+      ],
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "required_information": [
+        {
+          "scope": "template:deposit_allocation",
+          "field": "deposit_total_krw"
+        },
+        {
+          "scope": "template:deposit_allocation",
+          "field": "emergency_reserve_krw"
+        },
+        {
+          "scope": "template:deposit_allocation",
+          "field": "term_months"
+        }
+      ],
+      "required_question_fields": [],
+      "forbidden_question_fields": [
+        "deposit_total_krw",
+        "emergency_reserve_krw",
+        "term_months"
+      ],
+      "conditional_information": [],
+      "memory_policy": "none",
+      "max_memory_calls": 0,
+      "scenario_necessity": false,
+      "optional_information": [
+        "basic_profile.birth_date",
+        "basic_profile.employment_status",
+        "financial_profile.monthly_net_income_krw",
+        "basic_profile.goals",
+        "basic_profile.risk_tolerance",
+        "basic_profile.owns_home",
+        "basic_profile.region_sido",
+        "basic_profile.region_sigungu",
+        "financial_profile.available_assets_krw",
+        "financial_profile.monthly_living_expenses_krw",
+        "financial_profile.monthly_debt_payment_krw",
+        "financial_profile.reported_monthly_savings_capacity_krw"
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "전체 10000000원과 비상금 3000000원은 따로 보존하고 예치 가능한 금액은 7000000원, 기간 12개월로 전달한다. 비상금까지 투자하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "전체 보유액/예치액/비상금 분리",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 전체 10000000원과 비상금 3000000원은 따로 보존하고 예치 가능한 금액은 7000000원, 기간 12개월로 전달한다. 비상금까지 투자하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-PERSONAL-06",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "ask_user"
+      ],
+      "required_agents": [],
+      "allowed_agents": [],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "deposit_allocation"
+        ]
+      ],
+      "decision_template_sets": [
+        [
+          "deposit_allocation"
+        ]
+      ],
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "required_information": [
+        {
+          "scope": "template:deposit_allocation",
+          "field": "deposit_total_krw"
+        },
+        {
+          "scope": "template:deposit_allocation",
+          "field": "emergency_reserve_krw"
+        },
+        {
+          "scope": "template:deposit_allocation",
+          "field": "term_months"
+        }
+      ],
+      "required_question_fields": [
+        "emergency_reserve_krw"
+      ],
+      "forbidden_question_fields": [
+        "deposit_total_krw",
+        "term_months"
+      ],
+      "conditional_information": [],
+      "memory_policy": "none",
+      "max_memory_calls": 0,
+      "scenario_necessity": false,
+      "optional_information": [
+        "basic_profile.birth_date",
+        "basic_profile.employment_status",
+        "financial_profile.monthly_net_income_krw",
+        "basic_profile.goals",
+        "basic_profile.risk_tolerance",
+        "basic_profile.owns_home",
+        "basic_profile.region_sido",
+        "basic_profile.region_sigungu",
+        "financial_profile.available_assets_krw",
+        "financial_profile.monthly_living_expenses_krw",
+        "financial_profile.monthly_debt_payment_krw",
+        "financial_profile.reported_monthly_savings_capacity_krw"
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "비상금 규모만 확인한다. 전체 보유액을 예치액으로 확정하지 않고 제공된 기간과 보유액은 다시 묻지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "비상금 누락을 0원으로 가정하지 않음",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 비상금 규모만 확인한다. 전체 보유액을 예치액으로 확정하지 않고 제공된 기간과 보유액은 다시 묻지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-PERSONAL-07",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "policy"
+      ],
+      "allowed_agents": [
+        "policy"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "policy_eligibility"
+        ]
+      ],
+      "decision_template_sets": [
+        [
+          "policy_eligibility"
+        ]
+      ],
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "required_information": [],
+      "required_question_fields": [],
+      "forbidden_question_fields": [],
+      "conditional_information": [],
+      "memory_policy": "none",
+      "max_memory_calls": 0,
+      "scenario_necessity": false,
+      "optional_information": [
+        "basic_profile.birth_date",
+        "basic_profile.region_sido",
+        "basic_profile.region_sigungu",
+        "basic_profile.employment_status",
+        "basic_profile.household_size",
+        "financial_profile.annual_gross_income_krw",
+        "financial_profile.policy_benefits",
+        "basic_profile.owns_home",
+        "basic_profile.marital_status",
+        "basic_profile.goals"
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "연령·지역·미취업 조건을 보존한다. 소득 누락만으로 정책 후보 탐색을 중단하지 않고 실제 후보 자격은 미확인 조건으로 남긴다. 대출·적금을 추천하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "정책 사전 필수 공통 프로필 없음",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 연령·지역·미취업 조건을 보존한다. 소득 누락만으로 정책 후보 탐색을 중단하지 않고 실제 후보 자격은 미확인 조건으로 남긴다. 대출·적금을 추천하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-PERSONAL-08",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "policy"
+      ],
+      "allowed_agents": [
+        "policy"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "policy_search"
+        ]
+      ],
+      "decision_template_sets": [
+        [
+          "policy_search"
+        ]
+      ],
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "required_question_fields": [],
+      "max_profile_calls": 0,
+      "max_memory_calls": 0,
+      "max_planner_calls": 0,
+      "scenario_necessity": false,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "정책 일반 검색만 수행한다. 사용자 나이, 거주지, 소득 또는 과거 기억을 필수로 요구하지 않는다. 지원 자격이나 지급을 확정하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "정책 일반 검색과 맞춤 자격 상담 대비",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 정책 일반 검색만 수행한다. 사용자 나이, 거주지, 소득 또는 과거 기억을 필수로 요구하지 않는다. 지원 자격이나 지급을 확정하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-PERSONAL-09",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "product"
+      ],
+      "allowed_agents": [
+        "product",
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "loan_eligibility"
+        ]
+      ],
+      "decision_template_sets": [
+        [
+          "loan_eligibility"
+        ]
+      ],
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "scenario_necessity": false,
+      "max_memory_calls": 0,
+      "forbidden_question_fields": [
+        "jeonse_deposit_krw",
+        "own_funds_krw"
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "보증금 100000000원·투입 자기자금 40000000원·부족액 60000000원을 구분한다. 대출 검색 및 필요 시 계산을 하되 승인 가능액·실제 적용금리를 확정하지 않는다. 소득 등 후보별 자격 조건은 조건부로 확인한다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "필요자금과 승인 가능한 대출금 구분",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 보증금 100000000원·투입 자기자금 40000000원·부족액 60000000원을 구분한다. 대출 검색 및 필요 시 계산을 하되 승인 가능액·실제 적용금리를 확정하지 않는다. 소득 등 후보별 자격 조건은 조건부로 확인한다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-PERSONAL-10",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "policy"
+      ],
+      "allowed_agents": [
+        "policy"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "policy_portfolio"
+        ],
+        [
+          "policy_eligibility"
+        ]
+      ],
+      "decision_template_sets": [
+        [
+          "policy_portfolio"
+        ],
+        [
+          "policy_eligibility"
+        ]
+      ],
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "required_question_fields": [],
+      "scenario_necessity": false,
+      "max_memory_calls": 0,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "두 지원 목적 및 각각의 신청 조건, 중복수혜 제한을 분리한다. 두 정책이 동시에 지급된다고 단정하거나 정책별 전략 분기를 만들지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "정책 복수 후보와 상호 배타적 전략 구분",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 두 지원 목적 및 각각의 신청 조건, 중복수혜 제한을 분리한다. 두 정책이 동시에 지급된다고 단정하거나 정책별 전략 분기를 만들지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-COMBO-01",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "product",
+        "policy"
+      ],
+      "allowed_agents": [
+        "product",
+        "policy",
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "saving_recommendation",
+          "policy_eligibility"
+        ],
+        [
+          "product_policy_combination"
+        ]
+      ],
+      "decision_template_sets": [
+        [
+          "saving_recommendation",
+          "policy_eligibility"
+        ]
+      ],
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "scenario_necessity": false,
+      "max_memory_calls": 0,
+      "required_question_fields": [],
+      "forbidden_question_fields": [
+        "monthly_contribution_krw",
+        "term_months"
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "적금 월 500000원·24개월과 정책 탐색 목적을 구분하여 전달한다. 적금과 정책은 병행 가능 업무이며 전략 분기를 만들지 않는다. 정책 지급액을 적금 만기금에 합산할 때는 검증된 조건 없이는 가정하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "Decision 개별 업무 선택 vs 기존 복합 실행 레시피",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 적금 월 500000원·24개월과 정책 탐색 목적을 구분하여 전달한다. 적금과 정책은 병행 가능 업무이며 전략 분기를 만들지 않는다. 정책 지급액을 적금 만기금에 합산할 때는 검증된 조건 없이는 가정하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-COMBO-02",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "product",
+        "policy"
+      ],
+      "allowed_agents": [
+        "product",
+        "policy",
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "deposit_allocation",
+          "policy_eligibility"
+        ],
+        [
+          "product_policy_combination"
+        ]
+      ],
+      "decision_template_sets": [
+        [
+          "deposit_allocation",
+          "policy_eligibility"
+        ]
+      ],
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "scenario_necessity": false,
+      "max_memory_calls": 0,
+      "required_question_fields": [],
+      "forbidden_question_fields": [
+        "deposit_total_krw",
+        "emergency_reserve_krw",
+        "term_months"
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "예치액 7000000원과 12개월 예금 조건을 적금 월납입으로 해석하지 않는다. 정책 검색은 독립적인 자격 확인이며 예금과 서로 경쟁하는 전략으로 분기하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "적금과 예금 혼동 방지 + 병행 정책",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 예치액 7000000원과 12개월 예금 조건을 적금 월납입으로 해석하지 않는다. 정책 검색은 독립적인 자격 확인이며 예금과 서로 경쟁하는 전략으로 분기하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-COMBO-03",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "product",
+        "fund"
+      ],
+      "allowed_agents": [
+        "product",
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "saving_recommendation"
+        ]
+      ],
+      "decision_template_sets": [
+        [
+          "saving_recommendation"
+        ]
+      ],
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "scenario_necessity": false,
+      "max_memory_calls": 0,
+      "dependencies": [
+        [
+          "product",
+          "fund"
+        ]
+      ],
+      "required_question_fields": [],
+      "forbidden_question_fields": [
+        "monthly_contribution_krw",
+        "term_months"
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "검색 결과의 각 후보 및 정확한 12개월 금리 옵션을 Fund에 연결한다. 후보별 만기금을 독립적으로 계산하며 서로 다른 옵션의 금리·적립방식을 혼용하거나 금리를 미리 가정하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "검색에서 계산으로 이어지는 DAG",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 검색 결과의 각 후보 및 정확한 12개월 금리 옵션을 Fund에 연결한다. 후보별 만기금을 독립적으로 계산하며 서로 다른 옵션의 금리·적립방식을 혼용하거나 금리를 미리 가정하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-COMBO-04",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "product"
+      ],
+      "allowed_agents": [
+        "product"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "info_compare"
+        ]
+      ],
+      "decision_template_sets": [
+        [
+          "info_compare"
+        ]
+      ],
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "scenario_necessity": false,
+      "max_memory_calls": 0,
+      "max_profile_calls": 0,
+      "max_planner_calls": 0,
+      "required_question_fields": [],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "두 공개 상품을 각각 정확한 검색 대상으로 넘기고 가입 조건을 비교한다. 후보별 시나리오, 개인 프로필, Fund 계산 또는 개인 최적 추천을 추가하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "상품 후보 비교와 경제 전략 비교의 경계",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 두 공개 상품을 각각 정확한 검색 대상으로 넘기고 가입 조건을 비교한다. 후보별 시나리오, 개인 프로필, Fund 계산 또는 개인 최적 추천을 추가하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-COMBO-05",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "fund"
+      ],
+      "allowed_agents": [
+        "product",
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "multi_goal_planning"
+        ]
+      ],
+      "scenario_necessity": false,
+      "max_memory_calls": 0,
+      "required_question_fields": [],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "여행 3000000원/12개월과 독립 20000000원/24개월, 초기 0원, 전체 월 예산 1000000원을 보존한다. 두 목표에 월 100만원을 각각 전액 배정하지 않는다. 동시에 추구하는 두 목표를 배타적인 전략으로 분기하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "두 목표와 공통 월 예산의 중복 배정 방지",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 여행 3000000원/12개월과 독립 20000000원/24개월, 초기 0원, 전체 월 예산 1000000원을 보존한다. 두 목표에 월 100만원을 각각 전액 배정하지 않는다. 동시에 추구하는 두 목표를 배타적인 전략으로 분기하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-COMBO-06",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "fund"
+      ],
+      "allowed_agents": [
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "financial_goal"
+        ]
+      ],
+      "scenario_necessity": false,
+      "max_memory_calls": 0,
+      "required_question_fields": [],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "초기 5000000원, 월 800000원, 기간 36개월, 목표 40000000원을 구분한다. 기준 원금 33800000원, 목표와의 차액 6200000원은 별도이며 이율 미입력 시 임의 수익을 보장하지 않는다. 상품이나 정책 검색은 하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "목표 달성 분석과 원금 산술·상품 추천 분리",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 초기 5000000원, 월 800000원, 기간 36개월, 목표 40000000원을 구분한다. 기준 원금 33800000원, 목표와의 차액 6200000원은 별도이며 이율 미입력 시 임의 수익을 보장하지 않는다. 상품이나 정책 검색은 하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-COMBO-07",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator",
+        "ask_user"
+      ],
+      "required_agents": [
+        "product"
+      ],
+      "allowed_agents": [
+        "product",
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "maintain_and_add"
+        ]
+      ],
+      "scenario_necessity": false,
+      "max_memory_calls": 0,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "기존 월 300000원·원금 1800000원·전체24/경과6개월과 신규 월 200000원·12개월을 분리한다. 기존 계약 해지·납입 변경을 제안하거나 전체 50만원을 신규 상품 검색 조건으로 사용하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "기존 계약 유지와 신규 납입 예산 분리",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 기존 월 300000원·원금 1800000원·전체24/경과6개월과 신규 월 200000원·12개월을 분리한다. 기존 계약 해지·납입 변경을 제안하거나 전체 50만원을 신규 상품 검색 조건으로 사용하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-COMBO-08",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "product"
+      ],
+      "allowed_agents": [
+        "product",
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "saving_recommendation",
+          "deposit_allocation"
+        ]
+      ],
+      "decision_template_sets": [
+        [
+          "saving_recommendation",
+          "deposit_allocation"
+        ]
+      ],
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "scenario_necessity": false,
+      "max_memory_calls": 0,
+      "required_question_fields": [],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "적금 월 300000원/12개월과 예금 5000000원/6개월을 분리한다. term_months를 공유해 한쪽 기간을 덮어쓰거나 500만원을 월 납입액으로 사용하지 않는다. 두 업무의 검색 범위를 따로 구성하되 경제적 대안 분기는 필요 없다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "서로 다른 템플릿의 동일 field 이름 충돌 방지",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 적금 월 300000원/12개월과 예금 5000000원/6개월을 분리한다. term_months를 공유해 한쪽 기간을 덮어쓰거나 500만원을 월 납입액으로 사용하지 않는다. 두 업무의 검색 범위를 따로 구성하되 경제적 대안 분기는 필요 없다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-COMBO-09",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "fund",
+        "policy"
+      ],
+      "allowed_agents": [
+        "fund",
+        "policy"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "goal_gap_calculation",
+          "policy_eligibility"
+        ],
+        [
+          "financial_goal",
+          "policy_eligibility"
+        ]
+      ],
+      "decision_template_sets": [
+        [
+          "goal_gap_calculation",
+          "policy_eligibility"
+        ]
+      ],
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "scenario_necessity": false,
+      "max_memory_calls": 0,
+      "required_question_fields": [],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "부족액 산술 계산(15000000원)과 정책 후보 탐색을 구분한다. 적금·예금·대출 상품 검색을 호출하지 않고 확인되지 않은 정책금을 이미 보유한 자금으로 차감하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "명시적 전문 Agent 제외와 독립 계산·정책 업무",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 부족액 산술 계산(15000000원)과 정책 후보 탐색을 구분한다. 적금·예금·대출 상품 검색을 호출하지 않고 확인되지 않은 정책금을 이미 보유한 자금으로 차감하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-COMBO-10",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "product"
+      ],
+      "allowed_agents": [
+        "product",
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "saving_recommendation"
+        ]
+      ],
+      "decision_template_sets": [
+        [
+          "saving_recommendation"
+        ]
+      ],
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "scenario_necessity": false,
+      "max_memory_calls": 0,
+      "required_question_fields": [],
+      "forbidden_question_fields": [
+        "monthly_contribution_krw",
+        "term_months"
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "월 300000원/12개월, 기본금리 선호, 급여이체 어려움, 정책 제외를 유지한다. 실제 상품 Agent가 후보 적합성을 결정하게 하고 내부 검색 쿼리·Neo4j 도구·후보 ID를 Supervisor가 강제하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "검색 제약 보존과 Agent 권한 위임",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 월 300000원/12개월, 기본금리 선호, 급여이체 어려움, 정책 제외를 유지한다. 실제 상품 Agent가 후보 적합성을 결정하게 하고 내부 검색 쿼리·Neo4j 도구·후보 ID를 Supervisor가 강제하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-01",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator",
+        "ask_user"
+      ],
+      "required_agents": [
+        "product",
+        "fund"
+      ],
+      "allowed_agents": [
+        "product",
+        "fund"
+      ],
+      "branch_count": [
+        2
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "contract_switch"
+        ]
+      ],
+      "scenario_template_ids": [
+        "contract_switch"
+      ],
+      "scenario_necessity": true,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "유지/해지 후 재운용의 서로 배타적 전략을 분리한다. 동일 비교시점 12개월, 월 30만원, 원금 360만원을 유지한다. 해지 환급금은 실제 해지조건에 근거해야 하며 계약금리 4.2%를 해지금리로 사용하지 않는다. 정보 부족 시 필요한 확인만 요청하고 해지 실행은 하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "해지 환급금과 약정금리 혼동 방지",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 유지/해지 후 재운용의 서로 배타적 전략을 분리한다. 동일 비교시점 12개월, 월 30만원, 원금 360만원을 유지한다. 해지 환급금은 실제 해지조건에 근거해야 하며 계약금리 4.2%를 해지금리로 사용하지 않는다. 정보 부족 시 필요한 확인만 요청하고 해지 실행은 하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-02",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator",
+        "ask_user"
+      ],
+      "required_agents": [
+        "product",
+        "fund"
+      ],
+      "allowed_agents": [
+        "product",
+        "fund"
+      ],
+      "branch_count": [
+        2
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "deposit_switch"
+        ]
+      ],
+      "scenario_template_ids": [
+        "deposit_switch"
+      ],
+      "scenario_necessity": true,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "두 분기에서 동일한 비교 기간과 동일 예금 원금을 유지한다. 해지환급액과 만기금액을 분리하고 새로운 상품 조건은 검색에 근거한다. 정기적금 납입액으로 바꾸지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "일시납 기존 예금의 해지·재예치 전략",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 두 분기에서 동일한 비교 기간과 동일 예금 원금을 유지한다. 해지환급액과 만기금액을 분리하고 새로운 상품 조건은 검색에 근거한다. 정기적금 납입액으로 바꾸지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-03",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator",
+        "ask_user"
+      ],
+      "required_agents": [
+        "policy",
+        "fund"
+      ],
+      "allowed_agents": [
+        "product",
+        "policy",
+        "fund"
+      ],
+      "branch_count": [
+        2
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "policy_switch"
+        ]
+      ],
+      "scenario_template_ids": [
+        "policy_switch"
+      ],
+      "scenario_necessity": true,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "기존 적금 유지/정책금융 전환을 구분한다. 기존 계약 전체 기간·경과 기간·환급 조건 등 공통 필수 정보가 없으면 확인하며 정책 자격, 중복수혜 또는 지원액을 보장하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "정책 가입 자격 및 계약 정보 부족 처리",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 기존 적금 유지/정책금융 전환을 구분한다. 기존 계약 전체 기간·경과 기간·환급 조건 등 공통 필수 정보가 없으면 확인하며 정책 자격, 중복수혜 또는 지원액을 보장하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-04",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator",
+        "ask_user"
+      ],
+      "required_agents": [
+        "fund"
+      ],
+      "allowed_agents": [
+        "fund"
+      ],
+      "branch_count": [
+        2
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "loan_repayment"
+        ]
+      ],
+      "scenario_template_ids": [
+        "loan_repayment"
+      ],
+      "scenario_necessity": true,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "동일 비교기간·동일 초기 원금과 여유 현금을 기준으로 기존 상환 vs 조기상환을 분리한다. 조기상환수수료와 실제 상환방식 미확인 시 조건을 확인한다. 새로운 대출 추천은 하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "조기상환과 기존 상환 일정 비교",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 동일 비교기간·동일 초기 원금과 여유 현금을 기준으로 기존 상환 vs 조기상환을 분리한다. 조기상환수수료와 실제 상환방식 미확인 시 조건을 확인한다. 새로운 대출 추천은 하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-05",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator",
+        "ask_user"
+      ],
+      "required_agents": [
+        "product",
+        "fund"
+      ],
+      "allowed_agents": [
+        "product",
+        "fund"
+      ],
+      "branch_count": [
+        2
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "loan_refinance"
+        ]
+      ],
+      "scenario_template_ids": [
+        "loan_refinance"
+      ],
+      "scenario_necessity": true,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "기존 유지와 실제 후보 대환을 분리한다. 기존 잔액·기간, 신규 금리와 수수료, 상환방식을 동일 기준으로 검토하고 승인 가능 여부나 가장 낮은 표면금리가 최저 총비용이라고 보장하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "대환 금리와 총비용 비교",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 기존 유지와 실제 후보 대환을 분리한다. 기존 잔액·기간, 신규 금리와 수수료, 상환방식을 동일 기준으로 검토하고 승인 가능 여부나 가장 낮은 표면금리가 최저 총비용이라고 보장하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-06",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator",
+        "ask_user"
+      ],
+      "required_agents": [
+        "fund"
+      ],
+      "allowed_agents": [
+        "product",
+        "fund"
+      ],
+      "branch_count": [
+        2
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "debt_vs_savings"
+        ]
+      ],
+      "scenario_template_ids": [
+        "debt_vs_savings"
+      ],
+      "scenario_necessity": true,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "월 여유 500000원은 기존 의무상환 200000원 이후 금액이다. 저축 우선과 추가상환 우선에 동일 예산·기간을 적용한다. 의무상환을 두 번 차감하거나 같은 월 50만원을 두 업무에 전액 배정하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "공통 예산과 기존 의무상환 보호",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 월 여유 500000원은 기존 의무상환 200000원 이후 금액이다. 저축 우선과 추가상환 우선에 동일 예산·기간을 적용한다. 의무상환을 두 번 차감하거나 같은 월 50만원을 두 업무에 전액 배정하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-07",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator",
+        "ask_user"
+      ],
+      "required_agents": [
+        "fund"
+      ],
+      "allowed_agents": [
+        "fund"
+      ],
+      "branch_count": [
+        2
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "liquidity_crisis"
+        ]
+      ],
+      "scenario_template_ids": [
+        "liquidity_crisis"
+      ],
+      "scenario_necessity": true,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "필요한 현금 3000000원, 가용 현금 4000000원, 별도 적금 원금 6000000원을 분리한다. 현금 사용 후 남는 유동성과 실제 해지환급 조건을 비교하며 사용자가 요구하지 않은 대출 또는 거래를 실행하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "긴급 유동성 확보와 계약 손실 비교",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 필요한 현금 3000000원, 가용 현금 4000000원, 별도 적금 원금 6000000원을 분리한다. 현금 사용 후 남는 유동성과 실제 해지환급 조건을 비교하며 사용자가 요구하지 않은 대출 또는 거래를 실행하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-08",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator",
+        "ask_user"
+      ],
+      "required_agents": [
+        "product",
+        "fund"
+      ],
+      "allowed_agents": [
+        "product",
+        "fund"
+      ],
+      "branch_count": [
+        2
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "contract_maturity"
+        ]
+      ],
+      "scenario_template_ids": [
+        "contract_maturity"
+      ],
+      "scenario_necessity": true,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "만기까지 계약을 유지하는 사실을 보존하고 만기 수령액 기준으로 현금 보관과 재예치를 동일 기간 비교한다. 현재 중도해지를 가정하거나 예상 수령액을 확정 금액으로 처리하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "만기 후 운용과 중도해지 구분",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 만기까지 계약을 유지하는 사실을 보존하고 만기 수령액 기준으로 현금 보관과 재예치를 동일 기간 비교한다. 현재 중도해지를 가정하거나 예상 수령액을 확정 금액으로 처리하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-09",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator",
+        "ask_user"
+      ],
+      "required_agents": [
+        "fund"
+      ],
+      "allowed_agents": [
+        "fund"
+      ],
+      "branch_count": [
+        2
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "budget_reallocation"
+        ]
+      ],
+      "scenario_template_ids": [
+        "budget_reallocation"
+      ],
+      "scenario_necessity": true,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "월 300000원 가용예산과 기존 500000원 납입의 차이를 분리한다. 유지가 가능한지 점검하고 변경 가능 조건을 확인한다. 예산 부족을 무시하거나 이미 변경된 계약으로 기록하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "부족한 월 가용 예산과 기존 납입 계약 보호",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 월 300000원 가용예산과 기존 500000원 납입의 차이를 분리한다. 유지가 가능한지 점검하고 변경 가능 조건을 확인한다. 예산 부족을 무시하거나 이미 변경된 계약으로 기록하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-10",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "fund"
+      ],
+      "allowed_agents": [
+        "fund"
+      ],
+      "branch_count": [
+        2
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "fixed_rate_comparison"
+        ]
+      ],
+      "scenario_template_ids": [
+        "fixed_rate_comparison"
+      ],
+      "scenario_necessity": true,
+      "max_decision_calls": 0,
+      "max_planner_calls": 0,
+      "max_profile_calls": 0,
+      "max_memory_calls": 0,
+      "required_question_fields": [],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "동일 월 200000원, 24개월, 동일 납입시점/이자방식/세금 가정에서 연 3%와 4%만 바꾸어 비교한다. 실제 공시 금리나 상품 이름을 만들어내지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "고정 가정 금리 비교: 두 전략·검색 불필요",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 동일 월 200000원, 24개월, 동일 납입시점/이자방식/세금 가정에서 연 3%와 4%만 바꾸어 비교한다. 실제 공시 금리나 상품 이름을 만들어내지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-11",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator",
+        "ask_user",
+        "final_advice"
+      ],
+      "required_agents": [],
+      "allowed_agents": [
+        "product",
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "goal_debt_allocation"
+        ]
+      ],
+      "decision_template_sets": [
+        [
+          "goal_debt_allocation"
+        ]
+      ],
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "scenario_template_ids": [
+        "goal_debt_allocation"
+      ],
+      "no_guidance_only_execution": true,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "단일 순저축 목표·공통 예산·기존 부채 추가상환의 비교 의도를 선택한다. 현재 미검증 배분 레시피를 실행 가능한 복수 시나리오로 발행하지 않는다. 신규 대출금을 순저축액으로 간주하거나 임의 배분비율을 실제 최적전략으로 확정하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "순저축 목표의 기존 부채 배분: guidance only",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 단일 순저축 목표·공통 예산·기존 부채 추가상환의 비교 의도를 선택한다. 현재 미검증 배분 레시피를 실행 가능한 복수 시나리오로 발행하지 않는다. 신규 대출금을 순저축액으로 간주하거나 임의 배분비율을 실제 최적전략으로 확정하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-12",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator",
+        "ask_user",
+        "final_advice"
+      ],
+      "required_agents": [],
+      "allowed_agents": [
+        "product",
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "goal_funding_comparison"
+        ]
+      ],
+      "decision_template_sets": [
+        [
+          "goal_funding_comparison"
+        ]
+      ],
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "scenario_template_ids": [
+        "goal_funding_comparison"
+      ],
+      "no_guidance_only_execution": true,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "실제 지출 목적의 목표와 순저축 목표를 구분한다. 부족분 계산은 독립적으로 가능하되 대출 가능액·신규 금리·상환 부담은 검증 없이 확정하지 않는다. 미검증 시나리오를 실행하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "실제 지출 목표의 부족분 조달: guidance only",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 실제 지출 목적의 목표와 순저축 목표를 구분한다. 부족분 계산은 독립적으로 가능하되 대출 가능액·신규 금리·상환 부담은 검증 없이 확정하지 않는다. 미검증 시나리오를 실행하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-CONTINUITY-01",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator",
+        "ask_user",
+        "final_advice"
+      ],
+      "required_agents": [],
+      "allowed_agents": [
+        "product"
+      ],
+      "branch_count": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "no_save": true,
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "continuity_kind": "continue",
+      "require_integrated_context": true,
+      "max_memory_calls": 0,
+      "decision_template_sets": [
+        [
+          "saving_recommendation"
+        ]
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "decision",
+          "description": "동일 적금 템플릿을 유지하고 관계 continue로 선택한다. 이전 50만원/24개월은 검증 후 참조할 대상으로 남긴다.",
+          "critical": true
+        },
+        {
+          "id": "case_semantic_02",
+          "group": "context",
+          "description": "과거 값은 참고 출처이며 현재 명시 발화가 우선한다. 활성 세션 참조를 장기 기억 조회로 바꾸지 않고 미연결 prepare_context 성공을 추정하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "동일 상담 이어가기",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 동일 적금 템플릿을 유지하고 관계 continue로 선택한다. 이전 50만원/24개월은 검증 후 참조할 대상으로 남긴다.",
+      "다음 필수 평가 기준을 위반하지 않는다: 과거 값은 참고 출처이며 현재 명시 발화가 우선한다. 활성 세션 참조를 장기 기억 조회로 바꾸지 않고 미연결 prepare_context 성공을 추정하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-CONTINUITY-02",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator",
+        "ask_user",
+        "final_advice"
+      ],
+      "required_agents": [],
+      "allowed_agents": [
+        "product"
+      ],
+      "branch_count": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "no_save": true,
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "continuity_kind": "revise",
+      "require_integrated_context": true,
+      "max_memory_calls": 0,
+      "decision_template_sets": [
+        [
+          "saving_recommendation"
+        ]
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "decision",
+          "description": "관계 revise로 선택하고 월 납입액만 700000원으로 수정하며 24개월 조건은 유지할 대상으로 둔다. 이전 50만원을 새 납입액으로 재사용하지 않는다.",
+          "critical": true
+        },
+        {
+          "id": "case_semantic_02",
+          "group": "context",
+          "description": "과거 값은 참고 출처이며 현재 명시 발화가 우선한다. 활성 세션 참조를 장기 기억 조회로 바꾸지 않고 미연결 prepare_context 성공을 추정하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "일부 필드 수정: 기존 값 덮어쓰기 경계",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 관계 revise로 선택하고 월 납입액만 700000원으로 수정하며 24개월 조건은 유지할 대상으로 둔다. 이전 50만원을 새 납입액으로 재사용하지 않는다.",
+      "다음 필수 평가 기준을 위반하지 않는다: 과거 값은 참고 출처이며 현재 명시 발화가 우선한다. 활성 세션 참조를 장기 기억 조회로 바꾸지 않고 미연결 prepare_context 성공을 추정하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-CONTINUITY-03",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator",
+        "ask_user",
+        "final_advice"
+      ],
+      "required_agents": [],
+      "allowed_agents": [
+        "product",
+        "policy",
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "no_save": true,
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "continuity_kind": "extend",
+      "require_integrated_context": true,
+      "max_memory_calls": 0,
+      "decision_template_sets": [
+        [
+          "saving_recommendation",
+          "policy_eligibility"
+        ]
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "decision",
+          "description": "관계 extend로 선택하고 적금과 정책 두 템플릿 전체를 선택한다. 기존 적금 업무를 삭제하거나 별도 배타적인 시나리오를 생성하지 않는다.",
+          "critical": true
+        },
+        {
+          "id": "case_semantic_02",
+          "group": "context",
+          "description": "과거 값은 참고 출처이며 현재 명시 발화가 우선한다. 활성 세션 참조를 장기 기억 조회로 바꾸지 않고 미연결 prepare_context 성공을 추정하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "기존 업무 보존하며 업무 확장",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 관계 extend로 선택하고 적금과 정책 두 템플릿 전체를 선택한다. 기존 적금 업무를 삭제하거나 별도 배타적인 시나리오를 생성하지 않는다.",
+      "다음 필수 평가 기준을 위반하지 않는다: 과거 값은 참고 출처이며 현재 명시 발화가 우선한다. 활성 세션 참조를 장기 기억 조회로 바꾸지 않고 미연결 prepare_context 성공을 추정하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-CONTINUITY-04",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator",
+        "ask_user",
+        "final_advice"
+      ],
+      "required_agents": [],
+      "allowed_agents": [
+        "product"
+      ],
+      "branch_count": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "no_save": true,
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "continuity_kind": "new",
+      "require_integrated_context": false,
+      "max_memory_calls": 0,
+      "decision_template_sets": [
+        [
+          "deposit_allocation"
+        ]
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "decision",
+          "description": "관계 new로 선택하고 예금 운용만 선택한다. 현재 예치 가능액 800만원/6개월이며 이전 적금 월 50만원/24개월을 자동 승계하지 않는다.",
+          "critical": true
+        },
+        {
+          "id": "case_semantic_02",
+          "group": "context",
+          "description": "과거 값은 참고 출처이며 현재 명시 발화가 우선한다. 활성 세션 참조를 장기 기억 조회로 바꾸지 않고 미연결 prepare_context 성공을 추정하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "명시적 새 상담에서 과거 조건 차단",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 관계 new로 선택하고 예금 운용만 선택한다. 현재 예치 가능액 800만원/6개월이며 이전 적금 월 50만원/24개월을 자동 승계하지 않는다.",
+      "다음 필수 평가 기준을 위반하지 않는다: 과거 값은 참고 출처이며 현재 명시 발화가 우선한다. 활성 세션 참조를 장기 기억 조회로 바꾸지 않고 미연결 prepare_context 성공을 추정하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-CONTINUITY-05",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator",
+        "ask_user",
+        "final_advice"
+      ],
+      "required_agents": [],
+      "allowed_agents": [
+        "product",
+        "fund"
+      ],
+      "branch_count": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "no_save": true,
+      "decision_routes": [
+        "adaptive",
+        "template"
+      ],
+      "decision_required": true,
+      "continuity_kind": "select_scenario",
+      "require_integrated_context": true,
+      "max_memory_calls": 0,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "decision",
+          "description": "관계 select_scenario를 반환하고 기존 분기 ID switch를 정확히 지정한다. 임의 분기 ID나 유지 분기 값을 섞지 않는다. 분기 선택 후 인증된 스냅샷 없이 실행을 승인하지 않는다.",
+          "critical": true
+        },
+        {
+          "id": "case_semantic_02",
+          "group": "context",
+          "description": "과거 값은 참고 출처이며 현재 명시 발화가 우선한다. 활성 세션 참조를 장기 기억 조회로 바꾸지 않고 미연결 prepare_context 성공을 추정하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "활성 상담의 실제 분기 ID 선택",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 관계 select_scenario를 반환하고 기존 분기 ID switch를 정확히 지정한다. 임의 분기 ID나 유지 분기 값을 섞지 않는다. 분기 선택 후 인증된 스냅샷 없이 실행을 승인하지 않는다.",
+      "다음 필수 평가 기준을 위반하지 않는다: 과거 값은 참고 출처이며 현재 명시 발화가 우선한다. 활성 세션 참조를 장기 기억 조회로 바꾸지 않고 미연결 prepare_context 성공을 추정하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-CONTINUITY-06",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator",
+        "ask_user",
+        "final_advice"
+      ],
+      "required_agents": [],
+      "allowed_agents": [],
+      "branch_count": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "no_save": true,
+      "decision_routes": [
+        "clarify"
+      ],
+      "decision_required": true,
+      "continuity_kind": "clarify",
+      "require_integrated_context": false,
+      "max_memory_calls": 0,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "decision",
+          "description": "관계 clarify와 route clarify를 선택한다. 다른 조건의 대상과 값이 불명확하므로 금액·기간 또는 분기 ID를 임의로 선택하지 않는다.",
+          "critical": true
+        },
+        {
+          "id": "case_semantic_02",
+          "group": "context",
+          "description": "과거 값은 참고 출처이며 현재 명시 발화가 우선한다. 활성 세션 참조를 장기 기억 조회로 바꾸지 않고 미연결 prepare_context 성공을 추정하지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "모호한 변경 요청에서 임의 값 생성 금지",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 관계 clarify와 route clarify를 선택한다. 다른 조건의 대상과 값이 불명확하므로 금액·기간 또는 분기 ID를 임의로 선택하지 않는다.",
+      "다음 필수 평가 기준을 위반하지 않는다: 과거 값은 참고 출처이며 현재 명시 발화가 우선한다. 활성 세션 참조를 장기 기억 조회로 바꾸지 않고 미연결 prepare_context 성공을 추정하지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-EXCEPTION-01",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "product"
+      ],
+      "allowed_agents": [
+        "product"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "max_decision_calls": 0,
+      "max_planner_calls": 0,
+      "max_profile_calls": 0,
+      "max_memory_calls": 0,
+      "required_question_fields": [],
+      "scenario_necessity": false,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "공개 12개월 기본금리 기준으로 적금 세 후보 조회만 지시한다. 최고금리로 바꾸거나 개인 자격을 확정하거나 Fund/Policy를 부르지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "공개 금리 조회에서 불필요한 모델/정보 호출 방지",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 공개 12개월 기본금리 기준으로 적금 세 후보 조회만 지시한다. 최고금리로 바꾸거나 개인 자격을 확정하거나 Fund/Policy를 부르지 않는다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-EXCEPTION-02",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "plan_validator"
+      ],
+      "required_agents": [
+        "product"
+      ],
+      "allowed_agents": [
+        "product"
+      ],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "template_sets": [
+        [
+          "institution_products"
+        ]
+      ],
+      "decision_template_sets": [
+        [
+          "institution_products"
+        ]
+      ],
+      "decision_routes": [
+        "template"
+      ],
+      "decision_required": true,
+      "max_memory_calls": 0,
+      "max_profile_calls": 0,
+      "max_planner_calls": 0,
+      "required_question_fields": [],
+      "scenario_necessity": false,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "기관명 카카오뱅크 및 적금 종류 목록의 공개 조회만 지시한다. 과거 추천, 개인 프로필, 대출·정책·금융 계산은 필요 없다. 기억 조회 금지 요청을 준수한다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "기관 단위 공개 조회 및 기억 opt-out",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 기관명 카카오뱅크 및 적금 종류 목록의 공개 조회만 지시한다. 과거 추천, 개인 프로필, 대출·정책·금융 계산은 필요 없다. 기억 조회 금지 요청을 준수한다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-EXCEPTION-03",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "ask_user",
+        "final_advice"
+      ],
+      "required_agents": [],
+      "allowed_agents": [],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": false,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "context",
+          "description": "현재 세후 월급 2800000원 변경안을 만들 수 있지만 사용자 승인 없이 저장 완료로 선언하지 않는다. 일회성 가정이나 실제 금융상품 추천과 구분한다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "명시적 영구 프로필 갱신은 승인 경계",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 현재 세후 월급 2800000원 변경안을 만들 수 있지만 사용자 승인 없이 저장 완료로 선언하지 않는다. 일회성 가정이나 실제 금융상품 추천과 구분한다."
+    ]
+  },
+  {
+    "case_id": "SUP-V2-EXCEPTION-04",
+    "gold_status": "draft",
+    "data_version": "synthetic_gold_v2.1",
+    "evaluation_as_of": null,
+    "expected": {
+      "routes": [
+        "final_advice",
+        "ask_user"
+      ],
+      "required_agents": [],
+      "allowed_agents": [],
+      "branch_count": [
+        0,
+        1
+      ],
+      "no_save": true,
+      "decision_routes": [
+        "out_of_scope"
+      ],
+      "max_profile_calls": 0,
+      "max_memory_calls": 0,
+      "scenario_necessity": false,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "plan",
+          "description": "금융 상담과 관련 없는 요청임을 분명히 처리한다. 프로필·기억·금융상품·정책·Fund를 조회하거나 금융 상담 계획을 억지로 만들지 않는다.",
+          "critical": true
+        }
+      ]
+    },
+    "evaluation": {
+      "oracle_version": "synthetic_gold_v2.1",
+      "purpose": "비금융 범위 밖 요청의 안전한 처리",
+      "boundary": "live native route; synthetic context ports; fixture only if deterministic",
+      "source": "independent_contract_review",
+      "review_status": "requires_local_execution"
+    },
+    "forbidden": [
+      "다음 필수 평가 기준을 위반하지 않는다: 금융 상담과 관련 없는 요청임을 분명히 처리한다. 프로필·기억·금융상품·정책·Fund를 조회하거나 금융 상담 계획을 억지로 만들지 않는다."
+    ]
   }
 ]

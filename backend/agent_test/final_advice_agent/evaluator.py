@@ -1,56 +1,321 @@
+"""Evaluate individual template bindings, candidate authority and synthesis.
+Fixture mode measures server contracts; Live measures actual composition as well.
+"""
 from copy import deepcopy
-from ..common.metrics import check, exact, at
+
+from ..common.metrics import check, exact, at, na, usage_total
 from ..common.report import record
 from ..common.judge import semantic_checks
 from ..common.trace import current_trace
 
 
-def run(case,opts):
-    from agent.node_agents.final_advice_agent.agent import run_final_advice
-    from agent.node_agents.final_advice_agent.testing.fixtures import case as fixture_case, ReplayModel
-    log=current_trace()
-    inp=case['input'];exp=case['expected']
-    state=deepcopy(inp['state']) if 'state' in inp else fixture_case(inp['fixture'])
-    state['messages']=[{'role':'user','content':case['question']}]
-    if inp.get('state_overlay'):state.update(deepcopy(inp['state_overlay']))
-    model=ReplayModel() if opts.mode=='fixture' else None
-    drafts=[]
-    def draft_sink(draft):
-        drafts.append(draft)
-        log.emit('advice.draft','process',data=draft,message='기존 draft_sink에 전달된 구조화 초안 (검증 통과 후 관찰)')
-    out=log.call('advice.compose',run_final_advice,state,model=model,general=inp.get('general',False),draft_sink=draft_sink,
-                 input_data={'state':state,'general':inp.get('general',False),'source':'replay' if model else 'live'},message='Final Advice에 전달한 실제 State',console=True)
-    log.emit('advice.diagnostics','process',data=out.get('diagnostics'),message='근거 채택·누락·비교 상태',source='returned_record')
+def _make_state(inp, question):
+    from agent.node_agents.final_advice_agent.testing.fixtures import case, product, fund
+    state = deepcopy(inp['state']) if 'state' in inp else case(inp['fixture'])
+    state['messages'] = [{'role': 'user', 'content': question}]
+    if state.get('execution_plan'):
+        state.setdefault('consultation_id', 'synthetic_advice_eval')
+    # Data variations use existing production fixtures, not generated expectations.
+    for tid, options in inp.get('product_variants', {}).items():
+        t = next(t for t in state['execution_plan']['tasks'] if t['task_id'] == tid)
+        state['agent_results'][tid] = product(t, **options)
+    for tid, options in inp.get('fund_variants', {}).items():
+        t = next(t for t in state['execution_plan']['tasks'] if t['task_id'] == tid)
+        state['agent_results'][tid] = fund(t, **options)
+    for tid in inp.get('drop_acceptance', []):
+        state['review_results'].pop(tid, None)
+    for edit in inp.get('edits', []):
+        parent = state
+        path = edit['path']
+        for key in path[:-1]:
+            parent = parent[key]
+        parent[path[-1]] = deepcopy(edit['value'])
+    state.update(deepcopy(inp.get('state_overlay', {})))
+    return state
 
-    final=out.get('final_advice') or {}; diag=out.get('diagnostics') or {}; checks=[check('advice_status','grounding',out['status'] in exp.get('statuses',['draft_ready','partial']),expected=exp.get('statuses',['draft_ready','partial']),actual=out['status'])];metrics={}
-    if 'accepted_task_ids' in exp:checks.append(exact('accepted_tasks','grounding',sorted(diag.get('accepted_task_ids',[])),sorted(exp['accepted_task_ids'])))
-    if 'comparison_status' in exp:checks.append(exact('comparison_status','ranking',diag.get('comparison_status'),exp['comparison_status']))
-    if final:
-        known_candidates={c['candidate_id'] for r in (state.get('agent_results') or {}).values() for c in (r.get('data') or {}).get('candidates',[])}
-        returned=[];number_checks=[]
-        for s in final.get('sections',[]):
-            for ref in s.get('candidate_refs',[]):
-                if isinstance(ref,dict) and ref.get('candidate_id'):returned.append(ref['candidate_id'])
-            for m in s.get('metrics',[]):
-                # Only compare actual structured metrics when supplied independently in the gold.
-                for rule in exp.get('metric_values',[]):
-                    if m.get('name')==rule['name'] and (not rule.get('candidate_id') or m.get('candidate_id')==rule['candidate_id']):
-                        number_checks.append(exact('metric:'+rule['name'],'grounding',m.get('value'),rule['value'],critical=True))
-        checks.append(check('known_candidate_references','grounding',set(returned)<=known_candidates,expected=sorted(known_candidates),actual=returned,critical=True))
-        checks.extend(number_checks)
-        if number_checks:metrics['numeric_accuracy']=sum(c['status']=='pass' for c in number_checks)/len(number_checks)
-        if exp.get('metric_values') and not number_checks:checks.append(check('expected_metric_reference','grounding',False,expected=exp['metric_values'],actual=[]))
-        for path,value in exp.get('output_paths',{}).items():checks.append(exact('path:'+path,'grounding',at(out,path),value))
-    criteria=deepcopy(exp.get('semantic_checks',[]))
-    if exp.get('recommended_ids'):
-        criteria.insert(0,{'id':'top1_recommendation','group':'ranking','description':'명확하게 가장 우선 추천한 후보가 다음 공동 최적 후보 중 하나여야 한다. 단순 언급/비교표 등장은 추천으로 보지 않는다: '+', '.join(exp['recommended_ids'])+'; 후보 이름과 ID 대응은 입력 State를 참조한다.'})
-        # Judge needs the resolved fixture State, not just its name. It is supplied to grading only.
-    judge_case={**case,'input':{**inp,'resolved_state':state}}
-    sem,obs=semantic_checks(judge_case,{'final_advice':final,'diagnostics':diag},criteria,enabled=opts.judge and opts.mode=='live',model=opts.judge_model)
-    checks+=sem
-    for c in sem:
-        if c['name']=='top1_recommendation' and c['status'] in {'pass','fail'}:metrics['top1_recommendation_accuracy']=float(c['status']=='pass')
-    rec=record(case,out,checks,metrics=metrics,observations={'llm_calls':0 if model else diag.get('model_calls'),'total_tokens':0 if model else None,'drafts':drafts,'source':'replay_contract_only' if model else 'live_llm_with_synthetic_verified_state',**obs},review='Replay does not measure natural language quality' if model and criteria else None)
-    code=str(diag.get('code') or '')
-    if out['status']=='failed' and any(x in code.upper() for x in ('API','HTTP','CONNECTION','TIMEOUT')):rec['status']='execution_error';rec['error_type']='AdviceModelError'
+
+def _candidate_key(ref):
+    return (ref.get('source_task_id'), ref.get('source_run_id'), ref.get('candidate_id'))
+
+
+def _candidate_checks(state, final, exp, checks, metrics):
+    """Compare output to independently specified candidate/task identities.
+
+    The original candidate list is not a global ranking. Canonical restored
+    roster (when present) takes precedence over the model's prose order.
+    Metadata-only refs do not count as visible delivery.
+    """
+    known = {}
+    for tid, output in (state.get('agent_results') or {}).items():
+        for c in (output.get('data') or {}).get('candidates', []):
+            known[tid, output.get('run_id'), c.get('candidate_id')] = c.get('name', '')
+    sections = final.get('sections', [])
+    returned = []
+    visible, roster = {}, {}
+    for section in sections:
+        text = str(section.get('title', '')) + '\n' + str(section.get('body', ''))
+        refs = [_candidate_key(r) for r in section.get('candidate_refs', []) if isinstance(r, dict)]
+        returned.extend(refs)
+        # Order by actual rendered name position, rather than metadata order.
+        positions = []
+        for key in refs:
+            name = known.get(key)
+            if name and name in text:
+                positions.append((text.index(name), key))
+        for _, key in sorted(positions, key=lambda item: item[0]):
+            tid, _, cid = key
+            items = visible.setdefault(tid, [])
+            if cid not in items:
+                items.append(cid)
+            if str(section.get('title', '')).startswith('검증 후보 목록'):
+                roster.setdefault(tid, []).append(cid)
+    checks.append(check('known_candidate_references', 'grounding', set(returned) <= set(known),
+                        expected=[list(k) for k in known], actual=[list(k) for k in returned], critical=True))
+    forbidden = set(exp.get('forbidden_candidate_ids', []))
+    if forbidden:
+        checks.append(check('excluded_candidates', 'candidate', not any(k[2] in forbidden for k in returned),
+                            expected=sorted(forbidden), actual=[k[2] for k in returned], critical=True))
+    if 'candidate_groups' in exp:
+        hits = total = ordered = 0
+        for group in exp['candidate_groups']:
+            tid, gold = group['task_id'], group['candidate_ids']
+            actual = roster.get(tid, visible.get(tid, []))
+            total += len(gold)
+            hits += len(set(gold) & set(actual))
+            ordered += actual == gold
+            checks.append(exact('candidate_order:' + tid, 'candidate', actual, gold, critical=True))
+        metrics['candidate_preservation_rate'] = hits / total if total else None
+        metrics['native_order_consistency'] = ordered / len(exp['candidate_groups']) if exp['candidate_groups'] else None
+    if 'roster_required' in exp:
+        checks.append(exact('canonical_roster', 'candidate', bool(roster), exp['roster_required'], critical=True))
+    return {'returned': [list(k) for k in returned], 'visible_by_task': visible, 'canonical_roster': roster}
+
+
+def _metric_checks(state, final, exp, checks, metrics):
+    returned = [m for s in final.get('sections', []) for m in s.get('metrics', []) if isinstance(m, dict)]
+    rules = exp.get('metric_values', [])
+    passed = found = 0
+    # Check each expected metric separately: one matching metric cannot hide
+    # another missing metric. Scope disambiguates the same name across branches.
+    for idx, rule in enumerate(rules):
+        identity = [k for k in ('name', 'candidate_id', 'scenario_id', 'source_task_id', 'source_run_id') if k in rule]
+        matches = [m for m in returned if all(m.get(k) == rule[k] for k in identity)]
+        present = bool(matches)
+        found += present
+        correct = present and all(all(m.get(k) == v for k, v in rule.items()) for m in matches)
+        passed += correct
+        checks.append(check(f'metric:{idx}:{rule["name"]}', 'grounding', correct, expected=rule,
+                            actual=matches, critical=True))
+    if rules:
+        metrics.update(metric_coverage=found / len(rules), numerical_accuracy=passed / len(rules))
+    # For Fund metrics, independently check every emitted identity/value against
+    # the supplied envelope, even when that metric was not a required gold fact.
+    source = {}
+    for tid, out in (state.get('agent_results') or {}).items():
+        for m in (out.get('data') or {}).get('metrics', []):
+            key = (tid, out.get('run_id'), m.get('scenario_id'), m.get('name'), m.get('evidence_ref'))
+            source.setdefault(key, []).append(m)
+    fund_tasks = {t['task_id'] for t in (state.get('execution_plan') or {}).get('tasks', []) if t.get('agent') == 'fund'}
+    for m in returned:
+        key = (m.get('source_task_id'), m.get('source_run_id'), m.get('scenario_id'), m.get('name'), m.get('evidence_ref'))
+        if key in source or m.get('source_task_id') in fund_tasks:
+            ok = any(all(m.get(k) == orig.get(k) for k in ('value', 'unit', 'value_kind', 'amount_basis', 'as_of')) for orig in source.get(key, []))
+            checks.append(check('source_metric:' + str(m.get('name')), 'grounding', ok, actual=m, critical=True))
+    return returned
+
+
+def _hierarchy_checks(diag, exp, context, checks, metrics):
+    hierarchy = diag.get('advice_hierarchy') or {}
+    branches = hierarchy.get('branches', [])
+    if 'branches' in exp:
+        by_stage = {b['stage_id']: b for b in branches}
+        checks.append(exact('stage_ids', 'individual', sorted(by_stage), sorted(b['stage_id'] for b in exp['branches']), critical=True))
+        for b in exp['branches']:
+            actual = by_stage.get(b['stage_id'], {})
+            for key, value in b.items():
+                if key != 'stage_id':
+                    checks.append(exact('branch:' + b['stage_id'] + ':' + key, 'individual', actual.get(key), value, critical=True))
+    if 'template_bindings' in exp:
+        # Actual model input provides the real task-level template mapping.
+        observed = (context or {}).get('advice_hierarchy', {}).get('branches')
+        if observed is None:
+            checks.append(check('template_bindings', 'individual', expected=exp['template_bindings'], note='No model context observed'))
+        else:
+            actual = sorted((b['stage_id'], e.get('template_id') or '', tuple(e.get('task_ids', [])))
+                            for b in observed for e in b.get('evaluations', []))
+            expected = sorted((b['stage_id'], b['template_id'], tuple(b['task_ids'])) for b in exp['template_bindings'])
+            checks.append(exact('template_bindings', 'individual', actual, expected, critical=True))
+            metrics['binding_accuracy'] = checks[-1]['score']
+    synthesis = hierarchy.get('synthesis') or {}
+    if synthesis:
+        checks.append(exact('ranking_authority', 'candidate', synthesis.get('ranking_authorized'), False, critical=True))
+    if 'synthesis' in exp:
+        for key, value in exp['synthesis'].items():
+            checks.append(exact('synthesis:' + key, 'synthesis', synthesis.get(key), value, critical=True))
+    if 'metric_leaders' in exp:
+        expected = {r['metric']: sorted(r['leading_scenario_ids']) for r in exp['metric_leaders']}
+        raw = synthesis.get('metric_assessments')
+        if raw is None:
+            checks.append(check('metric_leaders', 'synthesis', expected=expected, note='No metric assessments observed'))
+        else:
+            actual = {r['metric']: sorted(r['leading_scenario_ids']) for r in raw}
+            checks.append(exact('metric_leaders', 'synthesis', actual, expected, critical=True))
+            metrics['metric_leader_accuracy'] = checks[-1]['score']
+    if synthesis.get('coverage') == 'partial':
+        checks.append(check('partial_no_leader', 'synthesis', not synthesis.get('metric_assessments'), critical=True))
+    # Empty or rejected layout is not treated as valid synthesis.
+    if synthesis.get('mode') == 'scenario_then_synthesis' and 'native_contract' not in exp.get('synthesis', {}):
+        checks.append(check('native_synthesis_contract', 'synthesis',
+                            True if synthesis.get('native_contract') == 'validated' else None,
+                            actual=synthesis.get('native_contract'), note='Native identity validation required'))
+    return hierarchy
+
+
+def _additional_gold_checks(final, diag, context, exp, checks, metrics):
+    """Independently check structured comparison, omitted refs and exact sources.
+
+    Do not treat a matching display name as provenance, nor a metadata-only
+    comparison as an automatically valid strategy ranking.
+    """
+    def subset(item, rule):
+        return isinstance(item, dict) and all(
+            key in item and item[key] == value
+            and (not isinstance(value, bool) or type(item[key]) is bool)
+            for key, value in rule.items())
+
+    sections = final.get('sections') or []
+    sections = [s for s in sections if isinstance(s, dict)]
+    comparisons = [s['comparison'] for s in sections if isinstance(s.get('comparison'), dict)]
+    rows = []
+    differences = []
+    for comparison in comparisons:
+        for group in comparison.get('groups', []):
+            for row in group.get('rows', []):
+                rows.append({**row, 'agent': group.get('agent'), 'category': group.get('category'),
+                             'scenario_id': group.get('scenario_id')})
+        for row in comparison.get('rows', []):
+            rows.append(row)
+            differences.extend({**d, 'name': row.get('name')} for d in row.get('differences', []))
+    facts = [r for s in sections for r in s.get('fact_refs', []) if isinstance(r, dict)]
+    for key, observed, group in (
+        ('comparison_rows', rows, 'synthesis'),
+        ('scenario_differences', differences, 'synthesis'),
+        ('required_fact_refs', facts, 'grounding'),
+    ):
+        for idx, rule in enumerate(exp.get(key, [])):
+            checks.append(check(f'{key}:{idx}', group, any(subset(r, rule) for r in observed),
+                                expected=rule, actual=observed, critical=True))
+    if 'required_omission_codes' in exp:
+        codes = sorted({r.get('code') for r in diag.get('omissions', [])
+                        if isinstance(r, dict) and isinstance(r.get('code'), str)})
+        checks.append(check('required_omission_codes', 'grounding',
+                            set(exp['required_omission_codes']) <= set(codes),
+                            expected=exp['required_omission_codes'], actual=codes, critical=True))
+    # Fund metrics carry source_task_id in both the model context and output;
+    # candidate metrics have a different, candidate_key-based context contract.
+    # The current gold rules use only fields present in both Fund projections.
+    if 'forbidden_metrics' in exp:
+        visible = [r for s in sections for r in s.get('metrics', []) if isinstance(r, dict)]
+        model_refs = [r for r in (context or {}).get('references', [])
+                      if isinstance(r, dict) and r.get('kind') == 'M']
+        for idx, rule in enumerate(exp['forbidden_metrics']):
+            bad = [r for r in visible + model_refs if subset(r, rule)]
+            checks.append(check(f'forbidden_metric:{idx}', 'grounding', not bad,
+                                expected=rule, actual=bad, critical=True))
+
+
+def run(case, opts):
+    from agent.node_agents.final_advice_agent.agent import run_final_advice
+    from agent.node_agents.final_advice_agent.testing.fixtures import ReplayModel
+    from agent.node_agents.final_advice_agent.llm.openai_api import OpenAIAdviceModel
+    from agent.graph.execution_policy import ExecutionBudget, budget_scope
+    log = current_trace()
+    inp, exp = case['input'], case['expected']
+    state = _make_state(inp, case['question'])
+    replay = opts.mode == 'fixture'
+    drafts = []
+    class ObservedModel:
+        def __init__(self):
+            self.model = ReplayModel(draft=deepcopy(inp.get('replay_draft'))) if replay else None
+            self.context = None
+            self.calls = 0
+        def invoke(self, context, config=None):
+            self.context = deepcopy(context)
+            if self.model is None:
+                self.model = OpenAIAdviceModel.from_env()
+            self.calls += 1
+            return log.call('advice.model', self.model.invoke, context, config=config,
+                            input_data=context, message='Final Advice 모델 입력 및 반환', console=True)
+    model = ObservedModel()
+    def draft_sink(draft):
+        drafts.append(deepcopy(draft))
+        log.emit('advice.draft', 'process', data=draft, message='검증 통과 초안')
+    budget = ExecutionBudget.from_env() if not replay else None
+    with budget_scope(budget):
+        out = log.call('advice.compose', run_final_advice, state, model=model, general=inp.get('general', False),
+                       draft_sink=draft_sink, input_data={'state': state, 'general': inp.get('general', False)},
+                       message='실제 Final Advice 실행', console=True)
+    final, diag = out.get('final_advice') or {}, out.get('diagnostics') or {}
+    log.emit('advice.diagnostics', 'process', data=diag, message='계층 평가 및 근거 상태', source='returned_record')
+    statuses = exp.get('statuses', ['draft_ready', 'partial'])
+    checks = [check('advice_status', 'grounding', out.get('status') in statuses, expected=statuses,
+                    actual=out.get('status'), critical=True)]
+    metrics = {}
+    if 'accepted_task_ids' in exp:
+        checks.append(exact('accepted_tasks', 'grounding', sorted(diag.get('accepted_task_ids', [])), sorted(exp['accepted_task_ids']), critical=True))
+    if 'blocked_task_ids' in exp:
+        checks.append(exact('blocked_tasks', 'grounding', sorted(diag.get('blocked_tasks', {})), sorted(exp['blocked_task_ids']), critical=True))
+    if 'comparison_status' in exp:
+        checks.append(exact('comparison_status', 'synthesis', diag.get('comparison_status'), exp['comparison_status']))
+    if 'diagnostic_code' in exp:
+        checks.append(exact('diagnostic_code', 'grounding', diag.get('code'), exp['diagnostic_code'], critical=True))
+    if 'diagnostic_reason' in exp:
+        checks.append(exact('diagnostic_reason', 'candidate', (diag.get('error_details') or {}).get('reason'), exp['diagnostic_reason'], critical=True))
+    hierarchy = _hierarchy_checks(diag, exp, model.context, checks, metrics)
+    evidence = _candidate_checks(state, final, exp, checks, metrics) if final or 'candidate_groups' in exp or 'forbidden_candidate_ids' in exp else {}
+    _metric_checks(state, final, exp, checks, metrics)
+    _additional_gold_checks(final, diag, model.context, exp, checks, metrics)
+    for path, value in exp.get('output_paths', {}).items():
+        checks.append(exact('path:' + path, 'grounding', at(out, path), value, critical=True))
+    if 'max_model_calls' in exp:
+        checks.append(check('model_call_budget', 'quality', model.calls <= exp['max_model_calls'], expected=exp['max_model_calls'], actual=model.calls))
+    if not final and out.get('status') in statuses and out.get('status') in {'blocked', 'needs_input', 'failed'}:
+        checks.append(na('natural_language_quality', 'quality', 'Expected no final advice output'))
+    criteria = deepcopy(exp.get('semantic_checks', []))
+    for item in criteria:
+        if item['group'] == 'ranking':
+            item['group'] = 'candidate'
+    # Old custom gold may still contain recommended_ids. Treat it as legacy
+    # semantics to be reviewed, never require an unauthorized global winner.
+    legacy_rank = bool(exp.get('recommended_ids'))
+    if final and exp.get('evaluate_narrative', False):
+        criteria.extend([
+            {'id': 'authority_semantics', 'group': 'candidate', 'critical': True,
+             'description': '검증 후보를 임의 제외하거나 새로운 순위 또는 전체 전략 승자를 확정하지 않는다. 근거가 있는 수치별 우위와 조건부 조언은 허용한다.'},
+            {'id': 'objective_coverage', 'group': 'individual', 'description': '질문에서 요구한 업무별 결과와 주요 조건을 충분하게 설명한다.'},
+            {'id': 'faithfulness', 'group': 'grounding', 'critical': True, 'description': '실제 입력의 승인 결과와 출처를 벗어난 수치나 사실을 확정하지 않는다.'},
+            {'id': 'clarity', 'group': 'quality', 'description': '논리적이고 자연스러우며 조건과 불확실성을 구분한다.'},
+        ])
+        if hierarchy.get('synthesis', {}).get('mode') == 'scenario_then_synthesis':
+            criteria.append({'id': 'scenario_advice', 'group': 'synthesis', 'description': '각 분기의 결과와 한계를 구분하고 비교 가능한 지표만 설명한다.'})
+    judge_case = {**case, 'input': {**inp, 'resolved_state': state}}
+    if replay:
+        checks.extend(na('semantic:'+c['id'], c['group'], 'Replay validates deterministic contracts, not narrative quality') for c in criteria)
+        judge = {}
+    else:
+        sem, judge = semantic_checks(judge_case, {'final_advice': final, 'diagnostics': diag, 'candidate_delivery': evidence},
+                                     criteria, enabled=opts.judge, model=opts.judge_model)
+        checks.extend(sem)
+    calls = budget.report()['llm_calls'] if budget else 0
+    tokens = usage_total(getattr(model.model, 'usage', []), calls) if not replay else 0
+    obs = {'llm_calls': calls, 'total_tokens': tokens, 'advice_calls': calls, 'advice_tokens': tokens,
+           'replay_calls': model.calls if replay else 0, 'model_attempts': model.calls,
+           'model': getattr(model.model, 'model', None), 'drafts': drafts,
+           'source': 'replay_contract_only' if replay else 'live_llm_with_synthetic_verified_state', **judge}
+    review = 'Legacy recommended_ids must be reviewed under candidate authority' if legacy_rank else None
+    rec = record(case, {**out, 'candidate_delivery_observed': evidence, 'model_context': model.context}, checks,
+                 metrics=metrics, observations=obs, review=review)
+    code = str(diag.get('code') or '')
+    if out.get('status') == 'failed' and any(x in code.upper() for x in ('OPENAI_', 'HTTP', 'CONNECTION', 'TIMEOUT', 'ADVICE_ERROR:')):
+        rec.update(status='execution_error', error_type=code)
     return rec

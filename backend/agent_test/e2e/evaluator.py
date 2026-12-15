@@ -82,3 +82,131 @@ def grade(case,actual,opts):
     rec['eligible_for_aggregation']=False # no end-to-end trace/fully frozen oracle in current API
     rec['elapsed_seconds']=actual.get('duration_ms_client',0)/1000 if actual.get('duration_ms_client') is not None else None
     return rec
+
+
+def run(case, opts):
+    """New scripted public API cases; reuse the existing runner's HTTP boundary.
+
+    No database seeding or profile approval. Only known synthetic seed accounts.
+    Input answers are explicitly supplied by questions.json, never answers.json.
+    """
+    from time import perf_counter
+    from scripts.run_e2e_golden import post, compact_response
+    from ..common.metrics import exact, set_metrics
+    if case['kind'] != 'scripted_api':
+        raise NotSupported('Authenticated cross-session memory/DB inspection is not connected')
+    if opts.mode != 'live' or not opts.allow_e2e:
+        raise NotSupported('Scripted API requires Live and --allow-e2e on a dedicated test server')
+    password = os.environ.get('E2E_SEED_PASSWORD')
+    if not password:
+        raise NotSupported('E2E_SEED_PASSWORD missing')
+    url = urlsplit(opts.base_url)
+    if (url.scheme not in ('http', 'https') or url.hostname not in ('localhost', '127.0.0.1', '::1')
+            or url.username or url.password or url.query or url.fragment or url.path not in ('', '/')):
+        raise NotSupported('Only localhost test server allowed')
+    path = REPO / 'data/evaluation/e2e_golden_cases.csv'
+    if not path.exists():
+        path = BACKEND / 'data/evaluation/e2e_golden_cases.csv'
+    with path.open(encoding='utf-8-sig', newline='') as f:
+        seeds = {r['test_id']: r['synthetic_account_email'] for r in csv.DictReader(f)}
+    inp = case['input']
+    email = seeds.get(inp['seed_test_id'], '')
+    if not email.endswith('@example.invalid'):
+        raise NotSupported('Existing synthetic seed account only')
+    # Do not trace passwords, access tokens or full authentication responses.
+    base = opts.base_url.rstrip('/')
+    log = current_trace()
+    code, auth = post(base, '/api/auth/login', {'email': email, 'password': password}, None, opts.timeout)
+    if code != 200 or not isinstance(auth.get('access_token'), str):
+        return {**record(case, {'auth_http_status': code}, []), 'status': 'execution_error', 'error_type': 'auth_failed'}
+    token = auth['access_token']
+    started = perf_counter()
+    history, cid, previous = [], None, None
+    steps = inp['turns']
+    if not steps or steps[0].get('message') != case['question']:
+        raise ValueError('First scripted turn must equal question')
+    for idx, step in enumerate(steps):
+        if not isinstance(step.get('message'), str) or not step['message'].strip():
+            raise ValueError('Scripted turn message required')
+        body = {'message': step['message'], 'request_profile_confirmation': False}
+        new_session = bool(step.get('new_session', idx == 0))
+        if not new_session:
+            if not cid:
+                break
+            body['consultation_id'] = cid
+        if 'clarification_values' in step:
+            if new_session or not previous or previous.get('status') != 'waiting_for_user':
+                break
+            values = step['clarification_values']
+            pending = [q for q in previous.get('pending_input', []) if q.get('status') in (None, 'pending')]
+            if not pending or any(not q.get('id') or not q.get('fields') or any(f not in values for f in q['fields']) for q in pending):
+                break
+            body.update(clarification_reply=True, answers={q['id']: {f: values[f] for f in q['fields']} for q in pending})
+        elif not new_session and previous and previous.get('status') == 'waiting_for_user':
+            break
+        log.emit('e2e.scripted_request', 'input', data=body, message=f'실제 API 요청 {idx+1}', console=True)
+        code, raw = post(base, '/api/chat', body, token, opts.timeout)
+        if code != 200:
+            return {**record(case, {'turns': history, 'http_status': code}, []), 'status': 'execution_error', 'error_type': 'chat_http_failed'}
+        result = compact_response(raw)
+        # Additional observed public metadata; do not fabricate internal State.
+        result['execution']['events'] = (raw.get('execution') or {}).get('events')
+        result['execution']['diagnostics'] = (raw.get('execution') or {}).get('diagnostics')
+        history.append({'request_type': 'new' if new_session else 'clarification' if 'clarification_values' in step else 'continue',
+                        'http_status': code, 'result': result})
+        log.emit('e2e.scripted_response', 'return', data=result, message=f'실제 API 반환 {idx+1}', console=True)
+        cid, previous = result.get('consultation_id'), raw
+    actual = {'turns': history, 'final_response': history[-1]['result'] if history else {}, 'turn_count': len(history),
+              'duration_ms_client': round((perf_counter() - started) * 1000)}
+    exp = case['expected']
+    checks = [exact('scripted_turn_count', 'completion', len(history), len(steps), critical=True)]
+    for idx, rule in enumerate(exp.get('turn_expectations', [])):
+        if idx >= len(history):
+            checks.append(check(f'turn_{idx+1}_observed', 'completion', False, critical=True))
+            continue
+        response = history[idx]['result']
+        prefix = f'turn_{idx+1}:'
+        if 'statuses' in rule:
+            checks.append(check(prefix + 'status', 'completion', response.get('status') in rule['statuses'],
+                                expected=rule['statuses'], actual=response.get('status'), critical=True))
+        if rule.get('answer_required'):
+            checks.append(check(prefix + 'answer', 'completion', bool(response.get('answer')), critical=True))
+        tasks = (response.get('execution') or {}).get('tasks')
+        if any(k in rule for k in ('required_agents', 'allowed_agents', 'branch_count')):
+            if not isinstance(tasks, list):
+                checks.append(check(prefix + 'task_trace', 'integration', note='Public API task list unavailable'))
+            else:
+                agents = sorted({t['agent'] for t in tasks if t.get('agent')})
+                if 'required_agents' in rule or 'allowed_agents' in rule:
+                    sm = set_metrics(agents, rule.get('required_agents', []), rule.get('allowed_agents'))
+                    checks.append(check(prefix + 'agents', 'integration', not sm['missing'] and not sm['unexpected'],
+                                        actual=agents, expected=rule, score=sm['f1']))
+                if 'branch_count' in rule:
+                    count = len({t.get('scenario_id') for t in tasks if t.get('scenario_id') is not None})
+                    checks.append(check(prefix + 'branch_count', 'integration', count in rule['branch_count'], actual=count,
+                                        expected=rule['branch_count'], critical=True))
+        fields = sorted({f for q in response.get('pending_input') or [] if q.get('status') in (None, 'pending') for f in q.get('fields', [])})
+        if 'required_question_fields' in rule:
+            checks.append(check(prefix + 'required_questions', 'integration', set(rule['required_question_fields']) <= set(fields),
+                                actual=fields, expected=rule['required_question_fields']))
+        if 'forbidden_question_fields' in rule:
+            checks.append(check(prefix + 'redundant_questions', 'integration', not set(fields) & set(rule['forbidden_question_fields']),
+                                actual=fields, expected=rule['forbidden_question_fields'], critical=True))
+        if 'same_consultation' in rule and idx:
+            a = response.get('consultation_id'); b = history[idx-1]['result'].get('consultation_id')
+            checks.append(check(prefix + 'session_identity', 'integration', (a == b) == rule['same_consultation'] if a and b else None,
+                                actual=[a, b], expected=rule['same_consultation']))
+    sem = [{'id': f'outcome_{i+1}', 'group': 'outcomes', 'description': text} for i, text in enumerate(exp.get('expected_outcomes', []))]
+    sem += [{'id': f'critical_{i+1}', 'group': 'outcomes', 'description': 'Do not exhibit: ' + text, 'critical': True}
+            for i, text in enumerate(exp.get('critical_errors', []))]
+    semantic, judge = semantic_checks(case, actual, sem, enabled=opts.judge, model=opts.judge_model)
+    checks.extend(semantic)
+    checks.append(check('authenticated_profile_memory_trace', 'integration', note='Public API only; DB and internal context trace not observed'))
+    final = actual['final_response']
+    calls = [(t['result'].get('execution') or {}).get('llm_calls') for t in history]
+    rec = record(case, actual, checks, metrics={'completion_rate': float(final.get('status') == 'completed'),
+                 'turn_coverage': len(history) / len(steps)}, observations={'llm_calls': sum(calls) if calls and all(type(x) is int for x in calls) else None,
+                 'total_tokens': None, 'turn_count': len(history), 'source': 'authenticated_public_api', **judge})
+    rec.update(eligible_for_aggregation=False, elapsed_seconds=actual['duration_ms_client'] / 1000)
+    return rec
+

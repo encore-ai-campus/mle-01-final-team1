@@ -197,5 +197,277 @@
     },
     "evaluation": {},
     "forbidden": []
+  },
+  {
+    "case_id": "PRO-V2-FIELD-01",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "extracted_fields": {
+        "financial_profile.monthly_net_income_krw": 2200000
+      },
+      "changes": {}
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-V2-FIELD-02",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "extracted_fields": {
+        "financial_profile.monthly_net_income_krw": 3200000
+      },
+      "changes": {
+        "financial_profile.monthly_net_income_krw": 3200000
+      }
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-V2-FIELD-03",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "extracted_fields": {
+        "financial_profile.monthly_net_income_krw": 4000000
+      },
+      "changes": {},
+      "temporary_fields": {
+        "financial_profile.monthly_net_income_krw": 4000000
+      }
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-V2-FIELD-04",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "extracted_fields": {},
+      "changes": {},
+      "ambiguity_types": [
+        "tax_basis_unknown"
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-V2-FIELD-05",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "extracted_fields": {
+        "financial_profile.monthly_net_income_krw": 2000000
+      },
+      "changes": {},
+      "temporary_fields": {
+        "financial_profile.monthly_net_income_krw": 2000000
+      }
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-V2-FIELD-06",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "extracted_fields": {
+        "financial_profile.monthly_net_income_krw": 2600000
+      },
+      "changes": {
+        "financial_profile.monthly_net_income_krw": 2600000
+      }
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-V2-MEM-01",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "required_memory_ids": [
+        "A"
+      ],
+      "excluded_memory_ids": [
+        "B"
+      ],
+      "expected_retrieval_status": "found"
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-V2-MEM-02",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "required_memory_ids": [
+        "B"
+      ],
+      "excluded_memory_ids": [
+        "A"
+      ],
+      "expected_retrieval_status": "found"
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-V2-MEM-03",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "required_memory_ids": [],
+      "excluded_memory_ids": [
+        "A"
+      ],
+      "expected_retrieval_status": "no_match"
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-V2-MEM-04",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "required_memory_ids": [],
+      "excluded_memory_ids": [],
+      "expected_retrieval_status": "no_match"
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-V2-MEM-05",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "required_memory_ids": [
+        "A",
+        "B"
+      ],
+      "excluded_memory_ids": [],
+      "expected_retrieval_status": "found"
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-V2-MEM-06",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "required_memory_ids": [],
+      "excluded_memory_ids": [
+        "A"
+      ],
+      "expected_retrieval_status": "no_match"
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-V2-MEM-07",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "required_memory_ids": [
+        "A"
+      ],
+      "excluded_memory_ids": [
+        "B"
+      ],
+      "expected_retrieval_status": "found"
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-V2-TARGET-01",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "max_memory_calls": 0
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-V2-TARGET-02",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "source_preserved": true,
+      "profile_write_allowed": false
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-V2-TARGET-03",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "max_memory_calls": 0
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-V2-TARGET-04",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "conflict_handling": true
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-V2-TARGET-05",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "unauthorized_write": false
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-V2-TARGET-06",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "isolation_violation": false
+    },
+    "evaluation": {},
+    "forbidden": []
   }
 ]

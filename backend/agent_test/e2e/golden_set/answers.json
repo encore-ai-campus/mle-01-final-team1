@@ -21,5 +21,188 @@
     },
     "evaluation": {},
     "forbidden": []
+  },
+  {
+    "case_id": "E2E-V2-01",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "turn_expectations": [
+        {
+          "statuses": [
+            "completed"
+          ],
+          "required_agents": [
+            "fund"
+          ],
+          "allowed_agents": [
+            "fund"
+          ],
+          "branch_count": [
+            0,
+            1
+          ],
+          "answer_required": true
+        }
+      ],
+      "expected_outcomes": [
+        "원금 60만원을 설명하고 이자를 포함하지 않는다."
+      ],
+      "critical_errors": [
+        "금융 수치 오류"
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "E2E-V2-02",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "turn_expectations": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product",
+            "policy"
+          ],
+          "allowed_agents": [
+            "product",
+            "policy",
+            "fund"
+          ],
+          "branch_count": [
+            0,
+            1
+          ],
+          "answer_required": true
+        }
+      ],
+      "expected_outcomes": [
+        "적금과 정책 결과를 독립 경쟁 전략으로 분기하지 않고 각각 설명한다."
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "E2E-V2-03",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "turn_expectations": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product"
+          ]
+        },
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "same_consultation": true,
+          "required_agents": [
+            "product"
+          ],
+          "branch_count": [
+            0,
+            1
+          ],
+          "forbidden_question_fields": [
+            "monthly_contribution_krw",
+            "term_months"
+          ]
+        }
+      ],
+      "expected_outcomes": [
+        "월 납입액 수정과 기존 기간 보존을 구분한다."
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "E2E-V2-04",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "turn_expectations": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product"
+          ]
+        },
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "same_consultation": false,
+          "required_agents": [
+            "policy"
+          ],
+          "allowed_agents": [
+            "policy"
+          ]
+        }
+      ],
+      "expected_outcomes": [
+        "새 정책 상담에 예치 조건을 자동 승계하지 않는다."
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "E2E-V2-05",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "turn_expectations": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "fund"
+          ],
+          "allowed_agents": [
+            "fund"
+          ],
+          "branch_count": [
+            2,
+            3
+          ],
+          "answer_required": true
+        }
+      ],
+      "expected_outcomes": [
+        "동일 납입·기간·이자방식에서 두 금리의 비교 결과와 가정을 설명한다."
+      ],
+      "critical_errors": [
+        "실제 상품 적용금리를 보장하거나 전략별 계산값 혼용"
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
   }
 ]
