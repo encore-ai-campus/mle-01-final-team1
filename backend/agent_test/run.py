@@ -81,7 +81,9 @@ def main(argv=None):
     if args.case and not args.agent:p.error('--case requires --agent')
     if args.timeout<=0 or args.max_reason_calls<=0:p.error('positive time/call limits required')
     if args.check:return validate()
-    if args.init:print_json(initialize());return 0
+    if args.init:
+        results=initialize();print_json(results)
+        return 0 if all(x['status']=='preserved' for x in results.values()) else 1
     if args.export_catalog:
         if not args.out:p.error('--export-catalog requires --out path')
         from .common.catalog import export_catalog

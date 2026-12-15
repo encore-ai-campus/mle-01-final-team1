@@ -47,19 +47,54 @@ class GoldenTests(unittest.TestCase):
                     self.assertFalse(set(c['input'])&{'expected','forbidden','evaluation'})
     def test_duplicate_rejected(self):
         with self.assertRaises(ValueError):schema._index([{'case_id':'A'},{'case_id':'A'}],'test')
-    def test_import_preserves_existing(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.object(bootstrap,'ROOT',Path(tmp)):
-            pair=({'case_id':'X'},{'case_id':'X','expected':{}})
-            self.assertEqual(bootstrap._pair('supervisor',[pair],'source')['status'],'imported')
-            self.assertEqual(bootstrap._pair('supervisor',[({'case_id':'Y'},{'case_id':'Y'})],'source')['status'],'preserved')
-            self.assertEqual(schema.read(Path(tmp)/'supervisor/golden_set/imported_questions.json')[0]['case_id'],'X')
+    def test_initialize_preserves_existing(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(schema,'ROOT',Path(tmp)):
+            for agent in schema.AGENTS:
+                folder=Path(tmp)/agent/'golden_set'
+                schema.write(folder/'questions.json',[{'case_id':'X','kind':'fixture','question':'q','input':{},'modes':['fixture']}])
+                schema.write(folder/'answers.json',[{'case_id':'X','gold_status':'approved','expected':{}}])
+            before={p:p.read_bytes() for p in Path(tmp).rglob('*.json')}
+            first=bootstrap.initialize();second=bootstrap.initialize()
+            self.assertEqual(first,second)
+            self.assertEqual(set(first),set(schema.AGENTS))
+            self.assertTrue(all(x=={'status':'preserved','count':1} for x in first.values()))
+            self.assertEqual(before,{p:p.read_bytes() for p in Path(tmp).rglob('*.json')})
+            schema.write(Path(tmp)/'supervisor/golden_set/imported_questions.json',[])
+            self.assertEqual(bootstrap.initialize()['supervisor']['status'],'invalid_golden_set')
+            with self.assertRaises(ValueError):schema.load_cases('supervisor')
+
+    def test_catalog_append_rejects_existing_id(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            q={'case_id':'X','kind':'fixture','question':'q','input':{},'modes':['fixture']}
+            a={'case_id':'X','gold_status':'approved','expected':{}}
+            schema.write(folder/'questions.json',[q]);schema.write(folder/'answers.json',[a])
+            before={p:p.read_bytes() for p in folder.glob('*.json')}
+            with self.assertRaises(ValueError):schema.append_case(folder,q,a)
+            self.assertEqual(before,{p:p.read_bytes() for p in folder.glob('*.json')})
+
+    def test_catalog_append_rolls_back_first_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp);qp=folder/'questions.json';ap=folder/'answers.json'
+            schema.write(qp,[]);schema.write(ap,[])
+            before=(qp.read_bytes(),ap.read_bytes());original_write=schema.write
+            def fail_answers(path,value):
+                if Path(path)==ap:raise OSError('simulated answer write failure')
+                return original_write(path,value)
+            q={'case_id':'X','kind':'fixture','question':'q','input':{},'modes':['fixture']}
+            a={'case_id':'X','gold_status':'draft','expected':{}}
+            with patch.object(schema,'write',side_effect=fail_answers):
+                with self.assertRaises(OSError):schema.append_case(folder,q,a)
+            self.assertEqual(before,(qp.read_bytes(),ap.read_bytes()))
     def test_catalog_builder_ties_and_exclusion(self):
         with tempfile.TemporaryDirectory() as tmp,patch.object(catalog,'ROOT',Path(tmp)):
+            folder=Path(tmp)/'financial_product_agent/golden_set'
+            schema.write(folder/'questions.json',[]);schema.write(folder/'answers.json',[])
             p=Path(tmp)/'judgments.json'
             rows=[{'id':i,'eligibility':e,'relevant':r,'availability':'active','ranking_value':v,'review_evidence':'fixture proof'} for i,e,r,v in [('A','eligible',True,4),('B','needs_check',True,4),('C','eligible',True,3),('D','ineligible',False,9)]]
             schema.write(p,{'domain':'product','case_id':'TEST','question':'test','input':{},'judgments':rows,'data_version':'snapshot','evaluation_as_of':'2026-11-30','ranking_direction':'desc','relevance_set_complete':True})
             result=catalog.build_gold(p);self.assertEqual(result['gold_status'],'draft');self.assertEqual(result['optimal_ids'],['A','B'])
-            a=schema.read(Path(tmp)/'financial_product_agent/golden_set/catalog_answers.json')[0];self.assertEqual(a['expected']['excluded_ids'],['D']);self.assertEqual(a['expected']['relevance_grades']['A'],a['expected']['relevance_grades']['B'])
+            a=schema.read(Path(tmp)/'financial_product_agent/golden_set/answers.json')[0];self.assertEqual(a['expected']['excluded_ids'],['D']);self.assertEqual(a['expected']['relevance_grades']['A'],a['expected']['relevance_grades']['B'])
             with self.assertRaises(ValueError):catalog.build_gold(p)
 
 

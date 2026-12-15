@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from .schema import ROOT, BACKEND, read, write, digest
+from .schema import ROOT, BACKEND, read, write, digest, append_case
 
 QUERIES={
  'product': '''MATCH (p:FinancialProduct)-[:HAS_PRODUCT_TYPE]->(t:ProductType)
@@ -81,8 +81,6 @@ def build_gold(path):
     if not relevant and obj.get('relevance_set_complete'):exp['expected_outcome']='no_match'
     question={'case_id':cid,'kind':'live_catalog','question':q,'modes':['live'],'input':inp}
     answer={'case_id':cid,'gold_status':'draft','expected':exp,'data_version':obj['data_version'],'evaluation_as_of':obj['evaluation_as_of'],'evaluation':{'top_k':obj.get('top_k',3),'ranking_objective':obj.get('ranking_objective'),'relevance_set_complete':bool(obj.get('relevance_set_complete')),'unknown_condition_policy':'include_with_assumption'},'provenance':{'judgment_hash':digest(rows),'review_evidence':{r['id']:r['review_evidence'] for r in rows}}}
-    folder=ROOT/agent/'golden_set'; qp=folder/'catalog_questions.json';ap=folder/'catalog_answers.json'
-    if qp.exists()!=ap.exists():raise ValueError('incomplete catalog pair')
-    qs=read(qp) if qp.exists() else [];ans=read(ap) if ap.exists() else []
-    if cid in {r['case_id'] for r in qs}:raise ValueError('case_id exists; never overwrite approved gold')
-    write(qp,[*qs,question]);write(ap,[*ans,answer]);return {'agent':agent,'case_id':cid,'relevant':len(relevant),'optimal_ids':optimal,'gold_status':'draft'}
+    folder=ROOT/agent/'golden_set'
+    append_case(folder, question, answer)
+    return {'agent':agent,'case_id':cid,'relevant':len(relevant),'optimal_ids':optimal,'gold_status':'draft'}
