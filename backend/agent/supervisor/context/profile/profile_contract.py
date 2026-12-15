@@ -1,0 +1,168 @@
+"""Versioned wire contract for the proposed integrated Profile/Memory Agent.
+
+The internal resolver remains usable by the old preview and resolve_context port.
+Only the authenticated server supplies the callable and its storage permissions.
+No supervisor-side database write or inferred consent.
+"""
+from copy import deepcopy
+from uuid import uuid4
+from agent.supervisor.engine.semantic_contracts import ContractError
+from agent.supervisor.planning.semantic.composer import scope_fields, is_profile_field
+from agent.supervisor.context.profile.resolver import validate_response
+
+VERSION = 'profile.prepare_context.v1'
+
+
+def prepare_request(request, *, latest_user_message='', validated_answers=(), known_information=()):
+    """Do not flatten scope: the same field can belong to two different tasks."""
+    memory = request['memory']
+    return {
+        'contract_version': VERSION,
+        'operation': 'prepare_context',
+        'request_id': request['request_id'],
+        'consultation_id': request['consultation_id'],
+        'turn_id': request['turn_id'],
+        'template_ids': list(request['template_ids']),
+        'consultation_purpose': ' / '.join(o['objective'] for o in request['objectives']),
+        'objectives': deepcopy(request['objectives']),
+        'user_query': request['user_query'],
+        'latest_user_message': latest_user_message or request['user_query'],
+        'required_fields': deepcopy(request['required_information']),
+        'optional_fields': deepcopy(request['optional_information']),
+        'conditional_fields': deepcopy(request['conditional_information']),
+        'memory_required': memory['policy'] == 'required',
+        'memory_policy': memory['policy'],
+        'memory_purpose': ' / '.join(dict.fromkeys(p for m in memory['scopes'] for p in m['purpose'])) or None,
+        'memory_scopes': deepcopy(memory['scopes']),
+        'allow_long_term_memory': memory['policy'] != 'none' and memory['allow_long_term'],
+        'allow_user_question': request['allow_user_question'],
+        'known_information': deepcopy(list(known_information)),
+        'validated_answers': deepcopy(list(validated_answers)),
+        # Storage policy is intentionally absent: the server-bound Profile agent
+        # enforces its own verified consent, field policy and transaction rules.
+    }
+
+
+def decode_response(request, raw, compiler, *, seed=None, latest_user_message='', validated_answers=(), prior_information=None):
+    """Translate the scoped prepare_context wire response into the internal contract.
+
+    A DB commit receipt may supersede a loaded profile value only in its own field.
+    New consultation values need a current exact quote or an already validated answer.
+    The authenticated Profile service is responsible for semantic extraction accuracy.
+    """
+    keys = {'contract_version','request_id','consultation_id','turn_id','status',
+            'resolved_information','missing_information','memory_context','pending_questions','profile_updates'}
+    if not isinstance(raw, dict) or set(raw) != keys:
+        raise ContractError('PREPARE_CONTEXT_RESPONSE_SCHEMA')
+    if raw['contract_version'] != VERSION or any(raw[k] != request[k] for k in ('request_id','consultation_id','turn_id')):
+        raise ContractError('PREPARE_CONTEXT_ID_MISMATCH')
+    statuses = {'ready':'ready', 'ready_with_gaps':'ready_with_gaps',
+                'waiting_for_user':'needs_user_input','failed':'context_unavailable'}
+    if raw['status'] not in statuses:
+        raise ContractError('PREPARE_CONTEXT_STATUS')
+    if not isinstance(raw['profile_updates'], list) or len(raw['profile_updates']) > 64:
+        raise ContractError('PROFILE_UPDATE_RECEIPTS')
+    allowed = scope_fields(request)
+    prior = deepcopy(seed or {})
+    # Previous-turn hints are NOT immutable current seed. Reuse requires explicit
+    # authenticated Profile confirmation of the exact old value and source turn.
+    historical = prior_information or {}
+    reused = set()
+    receipts = {}
+    for row in raw['profile_updates']:
+        if (not isinstance(row,dict) or set(row) != {'field','value','status','source_ref'}
+                or row['status'] not in {'saved','updated','unchanged','failed','not_saved'}
+                or not isinstance(row['source_ref'],str) or not row['source_ref'].strip()
+                or not isinstance(row['field'],str) or not is_profile_field(row['field'])):
+            raise ContractError('PROFILE_UPDATE_RECEIPT')
+        key=('authenticated_profile',row['field'])
+        if key not in allowed or key in receipts:
+            raise ContractError('UNREQUESTED_PROFILE_UPDATE')
+        value=compiler.validate_value(row['field'],row['value'])
+        if value is None: raise ContractError('NULL_PROFILE_UPDATE')
+        receipts[key]={**row,'value':value}
+    if not isinstance(raw['resolved_information'],list):
+        raise ContractError('RESOLVED_SCHEMA')
+    quotes={}
+    accepted=[]
+    commits={}
+    overlays={}
+    approved_answers={(a['scope'],a['field']):a['value'] for a in validated_answers}
+    latest=latest_user_message or request['user_query']
+    for row in raw['resolved_information']:
+        if not isinstance(row,dict) or set(row)-{'scope','field','value','source','source_ref','quote'}:
+            raise ContractError('RESOLVED_SCHEMA')
+        if not {'scope','field','value','source','source_ref'} <= set(row):
+            raise ContractError('RESOLVED_SCHEMA')
+        key=(row['scope'],row['field'])
+        if key not in allowed: raise ContractError('UNREQUESTED_OR_DUPLICATE_FACT')
+        source=row['source']; value=compiler.validate_value(row['field'],row['value'])
+        if value is None: raise ContractError('NULL_IS_NOT_RESOLVED')
+        q=row.get('quote','')
+        if not isinstance(q,str) or len(q)>500: raise ContractError('SOURCE_QUOTE')
+        old=prior.get(key)
+        # A known user answer may not be rewritten by the Profile service.
+        if key in approved_answers and approved_answers[key] != value:
+            raise ContractError('CONFLICT_WITH_SERVER_VALIDATED_INPUT')
+        receipt=receipts.get(key)
+        if source=='authenticated_profile':
+            if key[0]!='authenticated_profile':
+                raise ContractError('PROFILE_SCOPE_MISMATCH')
+            if receipt and receipt['status'] in {'saved','updated','unchanged'}:
+                if receipt['value'] != value: raise ContractError('PROFILE_UPDATE_VALUE_MISMATCH')
+                if old and old['value']!=value and receipt['status']=='unchanged':
+                    raise ContractError('PROFILE_UPDATE_VALUE_MISMATCH')
+                if receipt['status'] in {'saved','updated'}:
+                    commits[row['field']]=deepcopy(value)
+                    prior.pop(key,None)
+            elif old and old['value']!=value:
+                raise ContractError('UNCONFIRMED_PROFILE_OVERWRITE')
+        elif source in {'current_message','user_confirmation'}:
+            if old and old['value']==value:
+                pass
+            elif source=='user_confirmation' and key in approved_answers:
+                pass
+            elif source=='current_message' and q.strip() and q in latest and row['source_ref']==request['turn_id']:
+                pass
+            else:
+                raise ContractError('CURRENT_FACT_PROVENANCE_REQUIRED')
+            if key[0]=='authenticated_profile':
+                # This is a consultation-only overlay, not a DB snapshot.
+                overlays[row['field']]=deepcopy(value)
+                prior.pop(key,None)
+        elif source=='validated_session' and not old and key in historical:
+            earlier=historical[key]
+            if earlier.get('value')!=value or row['source_ref']!=earlier.get('source_turn_id'):
+                raise ContractError('UNVERIFIED_PRIOR_SESSION_FACT')
+            reused.add(key)
+        elif not old or old['value']!=value:
+            raise ContractError('UNVERIFIED_SESSION_OR_DERIVED_FACT')
+        if q: quotes[key]=q
+        accepted.append({k:deepcopy(row[k]) for k in ('scope','field','value','source','source_ref')})
+    for key, receipt in receipts.items():
+        if receipt['status'] in {'saved','updated','unchanged'} and not any(
+                (r['scope'],r['field'])==key and r['source']=='authenticated_profile' and r['value']==receipt['value'] for r in accepted):
+            raise ContractError('PROFILE_UPDATE_WITHOUT_SNAPSHOT')
+    if not isinstance(raw['pending_questions'], list): raise ContractError('QUESTION_SCHEMA')
+    # Questions are drafts from Profile; the server owns native IDs and answers.
+    questions=[]
+    for q in raw['pending_questions']:
+        if not isinstance(q,dict) or set(q)-{'id','scope','fields','question'}:
+            raise ContractError('QUESTION_SCHEMA')
+        questions.append({**q,'id':'ask_'+uuid4().hex[:16]})
+    normalized={'contract_version':request['contract_version'],'request_id':request['request_id'],
+                'consultation_id':request['consultation_id'],'status':statuses[raw['status']],
+                'resolved_information':accepted,'missing_information':deepcopy(raw['missing_information']),
+                'memory_context':deepcopy(raw['memory_context']),'pending_questions':questions}
+    ctx=validate_response(request, normalized, compiler, seed=prior)
+    # Restrict the new wire to historical context only. Legacy user_preference
+    # records are retained by the old service, but not used for new ranking.
+    for m in ctx['memory'].values():
+        for item in m['items']:
+            if item['memory_type'] not in {'consultation_summary','recommendation','user_decision'} or item['usage']=='preference_only':
+                raise ContractError('MEMORY_NOT_HISTORICAL_CONTEXT')
+    ctx['source_quotes']=quotes
+    ctx['reused_session_facts']={key:deepcopy(historical[key]) for key in reused}
+    ctx['profile_updates']=commits
+    ctx['profile_overlays']=overlays
+    return ctx

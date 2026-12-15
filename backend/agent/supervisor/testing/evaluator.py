@@ -16,12 +16,12 @@ from statistics import mean, median
 from typing import Any, Callable
 from uuid import uuid4
 
-from ..candidate_budget import validate_candidate_limits
-from ..contracts import validate_plan, validate_plan_intent, validate_intent_scenarios, execution_waves
-from ..runtime import TURN_RESET, as_jsonable, make_input
-from ..supervisor_main import Supervisor
-from ..tools.ports import SupervisorPorts
-from ..tools.profile_fields import FIELDS, READ_FIELDS, add_months, select_fields, validate_profile
+from agent.supervisor.planning.candidate_budget import validate_candidate_limits
+from agent.supervisor.engine.contracts import validate_plan, validate_plan_intent, validate_intent_scenarios, execution_waves
+from agent.supervisor.engine.runtime import TURN_RESET, as_jsonable, make_input
+from agent.supervisor.supervisor_main import Supervisor
+from agent.supervisor.services.ports import SupervisorPorts
+from agent.supervisor.services.profile_fields import FIELDS, READ_FIELDS, add_months, select_fields, validate_profile
 
 CASES_PATH = Path(__file__).with_name('eval_cases.json')
 QUESTIONS_PATH = Path(__file__).with_name('eval_questions.json')
@@ -487,8 +487,8 @@ def run_case(case: dict[str, Any], decider: Any, *, repetition: int=1, use_graph
                         blocked='이전 턴에 표시할 세 번째 시나리오가 없음'
             except Exception as exc:
                 # Do not write unknown external exception bodies, which can carry sensitive details.
-                from ..llm.openai_api import OpenAIConnectionError
-                from ..contracts import SupervisorContractError
+                from agent.supervisor.services.llm.openai_api import OpenAIConnectionError
+                from agent.supervisor.engine.contracts import SupervisorContractError
                 record.update(status='error',error_type=type(exc).__name__,error=str(exc) if isinstance(exc,(OpenAIConnectionError,SupervisorContractError)) else '실행 실패. 입력/환경/연결을 확인하세요.')
                 blocked='이전 턴 실행 오류'
             record.update(llm_calls=decider.calls-calls_before,usage=usage_total(decider.usage[usage_before:],decider.calls-calls_before),
