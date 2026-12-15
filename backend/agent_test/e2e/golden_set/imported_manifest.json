@@ -1,6 +1,0 @@
-{
-  "source": "data\\evaluation\\e2e_golden_cases.csv",
-  "source_hash": "d3a75724cbfa49d38094b7a05ed46fc782bc7fbef4ce703585f847e9435564ef",
-  "count": 9,
-  "note": "One-time import; subsequent runs never overwrite this pair."
-}

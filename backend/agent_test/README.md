@@ -69,7 +69,7 @@ uv run python -m agent_test.run
 0. 종료
 ```
 
-1~8 선택 후 실행 모드(1=Fixture/Replay, 2=Live), 실행 범위(1=전체, 2=앞 3개, 3=이전 오답만)를 숫자로 선택한다. Live에서는 API 비용 동의, 의미 평가 여부, DB 스냅샷 버전, E2E 테스트 서버 사용 여부를 추가로 확인한다. 7의 실제 API E2E는 Live에서만 실행할 수 있다. 평가 종료 후 메뉴로 돌아간다. 첫 실행은 기존 골든셋을 새 폴더에 복사하며, 이후에는 복사된 파일을 덮어쓰지 않는다.
+1~8 선택 후 실행 모드(1=Fixture/Replay, 2=Live), 실행 범위(1=전체, 2=앞 3개, 3=이전 오답만)를 숫자로 선택한다. Live에서는 API 비용 동의, 의미 평가 여부, DB 스냅샷 버전, E2E 테스트 서버 사용 여부를 추가로 확인한다. 7의 실제 API E2E는 Live에서만 실행할 수 있다. 평가 종료 후 메뉴로 돌아간다. 모든 평가 대상은 `golden_set/questions.json`과 `golden_set/answers.json`만 사용한다. `--init`은 데이터 생성 없이 두 파일을 검증한다.
 
 ### 바로 실행하는 명령어
 
@@ -114,7 +114,7 @@ E2E는 `E2E_SEED_PASSWORD` 및 기존 synthetic seed 계정, 전용 로컬 테�
 
 ## 3. 초기 골든셋과 추가 범위
 
-v1 초기 패키지에는 27개 케이스가 들어 있었다. v2의 추가 범위는 상단을 참조한다. 이 수는 통과 건수나 공식 평가 결과가 아니다. 아래 표의 `기존 재사용`은 첫 실행에서 저장소 파일로부터 가져온다.
+v1 초기 패키지에는 27개 케이스가 들어 있었다. v2의 추가 범위는 상단을 참조한다. 이 수는 통과 건수나 공식 평가 결과가 아니다. 아래 표의 `기존 재사용`은 과거 가져오기 이력이다. 현재는 기존·신규 사례를 각 대상의 질문/정답 두 파일로 통합 관리한다.
 
 | 대상 | 기본 제공 | 기존 재사용 | 주요 범위 |
 |---|---:|---|---|
@@ -131,7 +131,7 @@ v1 초기 패키지에는 27개 케이스가 들어 있었다. v2의 추가 범�
 - `agent/node_agents/fund_agent/testing/eval_cases.json`
 - 저장소 루트 `data/evaluation/e2e_golden_cases.csv` (또는 backend 아래 동일 경로)
 
-`golden_set/questions.json`은 입력, `answers.json`은 기대값이다. 기존 원본으로부터 만든 `imported_questions.json`/`imported_answers.json`은 한 번만 생성하며 manifest에 출처와 해시를 기록한다. 기존 파일이 변경되더라도 자동 갱신하지 않는다. 재가져오기 필요 시 기존 가져온 파일을 백업 후 두 JSON 및 manifest를 함께 이동하고 `--init`을 사용한다. 골든셋은 `case_id`가 일치해야 한다. 새 케이스는 질문과 정답을 함께 추가한다. `draft`, `review_required`, `approved`, `frozen`, `deprecated` 상태를 지원한다. 승인 전 결과는 참고 자료이며 공식 KPI에 포함하지 않는다. 초기 승인 표시는 제공된 규칙 기반 예제/기존 기준의 채점 허용을 의미하며 팀의 공식 검수 완료를 의미하지 않는다.
+`golden_set/questions.json`은 입력, `answers.json`은 기대값이다. 모든 기존/신규/카탈로그 사례는 이 두 파일에 통합한다. 별도 `imported_*`/`catalog_*` 파일은 만들지 않는다. 원본 테스트와 CSV는 참고 자료로 유지하되 자동으로 가져오지 않는다. 이전 가져오기 manifest는 마이그레이션 백업에 보존한다. 새 사례는 `case_id`를 기준으로 질문과 정답을 함께 추가한다. 골든셋은 `case_id`가 일치해야 한다. 새 케이스는 질문과 정답을 함께 추가한다. `draft`, `review_required`, `approved`, `frozen`, `deprecated` 상태를 지원한다. 승인 전 결과는 참고 자료이며 공식 KPI에 포함하지 않는다. 초기 승인 표시는 제공된 규칙 기반 예제/기존 기준의 채점 허용을 의미하며 팀의 공식 검수 완료를 의미하지 않는다.
 
 ## 4. 실제 검색 골든셋 만들기
 
@@ -148,7 +148,7 @@ uv run python -m agent_test.run --export-catalog policy --out agent_test/catalog
 uv run python -m agent_test.run --build-gold agent_test/examples/catalog_judgment_example.json
 ```
 
-위 예시는 가상 데이터이므로 실제 Live 정답으로 승인하면 안 된다. 실제 검수한 파일을 전달할 경우 `catalog_questions.json`/`catalog_answers.json`에 초안이 추가된다. 동일 ID를 덮어쓰지 않는다. `relevance_set_complete`는 전체 관련 후보 판정을 마친 경우에만 true로 지정한다. 검수 완료 후에만 `gold_status`를 approved/frozen으로 수정한다. Live에서 `--data-version <검증된 스냅샷 해시>`로 기준 일치를 명시한다. 이 인자는 사용자가 동일 DB 스냅샷을 확인했다는 표시이며 DB 자체를 자동으로 동결하거나 해시 일치를 재검증하는 기능은 아니다. 실제 요청의 as_of가 골든셋 기준일과 다르면 공식 순위 집계에서 제외한다.
+위 예시는 가상 데이터이므로 실제 Live 정답으로 승인하면 안 된다. 실제 검수한 파일을 전달할 경우 해당 검색 에이전트의 `golden_set/questions.json`/`answers.json`에 초안이 추가된다. 동일 ID를 덮어쓰지 않는다. `relevance_set_complete`는 전체 관련 후보 판정을 마친 경우에만 true로 지정한다. 검수 완료 후에만 `gold_status`를 approved/frozen으로 수정한다. Live에서 `--data-version <검증된 스냅샷 해시>`로 기준 일치를 명시한다. 이 인자는 사용자가 동일 DB 스냅샷을 확인했다는 표시이며 DB 자체를 자동으로 동결하거나 해시 일치를 재검증하는 기능은 아니다. 실제 요청의 as_of가 골든셋 기준일과 다르면 공식 순위 집계에서 제외한다.
 
 정답 예시만 있는 경우 Hit@3 참고값을 기록하고 미확인 대체 상품을 무조건 오답 처리하지 않는다. 실제 전체 후보 집합이 확정된 경우 Recall@3, Precision@3, Optimal Hit@1, nDCG@3 등을 계산한다. Precision@3 분모는 3 슬롯이다. 후보가 3개 미만인 경우 충족 가능한 후보 수를 별도 검사한다.
 
