@@ -6,12 +6,42 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
 
+PRODUCT_FIELDS = (
+    'product_name', 'institution_name', 'eligible_member', 'join_method',
+    'special_condition', 'additional_note', 'min_subscription_amount_krw',
+    'rate_options', 'rate_type', 'repayment_method',
+)
+POLICY_FIELDS = (
+    'policy_name', 'benefits', 'eligibility_conditions', 'duplication_rules',
+    'clawback_rules', 'amount_krw', 'payment_frequency', 'start_date',
+    'end_date', 'application_status', 'application_period',
+)
+
 MAX_TASKS=12
 MAX_SCENARIOS=3
 
 
 def value(facts,key,default=None):
     x=facts.get(key) or {};return x.get('value',default)
+
+
+def target_rows(facts, domain):
+    row = (facts.get('resolved_targets') or {}).get('value') or []
+    return [deepcopy(t) for t in row if isinstance(t, dict)
+            and t.get('kind') in {domain + '_name', domain + '_id'}]
+
+
+def require_target_reference(b, domain):
+    b.extra['execution_blocker'] = 'FOLLOWUP_TARGET_REFERENCE_REQUIRED'
+    b.checks.append(f'{domain} 대상의 명시적 이름 또는 인증된 이전 후보 식별자를 확인. 순번·대상을 추측하지 않음.')
+
+
+def facts_task(b, task_id, domain, targets, objective):
+    fields = PRODUCT_FIELDS if domain == 'product' else POLICY_FIELDS
+    return b.task(task_id, domain, objective, spec={
+        'mode': 'facts', 'planning': 'agent', 'targets': deepcopy(targets),
+        'fact_fields': list(fields),
+    })
 
 
 def waves(tasks):

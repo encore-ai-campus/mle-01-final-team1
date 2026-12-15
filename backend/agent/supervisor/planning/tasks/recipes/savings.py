@@ -1,5 +1,8 @@
 """Financial node command recipes: savings."""
 
+from agent.supervisor.planning.tasks.commands import target_rows, require_target_reference, facts_task
+
+
 def recipe_saving_recommendation(b, tid, question, facts, v, term, h, amount, name, monthly, context, ctext):
     deposit=tid=='deposit_allocation' or (tid=='product_policy_combination' and '예금' in question and '적금' not in question)
     p=v('deposit_principal_krw') if deposit else amount;kind='deposit' if deposit else 'savings'
@@ -13,6 +16,30 @@ def recipe_saving_recommendation(b, tid, question, facts, v, term, h, amount, na
     b.fund('candidate_calculation',f'배정된 단일 후보의 예상 세전·세후 만기금. {obj}',('product_search',),source='product_search')
     if tid=='product_policy_combination':
         b.policy('policy_search',question);b.checks+=['상품과 정책은 상호보완 요소이며 경쟁 시나리오 아님','정책 지원금을 적금 만기금에 자동 합산하지 않음']
+
+
+def recipe_savings_capacity_planning(b, tid, question, facts, v, term, h, amount, name, monthly, context, ctext):
+    upstream = b.fund('savings_capacity', '확인된 월 실수령액·필수 생활비·의무 부채상환액으로 '
+                      '실제 월 여유자금과 비상 유동성을 검토하고 지속 가능한 납입 가능 범위를 산정. '
+                      '미확인 지출/부채를 0원으로 가정하거나 여유자금 전액 납입을 강제하지 않음. '
+                      '사용자 요청: ' + question)
+    if v('recommend_savings') is True:
+        b.product('capacity_product', 'savings', term, objective=
+                  '선행 Fund의 확인된 가용 예산/납입 범위와 사용자 기간에 맞는 적금 후보 검색. '
+                  '미확인 예산을 검색 조건으로 확정하지 않음. 사용자 요청: ' + question, deps=(upstream,))
+    b.checks += ['저축 가능액 산정이 상품 추천보다 선행', '사용자가 정한 기존 의무 지출 보호']
+
+
+def recipe_product_eligibility(b, tid, question, facts, v, term, h, amount, name, monthly, context, ctext):
+    targets = target_rows(facts, 'product')
+    if not targets:
+        require_target_reference(b, 'product')
+        return
+    facts_task(b, 'eligibility_product', 'product', targets,
+                '지정 상품의 현재 공개 가입조건 조회 및 확인된 개인 조건과 대조. '
+                '충족/불충족/확인 필요를 분리하고 개인 자격·가입을 보장하지 않음. '
+                '실제 후보가 요구하는 정보만 추가 확인. 사용자 요청: ' + question)
+    b.checks += ['특정 상품에 한정, 다른 후보 추천으로 대체 금지', '우대금리 조건과 가입 자격 구분']
 
 
 def recipe_loan_eligibility(b, tid, question, facts, v, term, h, amount, name, monthly, context, ctext):

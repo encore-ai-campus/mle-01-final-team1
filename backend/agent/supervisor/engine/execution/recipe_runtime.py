@@ -4,10 +4,132 @@ Standard unbranched recommendations use the existing recipe compiler, not a
 second planning LLM. Protected or unrepresentable cases retain native guidance.
 """
 from copy import deepcopy
+from agent.supervisor.context.continuity.session import (
+    CONTEXTUAL_TEMPLATES, TARGET_DOMAINS, context_for_choice,
+)
 
 
 SIMPLE={'saving_recommendation','deposit_allocation'}
 POLICY={'policy_eligibility','policy_portfolio'}
+
+
+def blueprint_facts(choice, selection):
+    context = context_for_choice(choice, selection)
+    return {'resolved_targets': {'value': deepcopy(context['targets'])},
+            'target_reference_status': {'value': context['target_status']},
+            'recommend_savings': {'value': context['recommend_savings']}}
+
+
+def _same_target(expected, actual):
+    if expected.get('kind') != actual.get('kind'):
+        return False
+    if expected['kind'].endswith('_id'):
+        domain = expected['kind'].removesuffix('_id')
+        e, a = expected.get('id'), actual.get('id')
+        return isinstance(e, str) and isinstance(a, str) and e.removeprefix(domain + ':') == a.removeprefix(domain + ':')
+    return (expected.get('name') == actual.get('name')
+            and (not expected.get('institution_name')
+                 or expected['institution_name'] == actual.get('institution_name')))
+
+
+def validate_recipe_plan(selection, tasks):
+    """Validate target and dependency contracts for contextual recipes.
+
+    Mixed plans lack per-template task ownership in the native contract; keep
+    existing scoped validation instead of falsely attributing every Fund task.
+    This checks dependencies/targets only, not success of specialist execution.
+    """
+    choices = selection.route.selections
+    # Native mixed plans do not identify each task's template owner. If a
+    # selected target-dependent follow-up is still ambiguous, do not publish
+    # a plan that might silently substitute a different target.
+    if len(choices) != 1:
+        for c in choices:
+            if c.template_id not in TARGET_DOMAINS:
+                continue
+            ctx = context_for_choice(c, selection)
+            domain = 'policy' if c.template_id == 'policy_benefit_projection' else 'product'
+            targets = ctx['targets']
+            status = ctx['target_status']
+            if not any(t.get('kind', '').startswith(domain + '_') for t in targets) and (
+                    domain == 'product' or status in {'reference_required', 'ambiguous_prior_identity'}):
+                raise ValueError('FOLLOWUP_TARGET_REFERENCE_REQUIRED')
+        return
+    if choices[0].template_id not in CONTEXTUAL_TEMPLATES:
+        return
+    choice = choices[0]
+    tid = choice.template_id
+    context = context_for_choice(choice, selection)
+    expected = context['targets']
+    status = context['target_status']
+    by_id = {t.get('task_id'): t for t in tasks if isinstance(t, dict)}
+    if len(by_id) != len(tasks) or None in by_id:
+        raise ValueError('FOLLOWUP_INVALID_TASK_IDS')
+    def ancestors(t):
+        stack = list(t.get('depends_on') or [])
+        seen = set()
+        while stack:
+            key = stack.pop()
+            if key in seen or key not in by_id:
+                continue
+            seen.add(key)
+            stack.extend(by_id[key].get('depends_on') or [])
+        return [by_id[k] for k in seen]
+    def targets_of(t):
+        return (t.get('search_spec') or {}).get('targets') or []
+    def matches(t, target):
+        return any(_same_target(target, a) for a in targets_of(t) if isinstance(a, dict))
+    fund = [t for t in tasks if t.get('agent') == 'fund']
+    product = [t for t in tasks if t.get('agent') == 'product']
+    policy = [t for t in tasks if t.get('agent') == 'policy']
+    if tid in TARGET_DOMAINS:
+        domain = 'policy' if tid == 'policy_benefit_projection' else 'product'
+        main = policy if domain == 'policy' else product
+        required = [t for t in expected if t.get('kind', '').startswith(domain + '_')]
+        if not required and (domain == 'product' or status in {'reference_required', 'ambiguous_prior_identity'}):
+            raise ValueError('FOLLOWUP_TARGET_REFERENCE_REQUIRED')
+        if not main:
+            raise ValueError('FOLLOWUP_EVIDENCE_TASK_REQUIRED')
+        # An explicit name or verified prior ID is not interchangeable with
+        # a broad candidate search. Additional unrelated targets are forbidden.
+        for t in expected:
+            domain_tasks = product if t['kind'].startswith('product_') else policy
+            if not any(matches(node, t) for node in domain_tasks):
+                raise ValueError('FOLLOWUP_TARGET_MISMATCH')
+        for domain_tasks in (product, policy):
+            if not domain_tasks:
+                continue
+            domain_name = domain_tasks[0]['agent']
+            scoped = [t for t in expected if t['kind'].startswith(domain_name + '_')]
+            if scoped:
+                for node in domain_tasks:
+                    actual = targets_of(node)
+                    if not actual or any(not any(_same_target(e, a) for e in scoped) for a in actual):
+                        raise ValueError('FOLLOWUP_TARGET_MISMATCH')
+        if tid == 'policy_benefit_projection' and product and not any(
+                t.get('kind', '').startswith('product_') for t in expected):
+            raise ValueError('FOLLOWUP_UNREQUESTED_PRODUCT_SEARCH')
+        if tid == 'product_eligibility' and fund:
+            raise ValueError('FOLLOWUP_UNREQUESTED_CALCULATION')
+        if tid in {'product_based_calculation', 'policy_benefit_projection'}:
+            for node in fund:
+                upstream = ancestors(node)
+                if not any(t.get('agent') == domain for t in upstream):
+                    raise ValueError('FOLLOWUP_EVIDENCE_DEPENDENCY_REQUIRED')
+                if tid == 'policy_benefit_projection' and product and not any(t.get('agent') == 'product' for t in upstream):
+                    raise ValueError('FOLLOWUP_PRODUCT_DEPENDENCY_REQUIRED')
+            # If actual calculations are submitted, every named target must be
+            # represented in some Fund task's verified upstream chain.
+            if fund and any(not any(matches(u, target) for f in fund for u in ancestors(f)) for target in expected):
+                raise ValueError('FOLLOWUP_TARGET_DEPENDENCY_MISSING')
+    elif tid == 'savings_capacity_planning':
+        if not fund:
+            raise ValueError('FOLLOWUP_CAPACITY_CALCULATION_REQUIRED')
+        if product and not context['recommend_savings']:
+            raise ValueError('FOLLOWUP_UNREQUESTED_PRODUCT_SEARCH')
+        for node in product:
+            if not any(t.get('agent') == 'fund' for t in ancestors(node)):
+                raise ValueError('FOLLOWUP_CAPACITY_DEPENDENCY_REQUIRED')
 
 
 def build_blueprints(selection, source):
@@ -34,6 +156,8 @@ def build_blueprints(selection, source):
                 verified=verify_info(choice.quote, {'template_id':choice.template_id, **(choice.info or {})})
                 if verified is None: continue
                 facts=verified[1]
+            if choice.template_id in CONTEXTUAL_TEMPLATES:
+                facts.update(blueprint_facts(choice, selection))
             derive(facts,choice.template_id,choice.quote)
             if conflicts(facts,choice.template_id):continue
             draft=compile_template(choice.template_id,choice.quote,facts)

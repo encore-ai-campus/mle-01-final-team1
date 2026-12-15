@@ -5,6 +5,25 @@ only a reference for classification and Profile validation, not an execution
 input or a second memory store.
 """
 from copy import deepcopy
+import re
+
+CONTEXTUAL_TEMPLATES = frozenset({
+    'product_eligibility', 'product_based_calculation',
+    'policy_benefit_projection', 'savings_capacity_planning',
+})
+TARGET_DOMAINS = {
+    'product_eligibility': frozenset({'product'}),
+    'product_based_calculation': frozenset({'product'}),
+    'policy_benefit_projection': frozenset({'product', 'policy'}),
+}
+# These expressions only gate an authenticated prior-advice read. They are not
+# intent classifiers and do not choose a financial template.
+_PRIOR = re.compile(r'아까|방금|직전|앞에서|앞서|이전에|추천한|추천해\s*준|알려\s*준|저번|(?:그|이|저|위의?)\s*(?:상품|적금|예금|정책|지원금|후보|대출)|(?:첫|두|세|네|[1-9]\d*)\s*(?:번\s*째|번째|번\b)')
+_ORDINAL = re.compile(r'(?:첫|두|세|네|[1-9]\d*)\s*(?:번\s*째|번째|번\b)')
+_AMBIGUOUS_PRIOR = re.compile(r'말고|제외|빼고|다른|나머지|각각|모두|비교|(?:두|세|네|[2-9]\d*)\s*개')
+_SINGULAR_PRIOR = re.compile(r'(?:그|이|위의?)\s*(?:상품|적금|예금|대출|정책|지원금|후보)|(?:아까|방금|직전|앞에서|이전에|추천한|추천해\s*준|알려\s*준).*?(?:상품|적금|예금|대출|정책|지원금|후보)')
+_GENERIC = re.compile(r'^(?:(?:그|이|저|아까|방금|직전|앞서|앞에서|이전에|위의?)\s*)?(?:(?:추천(?:한|받은|해\s*준|해주신)|알려\s*준|보여\s*준)\s*)?(?:상품|적금|예금|대출|정책|지원금|지원\s*사업|후보|은행|것)$')
+
 
 KEY = 'active_consultation_v1'
 MAX_TEMPLATES = 4
@@ -146,6 +165,133 @@ def prior_rows(snapshot, request, relation, current, validator):
         except (ValueError,TypeError,KeyError):continue
         rows[key]=deepcopy(fact)
     return rows
+
+
+def _literal(value, quote, limit=200):
+    return (isinstance(value, str) and 2 <= len(value.strip()) <= limit
+            and value in quote and not _GENERIC.fullmatch(value.strip())
+            and not _ORDINAL.search(value))
+
+
+def explicit_targets(choice):
+    """Only current user-quoted names, scoped to the selected work."""
+    allowed = TARGET_DOMAINS.get(choice.template_id, frozenset())
+    info = choice.info or {}
+    result = []
+    for raw in (info.get('targets') or [])[:3]:
+        if not isinstance(raw, dict):
+            continue
+        domain, name = raw.get('domain'), raw.get('name')
+        if domain not in allowed or not _literal(name, choice.quote):
+            continue
+        row = {'kind': domain + '_name', 'name': name.strip()}
+        institution = raw.get('institution_name')
+        if institution:
+            if domain != 'product' or not _literal(institution, choice.quote):
+                continue
+            row['institution_name'] = institution.strip()
+        if row not in result:
+            result.append(row)
+    return result
+
+
+def _prior_candidates(observation, advice_ref, domain):
+    result = (observation or {}).get('result') or {}
+    if (result.get('advice_ref') != advice_ref
+            or result.get('status') not in {'found', 'no_scenarios'}):
+        return []
+    prefix = domain + ':'
+    rows = []
+    for card in result.get('historical_candidates') or []:
+        if not isinstance(card, dict) or card.get('agent') != domain:
+            continue
+        ref = card.get('ref')
+        if (not isinstance(ref, str) or not ref.startswith(prefix)
+                or not ref[len(prefix):].strip() or len(ref) > 200):
+            continue
+        row = {'kind': domain + '_id', 'id': ref}
+        if row not in rows:
+            rows.append(row)
+    return rows
+
+
+def resolve_template_context(selection, source, work, *, prior_port=None, allow_reads=False):
+    """Resolve recipe targets from the current message or authenticated session.
+
+    The existing snapshot has no guaranteed UI ordinal contract. Never infer
+    'second' from the stored list order, and never copy rates or benefits.
+    Multiple/ordinal/unavailable candidates must be clarified or handled by
+    the existing verified reference path. No long-term memory lookup here.
+    """
+    from agent.supervisor.services.advice import prior_advice_observation
+
+    choices = [s for s in selection.route.selections if s.template_id in CONTEXTUAL_TEMPLATES]
+    if not choices:
+        return {}
+    active = active_snapshot(source)
+    advice_ref = (active or {}).get('advice_ref')
+    memory = source.get('memory') or {}
+    work_memory = (work.get('source') or {}).get('memory') or {}
+    access_denied = (memory.get('retrieval_status') == 'access_denied'
+                     or work_memory.get('retrieval_status') == 'access_denied'
+                     or any(isinstance(o.get('result'), dict)
+                            and (o['result'].get('retrieval_status') == 'access_denied'
+                                 or (o.get('name') == 'prior_advice_snapshot'
+                                     and o['result'].get('status') == 'access_denied'))
+                            for o in work.get('observations', []) if isinstance(o, dict)))
+    can_read_prior = bool(allow_reads and not selection.route.memory_opt_out
+                          and not access_denied and advice_ref
+                          and memory.get('last_advice_ref') == advice_ref)
+    observation = None
+    attempted = False
+    output = {}
+    for choice in choices:
+        tid = choice.template_id
+        targets = explicit_targets(choice)
+        domain = ('policy' if tid == 'policy_benefit_projection' else 'product')
+        named = any(t['kind'].startswith(domain + '_') for t in targets)
+        prior = tid in TARGET_DOMAINS and not named and bool(_PRIOR.search(choice.quote))
+        status = 'explicit' if named else ('reference_required' if prior else 'unspecified')
+        if prior and can_read_prior:
+            if not attempted:
+                attempted = True
+                observation = next((o for o in work.get('observations', [])
+                                    if o.get('name') == 'prior_advice_snapshot'
+                                    and o.get('result', {}).get('advice_ref') == advice_ref), None)
+                if observation is None and prior_port is not None:
+                    observation = prior_advice_observation(source, prior_port)
+                    if observation is not None:
+                        work.setdefault('observations', []).append(observation)
+            rows = _prior_candidates(observation, advice_ref, domain)
+            if (len(rows) == 1 and _SINGULAR_PRIOR.search(choice.quote)
+                    and not _ORDINAL.search(choice.quote)
+                    and not _AMBIGUOUS_PRIOR.search(choice.quote)):
+                targets.extend(rows)
+                status = 'verified_prior_identity'
+            elif rows:
+                status = 'ambiguous_prior_identity'
+        # An explicit request for a recommendation is encoded by the selector
+        # in existing info.product_types (only for this capacity template).
+        # No new response-schema fields or keyword-based routing.
+        recommend = (tid == 'savings_capacity_planning'
+                     and 'savings' in ((choice.info or {}).get('product_types') or []))
+        output[choice.scope] = {'targets': targets, 'target_status': status,
+                                'recommend_savings': recommend}
+    return output
+
+
+def context_for_choice(choice, selection):
+    context = (getattr(selection, 'template_context', None) or {}).get(choice.scope)
+    if context is not None:
+        return context
+    return {'targets': explicit_targets(choice),
+            'target_status': 'reference_required' if _PRIOR.search(choice.quote) else 'unspecified',
+            'recommend_savings': choice.template_id == 'savings_capacity_planning'
+            and 'savings' in ((choice.info or {}).get('product_types') or [])}
+
+
+def has_prior_target_reference(question):
+    return bool(_PRIOR.search(question))
 
 
 def known_rows(prior):

@@ -4,13 +4,18 @@ from agent.supervisor.planning.tasks.registry import REGISTRY
 from agent.supervisor.planning.tasks.flows import flow_view
 from agent.supervisor.planning.scenarios.compiler import compile_scenarios
 from agent.supervisor.planning.tasks.recipes.control import recipe_general, recipe_public_rate
-from agent.supervisor.planning.tasks.recipes.savings import recipe_saving_recommendation, recipe_loan_eligibility, recipe_policy_eligibility, recipe_maintain_and_add
+from agent.supervisor.planning.tasks.recipes.savings import (
+    recipe_saving_recommendation, recipe_loan_eligibility, recipe_policy_eligibility,
+    recipe_maintain_and_add, recipe_product_eligibility, recipe_savings_capacity_planning,
+)
 from agent.supervisor.planning.tasks.recipes.contracts import recipe_contract_switch, recipe_loan_repayment
 from agent.supervisor.planning.tasks.recipes.goals import recipe_multi_goal_planning, recipe_financial_goal
 from agent.supervisor.planning.tasks.recipes.goal_strategies import recipe_goal_strategy
 from agent.supervisor.planning.scenarios.registry import scenario_recipe
 from agent.supervisor.planning.scenarios.advice_flow import describe_advice_flow
-from agent.supervisor.planning.tasks.recipes.calculations import recipe_calculation
+from agent.supervisor.planning.tasks.recipes.calculations import (
+    recipe_calculation, recipe_product_based_calculation, recipe_policy_benefit_projection,
+)
 from agent.supervisor.planning.tasks.calculation_catalog import CALCULATIONS
 from agent.supervisor.planning.tasks.recipes.lookups import recipe_lookup
 from agent.supervisor.planning.tasks.lookup_catalog import LOOKUPS
@@ -24,8 +29,10 @@ RECIPES = {
     'custom': recipe_general,
     'public_rate': recipe_public_rate,
     'saving_recommendation': recipe_saving_recommendation,
+    'savings_capacity_planning': recipe_savings_capacity_planning,
     'deposit_allocation': recipe_saving_recommendation,
     'product_policy_combination': recipe_saving_recommendation,
+    'product_eligibility': recipe_product_eligibility,
     'loan_eligibility': recipe_loan_eligibility,
     'policy_eligibility': recipe_policy_eligibility,
     'policy_portfolio': recipe_policy_eligibility,
@@ -43,6 +50,8 @@ RECIPES = {
     'financial_goal': recipe_financial_goal,
     'goal_debt_allocation': recipe_goal_strategy,
     'goal_funding_comparison': recipe_goal_strategy,
+    'product_based_calculation': recipe_product_based_calculation,
+    'policy_benefit_projection': recipe_policy_benefit_projection,
     **{k:recipe_calculation for k in CALCULATIONS},
     **{k:recipe_lookup for k in LOOKUPS},
     **{k:recipe_info for k in INFO},

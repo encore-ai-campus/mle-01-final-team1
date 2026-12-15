@@ -168,16 +168,18 @@ flowchart LR
 
 실제 의존성과 계산 가능 여부는 확보된 사실 및 기존 validator의 결과에 따른다. 조건이 다르거나 아직 확정되지 않은 상품을 억지로 동일 범위로 병합하지 않는다. 복합 템플릿의 직접 실행 승격은 지원되는 명확한 범위에서만 허용한다.
 
-### 4.3 현재 등록된 업무 템플릿 (43개)
+### 4.3 현재 등록된 업무 템플릿 (47개)
 
-다음 표는 v0.6.2의 실제 `REGISTRY`와 `flow_for()`에서 생성한 등록 목록이다. **경로는 등록된 승격 후보/가이드 정책이며, 실제 요청이 모두 추가 LLM 없이 실행됨을 보장하지 않는다.** 담당 Agent는 레시피에 따른 기본 구성으로, 실제 선택된 목표/조건 및 검증 결과에 따라 달라질 수 있다. 동적 필수 정보와 조건부 필드는 컴파일 시점에 확인한다. 전체 필드 및 노드 연결은 `--describe`/`--catalog`를 사용한다.
+다음 표는 기존 v0.6.2 등록 목록에 4개 업무를 통합한 `REGISTRY` 및 `flow_for()` 기준 명세이다. **경로는 등록된 승격 후보/가이드 정책이며, 실제 요청이 모두 추가 LLM 없이 실행됨을 보장하지 않는다.** 담당 Agent는 레시피에 따른 기본 구성으로, 실제 선택된 목표/조건 및 검증 결과에 따라 달라질 수 있다. 동적 필수 정보와 조건부 필드는 컴파일 시점에 확인한다. 전체 필드 및 노드 연결은 `--describe`/`--catalog`를 사용한다.
 
 | ID | 목적 | 기본 Agent | 경로 정책 |
 |---|---|---|---|
 | `general` | 금융 개념 설명 | 제어/답변 | 검증 후 직접 제출 가능 |
 | `public_rate` | 공개 금융상품 금리 조회 | Product | 검증 후 직접 제출 가능 |
 | `saving_recommendation` | 맞춤 적금 추천 | Product, Fund | 검증 후 직접 제출 가능 |
+| `savings_capacity_planning` | 저축 여력 및 납입 계획 | Fund → Product (요청 시) | 레시피 기반 제한 플래너 |
 | `deposit_allocation` | 목돈·비상금 분리 예금 | Product, Fund | 검증 후 직접 제출 가능 |
+| `product_eligibility` | 특정 금융상품 개인 자격 검토 | Product | 레시피 기반 제한 플래너 |
 | `loan_eligibility` | 전세/기타 대출 자격 검토 | Product, Fund | 레시피 기반 제한 플래너 |
 | `policy_eligibility` | 정책 검색·자격 판단 | Policy | 검증 후 직접 제출 가능 |
 | `product_policy_combination` | 상품·정책 병행 활용 | Product, Policy, Fund | 검증 후 직접 제출 가능 |
@@ -200,6 +202,8 @@ flowchart LR
 | `profile_update` | 프로필 변경 요청 | 제어/답변 | 보호된 기존 경로 |
 | `custom` | 비정형·혼합 상담 | 제어/답변 | 보호된 기존 경로 |
 | `simple_calculation` | 입력 조건으로 적금·예금 이자 계산 | Fund | Fund 직접 경로 후보 |
+| `product_based_calculation` | 실제 상품 조건 기반 계산 | Product → Fund | 레시피 기반 제한 플래너 |
+| `policy_benefit_projection` | 정책 혜택 반영 재무 계산 | Policy, 필요 시 Product → Fund | 레시피 기반 제한 플래너 |
 | `savings_principal` | 적금 원금 계산 | Fund | Fund 직접 경로 후보 |
 | `deposit_allocation_calculation` | 보유금과 비상금 분리 계산 | Fund | Fund 직접 경로 후보 |
 | `loan_payment_calculation` | 가정 대출의 상환액 계산 | Fund | Fund 직접 경로 후보 |
@@ -217,6 +221,8 @@ flowchart LR
 | `policy_lookup` | 특정 정책 조회 | Policy | Policy 직접 경로 후보 |
 | `policy_search` | 일반 정책 검색 | Policy | Policy 직접 경로 후보 |
 | `info_compare` | 상품·정책 정보 비교 | Product, Policy | 검색 전용 직접 경로 후보 |
+
+기존 업무와 동일한 수평적 선택 및 Registry/Compiler를 사용한다. 자격·저축 여력 레시피는 `recipes/savings.py`, 실제 상품 및 정책 효과 계산은 `recipes/calculations.py`에 위치한다. 대상 식별은 `context/continuity/session.py`, 공통 명령은 `planning/tasks/commands.py`, 실행 계획 검사는 `engine/execution/recipe_runtime.py`에서 처리한다. 직전 인증 상담의 단일 후보 식별자는 참조할 수 있으나 과거 금리·지원금을 현재 확인값으로 승계하지 않는다. 표시 순번의 계약이 검증되지 않으면 "두 번째 상품" 등을 임의 매핑하지 않는다. 신규 업무는 기존 제한 Planner를 거치며 직접 승격하지 않는다. 기존 평가기 및 골든셋은 유지한다.
 
 ## 5. 시나리오와 복합 업무
 
@@ -440,7 +446,7 @@ CLI의 `semantic_routing_enabled`, `decision_model`, `decision_llm_calls`, `plan
 | 항목 | v0.6.2 현재 상태 |
 |---|---|
 | 의미 기반 업무 템플릿 선택 및 상담 관계 | native 선택 경로 연결; 실제 Luna 호출 미검증 |
-| 43개 업무 registry / 12개 비교 유형 | 유지, 코드 등록 확인 |
+| 47개 업무 registry / 12개 비교 유형 | 기존 43개 보존, 4개 업무 통합; 실제 연동 검증 필요 |
 | 일반 조합과 독립 전략 분리 | 등록 레시피 및 검증 경계 구현 |
 | 통합 `prepare_context` | 계약 및 선택적 인증 포트 구현, 실제 Profile 연결 필요 |
 | 단기 기억 | 공통 State용 참조 구현, API 6줄 연동 필요; 동일 범위의 제한적 값 승계 |

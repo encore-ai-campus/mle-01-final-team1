@@ -5,6 +5,55 @@ Tool choice belongs to the Fund Agent; `calculation_contract.tool_hint` is a
 preview/diagnostic manifest and is never sent to Fund as a command.
 """
 from agent.supervisor.planning.tasks.calculation_catalog import CALCULATIONS
+from agent.supervisor.planning.tasks.commands import target_rows, require_target_reference, facts_task
+from agent.supervisor.context.continuity.session import has_prior_target_reference
+
+
+def recipe_product_based_calculation(b, tid, question, facts, v, term, h, amount, name, monthly, context, ctext):
+    targets = target_rows(facts, 'product')
+    if not targets:
+        require_target_reference(b, 'product')
+        return
+    amount_value = v('calculation_amount_krw')
+    amount_text = f'{amount_value}원' if amount_value is not None else '미확인'
+    term_text = f'{term}개월' if term is not None else '미확인'
+    inputs = (f'계산 대상 금액 {amount_text}, 기간 {term_text}. '
+              '미확인 금액/기간은 확정하지 않음.')
+    for i, target in enumerate(targets, 1):
+        upstream = facts_task(b, f'calculation_product_{i}', 'product', [target],
+            '지정 상품의 실제 공시 금리 옵션·기간·가입/납입 조건 확인. '
+            '기본/우대금리 및 이자방식을 구분하고 옵션 일치 확인. 사용자 요청: ' + question)
+        # facts-mode results are not recommendation fanout candidates.
+        # Normal verified upstream result dependency is the existing contract.
+        b.fund(f'product_calculation_{i}', inputs + ' 선행 조회의 해당 상품과 일치하는 옵션만 계산. '
+               '확인된 이자방식, 세금, 납입시점과 한도 사용. 우대 미확인 시 조건부 비교 또는 판단 유보. '
+               '과거 추천금리 또는 최고금리를 확정 적용하지 않음. 사용자 요청: ' + question,
+               (upstream,))
+    b.checks += ['상품별 실제 옵션의 출처와 입력 조건 일치', '다른 상품의 금리/원금 혼용 금지']
+
+
+def recipe_policy_benefit_projection(b, tid, question, facts, v, term, h, amount, name, monthly, context, ctext):
+    policies = target_rows(facts, 'policy')
+    products = target_rows(facts, 'product')
+    status = v('target_reference_status')
+    if not policies and (status in {'reference_required', 'ambiguous_prior_identity'} or has_prior_target_reference(question)):
+        require_target_reference(b, 'policy')
+        return
+    deps = []
+    if policies:
+        deps.append(facts_task(b, 'benefit_policy', 'policy', policies,
+                    '지정 정책의 지원금액, 지급시점, 자격, 중복수혜·환수 조건을 확인. 사용자 요청: ' + question))
+    else:
+        deps.append(b.policy('benefit_policy', question, objective=
+                    '사용자가 명시한 목적의 정책 후보 및 실제 혜택·자격·지급 조건 확인. 사용자 요청: ' + question))
+    for i, target in enumerate(products, 1):
+        deps.append(facts_task(b, f'benefit_product_{i}', 'product', [target],
+                    '지정 금융상품의 실제 옵션·가입 및 납입 조건 확인. 사용자 요청: ' + question))
+    b.fund('benefit_projection', '선행 정책 근거(및 요청된 상품 근거)로 혜택 미수령/조건부 수령의 '
+           '현금흐름 또는 목표 달성 효과를 분리 계산. 혜택 종류·기간·지급시점·세금과 중복 조건 확인. '
+           '미확정 지원금은 확정소득 또는 상품 원금에 자동 합산하지 않음. 사용자 요청: ' + question,
+           tuple(deps))
+    b.checks += ['지원 자격과 수령 확정 구분', '지원금/매칭/이자보조 중복 계산 금지']
 
 
 def recipe_calculation(b, tid, question, facts, v, term, h, amount, name, monthly, context, ctext):

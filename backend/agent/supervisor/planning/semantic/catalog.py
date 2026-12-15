@@ -6,8 +6,12 @@ _DISTINCTIONS = {
     'general': ('금융 개념을 설명한다. 실제 검색·추천·계산이 아닌 설명.', ('실제 상품 검색', '개인별 추천', '명시 조건 계산')),
     'public_rate': ('개인정보 없이 공개 상품 금리를 조회한다.', ('사용자 자산 기준 추천', '지정 금리의 만기 계산')),
     'saving_recommendation': ('새로 저축할 적금 추천. 월 납입 예정액과 기간은 상담 입력이다.', ('특정 상품의 사실만 조회', '기존 계약 변경 비교', '상품 검색 없는 계산')),
+    'savings_capacity_planning': ('소득·생활비·기존 의무상환으로 아직 정하지 않은 지속 가능한 납입 범위를 산정하고 명시 요청 시 상품 추천. 예: 내 월급과 생활비 기준 얼마짜리 적금이 적당해?', ('사용자가 납입액을 이미 결정한 적금 추천', '단순 현금흐름 산술 계산만 요청', '기존 계약 유지·조정 전략 비교')),
     'deposit_allocation': ('목돈을 예금으로 운용하거나 비상금과 구분한다.', ('정기적 월 납입 적금', '기존 예금 중도해지 비교')),
+    'product_eligibility': ('특정 상품에 본인이 가입 가능한지 또는 개인 가입 자격 충족 여부를 검토. 예: 그 적금에 나도 가입 가능해?', ('공개 가입조건만 조회', '특정 상품 없는 일반 맞춤 추천', '대출 필요액/대출 탐색')),
+    'product_based_calculation': ('지정 상품 또는 이전 추천 후보의 실제 공시 조건을 조회하여 납입/예치에 따른 이자·만기금·비용 계산. 예: 두 번째 적금에 월 50만원 넣으면 얼마야?', ('사용자가 직접 지정한 가정 금리 계산', '단순 공개 금리 조회', '기존 계약 유지·해지 비교')),
     'policy_eligibility': ('개인 상황에 맞는 지원정책 후보·자격 조건 탐색. 초기 검색에 보편 필수 프로필 없음.', ('정책 일반 조회', '다른 상품을 검색하지 말라는 제외 요청')),
+    'policy_benefit_projection': ('정책 지원·매칭·이자보조 등 실제 혜택이 저축 목표나 현금흐름에 주는 효과를 조건부 계산. 예: 아까 추천한 지원금을 받으면 얼마나 더 모여?', ('정책 공개 내용만 조회', '개인 정책 후보 검색만 요청', '지원금 확정 수령 단정')),
     'product_policy_combination': ('기존 복합 레시피. 신규 요청은 적금/예금 추천과 정책 추천을 각각 선택한다.', ()),
     'maintain_and_add': ('기존 금융 계약을 유지하며 별도 예산으로 추가 가입.', ('기존 계약 해지·변경 비교', '기존 계약과 무관한 공개 조회')),
     'context_correction': ('직전 상담의 의미·조건을 설명하거나 정정한다. 새로운 추천이 주목적이면 해당 추천 템플릿에 과거 참조를 포함한다.', ('새로운 독립 추천',)),
@@ -28,7 +32,11 @@ _DISTINCTIONS = {
 
 # Catalog describes the native recipes; compiler remains the authority.
 _CONSULTATION_AGENTS = {
+    'savings_capacity_planning': ('fund','product'),
+    'product_eligibility': ('product',),
     'saving_recommendation': ('product','fund'), 'deposit_allocation': ('product','fund'),
+    'product_based_calculation': ('product','fund'),
+    'policy_benefit_projection': ('policy','fund','product'),
     'product_policy_combination': ('product','policy','fund'), 'loan_eligibility': ('product','fund'),
     'policy_eligibility': ('policy',), 'policy_portfolio': ('policy',),
     'public_rate': ('product',), 'maintain_and_add': ('product','fund'),
