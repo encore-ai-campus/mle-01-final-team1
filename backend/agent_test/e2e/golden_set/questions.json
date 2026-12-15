@@ -27,5 +27,97 @@
         }
       ]
     }
+  },
+  {
+    "case_id": "E2E-V2-01",
+    "kind": "scripted_api",
+    "category": "scripted_api",
+    "question": "매달 5만원씩 1년 모으면 원금은 얼마야?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "seed_test_id": "Q1",
+      "turns": [
+        {
+          "message": "매달 5만원씩 1년 모으면 원금은 얼마야?"
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "E2E-V2-02",
+    "kind": "scripted_api",
+    "category": "scripted_api",
+    "question": "월 50만원씩 2년 적금 추천하고 정부 지원도 찾아줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "seed_test_id": "Q5",
+      "turns": [
+        {
+          "message": "월 50만원씩 2년 적금 추천하고 정부 지원도 찾아줘."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "E2E-V2-03",
+    "kind": "scripted_api",
+    "category": "scripted_api",
+    "question": "월 50만원씩 2년 적금 추천해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "seed_test_id": "Q1",
+      "turns": [
+        {
+          "message": "월 50만원씩 2년 적금 추천해줘."
+        },
+        {
+          "message": "월 납입액만 60만원으로 바꿔서 다시 추천해줘."
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "E2E-V2-04",
+    "kind": "scripted_api",
+    "category": "scripted_api",
+    "question": "700만원을 1년 예치할 적금이 아니라 예금 정보를 알려줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "seed_test_id": "Q2",
+      "turns": [
+        {
+          "message": "700만원을 1년 예치할 적금이 아니라 예금 정보를 알려줘."
+        },
+        {
+          "message": "새 상담이야. 청년 구직 지원 정책을 찾아줘.",
+          "new_session": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "E2E-V2-05",
+    "kind": "scripted_api",
+    "category": "multi_scenario",
+    "question": "매달 20만원씩 2년 적금 연 3%와 4% 만기금 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "seed_test_id": "Q1",
+      "turns": [
+        {
+          "message": "매달 20만원씩 2년 적금 연 3%와 4% 만기금 비교해줘."
+        }
+      ]
+    }
   }
 ]

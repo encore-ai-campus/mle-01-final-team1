@@ -93,3 +93,13 @@ def percentile(vals, q):
     if not vals: return None
     vals=sorted(vals)
     return vals[max(0,math.ceil(q*len(vals))-1)]
+
+
+def usage_total(rows, calls):
+    """Sum complete observed API usage only; never infer missing usage as zero."""
+    if type(calls) is not int or calls < 0 or not isinstance(rows, (list, tuple)) or len(rows) != calls:
+        return None
+    if any(not isinstance(r, dict) or type(r.get('total_tokens')) is not int or r['total_tokens'] < 0 for r in rows):
+        return None
+    return sum(r['total_tokens'] for r in rows)
+

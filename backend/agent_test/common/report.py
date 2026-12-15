@@ -41,6 +41,10 @@ def report(out, rows, metadata, config):
     for r in official:
         for k,v in r.get('case_metrics',{}).items():
             if type(v) in (int,float): collected[k].append(v)
+    observed=defaultdict(list)
+    for r in measured:
+        for k,v in r.get('case_metrics',{}).items():
+            if type(v) in (int,float): observed[k].append(v)
     vals=[r['elapsed_seconds'] for r in rows if r.get('elapsed_seconds') is not None and r['status']!='not_run']
     group_scores=defaultdict(list)
     for r in official:
@@ -54,6 +58,8 @@ def report(out, rows, metadata, config):
              'execution_coverage':len(measured)/total if total else None,
              'mean_score_measured_only':mean([r['score'] for r in official if r.get('score') is not None]) if any(r.get('score') is not None for r in official) else None,
              'metrics':{k:{'mean':mean(v),'n':len(v)} for k,v in collected.items()},
+             'observed_metrics':{k:{'mean':mean(v),'n':len(v)} for k,v in observed.items()},
+             'observed_metrics_note':'Diagnostic only, including draft/review cases; not official KPI.',
              'group_scores':{k:{'mean':mean(v),'n':len(v)} for k,v in group_scores.items()},
              'latency_seconds':{'mean':mean(vals) if vals else None,'p95':percentile(vals,.95),'n':len(vals)},
              'llm_calls':None,'total_tokens':None,'judge_calls':None,'judge_total_tokens':None,
@@ -63,6 +69,11 @@ def report(out, rows, metadata, config):
     for key in ('llm_calls','total_tokens','judge_calls','judge_total_tokens'):
         known=[r['observations'][key] for r in rows if type(r.get('observations',{}).get(key)) is int]
         summary[key]={'sum':sum(known),'n':len(known)} if known else None
+    roles=('decision_calls','planner_calls','profile_calls','memory_calls','advice_snapshot_calls','advice_calls','decision_tokens','planner_tokens','advice_tokens','replay_calls')
+    summary['role_observations']={}
+    for key in roles:
+        known=[r['observations'][key] for r in rows if type(r.get('observations',{}).get(key)) is int]
+        if known: summary['role_observations'][key]={'sum':sum(known),'n':len(known),'unknown':len(rows)-len(known)}
     if 'trace' in metadata:summary['trace']=metadata['trace']
     write(out/'metadata.json',metadata)
     write(out/'results.json',rows)

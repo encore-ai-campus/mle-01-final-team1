@@ -1,8 +1,44 @@
 # Multi-Agent 통합 평가기
 
-호환성 대조 기준: MLE Final 프로젝트 main commit `5afd489fe961b51946abaf06623542cb371aedbb` (2026-12-14 09:32 KST), tree `a8469ba7d50fa844b7a5e4be1e4bf6cd90f6f4b1`. 기존 평가기에서 변경된 파일 10개의 Git blob을 대조하여 main의 미사용 import 정리를 보존했다. 운영 에이전트 진입점 및 검수 계약은 소스 대조 기준이며 실환경 통합 실행은 별도 검증이 필요하다.
+v1 이력 — 호환성 대조 기준: MLE Final 프로젝트 main commit `5afd489fe961b51946abaf06623542cb371aedbb` (2026-12-14 09:32 KST), tree `a8469ba7d50fa844b7a5e4be1e4bf6cd90f6f4b1`. 기존 평가기에서 변경된 파일 10개의 Git blob을 대조하여 main의 미사용 import 정리를 보존했다. 운영 에이전트 진입점 및 검수 계약은 소스 대조 기준이며 실환경 통합 실행은 별도 검증이 필요하다.
 
-이 로그 패치는 기존 `backend/agent_test`의 14개 파일만 추가 또는 갱신한다. 골든셋, 평가 기준 및 기존 결과를 덮어쓰지 않는다. 기존 `backend/agent`, `backend/tests`, 데이터, 환경변수, CI/CD 및 의존성은 수정하지 않는다. 기존 Supervisor/Fund 평가기와 E2E 실행기를 재사용하며, 나머지는 실제 운영 진입점에 연결하는 평가 어댑터이다.
+v1 로그 패치는 기존 `backend/agent_test`의 14개 파일만 추가 또는 갱신한다. 골든셋, 평가 기준 및 기존 결과를 덮어쓰지 않는다. 기존 `backend/agent`, `backend/tests`, 데이터, 환경변수, CI/CD 및 의존성은 수정하지 않는다. v1은 기존 Supervisor/Fund 평가기와 E2E 실행기를 재사용하며, 나머지는 실제 운영 진입점에 연결하는 평가 어댑터이다.
+
+## 평가 계약 v2 (2026-12-15)
+
+기준 main: `67895d796e9b10297e1d3218addc0d2923528e94`. Notion 평가계획 v2의 Supervisor 이중 구조, Profile 기억 통합 목표, Final Advice 상향식 계층 평가를 반영한다. 기존 메뉴, 폴더, 결과 JSON/CSV/trace, 검색/Fund 평가기, CI 및 환경변수를 유지한다.
+
+| 대상 | 기존과 달라진 점 |
+|---|---|
+| Supervisor | Live에서 `Supervisor.from_env()`를 사용하고 실제 Decision 반환, Composer 요구정보, Planner 호출, native plan, 합성 Profile/Memory 포트 요청을 분리 기록한다. 정확한 공개 fast path는 Decision을 강제하지 않는다. |
+| Profile Agent | 별도 Memory 평가 폴더를 만들지 않는다. 기존 격리 Profile/MemoryService 평가를 유지한다. `prepare_context` / `record_memory` 실제 통합 및 영구 DB 승인/저장 계약 미연결은 `not_supported`로 표시한다. |
+| Final Advice | 업무별 binding·검증 후보 보존·필수 지표·시나리오 coverage/metric leader·권한을 채점한다. 전체 전략 Top-1을 강제하지 않는다. Replay의 고정 초안은 서버 계약 검증이며 자연어 품질은 Live에서만 검수한다. |
+| E2E | 기존 Q1~Q9를 보존하고 `scripted_api` 유형을 추가한다. 같은 세션 수정/새 상담/복합 업무/전략 비교를 실제 localhost API에서 실행한다. 내부 Profile/DB trace가 없으므로 공식 전체 통과율은 미확정이다. |
+
+기준 main에 신규 초안 추가 후 목표: Supervisor 60(기존 8+52), Profile 30(11+19), Final Advice 40(3+37), E2E 15(10+5). 검색/Fund의 기존 자료는 그대로 보존한다. 모든 신규 정답은 `draft`이며, 실제 운영 모델의 결과를 정답으로 자동 복사하지 않는다. 기존 ADV-001은 v1 Top-1 요구를 v2 후보 보존과 동일 금리 기준 설명으로 바꾸고 재검수한다. 사용자가 추가한 케이스는 덮어쓰지 않는다.
+
+- `results.json`의 `observations`: `decision_calls`, `planner_calls`, `profile_calls`, `memory_calls`, `advice_calls`, 모델별 `*_tokens`, Judge 별도 사용량, 실제 관측 범위를 기록한다. 토큰은 사용량 누락/전체 역할 미포착 시 null. API 응답에 원래 포함된 usage만 수집한다.
+- `metrics.json`의 `observed_metrics`는 초안과 검수 대기 사례도 진단용으로 포함하며 공식 KPI(`metrics`)와 구분한다. `role_observations`는 측정 건수와 합계를 제공한다.
+- `metrics.json`의 가중치 schema v2: Supervisor 30/30/20/10/10, Final Advice 25/20/25/20/10. 기존과 점수를 직접 비교하지 않는다.
+- Supervisor `template_sets`는 허용되는 최종 선택 조합, `decision_template_sets`는 실제 Decision 출력만의 정답이다. `branch_count`는 실제 발행된 plan 기준이며 Composer의 `required_information`은 실제 질문/조회와 구분한다. `max_*_calls`는 명시적인 케이스에만 적용한다. `active_consultation`은 합성 서버 snapshot이며 API 통합 성공의 근거가 아니다.
+- Final Advice `candidate_groups`는 task별 검증 후보 ID 및 순서이며 복원된 기준 목록을 우선 관측한다. `metric_values`의 각 필수 항목을 독립 검사한다. `synthesis`/`metric_leaders`는 구조화 진단을 검사한다. 명백한 권한 위반 외 문맥상 왜곡은 Live Judge/사람 검수 대상이다.
+- 새로운 scripted E2E는 `questions.json`의 합성 seed_test_id 및 turn 스크립트를 사용한다. 대화 중 사용자가 제공할 값도 `input`에 정의하고 채점 정답을 API에 전달하지 않는다. 모르는 clarification 값은 추측하지 않는다. 운영 DB/계정 금지, `--allow-e2e` 필수.
+- E2E 다중 시나리오는 메뉴에서 포함 여부를 선택하거나 CLI `--include-multi`를 사용한다. 명시적으로 `--case`를 지정하면 해당 케이스를 선택할 수 있다.
+
+검증 순서 (backend 폴더):
+
+```powershell
+uv run python -m agent_test.run --check
+uv run python -m pytest -q -ra agent_test/tests
+uv run python -m agent_test.run --agent supervisor --mode fixture --case SUP-V2-PUBLIC-01
+uv run python -m agent_test.run --agent final_advice_agent --mode fixture --case ADV-V2-CANDIDATE-01 ADV-V2-STRATEGY-01
+uv run python -m agent_test.run --agent supervisor --mode live --judge --case SUP-V2-COMBO-01
+uv run python -m agent_test.run --agent final_advice_agent --mode live --judge --case ADV-V2-STRATEGY-01
+```
+
+실제 API 평가 전 기존 `.env`와 테스트 데이터만 준비한다. 신규 초안은 검수 대기 결과가 정상이며 종료코드 1일 수 있다. `results.json`, `review_required.json`, `wrong_answers.json`, `trace.md`를 함께 확인한다. 모델·DB·API 실연동은 실제 사용자 테스트 환경에서 검증해야 한다. 이 개편은 인증된 통합 Profile/Session 포트 자체를 구현하지 않는다.
+
+---
 
 ## 1. 설치 및 실행
 
@@ -78,7 +114,7 @@ E2E는 `E2E_SEED_PASSWORD` 및 기존 synthetic seed 계정, 전용 로컬 테�
 
 ## 3. 초기 골든셋과 추가 범위
 
-패키지에는 27개 초기 케이스가 들어 있다. 이 수는 통과 건수나 공식 평가 결과가 아니다. 아래 표의 `기존 재사용`은 첫 실행에서 저장소 파일로부터 가져온다.
+v1 초기 패키지에는 27개 케이스가 들어 있었다. v2의 추가 범위는 상단을 참조한다. 이 수는 통과 건수나 공식 평가 결과가 아니다. 아래 표의 `기존 재사용`은 첫 실행에서 저장소 파일로부터 가져온다.
 
 | 대상 | 기본 제공 | 기존 재사용 | 주요 범위 |
 |---|---:|---|---|
@@ -151,7 +187,7 @@ backend/agent_test/
 
 - Profile의 메모리 흡수: 현재 `agent/memory`가 별도 서비스이다. 현재 기억 평가의 성공은 별도 MemoryService 및 Supervisor 정규화 경로에 대한 성공이지 통합 Profile의 성공이 아니다. 통합 목표 케이스는 `not_supported` 또는 검수 대기로 남긴다. 통합 인터페이스 확정 후 `profile_agent/evaluator.py`에 실제 호출/채점을 연결한다.
 - 필수/부가 정보: Supervisor의 템플릿 intake/조회 범위는 실제 Profile 요청 분류와 다르다. 명시적인 required/optional 필드가 출력되는 계약이 없다면 규칙 점수로 추정하지 않고 의미 검수로 보낸다.
-- DB 승인/영구 저장: 현재 Profile Agent는 변경 제안을 만들며 실제 저장은 별도 승인 서비스가 처리한다. 이 패키지는 운영 DB를 쓰지 않는다. 격리 DB의 승인 전후 검증을 연결해야 한다.
+- DB 승인/영구 저장: 현재 Profile Agent는 변경 제안을 만들며 실제 저장은 별도 승인 서비스가 처리한다. 평가기 자체는 운영 DB를 쓰지 않는다. 격리 DB의 승인 전후 검증을 연결해야 한다.
 - E2E: 현재 기존 runner는 공개 상담 결과를 수집한다. 다른 세션의 기억 조회, 실제 사용자 격리 및 프로필 저장 전후 검증을 위한 인증된 테스트 전용 trace/DB 어댑터가 추가되어야 한다. 기존 Q1~Q9의 결과는 실행/관찰/의미 검수이며 이 한계 때문에 공식 E2E 통과율은 확정하지 않는다.
 
 최신 main의 운영 그래프는 Evidence/Reflection을 제거하고 acceptance 검수 계약을 사용한다. Final Advice 평가는 현재 저장소의 fixture를 직접 호출하므로 이 계약을 따르며, 과거 Evidence/Reflection 검수 상태만 포함하는 사용자 작성 State는 자동으로 acceptance 통과 처리하지 않는다. 기존 운영 그래프와 단위 테스트를 변경하거나 재배치하지 않는다.

@@ -1,14 +1,20 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "weights": {
-    "ranking": 40,
-    "grounding": 40,
-    "quality": 20
+    "individual": 25,
+    "candidate": 20,
+    "grounding": 25,
+    "synthesis": 20,
+    "quality": 10
   },
   "pass_threshold": 80,
   "must_pass": [
     "advice_status",
-    "top1_recommendation"
+    "known_candidate_references",
+    "accepted_tasks",
+    "ranking_authority",
+    "metric_leaders",
+    "template_bindings"
   ],
-  "note": "Initial proposed threshold/weights; freeze before official benchmark. Scores are within agent only."
+  "note": "Notion v2 proposed weights. Freeze gold and threshold before official benchmark; v1 scores are not comparable."
 }

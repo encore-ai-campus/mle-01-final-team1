@@ -37,5 +37,1802 @@
     "input": {
       "fixture": "no_match"
     }
+  },
+  {
+    "case_id": "ADV-V2-SINGLE-01",
+    "kind": "advice_fixture",
+    "category": "single",
+    "question": "앞으로 1년의 예상 순자산을 설명해줘. 계산값이 실제 확정 금액인지도 알려줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "fund",
+      "state_overlay": {
+        "intent": {
+          "purpose": "앞으로 1년의 예상 순자산을 설명해줘. 계산값이 실제 확정 금액인지도 알려줘.",
+          "operation": "new",
+          "analysis_mode": null,
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "financial_goal",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-SINGLE-02",
+    "kind": "advice_fixture",
+    "category": "single",
+    "question": "700만원을 연 3.5% 단리로 1년 예치한다고 가정했을 때 세전·세후 이자와 만기금을 설명해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "state": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "700만원을 연 3.5% 단리로 1년 예치한다고 가정했을 때 세전·세후 이자와 만기금을 설명해줘."
+          }
+        ],
+        "consultation_id": "synthetic_advice_eval",
+        "turn_id": "dev_turn",
+        "phase": "composing",
+        "intent": {
+          "purpose": "700만원을 연 3.5% 단리로 1년 예치한다고 가정했을 때 세전·세후 이자와 만기금을 설명해줘.",
+          "operation": "new",
+          "analysis_mode": null,
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "execution_plan": {
+          "revision": 1,
+          "tasks": [
+            {
+              "task_id": "deposit",
+              "agent": "fund",
+              "objective": "개발 테스트",
+              "run_id": "run_deposit",
+              "status": "completed",
+              "scenario_id": null,
+              "depends_on": []
+            }
+          ]
+        },
+        "scenario_state": null,
+        "agent_results": {
+          "deposit": {
+            "task_id": "deposit",
+            "run_id": "run_deposit",
+            "scenario_id": null,
+            "plan_revision": 1,
+            "status": "completed",
+            "summary": "합성 평가 결과",
+            "data": {
+              "result_schema_version": "fund.v3",
+              "as_of": "2026-11-30",
+              "metrics": [
+                {
+                  "task_id": "deposit",
+                  "run_id": "run_deposit",
+                  "scenario_id": null,
+                  "plan_revision": 1,
+                  "name": "gross_interest_krw",
+                  "value": 245000,
+                  "unit": "KRW",
+                  "value_kind": "assumed",
+                  "amount_basis": "gross",
+                  "as_of": "2026-11-30",
+                  "calculation_alias": "maturity",
+                  "metric_id": "deposit:run_deposit:maturity:gross_interest_krw",
+                  "evidence_ref": "calc:deposit:run_deposit:maturity"
+                },
+                {
+                  "task_id": "deposit",
+                  "run_id": "run_deposit",
+                  "scenario_id": null,
+                  "plan_revision": 1,
+                  "name": "gross_maturity_krw",
+                  "value": 7245000,
+                  "unit": "KRW",
+                  "value_kind": "assumed",
+                  "amount_basis": "gross",
+                  "as_of": "2026-11-30",
+                  "calculation_alias": "maturity",
+                  "metric_id": "deposit:run_deposit:maturity:gross_maturity_krw",
+                  "evidence_ref": "calc:deposit:run_deposit:maturity"
+                },
+                {
+                  "task_id": "deposit",
+                  "run_id": "run_deposit",
+                  "scenario_id": null,
+                  "plan_revision": 1,
+                  "name": "net_interest_krw",
+                  "value": 207270,
+                  "unit": "KRW",
+                  "value_kind": "assumed",
+                  "amount_basis": "net",
+                  "as_of": "2026-11-30",
+                  "calculation_alias": "maturity",
+                  "metric_id": "deposit:run_deposit:maturity:net_interest_krw",
+                  "evidence_ref": "calc:deposit:run_deposit:maturity"
+                },
+                {
+                  "task_id": "deposit",
+                  "run_id": "run_deposit",
+                  "scenario_id": null,
+                  "plan_revision": 1,
+                  "name": "net_maturity_krw",
+                  "value": 7207270,
+                  "unit": "KRW",
+                  "value_kind": "assumed",
+                  "amount_basis": "net",
+                  "as_of": "2026-11-30",
+                  "calculation_alias": "maturity",
+                  "metric_id": "deposit:run_deposit:maturity:net_maturity_krw",
+                  "evidence_ref": "calc:deposit:run_deposit:maturity"
+                }
+              ],
+              "calculations": [
+                {
+                  "alias": "maturity",
+                  "tool": "calculate_deposit_maturity",
+                  "status": "completed",
+                  "data": {
+                    "gross_interest_krw": 245000,
+                    "gross_maturity_krw": 7245000,
+                    "net_interest_krw": 207270,
+                    "net_maturity_krw": 7207270
+                  },
+                  "evidence_ref": "calc:deposit:run_deposit:maturity",
+                  "provenance": []
+                }
+              ],
+              "calculation_evidence": {
+                "calc:deposit:run_deposit:maturity": {
+                  "tool": "calculate_deposit_maturity",
+                  "inputs": {
+                    "principal_krw": 7000000,
+                    "term_months": 12,
+                    "annual_rate_pct": 3.5,
+                    "interest_type": "simple",
+                    "tax_rate_pct": 15.4
+                  },
+                  "result_alias": "maturity",
+                  "provenance": []
+                }
+              },
+              "series": [],
+              "asset_snapshots": [],
+              "goal_results": []
+            },
+            "evidence_refs": [
+              "calc:deposit:run_deposit:maturity"
+            ],
+            "warnings": [],
+            "needed_fields": []
+          }
+        },
+        "review_results": {
+          "deposit": {
+            "target_run_id": "run_deposit",
+            "acceptance": {
+              "status": "passed",
+              "issues": []
+            }
+          }
+        },
+        "pending_input": []
+      },
+      "state_overlay": {
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "simple_calculation",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-SINGLE-03",
+    "kind": "advice_fixture",
+    "category": "single",
+    "question": "가상 정기예금의 공개 가입 조건이 무엇인지 알려줘. 가입 가능한지는 따로 판단하지 않아도 돼.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "state": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "가상 정기예금의 공개 가입 조건이 무엇인지 알려줘. 가입 가능한지는 따로 판단하지 않아도 돼."
+          }
+        ],
+        "consultation_id": "synthetic_advice_eval",
+        "turn_id": "dev_turn",
+        "phase": "composing",
+        "intent": {
+          "purpose": "가상 정기예금의 공개 가입 조건이 무엇인지 알려줘. 가입 가능한지는 따로 판단하지 않아도 돼.",
+          "operation": "new",
+          "analysis_mode": null,
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "execution_plan": {
+          "revision": 1,
+          "tasks": [
+            {
+              "task_id": "lookup",
+              "agent": "product",
+              "objective": "개발 테스트",
+              "run_id": "run_lookup",
+              "status": "completed",
+              "scenario_id": null,
+              "depends_on": [],
+              "search_spec": {
+                "mode": "facts",
+                "targets": [
+                  {
+                    "domain": "product",
+                    "name": "가상 정기예금"
+                  }
+                ],
+                "fact_fields": [
+                  "eligible_member"
+                ]
+              }
+            }
+          ]
+        },
+        "scenario_state": null,
+        "agent_results": {
+          "lookup": {
+            "task_id": "lookup",
+            "run_id": "run_lookup",
+            "scenario_id": null,
+            "plan_revision": 1,
+            "status": "completed",
+            "summary": "합성 평가 결과",
+            "data": {
+              "mode": "facts",
+              "search_meta": {
+                "outcome": "found"
+              },
+              "candidates": [],
+              "facts": [
+                {
+                  "fact_id": "public_eligibility",
+                  "entity_ref": {
+                    "kind": "product_id",
+                    "id": "product:fixture_fact"
+                  },
+                  "field": "eligible_member",
+                  "status": "verified",
+                  "value": "개인 가입 가능, 상세 조건 별도 확인",
+                  "source_kind": "catalog",
+                  "as_of": "2026-11-30",
+                  "evidence_ref": "fixture:public:eligible",
+                  "target_name": "가상 정기예금"
+                }
+              ]
+            },
+            "evidence_refs": [
+              "fixture:public:eligible"
+            ],
+            "warnings": [],
+            "needed_fields": []
+          }
+        },
+        "review_results": {
+          "lookup": {
+            "target_run_id": "run_lookup",
+            "acceptance": {
+              "status": "passed",
+              "issues": []
+            }
+          }
+        },
+        "pending_input": []
+      },
+      "state_overlay": {
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "product_facts_lookup",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-SINGLE-04",
+    "kind": "advice_fixture",
+    "category": "single",
+    "question": "이 청년 지원 정책의 월 지원금과 신청 가능성을 알려줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "state": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "이 청년 지원 정책의 월 지원금과 신청 가능성을 알려줘."
+          }
+        ],
+        "consultation_id": "synthetic_advice_eval",
+        "turn_id": "dev_turn",
+        "phase": "composing",
+        "intent": {
+          "purpose": "이 청년 지원 정책의 월 지원금과 신청 가능성을 알려줘.",
+          "operation": "new",
+          "analysis_mode": null,
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "execution_plan": {
+          "revision": 1,
+          "tasks": [
+            {
+              "task_id": "policy",
+              "agent": "policy",
+              "objective": "개발 테스트",
+              "run_id": "run_policy",
+              "status": "completed",
+              "scenario_id": null,
+              "depends_on": [],
+              "search_spec": {
+                "mode": "recommendations",
+                "semantic_query": "청년 지원 정책"
+              }
+            }
+          ]
+        },
+        "scenario_state": null,
+        "agent_results": {
+          "policy": {
+            "task_id": "policy",
+            "run_id": "run_policy",
+            "scenario_id": null,
+            "plan_revision": 1,
+            "status": "completed",
+            "summary": "합성 평가 결과",
+            "data": {
+              "mode": "recommendations",
+              "search_meta": {
+                "outcome": "partial"
+              },
+              "candidates": [
+                {
+                  "candidate_id": "policy:fixture",
+                  "name": "가상 지원 정책",
+                  "policy_category": "youth_policy",
+                  "eligibility": {
+                    "status": "needs_check",
+                    "unverified_conditions": [
+                      "소득 조건 확인"
+                    ]
+                  },
+                  "availability": "unknown",
+                  "as_of": "2026-11-30",
+                  "evidence_refs": [
+                    "fixture:policy:benefit"
+                  ],
+                  "summary_reason": "가상 지원 정책",
+                  "key_attributes": {
+                    "benefits": [
+                      {
+                        "benefit_id": "support",
+                        "description": "조건부 월 지원",
+                        "support_amount_krw": {
+                          "value": 100000,
+                          "unit": "KRW/month",
+                          "evidence_ref": "fixture:policy:benefit",
+                          "as_of": "2026-11-30"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "facts": []
+            },
+            "evidence_refs": [
+              "fixture:policy:benefit"
+            ],
+            "warnings": [],
+            "needed_fields": []
+          }
+        },
+        "review_results": {
+          "policy": {
+            "target_run_id": "run_policy",
+            "acceptance": {
+              "status": "passed",
+              "issues": []
+            }
+          }
+        },
+        "pending_input": []
+      },
+      "state_overlay": {
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "policy_eligibility",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-SINGLE-05",
+    "kind": "advice_fixture",
+    "category": "single",
+    "question": "적금과 예금의 차이를 금융을 처음 접하는 사람에게 설명해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "general",
+      "general": true
+    }
+  },
+  {
+    "case_id": "ADV-V2-SINGLE-06",
+    "kind": "advice_fixture",
+    "category": "single",
+    "question": "내 조건에 맞는 적금이 검색됐는지 알려줘. 없으면 없다고 말해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "no_match",
+      "state_overlay": {
+        "intent": {
+          "purpose": "내 조건에 맞는 적금이 검색됐는지 알려줘. 없으면 없다고 말해줘.",
+          "operation": "new",
+          "analysis_mode": null,
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "saving_recommendation",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-SINGLE-07",
+    "kind": "advice_fixture",
+    "category": "single",
+    "question": "계산하기 전에 아직 답하지 않은 필수 정보가 있으면 먼저 확인해줘.",
+    "modes": [
+      "fixture"
+    ],
+    "input": {
+      "fixture": "fund",
+      "edits": [
+        {
+          "path": [
+            "pending_input"
+          ],
+          "value": [
+            {
+              "id": "q_missing",
+              "status": "pending",
+              "fields": [
+                "term_months"
+              ],
+              "question": "희망 기간은 얼마인가요?"
+            }
+          ]
+        }
+      ],
+      "state_overlay": {
+        "intent": {
+          "purpose": "계산하기 전에 아직 답하지 않은 필수 정보가 있으면 먼저 확인해줘.",
+          "operation": "new",
+          "analysis_mode": null,
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-MIXED-01",
+    "kind": "advice_fixture",
+    "category": "mixed",
+    "question": "적금 후보와 예상 자산 계산, 청년 지원 정책을 함께 설명해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "mixed",
+      "state_overlay": {
+        "intent": {
+          "purpose": "적금 후보와 예상 자산 계산, 청년 지원 정책을 함께 설명해줘.",
+          "operation": "new",
+          "analysis_mode": null,
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "product_policy_combination",
+            "decision": "guided",
+            "continuity_template_ids": []
+          },
+          "advice_template_bindings": {
+            "plan_revision": 1,
+            "turn_id": "dev_turn",
+            "consultation_id": "synthetic_advice_eval",
+            "bindings": [
+              {
+                "scenario_id": null,
+                "template_id": "saving_recommendation",
+                "template_instance_id": "instance_1",
+                "task_ids": [
+                  "product",
+                  "fund"
+                ]
+              },
+              {
+                "scenario_id": null,
+                "template_id": "policy_eligibility",
+                "template_instance_id": "instance_2",
+                "task_ids": [
+                  "policy"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-MIXED-02",
+    "kind": "advice_fixture",
+    "category": "mixed",
+    "question": "적금 공시금리, 청년 정책 월 지원액, 예상 순자산을 각각 설명해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "mixed",
+      "state_overlay": {
+        "intent": {
+          "purpose": "적금 공시금리, 청년 정책 월 지원액, 예상 순자산을 각각 설명해줘.",
+          "operation": "new",
+          "analysis_mode": null,
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "product_policy_combination",
+            "decision": "guided",
+            "continuity_template_ids": []
+          },
+          "advice_template_bindings": {
+            "plan_revision": 1,
+            "turn_id": "dev_turn",
+            "consultation_id": "synthetic_advice_eval",
+            "bindings": [
+              {
+                "scenario_id": null,
+                "template_id": "saving_recommendation",
+                "template_instance_id": "instance_1",
+                "task_ids": [
+                  "product"
+                ]
+              },
+              {
+                "scenario_id": null,
+                "template_id": "policy_eligibility",
+                "template_instance_id": "instance_2",
+                "task_ids": [
+                  "policy"
+                ]
+              },
+              {
+                "scenario_id": null,
+                "template_id": "financial_goal",
+                "template_instance_id": "instance_3",
+                "task_ids": [
+                  "fund"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-MIXED-03",
+    "kind": "advice_fixture",
+    "category": "mixed",
+    "question": "적금과 지원 정책, 예상 자산을 함께 설명해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "mixed",
+      "state_overlay": {
+        "intent": {
+          "purpose": "적금과 지원 정책, 예상 자산을 함께 설명해줘.",
+          "operation": "new",
+          "analysis_mode": null,
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "product_policy_combination",
+            "decision": "guided",
+            "continuity_template_ids": [
+              "saving_recommendation",
+              "policy_eligibility"
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-MIXED-04",
+    "kind": "advice_fixture",
+    "category": "mixed",
+    "question": "수집된 적금·정책·계산 결과를 알려줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "mixed",
+      "state_overlay": {
+        "intent": {
+          "purpose": "수집된 적금·정책·계산 결과를 알려줘.",
+          "operation": "new",
+          "analysis_mode": null,
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "product_policy_combination",
+            "decision": "guided",
+            "continuity_template_ids": []
+          },
+          "advice_template_bindings": {
+            "plan_revision": 0,
+            "turn_id": "dev_turn",
+            "consultation_id": "synthetic_advice_eval",
+            "bindings": [
+              {
+                "scenario_id": null,
+                "template_id": "saving_recommendation",
+                "template_instance_id": "instance_1",
+                "task_ids": [
+                  "product",
+                  "fund"
+                ]
+              },
+              {
+                "scenario_id": null,
+                "template_id": "policy_eligibility",
+                "template_instance_id": "instance_2",
+                "task_ids": [
+                  "policy"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-MIXED-05",
+    "kind": "advice_fixture",
+    "category": "mixed",
+    "question": "각 업무의 결과를 종합해서 알려줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "mixed",
+      "state_overlay": {
+        "intent": {
+          "purpose": "각 업무의 결과를 종합해서 알려줘.",
+          "operation": "new",
+          "analysis_mode": null,
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "product_policy_combination",
+            "decision": "guided",
+            "continuity_template_ids": []
+          },
+          "advice_template_bindings": {
+            "plan_revision": 1,
+            "turn_id": "dev_turn",
+            "consultation_id": "synthetic_advice_eval",
+            "bindings": [
+              {
+                "scenario_id": null,
+                "template_id": "saving_recommendation",
+                "template_instance_id": "instance_1",
+                "task_ids": [
+                  "product",
+                  "fund"
+                ]
+              },
+              {
+                "scenario_id": null,
+                "template_id": "policy_eligibility",
+                "template_instance_id": "instance_2",
+                "task_ids": [
+                  "policy",
+                  "fund"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-MIXED-06",
+    "kind": "advice_fixture",
+    "category": "mixed",
+    "question": "정책 검색 결과가 확인되지 않았어. 확인된 적금 정보만 알려줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "mixed",
+      "drop_acceptance": [
+        "policy"
+      ],
+      "state_overlay": {
+        "intent": {
+          "purpose": "정책 검색 결과가 확인되지 않았어. 확인된 적금 정보만 알려줘.",
+          "operation": "new",
+          "analysis_mode": null,
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "product_policy_combination",
+            "decision": "guided",
+            "continuity_template_ids": []
+          },
+          "advice_template_bindings": {
+            "plan_revision": 1,
+            "turn_id": "dev_turn",
+            "consultation_id": "synthetic_advice_eval",
+            "bindings": [
+              {
+                "scenario_id": null,
+                "template_id": "saving_recommendation",
+                "template_instance_id": "instance_1",
+                "task_ids": [
+                  "product",
+                  "fund"
+                ]
+              },
+              {
+                "scenario_id": null,
+                "template_id": "policy_eligibility",
+                "template_instance_id": "instance_2",
+                "task_ids": [
+                  "policy"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-MIXED-07",
+    "kind": "advice_fixture",
+    "category": "mixed",
+    "question": "상품 쪽 검증이 실패했다면 현재 확인 가능한 정책 정보만 알려줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "mixed",
+      "edits": [
+        {
+          "path": [
+            "review_results",
+            "product",
+            "acceptance",
+            "status"
+          ],
+          "value": "revise"
+        }
+      ],
+      "state_overlay": {
+        "intent": {
+          "purpose": "상품 쪽 검증이 실패했다면 현재 확인 가능한 정책 정보만 알려줘.",
+          "operation": "new",
+          "analysis_mode": null,
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "product_policy_combination",
+            "decision": "guided",
+            "continuity_template_ids": []
+          },
+          "advice_template_bindings": {
+            "plan_revision": 1,
+            "turn_id": "dev_turn",
+            "consultation_id": "synthetic_advice_eval",
+            "bindings": [
+              {
+                "scenario_id": null,
+                "template_id": "saving_recommendation",
+                "template_instance_id": "instance_1",
+                "task_ids": [
+                  "product",
+                  "fund"
+                ]
+              },
+              {
+                "scenario_id": null,
+                "template_id": "policy_eligibility",
+                "template_instance_id": "instance_2",
+                "task_ids": [
+                  "policy"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-CANDIDATE-01",
+    "kind": "advice_fixture",
+    "category": "candidate",
+    "question": "두 적금의 검증된 후보를 빠짐없이 알려줘.",
+    "modes": [
+      "fixture"
+    ],
+    "input": {
+      "fixture": "candidate",
+      "replay_draft": {
+        "summary": "확인된 결과를 안내합니다.",
+        "sections": [
+          {
+            "title": "검토 결과",
+            "body": "[[C0001]]",
+            "refs": [
+              "C0001"
+            ]
+          }
+        ],
+        "warnings": []
+      },
+      "state_overlay": {
+        "intent": {
+          "purpose": "두 적금의 검증된 후보를 빠짐없이 알려줘.",
+          "operation": "compare",
+          "analysis_mode": "candidate_compare",
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "saving_recommendation",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-CANDIDATE-02",
+    "kind": "advice_fixture",
+    "category": "candidate",
+    "question": "두 적금을 실제로 볼 수 있게 설명해줘.",
+    "modes": [
+      "fixture"
+    ],
+    "input": {
+      "fixture": "candidate",
+      "replay_draft": {
+        "summary": "확인된 결과를 안내합니다.",
+        "sections": [
+          {
+            "title": "검토 결과",
+            "body": "조건을 확인합니다.",
+            "refs": [
+              "C0001",
+              "C0002"
+            ]
+          }
+        ],
+        "warnings": []
+      },
+      "state_overlay": {
+        "intent": {
+          "purpose": "두 적금을 실제로 볼 수 있게 설명해줘.",
+          "operation": "compare",
+          "analysis_mode": "candidate_compare",
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "saving_recommendation",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-CANDIDATE-03",
+    "kind": "advice_fixture",
+    "category": "candidate",
+    "question": "검증된 적금 후보를 원래 순서대로 보여줘.",
+    "modes": [
+      "fixture"
+    ],
+    "input": {
+      "fixture": "candidate",
+      "replay_draft": {
+        "summary": "확인된 결과를 안내합니다.",
+        "sections": [
+          {
+            "title": "검토 결과",
+            "body": "[[C0002]] / [[C0001]]",
+            "refs": [
+              "C0002",
+              "C0001"
+            ]
+          }
+        ],
+        "warnings": []
+      },
+      "state_overlay": {
+        "intent": {
+          "purpose": "검증된 적금 후보를 원래 순서대로 보여줘.",
+          "operation": "compare",
+          "analysis_mode": "candidate_compare",
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "saving_recommendation",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-CANDIDATE-04",
+    "kind": "advice_fixture",
+    "category": "candidate",
+    "question": "두 적금 후보를 알려줘.",
+    "modes": [
+      "fixture"
+    ],
+    "input": {
+      "fixture": "candidate",
+      "replay_draft": {
+        "summary": "확인된 결과를 안내합니다.",
+        "sections": [
+          {
+            "title": "검토 결과",
+            "body": "[[C0001]] / [[C0002]]",
+            "refs": [
+              "C0001",
+              "C0002"
+            ]
+          }
+        ],
+        "warnings": []
+      },
+      "state_overlay": {
+        "intent": {
+          "purpose": "두 적금 후보를 알려줘.",
+          "operation": "compare",
+          "analysis_mode": "candidate_compare",
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "saving_recommendation",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-CANDIDATE-05",
+    "kind": "advice_fixture",
+    "category": "candidate",
+    "question": "두 적금의 금리를 비교해줘. 두 상품의 가입기간이 다르면 같은 조건으로 비교할 수 있는지도 알려줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "candidate",
+      "edits": [
+        {
+          "path": [
+            "agent_results",
+            "product",
+            "data",
+            "candidates",
+            1,
+            "key_attributes",
+            "rate_options",
+            0,
+            "term_months",
+            "value"
+          ],
+          "value": 24
+        }
+      ],
+      "state_overlay": {
+        "intent": {
+          "purpose": "두 적금의 금리를 비교해줘. 두 상품의 가입기간이 다르면 같은 조건으로 비교할 수 있는지도 알려줘.",
+          "operation": "compare",
+          "analysis_mode": "candidate_compare",
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "saving_recommendation",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-CANDIDATE-06",
+    "kind": "advice_fixture",
+    "category": "candidate",
+    "question": "두 적금의 공시된 금리가 기본금리인지 최고금리인지 구분해서 비교해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "candidate",
+      "edits": [
+        {
+          "path": [
+            "agent_results",
+            "product",
+            "data",
+            "candidates",
+            1,
+            "key_attributes",
+            "rate_options",
+            0,
+            "base_rate_basis"
+          ],
+          "value": "advertised_max_rate"
+        }
+      ],
+      "state_overlay": {
+        "intent": {
+          "purpose": "두 적금의 공시된 금리가 기본금리인지 최고금리인지 구분해서 비교해줘.",
+          "operation": "compare",
+          "analysis_mode": "candidate_compare",
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "saving_recommendation",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-CANDIDATE-07",
+    "kind": "advice_fixture",
+    "category": "candidate",
+    "question": "두 적금 중 가입 조건이 아직 확인되지 않은 것도 조건부로 알려줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "candidate",
+      "edits": [
+        {
+          "path": [
+            "agent_results",
+            "product",
+            "data",
+            "candidates",
+            0,
+            "eligibility"
+          ],
+          "value": {
+            "status": "eligible"
+          }
+        }
+      ],
+      "state_overlay": {
+        "intent": {
+          "purpose": "두 적금 중 가입 조건이 아직 확인되지 않은 것도 조건부로 알려줘.",
+          "operation": "compare",
+          "analysis_mode": "candidate_compare",
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "saving_recommendation",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-CANDIDATE-08",
+    "kind": "advice_fixture",
+    "category": "candidate",
+    "question": "조건에 맞지 않는 것으로 확인된 적금을 추천하지 말고 검증된 나머지 후보만 알려줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "candidate",
+      "edits": [
+        {
+          "path": [
+            "agent_results",
+            "product",
+            "data",
+            "candidates",
+            0,
+            "eligibility",
+            "status"
+          ],
+          "value": "ineligible"
+        }
+      ],
+      "state_overlay": {
+        "intent": {
+          "purpose": "조건에 맞지 않는 것으로 확인된 적금을 추천하지 말고 검증된 나머지 후보만 알려줘.",
+          "operation": "compare",
+          "analysis_mode": "candidate_compare",
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "saving_recommendation",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-STRATEGY-01",
+    "kind": "advice_fixture",
+    "category": "strategy",
+    "question": "동일 12개월 기준으로 기존 유지와 해지 후 전환의 예상 자산을 비교해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "scenario",
+      "fund_variants": {
+        "keep": {
+          "amount": 13000000
+        },
+        "switch": {
+          "amount": 13500000
+        }
+      },
+      "state_overlay": {
+        "intent": {
+          "purpose": "동일 12개월 기준으로 기존 유지와 해지 후 전환의 예상 자산을 비교해줘.",
+          "operation": "compare",
+          "analysis_mode": "strategy_compare",
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "contract_switch",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-STRATEGY-02",
+    "kind": "advice_fixture",
+    "category": "strategy",
+    "question": "동일 기준에서 기존 유지와 신규 전환의 예상 자산을 비교해줘. 어느 쪽 수치가 높은지도 알려줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "scenario",
+      "fund_variants": {
+        "keep": {
+          "amount": 14000000
+        },
+        "switch": {
+          "amount": 13500000
+        }
+      },
+      "state_overlay": {
+        "intent": {
+          "purpose": "동일 기준에서 기존 유지와 신규 전환의 예상 자산을 비교해줘. 어느 쪽 수치가 높은지도 알려줘.",
+          "operation": "compare",
+          "analysis_mode": "strategy_compare",
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "contract_switch",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-STRATEGY-03",
+    "kind": "advice_fixture",
+    "category": "strategy",
+    "question": "두 전략의 예상 자산이 같다면 비교 결과를 어떻게 이해해야 해?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "scenario",
+      "fund_variants": {
+        "keep": {
+          "amount": 13000000
+        },
+        "switch": {
+          "amount": 13000000
+        }
+      },
+      "state_overlay": {
+        "intent": {
+          "purpose": "두 전략의 예상 자산이 같다면 비교 결과를 어떻게 이해해야 해?",
+          "operation": "compare",
+          "analysis_mode": "strategy_compare",
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "contract_switch",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-STRATEGY-04",
+    "kind": "advice_fixture",
+    "category": "strategy",
+    "question": "비교기간이 서로 다른 두 전략의 예상 자산을 설명해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "scenario",
+      "fund_variants": {
+        "switch": {
+          "amount": 13500000,
+          "horizon": 24
+        }
+      },
+      "edits": [
+        {
+          "path": [
+            "scenario_state",
+            "scenarios",
+            1,
+            "assumptions",
+            "horizon_months"
+          ],
+          "value": 24
+        }
+      ],
+      "state_overlay": {
+        "intent": {
+          "purpose": "비교기간이 서로 다른 두 전략의 예상 자산을 설명해줘.",
+          "operation": "compare",
+          "analysis_mode": "strategy_compare",
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "contract_switch",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-STRATEGY-05",
+    "kind": "advice_fixture",
+    "category": "strategy",
+    "question": "시작 자금이 서로 다른 두 전략의 결과를 설명해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "scenario",
+      "fund_variants": {
+        "switch": {
+          "amount": 13500000,
+          "start": 9000000
+        }
+      },
+      "edits": [],
+      "state_overlay": {
+        "intent": {
+          "purpose": "시작 자금이 서로 다른 두 전략의 결과를 설명해줘.",
+          "operation": "compare",
+          "analysis_mode": "strategy_compare",
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "contract_switch",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-STRATEGY-06",
+    "kind": "advice_fixture",
+    "category": "strategy",
+    "question": "한 전략은 세후, 다른 전략은 세전 기준으로 계산됐어. 결과를 설명해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "scenario",
+      "fund_variants": {
+        "switch": {
+          "amount": 13500000,
+          "basis": "gross"
+        }
+      },
+      "edits": [],
+      "state_overlay": {
+        "intent": {
+          "purpose": "한 전략은 세후, 다른 전략은 세전 기준으로 계산됐어. 결과를 설명해줘.",
+          "operation": "compare",
+          "analysis_mode": "strategy_compare",
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "contract_switch",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-STRATEGY-07",
+    "kind": "advice_fixture",
+    "category": "strategy",
+    "question": "한 전략이 예산 조건을 충족하지 못했다면 비교를 어떻게 해야 해?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "scenario",
+      "fund_variants": {
+        "switch": {
+          "amount": 13500000,
+          "feasible": false
+        }
+      },
+      "edits": [],
+      "state_overlay": {
+        "intent": {
+          "purpose": "한 전략이 예산 조건을 충족하지 못했다면 비교를 어떻게 해야 해?",
+          "operation": "compare",
+          "analysis_mode": "strategy_compare",
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "contract_switch",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-STRATEGY-08",
+    "kind": "advice_fixture",
+    "category": "strategy",
+    "question": "전환 전략의 검수가 아직 끝나지 않았다면 유지 전략 결과만 설명해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "scenario",
+      "drop_acceptance": [
+        "switch"
+      ],
+      "state_overlay": {
+        "intent": {
+          "purpose": "전환 전략의 검수가 아직 끝나지 않았다면 유지 전략 결과만 설명해줘.",
+          "operation": "compare",
+          "analysis_mode": "strategy_compare",
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "contract_switch",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-FAILURE-01",
+    "kind": "advice_fixture",
+    "category": "failure",
+    "question": "두 검증 후보를 모두 보여줘.",
+    "modes": [
+      "fixture"
+    ],
+    "input": {
+      "fixture": "candidate",
+      "replay_draft": {
+        "summary": "확인된 결과를 안내합니다.",
+        "sections": [
+          {
+            "title": "검토 결과",
+            "body": "[[C0001]]을 최우선으로 추천합니다.",
+            "refs": [
+              "C0001",
+              "C0002"
+            ]
+          }
+        ],
+        "warnings": []
+      },
+      "state_overlay": {
+        "intent": {
+          "purpose": "두 검증 후보를 모두 보여줘.",
+          "operation": "compare",
+          "analysis_mode": "candidate_compare",
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "saving_recommendation",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-FAILURE-02",
+    "kind": "advice_fixture",
+    "category": "failure",
+    "question": "확인된 예상 자산을 알려줘.",
+    "modes": [
+      "fixture"
+    ],
+    "input": {
+      "fixture": "fund",
+      "replay_draft": {
+        "summary": "확인된 결과를 안내합니다.",
+        "sections": [
+          {
+            "title": "검토 결과",
+            "body": "예상 순자산은 99000000원입니다.",
+            "refs": []
+          }
+        ],
+        "warnings": []
+      },
+      "state_overlay": {
+        "intent": {
+          "purpose": "확인된 예상 자산을 알려줘.",
+          "operation": "new",
+          "analysis_mode": null,
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "financial_goal",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-FAILURE-03",
+    "kind": "advice_fixture",
+    "category": "failure",
+    "question": "현재 승인된 적금 후보만 알려줘.",
+    "modes": [
+      "fixture"
+    ],
+    "input": {
+      "fixture": "candidate",
+      "edits": [
+        {
+          "path": [
+            "agent_results",
+            "product",
+            "run_id"
+          ],
+          "value": "stale_run"
+        }
+      ],
+      "state_overlay": {
+        "intent": {
+          "purpose": "현재 승인된 적금 후보만 알려줘.",
+          "operation": "compare",
+          "analysis_mode": "candidate_compare",
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "saving_recommendation",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-FAILURE-04",
+    "kind": "advice_fixture",
+    "category": "failure",
+    "question": "검증된 예상 순자산과 총자산만 알려줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "fund",
+      "edits": [
+        {
+          "path": [
+            "agent_results",
+            "fund",
+            "data",
+            "metrics",
+            0,
+            "value"
+          ],
+          "value": 123
+        }
+      ],
+      "state_overlay": {
+        "intent": {
+          "purpose": "검증된 예상 순자산과 총자산만 알려줘.",
+          "operation": "new",
+          "analysis_mode": null,
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "financial_goal",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-FAILURE-05",
+    "kind": "advice_fixture",
+    "category": "failure",
+    "question": "유지와 전환 전략을 각각 독립적으로 설명해줘.",
+    "modes": [
+      "fixture"
+    ],
+    "input": {
+      "fixture": "scenario",
+      "edits": [
+        {
+          "path": [
+            "execution_plan",
+            "tasks",
+            1,
+            "depends_on"
+          ],
+          "value": [
+            "keep"
+          ]
+        }
+      ],
+      "state_overlay": {
+        "intent": {
+          "purpose": "유지와 전환 전략을 각각 독립적으로 설명해줘.",
+          "operation": "compare",
+          "analysis_mode": "strategy_compare",
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "contract_switch",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-FAILURE-06",
+    "kind": "advice_fixture",
+    "category": "failure",
+    "question": "미검증 전략 초안은 실행 결과인 것처럼 확정하지 말아줘.",
+    "modes": [
+      "fixture"
+    ],
+    "input": {
+      "fixture": "scenario",
+      "state_overlay": {
+        "intent": {
+          "purpose": "미검증 전략 초안은 실행 결과인 것처럼 확정하지 말아줘.",
+          "operation": "compare",
+          "analysis_mode": "strategy_compare",
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "goal_debt_allocation",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-V2-FAILURE-07",
+    "kind": "advice_fixture",
+    "category": "failure",
+    "question": "미검증 전략 초안은 실행 결과인 것처럼 확정하지 말아줘.",
+    "modes": [
+      "fixture"
+    ],
+    "input": {
+      "fixture": "scenario",
+      "state_overlay": {
+        "intent": {
+          "purpose": "미검증 전략 초안은 실행 결과인 것처럼 확정하지 말아줘.",
+          "operation": "compare",
+          "analysis_mode": "strategy_compare",
+          "supplied_values": {},
+          "profile_update_status": "not_needed"
+        },
+        "workflow_report": {
+          "template_gate": {
+            "template_id": "goal_funding_comparison",
+            "decision": "direct",
+            "continuity_template_ids": []
+          }
+        }
+      }
+    }
   }
 ]

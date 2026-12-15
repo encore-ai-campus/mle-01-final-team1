@@ -132,6 +132,7 @@ class OpenAIDecision:
         self.opener=opener or urlopen
         self.apply_reasoning=apply_reasoning
         self.budget=budget
+        self.usage = []  # Request-local API usage; optional diagnostics only.
 
     def __call__(self, turn, catalog, *, reference_context=None):
         # No complete profile or raw long-term memory is sent to this model.
@@ -153,6 +154,8 @@ class OpenAIDecision:
                     headers={'Authorization':'Bearer '+self.key,'Content-Type':'application/json'},method='POST')
         with self.opener(req,timeout=self.timeout) as res:
             raw=json.load(res)
+        if isinstance(raw.get('usage'), dict):
+            self.usage.append({k: raw['usage'][k] for k in ('input_tokens', 'output_tokens', 'total_tokens') if type(raw['usage'].get(k)) is int})
         if raw.get('status')!='completed':
             raise ContractError('DECISION_INCOMPLETE')
         chunks=[c['text'] for item in raw.get('output',[]) for c in item.get('content',[]) if c.get('type')=='output_text']

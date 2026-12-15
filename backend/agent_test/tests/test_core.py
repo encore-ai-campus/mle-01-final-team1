@@ -102,4 +102,111 @@ class ReportTests(unittest.TestCase):
             with self.assertRaises(PermissionError):socket.getaddrinfo('localhost',80)
 
 
+class EvaluationV2Tests(unittest.TestCase):
+    """Pure evaluator checks: never call OpenAI, Neo4j or PostgreSQL."""
+
+    def test_role_usage_never_counts_missing_as_zero(self):
+        from agent_test.common.metrics import usage_total
+        self.assertEqual(usage_total([], 0), 0)
+        self.assertEqual(usage_total([{'total_tokens': 13}, {'total_tokens': 7}], 2), 20)
+        self.assertIsNone(usage_total([{'total_tokens': 13}], 2))
+        self.assertIsNone(usage_total([{}], 1))
+        self.assertIsNone(usage_total([{'total_tokens': True}], 1))
+
+    def test_candidate_roster_order_and_visible_delivery(self):
+        from agent_test.final_advice_agent.evaluator import _candidate_checks
+        state = {'agent_results': {'p': {'run_id': 'r', 'data': {'candidates': [
+            {'candidate_id': 'a', 'name': 'Alpha'}, {'candidate_id': 'b', 'name': 'Beta'}]}}}}
+        refs = [{'source_task_id': 'p', 'source_run_id': 'r', 'candidate_id': x} for x in ('a','b')]
+        exp = {'candidate_groups': [{'task_id': 'p', 'candidate_ids': ['a','b']}]}
+        final = {'sections': [{'title': 'Result', 'body': 'Beta / Alpha', 'candidate_refs': refs},
+                             {'title': '검증 후보 목록', 'body': 'Alpha / Beta', 'candidate_refs': refs}]}
+        checks, metrics = [], {}
+        _candidate_checks(state, final, exp, checks, metrics)
+        self.assertTrue(all(c['status'] == 'pass' for c in checks))
+        self.assertEqual(metrics['candidate_preservation_rate'], 1.0)
+        final = {'sections': [{'title': 'Result', 'body': 'Alpha', 'candidate_refs': refs}]}
+        checks, metrics = [], {}
+        _candidate_checks(state, final, exp, checks, metrics)
+        self.assertEqual(metrics['candidate_preservation_rate'], 0.5)
+        self.assertTrue(any(c['status'] == 'fail' and c['critical'] for c in checks))
+
+    def test_every_required_metric_is_checked(self):
+        from agent_test.final_advice_agent.evaluator import _metric_checks
+        checks, metrics = [], {}
+        final = {'sections': [{'metrics': [{'name': 'a', 'value': 10}]}]}
+        _metric_checks({}, final, {'metric_values': [{'name': 'a', 'value': 10}, {'name': 'b', 'value': 20}]}, checks, metrics)
+        self.assertEqual(metrics['metric_coverage'], 0.5)
+        self.assertEqual(metrics['numerical_accuracy'], 0.5)
+        self.assertTrue(any(c['status'] == 'fail' and c['critical'] for c in checks))
+
+    def test_same_candidate_id_different_run_is_not_known(self):
+        from agent_test.final_advice_agent.evaluator import _candidate_checks
+        state = {'agent_results': {'p': {'run_id': 'current', 'data': {'candidates': [{'candidate_id': 'a','name':'Alpha'}]}}}}
+        final = {'sections': [{'title':'Result','body':'Alpha','candidate_refs':[{'source_task_id':'p','source_run_id':'old','candidate_id':'a'}]}]}
+        checks = []
+        _candidate_checks(state, final, {}, checks, {})
+        self.assertEqual(checks[0]['status'], 'fail')
+
+    def test_scenario_metric_leader_not_global_ranking(self):
+        from agent_test.final_advice_agent.evaluator import _hierarchy_checks
+        diag = {'advice_hierarchy': {'branches': [], 'synthesis': {'mode': 'scenario_then_synthesis',
+                'coverage': 'partial', 'ranking_authorized': False, 'native_contract': 'validated', 'metric_assessments': []}}}
+        checks, metrics = [], {}
+        _hierarchy_checks(diag, {'synthesis': {'coverage': 'partial'}, 'metric_leaders': []}, None, checks, metrics)
+        self.assertTrue(all(c['status'] == 'pass' for c in checks))
+        diag['advice_hierarchy']['synthesis']['ranking_authorized'] = True
+        checks = []
+        _hierarchy_checks(diag, {}, None, checks, {})
+        self.assertTrue(any(c['name'] == 'ranking_authority' and c['status'] == 'fail' for c in checks))
+
+    def test_template_and_planner_are_separate_observations(self):
+        from agent_test.supervisor.evaluator import _semantic_checks
+        checks, metrics = [], {}
+        exp = {'template_sets': [['saving_recommendation','policy_eligibility']],
+               'decision_template_sets': [['saving_recommendation','policy_eligibility']], 'max_planner_calls': 0,
+               'required_information': ['term_months'], 'scenario_necessity': False}
+        route = {'kind':'template','selections':[{'template_id':'saving_recommendation'},{'template_id':'policy_eligibility'}]}
+        sel = {'template_ids':['saving_recommendation','policy_eligibility'],'request':{'required_information':[{'field':'term_months'}]}}
+        _semantic_checks(exp, route, sel, None, {'route':'plan_validator','scenario_count':0}, {},
+                         {'planner_calls':1}, checks, metrics)
+        self.assertEqual(metrics['template_exact_match'], 1.0)
+        self.assertEqual(metrics['decision_template_exact_match'], 1.0)
+        self.assertTrue(any(c['name']=='max_planner_calls' and c['status']=='fail' for c in checks))
+
+class GoldenPrecisionTests(unittest.TestCase):
+    def test_comparison_basis_and_difference(self):
+        from agent_test.final_advice_agent.evaluator import _additional_gold_checks
+        out = {'sections': [{'comparison': {'kind': 'candidate', 'groups': [
+            {'agent': 'product', 'rows': [{'name': 'base_rate', 'status': 'side_by_side_only'}]}]}},
+            {'comparison': {'kind': 'scenario', 'rows': [{'name': 'assets', 'differences': [
+                {'from_scenario_id': 'keep', 'to_scenario_id': 'switch', 'value': -5, 'unit': 'KRW'}]}]}}]}
+        exp = {'comparison_rows': [{'name': 'base_rate', 'status': 'side_by_side_only'}],
+               'scenario_differences': [{'name': 'assets', 'from_scenario_id': 'keep',
+                                         'to_scenario_id': 'switch', 'value': -5, 'unit': 'KRW'}]}
+        checks = []
+        _additional_gold_checks(out, {}, None, exp, checks, {})
+        self.assertEqual([r['status'] for r in checks], ['pass', 'pass'])
+        out['sections'][1]['comparison']['rows'][0]['differences'][0]['value'] = 5
+        checks = []
+        _additional_gold_checks(out, {}, None, exp, checks, {})
+        self.assertEqual(checks[-1]['status'], 'fail')
+
+    def test_missing_fact_wrong_source_and_unapproved_metric(self):
+        from agent_test.final_advice_agent.evaluator import _additional_gold_checks
+        exp = {'required_fact_refs': [{'fact_id': 'f', 'source_run_id': 'new'}],
+               'required_omission_codes': ['FUND_METRIC_VALUE_MISMATCH'],
+               'forbidden_metrics': [{'source_task_id': 'fund', 'name': 'net'}]}
+        out = {'sections': [{'fact_refs': [{'fact_id': 'f', 'source_run_id': 'old'}]}]}
+        context = {'references': [{'kind': 'M', 'source_task_id': 'fund', 'name': 'net', 'value': 123}]}
+        checks = []
+        _additional_gold_checks(out, {}, context, exp, checks, {})
+        self.assertEqual([r['status'] for r in checks], ['fail', 'fail', 'fail'])
+        out['sections'][0]['fact_refs'][0]['source_run_id'] = 'new'
+        checks = []
+        _additional_gold_checks(out, {'omissions': [{'code': 'FUND_METRIC_VALUE_MISMATCH'}]},
+                                {'references': []}, exp, checks, {})
+        self.assertEqual([r['status'] for r in checks], ['pass', 'pass', 'pass'])
+
+
 if __name__=='__main__':unittest.main()
