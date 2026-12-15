@@ -18,6 +18,8 @@ import json
 import os
 import re
 from urllib.request import Request, urlopen
+from agent.graph.execution_policy import model_open
+from agent.supervisor.services.llm.model_settings import model_for
 
 from agent.contracts.search_spec import FACT_FIELDS
 from agent.supervisor.planning.tasks.lookup_catalog import LOOKUPS
@@ -153,7 +155,8 @@ class LiveInfoClassifier:
     """One structured classification call; it proposes, verify_info decides."""
 
     def __init__(self, model=None, timeout=15):
-        self.model = model or os.getenv('SUPERVISOR_DECISION_MODEL') or os.getenv('SUPERVISOR_PLANNING_MODEL') or os.getenv('OPENAI_MODEL')
+        # Legacy info schema is not the fine-tuned route schema.
+        self.model = (model or '').strip() or model_for('planning')
         self.key = os.getenv('OPENAI_API_KEY')
         self.timeout = timeout
         if not self.model or not self.key:
@@ -166,7 +169,7 @@ class LiveInfoClassifier:
                 'max_output_tokens': 400}
         req = Request('https://api.openai.com/v1/responses', data=json.dumps(body, ensure_ascii=False).encode(),
                       headers={'Authorization': 'Bearer ' + self.key, 'Content-Type': 'application/json'}, method='POST')
-        with urlopen(req, timeout=self.timeout) as res:
+        with model_open(req, timeout=self.timeout, role='info_classifier', opener=urlopen) as res:
             raw = json.load(res)
         if raw.get('status') != 'completed':
             raise ValueError('INFO_CLASSIFIER_INCOMPLETE')

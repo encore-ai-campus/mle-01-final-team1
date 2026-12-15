@@ -72,6 +72,27 @@ class TemplateSupervisor(ContractSupport):
             return decision
         self.decider=guided
 
+    @classmethod
+    def from_env(cls, *, ports=None, budget=None, planner=None, **kwargs):
+        """Shared real web/CLI factory; direct injected constructors remain offline.
+
+        Load the existing dotenv via the real planner before resolving settings.
+        No model name or extra deployment flag is required by this factory.
+        """
+        from agent.graph.execution_policy import enabled
+        from agent.supervisor.services.llm.openai_api import OpenAIDecider
+        from agent.supervisor.services.llm.model_settings import semantic_routing_enabled
+        from agent.supervisor.planning.tasks.info_catalog import live_info_classifier
+
+        planner = OpenAIDecider.from_env() if planner is None else planner
+        if kwargs.get('adaptive') is None:
+            kwargs['adaptive'] = enabled('SUPERVISOR_ADAPTIVE_ENABLED', True)
+        if kwargs.get('semantic_enabled') is None:
+            kwargs['semantic_enabled'] = kwargs['adaptive'] and semantic_routing_enabled()
+        if 'info_classifier' not in kwargs:
+            kwargs['info_classifier'] = live_info_classifier() if kwargs['adaptive'] else None
+        return cls(decide=planner, ports=ports, budget=budget, **kwargs)
+
     def _preview(self,work,question,tid):
         """Generate only local guidance using already obtained observations."""
         self.last_template_id=tid
@@ -108,7 +129,8 @@ class TemplateSupervisor(ContractSupport):
         """Semantic information route: the model proposes, verify_info grounds every slot."""
         if self.info_classifier is None or len(question)>300:return None
         if self.budget is not None and not self.budget.can_work(min_seconds=4,min_calls=1):return None
-        try:raw=self.info_classifier(question)
+        try:
+            with budget_scope(self.budget):raw=self.info_classifier(question)
         except Exception:self._note('INFO_CLASSIFIER_FAILED');return None
         label=raw.get('template_id') if isinstance(raw,dict) else None
         accepted=verify_info(question,raw)

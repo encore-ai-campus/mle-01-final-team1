@@ -13,7 +13,6 @@ from agent.node_agents.search.retrieval import live_search
 from agent.node_agents.search.selector import live_review
 from agent.graph.execution_policy import ExecutionBudget, get_budget, env_int
 from agent.supervisor.supervisor_main import Supervisor
-from agent.supervisor.node_planning.info_catalog import live_info_classifier
 from agent.supervisor.tools.integration import bind_mvp_ports
 from services.observability import get_langfuse_handler
 
@@ -30,7 +29,7 @@ def _supervisor(config):
     local_trace = trace_for_config(config)
     bound_ports = trace_ports(bound_ports, local_trace)
     trace_options = {'trace_sink': supervisor_sink(local_trace)} if local_trace is not None else {}
-    return Supervisor(ports=bound_ports, budget=budget, info_classifier=live_info_classifier(), **trace_options)
+    return Supervisor.from_env(ports=bound_ports, budget=budget, **trace_options)
 
 
 @lru_cache(maxsize=1)

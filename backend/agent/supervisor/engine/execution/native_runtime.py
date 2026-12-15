@@ -13,6 +13,7 @@ import os
 
 from agent.supervisor.engine.semantic_contracts import ContractError, Route, Turn, Requirement
 from agent.supervisor.engine.decision.selector import OpenAIDecision
+from agent.supervisor.services.llm.model_settings import model_for, semantic_routing_enabled
 from agent.supervisor.context.continuity.session import active_snapshot, decision_view
 from agent.supervisor.context.continuity.relation import validate_relation, FOLLOWUPS
 from agent.supervisor.planning.semantic.catalog import from_native
@@ -76,25 +77,28 @@ class Selected:
 def make_selector(budget):
     """Use the existing request-wide budget, not a second execution budget."""
     from agent.graph.execution_policy import budget_scope, model_open, apply_reasoning, env_int
-    if not os.getenv('SUPERVISOR_DECISION_MODEL', '').strip() or not os.getenv('OPENAI_API_KEY', '').strip():
+    model = model_for('decision')
+    key = os.getenv('OPENAI_API_KEY', '').strip()
+    if not model or not key:
         return None
     @contextmanager
     def opener(req, *, timeout):
         with budget_scope(budget):
             with model_open(req, timeout=timeout, role='decision') as response:
                 yield response
-    return OpenAIDecision(timeout=env_int('SUPERVISOR_DECISION_TIMEOUT_SECONDS', 20, 1, 120),
+    return OpenAIDecision(model=model, key=key,
+                         timeout=env_int('SUPERVISOR_DECISION_TIMEOUT_SECONDS', 20, 1, 120),
                          opener=opener, apply_reasoning=apply_reasoning, budget=budget)
 
 
 def configured_selector(supervisor, explicit, enabled, injected_planner):
-    if enabled is False or (enabled is None and os.getenv('SUPERVISOR_SEMANTIC_ROUTING_ENABLED', 'true').strip().lower() in {'0', 'false', 'no', 'off'}):
+    if enabled is False or (enabled is None and not semantic_routing_enabled()):
         return None
     if explicit is not None:
         return explicit
-    # Existing test/evaluator injection must not silently create live API calls.
-    explicit_env = os.getenv('SUPERVISOR_SEMANTIC_ROUTING_ENABLED', '').strip().lower() in {'1', 'true', 'yes', 'on'}
-    if injected_planner and enabled is not True and not explicit_env:
+    # Only the live factory or explicit injection can opt into a real selector.
+    # An ambient environment flag must not turn a fixture into a paid API call.
+    if injected_planner and enabled is not True:
         return None
     return make_selector(supervisor.budget)
 

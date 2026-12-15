@@ -140,7 +140,8 @@ def model_quotes(question, allowed, *, context=None, budget=None):
     if re.search(r'아니라|아닌데|말고|미만|이상|이하|정정|가정|(?:저축|납입|예치)(?:을|를)?\s*(?:안|못|하지)',question):
         return {}
     key = os.getenv('OPENAI_API_KEY', '').strip()
-    model = (os.getenv('SUPERVISOR_DECISION_MODEL') or os.getenv('SUPERVISOR_PLANNING_MODEL') or os.getenv('OPENAI_MODEL', '')).strip()
+    from agent.supervisor.services.llm.model_settings import model_for
+    model = model_for('planning')
     if not key or not model:
         return {}
     from agent.graph.execution_policy import model_open, budget_scope
