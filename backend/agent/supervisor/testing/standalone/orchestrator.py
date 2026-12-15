@@ -217,7 +217,7 @@ class Supervisor:
         deferred=[]
         excluded={x['agent'] for x in route.excluded_agents}
         for s in route.selections:
-            t=self.catalog[s.template_id]
+            self.catalog[s.template_id]  # Preserve template lookup validation.
             scope=s.scope
             reqs=[r for r in request['required_information'] if scope in r['consumers']]
             missing=[r for r in reqs if (r['scope'],r['field']) not in ctx['resolved']]

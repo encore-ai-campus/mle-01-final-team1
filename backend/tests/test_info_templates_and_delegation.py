@@ -87,7 +87,7 @@ def test_information_template_plans_agent_and_order_only(question, raw, expected
     sup, state = _supervisor(question, lambda q: deepcopy(raw))
     out = sup.run(state, use_graph=False)
     assert out.next_node == 'plan_validator'
-    assert sup.template_gate == {'template_id': raw['template_id'], 'decision': 'direct'}
+    assert sup.template_gate == {'template_id': raw['template_id'], 'decision': 'direct', 'continuity_template_ids': [raw['template_id']]}
     tasks = out.update['execution_plan']['tasks']
     assert [(t['agent'], t['search_spec']['mode']) for t in tasks] == expected
     for task in tasks:

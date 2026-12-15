@@ -1,6 +1,5 @@
 """Contract tests for Profile-Memory v1.0 adapter. No LLM, DB or network calls."""
 import unittest
-from copy import deepcopy
 
 from agent.supervisor.engine.semantic_contracts import ContractError, Requirement, Route, Selection, Template, Turn
 from agent.supervisor.planning.semantic.composer import compose

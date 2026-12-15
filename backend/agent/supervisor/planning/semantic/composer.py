@@ -1,5 +1,4 @@
 """Deterministic scoped template composition; no LLM or DB reads."""
-from copy import deepcopy
 from uuid import uuid4
 from agent.supervisor.engine.semantic_contracts import ContractError, MEMORY_POLICIES
 

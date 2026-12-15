@@ -4,7 +4,7 @@ from copy import deepcopy
 from types import SimpleNamespace
 
 from agent.supervisor.planning.scenarios.advice_flow import describe_advice_flow, _handoff_from_resolved, prepare_synthesis
-from agent.supervisor.planning.scenarios.registry import draft_only, strategy_ids
+from agent.supervisor.planning.scenarios.registry import draft_only
 from agent.supervisor.planning.tasks.compiler import compile_template
 from agent.supervisor.planning.tasks.registry import REGISTRY
 from agent.supervisor.planning.tasks.catalog_view import EXAMPLES

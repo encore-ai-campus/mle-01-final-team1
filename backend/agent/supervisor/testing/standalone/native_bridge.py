@@ -5,7 +5,7 @@ native workflow must still perform plan/intent/approval/candidate validation.
 """
 from copy import deepcopy
 from contextlib import contextmanager
-from agent.supervisor.engine.semantic_contracts import ContractError, LegacyRouteRequired
+from agent.supervisor.engine.semantic_contracts import LegacyRouteRequired
 from agent.supervisor.planning.semantic.composer import is_profile_field
 
 class NativeCompiler:

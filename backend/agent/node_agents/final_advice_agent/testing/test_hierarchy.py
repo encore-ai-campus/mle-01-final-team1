@@ -8,7 +8,7 @@ from ..agent import prepare_advice, run_final_advice, run_safe_fallback
 from ..individual_advice.registry import REGISTRY, strategy_for
 from ..scenario_synthesis import synthesizer
 from ..tools.response_builder import build_advice
-from .fixtures import ReplayModel, case, task, product, fund, state, policy, review
+from .fixtures import ReplayModel, case, task, policy, review
 
 
 def candidate_ids(result):
