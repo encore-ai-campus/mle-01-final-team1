@@ -14,7 +14,10 @@ import os
 from agent.supervisor.engine.semantic_contracts import ContractError, Route, Turn, Requirement
 from agent.supervisor.engine.decision.selector import OpenAIDecision
 from agent.supervisor.services.llm.model_settings import model_for, semantic_routing_enabled
-from agent.supervisor.context.continuity.session import active_snapshot, decision_view
+from agent.supervisor.context.continuity.session import (
+    active_snapshot, decision_view, CONTEXTUAL_TEMPLATES, resolve_template_context,
+)
+from agent.supervisor.engine.execution.recipe_runtime import validate_recipe_plan
 from agent.supervisor.context.continuity.relation import validate_relation, FOLLOWUPS
 from agent.supervisor.planning.semantic.catalog import from_native
 from agent.supervisor.planning.semantic.composer import compose, scope_fields
@@ -45,6 +48,7 @@ class Selected:
     allowed_agents: frozenset | None = None
     scenario_template: str | None = None
     active_context: dict | None = None
+    template_context: dict | None = None
 
     def guidance(self):
         return {
@@ -55,6 +59,7 @@ class Selected:
                           for s in self.route.selections],
             'excluded_agents': list(self.route.excluded_agents),
             'reference': self.route.reference,
+            **({'template_context': deepcopy(self.template_context)} if self.template_context else {}),
             'execution_blueprints': deepcopy(self.blueprints or []),
             'scenario_template': self.scenario_template,
             'scenario_execution_policy': ('guidance_only' if draft_only(self.scenario_template) else 'native_validated') if self.scenario_template else None,
@@ -204,6 +209,9 @@ def choose(supervisor, source, question, rule_id, *, busy, continuing, fast, sce
             if verified and verified[0] == ids[0]:
                 chosen.template_id, chosen.public_slots = verified
                 chosen.guided_only = False
+        elif len(ids) == 1 and ids[0] in CONTEXTUAL_TEMPLATES:
+            # Context-dependent recipes remain bounded planner guidance.
+            chosen.template_id = ids[0]
         elif len(ids) == 1 and ids[0] in PERSONAL:
             chosen.template_id = ids[0]
             chosen.guided_only = constrained
@@ -380,6 +388,10 @@ def enter(supervisor, source, question, selection):
     from agent.supervisor.engine.adaptive_decision import safe_new_turn
     from agent.graph.execution_policy import budget_scope
     tid = selection.template_id
+    # Capture only the authenticated advice port, not a long-term Memory port.
+    needs_template_context = any(c.template_id in CONTEXTUAL_TEMPLATES for c in selection.route.selections)
+    prior_port = getattr(supervisor.ports, 'load_advice_snapshot', None) if needs_template_context else None
+    prior_source = {**source, 'memory': deepcopy(source.get('memory') or {})} if needs_template_context else None
     apply_memory_opt_out(supervisor, selection, source)
     if tid in INFO and selection.public_slots is not None and not selection.guided_only:
         try:
@@ -403,6 +415,12 @@ def enter(supervisor, source, question, selection):
     if selection.scenario_template in {'contract_switch','deposit_switch','policy_switch','loan_refinance','loan_repayment','debt_vs_savings','contract_maturity'}:
         supervisor._contract_intake(work)
     checked_source = source_with_reads(work)
+    if needs_template_context:
+        # Reuse a verified active advice reference only on explicit follow-up.
+        # No new State keys, long-term lookup, profile writes, or LLM calls.
+        selection.template_context = resolve_template_context(
+            selection, prior_source, work, prior_port=prior_port,
+            allow_reads=allow_reads and (supervisor.budget is None or supervisor.budget.can_work(min_seconds=4, min_calls=1)))
     try:
         selection.blueprints = build_blueprints(selection, checked_source)
     except Exception as exc:
@@ -470,6 +488,10 @@ def enter(supervisor, source, question, selection):
             except Exception:
                 supervisor._note('SEMANTIC_PROMOTION_REJECTED')
         supervisor._preview(work, question, tid)
+    if tid in CONTEXTUAL_TEMPLATES:
+        supervisor.last_template_id = tid
+        supervisor._emit('template_route', {'template_id': tid, 'runtime_mode': flow_for(tid).mode,
+                         'resumed': False}, route='context_read')
     supervisor._route('advanced', 'semantic_guided_reason')
     return work
 
@@ -505,4 +527,8 @@ def enforce_exclusions(selection, decision):
         raise SupervisorContractError('TEMPLATE_AGENT_OUT_OF_SCOPE: 선택 템플릿에 없는 전문 업무를 임의로 추가하지 마세요.')
     if excluded and any(isinstance(t, dict) and t.get('agent') in excluded for t in tasks):
         raise SupervisorContractError('SEMANTIC_EXCLUDED_AGENT: 명시적으로 제외한 전문 업무를 계획에서 제거하세요.')
+    try:
+        validate_recipe_plan(selection, tasks)
+    except (ValueError, TypeError, KeyError) as exc:
+        raise SupervisorContractError(f'FOLLOWUP_PLAN_INVALID: {exc}. 지정 대상 및 검증된 선행 결과를 확인하세요.') from exc
     return decision
