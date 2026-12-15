@@ -7,14 +7,14 @@ from dataclasses import dataclass, field
 from copy import deepcopy
 from uuid import uuid4
 import re
-from ..node_planning.registry import REGISTRY
-from ..node_planning.router import select_rule
-from ..node_planning.calculation_catalog import CALCULATIONS,parse_calculation
-from ..node_planning.lookup_catalog import LOOKUPS,parse_lookup
-from ..context.intake import extract, fact, parse_single, check_value
-from ..context.collector import collect, fixture_ports, merge_context
-from ..node_planning.compiler import compile_template, value
-from ..context.requirements import requirements, derive, conflicts
+from agent.supervisor.planning.tasks.registry import REGISTRY
+from agent.supervisor.planning.tasks.router import select_rule
+from agent.supervisor.planning.tasks.calculation_catalog import CALCULATIONS,parse_calculation
+from agent.supervisor.planning.tasks.lookup_catalog import LOOKUPS,parse_lookup
+from agent.supervisor.context.intake import extract, fact, parse_single, check_value
+from agent.supervisor.context.collector import collect, fixture_ports, merge_context
+from agent.supervisor.planning.tasks.compiler import compile_template, value
+from agent.supervisor.context.requirements import requirements, derive, conflicts
 
 @dataclass
 class Session:
@@ -137,5 +137,8 @@ class PlanningEngine:
             result['direct_template_match']=bool(match and match[0]==selected)
             if not result['direct_template_match']:
                 result['control_flow']['runtime_mode']='recipe_guided_only_for_this_input'
+        if compiled.get('scenario_execution_policy')=='guidance_only':
+            result['execution_allowed']=False
+            if not pending:result['next_node']='review_or_adaptive'
         result['template_sources']={'scenario':'scenario_planning/registry.py','node':'node_planning/compiler.py','recipe':'node_planning/recipes/'}
         return result,session

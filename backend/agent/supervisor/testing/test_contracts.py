@@ -10,15 +10,15 @@ from typing import Any, TypedDict
 from unittest.mock import patch
 from urllib.error import HTTPError
 
-from ..candidate_budget import FACT_LIMIT, MAX_CANDIDATES_PER_AGENT
-from ..contracts import (SupervisorContractError, execution_waves, normalize_plan,
+from agent.supervisor.planning.candidate_budget import FACT_LIMIT, MAX_CANDIDATES_PER_AGENT
+from agent.supervisor.engine.contracts import (SupervisorContractError, execution_waves, normalize_plan,
                          validate_plan, validate_decision, validate_intent_scenarios, scenario_plan_view)
-from ..llm.openai_api import OpenAIDecider, OpenAIConnectionError
-from ..state import copy_main_source
-from ..supervisor_main import Supervisor
-from ..tools.ports import MEMORY_TYPES, SupervisorPorts, normalize_memory_result, validate_memory_request
-from ..tools.memory import initial_memory, merge_memory
-from ..tools.scenarios import prepare_scenarios
+from agent.supervisor.services.llm.openai_api import OpenAIDecider, OpenAIConnectionError
+from agent.supervisor.engine.state import copy_main_source
+from agent.supervisor.supervisor_main import Supervisor
+from agent.supervisor.services.ports import MEMORY_TYPES, SupervisorPorts, normalize_memory_result, validate_memory_request
+from agent.supervisor.services.memory import initial_memory, merge_memory
+from agent.supervisor.services.scenarios import prepare_scenarios
 
 # Search tasks carry the structured Search v4 command (search_spec is required).
 PRODUCT_SPEC = {"mode": "recommendations", "product_types": ["savings"]}
@@ -365,7 +365,7 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(fixed.tool_calls, 0)
 
     def test_combined_scenario_baseline_cannot_bypass_verification(self):
-        from ..tools.scenarios import prepare_verified_scenarios
+        from agent.supervisor.services.scenarios import prepare_verified_scenarios
         args = self._scenario_inputs()
         args["baseline_ref"] = "verified_snapshot"
         args["scenarios"][0]["assumptions"]["holding_actions"] = [{"action": "keep", "holding_ref": "holding_a"}]
@@ -404,7 +404,7 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(out.tool_calls, 1)
 
     def test_compact_context_keeps_current_facts_and_denied_memory_out(self):
-        from ..nodes.reason import build_context
+        from agent.supervisor.engine.nodes.reason import build_context
         source = {"conversation_summary": "이전 대화 요약", "messages": [{"type": "human", "content": "최신 질문"}] + [{"type": "ai", "content": f"설명 {i}"} for i in range(8)],
                   "financial_profile": {"monthly_net_income_krw": 0, "monthly_living_expenses_krw": None},
                   "pending_input": [{"id": "q1", "status": "pending", "question": "필수 질문"}],
@@ -436,7 +436,7 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(state, before)
 
     def test_latest_memory_overflow_only_once(self):
-        from ..nodes.reason import build_context
+        from agent.supervisor.engine.nodes.reason import build_context
         records = [{"memory_id": f"m{i}", "memory_type": "user_preference", "content": f"선호 {i}", "source_ref": f"a{i}"} for i in range(12)]
         state = {"source": {}, "observations": [{"name": "retrieve_memory", "request": {"query": "선호"}, "result": {"retrieval_status": "found", "retrieved": records}}]}
         context = build_context(Supervisor(decide=lambda _: {}), state, 2)
@@ -455,7 +455,7 @@ class ContractTests(unittest.TestCase):
             if exc.name == "langgraph":
                 self.skipTest("LangGraph 설치 환경에서 부모 Command 검사를 실행하세요.")
             raise
-        from ..graph import build_main_supervisor_node
+        from agent.supervisor.engine.graph import build_main_supervisor_node
 
         class ParentTestState(TypedDict, total=False):
             messages: list[dict[str, Any]]
@@ -498,7 +498,7 @@ class ContractTests(unittest.TestCase):
             if exc.name in {"agent.memory", "agent.memory.memory_service"}:
                 self.skipTest("팀 Memory MVP가 설치된 프로젝트에서 실행하세요.")
             raise
-        from ..tools.integration import memory_ports
+        from agent.supervisor.services.integration import memory_ports
         service = MemoryService()
         self.assertEqual(service.save_memory({"memory_type": "user_preference", "content": "대출을 선호하지 않음", "source_ref": "a1"}, authenticated_user_id="owner")["status"], "saved")
         service.save_memory({"memory_type": "recommendation", "content": "적금 추천", "source_ref": "a2"}, authenticated_user_id="other")
@@ -594,7 +594,7 @@ class CandidateAndFollowupTests(unittest.TestCase):
         self.assertEqual(tasks["common"]["fact_limit"], FACT_LIMIT)
 
     def test_server_limit_not_llm_owned(self):
-        from ..candidate_budget import validate_candidate_limits
+        from agent.supervisor.planning.candidate_budget import validate_candidate_limits
         draft = self._task("p")
         draft["candidate_limit"] = 999
         state, _ = self._execute(self._plan([draft]))
@@ -605,7 +605,7 @@ class CandidateAndFollowupTests(unittest.TestCase):
             validate_candidate_limits(plan, None)
 
     def test_dispatch_and_collect_limits(self):
-        from ..candidate_budget import search_agent_input, validate_candidate_output
+        from agent.supervisor.planning.candidate_budget import search_agent_input, validate_candidate_output
         state, _ = self._execute(self._plan([self._task("p")]))
         task = state["execution_plan"]["tasks"][0]
         task["run_id"] = "r1"
@@ -698,7 +698,7 @@ class CandidateAndFollowupTests(unittest.TestCase):
             prepare_scenarios({"scenarios": [{"label": "A", "assumptions": {"allocation_pct": valid}}, {"label": "B", "assumptions": {"allocation_pct": {"c": 100}}}]})
 
     def test_limit_changes_invalidate_old_completed_runs(self):
-        from ..candidate_budget import apply_candidate_limits
+        from agent.supervisor.planning.candidate_budget import apply_candidate_limits
         draft = {"tasks": [self._task("p")]}
         old = normalize_plan(draft, None, False)
         old["tasks"][0].update(status="completed", run_id="old_run")
@@ -806,7 +806,7 @@ class ClarificationTests(unittest.TestCase):
     def test_read_error_and_denial_not_missing_or_retried(self):
         for mode in ("failed", "access_denied", "unavailable", "not_loaded"):
             with self.subTest(mode=mode):
-                from ..tools.profile_inspection import inspect_fields
+                from agent.supervisor.services.profile_inspection import inspect_fields
                 calls = []
                 def read(fields):
                     calls.append(fields)
@@ -825,7 +825,7 @@ class ClarificationTests(unittest.TestCase):
                 self.assertEqual(len(calls), 0 if mode == "not_loaded" else 1)
 
     def test_profile_status_normalization_and_unresolved_values_rejected(self):
-        from ..tools.ports import normalize_profile_result
+        from agent.supervisor.services.ports import normalize_profile_result
         result = normalize_profile_result({"profile": {}, "missing_info": ["monthly_net_income_krw", self.income],
                                            "field_status": {self.income: "ambiguous"}})
         self.assertEqual(result["missing_info"], [])
@@ -856,7 +856,7 @@ class ClarificationTests(unittest.TestCase):
         self.assertNotIn("financial_profile_changes", out.update)
 
     def test_question_dedup_and_id_reservation(self):
-        from ..clarification import merge_pending_questions
+        from agent.supervisor.context.clarification import merge_pending_questions
         source = {"pending_input": [{"id": "ask_01", "question": "소득?", "fields": ["monthly_net_income_krw"],
                                      "target": "profile", "scenario_id": None, "status": "pending"},
                                     {"id": "ask_02", "question": "목표?", "fields": ["purpose"], "target": "supervisor",
@@ -871,7 +871,7 @@ class ClarificationTests(unittest.TestCase):
         self.assertEqual(source, before)
 
     def test_invalid_questions_rejected(self):
-        from ..clarification import merge_pending_questions
+        from agent.supervisor.context.clarification import merge_pending_questions
         src = {"pending_input": [{"id": "ask_01", "question": "소득?", "fields": [self.income], "target": "profile", "scenario_id": None, "status": "resolved"}]}
         for draft in (self._ask([self.income], id="ask_01"), self._ask(["fake_field"]),
                       self._ask([self.income], target="unknown_task"), self._ask([self.income], scenario_id="unknown"),
@@ -892,7 +892,7 @@ class ClarificationTests(unittest.TestCase):
         self.assertEqual(out.update["pending_input"][0]["target"], "fund_a")
 
     def test_validated_answer_resume_keeps_turn_and_invalidates_prior_run(self):
-        from ..clarification import resolve_validated_answers
+        from agent.supervisor.context.clarification import resolve_validated_answers
         source = self._source()
         source["phase"] = "waiting_for_user"
         source["intent"] = self._plan()["intent"]
@@ -926,7 +926,7 @@ class ClarificationTests(unittest.TestCase):
             Supervisor(decide=lambda _: self._plan(), max_repairs=0).run(src, use_graph=False)
 
     def test_rephrase_same_id_and_reject_overlapping_questions(self):
-        from ..clarification import merge_pending_questions
+        from agent.supervisor.context.clarification import merge_pending_questions
         src = {"pending_input": [{"id": "q1", "question": "월 소득?", "fields": [self.income],
                                   "target": "profile", "scenario_id": None, "status": "pending"}]}
         draft = self._ask([self.income], id="q1")["pending_input"]
@@ -976,8 +976,8 @@ class SuppliedValuesRegressionTests(unittest.TestCase):
                                       "available_assets_krw": 5000000, "monthly_debt_payment_krw": 0}}
 
     def test_schema_and_validator_share_canonical_keys(self):
-        from ..llm.adapter import DecisionSchema
-        from ..tools.profile_fields import SUPPLIED_FIELDS, RECORD_FIELDS
+        from agent.supervisor.services.llm.adapter import DecisionSchema
+        from agent.supervisor.services.profile_fields import SUPPLIED_FIELDS, RECORD_FIELDS
         schema = DecisionSchema.model_json_schema()["$defs"]["IntentDraftSchema"]["properties"]["supplied_values"]
         object_schema = next(s for s in schema["anyOf"] if s.get("type") == "object")
         self.assertFalse(object_schema["additionalProperties"])
@@ -1032,7 +1032,7 @@ class SuppliedValuesRegressionTests(unittest.TestCase):
         self.assertNotIn("financial_profile_changes", out.update)
 
     def test_canonical_dotted_fields_normalize_without_coercion(self):
-        from ..tools.profile_fields import normalize_supplied_values
+        from agent.supervisor.services.profile_fields import normalize_supplied_values
         raw = {"financial_profile.monthly_net_income_krw": 2700000,
                "monthly_net_income_krw": 2700000, "basic_profile.owns_home": False,
                "financial_profile.monthly_debt_payment_krw": 0,
@@ -1053,7 +1053,7 @@ class SuppliedValuesRegressionTests(unittest.TestCase):
                 normalize_supplied_values(bad)
 
     def test_invalid_relative_goal_is_not_guessed_or_silently_dropped(self):
-        from ..tools.profile_fields import normalize_supplied_values
+        from agent.supervisor.services.profile_fields import normalize_supplied_values
         draft = {"financial_profile.monthly_net_income_krw": 2700000,
                  "goals": [{"goal_id": None, "goal_type": "savings", "target_amount_krw": 30000000,
                             "target_amount_type": "total", "target_date": "3년 이내",
@@ -1078,8 +1078,8 @@ class SuppliedValuesRegressionTests(unittest.TestCase):
         self.assertEqual(execution_waves(out.update["execution_plan"]), [["feasibility", "savings"]])
 
     def test_structured_goal_and_save_boundaries_are_preserved(self):
-        from ..nodes.plan import merged_intent
-        from ..tools.profile_fields import validate_overlay
+        from agent.supervisor.engine.nodes.plan import merged_intent
+        from agent.supervisor.services.profile_fields import validate_overlay
         source = {"basic_profile": {"goals": [{"goal_id": "old", "goal_type": "emergency_fund",
                   "status": "active", "target_amount_krw": 3000000}]}}
         before = deepcopy(source)
@@ -1128,9 +1128,9 @@ class StateBoundaryTests(unittest.TestCase):
     """Supervisor 전용 입력·반환·State 권한의 무과금 회귀 검사."""
 
     def test_tool_input_and_question_schemas_are_explicit(self):
-        from ..llm.adapter import DecisionSchema
-        from ..tools.profile_fields import READ_FIELDS, REPRESENTATIVE
-        from ..tools.scenarios import ASSUMPTION_PROPERTIES
+        from agent.supervisor.services.llm.adapter import DecisionSchema
+        from agent.supervisor.services.profile_fields import READ_FIELDS, REPRESENTATIVE
+        from agent.supervisor.services.scenarios import ASSUMPTION_PROPERTIES
         defs = DecisionSchema.model_json_schema()["$defs"]
         for name in ("ProfileInspectSchema", "ProfilePrepareSchema", "MemorySearchSchema", "PendingQuestionSchema"):
             self.assertFalse(defs[name]["additionalProperties"])
@@ -1147,7 +1147,7 @@ class StateBoundaryTests(unittest.TestCase):
                 validate_decision({**decision, key: value})
 
     def test_inspect_without_explicit_fields_never_calls_prepare(self):
-        from ..tools.ports import validate_profile_request
+        from agent.supervisor.services.ports import validate_profile_request
         bad = {"operation": "inspect", "instruction": "조회", "is_temporary": True}
         with self.assertRaisesRegex(SupervisorContractError, "explicit fields"):
             validate_profile_request(bad)
@@ -1160,7 +1160,7 @@ class StateBoundaryTests(unittest.TestCase):
         self.assertEqual(calls, [])
 
     def test_profile_changes_are_validated_before_observation(self):
-        from ..tools.ports import normalize_profile_result
+        from agent.supervisor.services.ports import normalize_profile_result
         change = {"change_id": "ch1", "domain": "financial", "field": "monthly_net_income_krw", "value": 3000000}
         def result(items):
             return {"profile": {}, "missing_info": [], "changes": items}
@@ -1196,7 +1196,7 @@ class StateBoundaryTests(unittest.TestCase):
                 prepare_scenarios(draft)
 
     def test_node_write_scopes_block_source_and_cross_node_updates(self):
-        from ..state_policy import checked_node_update
+        from agent.supervisor.engine.state_policy import checked_node_update
         for node, key in (("reason", "source"), ("tools", "main_patch"), ("plan", "observations"), ("finalize", "source")):
             with self.subTest(node=node), self.assertRaises(SupervisorContractError):
                 checked_node_update(node, {key: {}})
@@ -1206,7 +1206,7 @@ class StateBoundaryTests(unittest.TestCase):
         self.assertEqual(data["decision"]["kind"], "ask_user")
 
     def test_main_patch_route_permissions_and_read_hydration(self):
-        from ..state_policy import finalize_patch
+        from agent.supervisor.engine.state_policy import finalize_patch
         source = {"financial_profile": {"monthly_net_income_krw": 2800000}}
         obs = {"name": "profile_agent", "request": {"operation": "inspect", "is_temporary": True,
                "fields": ["financial_profile.monthly_living_expenses_krw"]}, "result": {
@@ -1303,7 +1303,7 @@ class ProfileIncomeContractTests(unittest.TestCase):
         return SupervisorPorts.with_profile_mvp(get_profile_change_snapshot=self._versioned_snapshot)
 
     def test_legacy_and_new_income_metadata_preserved(self):
-        from ..tools.ports import normalize_profile_result
+        from agent.supervisor.services.ports import normalize_profile_result
         legacy = {"profile": {"financial_profile": {"monthly_net_income_krw": 3000000}}, "missing_info": []}
         self.assertEqual(normalize_profile_result(legacy), legacy)
         net = self._fact()
@@ -1321,7 +1321,7 @@ class ProfileIncomeContractTests(unittest.TestCase):
         self.assertEqual(normalize_profile_result(self._result([self._fact(amount=0)]))["extracted_info"][0]["amount_krw"], 0)
 
     def test_income_metadata_rejects_bad_shape_and_mismatch(self):
-        from ..tools.ports import normalize_profile_result
+        from agent.supervisor.services.ports import normalize_profile_result
         fact = self._fact()
         for change in ({"amount_krw": True}, {"amount_krw": -1}, {"amount_krw": 3.0}, {"period": "week"},
                        {"tax_basis": "unknown"}, {"target_field": self.gross}, {"raw_text": ""},
@@ -1337,7 +1337,7 @@ class ProfileIncomeContractTests(unittest.TestCase):
             normalize_profile_result(self._result({"fake": fact}))
 
     def test_unsupported_or_conflicting_income_cannot_be_mapped(self):
-        from ..tools.ports import normalize_profile_result
+        from agent.supervisor.services.ports import normalize_profile_result
         unsupported = self._fact("monthly", "gross", 3500000, None, "세전 월급 350만 원")
         raw = self._result([unsupported], [self._ambiguity(unsupported)])
         for patch_value in ({"profile": {"financial_profile": {"annual_gross_income_krw": 42000000}}},
@@ -1348,7 +1348,7 @@ class ProfileIncomeContractTests(unittest.TestCase):
             normalize_profile_result(self._result([self._fact(), self._fact(amount=3500000)]))
 
     def test_required_fields_status_checks_snapshot_not_delta(self):
-        from ..tools.ports import normalize_profile_result
+        from agent.supervisor.services.ports import normalize_profile_result
         base = {"financial_profile": {"monthly_net_income_krw": None, "monthly_living_expenses_krw": 1500000}}
         raw = self._result([self._fact()], profile={"financial_profile": {"monthly_net_income_krw": 3000000}},
                            field_status={self.net: "unknown", self.living: "available", self.gross: "not_loaded"},
@@ -1364,8 +1364,8 @@ class ProfileIncomeContractTests(unittest.TestCase):
                 normalize_profile_result({**raw, "field_status": statuses}, current_profile=base, required_fields=[self.net, self.living, self.gross])
 
     def test_new_prepare_request_schema_and_scope(self):
-        from ..llm.adapter import DecisionSchema
-        from ..tools.ports import validate_profile_request
+        from agent.supervisor.services.llm.adapter import DecisionSchema
+        from agent.supervisor.services.ports import validate_profile_request
         decision = self._prepare("세후 월급 300만 원으로 저장해 줘", temporary=False, change=True, required=[self.net])
         parsed = DecisionSchema.model_validate(decision).model_dump(exclude_none=True)
         self.assertEqual(parsed["tool_input"], decision["tool_input"])
@@ -1381,7 +1381,7 @@ class ProfileIncomeContractTests(unittest.TestCase):
                 validate_profile_request(bad)
 
     def test_real_profile_prepare_flags_and_extraction(self):
-        from ..tools.ports import normalize_profile_result
+        from agent.supervisor.services.ports import normalize_profile_result
         ports = self._real_ports()
         base = {"financial_profile": {"monthly_net_income_krw": 2800000, "monthly_living_expenses_krw": 0}}
         for question, basis, target, amount in (("세후 월급 300만 원", "net", self.net, 3000000),
@@ -1491,8 +1491,8 @@ class PersistentMemoryContractTests(unittest.TestCase):
         return service
 
     def test_prefetch_bounded_deduplicated_and_type_scoped(self):
-        from ..tools.integration import memory_ports, MAX_PREFETCH_SEARCHES
-        from ..tools.ports import memory_request_key
+        from agent.supervisor.services.integration import memory_ports, MAX_PREFETCH_SEARCHES
+        from agent.supervisor.services.ports import memory_request_key
         service = self._service([self._result()] * 10)
         prefetch, _ = memory_ports(service, authenticated_user_id="owner")
         query = "대출 적금 예금 정책 저축 전세 월세"
@@ -1513,7 +1513,7 @@ class PersistentMemoryContractTests(unittest.TestCase):
         service.save_memory.assert_not_called()
 
     def test_prefetch_preserves_partial_results_and_stops_on_failure(self):
-        from ..tools.integration import memory_ports
+        from agent.supervisor.services.integration import memory_ports
         item = self._item()
         service = self._service([self._result(item), self._result(status="failed"), self._result()])
         prefetch, _ = memory_ports(service, authenticated_user_id="owner")
@@ -1527,7 +1527,7 @@ class PersistentMemoryContractTests(unittest.TestCase):
         self.assertEqual(service.search_memory.call_count, 1)
 
     def test_prefetch_denial_discards_hits_and_missing_auth_never_queries(self):
-        from ..tools.integration import memory_ports
+        from agent.supervisor.services.integration import memory_ports
         service = self._service([self._result(self._item()), {"retrieval_status": "access_denied", "retrieved": None}])
         prefetch, _ = memory_ports(service, authenticated_user_id="owner")
         self.assertEqual(prefetch({"query": "대출 적금"}), self._result(status="access_denied"))
@@ -1553,7 +1553,7 @@ class PersistentMemoryContractTests(unittest.TestCase):
         self.assertEqual(normalize_memory_result({"retrieval_status": "access_denied", "retrieved": None}), self._result(status="access_denied"))
 
     def test_detail_enforces_requested_types_and_limit(self):
-        from ..tools.integration import memory_ports
+        from agent.supervisor.services.integration import memory_ports
         records = [self._item(f"m{i}", kind="user_decision") for i in range(4)]
         service = self._service([self._result(*records), self._result(self._item())])
         _, detail = memory_ports(service, authenticated_user_id="owner")
@@ -1565,7 +1565,7 @@ class PersistentMemoryContractTests(unittest.TestCase):
         self.assertEqual(service.search_memory.call_count, 2)
 
     def test_equivalent_detail_requests_reuse_only_inside_execution(self):
-        from ..tools.ports import memory_request_key
+        from agent.supervisor.services.ports import memory_request_key
         a = {"query": " 적금 "}
         b = {"query": "적금", "limit": 5, "memory_types": list(reversed(MEMORY_TYPES))}
         self.assertEqual(memory_request_key(a), memory_request_key(b))
@@ -1592,7 +1592,7 @@ class PersistentMemoryContractTests(unittest.TestCase):
         from types import ModuleType
         from uuid import uuid4
         from unittest.mock import Mock
-        from ..tools.integration import bind_authenticated_ports
+        from agent.supervisor.services.integration import bind_authenticated_ports
         owner, other = uuid4(), uuid4()
         reads = []
         class ProfileService:
@@ -1638,7 +1638,7 @@ class PersistentMemoryContractTests(unittest.TestCase):
             if exc.name not in {"agent.memory", "agent.memory.postgres_memory_service", "psycopg", "dotenv"}:
                 raise
             self.skipTest("팀 PostgreSQL Memory 모듈 및 드라이버가 필요합니다.")
-        from ..tools.integration import memory_ports
+        from agent.supervisor.services.integration import memory_ports
         service = module.PostgresMemoryService.__new__(module.PostgresMemoryService)
         service.connection_config = {"host": "unit-test-only"}
         connection = MagicMock()
@@ -1699,7 +1699,7 @@ class V29StabilityTests(unittest.TestCase):
                 "needed_fields": []}
 
     def test_missing_defaults_first_pass_http_and_schema(self):
-        from ..llm.adapter import DecisionSchema
+        from agent.supervisor.services.llm.adapter import DecisionSchema
         d = {"kind": "submit_plan", "reason": "원금 계산", "intent": {"purpose": "월 50만 원 24개월 원금", "operation": "new"},
              "execution_plan": {"tasks": [{"task_id": "fund", "agent": "fund", "objective": "이자 제외 50만 원×24개월 계산"}]}}
         raw = {"status": "completed", "output": [{"type": "function_call", "name": "supervisor_decision", "arguments": json.dumps(d)}]}
@@ -1824,7 +1824,7 @@ class V29StabilityTests(unittest.TestCase):
         self.assertEqual(self._run(source).update["execution_plan"], plan)
 
     def test_loaded_amount_context_is_bounded_and_deduplicated(self):
-        from ..nodes.reason import build_context
+        from agent.supervisor.engine.nodes.reason import build_context
         src = SuppliedValuesRegressionTests._source()
         src["basic_profile"] = {"birth_date": "1999-01-01", "goals": []}
         src["financial_profile"].update(holdings=[], liabilities=[], total_debt_krw=None)

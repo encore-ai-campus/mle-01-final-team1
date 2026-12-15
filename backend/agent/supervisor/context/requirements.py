@@ -1,9 +1,9 @@
 """Template input requirements, derived values and conflicts (read-only)."""
 import re
-from ..node_planning.registry import REGISTRY, Requirement
-from ..node_planning.commands import value
-from ..node_planning.calculation_catalog import CALCULATIONS,valid_calculation
-from .intake import fact
+from agent.supervisor.planning.tasks.registry import REGISTRY, Requirement
+from agent.supervisor.planning.tasks.commands import value
+from agent.supervisor.planning.tasks.calculation_catalog import CALCULATIONS,valid_calculation
+from agent.supervisor.context.intake import fact
 
 def requirements(tid,question):
     req=list(REGISTRY[tid].requirements)

@@ -10,10 +10,10 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from .evaluator import (CASES_PATH, QUESTIONS_PATH, DIMENSIONS, FixtureServices, load_cases, load_questions, profile_fixture, run_case,
+from agent.supervisor.testing.evaluator import (CASES_PATH, QUESTIONS_PATH, DIMENSIONS, FixtureServices, load_cases, load_questions, profile_fixture, run_case,
                         summary, usage_total, write_reports, evidence_checks, validate_requirements)
-from .semantic_judge import SemanticJudge, normalize_scores
-from ..candidate_budget import DEFAULT_CANDIDATE_LIMIT
+from agent.supervisor.testing.semantic_judge import SemanticJudge, normalize_scores
+from agent.supervisor.planning.candidate_budget import DEFAULT_CANDIDATE_LIMIT
 
 
 class ScriptedDecider:
@@ -94,7 +94,7 @@ class EvaluatorTests(unittest.TestCase):
         self.assertEqual(FixtureServices(profile_fixture(self.cases['F-02'])).read(['financial_profile.monthly_net_income_krw'])['field_status']['financial_profile.monthly_net_income_krw'],'missing')
 
     def test_compact_cli_list_and_call_ceiling(self):
-        from ..supervisor_test import main
+        from agent.supervisor.testing.cli import main
         self.assertEqual(QUESTIONS_PATH, CASES_PATH.with_name('eval_questions.json'))
         self.assertTrue(QUESTIONS_PATH.is_file())
         # Editable questions may change; check the CLI against the fixed reference cases.
@@ -267,7 +267,7 @@ class EvaluatorTests(unittest.TestCase):
         self.assertEqual(usage_total([],0)['total_tokens'],0)
 
     def test_cli_result_location(self):
-        from ..supervisor_test import DEFAULT_RESULTS_DIR, default_output_dir, main
+        from agent.supervisor.testing.cli import DEFAULT_RESULTS_DIR, default_output_dir, main
         self.assertEqual(DEFAULT_RESULTS_DIR, Path(__file__).resolve().parent / 'results')
         self.assertEqual(default_output_dir().parent, DEFAULT_RESULTS_DIR)
         with tempfile.TemporaryDirectory() as td:

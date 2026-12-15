@@ -1,0 +1,148 @@
+"""Production bridge for the authenticated prepare_context operation.
+
+Never writes the DB; only projects verified Profile output into native State.
+Unrepresentable multi-scope facts remain guidance, not shared dispatcher inputs.
+"""
+from copy import deepcopy
+from dataclasses import replace
+from agent.supervisor.engine.semantic_contracts import ContractError
+from agent.supervisor.planning.semantic.composer import scope_fields
+from agent.supervisor.context.profile.profile_contract import prepare_request, decode_response
+from agent.supervisor.context.profile.resolver import public_questions
+from agent.supervisor.context.continuity.session import prior_rows, known_rows
+
+
+def seed_facts(request, source, validator):
+    allowed=scope_fields(request)
+    counts={f:sum(1 for s,k in allowed if k==f and s!='authenticated_profile') for _,f in allowed}
+    facts=(source.get('consultation_context') or {}).get('facts') or {}
+    seed={}
+    answers=[]
+    for scope,field in allowed:
+        if scope=='authenticated_profile':
+            domain,name=field.split('.',1)
+            value=(source.get(domain) or {}).get(name)
+            origin='authenticated_profile'; ref=source['turn_id']
+        else:
+            if counts[field]!=1: continue
+            row=facts.get(field) or {}
+            if row.get('source') not in {'user_reported','derived'}: continue
+            value=row.get('value'); origin='derived' if row['source']=='derived' else 'validated_session'
+            ref=row.get('source_turn_id') or source['turn_id']
+        if value is not None:
+            try:
+                seed[scope,field]={'scope':scope,'field':field,'value':validator.validate_value(field,value),'source':origin,'source_ref':ref}
+            except (ValueError,TypeError,KeyError): pass
+    for q in source.get('pending_input') or []:
+        if q.get('status')!='resolved' or q.get('scenario_id') is not None or q.get('target') not in {'profile','supervisor'}: continue
+        for field,value in (q.get('answers') or {}).items():
+            matches=[key for key in allowed if key[1]==field]
+            if len(matches)!=1: continue
+            key=matches[0]
+            value=validator.validate_value(field,value)
+            if key in seed and seed[key]['value']!=value and key[0]!='authenticated_profile':
+                raise ContractError('CONFLICT_WITH_SERVER_VALIDATED_INPUT')
+            answers.append({'question_id':q['id'],'scope':key[0],'field':field,'value':value})
+            if key[0]!='authenticated_profile':
+                seed[key]={'scope':key[0],'field':field,'value':value,'source':'user_confirmation','source_ref':q['id']}
+    return seed,answers
+
+
+def prepare(supervisor, source, selection, fields, validator):
+    from agent.supervisor.engine.state import create_working_state
+    from agent.supervisor.services.profile_fields import READ_FIELDS, source_with_reads, validate_overlay, validate_profile
+    from agent.supervisor.engine.contracts import SupervisorContractError, validate_questions
+    from agent.supervisor.services.memory import latest_user_text
+    from agent.graph.execution_policy import budget_scope, measured
+    req=selection.request
+    port=getattr(supervisor.ports,'prepare_context',None)
+    if port is None or not req or not (req['required_information'] or req['optional_information'] or req['memory']['scopes']):
+        return None
+    try:
+        seed,answers=seed_facts(req,source,validator)
+        latest=latest_user_text(source) or req['user_query']
+        previous=prior_rows(getattr(selection,'active_context',None),req,
+                            (selection.route.continuity or {}).get('kind'),seed,validator)
+        wire=prepare_request(req,latest_user_message=latest,validated_answers=answers,
+                             known_information=[*seed.values(),*known_rows(previous)])
+        with budget_scope(supervisor.budget), measured(supervisor.budget,'context.prepare'):
+            raw=port(wire)
+        ctx=decode_response(req,raw,validator,seed=seed,latest_user_message=latest,validated_answers=answers,prior_information=previous)
+        work=create_working_state(deepcopy(source)); src=work['source']
+        src['memory']=supervisor._skip_memory(source)
+        profile,statuses={},{}
+        committed=set()
+        overlay={}
+        for path,val in ctx['profile_updates'].items():
+            if path not in READ_FIELDS: raise ContractError('NATIVE_PROFILE_FIELD_UNSUPPORTED')
+            domain,name=path.split('.',1)
+            src.setdefault(domain,{})[name]=deepcopy(val)
+            validate_profile(domain,src[domain]); committed.add(domain)
+        for path,val in ctx['profile_overlays'].items():
+            if path not in READ_FIELDS: raise ContractError('NATIVE_PROFILE_FIELD_UNSUPPORTED')
+            name=path.split('.',1)[1]; overlay[name]=deepcopy(val)
+        if overlay:
+            validate_overlay(overlay,supplied=True)
+            intent=deepcopy(src.get('intent') or {})
+            intent['supplied_values']={**(intent.get('supplied_values') or {}),**overlay}
+            src['intent']=intent
+        allowed=set(fields)&set(READ_FIELDS)
+        for (scope,field),row in ctx['resolved'].items():
+            if scope!='authenticated_profile': continue
+            if field not in allowed: raise ContractError('NATIVE_PROFILE_FIELD_UNSUPPORTED')
+            if row['source']!='authenticated_profile': continue
+            domain,name=field.split('.',1)
+            profile.setdefault(domain,{})[name]=deepcopy(row['value']);statuses[field]='available'
+        native_missing={'missing','invalid','ambiguous','conflict','failed','access_denied','unavailable'}
+        for (scope,field),status in ctx['missing'].items():
+            if scope=='authenticated_profile' and field in allowed:
+                statuses[field]=status if status in native_missing else 'unavailable'
+        if statuses:
+            work['observations'].append({'name':'profile_agent','request':{'operation':'inspect','instruction':'통합 Profile 문맥 준비','is_temporary':True,'fields':list(statuses)},
+                'result':{'status':'completed','profile':deepcopy(profile),'verified_read':True,'verified_fields':deepcopy(profile),'field_status':statuses,'missing_info':[]}})
+        source_with_reads(work)
+        if committed: work['prepared_profile_domains']=sorted(committed)
+        # Project only one unique consultation value per field. The parent graph
+        # still uses common consultation inputs, so overlapping scopes stay guided.
+        keys=scope_fields(req)
+        overlapping={f for s,f in keys if s!='authenticated_profile' and sum(1 for ss,ff in keys if ss!='authenticated_profile' and ff==f)>1}
+        context=deepcopy(src.get('consultation_context') or {}); facts=context.setdefault('facts',{})
+        projected=False
+        for (scope,field),row in ctx['resolved'].items():
+            if scope=='authenticated_profile' or field in overlapping or (scope,field) in seed: continue
+            if (scope,field) in ctx['reused_session_facts']:
+                # Preserve the original user quote and source turn verbatim.
+                # Neither the model nor the Supervisor can relabel it as a new report.
+                old=ctx['reused_session_facts'][scope,field]
+                if field in facts and facts[field].get('value')!=old['value']:
+                    raise ContractError('NATIVE_FACT_CONFLICT')
+                facts[field]=deepcopy(old); projected=True
+                continue
+            if row['source'] not in {'current_message','user_confirmation'}: continue
+            old=facts.get(field)
+            if old and old.get('value')!=row['value']: raise ContractError('NATIVE_FACT_CONFLICT')
+            quote=ctx['source_quotes'].get((scope,field),'')
+            if not quote and row['source']=='current_message': raise ContractError('CURRENT_FACT_PROVENANCE_REQUIRED')
+            facts[field]={'value':deepcopy(row['value']),'source':'user_reported','quote':quote or '구조화 답변','source_turn_id':source['turn_id']}
+            projected=True
+        if projected:
+            src['consultation_context']=context; work['prepared_context_verified']=True
+        selection.resolved_guidance={'status':ctx['status'],
+             'resolved_information':list(ctx['resolved'].values()),
+             'missing_information':[{'scope':s,'field':f,'status':v} for (s,f),v in ctx['missing'].items()],
+             'memory_context':list(ctx['memory'].values()),
+             'profile_update_count':len(ctx['profile_updates'])}
+        selection.prepared_context=ctx
+        selection.scope_collision=bool(overlapping)
+        if ctx['questions'] and not overlapping:
+            # Drop agent-side IDs; merge_pending_questions creates native IDs.
+            questions=public_questions(ctx['questions'])
+            selection.resolved_guidance['pending_questions']=validate_questions(questions)
+        # New service owns the reads. It may have performed an authorized write;
+        # do not automatically retry through an older, potentially divergent port.
+        supervisor.ports=replace(supervisor.ports, retrieve_memory=None,load_memory_context=None,load_advice_snapshot=None)
+        supervisor._emit('context_resolved',{'status':ctx['status'],'profile_fields':len(statuses),'question_count':len(ctx['questions']),'profile_update_count':len(committed)},route='requirements')
+        return work
+    except Exception as exc:
+        supervisor._note('PREPARE_CONTEXT_REJECTED',error_type=type(exc).__name__)
+        raise SupervisorContractError('PROFILE_PREPARE_CONTEXT_FAILED') from None

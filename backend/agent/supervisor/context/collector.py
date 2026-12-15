@@ -4,7 +4,7 @@ The caller owns authenticated ports; standalone preview uses explicit fixtures.
 """
 from concurrent.futures import ThreadPoolExecutor, wait
 from copy import deepcopy
-from .intake import fact
+from agent.supervisor.context.intake import fact
 
 
 def fixture_ports(profile=None, memory=None):

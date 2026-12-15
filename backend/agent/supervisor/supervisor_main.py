@@ -8,7 +8,7 @@ if not __package__:
 
 # Public import for the original MainGraph and existing callers.
 if __name__ != '__main__':
-    from .core.controller import TemplateSupervisor as Supervisor  # noqa: F401 - public import path
+    from agent.supervisor.engine.controller import TemplateSupervisor as Supervisor  # noqa: F401 - public import path
 
 
 def main(argv=None):
@@ -17,10 +17,10 @@ def main(argv=None):
     # no-API simulator is explicit; --list remains a cheap registry query.
     if any(flag in args for flag in ('--preview','--list','--describe','--catalog')):
         if '--preview' in args:args.remove('--preview')
-        from .console.preview import main as preview
+        from agent.supervisor.testing.console.preview import main as preview
         return preview(args)
     if '--live-plan' in args:args.remove('--live-plan')
-    from .runtime import main as live
+    from agent.supervisor.engine.runtime import main as live
     return live(args)
 
 if __name__=='__main__':raise SystemExit(main())

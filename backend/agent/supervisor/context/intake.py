@@ -92,10 +92,10 @@ def extract(text, template_id):
         if len(gs)==1:
             out['target_amount_krw']=fact(gs[0]['amount_krw'],text);out['horizon_months']=fact(gs[0]['term_months'],text)
     # Prefer the shared strict calculation grammar, including the original numeric quotes.
-    from ..node_planning.calculation_catalog import parse_calculation
+    from agent.supervisor.planning.tasks.calculation_catalog import parse_calculation
     parsed=parse_calculation(text)
     if parsed and parsed[0]==template_id:out.update(parsed[1])
-    from ..node_planning.lookup_catalog import parse_lookup
+    from agent.supervisor.planning.tasks.lookup_catalog import parse_lookup
     lookup=parse_lookup(text)
     if lookup and lookup[0]==template_id:out.update(lookup[1])
     # Source-qualified profile claims; do not treat gross/unspecified income as net income.
