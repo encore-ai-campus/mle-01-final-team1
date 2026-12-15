@@ -256,18 +256,103 @@ def current_trace():
 
 
 def write_index(report_dir, run_id, summaries):
-    """Optional human entry point; never block scoring on a Markdown error."""
+    """Write one readable overview; scoring and JSON are still authoritative."""
     try:
-        if not any((s.get('trace') or {}).get('status') not in (None,'disabled') for s in summaries.values()):
-            return
-        lines = [f'# 평가 로그 인덱스 — {_inline(run_id)}', '', '| 에이전트 | 실행 상태 | 평가 결과 | 로그 상태 | 로그 |', '|---|---|---|---|---|']
+        from .schema import AGENTS, read
+        import math
+        from uuid import uuid4
+        report_dir = Path(report_dir)
+        # Avoid loading model outputs into the Markdown. Only measured scalar
+        # summaries, case IDs and the names/statuses of checks are displayed.
+        # Unknown or unmeasured data stays unknown, never converted to zero.
+        def number(v, *, digits=2, suffix=''):
+            return f'{v:,.{digits}f}{suffix}' if type(v) in (int, float) and math.isfinite(v) else '-'
+
+        def percent(v):
+            return number(v * 100, digits=1, suffix='%') if type(v) in (int,float) else '-'
+
+        def count(v):
+            return f'{v:,}' if type(v) is int else '-'
+
+        def usage(v, total):
+            if not isinstance(v,dict) or type(v.get('sum')) is not int:
+                return '미측정'
+            n=v.get('n')
+            return f'{count(v["sum"])} (측정 {count(n)}/{count(total)}건)'
+
+        def cell(v):
+            # Escape link/formatting delimiters in dynamic Markdown table cells.
+            return _inline(v).replace('[','&#91;').replace(']','&#93;').replace('*','&#42;').replace('_','&#95;')
+
+        meta = read(report_dir/'summary.json') if (report_dir/'summary.json').is_file() else {}
+        if not isinstance(meta,dict): meta={}
+        lines = [f'# 평가 실행 요약 — {_inline(run_id)}', '',
+                 f'- 모드: {cell(meta.get("mode", "unknown"))}',
+                 f'- 요청 대상: {cell(", ".join(meta.get("requested_agents", list(summaries))))}',
+                 f'- 중단 여부: {"중단" if meta.get("interrupted") else "아니오 / 진행 중일 수 있음"}',
+                 '[종합 JSON](summary.json)', '',
+                 '| 에이전트 | 실행 상태 | 기록/계획 | 통과 | 실패 | 검수 대기 | 실행 오류 | 미실행/미지원 | 공식 평균점수 |',
+                 '|---|---|---:|---:|---:|---:|---:|---:|---:|']
+        sections=[]
         for agent, summary in summaries.items():
-            info = summary.get('trace') or {}
-            counts = ', '.join(f'{k} {v}' for k, v in summary.get('status_counts', {}).items()) or '-'
-            base = f'../../{agent}/results/{run_id}'
-            link = f'[사람용]({base}/trace.md) · [AI용]({base}/trace.jsonl)' if info.get('status') not in (None, 'disabled') else '-'
-            lines.append(f'| {_inline(agent)} | {_inline(summary.get("run_status", "unknown"))} | {_inline(counts)} | {_inline(info.get("status", "not_recorded"))} | {link} |')
-        (Path(report_dir) / 'trace_index.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
-    except Exception:
-        # Existing summary.json remains authoritative.
-        pass
+            if agent not in AGENTS:
+                continue
+            statuses=summary.get('status_counts') or {}
+            total=summary.get('planned_cases'); recorded=summary.get('recorded_cases')
+            lines.append(f'| {cell(agent)} | {cell(summary.get("run_status","unknown"))} | {count(recorded)}/{count(total)} | {statuses.get("passed",0)} | {statuses.get("failed",0)} | {statuses.get("review_required",0)} | {statuses.get("execution_error",0)} | {statuses.get("not_run",0)+statuses.get("not_supported",0)} | {number(summary.get("mean_score_measured_only"),digits=1)} |')
+            files=(('metrics.json','평가 지표'),('summary.csv','케이스 요약 CSV'),
+                   ('results.json','전체 상세 결과'),('metadata.json','실행 설정'),
+                   ('trace.md','상세 로그 MD'),('trace.jsonl','상세 로그 JSONL'))
+            links=[f'[{label}]({agent}/{name})' for name,label in files if (report_dir/agent/name).is_file()]
+            if (report_dir/agent/'native').is_dir():links.append(f'[E2E 원본 기록]({agent}/native/)')
+            info=summary.get('trace') or {}; latency=summary.get('latency_seconds') or {}
+            sections.extend(['',f'## {cell(agent)}','', ' · '.join(links) or '기록된 결과 파일 없음', '',
+                             f'- 공식 채점: {count(summary.get("graded_cases"))}/{count(summary.get("planned_approved_or_frozen"))}건 · 계획 기준 통과율 {percent(summary.get("pass_rate_planned"))} · 채점 커버리지 {percent(summary.get("grading_coverage"))}',
+                             f'- 실행 커버리지: {percent(summary.get("execution_coverage"))} · 중요 오류: {count(summary.get("critical_errors"))}건',
+                             f'- 평균 / P95 시간: {number(latency.get("mean"),suffix="초")} / {number(latency.get("p95"),suffix="초")} (측정 {count(latency.get("n"))}건)',
+                             f'- 모델 호출: {usage(summary.get("llm_calls"),recorded)} · 총 토큰: {usage(summary.get("total_tokens"),recorded)}',
+                             f'- Judge 호출: {usage(summary.get("judge_calls"),recorded)} · Judge 토큰: {usage(summary.get("judge_total_tokens"),recorded)}',
+                             f'- 추적 상태: {cell(info.get("status","not_recorded"))} · 이벤트 {count(info.get("event_count"))}건'])
+            for key,label in (('group_scores','공식 평가 영역 점수'),('metrics','공식 KPI'),('observed_metrics','진단용 관측 KPI (초안/검수 대기 포함, 공식 점수 아님)')):
+                values=summary.get(key) or {}
+                if not values:continue
+                sections.extend(['',f'### {label}','','| 지표 | 평균 | 측정 건수 |','|---|---:|---:|'])
+                for name,value in sorted(values.items()):
+                    if isinstance(value,dict):sections.append(f'| {cell(name)} | {number(value.get("mean"),digits=4)} | {count(value.get("n"))} |')
+            roles=summary.get('role_observations') or {}
+            if roles:
+                sections.extend(['','### 역할별 호출 및 토큰 (관측값)','','| 역할/지표 | 합계 · 측정 범위 |','|---|---|'])
+                for name,value in sorted(roles.items()):sections.append(f'| {cell(name)} | {usage(value,recorded)} |')
+            sections.extend(['','### 확인이 필요한 사례',''])
+            try:
+                rows=read(report_dir/agent/'results.json')
+                if not isinstance(rows,list):raise ValueError('invalid results array')
+            except (OSError,ValueError,TypeError):
+                sections.append('상세 결과를 읽지 못했습니다. 원본 JSON을 확인하세요.')
+                continue
+            attention=[]
+            for row in rows:
+                if not isinstance(row,dict):continue
+                checks=[c for c in row.get('checks',[]) if isinstance(c,dict)]
+                failures=[c for c in checks if c.get('status')=='fail']
+                pending=[c for c in checks if c.get('status')=='review']
+                if row.get('status')=='passed' and not failures and not pending:continue
+                if row.get('status') not in ('failed','review_required','execution_error','not_run','not_supported') and not failures and not pending:continue
+                # Keep every relevant case, not repeated raw question/model output.
+                names=', '.join(str(c.get('name','unknown')) for c in failures)
+                error=cell(row.get('error_type') or '-')
+                attention.append(f'| {cell(row.get("case_id","unknown"))} | {cell(row.get("status","unknown"))} | {"예" if row.get("critical_error") else "-"} | {cell(names or "-")} | {len(pending)} | {error} |')
+            if attention:
+                sections.extend(['| 사례 ID | 평가 상태 | 중요 오류 | 실패 검사 | 검수 검사 수 | 실행 오류/미실행 사유 |','|---|---|---|---|---:|---|']+attention)
+            else:sections.append('기록된 실패·검수·미실행 사례 없음.')
+        lines += ['', '공식 점수는 승인/동결 골든셋의 기존 집계 기준을 따릅니다. 진단용 관측값은 공식 KPI가 아니며 서로 다른 에이전트의 점수를 평균하지 않습니다. 시간·토큰·호출은 측정된 범위만 표시합니다. 실패 원인은 별도로 검증해야 합니다.']+sections
+        target=report_dir/'summary.md'
+        tmp=target.with_name(target.name+'.'+uuid4().hex+'.tmp')
+        try:
+            tmp.write_text('\n'.join(lines)+'\n',encoding='utf-8')
+            tmp.replace(target)
+        finally:
+            tmp.unlink(missing_ok=True)
+    except Exception as exc:
+        # Markdown is a convenience view; original scoring/JSON must survive.
+        print(f'  [report warning] Markdown overview: {type(exc).__name__}', flush=True)

@@ -2,7 +2,7 @@ from __future__ import annotations
 import os, sys, importlib, subprocess, time
 from datetime import datetime, timezone, timedelta
 from uuid import uuid4
-from .schema import ROOT, REPO, read, write, digest, load_cases, load_metrics, safe_json
+from .schema import AGENTS, ROOT, REPO, read, write, digest, load_cases, load_metrics, safe_json
 from .report import classify, report, record
 from .options import NeedsLive, NotSupported
 from .trace import TraceWriter, write_index
@@ -24,11 +24,24 @@ def commit():
 
 
 def previous(agent,mode):
-    for p in sorted((ROOT/agent/'results').glob('*/metadata.json'),reverse=True):
+    # Use the metadata run ID rather than the directory name, so both the
+    # centralized and historical layouts sort chronologically. Prefer the
+    # centralized copy if an old run has already been relocated or copied.
+    if agent not in AGENTS:
+        raise ValueError('unknown agent')
+    found = {}
+    paths = list((ROOT/'reports').glob(f'*/{agent}/metadata.json'))
+    paths += list((ROOT/agent/'results').glob('*/metadata.json'))
+    for p in paths:
         try:
             m=read(p)
-            if m.get('mode')==mode and (p.parent/'results.json').exists():yield p.parent,m
+            if (isinstance(m,dict) and m.get('agent')==agent and m.get('mode')==mode
+                    and isinstance(m.get('run_id'),str) and m['run_id']
+                    and (p.parent/'results.json').is_file()):
+                found.setdefault(m['run_id'], (p.parent,m))
         except (OSError,ValueError):continue
+    for run_id in sorted(found,reverse=True):
+        yield found[run_id]
 
 
 def select_cases(agent,mode,*,ids=None,quick=False,failed_only=False,include_multi=False):
@@ -53,11 +66,18 @@ def failure(case,status,reason):
 
 def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=False):
     global _OFFLINE
+    agents=tuple(agents)
+    if not agents or any(a not in AGENTS for a in agents) or len(set(agents))!=len(agents):
+        raise ValueError('invalid evaluation agents')
+    if opts.mode not in ('fixture','live'):
+        raise ValueError('invalid evaluation mode')
     run_id=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S_%fZ')+'_'+uuid4().hex[:6]
-    report_dir=ROOT/'reports'/run_id;report_dir.mkdir(parents=True,exist_ok=False)
+    label=agents[0] if len(agents)==1 else 'all' if set(agents)==set(AGENTS) else 'multi'
+    report_dir=ROOT/'reports'/f'{label}_{opts.mode}_{run_id}'
+    report_dir.mkdir(parents=True,exist_ok=False)
     summaries={}; stopped=False; sha=commit()
     for agent in agents:
-        out=ROOT/agent/'results'/run_id;out.mkdir(parents=True,exist_ok=False)
+        out=report_dir/agent;out.mkdir(parents=True,exist_ok=False)
         config=load_metrics(agent)
         trace=TraceWriter(out,agent=agent,run_id=run_id,mode=opts.mode,level=opts.trace_level)
         with trace.bind() as log:
@@ -67,7 +87,9 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
             meta={'agent':agent,'mode':opts.mode,'run_id':run_id,'planned_cases':0,'planned_official':0,'status':'selection_error','error_type':type(exc).__name__,'started_at':now(),'finished_at':now(),'commit':sha}
             with trace.bind() as log:log.emit('suite.selection','error',data={'error_type':type(exc).__name__},message='평가 케이스 선택 실패')
             trace.finish();meta['trace']=trace.info()
-            summaries[agent]=report(out,[],meta,config);summaries[agent]['run_status']='selection_error';print(f'[{agent}] case selection error: {exc}');write_index(report_dir,run_id,summaries);continue
+            summaries[agent]=report(out,[],meta,config);summaries[agent]['run_status']='selection_error';print(f'[{agent}] case selection error: {exc}')
+            write(report_dir/'summary.json',{'run_id':run_id,'mode':opts.mode,'commit':sha,'agents':summaries,'requested_agents':list(agents),'interrupted':stopped,'note':'Do not average heterogeneous agent KPIs; E2E is evaluated independently.'})
+            write_index(report_dir,run_id,summaries);continue
         meta={'agent':agent,'mode':opts.mode,'run_id':run_id,'planned_cases':len(cases),'planned_official':sum(c['gold_status'] in {'approved','frozen'} for c in cases),'case_ids':[c['case_id'] for c in cases],'gold_hash':digest(cases),'metrics_hash':digest(config),'commit':sha,'baseline_tree':'633b832ba9882dabe07aca72f3a8bd09789a53fa','compatibility_base_commit':'67895d796e9b10297e1d3218addc0d2923528e94','evaluation_contract':'agent_eval.v2','trace_level':opts.trace_level,'data_version_attestation':opts.data_version,'judge_enabled':opts.judge,'judge_model':opts.judge_model,'model_config':{k:os.getenv(k) for k in ('OPENAI_MODEL','SUPERVISOR_DECISION_MODEL','SUPERVISOR_PLANNING_MODEL','FUND_MODEL','FINAL_ADVICE_MODEL','FINAL_ADVICE_OPENAI_MODEL') if os.getenv(k)},'started_at':now(),'status':'running'}
         rows=[];meta['trace']=trace.info();report(out,rows,meta,config)
         print(f'\n[{agent}] {opts.mode} / {len(cases)} cases',flush=True)
@@ -133,8 +155,9 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
         if stopped:break
     write(report_dir/'summary.json',{'run_id':run_id,'mode':opts.mode,'commit':sha,'agents':summaries,'requested_agents':list(agents),'interrupted':stopped,'note':'Do not average heterogeneous agent KPIs; E2E is evaluated independently.'})
     write_index(report_dir,run_id,summaries)
-    print('\n종합 JSON:',report_dir/'summary.json',flush=True)
-    if (report_dir/'trace_index.md').exists():print('로그 인덱스:',report_dir/'trace_index.md',flush=True)
+    print('\n리포트 폴더:',report_dir,flush=True)
+    print('종합 JSON:',report_dir/'summary.json',flush=True)
+    if (report_dir/'summary.md').exists():print('읽기용 요약:',report_dir/'summary.md',flush=True)
     return summaries
 
 

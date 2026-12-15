@@ -84,8 +84,13 @@ class ReportTests(unittest.TestCase):
             error={**record({**self.case,'case_id':'ERR'},None,[]),'status':'execution_error'}
             s=report(Path(tmp),[r,error],meta,self.config)
             self.assertEqual(s['graded_cases'],1);self.assertEqual(s['execution_coverage'],.5)
-            for name in ('results','metrics','wrong_answers','execution_errors','metadata','review_required','not_run'):self.assertTrue((Path(tmp)/(name+'.json')).is_file())
-            self.assertEqual(len(schema.read(Path(tmp)/'wrong_answers.json')),1);self.assertEqual(len(schema.read(Path(tmp)/'execution_errors.json')),1)
+            for name in ('results','metrics','metadata'):self.assertTrue((Path(tmp)/(name+'.json')).is_file())
+            self.assertTrue((Path(tmp)/'summary.csv').is_file())
+            for name in ('wrong_answers','execution_errors','review_required','not_run'):self.assertFalse((Path(tmp)/(name+'.json')).exists())
+            rows=schema.read(Path(tmp)/'results.json')
+            self.assertEqual(sum(r['status']=='failed' for r in rows),1);self.assertEqual(sum(r['status']=='execution_error' for r in rows),1)
+            failed=next(r for r in rows if r['status']=='failed')
+            self.assertEqual(failed['root_cause_status'],'unverified');self.assertIsNone(failed['root_cause'])
     def test_runner_all_and_case_failure(self):
         case={**self.case,'modes':['fixture']}
         def run(c,opts):

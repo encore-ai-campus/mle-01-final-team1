@@ -36,7 +36,7 @@ uv run python -m agent_test.run --agent supervisor --mode live --judge --case SU
 uv run python -m agent_test.run --agent final_advice_agent --mode live --judge --case ADV-V2-STRATEGY-01
 ```
 
-실제 API 평가 전 기존 `.env`와 테스트 데이터만 준비한다. 신규 초안은 검수 대기 결과가 정상이며 종료코드 1일 수 있다. `results.json`, `review_required.json`, `wrong_answers.json`, `trace.md`를 함께 확인한다. 모델·DB·API 실연동은 실제 사용자 테스트 환경에서 검증해야 한다. 이 개편은 인증된 통합 Profile/Session 포트 자체를 구현하지 않는다.
+실제 API 평가 전 기존 `.env`와 테스트 데이터만 준비한다. 신규 초안은 검수 대기 결과가 정상이며 종료코드 1일 수 있다. `summary.md`에서 확인이 필요한 사례를 찾고 `results.json`, `trace.md`로 상세 분석한다. 모델·DB·API 실연동은 실제 사용자 테스트 환경에서 검증해야 한다. 이 개편은 인증된 통합 Profile/Session 포트 자체를 구현하지 않는다.
 
 ---
 
@@ -155,16 +155,38 @@ uv run python -m agent_test.run --build-gold agent_test/examples/catalog_judgmen
 ## 5. 결과 경로
 
 ```text
-backend/agent_test/
-  supervisor/results/{run_id}/
-  profile_agent/results/{run_id}/
-  financial_product_agent/results/{run_id}/
-  policy_agent/results/{run_id}/
-  fund_agent/results/{run_id}/
-  final_advice_agent/results/{run_id}/
-  e2e/results/{run_id}/
-  reports/{run_id}/summary.json
+backend/agent_test/reports/
+  supervisor_live_{run_id}/
+    summary.md          # 읽기용 종합 요약 / KPI / 확인 필요 사례 / 상세 링크
+    summary.json        # 프로그램용 종합 요약
+    supervisor/
+      summary.csv
+      metrics.json
+      results.json
+      metadata.json
+      trace.md          # trace 활성화 시
+      trace.jsonl       # trace 활성화 시
+  final_advice_agent_fixture_{run_id}/
+    summary.md
+    summary.json
+    final_advice_agent/...
+  all_live_{run_id}/
+    summary.md
+    summary.json
+    supervisor/...
+    profile_agent/...
+    financial_product_agent/...
+    policy_agent/...
+    fund_agent/...
+    final_advice_agent/...
+    e2e/native/...     # 기존 API E2E 원본 출력 (실행한 경우)
 ```
+
+새 실행 결과는 모두 `reports/{실행대상}_{mode}_{run_id}/{agent}/`에 저장한다. 전체 실행은 `all`, 일부 복수 에이전트 실행은 `multi`로 표시한다. `run_id`는 UTC 시각과 충돌 방지 ID를 포함한다. 이전 결과를 덮어쓰지 않는다. `summary.md`는 로그를 끈 경우에도 생성하며, 공식 KPI와 진단용 관측 KPI를 구분하고 측정되지 않은 시간/호출/토큰을 0으로 표시하지 않는다.
+
+`wrong_answers.json`, `review_required.json`, `execution_errors.json`, `not_run.json`은 신규 실행에서 중복 생성하지 않는다. 실패/검수/오류/미실행 사례를 `summary.md`에서 확인하고 `results.json`의 `status`, `checks`, `failed_checks`, `error_type`으로 상세 내용을 조회한다. 실패의 미확인 원인 표시도 `results.json`에 보존한다. 원본 E2E 파일은 보존한다.
+
+기존 `{agent}/results/{run_id}/`와 `reports/{run_id}/`의 파일은 자동 삭제하지 않는다. `--compare` 및 `--failed-only`는 이전/새 경로를 모두 읽으며 동일 ID는 새 경로를 우선한다. 배포 패치의 `--migrate-history`로 완료된 과거 실행을 선택적으로 이동할 수 있다. 기존 기록은 파일 수를 줄이기 위해 삭제하지 않으며, 과거 `trace_index.md`는 계속 열 수 있다.
 
 개별 결과 폴더에는 다음 파일을 생성한다.
 
@@ -172,10 +194,6 @@ backend/agent_test/
 |---|---|
 | results.json | 케이스별 입력, 기대값, 실제값, 검사, 관찰된 요청/호출 정보 |
 | metrics.json | KPI, 점수, 실행 및 채점 커버리지, 시간, 토큰(수집 가능한 경우) |
-| wrong_answers.json | 확정 평가 실패 및 실패한 검사, 원인 미확인 표시 |
-| review_required.json | 의미 평가 미수행, 미확정 골든셋, 스냅샷 불일치 등 |
-| execution_errors.json | API/환경/코드 실행 오류 |
-| not_run.json | 실행하지 못함 및 현재 미지원 기능 |
 | metadata.json | 실행 모드, 커밋, 골든셋 해시, 지표 설정 및 모델 정보 |
 | summary.csv | 엑셀로 열 수 있는 케이스별 요약 |
 
@@ -194,7 +212,7 @@ backend/agent_test/
 
 ## 7. 검증 범위
 
-제작 환경에서 Python 문법 컴파일, 골든셋 구조, 순위 지표, 가중치, 오답/검수/실행 오류 분리, 스냅샷 불일치, 기존 골든셋 보존, 오프라인 네트워크 차단, 공통 실행기의 모의 어댑터 및 메뉴/JSON 생성 검증을 진행했다. 제작 환경에는 저장소 전체 checkout과 실제 OpenAI/Neo4j/테스트 API 설정이 없어 운영 모듈과의 실연동 및 실제 성능 수치는 미검증 상태이다. 사용자 환경에서 9번 검증 후 2번 Profile 또는 5번 Fund Fixture로 먼저 실행하는 것을 권장한다. 실행 오류가 나면 해당 run의 execution_errors.json을 확인한다.
+제작 환경에서 Python 문법 컴파일, 골든셋 구조, 순위 지표, 가중치, 오답/검수/실행 오류 분리, 스냅샷 불일치, 기존 골든셋 보존, 오프라인 네트워크 차단, 공통 실행기의 모의 어댑터 및 메뉴/JSON 생성 검증을 진행했다. 제작 환경에는 저장소 전체 checkout과 실제 OpenAI/Neo4j/테스트 API 설정이 없어 운영 모듈과의 실연동 및 실제 성능 수치는 미검증 상태이다. 사용자 환경에서 9번 검증 후 2번 Profile 또는 5번 Fund Fixture로 먼저 실행하는 것을 권장한다. 실행 오류가 나면 해당 실행의 summary.md 및 results.json에서 오류 상태를 확인한다.
 
 ## 8. 실행 추적 로그 (Trace v1)
 
@@ -204,10 +222,10 @@ backend/agent_test/
 
 | 파일 | 확인 내용 |
 |---|---|
-| `각 에이전트/results/{run_id}/trace.md` | 케이스별 입력·처리·반환·실패 이유의 읽기 쉬운 Markdown 미리보기 |
-| `각 에이전트/results/{run_id}/trace.jsonl` | 한 줄에 하나의 구조화 이벤트. AI 분석 및 프로그램 파싱용 |
-| `reports/{run_id}/trace_index.md` | 에이전트별 로그로 연결되는 종합 인덱스 |
-| `각 에이전트/results/{run_id}/metadata.json` | `trace.status`, 이벤트 수, 기록 수준, 기록 실패 유형 |
+| `reports/{실행폴더}/{agent}/trace.md` | 케이스별 입력·처리·반환·실패 이유의 읽기 쉬운 Markdown 미리보기 |
+| `reports/{실행폴더}/{agent}/trace.jsonl` | 한 줄에 하나의 구조화 이벤트. AI 분석 및 프로그램 파싱용 |
+| `reports/{실행폴더}/summary.md` | 종합 요약, KPI, 확인 필요 사례 및 상세 결과 링크 |
+| `reports/{실행폴더}/{agent}/metadata.json` | `trace.status`, 이벤트 수, 기록 수준, 기록 실패 유형 |
 
 터미널에서는 케이스 시작, 주요 호출 시작/반환, 노드 이동, 실행 시간, 점수를 표시한다. 긴 State나 개인정보를 터미널에 반복 출력하지 않는다. 실행이 오래 걸릴 때 마지막으로 시작된 호출을 확인할 수 있다. 파일은 각 이벤트마다 추가 기록하며, Ctrl+C로 중단한 경우 기존 결과와 기록된 이벤트를 유지한다. 실제 실패 원인이 밝혀지지 않은 경우 추정하지 않는다.
 

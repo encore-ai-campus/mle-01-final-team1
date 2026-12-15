@@ -32,6 +32,12 @@ def classify(row, config):
 
 def report(out, rows, metadata, config):
     rows=safe_json(rows)
+    # Retain failure annotations in the authoritative result, not duplicate files.
+    for row in rows:
+        if row['status']=='failed':
+            row.setdefault('failure_type','evaluation_check_failed')
+            row.setdefault('root_cause',None)
+            row.setdefault('root_cause_status','unverified')
     counts=Counter(r['status'] for r in rows)
     total=metadata['planned_cases']
     measured=[r for r in rows if r['status'] in {'passed','failed','review_required'}]
@@ -78,10 +84,7 @@ def report(out, rows, metadata, config):
     write(out/'metadata.json',metadata)
     write(out/'results.json',rows)
     write(out/'metrics.json',summary)
-    write(out/'wrong_answers.json',[{**r,'failure_type':r.get('failure_type','evaluation_check_failed'), 'root_cause':None,'root_cause_status':'unverified'} for r in rows if r['status']=='failed'])
-    write(out/'review_required.json',[r for r in rows if r['status']=='review_required' or any(c.get('status')=='review' for c in r.get('checks',[]))])
-    write(out/'execution_errors.json',[r for r in rows if r['status']=='execution_error'])
-    write(out/'not_run.json',[r for r in rows if r['status'] in {'not_run','not_supported'}])
+    # Status subsets are views of results.json; summary.md lists their case IDs.
     with (out/'summary.csv').open('w',encoding='utf-8-sig',newline='') as f:
         cols=['case_id','kind','gold_status','status','score','elapsed_seconds','critical_error','failed_checks']
         w=csv.DictWriter(f,fieldnames=cols);w.writeheader()

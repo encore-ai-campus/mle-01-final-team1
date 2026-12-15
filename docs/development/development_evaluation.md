@@ -118,7 +118,7 @@ backend/agent_test/
 └── README.md
 ```
 
-각 평가 대상 폴더는 `golden_set/questions.json`, `golden_set/answers.json`, `metrics.json`, `evaluator.py`, `results/`로 구성한다. 질문과 정답은 `case_id`로 연결하며 실제 에이전트에는 정답을 전달하지 않는다. 초기 패키지는 27개 예제 케이스를 제공한다. 기존 평가 자료에서 추가로 가져오는 파일은 원본을 변경하지 않으며 이미 가져온 데이터도 자동으로 덮어쓰지 않는다.
+각 평가 대상 폴더는 `golden_set/questions.json`, `golden_set/answers.json`, `metrics.json`, `evaluator.py`로 구성한다. 과거 실행 결과용 `results/`는 호환성을 위해 보존한다. 질문과 정답은 `case_id`로 연결하며 실제 에이전트에는 정답을 전달하지 않는다. 초기 패키지는 27개 예제 케이스를 제공한다. 기존 평가 자료에서 추가로 가져오는 파일은 원본을 변경하지 않으며 이미 가져온 데이터도 자동으로 덮어쓰지 않는다.
 
 | 대상 | 주요 KPI |
 |---|---|
@@ -142,16 +142,12 @@ uv run python -m agent_test.run --export-catalog policy --out agent_test/catalog
 
 ### 결과 파일과 Git 관리 원칙
 
-실행마다 고유한 `run_id`를 사용하며 이전 실행을 덮어쓰지 않는다. 개별 결과는 `backend/agent_test/<agent>/results/<run_id>/`, 종합 결과는 `backend/agent_test/reports/<run_id>/summary.json`에 저장된다.
+실행마다 고유한 `run_id`를 사용하며 이전 실행을 덮어쓰지 않는다. 새 결과는 `backend/agent_test/reports/<실행대상>_<mode>_<run_id>/`에 모인다. 종합 `summary.json`과 읽기용 `summary.md`는 실행 폴더에, `metrics.json`, `metadata.json`, `results.json`, `summary.csv`와 선택적 trace는 하위 `<agent>/`에 저장한다. 실패/검수/오류/미실행의 중복 JSON은 새로 생성하지 않으며 `summary.md`의 사례 목록과 `results.json`에서 확인한다. 전체 평가는 `all`, 단독 평가는 에이전트 이름으로 구분한다. 과거 파일은 삭제하지 않으며 `--compare`, `--failed-only`는 두 경로를 지원한다.
 
 | 파일 | 내용 |
 |---|---|
 | `results.json` | 입력, 정답, 실제 출력 및 검사 결과 |
 | `metrics.json` | KPI, 점수, 실행·채점 커버리지 및 수집 가능한 운영 지표 |
-| `wrong_answers.json` | 확정된 오답과 실패한 검사 |
-| `review_required.json` | 의미 평가 또는 추가 검수 필요 결과 |
-| `execution_errors.json` | API·DB·환경·코드 오류 |
-| `not_run.json` | 미실행 및 미지원 평가 |
 | `metadata.json` | 모델, 커밋, 실행 모드 및 골든셋 해시 등 |
 | `summary.csv` | 케이스별 평가 요약 |
 

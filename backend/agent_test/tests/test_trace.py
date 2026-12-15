@@ -108,12 +108,15 @@ class TraceTests(unittest.TestCase):
             summary=runner.execute(['supervisor'],Options())['supervisor']
             self.assertEqual(summary['status_counts'],{'passed':1})
             self.assertEqual(summary['trace']['status'],'complete')
-            result_dir=next((Path(directory)/'supervisor/results').iterdir())
+            result_dir=next((Path(directory)/'reports').glob('supervisor_fixture_*/supervisor'))
+            self.assertFalse((Path(directory)/'supervisor/results').exists())
             rows=load_lines(result_dir)
             self.assertEqual([r['event'] for r in rows],['suite.start','case.start','agent.invoke','agent.invoke','case.end','suite.end'])
             self.assertEqual(rows[-2]['data']['status'],'passed')
-            index=next((Path(directory)/'reports').glob('*/trace_index.md'))
-            self.assertIn('supervisor/results/',index.read_text(encoding='utf-8'))
+            index=next((Path(directory)/'reports').glob('*/summary.md'))
+            self.assertIn('(supervisor/trace.md)',index.read_text(encoding='utf-8'))
+            self.assertIn('(supervisor/results.json)',index.read_text(encoding='utf-8'))
+            self.assertEqual(index.parent,result_dir.parent)
             self.assertEqual(summary['trace']['event_count'],len(rows))
             off=runner.execute(['supervisor'],Options(trace_level='off'))['supervisor']
             self.assertEqual(off['mean_score_measured_only'],summary['mean_score_measured_only'])
@@ -127,7 +130,92 @@ class TraceTests(unittest.TestCase):
         with TemporaryDirectory() as directory,patch.object(runner,'ROOT',Path(directory)),patch.object(runner,'select_cases',return_value=[case]),patch.object(runner,'load_metrics',return_value=config),patch.object(runner.importlib,'import_module',return_value=SimpleNamespace(run=run)),patch.object(runner,'commit',return_value='test'):
             summary=runner.execute(['supervisor'],Options())['supervisor']
             self.assertEqual(summary['run_status'],'interrupted')
-            rows=load_lines(next((Path(directory)/'supervisor/results').iterdir()))
+            rows=load_lines(next((Path(directory)/'reports').glob('supervisor_fixture_*/supervisor')))
             self.assertIn('case.unfinished',[r['event'] for r in rows]);self.assertEqual(rows[-1]['data']['status'],'interrupted')
+
+class CentralReportTests(unittest.TestCase):
+    def test_multi_run_and_disabled_trace_overview(self):
+        case={'case_id':'T','question':'test','input':{},'expected':{},'gold_status':'approved','kind':'test','modes':['fixture']}
+        config={'weights':{'a':100},'pass_threshold':80}
+        def run(c,opts):return record(c,{},[check('ok','a',True)])
+        with TemporaryDirectory() as directory,patch.object(runner,'ROOT',Path(directory)),patch.object(runner,'select_cases',return_value=[case]),patch.object(runner,'load_metrics',return_value=config),patch.object(runner.importlib,'import_module',return_value=SimpleNamespace(run=run)),patch.object(runner,'commit',return_value='test'):
+            root=Path(directory)
+            result=runner.execute(['supervisor','profile_agent'],Options(trace_level='off'))
+            folder=next((root/'reports').glob('multi_fixture_*'))
+            self.assertTrue((folder/'summary.json').is_file())
+            index=(folder/'summary.md').read_text(encoding='utf-8')
+            for agent in result:
+                for name in ('metrics.json','results.json','summary.csv','metadata.json'):
+                    self.assertTrue((folder/agent/name).is_file())
+                for name in ('wrong_answers.json','review_required.json','execution_errors.json','not_run.json'):
+                    self.assertFalse((folder/agent/name).exists())
+                self.assertIn(f'({agent}/results.json)',index)
+                self.assertIn(f'({agent}/metrics.json)',index)
+                self.assertFalse((folder/agent/'trace.md').exists())
+                self.assertNotIn(f'({agent}/trace.md)',index)
+                self.assertFalse((root/agent/'results').exists())
+            second=runner.execute(['supervisor'],Options(trace_level='off'))
+            self.assertEqual(second['supervisor']['status_counts'],{'passed':1})
+            self.assertEqual(len(list((root/'reports').glob('*/summary.json'))),2)
+
+    def test_history_lookup_and_failed_only_and_compare(self):
+        from agent_test.common.schema import write
+        agent='supervisor'
+        older='20261214T010000_000000Z_aabbcc'
+        newer='20261215T020000_000000Z_abcdef'
+        other='20261216T020000_000000Z_123abc'
+        meta={'agent':agent,'mode':'fixture','gold_hash':'g','metrics_hash':'m','data_version_attestation':None,'judge_enabled':False,'judge_model':None,'evaluation_contract':'agent_eval.v2','trace_level':'detail'}
+        def seed(path,rid,*,mode='fixture',failed=False,value=0):
+            write(path/'metadata.json',{**meta,'run_id':rid,'mode':mode})
+            write(path/'results.json',[{'case_id':'X','status':'failed' if failed else 'passed'}])
+            write(path/'metrics.json',{'metrics':{'accuracy':{'mean':value,'n':1}}})
+        with TemporaryDirectory() as directory,patch.object(runner,'ROOT',Path(directory)):
+            root=Path(directory)
+            old=root/agent/'results'/older
+            new=root/'reports'/f'{agent}_fixture_{newer}'/agent
+            seed(old,older,value=.5)
+            seed(new,newer,failed=True,value=.75)
+            seed(root/agent/'results'/newer,newer,value=0)  # duplicate, ignored
+            seed(root/'reports'/f'{agent}_live_{other}'/agent,other,mode='live')
+            malformed=root/'reports'/'bad'/agent/'metadata.json';malformed.parent.mkdir(parents=True);malformed.write_text('{',encoding='utf-8')
+            self.assertEqual([p for p,_ in runner.previous(agent,'fixture')],[new,old])
+            self.assertEqual(len(list(runner.previous(agent,'live'))),1)
+            with patch.object(runner,'load_cases',return_value=[{'case_id':i,'modes':['fixture'],'gold_status':'approved'} for i in ('X','Y')]):
+                self.assertEqual([c['case_id'] for c in runner.select_cases(agent,'fixture',failed_only=True)],['X'])
+            compared=runner.compare(agent,'fixture')
+            self.assertTrue(compared['comparable'])
+            self.assertEqual(compared['metric_deltas']['accuracy']['delta'],.25)
+
+    def test_selection_error_keeps_central_report(self):
+        config={'weights':{'a':100},'pass_threshold':80}
+        with TemporaryDirectory() as directory,patch.object(runner,'ROOT',Path(directory)),patch.object(runner,'select_cases',side_effect=ValueError('test')),patch.object(runner,'load_metrics',return_value=config),patch.object(runner,'commit',return_value='test'):
+            result=runner.execute(['supervisor'],Options(trace_level='off'))
+            folder=next((Path(directory)/'reports').glob('supervisor_fixture_*'))
+            self.assertEqual(result['supervisor']['run_status'],'selection_error')
+            self.assertTrue((folder/'summary.json').is_file())
+            self.assertIn('(supervisor/results.json)',(folder/'summary.md').read_text(encoding='utf-8'))
+            self.assertTrue((folder/'supervisor'/'metadata.json').is_file())
+
+    def test_compact_overview_keeps_draft_failures_and_unknown_usage(self):
+        cases=[{'case_id':i,'question':'synthetic secret input','input':{},'expected':{},'gold_status':status,'kind':'test','modes':['fixture']} for i,status in [('BAD','approved'),('DRAFT','draft'),('ERR','approved'),('SKIP','approved')]]
+        config={'weights':{'a':100},'pass_threshold':80}
+        def run(c,opts):
+            if c['case_id']=='ERR':raise ValueError('private error body')
+            if c['case_id']=='SKIP':raise runner.NotSupported('fixture not available')
+            return record(c,{'answer':'synthetic secret output'},[check('failed_contract','a',False)],metrics={'accuracy':0},observations={'decision_calls':1} if c['case_id']=='BAD' else {})
+        with TemporaryDirectory() as directory,patch.object(runner,'ROOT',Path(directory)),patch.object(runner,'select_cases',return_value=cases),patch.object(runner,'load_metrics',return_value=config),patch.object(runner.importlib,'import_module',return_value=SimpleNamespace(run=run)),patch.object(runner,'commit',return_value='test'):
+            result=runner.execute(['supervisor'],Options(trace_level='off'))['supervisor']
+            folder=next((Path(directory)/'reports').glob('supervisor_fixture_*'))
+            text=(folder/'summary.md').read_text(encoding='utf-8')
+            rows=json.loads((folder/'supervisor'/'results.json').read_text(encoding='utf-8'))
+            self.assertEqual(result['status_counts'],{'failed':1,'review_required':1,'execution_error':1,'not_supported':1})
+            self.assertEqual(set(r['case_id'] for r in rows),{'BAD','DRAFT','ERR','SKIP'})
+            for cid in ('BAD','DRAFT','ERR','SKIP'):self.assertIn('| '+cid+' |',text)
+            self.assertIn('failed&#95;contract',text);self.assertIn('ValueError',text);self.assertIn('미측정',text)
+            self.assertIn('진단용 관측 KPI',text)
+            self.assertNotIn('synthetic secret',text);self.assertNotIn('private error body',text)
+            self.assertFalse((folder/'trace_index.md').exists())
+            self.assertEqual(rows[0]['root_cause_status'],'unverified')
+            for name in ('wrong_answers','review_required','execution_errors','not_run'):self.assertFalse((folder/'supervisor'/(name+'.json')).exists())
 
 if __name__=='__main__':unittest.main()
