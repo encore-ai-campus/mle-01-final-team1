@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from agent.graph.execution_policy import budget_scope, enabled, env_int, measured
 from agent.consultation.context import guided_plan
-from agent.supervisor.engine.adaptive_decision import ContextDecisionModel, fast_decision
+from agent.supervisor.engine.adaptive_decision import fast_decision
 from agent.supervisor.engine.executor import Supervisor
 from agent.supervisor.engine.state import copy_main_source, create_working_state
 from agent.supervisor.engine.state_policy import checked_node_update
@@ -119,7 +119,9 @@ class AdaptiveSupervisor(Supervisor):
             self._route('advanced','guided_requires_full_planning');return state
         self._route('advanced','full_planner');context=None
         try:
-            model=self.context_model or ContextDecisionModel.from_env()
+            # The decision override is classification-only. Do not create a second
+            # preflight call simply because that deployment setting is present.
+            model=self.context_model
             if model is not None and (self.budget is None or self.budget.can_work(min_seconds=8,min_calls=2)):
                 with budget_scope(self.budget):
                     context=model(question=question,recent=reason_node._messages(source)[-4:],available=profile_availability(source),allowed_fields=READ_FIELDS)

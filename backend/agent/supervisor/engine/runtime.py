@@ -167,16 +167,24 @@ def main(argv: list[str] | None = None) -> int:
             from agent.consultation.scope import update_context
             state["consultation_context"] = collect_context({}, question, state.get("turn_id"), first=True)
             state["consultation_context"] = update_context(state, question)
-        supervisor = Supervisor(decider, ports, trace_sink=trace, adaptive=True, budget=ExecutionBudget.from_env())
+        budget = ExecutionBudget.from_env()
+        supervisor = Supervisor.from_env(planner=decider, ports=ports, trace_sink=trace, budget=budget)
         original = as_jsonable(state)
         result = supervisor.run(state, use_graph=True)
         if as_jsonable(state) != original:
             raise SupervisorContractError("Supervisor가 입력 State를 변경했습니다.")
         final = {**deepcopy(state), **deepcopy(result.update)}
+        execution = budget.report()
         output = {
             "status": "executed", "execution_mode": "langgraph_supervisor_only",
             "decider": "actual_openai_api", "model": decider.model,
-            "llm_calls": decider.calls, "llm_usage": decider.usage,
+            "decision_model": getattr(supervisor.semantic_selector, "model", None),
+            "semantic_routing_enabled": bool(supervisor.adaptive and supervisor.semantic_selector is not None),
+            "llm_calls": execution["llm_calls"],
+            "planner_llm_calls": decider.calls,
+            "decision_llm_calls": sum(e["name"] == "llm.decision" for e in execution["events"]),
+            "llm_usage_scope": "planner_only", "llm_usage": decider.usage,
+            "execution_budget": execution,
             "llm_input_sizes": decider.input_sizes,
             "llm_usage_totals": {k: sum(u[k] for u in decider.usage)
                                  for k in ("input_tokens", "output_tokens", "total_tokens", "cached_input_tokens", "reasoning_tokens")

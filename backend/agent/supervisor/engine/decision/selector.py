@@ -4,6 +4,7 @@ import json
 import os
 from urllib.request import Request, urlopen
 from agent.supervisor.engine.semantic_contracts import AGENTS, ContractError, Route, Selection
+from agent.supervisor.services.llm.model_settings import model_for
 from agent.supervisor.context.continuity.relation import relation_schema, validate_relation, INSTRUCTIONS as CONTINUITY_INSTRUCTIONS
 
 
@@ -123,7 +124,7 @@ route가 template이 아니면 selections는 빈 배열이다.'''
 
 class OpenAIDecision:
     def __init__(self, model=None, key=None, *, timeout=20, opener=None, apply_reasoning=None, budget=None):
-        self.model=model or os.getenv('SUPERVISOR_DECISION_MODEL','').strip()
+        self.model=(model or '').strip() or model_for('decision')
         self.key=key or os.getenv('OPENAI_API_KEY','').strip()
         if not self.model or not self.key:
             raise ContractError('DECISION_MODEL_NOT_CONFIGURED')

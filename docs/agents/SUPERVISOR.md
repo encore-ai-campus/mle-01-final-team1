@@ -409,7 +409,31 @@ python -m agent.supervisor.testing.cli --list
 
 기존 `supervisor_test.py`를 직접 실행하는 대신 `testing/cli.py`를 직접 실행하거나 위 모듈 명령을 사용한다. 예제의 실제 파일 위치도 `testing/examples/`로 이동했다. 기존 물리적 테스트 디렉터리를 지정하는 스크립트가 있다면 `testing/regression/`로 바꾼다.
 
-실제 의미 분류를 사용하려면 기존 `.env`의 `OPENAI_API_KEY`, `SUPERVISOR_DECISION_MODEL`을 설정한다. 모델 ID는 실제 사용 가능한 모델을 팀이 선택한다. `SUPERVISOR_SEMANTIC_ROUTING_ENABLED=false`로 신규 의미 경로를 끌 수 있다. 기존 runtime 설정·공용 execution budget 및 timeout을 재사용한다. 별도의 LLM 호출을 무제한 추가하지 않는다. 미리보기/fixture 테스트는 실제 검색, 금융 계산, Profile 저장 또는 운영 상담 성공을 뜻하지 않는다.
+### 9.1 최소 환경 설정과 모델 역할
+
+실제 웹과 Supervisor 실호출 CLI는 `Supervisor.from_env()`를 사용한다. 기존 `OPENAI_API_KEY`, `OPENAI_MODEL`만으로 템플릿 우선 경로를 구성하며 모델 ID는 코드에 고정하지 않는다. `services/llm/model_settings.py`가 두 역할의 모델 상속을 관리한다. 빈 값도 미설정으로 처리한다.
+
+| 역할 | 모델 결정 순서 |
+|---|---|
+| Decision (등록 템플릿·상담 관계·시나리오 선택) | `SUPERVISOR_DECISION_MODEL` → `OPENAI_MODEL` → 기존 planning-only 배포의 `SUPERVISOR_PLANNING_MODEL` |
+| Planner (복잡한 계획·예외·기존 추가질문 해석) | `SUPERVISOR_PLANNING_MODEL` → `OPENAI_MODEL` |
+
+두 `SUPERVISOR_*_MODEL`은 선택적 override이다. Decision override는 `supervisor_route` 계약 전용이다. 기존 정보 분류, 미리보기 분류, 추가질문 해석 및 명시 주입하는 `ContextDecisionModel`의 다른 스키마에는 Planning 모델을 사용한다. 기존 추가 context preflight 모델은 코드에서 `context_model`을 명시 주입하는 경우만 실행한다. 기본 fallback Planner 및 정보 조회 기능은 보존한다. 실제 파인튜닝된 로컬 모델을 연결할 때에는 모델명과 함께 Decision 호출 어댑터를 구현해야 하며, 이 패치는 로컬 추론 서버를 자동 연결하지 않는다.
+
+`SUPERVISOR_SEMANTIC_ROUTING_ENABLED`를 설정할 필요는 없다. 기존 명시적 `false`는 롤백 용도로 계속 지원한다. `SUPERVISOR_ADAPTIVE_ENABLED=false` 역시 기존 전체 adaptive 경로 opt-out으로 지원한다. 모의 Planner 주입은 환경변수 `true`만으로 실제 API 호출을 발생시키지 않는다. 실호출 CLI와 웹이 동일 factory를 사용하되, 기존 `testing/cli.py`의 평가기는 별도의 legacy Planner 평가(모의/명시 주입)를 유지한다.
+
+| 기존 선택적 튜닝 변수 | 코드 기본값 |
+|---|---:|
+| `CONSULTATION_SOFT_DEADLINE_SECONDS` | 120 |
+| `CONSULTATION_TERMINAL_RESERVE_SECONDS` | 15 |
+| `CONSULTATION_TERMINAL_RESERVE_CALLS` | 1 |
+| `CONSULTATION_MAX_LLM_CALLS` | 18 |
+| `SUPERVISOR_MAX_REASON_CALLS` | 6 |
+| `SUPERVISOR_MAX_TOOL_CALLS` | 4 |
+
+위 값은 기존 `ExecutionBudget.from_env()`와 `AdaptiveSupervisor`에 정의된 기본값을 사용한다. `.env.example`에서는 중복 기본값을 제거하되 기존 환경의 개별 override는 계속 적용한다. DB, 인증, Neo4j, Langfuse와 타 Agent 설정은 이 패치의 범위 밖이다.
+
+CLI의 `semantic_routing_enabled`, `decision_model`, `decision_llm_calls`, `planner_llm_calls`, `execution_budget.diagnostics`로 경로를 확인한다. `llm_calls`는 공용 budget에 예약된 HTTP 호출 수이다. `llm_usage`와 `llm_usage_totals`는 기존 Planner 토큰 기록만 포함하며 `llm_usage_scope=planner_only`로 구분한다. 분류 자체의 토큰량까지 기록하지 않으므로 전체 토큰을 의미하지 않는다. fast/보호/실패 fallback 경로에서는 Decision 호출이 생략될 수 있다. 실제 API 결과 및 전체 회귀는 별도 검증한다. 미리보기/fixture 테스트는 실제 검색, 금융 계산, Profile 저장 또는 운영 상담 성공을 뜻하지 않는다.
 
 ## 10. 구현 현황 및 검증
 

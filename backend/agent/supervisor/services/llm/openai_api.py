@@ -8,6 +8,7 @@ from urllib.request import Request, urlopen
 from typing import Any
 from agent.graph.execution_policy import model_open, apply_reasoning, env_int
 from agent.supervisor.services.llm.adapter import function_schema, parse_decision
+from agent.supervisor.services.llm.model_settings import model_for
 from agent.supervisor.services.llm.prompts import SYSTEM_PROMPT
 from agent.supervisor.engine.contracts import SupervisorContractError
 
@@ -32,7 +33,7 @@ class OpenAIDecider:
         from dotenv import load_dotenv
         backend = Path(__file__).resolve().parents[4]
         load_dotenv(backend / ".env", override=False)
-        return cls(os.getenv("OPENAI_API_KEY", ""), os.getenv("SUPERVISOR_PLANNING_MODEL") or os.getenv("OPENAI_MODEL", ""),
+        return cls(os.getenv("OPENAI_API_KEY", ""), model_for("planning"),
                    timeout=env_int("SUPERVISOR_PLANNING_TIMEOUT_SECONDS", 45, 1, 300))
 
     def __call__(self, context: dict[str, Any]) -> dict[str, Any]:

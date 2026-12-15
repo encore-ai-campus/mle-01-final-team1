@@ -9,6 +9,7 @@ import re
 from dataclasses import dataclass
 from urllib.request import Request, urlopen
 from agent.graph.execution_policy import model_open, apply_reasoning, env_int
+from agent.supervisor.services.llm.model_settings import model_for
 
 
 @dataclass(frozen=True)
@@ -129,14 +130,14 @@ def parse_context_decision(raw, allowed_fields) -> ContextDecision:
 
 class ContextDecisionModel:
     """Read-only preflight. Cannot submit writes, scenarios, agents or approval decisions.
-    If no distinct model is configured, the advanced planner runs directly (no added latency).
+    Optional explicit injection only. This legacy schema uses the planning model.
     """
     def __init__(self, key, model):
         self.key, self.model = key, model
 
     @classmethod
     def from_env(cls):
-        model = os.getenv("SUPERVISOR_DECISION_MODEL", "").strip()
+        model = model_for("planning")
         key = os.getenv("OPENAI_API_KEY", "").strip()
         return cls(key, model) if key and model else None
 
@@ -158,7 +159,7 @@ class ContextDecisionModel:
                    "tools": [{"type": "function", "name": "submit_context", "description": "필요한 읽기 작업만 반환", "strict": True, "parameters": schema}],
                    "tool_choice": {"type": "function", "name": "submit_context"}, "parallel_tool_calls": False,
                    "max_output_tokens": 1200, "store": False}
-        apply_reasoning(payload, "SUPERVISOR_DECISION")
+        apply_reasoning(payload, "SUPERVISOR_PLANNING")
         req = Request("https://api.openai.com/v1/responses", data=json.dumps(payload, ensure_ascii=False).encode(),
                       headers={"Authorization": "Bearer " + self.key, "Content-Type": "application/json"}, method="POST")
         with model_open(req, timeout=env_int("SUPERVISOR_DECISION_TIMEOUT_SECONDS", 10, 1, 120), role="decision", opener=urlopen) as response:
