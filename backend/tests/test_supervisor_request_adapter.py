@@ -14,7 +14,6 @@ from agent.supervisor.context.profile.profile_contract import (
 from agent.supervisor.testing.regression.test_profile_prepare_contract import (
     request,
     SAVING,
-    DEPOSIT,
     INCOME,
 )
 

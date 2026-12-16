@@ -366,6 +366,20 @@ Profile은 월 70만 원을 현재 사용자 입력으로 확인하고, 24개월
 
 통합 Profile 계획은 `consultation_summary`, `recommendation`, `user_decision` 세 종류의 기억을 관리한다. 메타데이터·벡터 검색, 저장 정책, DB 마이그레이션, 이벤트 중복 방지는 Profile 내부 개발 범위이다. `record_memory`는 Supervisor 포트 등록만 제공하며 실제 Chat API 응답 확정 이후의 호출은 연동이 필요하다. 가상 비교 조건이나 추론된 선호를 실제 Profile/결정으로 저장하지 않는다. 기억 조회·저장 실패는 독립 상담이 가능한 경우 전체 응답 실패로 확대하지 않는다.
 
+### 6.5 장기 기억 저장 메타데이터
+
+Supervisor의 검증된 반환 경계에서 기존 `MainState.memory_candidates`에 최대 한 개의 저장 판단용 메타데이터를 게시한다. 새 MainState 최상위 Key 및 추가 LLM 호출은 없다. Profile Agent에 저장 명령이나 동의 여부를 전달하는 계약이 아니다.
+
+```json
+{"memory_candidates": [{"consultation_kind": "recommendation", "consultation_purpose": "월 납입 적금 추천", "is_hypothetical": false}]}
+```
+
+- `consultation_kind`: 등록 템플릿 기반 매핑. 금융 전략/로드맵이 포함된 경우 금융 계획이 우선하며 단순 공개 조회/산술은 개인화 추천으로 확대하지 않는다.
+- `consultation_purpose`: 검증된 `intent.purpose` 재사용.
+- `is_hypothetical`: 기존 Decision 응답에 실제/가상/불명확 판단과 원문 근거를 추가한다. 기존 응답 형식은 불명확으로 호환된다. 저장 금지 또는 기억 사용 금지, 불명확, 근거 없음은 후보를 생성하지 않는다. 실제 사용자의 미래 계획 및 전략 비교 자체는 가상 상담이 아니다.
+- 별도 분류를 생략하는 기존 직접/보호 경로는 실제 여부를 확정할 수 없으면 저장 후보를 만들지 않는다. 검증된 통합 Profile 질문 재개는 구조화 답변에 한해 원래 판단을 복원하고, 자유 서술 답변은 가상/저장 의사가 달라질 수 있으므로 안전하게 생략한다. 동일 turn의 실행 재계획은 후보를 유지하되 신규 turn에서는 기존 초기화 계약을 적용한다.
+- 호출자는 상담 완료/부분 완료 및 Final Advice 검증, 인증된 owner와 현재 turn, 안정적인 event ID를 확인한 뒤 기존 Profile·Memory의 `record_memory` 정책에 위 세 값을 전달한다. 후보가 없으면 저장을 생략한다. 사용자 의사결정 이벤트, PostgreSQL 쓰기 및 임베딩은 별도 Profile 운영 연동이다.
+
 ## 7. 단기 기억과 연속 상담 (v0.6)
 
 공통 Session/MainState 안에서 책임을 구분하며, 신규 DB 또는 사용자별 전역 캐시를 추가하지 않는다. `context/continuity/session.py`의 `capture_active`는 검증된 Advice와 실행계획이 있는 완료 상담의 등록 업무 ID, 목적, 이전 turn ID, 시나리오 라벨/ID, 허용된 사용자 보고값 참조를 보존한다. 실패/대기/미검증 결과는 신규 활성 스냅샷으로 확정하지 않는다. `attach_active`는 기존 인증 세션, 새 turn, 계획 전 상태인지 확인하고 `consultation_context.active_consultation_v1`에 참조를 전달한다. 기존 facts를 직접 복사하지 않는다.
@@ -478,7 +492,7 @@ CLI의 `semantic_routing_enabled`, `decision_model`, `decision_llm_calls`, `plan
 | 사용자 지정 전략 비율 및 다양한 표현 | 일부 파서 누락 및 기본 비율 우선 문제 남음 |
 | 신규 목표 배분/조달 | guidance_only, 실제 수치·검색 연결 검증 필요 |
 | 분기별 Advice → 종합 Advice | 단계/입출력 계약 제공, 실제 Final Advice/Graph 실행 미연결 |
-| 장기 기억 저장 | `record_memory` 등록 포트 제공, 실제 API 호출 미연결 |
+| 장기 기억 저장 | `memory_candidates` 메타데이터 전달 구현, 검증된 완료 이벤트의 `record_memory` API 호출은 Profile 연동 범위 |
 | 기존 실행/검증/승인/질문·재계획 | 보존; 부모 프로젝트 전체 회귀 미검증 |
 
 이번 정리판에서 기존 v0.6 기능·연동 경계 테스트 74개와 구조/호환 검사 9개를 다시 실행해 **83개 통과**를 확인했다. 독립 프로토타입 fixture 테스트 52개도 별도로 통과했다. 기존 구현 본문을 import 및 직접 실행/환경 파일 위치 변경과 구분해 AST로 비교했고, 이동된 대표 모듈의 기존·새 import가 동일 객체를 반환하는지, 공개 계약 export, 등록 수(43/12), 프로토타입의 비선행 import 및 Python 3.12 문법 기준을 검사했다. 검증에 실제 기준 금액 파서와 부모 프로젝트 import용 제한 stub, 모의 선택·반환을 사용했다. 부모 프로젝트의 검색 schema 및 LangGraph 의존성이 없는 환경이므로 전체 운영 Supervisor/LLM 초기화, 실제 API·Profile·DB·Frontend와 E2E는 검증하지 못했다. 따라서 구조 정리판의 검증 범위를 실제 금융 상담 성공으로 확대해 해석하지 않는다.

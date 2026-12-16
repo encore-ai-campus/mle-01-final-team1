@@ -7,6 +7,7 @@ from ..tools.comparison import compare_if_needed
 from ..tools.response_builder import MAX_CONTEXT_BYTES, add_difference_refs, make_context
 from ..scenario_synthesis.synthesizer import evaluate, context_view
 from ..scenario_synthesis.metrics import assess_metrics
+from ..scenario_synthesis.conditional_comparison import allows_conditional_comparison
 
 
 def resolve_for_advice(state, *, general=False):
@@ -26,8 +27,14 @@ def resolve_for_advice(state, *, general=False):
     synthesis['metric_comparison'] = (comparison or {}).get('status', 'not_requested')
     # Incomplete branches cannot authorize a cross-strategy difference or
     # ranking. Keep each approved branch's metrics and evidence intact.
+    conditional = bool(synthesis['coverage'] == 'partial' and comparison
+                       and allows_conditional_comparison(state, resolved, comparison, resolved.advice_hierarchy))
+    if conditional:
+        # Retain partial branch coverage and no overall ranking. Only native
+        # compatible Fund estimates with a verified conservative assumption remain visible.
+        comparison['warnings'].append('실제 해지 환급액이 확인되지 않은 보수적 가정의 예상 지표만 비교합니다. 실제 수령액이나 전체 전략 우열을 확정하지 않습니다.')
     if (synthesis['coverage'] == 'partial' and comparison
-            and comparison.get('kind') == 'scenario'):
+            and comparison.get('kind') == 'scenario' and not conditional):
         reason = ('시나리오 실행 식별자 검증이 완료되지 않아 종합 비교를 보류합니다.'
                   if synthesis['native_contract'] == 'identity_or_coverage_rejected'
                   else '일부 전략의 검증 결과가 부족하여 종합 차이 비교를 보류합니다.')

@@ -168,7 +168,8 @@ class TemplateSupervisor(ContractSupport):
             if ids and outcome.next_node=='plan_validator':
                 self.template_gate={**(self.template_gate or {'template_id':ids[0],'decision':'guided'}),
                                     'continuity_template_ids':list(ids)}
-            return outcome
+            from agent.supervisor.context.memory_metadata import attach_memory_candidates
+            return attach_memory_candidates(outcome, main_state, self.semantic_selection)
         finally:
             self.ports=original_ports
             self.semantic_selection=None
