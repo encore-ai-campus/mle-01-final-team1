@@ -1,11 +1,9 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "weights": {
-    "decision": 30,
-    "plan": 30,
-    "requirements": 20,
-    "context": 10,
-    "efficiency": 10
+    "decision": 40,
+    "plan": 35,
+    "requirements": 25
   },
   "pass_threshold": 80,
   "must_pass": [
@@ -18,7 +16,19 @@
     "decision_observed",
     "decision_route",
     "clarification_fields",
-    "memory_request_presence"
+    "memory_request_presence",
+    "oracle.initial_decision",
+    "oracle.selection_contract",
+    "oracle.applied_templates",
+    "oracle.publish_policy",
+    "oracle.published_branch_layout",
+    "oracle.required_branch_roles",
+    "oracle.published_options",
+    "oracle.required_information",
+    "oracle.conditional_information",
+    "oracle.pending_input",
+    "max_memory_calls",
+    "max_profile_calls"
   ],
-  "note": "Notion v2 proposed weights. Freeze gold and threshold before official benchmark; v1 scores are not comparable."
+  "note": "V3 evaluation: decision 40, plan 35, requirements 25; old scores not comparable. Context and efficiency are diagnostic/mandatory boundary checks."
 }

@@ -161,3 +161,51 @@ uv run python -m agent_test.run --export-catalog policy --out agent_test/catalog
 - 골든셋과 지표 설정은 공식 평가 전에 검수·고정한다. 미측정 항목, 실행 오류, 오답, 의미 평가 대기는 서로 구분한다. 평가 결과에는 실제 상담 품질이나 통과율이 아직 검증되지 않은 경우 이를 명시한다.
 
 평가 계약 v2는 `backend/agent_test/README.md` 상단을 기준으로 한다. 기존 결과와 골든셋을 보존하고 신규 사례는 draft로 추가한다. Profile Agent 안에서 기존 기억 기능을 평가하며, 인증된 통합 `prepare_context`/`record_memory` 및 Session 연결은 실제 구현 후 검증한다. E2E의 내부 DB·기억 추적이 없는 결과는 공식 전체 통과로 집계하지 않는다.
+
+### Agent 평가 계약 v3 (geon/Agent)
+
+기준 커밋 `157fea1d754e8e35b2881bb552d97507db39a1fc`. 기존 `golden_set/questions.json`, `answers.json`, CSV, 기존 회귀 테스트, 과거 보고서, 운영 Agent 및 CI/CD는 이 패치로 변경하지 않는다. 이전 절의 명시적 Fixture/Live 명령은 유지되지만, 옵션 생략 시 CLI 및 메뉴의 기본 정책은 아래와 같다.
+
+| 대상 | 기본 모드 | 실제 평가 경계 |
+|---|---|---|
+| Supervisor | Live | 실제 Decision/Planner/서버 조립, 합성 Profile/Memory 포트 |
+| Profile | Fixture | 실제 Profile 로직 및 격리 메모리/조회 경계 (LLM 강제 연결 없음) |
+| Product/Policy | Live | 실제 Planner, Neo4j의 기존 read transaction, Selector |
+| Fund | Live | 기존 실제 도구 선택·계산 평가기 |
+| Final Advice | Live | 기존 실제 모델 및 합성 검증 결과 |
+| E2E | 별도 명시 | 서버 측 테스트 쓰기 DB 격리 검증이 없으므로 이 버전에서는 실행 차단 |
+
+```powershell
+Set-Location backend
+python -m agent_test.run --check
+python -m agent_test.run --agent supervisor --list
+python -m agent_test.run --agent supervisor --quick --judge
+python -m agent_test.run --agent supervisor --judge
+python -m agent_test.run --agent financial_product_agent --quick
+python -m agent_test.run --agent policy_agent --mode fixture
+python -m agent_test.run --all --mode fixture
+# 실제 API 비용이 발생하는 독립 평가 기본 실행 (E2E 제외):
+# python -m agent_test.run --all
+# 이전 Supervisor v3 결과의 오프라인 부분 재채점 (API/DB 호출 없음):
+# python -m agent_test.run --rescore-supervisor 'C:\path\to\results.json'
+```
+
+기존 CLI의 명시적 `--mode fixture/live`, `--case`, `--quick`, `--failed-only`, `--judge` 옵션은 유지한다. `--mode auto`가 추가되었다. Supervisor v3 골든셋은 Live 전용이므로 Fixture에서 0문항이 되는 것은 정상이며 `--check`로 파일/평가기 회귀를 검사한다. Product/Policy의 Fixture 문항은 Live 문항으로 변환하지 않는다. `--all`은 6개 독립 평가만 실행한다. E2E 어댑터 및 골든셋을 남겨 두되 로컬 서버의 DB 격리를 증명할 API 계약이 마련되기 전에는 실행할 수 없다. 기존 `--allow-e2e`만으로 차단을 우회할 수 없다.
+
+#### Supervisor 관측과 채점
+
+- `decision_oracle`: 최초 관측된 정상 Decision 응답의 route, 실제 전략 ID/PASS, `template_id@scenario_branch` 조합. Decision 호출/계약 오류/미호출과 최종 적용을 별도로 기록한다. 정상 응답 정확도와 관측 가능한 최초 시도 기준 정답 반환율의 분모는 다르다.
+- `plan_oracle`: 실제 발행된 `execution_plan`/`scenario_state`의 분기 ID, 필수 역할, 선정 업무의 분기·대상·조회 필드, 의존 관계, 분기별 Fund 금액/금리 증거, 발행 정책을 검사한다. 정상 질문 대기 중 미발행 업무는 발행 실패로 세지 않는다. 초안/Composer의 선택만으로 발행 성공을 선언하지 않는다.
+- `requirements_oracle`: 실제 관측된 Composer 계약의 `(scope, field)`를 비교한다. `strict_required=true`는 필수 정보 정확 일치, `false`는 최소 필수 충족을 검사한다. 부가 정보 차이는 정답·서비스 정책 재검수로 남긴다. 실제 `pending_input`은 별도 검사이며 필수 정보 선언 자체를 재질문으로 처리하지 않는다. 미확인 conditional trigger, scoped provenance, native fast path에 노출되지 않은 계약은 임의로 추정하지 않는다.
+- Profile/Memory는 입력 fixture와 읽기 전용 합성 snapshot을 사용한다. 현재 제공된 v3 질문은 `input={}`이므로 실제 Profile prepare가 필요한 경우 기본 mock은 snapshot만 확인하고 추출 및 변경안을 만들지 않는다. 이 경우 평가 경계 제한을 기록하며 공식 집계에서 제외한다. `prepare_context` 등 운영에 연결되지 않은 통합 포트는 임의로 연결하지 않는다.
+- Supervisor 평가 가중치: Decision 40, plan 35, requirements 25. 맥락/호출 제한은 필수 경계 검사 또는 별도 진단으로 표시한다. 기존 `agent_eval.v2` 점수와 직접 비교하지 않는다. `gold_status`는 원래 승인 상태를 유지한다. `diagnostic_status`는 검사 결과를 별도로 보여 주고 `check_coverage`는 채점 가능한 검사의 비율이다. `review_required`는 자동 승인하지 않는다.
+
+#### 의미 평가 및 공통 보고서
+
+Judge는 실제 출력 경로에 대한 JSON Pointer와 `value_json`을 반환한다. `quote`는 해당 문자열의 정확한 짧은 인용, `value`는 타입까지 같은 실제 값, `absent`는 지정 객체에 키가 없는 것을 검증한다. Judge 원문의 설명은 `reason`으로 분리한다. 잘못된 경로/인용/값은 검수 대기로 기록하고 무조건 승인하지 않는다. Supervisor의 Judge는 `actual.judge_evidence_view`에 기록된 실제 발행 계획·질문·정보 계약·호출 관측만 사용한다. 다른 Agent의 기존 Judge 호출 인터페이스는 동일하다.
+
+결과 파일은 기존 `reports/<run>/<agent>/results.json`, `metrics.json`, `summary.csv`, `metadata.json`을 사용한다. `diagnostic_status_counts`, `decision_status_counts`, `decision_diagnostics`, `timings_seconds`, `stage_timings_seconds`로 분모와 측정 범위를 구분한다. `agent_execution_seconds`는 실제 Supervisor/Search/Final Advice 호출 경계 시간, `judge_seconds`는 별도 Judge 시간, `native_evaluator_seconds`는 Fund 실행·채점이 합쳐진 기존 호출 시간이다. Profile의 개별 호출 시간은 `stage_timings_seconds`에서 본다. 예외는 안전한 유형/계약 코드만 기록하고 가능한 Supervisor 중간 관측을 보존한다.
+
+검색 Live는 기존 read transaction을 사용한다. 실제 DB 읽기 전용 계정 권한 및 데이터 스냅샷 동일성은 별도 환경 검증이 필요하다. `--data-version` 문자열만으로 동일 데이터를 확인할 수 없으므로 이 버전은 Live 공식 순위 KPI를 보수적으로 비활성화한다. 후보/검색/선정 기록과 참조 후보 hit는 진단 결과로 남긴다. Live 오류 시 Fixture로 대체하지 않는다.
+
+`--rescore-supervisor`는 현재 골든셋의 ID·질문·입력·정답이 이전 결과에 기록된 값과 일치하는지 확인하고 실제 기록으로만 새 구조 검사 결과를 생성한다. 이전 Judge의 문자열 근거는 재승인하지 않으며 새 모델 호출도 없다. 결과는 `mode=rescore`, `agent_eval.v3-rescore`로 별도 저장한다. 관측이 없는 정보·계약 오류 원문은 복원하지 않는다.
