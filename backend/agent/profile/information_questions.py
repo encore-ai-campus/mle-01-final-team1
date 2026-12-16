@@ -89,6 +89,9 @@ PROFILE_QUESTIONS = {
 
 
 CONSULTATION_QUESTIONS = {
+    "loan_balance_krw":
+        "현재 남아 있는 대출 잔액은 얼마인가요?",
+
     "own_funds_krw":
         "이번 계획에 투입할 수 있는 자기자금은 얼마인가요?",
 
@@ -270,4 +273,5 @@ def build_information_questions(
         seen.add(key)
 
     return questions
+
 

@@ -1,10 +1,11 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "weights": {
+    "decision": 30,
     "plan": 30,
-    "instruction": 25,
-    "profile": 25,
-    "memory": 20
+    "requirements": 20,
+    "context": 10,
+    "efficiency": 10
   },
   "pass_threshold": 80,
   "must_pass": [
@@ -12,7 +13,12 @@
     "required_agents",
     "allowed_agents",
     "branch_count",
+    "template_selection",
+    "decision_templates",
+    "decision_observed",
+    "decision_route",
+    "clarification_fields",
     "memory_request_presence"
   ],
-  "note": "Initial proposed threshold/weights; freeze before official benchmark. Scores are within agent only."
+  "note": "Notion v2 proposed weights. Freeze gold and threshold before official benchmark; v1 scores are not comparable."
 }

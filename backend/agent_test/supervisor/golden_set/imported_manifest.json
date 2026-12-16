@@ -1,6 +1,0 @@
-{
-  "source": "backend\\agent\\supervisor\\testing\\eval_cases.json",
-  "source_hash": "6640a9624418a86470771f7d68084cc42ceb9d376ed08c749beca9e56bac43ae",
-  "count": 5,
-  "note": "One-time import; subsequent runs never overwrite this pair."
-}

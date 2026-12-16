@@ -6,6 +6,8 @@ from copy import deepcopy
 from uuid import uuid4
 from .result_resolver import require, number, text
 from ..contracts import AdviceContractError
+from ..individual_advice.candidate_authority import append_candidate_sections, validate_authority_claims
+from ..scenario_synthesis.metrics import append_metric_summary
 from .source_text import RAW_LINK, safe_source_text
 from agent.node_agents.search.retrieval_stability import policy_amount_order_requested
 
@@ -150,7 +152,7 @@ def _resolve_token(item):
             return _render_rate_option(item['internal']['rate_option'])
         value=item['internal']['value']; unit=p.get('unit'); suffix=' (사용자 진술, 별도 확인 필요)' if p['status']=='user_reported' else ''
         if unit and number(value) is not None: return _format_number(value,unit)+suffix
-        require(type(value) in (bool,int,float) or isinstance(value,str) and len(value)<=1200,'COMPLEX_FACT_TOKEN')
+        require(type(value) in (bool,int,float) or isinstance(value,str) and len(value)<=1200 and safe_source_text(value),'COMPLEX_FACT_TOKEN')
         if type(value) is bool: return ('예' if value else '아니오')+suffix
         return str(value)+suffix
     if kind=='T':
@@ -252,10 +254,11 @@ def build_advice(resolved, draft, comparison):
     summary=_plain(draft['summary'],1200,'summary')
     raw_sections=draft['sections']; raw_warnings=draft['warnings']
     require(isinstance(raw_sections,list) and 1<=len(raw_sections)<=12 and isinstance(raw_warnings,list) and len(raw_warnings)<=12,'INVALID_DRAFT_SECTIONS')
+    validate_authority_claims(resolved, draft)
     server_order = server_orders_policy_benefits(resolved)
     if server_order and _POLICY_RANK_CLAIM.search(summary):
         _invalid('UNVERIFIED_POLICY_BENEFIT_ORDER', 'summary', 'unverified_policy_benefit_order')
-    sections=[]; all_keys=[]
+    sections=[]; all_keys=[]; visible_keys=[]
     for i,s in enumerate(raw_sections):
         require(isinstance(s,dict) and set(s)=={'title','body','refs'},'INVALID_SECTION_FIELDS')
         field=f'sections[{i}]'
@@ -270,12 +273,16 @@ def build_advice(resolved, draft, comparison):
         body=_section_text(resolved,s['body'],keys,field=field+'.body',max_len=6000)
         sections.append({'title':title,'body':body,**_section_refs(resolved,keys)})
         all_keys.extend(keys)
+        for part in ('title', 'body'):
+            visible_keys.extend(TOKEN.findall(_literal_refs(resolved,s[part],keys,title=part=='title')))
     # Completed searches may legitimately have no candidates; allow a limitation-only response.
     if not resolved.general and resolved.items:
         require(bool(all_keys),'DRAFT_IGNORED_VERIFIED_REFERENCES')
     warnings=unique([*resolved.warnings,*[_plain(w,500,f'warnings[{i}]') for i,w in enumerate(raw_warnings)]])
     if resolved.blocked or resolved.omissions:
         warnings.append('일부 작업 또는 참조가 검증되지 않아 제외되었습니다. 아래 안내는 확인된 범위의 결과입니다.')
+    append_candidate_sections(resolved, sections, _section_refs, _resolve_token, all_keys, visible_keys=visible_keys)
+    append_metric_summary(resolved, sections, _section_refs, _resolve_token)
     if comparison:
         warnings.extend(comparison['warnings'])
         sections.append({'title':'비교 기준 및 결과','body':'동일한 조건으로 확인된 항목을 비교하거나, 조건이 다른 항목은 구분하여 표시합니다.',

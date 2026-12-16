@@ -104,12 +104,17 @@ def _real_render(*, invalid=None):
     return response
 
 
-def test_real_verified_candidate_not_mentioned_by_final_advice_is_displayed():
+def test_real_omitted_candidate_is_restored_in_final_advice():
     response=_real_render()
     assert len(response['candidate_cards'])==len(response['dashboard']['candidate_catalog'])==1
     card=response['candidate_cards'][0]
     assert card['ref']==response['dashboard']['candidate_catalog'][0]['ref']
-    assert card['selected_for_answer'] is False
+    assert card['selected_for_answer'] is True
+    assert any(
+        section['title'].startswith('\uac80\uc99d \ud6c4\ubcf4 \ubaa9\ub85d')
+        and card['name'] in section['body']
+        for section in response['sections']
+    )
     assert card['eligibility']['status']=='needs_check'
     assert 'condition_assessment' in card
     assert response['dashboard']['calculations']

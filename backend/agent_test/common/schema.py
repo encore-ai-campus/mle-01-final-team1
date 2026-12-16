@@ -57,39 +57,78 @@ def _index(rows, name):
     return result
 
 
+def validate_pair(questions, answers, label):
+    """Validate a question/answer pair without changing or exposing the oracle to an agent."""
+    qi = _index(questions, f'{label}/questions.json')
+    ai = _index(answers, f'{label}/answers.json')
+    if qi.keys() != ai.keys():
+        raise ValueError(f'{label}: question/answer case IDs differ')
+    cases = []
+    for cid, q in qi.items():
+        a = ai[cid]
+        if not isinstance(q.get('question'), str) or not q['question'].strip() or not isinstance(q.get('input'), dict):
+            raise ValueError(f'{cid}: question/input required')
+        if q.get('kind') is None or set(q) & {'expected', 'evaluation', 'forbidden'}:
+            raise ValueError(f'{cid}: kind required; do not put answers in questions')
+        if not isinstance(a.get('expected'), dict):
+            raise ValueError(f'{cid}: expected object required')
+        if a.get('gold_status') not in {'draft','review_required','approved','frozen','deprecated'}:
+            raise ValueError(f'{cid}: invalid gold_status')
+        if set(a) & {'question', 'input', 'kind', 'modes'}:
+            raise ValueError(f'{cid}: input must stay in questions')
+        if not set(q.get('modes', [])) <= {'fixture','live'} or not q.get('modes'):
+            raise ValueError(f'{cid}: modes required')
+        if a.get('evaluation_as_of'):
+            date.fromisoformat(a['evaluation_as_of'])
+        cases.append({**q, **a})
+    return cases
+
+
+def _read_pair(folder):
+    """Exactly two JSON files per golden_set. Refuse stray legacy data, do not ignore it."""
+    folder = Path(folder)
+    extras = sorted(p.name for p in folder.glob('*.json')
+                    if p.name not in {'questions.json', 'answers.json'})
+    if extras:
+        raise ValueError(f'{folder}: unexpected golden JSON files {extras}; migrate or move them outside golden_set')
+    return read(folder / 'questions.json'), read(folder / 'answers.json')
+
+
 def load_cases(agent):
     if agent not in AGENTS:
         raise ValueError('unknown agent')
-    folder = ROOT / agent / 'golden_set'
-    cases, seen = [], set()
-    for prefix in ('', 'imported_', 'catalog_'):
-        qp, ap = folder / (prefix+'questions.json'), folder / (prefix+'answers.json')
-        if prefix and not qp.exists() and not ap.exists():
-            continue
-        questions, answers = _index(read(qp), qp.name), _index(read(ap), ap.name)
-        if questions.keys() != answers.keys():
-            raise ValueError(f'{agent}/{prefix}: question/answer case IDs differ')
-        for cid, q in questions.items():
-            a = answers[cid]
-            if cid in seen:
-                raise ValueError(f'{agent}: duplicate case {cid}')
-            seen.add(cid)
-            if not isinstance(q.get('question'), str) or not q['question'].strip() or not isinstance(q.get('input'), dict):
-                raise ValueError(f'{cid}: question/input required')
-            if q.get('kind') is None or set(q) & {'expected', 'evaluation', 'forbidden'}:
-                raise ValueError(f'{cid}: kind required; do not put answers in questions')
-            if not isinstance(a.get('expected'), dict):
-                raise ValueError(f'{cid}: expected object required')
-            if a.get('gold_status') not in {'draft','review_required','approved','frozen','deprecated'}:
-                raise ValueError(f'{cid}: invalid gold_status')
-            if set(a) & {'question', 'input', 'kind', 'modes'}:
-                raise ValueError(f'{cid}: input must stay in questions')
-            if not set(q.get('modes', [])) <= {'fixture','live'} or not q.get('modes'):
-                raise ValueError(f'{cid}: modes required')
-            if a.get('evaluation_as_of'):
-                date.fromisoformat(a['evaluation_as_of'])
-            cases.append({**q, **a})
-    return cases
+    questions, answers = _read_pair(ROOT / agent / 'golden_set')
+    return validate_pair(questions, answers, agent)
+
+
+def append_case(folder, question, answer):
+    """Append one validated draft to the canonical pair; never replace an existing ID.
+
+    Catalog generation is a local maintenance operation; do not run concurrent writers.
+    Restore the original questions file if publishing the answers file fails.
+    """
+    folder = Path(folder)
+    questions, answers = _read_pair(folder)
+    validate_pair(questions, answers, str(folder))
+    if question.get('case_id') in {r['case_id'] for r in questions}:
+        raise ValueError('case_id exists; never overwrite existing gold')
+    new_q, new_a = [*questions, question], [*answers, answer]
+    validate_pair(new_q, new_a, str(folder))
+    qp, ap = folder / 'questions.json', folder / 'answers.json'
+    old_q, old_a = qp.read_bytes(), ap.read_bytes()
+    if json.loads(old_q.decode('utf-8-sig')) != questions or json.loads(old_a.decode('utf-8-sig')) != answers:
+        raise ValueError('golden pair changed during append; retry with no concurrent writer')
+    write(qp, new_q)
+    try:
+        write(ap, new_a)
+    except BaseException:
+        tmp = qp.with_name(qp.name + '.' + uuid4().hex + '.tmp')
+        try:
+            tmp.write_bytes(old_q)
+            os.replace(tmp, qp)
+        finally:
+            tmp.unlink(missing_ok=True)
+        raise
 
 
 def load_metrics(agent):

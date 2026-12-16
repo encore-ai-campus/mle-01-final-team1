@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 
 from agent.supervisor.tools.ports import SupervisorPorts
-from agent.supervisor.tools.unified_context_adapter import (
+from agent.supervisor.services.unified_context_adapter import (
     bind_unified_context_port,
 )
 
@@ -201,3 +201,4 @@ def test_bound_observations_are_copied(agent):
     assert agent.prepare_context.call_args.kwargs[
         "prior_observations"
     ][0]["value"] == 3000000
+

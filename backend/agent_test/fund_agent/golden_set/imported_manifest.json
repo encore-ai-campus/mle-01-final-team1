@@ -1,6 +1,0 @@
-{
-  "source": "backend\\agent\\node_agents\\fund_agent\\testing\\eval_cases.json",
-  "source_hash": "1f2ca7d3dfcfc43a1eb1738c38ef0174ad87987796cda2cb45790e5be0913709",
-  "count": 26,
-  "note": "One-time import; subsequent runs never overwrite this pair."
-}

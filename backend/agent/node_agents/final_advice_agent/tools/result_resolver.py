@@ -255,7 +255,7 @@ def _resolve_search(resolved, out, agent):
     refs = set(out['evidence_refs'])
     outcome = obj(data.get('search_meta')).get('outcome')
     resolved.outcomes.append({**_source(out), 'agent': agent, 'outcome': outcome or 'unknown', 'mode': data.get('mode')})
-    has_lookup_facts = resolved.info_template in ('product_lookup', 'policy_lookup') and any(
+    has_lookup_facts = resolved.info_template in ('product_lookup', 'policy_lookup', 'product_facts_lookup', 'policy_facts_lookup', 'info_compare') and any(
         isinstance(f, dict) and f.get('status') == 'verified' for f in rows(data.get('facts'))
     )
     if outcome != 'found' and not has_lookup_facts:
@@ -268,7 +268,8 @@ def _resolve_search(resolved, out, agent):
         cid = c.get('candidate_id')
         eligibility = obj(c.get('eligibility'))
         # ineligible/expired/upcoming candidates may be factual, but not recommendation cards.
-        if (not text(cid) or ids.count(cid) != 1 or not text(c.get('name'))
+        if (not text(cid) or ids.count(cid) != 1 or not safe_source_text(c.get('name')) or len(c['name']) > 400
+                or any(ch in c['name'] for ch in '\n\r\t')
                 or not string_list(c.get('evidence_refs')) or not c['evidence_refs']
                 or not set(c['evidence_refs']) <= refs
                 or eligibility.get('status') not in ('eligible', 'needs_check')
@@ -367,7 +368,7 @@ def _resolve_fund(resolved, out):
         if r['data'].get('amount_basis') in ('gross','net') and m.get('amount_basis') != r['data']['amount_basis']:
             resolved.omit(out['task_id'], 'FUND_AMOUNT_BASIS_MISMATCH'); continue
         p = _meta(out,m,('metric_id','name','value','unit','value_kind','evidence_ref','as_of','amount_basis','feasible','calculation_alias','candidate_ref','candidate_refs','goal_ref'))
-        comparison_fields = ('horizon_months','term_months','months','total_assets_krw','available_assets_krw','total_debt_krw','principal_krw','monthly_contribution_krw','contribution_timing','target_amount_krw','initial_goal_assets_krw')
+        comparison_fields = ('horizon_months','term_months','months','total_assets_krw','available_assets_krw','total_debt_krw','principal_krw','monthly_contribution_krw','contribution_timing','target_amount_krw','initial_goal_assets_krw','interest_type','compounding','compounding_period','tax_rate_pct')
         resolved.add('M', p, internal={'tool':r['tool'],'inputs':{k:e['inputs'][k] for k in comparison_fields if k in e['inputs']}, 'alias':alias,'provenance':_provenance(r,e)})
     series_rows = rows(data.get('series'))
     series_ids = [s.get('series_id') for s in series_rows if isinstance(s,dict) and text(s.get('series_id'))]
@@ -436,7 +437,8 @@ def resolve_state(state: Mapping[str, Any], *, general=False):
                         [{'id':s['id'],'label':s['label'],'horizon_months':obj(s.get('assumptions')).get('horizon_months')} for s in scenarios],baseline,general=general)
     gate = obj(obj(state.get('workflow_report')).get('template_gate'))
     if not general and not scenarios and gate.get('decision') == 'direct' and gate.get('template_id') in (
-        'product_lookup', 'policy_lookup', 'institution_products', 'product_search', 'policy_search'
+        'product_lookup', 'policy_lookup', 'institution_products', 'product_search', 'policy_search',
+        'product_facts_lookup', 'policy_facts_lookup', 'info_compare'
     ):
         resolved.info_template = gate['template_id']
     plan = state.get('execution_plan'); results = obj(state.get('agent_results')); reviews = obj(state.get('review_results'))

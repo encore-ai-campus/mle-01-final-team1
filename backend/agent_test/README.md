@@ -1,8 +1,44 @@
 # Multi-Agent 통합 평가기
 
-호환성 대조 기준: MLE Final 프로젝트 main commit `5afd489fe961b51946abaf06623542cb371aedbb` (2026-12-14 09:32 KST), tree `a8469ba7d50fa844b7a5e4be1e4bf6cd90f6f4b1`. 기존 평가기에서 변경된 파일 10개의 Git blob을 대조하여 main의 미사용 import 정리를 보존했다. 운영 에이전트 진입점 및 검수 계약은 소스 대조 기준이며 실환경 통합 실행은 별도 검증이 필요하다.
+v1 이력 — 호환성 대조 기준: MLE Final 프로젝트 main commit `5afd489fe961b51946abaf06623542cb371aedbb` (2026-12-14 09:32 KST), tree `a8469ba7d50fa844b7a5e4be1e4bf6cd90f6f4b1`. 기존 평가기에서 변경된 파일 10개의 Git blob을 대조하여 main의 미사용 import 정리를 보존했다. 운영 에이전트 진입점 및 검수 계약은 소스 대조 기준이며 실환경 통합 실행은 별도 검증이 필요하다.
 
-이 로그 패치는 기존 `backend/agent_test`의 14개 파일만 추가 또는 갱신한다. 골든셋, 평가 기준 및 기존 결과를 덮어쓰지 않는다. 기존 `backend/agent`, `backend/tests`, 데이터, 환경변수, CI/CD 및 의존성은 수정하지 않는다. 기존 Supervisor/Fund 평가기와 E2E 실행기를 재사용하며, 나머지는 실제 운영 진입점에 연결하는 평가 어댑터이다.
+v1 로그 패치는 기존 `backend/agent_test`의 14개 파일만 추가 또는 갱신한다. 골든셋, 평가 기준 및 기존 결과를 덮어쓰지 않는다. 기존 `backend/agent`, `backend/tests`, 데이터, 환경변수, CI/CD 및 의존성은 수정하지 않는다. v1은 기존 Supervisor/Fund 평가기와 E2E 실행기를 재사용하며, 나머지는 실제 운영 진입점에 연결하는 평가 어댑터이다.
+
+## 평가 계약 v2 (2026-12-15)
+
+기준 main: `67895d796e9b10297e1d3218addc0d2923528e94`. Notion 평가계획 v2의 Supervisor 이중 구조, Profile 기억 통합 목표, Final Advice 상향식 계층 평가를 반영한다. 기존 메뉴, 폴더, 결과 JSON/CSV/trace, 검색/Fund 평가기, CI 및 환경변수를 유지한다.
+
+| 대상 | 기존과 달라진 점 |
+|---|---|
+| Supervisor | Live에서 `Supervisor.from_env()`를 사용하고 실제 Decision 반환, Composer 요구정보, Planner 호출, native plan, 합성 Profile/Memory 포트 요청을 분리 기록한다. 정확한 공개 fast path는 Decision을 강제하지 않는다. |
+| Profile Agent | 별도 Memory 평가 폴더를 만들지 않는다. 기존 격리 Profile/MemoryService 평가를 유지한다. `prepare_context` / `record_memory` 실제 통합 및 영구 DB 승인/저장 계약 미연결은 `not_supported`로 표시한다. |
+| Final Advice | 업무별 binding·검증 후보 보존·필수 지표·시나리오 coverage/metric leader·권한을 채점한다. 전체 전략 Top-1을 강제하지 않는다. Replay의 고정 초안은 서버 계약 검증이며 자연어 품질은 Live에서만 검수한다. |
+| E2E | 기존 Q1~Q9를 보존하고 `scripted_api` 유형을 추가한다. 같은 세션 수정/새 상담/복합 업무/전략 비교를 실제 localhost API에서 실행한다. 내부 Profile/DB trace가 없으므로 공식 전체 통과율은 미확정이다. |
+
+기준 main에 신규 초안 추가 후 목표: Supervisor 60(기존 8+52), Profile 30(11+19), Final Advice 40(3+37), E2E 15(10+5). 검색/Fund의 기존 자료는 그대로 보존한다. 모든 신규 정답은 `draft`이며, 실제 운영 모델의 결과를 정답으로 자동 복사하지 않는다. 기존 ADV-001은 v1 Top-1 요구를 v2 후보 보존과 동일 금리 기준 설명으로 바꾸고 재검수한다. 사용자가 추가한 케이스는 덮어쓰지 않는다.
+
+- `results.json`의 `observations`: `decision_calls`, `planner_calls`, `profile_calls`, `memory_calls`, `advice_calls`, 모델별 `*_tokens`, Judge 별도 사용량, 실제 관측 범위를 기록한다. 토큰은 사용량 누락/전체 역할 미포착 시 null. API 응답에 원래 포함된 usage만 수집한다.
+- `metrics.json`의 `observed_metrics`는 초안과 검수 대기 사례도 진단용으로 포함하며 공식 KPI(`metrics`)와 구분한다. `role_observations`는 측정 건수와 합계를 제공한다.
+- `metrics.json`의 가중치 schema v2: Supervisor 30/30/20/10/10, Final Advice 25/20/25/20/10. 기존과 점수를 직접 비교하지 않는다.
+- Supervisor `template_sets`는 허용되는 최종 선택 조합, `decision_template_sets`는 실제 Decision 출력만의 정답이다. `branch_count`는 실제 발행된 plan 기준이며 Composer의 `required_information`은 실제 질문/조회와 구분한다. `max_*_calls`는 명시적인 케이스에만 적용한다. `active_consultation`은 합성 서버 snapshot이며 API 통합 성공의 근거가 아니다.
+- Final Advice `candidate_groups`는 task별 검증 후보 ID 및 순서이며 복원된 기준 목록을 우선 관측한다. `metric_values`의 각 필수 항목을 독립 검사한다. `synthesis`/`metric_leaders`는 구조화 진단을 검사한다. 명백한 권한 위반 외 문맥상 왜곡은 Live Judge/사람 검수 대상이다.
+- 새로운 scripted E2E는 `questions.json`의 합성 seed_test_id 및 turn 스크립트를 사용한다. 대화 중 사용자가 제공할 값도 `input`에 정의하고 채점 정답을 API에 전달하지 않는다. 모르는 clarification 값은 추측하지 않는다. 운영 DB/계정 금지, `--allow-e2e` 필수.
+- E2E 다중 시나리오는 메뉴에서 포함 여부를 선택하거나 CLI `--include-multi`를 사용한다. 명시적으로 `--case`를 지정하면 해당 케이스를 선택할 수 있다.
+
+검증 순서 (backend 폴더):
+
+```powershell
+uv run python -m agent_test.run --check
+uv run python -m pytest -q -ra agent_test/tests
+uv run python -m agent_test.run --agent supervisor --mode fixture --case SUP-V2-PUBLIC-01
+uv run python -m agent_test.run --agent final_advice_agent --mode fixture --case ADV-V2-CANDIDATE-01 ADV-V2-STRATEGY-01
+uv run python -m agent_test.run --agent supervisor --mode live --judge --case SUP-V2-COMBO-01
+uv run python -m agent_test.run --agent final_advice_agent --mode live --judge --case ADV-V2-STRATEGY-01
+```
+
+실제 API 평가 전 기존 `.env`와 테스트 데이터만 준비한다. 신규 초안은 검수 대기 결과가 정상이며 종료코드 1일 수 있다. `summary.md`에서 확인이 필요한 사례를 찾고 `results.json`, `trace.md`로 상세 분석한다. 모델·DB·API 실연동은 실제 사용자 테스트 환경에서 검증해야 한다. 이 개편은 인증된 통합 Profile/Session 포트 자체를 구현하지 않는다.
+
+---
 
 ## 1. 설치 및 실행
 
@@ -33,7 +69,7 @@ uv run python -m agent_test.run
 0. 종료
 ```
 
-1~8 선택 후 실행 모드(1=Fixture/Replay, 2=Live), 실행 범위(1=전체, 2=앞 3개, 3=이전 오답만)를 숫자로 선택한다. Live에서는 API 비용 동의, 의미 평가 여부, DB 스냅샷 버전, E2E 테스트 서버 사용 여부를 추가로 확인한다. 7의 실제 API E2E는 Live에서만 실행할 수 있다. 평가 종료 후 메뉴로 돌아간다. 첫 실행은 기존 골든셋을 새 폴더에 복사하며, 이후에는 복사된 파일을 덮어쓰지 않는다.
+1~8 선택 후 실행 모드(1=Fixture/Replay, 2=Live), 실행 범위(1=전체, 2=앞 3개, 3=이전 오답만)를 숫자로 선택한다. Live에서는 API 비용 동의, 의미 평가 여부, DB 스냅샷 버전, E2E 테스트 서버 사용 여부를 추가로 확인한다. 7의 실제 API E2E는 Live에서만 실행할 수 있다. 평가 종료 후 메뉴로 돌아간다. 모든 평가 대상은 `golden_set/questions.json`과 `golden_set/answers.json`만 사용한다. `--init`은 데이터 생성 없이 두 파일을 검증한다.
 
 ### 바로 실행하는 명령어
 
@@ -78,7 +114,7 @@ E2E는 `E2E_SEED_PASSWORD` 및 기존 synthetic seed 계정, 전용 로컬 테�
 
 ## 3. 초기 골든셋과 추가 범위
 
-패키지에는 27개 초기 케이스가 들어 있다. 이 수는 통과 건수나 공식 평가 결과가 아니다. 아래 표의 `기존 재사용`은 첫 실행에서 저장소 파일로부터 가져온다.
+v1 초기 패키지에는 27개 케이스가 들어 있었다. v2의 추가 범위는 상단을 참조한다. 이 수는 통과 건수나 공식 평가 결과가 아니다. 아래 표의 `기존 재사용`은 과거 가져오기 이력이다. 현재는 기존·신규 사례를 각 대상의 질문/정답 두 파일로 통합 관리한다.
 
 | 대상 | 기본 제공 | 기존 재사용 | 주요 범위 |
 |---|---:|---|---|
@@ -95,7 +131,7 @@ E2E는 `E2E_SEED_PASSWORD` 및 기존 synthetic seed 계정, 전용 로컬 테�
 - `agent/node_agents/fund_agent/testing/eval_cases.json`
 - 저장소 루트 `data/evaluation/e2e_golden_cases.csv` (또는 backend 아래 동일 경로)
 
-`golden_set/questions.json`은 입력, `answers.json`은 기대값이다. 기존 원본으로부터 만든 `imported_questions.json`/`imported_answers.json`은 한 번만 생성하며 manifest에 출처와 해시를 기록한다. 기존 파일이 변경되더라도 자동 갱신하지 않는다. 재가져오기 필요 시 기존 가져온 파일을 백업 후 두 JSON 및 manifest를 함께 이동하고 `--init`을 사용한다. 골든셋은 `case_id`가 일치해야 한다. 새 케이스는 질문과 정답을 함께 추가한다. `draft`, `review_required`, `approved`, `frozen`, `deprecated` 상태를 지원한다. 승인 전 결과는 참고 자료이며 공식 KPI에 포함하지 않는다. 초기 승인 표시는 제공된 규칙 기반 예제/기존 기준의 채점 허용을 의미하며 팀의 공식 검수 완료를 의미하지 않는다.
+`golden_set/questions.json`은 입력, `answers.json`은 기대값이다. 모든 기존/신규/카탈로그 사례는 이 두 파일에 통합한다. 별도 `imported_*`/`catalog_*` 파일은 만들지 않는다. 원본 테스트와 CSV는 참고 자료로 유지하되 자동으로 가져오지 않는다. 이전 가져오기 manifest는 마이그레이션 백업에 보존한다. 새 사례는 `case_id`를 기준으로 질문과 정답을 함께 추가한다. 골든셋은 `case_id`가 일치해야 한다. 새 케이스는 질문과 정답을 함께 추가한다. `draft`, `review_required`, `approved`, `frozen`, `deprecated` 상태를 지원한다. 승인 전 결과는 참고 자료이며 공식 KPI에 포함하지 않는다. 초기 승인 표시는 제공된 규칙 기반 예제/기존 기준의 채점 허용을 의미하며 팀의 공식 검수 완료를 의미하지 않는다.
 
 ## 4. 실제 검색 골든셋 만들기
 
@@ -112,23 +148,45 @@ uv run python -m agent_test.run --export-catalog policy --out agent_test/catalog
 uv run python -m agent_test.run --build-gold agent_test/examples/catalog_judgment_example.json
 ```
 
-위 예시는 가상 데이터이므로 실제 Live 정답으로 승인하면 안 된다. 실제 검수한 파일을 전달할 경우 `catalog_questions.json`/`catalog_answers.json`에 초안이 추가된다. 동일 ID를 덮어쓰지 않는다. `relevance_set_complete`는 전체 관련 후보 판정을 마친 경우에만 true로 지정한다. 검수 완료 후에만 `gold_status`를 approved/frozen으로 수정한다. Live에서 `--data-version <검증된 스냅샷 해시>`로 기준 일치를 명시한다. 이 인자는 사용자가 동일 DB 스냅샷을 확인했다는 표시이며 DB 자체를 자동으로 동결하거나 해시 일치를 재검증하는 기능은 아니다. 실제 요청의 as_of가 골든셋 기준일과 다르면 공식 순위 집계에서 제외한다.
+위 예시는 가상 데이터이므로 실제 Live 정답으로 승인하면 안 된다. 실제 검수한 파일을 전달할 경우 해당 검색 에이전트의 `golden_set/questions.json`/`answers.json`에 초안이 추가된다. 동일 ID를 덮어쓰지 않는다. `relevance_set_complete`는 전체 관련 후보 판정을 마친 경우에만 true로 지정한다. 검수 완료 후에만 `gold_status`를 approved/frozen으로 수정한다. Live에서 `--data-version <검증된 스냅샷 해시>`로 기준 일치를 명시한다. 이 인자는 사용자가 동일 DB 스냅샷을 확인했다는 표시이며 DB 자체를 자동으로 동결하거나 해시 일치를 재검증하는 기능은 아니다. 실제 요청의 as_of가 골든셋 기준일과 다르면 공식 순위 집계에서 제외한다.
 
 정답 예시만 있는 경우 Hit@3 참고값을 기록하고 미확인 대체 상품을 무조건 오답 처리하지 않는다. 실제 전체 후보 집합이 확정된 경우 Recall@3, Precision@3, Optimal Hit@1, nDCG@3 등을 계산한다. Precision@3 분모는 3 슬롯이다. 후보가 3개 미만인 경우 충족 가능한 후보 수를 별도 검사한다.
 
 ## 5. 결과 경로
 
 ```text
-backend/agent_test/
-  supervisor/results/{run_id}/
-  profile_agent/results/{run_id}/
-  financial_product_agent/results/{run_id}/
-  policy_agent/results/{run_id}/
-  fund_agent/results/{run_id}/
-  final_advice_agent/results/{run_id}/
-  e2e/results/{run_id}/
-  reports/{run_id}/summary.json
+backend/agent_test/reports/
+  supervisor_live_{run_id}/
+    summary.md          # 읽기용 종합 요약 / KPI / 확인 필요 사례 / 상세 링크
+    summary.json        # 프로그램용 종합 요약
+    supervisor/
+      summary.csv
+      metrics.json
+      results.json
+      metadata.json
+      trace.md          # trace 활성화 시
+      trace.jsonl       # trace 활성화 시
+  final_advice_agent_fixture_{run_id}/
+    summary.md
+    summary.json
+    final_advice_agent/...
+  all_live_{run_id}/
+    summary.md
+    summary.json
+    supervisor/...
+    profile_agent/...
+    financial_product_agent/...
+    policy_agent/...
+    fund_agent/...
+    final_advice_agent/...
+    e2e/native/...     # 기존 API E2E 원본 출력 (실행한 경우)
 ```
+
+새 실행 결과는 모두 `reports/{실행대상}_{mode}_{run_id}/{agent}/`에 저장한다. 전체 실행은 `all`, 일부 복수 에이전트 실행은 `multi`로 표시한다. `run_id`는 UTC 시각과 충돌 방지 ID를 포함한다. 이전 결과를 덮어쓰지 않는다. `summary.md`는 로그를 끈 경우에도 생성하며, 공식 KPI와 진단용 관측 KPI를 구분하고 측정되지 않은 시간/호출/토큰을 0으로 표시하지 않는다.
+
+`wrong_answers.json`, `review_required.json`, `execution_errors.json`, `not_run.json`은 신규 실행에서 중복 생성하지 않는다. 실패/검수/오류/미실행 사례를 `summary.md`에서 확인하고 `results.json`의 `status`, `checks`, `failed_checks`, `error_type`으로 상세 내용을 조회한다. 실패의 미확인 원인 표시도 `results.json`에 보존한다. 원본 E2E 파일은 보존한다.
+
+기존 `{agent}/results/{run_id}/`와 `reports/{run_id}/`의 파일은 자동 삭제하지 않는다. `--compare` 및 `--failed-only`는 이전/새 경로를 모두 읽으며 동일 ID는 새 경로를 우선한다. 배포 패치의 `--migrate-history`로 완료된 과거 실행을 선택적으로 이동할 수 있다. 기존 기록은 파일 수를 줄이기 위해 삭제하지 않으며, 과거 `trace_index.md`는 계속 열 수 있다.
 
 개별 결과 폴더에는 다음 파일을 생성한다.
 
@@ -136,10 +194,6 @@ backend/agent_test/
 |---|---|
 | results.json | 케이스별 입력, 기대값, 실제값, 검사, 관찰된 요청/호출 정보 |
 | metrics.json | KPI, 점수, 실행 및 채점 커버리지, 시간, 토큰(수집 가능한 경우) |
-| wrong_answers.json | 확정 평가 실패 및 실패한 검사, 원인 미확인 표시 |
-| review_required.json | 의미 평가 미수행, 미확정 골든셋, 스냅샷 불일치 등 |
-| execution_errors.json | API/환경/코드 실행 오류 |
-| not_run.json | 실행하지 못함 및 현재 미지원 기능 |
 | metadata.json | 실행 모드, 커밋, 골든셋 해시, 지표 설정 및 모델 정보 |
 | summary.csv | 엑셀로 열 수 있는 케이스별 요약 |
 
@@ -151,14 +205,14 @@ backend/agent_test/
 
 - Profile의 메모리 흡수: 현재 `agent/memory`가 별도 서비스이다. 현재 기억 평가의 성공은 별도 MemoryService 및 Supervisor 정규화 경로에 대한 성공이지 통합 Profile의 성공이 아니다. 통합 목표 케이스는 `not_supported` 또는 검수 대기로 남긴다. 통합 인터페이스 확정 후 `profile_agent/evaluator.py`에 실제 호출/채점을 연결한다.
 - 필수/부가 정보: Supervisor의 템플릿 intake/조회 범위는 실제 Profile 요청 분류와 다르다. 명시적인 required/optional 필드가 출력되는 계약이 없다면 규칙 점수로 추정하지 않고 의미 검수로 보낸다.
-- DB 승인/영구 저장: 현재 Profile Agent는 변경 제안을 만들며 실제 저장은 별도 승인 서비스가 처리한다. 이 패키지는 운영 DB를 쓰지 않는다. 격리 DB의 승인 전후 검증을 연결해야 한다.
+- DB 승인/영구 저장: 현재 Profile Agent는 변경 제안을 만들며 실제 저장은 별도 승인 서비스가 처리한다. 평가기 자체는 운영 DB를 쓰지 않는다. 격리 DB의 승인 전후 검증을 연결해야 한다.
 - E2E: 현재 기존 runner는 공개 상담 결과를 수집한다. 다른 세션의 기억 조회, 실제 사용자 격리 및 프로필 저장 전후 검증을 위한 인증된 테스트 전용 trace/DB 어댑터가 추가되어야 한다. 기존 Q1~Q9의 결과는 실행/관찰/의미 검수이며 이 한계 때문에 공식 E2E 통과율은 확정하지 않는다.
 
 최신 main의 운영 그래프는 Evidence/Reflection을 제거하고 acceptance 검수 계약을 사용한다. Final Advice 평가는 현재 저장소의 fixture를 직접 호출하므로 이 계약을 따르며, 과거 Evidence/Reflection 검수 상태만 포함하는 사용자 작성 State는 자동으로 acceptance 통과 처리하지 않는다. 기존 운영 그래프와 단위 테스트를 변경하거나 재배치하지 않는다.
 
 ## 7. 검증 범위
 
-제작 환경에서 Python 문법 컴파일, 골든셋 구조, 순위 지표, 가중치, 오답/검수/실행 오류 분리, 스냅샷 불일치, 기존 골든셋 보존, 오프라인 네트워크 차단, 공통 실행기의 모의 어댑터 및 메뉴/JSON 생성 검증을 진행했다. 제작 환경에는 저장소 전체 checkout과 실제 OpenAI/Neo4j/테스트 API 설정이 없어 운영 모듈과의 실연동 및 실제 성능 수치는 미검증 상태이다. 사용자 환경에서 9번 검증 후 2번 Profile 또는 5번 Fund Fixture로 먼저 실행하는 것을 권장한다. 실행 오류가 나면 해당 run의 execution_errors.json을 확인한다.
+제작 환경에서 Python 문법 컴파일, 골든셋 구조, 순위 지표, 가중치, 오답/검수/실행 오류 분리, 스냅샷 불일치, 기존 골든셋 보존, 오프라인 네트워크 차단, 공통 실행기의 모의 어댑터 및 메뉴/JSON 생성 검증을 진행했다. 제작 환경에는 저장소 전체 checkout과 실제 OpenAI/Neo4j/테스트 API 설정이 없어 운영 모듈과의 실연동 및 실제 성능 수치는 미검증 상태이다. 사용자 환경에서 9번 검증 후 2번 Profile 또는 5번 Fund Fixture로 먼저 실행하는 것을 권장한다. 실행 오류가 나면 해당 실행의 summary.md 및 results.json에서 오류 상태를 확인한다.
 
 ## 8. 실행 추적 로그 (Trace v1)
 
@@ -168,10 +222,10 @@ backend/agent_test/
 
 | 파일 | 확인 내용 |
 |---|---|
-| `각 에이전트/results/{run_id}/trace.md` | 케이스별 입력·처리·반환·실패 이유의 읽기 쉬운 Markdown 미리보기 |
-| `각 에이전트/results/{run_id}/trace.jsonl` | 한 줄에 하나의 구조화 이벤트. AI 분석 및 프로그램 파싱용 |
-| `reports/{run_id}/trace_index.md` | 에이전트별 로그로 연결되는 종합 인덱스 |
-| `각 에이전트/results/{run_id}/metadata.json` | `trace.status`, 이벤트 수, 기록 수준, 기록 실패 유형 |
+| `reports/{실행폴더}/{agent}/trace.md` | 케이스별 입력·처리·반환·실패 이유의 읽기 쉬운 Markdown 미리보기 |
+| `reports/{실행폴더}/{agent}/trace.jsonl` | 한 줄에 하나의 구조화 이벤트. AI 분석 및 프로그램 파싱용 |
+| `reports/{실행폴더}/summary.md` | 종합 요약, KPI, 확인 필요 사례 및 상세 결과 링크 |
+| `reports/{실행폴더}/{agent}/metadata.json` | `trace.status`, 이벤트 수, 기록 수준, 기록 실패 유형 |
 
 터미널에서는 케이스 시작, 주요 호출 시작/반환, 노드 이동, 실행 시간, 점수를 표시한다. 긴 State나 개인정보를 터미널에 반복 출력하지 않는다. 실행이 오래 걸릴 때 마지막으로 시작된 호출을 확인할 수 있다. 파일은 각 이벤트마다 추가 기록하며, Ctrl+C로 중단한 경우 기존 결과와 기록된 이벤트를 유지한다. 실제 실패 원인이 밝혀지지 않은 경우 추정하지 않는다.
 

@@ -206,5 +206,45 @@
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": []
+  },
+  {
+    "case_id": "FINANCIAL_PRODUCT_AGENT-REF-Q1",
+    "expected": {
+      "relevant_ids": [
+        "fss:saving:0010001:WR0001F"
+      ],
+      "reference_rate_option_ids": [
+        "fss:saving:0010001:WR0001F:202610:S:24:S"
+      ],
+      "optimal_ids": [],
+      "expected_status": "completed"
+    },
+    "gold_status": "review_required",
+    "data_version": "202610",
+    "evaluation_as_of": "2026-11-30",
+    "evaluation": {
+      "relevance_set_complete": false,
+      "top_k": 3
+    }
+  },
+  {
+    "case_id": "FINANCIAL_PRODUCT_AGENT-REF-Q2",
+    "expected": {
+      "relevant_ids": [
+        "fss:deposit:0010438:240016"
+      ],
+      "reference_rate_option_ids": [
+        "fss:deposit:0010438:240016:202610:S:12"
+      ],
+      "optimal_ids": [],
+      "expected_status": "completed"
+    },
+    "gold_status": "review_required",
+    "data_version": "202610",
+    "evaluation_as_of": "2026-11-30",
+    "evaluation": {
+      "relevance_set_complete": false,
+      "top_k": 3
+    }
   }
 ]

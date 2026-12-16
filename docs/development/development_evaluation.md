@@ -65,12 +65,12 @@ uv run python -m agent_test.run
 
 | 번호 | 평가 대상 | 주요 평가 기준 |
 |---:|---|---|
-| 1 | Supervisor | 단일 시나리오 에이전트 연결, 작업 요청문, 필수·부가정보 판단, 기억 요청·활용 |
+| 1 | Supervisor | Decision 템플릿·전략·연속성, Planning 실행계획, 정보 계약, 호출 효율 |
 | 2 | Profile Agent | 정보 추출·조회·수정 제안·보존, 상담 기억 조회·관련성 및 사용자 격리 |
 | 3 | Financial Product Agent | 조건 적합성, 금리 및 후보 순위, 원본 정보 정확성 |
 | 4 | Policy Agent | 자격조건, 모집 상태, 지원 혜택 및 후보 순위 |
 | 5 | Fund Agent | 도구 선택, 입력값, 독립 금융 계산 기준과의 일치 |
-| 6 | Final Advice Agent | 최적 후보 추천, 수치·근거 충실도, 답변 전달력 |
+| 6 | Final Advice Agent | 개별 업무, 검증 후보 보존, 근거·수치, 시나리오 종합, 답변 품질 |
 | 7 | E2E | 실제 상담 API 연결, 상담 완료 및 기대 요구사항 |
 | 8 | 전체 평가 | 1~7 통합 실행 및 종합 결과 저장 |
 | 9 | 평가기 및 골든셋 자체 검증 | API 호출 없는 구조·채점 검증 |
@@ -118,15 +118,15 @@ backend/agent_test/
 └── README.md
 ```
 
-각 평가 대상 폴더는 `golden_set/questions.json`, `golden_set/answers.json`, `metrics.json`, `evaluator.py`, `results/`로 구성한다. 질문과 정답은 `case_id`로 연결하며 실제 에이전트에는 정답을 전달하지 않는다. 초기 패키지는 27개 예제 케이스를 제공한다. 기존 평가 자료에서 추가로 가져오는 파일은 원본을 변경하지 않으며 이미 가져온 데이터도 자동으로 덮어쓰지 않는다.
+각 평가 대상 폴더는 `golden_set/questions.json`, `golden_set/answers.json`, `metrics.json`, `evaluator.py`로 구성한다. 과거 실행 결과용 `results/`는 호환성을 위해 보존한다. 질문과 정답은 `case_id`로 연결하며 실제 에이전트에는 정답을 전달하지 않는다. 초기 패키지는 27개 예제 케이스를 제공한다. 기존 평가 자료에서 추가로 가져오는 파일은 원본을 변경하지 않으며 이미 가져온 데이터도 자동으로 덮어쓰지 않는다.
 
 | 대상 | 주요 KPI |
 |---|---|
-| Supervisor | Agent Selection, 필수·부가정보 판단, 요청문 의미 충족, Memory Request/Utilization |
+| Supervisor | Template/Decision, Agent Selection, 필수·부가·조건부 정보, Memory Policy, 호출 효율 |
 | Profile | 정보 추출·조회·보존 정확성, Memory Recall/Precision, Useful Context Recall, 사용자 격리 |
 | 금융상품·정책 검색 | Constraint Satisfaction, Recall@3, Precision@3, Optimal Hit@1, nDCG@3, 정보 정확성 |
 | Fund | 도구 선택 및 계산 정확성, 금액 오차 |
-| Final Advice | 최적 추천, 근거 및 수치 일치, 답변 품질 |
+| Final Advice | 업무별 binding, 후보 보존, 수치·근거, 시나리오 coverage 및 지표별 비교, 답변 품질 |
 | E2E | 상담 완료, 요구사항 충족, 관찰 가능한 연결 상태 |
 
 검색 시 명백히 불충족하는 조건은 제외하고 사용자 정보 부족은 조건부 후보(`needs_check`)로 처리한다. 미확인 조건을 확정 자격으로 표현하지 않는다. 검색 골든셋은 평가 대상 검색 결과를 그대로 정답으로 사용하지 않고 독립적인 DB 조회 및 검수를 거쳐 확정한다. 전체 정답 집합이 미확정이면 공식 Recall/Precision/최적 순위로 해석하지 않는다. 정책은 동일한 혜택·비교 기준에서만 순위를 평가한다. 계산 결과는 별도 검증 기준을 사용하며 의미 평가가 필요한 결과는 자동 통과시키지 않는다.
@@ -142,16 +142,12 @@ uv run python -m agent_test.run --export-catalog policy --out agent_test/catalog
 
 ### 결과 파일과 Git 관리 원칙
 
-실행마다 고유한 `run_id`를 사용하며 이전 실행을 덮어쓰지 않는다. 개별 결과는 `backend/agent_test/<agent>/results/<run_id>/`, 종합 결과는 `backend/agent_test/reports/<run_id>/summary.json`에 저장된다.
+실행마다 고유한 `run_id`를 사용하며 이전 실행을 덮어쓰지 않는다. 새 결과는 `backend/agent_test/reports/<실행대상>_<mode>_<run_id>/`에 모인다. 종합 `summary.json`과 읽기용 `summary.md`는 실행 폴더에, `metrics.json`, `metadata.json`, `results.json`, `summary.csv`와 선택적 trace는 하위 `<agent>/`에 저장한다. 실패/검수/오류/미실행의 중복 JSON은 새로 생성하지 않으며 `summary.md`의 사례 목록과 `results.json`에서 확인한다. 전체 평가는 `all`, 단독 평가는 에이전트 이름으로 구분한다. 과거 파일은 삭제하지 않으며 `--compare`, `--failed-only`는 두 경로를 지원한다.
 
 | 파일 | 내용 |
 |---|---|
 | `results.json` | 입력, 정답, 실제 출력 및 검사 결과 |
 | `metrics.json` | KPI, 점수, 실행·채점 커버리지 및 수집 가능한 운영 지표 |
-| `wrong_answers.json` | 확정된 오답과 실패한 검사 |
-| `review_required.json` | 의미 평가 또는 추가 검수 필요 결과 |
-| `execution_errors.json` | API·DB·환경·코드 오류 |
-| `not_run.json` | 미실행 및 미지원 평가 |
 | `metadata.json` | 모델, 커밋, 실행 모드 및 골든셋 해시 등 |
 | `summary.csv` | 케이스별 평가 요약 |
 
@@ -163,3 +159,5 @@ uv run python -m agent_test.run --export-catalog policy --out agent_test/catalog
 - 기존 MemoryService 단독 평가의 성공을 통합 Profile Agent의 기억 관리 성공으로 간주하지 않는다. 관찰할 수 없는 기능은 검수 대기 또는 미지원으로 구분한다.
 - 초기 평가 패키지의 공통 평가기 자체 테스트는 통과했으나, 실제 프로젝트 전체 checkout과 OpenAI/Neo4j/상담 API를 연결한 실연동 검증은 완료되지 않았다. 현지 개발 환경에서 9번 자체 검증과 개별 Fixture 평가를 먼저 수행한다.
 - 골든셋과 지표 설정은 공식 평가 전에 검수·고정한다. 미측정 항목, 실행 오류, 오답, 의미 평가 대기는 서로 구분한다. 평가 결과에는 실제 상담 품질이나 통과율이 아직 검증되지 않은 경우 이를 명시한다.
+
+평가 계약 v2는 `backend/agent_test/README.md` 상단을 기준으로 한다. 기존 결과와 골든셋을 보존하고 신규 사례는 draft로 추가한다. Profile Agent 안에서 기존 기억 기능을 평가하며, 인증된 통합 `prepare_context`/`record_memory` 및 Session 연결은 실제 구현 후 검증한다. E2E의 내부 DB·기억 추적이 없는 결과는 공식 전체 통과로 집계하지 않는다.

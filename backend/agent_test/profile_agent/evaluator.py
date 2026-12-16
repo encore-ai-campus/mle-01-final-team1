@@ -18,7 +18,7 @@ def run(case,opts):
     if kind=='profile_memory':
         # Deliberately measure the actual memory service, not a made-up integrated Profile API.
         from agent.memory.memory_service import MemoryService
-        from agent.supervisor.tools.ports import normalize_memory_result
+        from agent.supervisor.services.ports import normalize_memory_result
         service=MemoryService(); id_to_label={};writes=[]
         for item in inp['memories']:
             result=log.call('memory.save',service.save_memory,deepcopy(item['request']),authenticated_user_id=item['user_id'],input_data={'request':item['request'],'user_id':item['user_id']},message='격리 메모리 적재');writes.append(result)
@@ -35,18 +35,11 @@ def run(case,opts):
         if 'expected_retrieval_status' in exp:checks.append(exact('memory_retrieval_status','memory',normalized['retrieval_status'],exp['expected_retrieval_status']))
         return record(case,{'writes':writes,'raw_retrieval':raw,'normalized_retrieval':normalized,'returned_memory_labels':returned},checks,metrics=metrics,observations={**obs,'boundary':'legacy_memory_service_plus_supervisor_normalizer','profile_memory_integration_measured':False})
     if kind=='profile_memory_integration':
-        # Target capability is not provided by the pinned production ProfileRequest.
-        # Do not implement memory selection inside the evaluator to manufacture a pass.
-        from agent.profile.profile_agent import run_profile_agent
-        raw=log.call('profile.prepare',run_profile_agent,deepcopy(inp['request']),input_data=inp['request'],message='통합 메모리 계약 확인',console=True)
-        actual=raw.get('memories') if isinstance(raw,dict) else None
-        if actual is None:
-            return {**record(case,raw,[],observations={**obs,'boundary':'Profile Agent public function'}),'status':'not_supported','error_type':'IntegratedProfileMemoryContractNotPresent'}
-        return record(case,raw,[check('integrated_memory','memory',expected=exp,note='New Profile memory output contract requires adapter review')],observations=obs)
+        raise NotSupported('Integrated Profile prepare_context/record_memory and authenticated adapter not connected; legacy memory tests are separate')
     if kind=='profile_db_regression':
         raise NotSupported('DB-backed approval and write require dedicated disposable database integration; not simulated')
     from agent.profile.profile_agent import run_profile_agent
-    from agent.supervisor.tools.profile_prepare_adapter import normalize_prepare_result
+    from agent.supervisor.services.profile_prepare_adapter import normalize_prepare_result
     req=inp['request']; original=deepcopy(req)
     raw=log.call('profile.prepare',run_profile_agent,req,input_data=req,message='프로필 추출/조회/수정 제안 (영구 저장 아님)',console=True)
     # Use actual boundary normalizer: converts current profile agent output to official contract.
@@ -71,7 +64,7 @@ def run(case,opts):
     if 'ambiguity_types' in exp:checks.append(exact('ambiguity_types','extract_update',sorted(x['type'] for x in out.get('ambiguities',[])),sorted(exp['ambiguity_types'])))
     if 'read_fields' in exp:
         # Real read boundary is tested using a deterministic service fixture, not pretending to test SQL.
-        from agent.supervisor.tools.profile_read_adapter import build_profile_reader
+        from agent.supervisor.services.profile_read_adapter import build_profile_reader
         class FixtureDB:
             def get_profile_fields(self,paths):
                 data={};source=original.get('current_profile',{})

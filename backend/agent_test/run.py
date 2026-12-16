@@ -63,7 +63,8 @@ def menu(trace_level='detail'):
                 if 'e2e' in targets:allow=input('localhost 전용 합성 계정 테스트 서버를 준비했습니까? E2E 실행 허용 (y/N): ').strip().lower()=='y'
             scope=input('범위: 1=전체, 2=앞 3개, 3=이전 오답만 [1]: ').strip() or '1'
             if scope not in ('1','2','3'):print('잘못된 범위');continue
-            execute(targets,Options(mode=mode,judge=judge,data_version=version,allow_e2e=allow,trace_level=trace_level),quick=scope=='2',failed_only=scope=='3')
+            include_multi = 'e2e' in targets and allow and input('E2E 복수 전략 사례 포함? (y/N): ').strip().lower()=='y'
+            execute(targets,Options(mode=mode,judge=judge,data_version=version,allow_e2e=allow,trace_level=trace_level),quick=scope=='2',failed_only=scope=='3',include_multi=include_multi)
         except (EOFError,KeyboardInterrupt):print('\n취소');continue
         except Exception as exc:print('실행 준비 오류:',type(exc).__name__)
 
@@ -80,7 +81,9 @@ def main(argv=None):
     if args.case and not args.agent:p.error('--case requires --agent')
     if args.timeout<=0 or args.max_reason_calls<=0:p.error('positive time/call limits required')
     if args.check:return validate()
-    if args.init:print_json(initialize());return 0
+    if args.init:
+        results=initialize();print_json(results)
+        return 0 if all(x['status']=='preserved' for x in results.values()) else 1
     if args.export_catalog:
         if not args.out:p.error('--export-catalog requires --out path')
         from .common.catalog import export_catalog

@@ -18,6 +18,7 @@ class OpenAIAdviceModel:
         if not api_key.strip() or not model.strip():
             raise AdviceAPIError('OPENAI_CONFIGURATION_MISSING')
         self._api_key=api_key.strip(); self.model=model.strip(); self.timeout=timeout
+        self.usage = []  # Request-local API usage; optional diagnostics only.
 
     @classmethod
     def from_env(cls):
@@ -48,6 +49,8 @@ class OpenAIAdviceModel:
                 with model_open(req,timeout=self.timeout,role='final_advice',opener=urlopen) as response:
                     raw=json.loads(response.read().decode('utf-8'))
                 record_usage(span,raw)
+                if isinstance(raw, dict) and isinstance(raw.get('usage'), dict):
+                    self.usage.append({k: raw['usage'][k] for k in ('input_tokens', 'output_tokens', 'total_tokens') if type(raw['usage'].get(k)) is int})
         except HTTPError as exc:
             raise AdviceAPIError(f'OPENAI_HTTP_{exc.code}') from None
         except (URLError,TimeoutError,OSError,ValueError):

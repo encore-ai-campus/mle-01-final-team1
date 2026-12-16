@@ -24,7 +24,9 @@ def main(argv=None):
     args=p.parse_args(argv)
     if args.self_test:
         from .test_agent import FinalAdviceTests
-        result=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(FinalAdviceTests))
+        from .test_hierarchy import HierarchyTests
+        suite=unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(cls) for cls in (FinalAdviceTests,HierarchyTests))
+        result=unittest.TextTestRunner(verbosity=2).run(suite)
         return 0 if result.wasSuccessful() else 1
     try:
         general=args.general or args.question is not None or args.case=='general'

@@ -215,7 +215,7 @@ def _run_switch(question, ports=None, seen=None):
                          ids=['guest', 'guest_total', 'signed_in_total', 'registered_total'])
 def test_switch_question_compares_both_strategies_at_the_same_basis(question, ports):
     result = _run_switch(question, ports)
-    assert result['workflow_report']['template_gate'] == {'template_id': 'contract_switch', 'decision': 'direct'}
+    assert result['workflow_report']['template_gate'] == {'template_id': 'contract_switch', 'decision': 'direct', 'continuity_template_ids': ['contract_switch']}
     assert result['agent_results']['intake__template_switch']['status'] == 'completed'
     comparison, = result['workflow_report']['response']['comparisons']
     assert comparison['kind'] == 'scenario' and comparison['status'] == 'comparable_metrics'
@@ -347,7 +347,7 @@ def test_paraphrased_questions_reach_the_same_template(template_id, question):
     decide(question, SIGNED_IN)
     sup, state = _supervise(question, SIGNED_IN)
     sup.run(state, use_graph=False)
-    assert sup.template_gate == {'template_id': template_id, 'decision': 'direct'}
+    assert sup.template_gate == {'template_id': template_id, 'decision': 'direct', 'continuity_template_ids': [template_id]}
 
 
 @pytest.mark.parametrize(('question', 'reason'), [

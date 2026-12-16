@@ -46,6 +46,15 @@ def _compatible_metrics(group, resolved):
     for field in base_fields:
         values=[_eq_value(x.get(field)) for x in inputs]
         if any(v is None for v in values) or len(set(values))!=1: return False
+    # If a maturity convention is present, all branches must disclose the
+    # same convention. Never compare fixed-rate results using mixed tax or
+    # interest assumptions. Legacy results lacking the optional fields retain
+    # existing behavior, but an asymmetrically missing value is not compatible.
+    if tool in ('calculate_deposit_maturity', 'calculate_savings_maturity'):
+        for field in ('interest_type','compounding','compounding_period','tax_rate_pct'):
+            if any(field in x for x in inputs):
+                if not all(field in x for x in inputs) or any(x[field] != inputs[0][field] for x in inputs[1:]):
+                    return False
     # Even when no saved baseline_ref exists, compare same-turn explicit starting inputs only.
     # Net/gross mixing is disallowed; projections must have an explicit tax basis.
     if tool=='project_future_assets' and (payloads[0].get('amount_basis') not in ('gross','net') or any(p.get('feasible') is not True for p in payloads)): return False

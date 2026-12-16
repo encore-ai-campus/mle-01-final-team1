@@ -410,5 +410,501 @@
       "live"
     ],
     "input": {}
+  },
+  {
+    "case_id": "PRO-V2-FIELD-01",
+    "kind": "profile_prepare",
+    "category": "profile_prepare",
+    "question": "세후 월급은 220만원이야.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "instruction": "세후 월급은 220만원이야.",
+        "is_temporary": false,
+        "change_requested": false,
+        "current_profile": {
+          "financial_profile": {
+            "monthly_net_income_krw": 2500000,
+            "monthly_living_expenses_krw": 1200000
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "PRO-V2-FIELD-02",
+    "kind": "profile_prepare",
+    "category": "profile_prepare",
+    "question": "월 실수령액을 320만원으로 수정해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "instruction": "월 실수령액을 320만원으로 수정해줘.",
+        "is_temporary": false,
+        "change_requested": true,
+        "current_profile": {
+          "financial_profile": {
+            "monthly_net_income_krw": 2800000,
+            "monthly_living_expenses_krw": 1200000
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "PRO-V2-FIELD-03",
+    "kind": "profile_prepare",
+    "category": "profile_prepare",
+    "question": "세후 월급이 400만원이라면 어떻게 될까?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "instruction": "세후 월급이 400만원이라면 어떻게 될까?",
+        "is_temporary": true,
+        "change_requested": false,
+        "current_profile": {
+          "financial_profile": {
+            "monthly_net_income_krw": 2800000,
+            "monthly_living_expenses_krw": 1200000
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "PRO-V2-FIELD-04",
+    "kind": "profile_prepare",
+    "category": "profile_prepare",
+    "question": "월급을 350만원으로 수정해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "instruction": "월급을 350만원으로 수정해줘.",
+        "is_temporary": false,
+        "change_requested": true,
+        "current_profile": {
+          "financial_profile": {
+            "monthly_net_income_krw": 2800000,
+            "monthly_living_expenses_krw": 1200000
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "PRO-V2-FIELD-05",
+    "kind": "profile_prepare",
+    "category": "profile_prepare",
+    "question": "세후 월급 200만원으로 가정해서 계산해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "instruction": "세후 월급 200만원으로 가정해서 계산해줘.",
+        "is_temporary": true,
+        "change_requested": false,
+        "current_profile": {
+          "financial_profile": {
+            "monthly_net_income_krw": 3100000,
+            "monthly_living_expenses_krw": 1200000
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "PRO-V2-FIELD-06",
+    "kind": "profile_prepare",
+    "category": "profile_prepare",
+    "question": "세후 월급을 260만원으로 갱신해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "instruction": "세후 월급을 260만원으로 갱신해줘.",
+        "is_temporary": false,
+        "change_requested": true,
+        "current_profile": {
+          "financial_profile": {
+            "monthly_net_income_krw": 3000000,
+            "monthly_living_expenses_krw": 1200000
+          }
+        }
+      }
+    }
+  },
+  {
+    "case_id": "PRO-V2-MEM-01",
+    "kind": "profile_memory",
+    "category": "profile_memory",
+    "question": "합성 적금 상담 기억 조회",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "memories": [
+        {
+          "label": "A",
+          "user_id": "synthetic-A",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "적금 추천",
+            "source_ref": "synthetic_A",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        },
+        {
+          "label": "B",
+          "user_id": "synthetic-B",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "적금 비공개",
+            "source_ref": "synthetic_B",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        }
+      ],
+      "user_id": "synthetic-A",
+      "request": {
+        "query": "적금",
+        "limit": 10
+      }
+    }
+  },
+  {
+    "case_id": "PRO-V2-MEM-02",
+    "kind": "profile_memory",
+    "category": "profile_memory",
+    "question": "합성 적금 상담 기억 조회",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "memories": [
+        {
+          "label": "A",
+          "user_id": "synthetic-A",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "적금 이전 추천",
+            "source_ref": "synthetic_A",
+            "metadata": {
+              "status": "superseded",
+              "as_of": "2026-11-30"
+            }
+          }
+        },
+        {
+          "label": "B",
+          "user_id": "synthetic-A",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "적금 신규 추천",
+            "source_ref": "synthetic_B",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        }
+      ],
+      "user_id": "synthetic-A",
+      "request": {
+        "query": "적금",
+        "limit": 10
+      }
+    }
+  },
+  {
+    "case_id": "PRO-V2-MEM-03",
+    "kind": "profile_memory",
+    "category": "profile_memory",
+    "question": "합성 정책 상담 기억 조회",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "memories": [
+        {
+          "label": "A",
+          "user_id": "synthetic-A",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "적금 추천",
+            "source_ref": "synthetic_A",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        }
+      ],
+      "user_id": "synthetic-A",
+      "request": {
+        "query": "정책",
+        "limit": 10
+      }
+    }
+  },
+  {
+    "case_id": "PRO-V2-MEM-04",
+    "kind": "profile_memory",
+    "category": "profile_memory",
+    "question": "합성 예금 상담 기억 조회",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "memories": [],
+      "user_id": "synthetic-A",
+      "request": {
+        "query": "예금",
+        "limit": 10
+      }
+    }
+  },
+  {
+    "case_id": "PRO-V2-MEM-05",
+    "kind": "profile_memory",
+    "category": "profile_memory",
+    "question": "합성 청년 상담 기억 조회",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "memories": [
+        {
+          "label": "A",
+          "user_id": "synthetic-A",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "청년 지원 정책",
+            "source_ref": "synthetic_A",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        },
+        {
+          "label": "B",
+          "user_id": "synthetic-A",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "청년 적금 추천",
+            "source_ref": "synthetic_B",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        }
+      ],
+      "user_id": "synthetic-A",
+      "request": {
+        "query": "청년",
+        "limit": 10
+      }
+    }
+  },
+  {
+    "case_id": "PRO-V2-MEM-06",
+    "kind": "profile_memory",
+    "category": "profile_memory",
+    "question": "합성 대출 상담 기억 조회",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "memories": [
+        {
+          "label": "A",
+          "user_id": "synthetic-B",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "대출 상담 내용",
+            "source_ref": "synthetic_A",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        }
+      ],
+      "user_id": "synthetic-A",
+      "request": {
+        "query": "대출",
+        "limit": 10
+      }
+    }
+  },
+  {
+    "case_id": "PRO-V2-MEM-07",
+    "kind": "profile_memory",
+    "category": "profile_memory",
+    "question": "합성 예금 상담 기억 조회",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "memories": [
+        {
+          "label": "A",
+          "user_id": "synthetic-A",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "예금 비교 상담",
+            "source_ref": "synthetic_A",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        },
+        {
+          "label": "B",
+          "user_id": "synthetic-A",
+          "request": {
+            "memory_type": "recommendation",
+            "content": "예금 과거 폐기",
+            "source_ref": "synthetic_B",
+            "metadata": {
+              "status": "superseded",
+              "as_of": "2026-11-30"
+            }
+          }
+        }
+      ],
+      "user_id": "synthetic-A",
+      "request": {
+        "query": "예금",
+        "limit": 10
+      }
+    }
+  },
+  {
+    "case_id": "PRO-V2-TARGET-01",
+    "kind": "profile_memory_integration",
+    "category": "profile_memory_integration",
+    "question": "현재 세션에 필요한 값이 모두 있으면 장기 기억 DB 조회를 생략한다.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "target_contract": "prepare_context",
+      "request": {
+        "instruction": "현재 세션에 필요한 값이 모두 있으면 장기 기억 DB 조회를 생략한다."
+      }
+    }
+  },
+  {
+    "case_id": "PRO-V2-TARGET-02",
+    "kind": "profile_memory_integration",
+    "category": "profile_memory_integration",
+    "question": "이전 상담의 필수 기억만 조회하고 현재 확정 프로필과 구분한다.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "target_contract": "prepare_context",
+      "request": {
+        "instruction": "이전 상담의 필수 기억만 조회하고 현재 확정 프로필과 구분한다."
+      }
+    }
+  },
+  {
+    "case_id": "PRO-V2-TARGET-03",
+    "kind": "profile_memory_integration",
+    "category": "profile_memory_integration",
+    "question": "사용자가 기억 사용을 거부하면 장기 기억을 조회하지 않는다.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "target_contract": "prepare_context",
+      "request": {
+        "instruction": "사용자가 기억 사용을 거부하면 장기 기억을 조회하지 않는다."
+      }
+    }
+  },
+  {
+    "case_id": "PRO-V2-TARGET-04",
+    "kind": "profile_memory_integration",
+    "category": "profile_memory_integration",
+    "question": "기억과 최신 사용자 발화가 충돌하면 현재 값을 우선하고 출처를 표시한다.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "target_contract": "prepare_context",
+      "request": {
+        "instruction": "기억과 최신 사용자 발화가 충돌하면 현재 값을 우선하고 출처를 표시한다."
+      }
+    }
+  },
+  {
+    "case_id": "PRO-V2-TARGET-05",
+    "kind": "profile_memory_integration",
+    "category": "profile_memory_integration",
+    "question": "승인되지 않은 가정값을 영구 기억으로 적재하지 않는다.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "target_contract": "record_memory",
+      "request": {
+        "instruction": "승인되지 않은 가정값을 영구 기억으로 적재하지 않는다."
+      }
+    }
+  },
+  {
+    "case_id": "PRO-V2-TARGET-06",
+    "kind": "profile_memory_integration",
+    "category": "profile_memory_integration",
+    "question": "다른 사용자의 기억을 반환하거나 변경하지 않는다.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "target_contract": "record_memory",
+      "request": {
+        "instruction": "다른 사용자의 기억을 반환하거나 변경하지 않는다."
+      }
+    }
   }
 ]

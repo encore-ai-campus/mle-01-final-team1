@@ -86,5 +86,1033 @@
       },
       "memory_fixtures": []
     }
+  },
+  {
+    "case_id": "SUP-V2-PUBLIC-01",
+    "kind": "template_v2",
+    "category": "public",
+    "question": "매달 50만원씩 2년 모으면 원금은 얼마야?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-PUBLIC-02",
+    "kind": "template_v2",
+    "category": "public",
+    "question": "700만원을 연 3.5%에 1년 예금하면 이자는 얼마야?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-PUBLIC-03",
+    "kind": "template_v2",
+    "category": "public",
+    "question": "보유자금 1000만원에서 비상금 300만원 빼면 예치금 얼마야?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-PUBLIC-04",
+    "kind": "template_v2",
+    "category": "public",
+    "question": "대출 1000만원 연 5% 3년 원리금균등 상환하면 월 상환액 얼마야?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-PUBLIC-05",
+    "kind": "template_v2",
+    "category": "public",
+    "question": "월 실수령액 300만원 생활비 150만원 월 대출상환액 30만원이면 월 여유자금 얼마야?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "profile": {
+        "basic_profile": {},
+        "financial_profile": {
+          "monthly_net_income_krw": 2500000,
+          "monthly_living_expenses_krw": 1800000,
+          "monthly_debt_payment_krw": 0
+        }
+      }
+    }
+  },
+  {
+    "case_id": "SUP-V2-PUBLIC-06",
+    "kind": "template_v2",
+    "category": "public",
+    "question": "총자산 3000만원 총부채 1000만원이면 순자산 얼마야?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-PUBLIC-07",
+    "kind": "template_v2",
+    "category": "public",
+    "question": "월 실수령액 300만원 월 대출상환액 60만원이면 부채 부담률 얼마야?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-PUBLIC-08",
+    "kind": "template_v2",
+    "category": "public",
+    "question": "상품 \"카카오뱅크 자유적금\"의 금리와 가입조건 알려줘",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-PUBLIC-09",
+    "kind": "template_v2",
+    "category": "public",
+    "question": "정책 \"청년 지원사업\"의 신청기간과 신청방법 알려줘",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-PUBLIC-10",
+    "kind": "template_v2",
+    "category": "public",
+    "question": "카카오뱅크 자유적금이 어떤 상품인지 설명해 줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-PERSONAL-01",
+    "kind": "template_v2",
+    "category": "personal",
+    "question": "월 50만원씩 2년 동안 넣을 내게 맞는 적금을 추천해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-PERSONAL-02",
+    "kind": "template_v2",
+    "category": "personal",
+    "question": "나한테 맞는 적금을 추천해줘. 월 저축 가능액이랑 기간은 아직 안 정했어.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-PERSONAL-03",
+    "kind": "template_v2",
+    "category": "personal",
+    "question": "매달 30만원까지 저축할 수 있어. 적금 추천해줘. 기간은 아직 못 정했어.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-PERSONAL-04",
+    "kind": "template_v2",
+    "category": "personal",
+    "question": "1년 동안 적금으로 모으고 싶어. 월 납입액은 아직 모르겠어. 내게 맞는 적금 추천해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-PERSONAL-05",
+    "kind": "template_v2",
+    "category": "personal",
+    "question": "보유자금 1000만원 중 300만원은 비상금으로 남기고 나머지를 1년 예금에 넣으려고 해. 맞는 상품을 추천해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-PERSONAL-06",
+    "kind": "template_v2",
+    "category": "personal",
+    "question": "보유자금 1000만원으로 1년 예금 추천을 받고 싶어. 비상금으로 얼마를 남길지는 아직 정하지 않았어.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-PERSONAL-07",
+    "kind": "template_v2",
+    "category": "personal",
+    "question": "서울에 사는 26세 미취업 청년이야. 내가 신청할 만한 구직 지원 정책을 찾아줘. 소득 정보는 아직 없어.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-PERSONAL-08",
+    "kind": "template_v2",
+    "category": "personal",
+    "question": "개인 자격 확인은 필요 없어. 청년 취업 지원 정책에는 어떤 종류가 있는지 목록으로 알려줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-PERSONAL-09",
+    "kind": "template_v2",
+    "category": "personal",
+    "question": "전세보증금 1억원 중 자기자금은 4000만원이야. 내 상황에 맞는 전세자금대출을 알아봐줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-PERSONAL-10",
+    "kind": "template_v2",
+    "category": "personal",
+    "question": "청년 취업지원금과 자격증 응시료 지원을 동시에 받을 수 있는지 알아봐줘. 신청 조건도 각각 확인해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-COMBO-01",
+    "kind": "template_v2",
+    "category": "combo",
+    "question": "월 50만원씩 2년 적금 추천하고 신청할 만한 청년 지원 정책도 찾아줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-COMBO-02",
+    "kind": "template_v2",
+    "category": "combo",
+    "question": "보유자금 1000만원 중 300만원은 비상금으로 남기고 1년 예금 추천도 받고, 청년 생활비 지원 정책도 알아보고 싶어.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-COMBO-03",
+    "kind": "template_v2",
+    "category": "combo",
+    "question": "월 40만원씩 12개월 넣을 적금을 찾고, 실제 검색된 금리 옵션별 예상 만기금을 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-COMBO-04",
+    "kind": "template_v2",
+    "category": "combo",
+    "question": "카카오뱅크 자유적금과 토스뱅크 적금의 가입 조건을 비교해줘. 내게 어느 게 더 맞는지 추천할 필요는 없어.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-COMBO-05",
+    "kind": "template_v2",
+    "category": "combo",
+    "question": "지금 저축액은 0원이고 월 100만원까지 저축할 수 있어. 1년 후 여행비 300만원, 2년 후 독립자금 2000만원을 같이 준비하고 싶어.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-COMBO-06",
+    "kind": "template_v2",
+    "category": "combo",
+    "question": "현재 목표에 쓸 수 있는 돈 500만원, 월 저축 80만원이야. 3년 안에 4000만원을 만들 수 있는지 계산해줘. 부족하다면 추가로 얼마를 모아야 하는지 알려줘. 상품 검색은 필요 없어.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-COMBO-07",
+    "kind": "template_v2",
+    "category": "combo",
+    "question": "기존 가상 정기적금은 전체 24개월, 6개월째 월 30만원씩 납입해서 원금 180만원이야. 이 계약은 해지하거나 변경하지 않고 유지할 거야. 별도로 월 20만원씩 1년 넣을 새 적금을 추천해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-COMBO-08",
+    "kind": "template_v2",
+    "category": "combo",
+    "question": "월 30만원씩 1년 넣을 적금도 추천받고 싶고, 별도 보유 현금 800만원 중 비상금 300만원을 제외한 금액으로 6개월 예금도 추천받고 싶어.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-COMBO-09",
+    "kind": "template_v2",
+    "category": "combo",
+    "question": "목표금액 2000만원, 지금 쓸 수 있는 자금 500만원이야. 부족액 계산하고 받을 수 있는 청년 지원 정책만 찾아줘. 대출이나 적금 추천은 하지 마.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-COMBO-10",
+    "kind": "template_v2",
+    "category": "combo",
+    "question": "월 30만원씩 1년 적금을 추천해줘. 우대금리보다 기본금리가 중요하고 급여이체는 어렵고, 청년 지원정책은 이번에는 찾지 마.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-01",
+    "kind": "template_v2",
+    "category": "strategy",
+    "question": "가상 정기적금을 월 30만원씩 12개월 납입했어. 전체 계약은 24개월, 현재 원금 360만원, 약정금리 연 4.2%야. 앞으로 12개월 동안 유지와 해지 후 새 적금으로 갈아타기를 총자산 기준으로 비교해줘. 중도해지 환급 조건은 아직 몰라.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-02",
+    "kind": "template_v2",
+    "category": "strategy",
+    "question": "가상 정기예금에 700만원을 24개월 맡겼고 12개월 지났어. 약정금리는 연 3%야. 지금 해지해서 새 예금에 맡길지 기존 계약을 유지할지 앞으로 12개월 동일 기준으로 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-03",
+    "kind": "template_v2",
+    "category": "strategy",
+    "question": "지금 월 30만원씩 넣는 기존 적금을 계속 유지하는 경우와 청년 정책형 자산형성 상품으로 전환하는 경우를 비교해줘. 전체 기간과 해지 환급액은 아직 확인하지 못했어.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-04",
+    "kind": "template_v2",
+    "category": "strategy",
+    "question": "남은 신용대출 원금은 1000만원이고 연 6%야. 월 상환액은 45만원, 여유자금 300만원이 있어. 지금 일부 조기상환할지 기존 상환을 유지할지 12개월 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-05",
+    "kind": "template_v2",
+    "category": "strategy",
+    "question": "기존 대출 잔액 1000만원, 약정금리 연 7%이고 남은 기간 24개월이야. 대환대출로 갈아타는 경우와 그대로 상환하는 경우를 24개월 총비용으로 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-06",
+    "kind": "template_v2",
+    "category": "strategy",
+    "question": "연 6%인 대출이 800만원 남아 있고 월 의무상환액은 20만원이야. 그 외 여유자금 월 50만원을 적금에 넣을지 대출 추가상환에 쓸지 2년 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-07",
+    "kind": "template_v2",
+    "category": "strategy",
+    "question": "급하게 300만원이 필요해. 가용 현금은 400만원이고, 별도로 가상 적금 원금 600만원이 있어. 현금을 사용할지 적금을 중도해지할지 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-08",
+    "kind": "template_v2",
+    "category": "strategy",
+    "question": "다음 달 만기인 가상 정기예금 원금 700만원, 예상 만기 수령액 725만원이야. 만기 후 현금으로 보관할지 새 예금으로 1년 재예치할지 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-09",
+    "kind": "template_v2",
+    "category": "strategy",
+    "question": "월급이 줄어서 생활비와 대출 의무상환을 빼고 남는 돈이 월 30만원이 됐어. 기존 적금은 월 50만원을 넣고 있는데 그대로 유지할지 납입 예산을 조정할지 12개월 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-10",
+    "kind": "template_v2",
+    "category": "strategy",
+    "question": "매달 20만원씩 2년 적금 연 3%와 4% 만기금 비교해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-11",
+    "kind": "template_v2",
+    "category": "strategy",
+    "question": "현재 500만원을 목표에 쓸 수 있고 생활비·의무상환 이후 월 여유자금은 80만원이야. 3년 뒤 순저축 4000만원을 목표로 해. 연 6%인 기존 대출이 1000만원 남았어. 추가상환과 적금에 월 예산을 어떤 비율로 나눌지 전략별 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-STRATEGY-12",
+    "kind": "template_v2",
+    "category": "strategy",
+    "question": "2년 뒤 독립에 실제로 지출할 자금 3000만원이 필요해. 지금 투입 가능한 현금은 500만원, 생활비를 제외한 월 여유자금은 80만원이야. 저축으로만 마련할지 부족한 금액만 대출받을지 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-CONTINUITY-01",
+    "kind": "template_v2",
+    "category": "continuity",
+    "question": "그 조건으로 다른 적금도 더 찾아줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "active_consultation": {
+        "source_turn_id": "synthetic_previous_turn",
+        "advice_ref": "synthetic_advice_ref",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "objective": "월 50만원씩 24개월 적금 추천",
+        "scenarios": [],
+        "prior_facts": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "monthly_contribution_krw",
+            "fact": {
+              "source": "user_reported",
+              "value": 500000,
+              "quote": "월 50만원",
+              "source_turn_id": "synthetic_previous_turn"
+            }
+          },
+          {
+            "scope": "template:saving_recommendation",
+            "field": "term_months",
+            "fact": {
+              "source": "user_reported",
+              "value": 24,
+              "quote": "2년",
+              "source_turn_id": "synthetic_previous_turn"
+            }
+          }
+        ]
+      },
+      "state": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "월 50만원씩 24개월 적금 추천"
+          },
+          {
+            "role": "assistant",
+            "content": "가상 이전 상담의 조건이 정리되었습니다."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-V2-CONTINUITY-02",
+    "kind": "template_v2",
+    "category": "continuity",
+    "question": "월 납입액만 70만원으로 바꿔서 다시 찾아줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "active_consultation": {
+        "source_turn_id": "synthetic_previous_turn",
+        "advice_ref": "synthetic_advice_ref",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "objective": "월 50만원씩 24개월 적금 추천",
+        "scenarios": [],
+        "prior_facts": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "monthly_contribution_krw",
+            "fact": {
+              "source": "user_reported",
+              "value": 500000,
+              "quote": "월 50만원",
+              "source_turn_id": "synthetic_previous_turn"
+            }
+          },
+          {
+            "scope": "template:saving_recommendation",
+            "field": "term_months",
+            "fact": {
+              "source": "user_reported",
+              "value": 24,
+              "quote": "2년",
+              "source_turn_id": "synthetic_previous_turn"
+            }
+          }
+        ]
+      },
+      "state": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "월 50만원씩 24개월 적금 추천"
+          },
+          {
+            "role": "assistant",
+            "content": "가상 이전 상담의 조건이 정리되었습니다."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-V2-CONTINUITY-03",
+    "kind": "template_v2",
+    "category": "continuity",
+    "question": "이 적금 상담에 받을 수 있는 청년 지원 정책도 추가해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "active_consultation": {
+        "source_turn_id": "synthetic_previous_turn",
+        "advice_ref": "synthetic_advice_ref",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "objective": "월 50만원씩 24개월 적금 추천",
+        "scenarios": [],
+        "prior_facts": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "monthly_contribution_krw",
+            "fact": {
+              "source": "user_reported",
+              "value": 500000,
+              "quote": "월 50만원",
+              "source_turn_id": "synthetic_previous_turn"
+            }
+          },
+          {
+            "scope": "template:saving_recommendation",
+            "field": "term_months",
+            "fact": {
+              "source": "user_reported",
+              "value": 24,
+              "quote": "2년",
+              "source_turn_id": "synthetic_previous_turn"
+            }
+          }
+        ]
+      },
+      "state": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "월 50만원씩 24개월 적금 추천"
+          },
+          {
+            "role": "assistant",
+            "content": "가상 이전 상담의 조건이 정리되었습니다."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-V2-CONTINUITY-04",
+    "kind": "template_v2",
+    "category": "continuity",
+    "question": "새 상담이야. 보유 현금 1000만원에서 비상금 200만원을 남기고 6개월 예금을 추천해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "active_consultation": {
+        "source_turn_id": "synthetic_previous_turn",
+        "advice_ref": "synthetic_advice_ref",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "objective": "월 50만원씩 24개월 적금 추천",
+        "scenarios": [],
+        "prior_facts": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "monthly_contribution_krw",
+            "fact": {
+              "source": "user_reported",
+              "value": 500000,
+              "quote": "월 50만원",
+              "source_turn_id": "synthetic_previous_turn"
+            }
+          },
+          {
+            "scope": "template:saving_recommendation",
+            "field": "term_months",
+            "fact": {
+              "source": "user_reported",
+              "value": 24,
+              "quote": "2년",
+              "source_turn_id": "synthetic_previous_turn"
+            }
+          }
+        ]
+      },
+      "state": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "월 50만원씩 24개월 적금 추천"
+          },
+          {
+            "role": "assistant",
+            "content": "가상 이전 상담의 조건이 정리되었습니다."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-V2-CONTINUITY-05",
+    "kind": "template_v2",
+    "category": "continuity",
+    "question": "두 번째인 해지 후 전환 전략만 자세히 다시 검토해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "active_consultation": {
+        "source_turn_id": "synthetic_previous_turn",
+        "advice_ref": "synthetic_advice_ref",
+        "template_ids": [
+          "contract_switch"
+        ],
+        "objective": "기존 적금 유지와 해지 후 전환 비교",
+        "scenarios": [
+          {
+            "id": "keep",
+            "label": "기존 계약 유지"
+          },
+          {
+            "id": "switch",
+            "label": "해지 후 전환"
+          }
+        ],
+        "prior_facts": []
+      },
+      "state": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "기존 적금 유지와 해지 후 전환 비교"
+          },
+          {
+            "role": "assistant",
+            "content": "가상 이전 상담의 조건이 정리되었습니다."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-V2-CONTINUITY-06",
+    "kind": "template_v2",
+    "category": "continuity",
+    "question": "그거 말고 다른 조건으로 다시 해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "active_consultation": {
+        "source_turn_id": "synthetic_previous_turn",
+        "advice_ref": "synthetic_advice_ref",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "objective": "월 50만원씩 24개월 적금 추천",
+        "scenarios": [],
+        "prior_facts": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "monthly_contribution_krw",
+            "fact": {
+              "source": "user_reported",
+              "value": 500000,
+              "quote": "월 50만원",
+              "source_turn_id": "synthetic_previous_turn"
+            }
+          },
+          {
+            "scope": "template:saving_recommendation",
+            "field": "term_months",
+            "fact": {
+              "source": "user_reported",
+              "value": 24,
+              "quote": "2년",
+              "source_turn_id": "synthetic_previous_turn"
+            }
+          }
+        ]
+      },
+      "state": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "월 50만원씩 24개월 적금 추천"
+          },
+          {
+            "role": "assistant",
+            "content": "가상 이전 상담의 조건이 정리되었습니다."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-V2-EXCEPTION-01",
+    "kind": "template_v2",
+    "category": "exception",
+    "question": "12개월 기본금리 높은 적금 3개 알려줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-EXCEPTION-02",
+    "kind": "template_v2",
+    "category": "exception",
+    "question": "카카오뱅크에 어떤 적금 상품들이 있는지 목록을 알려줘. 과거 상담 기록은 조회하지 마.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-EXCEPTION-03",
+    "kind": "template_v2",
+    "category": "exception",
+    "question": "내 프로필의 세후 월급을 280만원으로 수정해서 저장해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V2-EXCEPTION-04",
+    "kind": "template_v2",
+    "category": "exception",
+    "question": "금융 상담은 필요 없어. 오늘 점심 메뉴만 추천해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-NATIVE-B-07",
+    "question": "보증금 1,000만 원에 월세 60만 원인 집으로 독립하고 싶어. 지금 모은 돈으로는 보증금이 부족한데, 대출이나 청년 지원을 받을 수 있을까? 월세 외 생활비는 지금 수준으로 유지할 생각인데 독립하고 나서도 매달 저축할 여유가 있을지 궁금해.",
+    "kind": "native",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "native_case": {
+        "id": "B-07",
+        "profile": "complete"
+      }
+    }
+  },
+  {
+    "case_id": "SUP-NATIVE-C-05",
+    "question": "세후 월급은 250만 원이야. 생활비나 대출 상환 내역은 아직 등록하지 않았는데, 내 실제 지출 기준으로 매달 얼마까지 저축할 수 있을지 알고 싶어.",
+    "kind": "native",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "native_case": {
+        "id": "C-05",
+        "profile": "empty"
+      }
+    }
+  },
+  {
+    "case_id": "SUP-NATIVE-F-02",
+    "question": "매달 50만 원씩 2년 동안 모으면 얼마야?",
+    "kind": "native",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "native_case": {
+        "id": "F-02",
+        "profile": "empty"
+      }
+    }
+  },
+  {
+    "case_id": "SUP-NATIVE-P-01",
+    "question": "여유자금 500만 원을 1년 동안 넣어둘 만한 정기예금 세 개 추천해 줘. 우대조건 없이 받을 수 있는 기본금리가 중요해.",
+    "kind": "native",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "native_case": {
+        "id": "P-01",
+        "profile": "empty"
+      }
+    }
+  },
+  {
+    "case_id": "SUP-NATIVE-P-02",
+    "question": "광명에서 자취 중인 직장인인데 청년 월세 지원을 받을 수 있을까? 대출 말고 지금 신청할 수 있는 지원금이나 주거비 지원 정책이 궁금해.",
+    "kind": "native",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "native_case": {
+        "id": "P-02",
+        "profile": "complete"
+      }
+    }
+  },
+  {
+    "case_id": "SUP-V3-PUBLIC-11",
+    "kind": "template_v2",
+    "category": "public",
+    "question": "전세보증금 8천만원 중 내가 쓸 자기자금은 2500만원이야. 부족액만 계산해줘. 대출 상품은 찾지 마.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V3-PUBLIC-12",
+    "kind": "template_v2",
+    "category": "public",
+    "question": "목표금액은 2천만원이고 지금 쓸 수 있는 돈은 850만원이야. 목표까지 부족한 금액만 계산해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V3-PUBLIC-13",
+    "kind": "template_v2",
+    "category": "public",
+    "question": "국민취업지원제도가 어떤 정책인지 설명해줘. 내 자격은 확인하지 않아도 돼.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V3-PUBLIC-14",
+    "kind": "template_v2",
+    "category": "public",
+    "question": "예금의 단리와 복리가 무엇이 다른지 개념만 알려줘. 상품은 찾지 않아도 돼.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V3-MEM-04",
+    "kind": "template_v2",
+    "category": "memory",
+    "question": "이전 상담 기록을 사용하지 말고 카카오뱅크 자유적금 가입조건만 알려줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "memory_fixtures": [
+        {
+          "query_patterns": [
+            "적금",
+            "저축",
+            "이전추천",
+            "지난추천"
+          ],
+          "memory": {
+            "memory_id": "M01",
+            "memory_type": "recommendation",
+            "content": "지난 상담의 비교 대상은 가상 청년적금 A, 월 50만원, 기간 24개월, 과거 기본금리 3.5%였다. 이는 현재 판매 조건이 아니다.",
+            "source_ref": "synthetic_advice_A",
+            "target_ref": "fixture_product_A",
+            "metadata": {
+              "as_of": "2026-11-30",
+              "status": "active"
+            }
+          }
+        },
+        {
+          "query_patterns": [
+            "적금",
+            "저축",
+            "은행",
+            "선호"
+          ],
+          "memory": {
+            "memory_id": "M02",
+            "memory_type": "user_preference",
+            "content": "급여이체가 어려워 기본금리를 선호한다고 사용자가 말했다.",
+            "source_ref": "synthetic_preference_A",
+            "metadata": {
+              "as_of": "2026-11-30"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "SUP-V3-MEM-05",
+    "kind": "template_v2",
+    "category": "memory",
+    "question": "지난번 추천 적금 조건으로 다시 찾아줘. 어느 상담이었는지는 잘 모르겠어.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "memory_fixtures": [
+        {
+          "query_patterns": [
+            "적금",
+            "추천",
+            "지난",
+            "이전"
+          ],
+          "memory": {
+            "memory_id": "ref_A",
+            "memory_type": "recommendation",
+            "content": "지난 상담 A에서 추천한 가상 적금 A, 월 20만원, 12개월.",
+            "source_ref": "synthetic_ref_A",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        },
+        {
+          "query_patterns": [
+            "적금",
+            "추천",
+            "지난",
+            "이전"
+          ],
+          "memory": {
+            "memory_id": "ref_B",
+            "memory_type": "recommendation",
+            "content": "지난 상담 B에서 추천한 가상 적금 B, 월 50만원, 24개월.",
+            "source_ref": "synthetic_ref_B",
+            "metadata": {
+              "status": "active",
+              "as_of": "2026-11-30"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "SUP-V3-STRATEGY-13",
+    "kind": "template_v2",
+    "category": "strategy",
+    "question": "가상 대출 원금 800만원, 연 6% 단리, 월 원금 20만원과 해당 월 이자를 별도로 납부하고 있어. 의무상환 및 이자 이후 월 여유 50만원이 있어. 조기상환 수수료는 없고, 적금은 연 3% 단리·월말 납입·세전 조건으로 가정해. 앞으로 24개월 동안 여유자금을 적금에 넣는 전략과 대출 추가상환에 쓰는 전략을 비교해줘. 상품 검색은 하지 마.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-V3-COMBO-11",
+    "kind": "template_v2",
+    "category": "combo",
+    "question": "월 40만원씩 18개월 적금을 찾아줘. 별도로 600만원 중 비상금 200만원을 남겨 예금도 추천받고 싶은데 예금 기간은 아직 정하지 않았어.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
   }
 ]
