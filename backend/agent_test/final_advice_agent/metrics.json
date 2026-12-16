@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "weights": {
     "individual": 25,
     "candidate": 20,
@@ -16,5 +16,5 @@
     "metric_leaders",
     "template_bindings"
   ],
-  "note": "Notion v2 proposed weights. Freeze gold and threshold before official benchmark; v1 scores are not comparable."
+  "note": "Final Advice isolated quality audit v3. Weights/threshold unchanged; new contract and separate prose metrics. Prior composite scores are not directly comparable."
 }
