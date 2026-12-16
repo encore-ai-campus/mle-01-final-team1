@@ -3,13 +3,13 @@
 | 구분 | 내용 |
 |---|---|
 | 프로젝트 | 청년 금융 Multi-Agent 상담 서비스 |
-| 문서 버전 | v0.6.2 (최상위 구조 정리판) |
-| 작성일 | 2026-12-15 |
+| 문서 버전 | v0.6.3 (시나리오 조합 경계) |
+| 작성일 | 2026-12-16 |
 | 적용 대상 | `backend/agent/supervisor/` |
-| 기준 | 직전 교체본 `supervisor_clean_v061.zip`; 기존 native 코드 검토 기준 main `0885a120ea803c539e0badf9ad8e5ba226ccf6e7` |
-| 상태 | Supervisor 구현 및 격리 경계 검증 완료; 실제 Profile·Session·Graph·Final Advice 통합 검증 전 |
+| 기준 | main `7f7329d933bc507dc364571a34aa7fde2d3c8ec8` 기반 시나리오 조합 패치 |
+| 상태 | 기존 실행 계약 유지; 조합 경계 변경. 실제 모델·Profile·Graph 통합 및 재개 평가 필요 |
 
-이 문서는 이전 Supervisor 설계안, 폴더별 템플릿 설명 및 교체본 README를 대체하는 단일 설계 기준이다. 실행 명세의 원본은 코드의 registry/compiler이며, 이 문서는 그 역할과 연결 계약을 설명한다. 과거 버전의 카탈로그 JSON은 최신 실행 명세가 아니다. 본 버전은 v0.6.1의 기능을 보존하면서 최상위 디렉터리를 책임별로 재구성한 구조 정리판이다.
+이 문서는 이전 Supervisor 설계안, 폴더별 템플릿 설명 및 교체본 README를 대체하는 단일 설계 기준이다. 실행 명세의 원본은 코드의 registry/compiler이며, 이 문서는 그 역할과 연결 계약을 설명한다. 과거 버전의 카탈로그 JSON은 최신 실행 명세가 아니다. 본 버전은 v0.6.2의 구조와 공개 템플릿 ID를 유지하면서 전략 분기의 업무 조합을 분리한다.
 
 ## 1. 목적과 설계 원칙
 
@@ -132,7 +132,8 @@ backend/agent/supervisor/
 | 출력 항목 | 의미 및 제약 |
 |---|---|
 | `route` | `template`, `resolve_reference`, `clarify`, `adaptive`, `out_of_scope` |
-| `selections` | 최대 4개 서로 다른 등록 업무 ID; `custom`은 템플릿 선택 대신 adaptive로 처리 |
+| `selections` | 최대 4개 서로 다른 등록 업무 ID; 전략 1개와 허용된 선정 업무를 함께 반환 가능; `custom`은 adaptive로 처리 |
+| `scenario_branch` | 일반 업무와 상위 전략은 빈 문자열; 선정 업무만 해당 전략의 기존 분기 ID |
 | `quote`, `purpose`, `constraints` | 현재 질문의 실제 원문 구간, 간략한 목적, 필수/선호/제외 제약 |
 | `info` | 공개 조회 대상명·기관·상품 유형·조회 항목·개수; 원문 근거 검사 후 사용 |
 | `reference`, `memory_policy`, `memory_opt_out` | 이전 상담의 지칭과 필요도, 명시적 기억 사용 금지 |
@@ -226,7 +227,22 @@ flowchart LR
 
 ## 5. 시나리오와 복합 업무
 
-시나리오는 같은 목표에 대해 **서로 대체되는 경제적 전략**을 비교할 때만 사용한다. 하나의 계획 안에서 적금과 정책을 함께 활용하거나 여러 저축 목표를 동시에 달성하는 일은 기본적으로 분기 대상이 아니다. `planning/scenarios/registry.py`가 분기 의미/라벨/검증 조건, `compiler.py`가 구조 명세, `planning/tasks`이 분기별 업무 명령을 담당한다.
+시나리오는 같은 목표에 대해 **서로 대체되는 경제적 전략**을 비교할 때만 사용한다. 분류는 기존 47개 공개 의도 ID와 단일 Decision 호출을 유지한다. 별도 분기별 분류 호출은 없다. 일반 35개와 전략 비교 12개의 ID를 추가하거나 삭제하지 않는다.
+
+**조합 계약:** `planning/scenarios/composition.py`는 기존 native 계약/현금흐름 전략 9종의 분기별 필수 업무, 조건부 업무와 선정 가능 업무를 관리한다. `planning/tasks/work_units.py`는 일반 레시피와 시나리오가 공유하는 검색·계산 요청 조각이다. 공개 상담 전체를 다른 금액 범위에 억지로 재호출하지 않고, 재사용 가능한 작업 단위를 조합한다. 기존 계약의 만기·환급금 계산은 신규 적금 계산과 의미가 다르므로 전용 목적을 보존한다.
+
+| 업무 종류 | 결정 및 실행 |
+|---|---|
+| 필수 | 서버 등록부가 분기·업무·의존성을 고정한다. 기존 task ID와 지시문, native 승인 경로 유지. |
+| 조건부 | 계약명 확인 시 기존 약정의 공개 조건 조회. 해당 작업 생략 시 관련 의존성도 제거. |
+| 선정 | 최초 Decision 응답에서 `scenario_branch`와 명시적 추가 공개 조회 업무를 선택한다. 분기별 허용 목록·인용·대상 검증 후 실제 기존 정보 템플릿을 컴파일한다. |
+| 제한 | 시나리오 중첩, 임의 금융 계산 추가, 과거 대상 추측, 명시적으로 제외한 Agent, 다른 분기 결과 혼용 금지. |
+
+`engine/execution/scenario_options.py`는 신규 의미 분류 경로에서 선정 업무를 native `submit_plan`에 서버가 결합한다. 전략의 등록 분기와 필수 업무 역할을 확인하고, 선정 업무는 같은 분기에만 배정하며 비교용 수치의 선행 계산에 연결하지 않는다. 동일 공개 대상·필드·조건이 이미 조회되는 경우 재사용한다. task ID를 서버에서 부여하고 기존 plan/후보 예산 검증을 통과해야 발행한다. 안내용 blueprint는 실행 권한이 아니다. 일반 상담·기존 단일 전략의 보호/직접/재개 경로는 유지한다.
+
+선정 업무는 첫 안전 범위로 공개 상품·정책 사실 조회 및 일부 전략의 보조 정책 검색만 허용한다. 개인별 추가 금융 계산, 추가 전략, 임의 후보 금액 연동은 별도 검증이 필요하다. `fixed_rate_comparison`은 기존 지정 금리 산술 전용 경로를 유지하며 선정 업무는 금지한다. 신규 전략 2종의 `guidance_only`도 그대로 유지한다. 보호된 기존 계약/재개 경로 및 질문 후 선정 업무 상태 보존은 이번 패치의 확장 범위가 아니므로 후속 통합 평가 대상이다.
+
+상담 흐름: Decision(전략 + 선정 업무) → 서버 조합/기존 Profile 요구 통합 → native 계획 검증 → 평탄화된 DAG → 검증된 결과의 Final Advice 종합. 기존 제한 Planner가 필요한 경로에서는 추가 계획 호출이 여전히 가능하다. 하나의 계획 안에서 적금과 정책을 함께 활용하거나 여러 저축 목표를 동시에 달성하는 일은 기본적으로 분기 대상이 아니다. `planning/scenarios/registry.py`가 분기 의미/라벨/검증 조건, `compiler.py`가 구조 명세, `planning/tasks`이 분기별 업무 명령을 담당한다.
 
 | 전략 ID | 분기 | 현재 발행 정책 |
 |---|---|---|
@@ -250,7 +266,7 @@ flowchart LR
 - 위 신규 전략 두 개는 `guidance_only`이다. Dispatcher/Fund의 분기별 수치 전달 및 조건부 검색 검증이 끝나기 전 자동 실행하지 않는다. 사용자 지정 70:30/30:70과 같은 분기·비율 우선 적용은 현재 미완성이다.
 - `multi_goal_planning`과 `financial_goal`은 로드맵, `product_policy_combination`과 `maintain_and_add`는 상호 보완 업무로 정의한다. 상품 후보 비교는 기존 candidate fan-out을 사용한다.
 
-### 5.1 향후 Final Advice 연결 (계약 구현, 실제 실행 미연결)
+### 5.1 Final Advice 연결 및 검증 경계
 
 ```mermaid
 flowchart TD
@@ -271,7 +287,7 @@ flowchart TD
 - 현재 `describe_advice_flow`의 `execution_authorized`는 false이다. `build_advice_handoff`는 기존 Final Advice resolver를 재사용하도록 작성했으나 실제 resolver/Graph 통합 실행은 미검증이다.
 - 결과는 `consultation_id`, `turn_id`, plan revision, task/run/scenario ID와 승인 상태를 일치시켜 분리한다. 공통 공개 사실만 검증된 직접/간접 의존성을 통해 공유한다. 실패·제외·누락을 유지한다.
 - `prepare_synthesis`는 분기 Advice의 현재 실행 식별자와 누락 여부를 검사한다. `ranking_authorized=false`; 분기별 문장만으로 수치 순위를 정하지 않는다. 동일 기준 및 근거의 비교 가능성은 기존 비교 알고리즘과 실제 출력 검증을 통과해야 한다.
-- 상위 Graph의 실제 Final Advice 호출은 기존 단일 실행 경로를 유지한다. 새 단계의 실제 실행·병렬화·시간 예산·응답 형식은 Final Advice/Graph 담당자와 연결해야 한다.
+- 현재 Final Advice는 기존 단일 Graph 진입점에서 개별 평가 후 시나리오를 종합한다. 이번 조합 패치는 기존 task/run/scenario ID 계약을 유지한다. 선정 업무의 하위 템플릿별 명시적 Advice binding은 별도 연동 검증 대상이며, 이 문서의 변경만으로 실제 통합 실행 검증이 완료된 것은 아니다.
 
 ## 6. 통합 Profile·Memory 계약
 

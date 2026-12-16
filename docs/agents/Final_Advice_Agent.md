@@ -400,6 +400,8 @@ for each verified_template_binding:
 
 ### 6.1 Supervisor v0.6의 native 계약 활용
 
+Supervisor v0.6.3의 조합 구조는 필수·조건부 업무와 분기별 선정 공개 정보 업무를 기존 DAG에 결합한다. 선정 업무는 별도 task ID와 scenario_id로 분리되며 핵심 금융 계산의 선행 결과로 사용하지 않는다. Final Advice는 기존 승인 결과와 실제 분기 범위만 사용하고 추가 정보의 미확인 수치를 전략 비교에 합산하지 않는다. 명시적 하위 템플릿–Task binding이 없는 경우 기존의 보수적 task 단위 평가를 유지한다. 별도 LLM 호출 또는 State 계약 변경은 이번 패치에 포함하지 않는다.
+
 `describe_advice_flow()`는 실제 실행 계획의 Task를 시나리오별 Advice stage로 분리하고, 두 개 이상 분기일 때 종합 stage를 구성한다. Final Advice는 이 레이아웃에 따라 `evaluate_stage()`를 수행한다.
 
 공유 Task는 Product/Policy의 명시적인 공개 사실 조회(`search_spec.mode == 'facts'`, 대상 명시, semantic query 없음 등)로 제한한다. 개인의 보유·부채·가입 대상 참조를 공유 공개 사실로 취급하지 않는다. 실제 의존성의 전이적 closure에서 공통 Task를 선택하며, native 계약은 각 공유 Task가 적어도 두 분기에 필요해야 한다고 규정한다.

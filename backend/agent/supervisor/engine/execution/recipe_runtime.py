@@ -141,6 +141,8 @@ def build_blueprints(selection, source):
     fields=req.get('required_information',[])+req.get('optional_information',[])
     out=[]
     for choice in selection.route.selections:
+        if choice.scenario_branch:
+            continue  # Server attaches verified optional work after native validation.
         facts={}
         for r in fields:
             if r['scope']!=choice.scope:continue
@@ -167,6 +169,8 @@ def build_blueprints(selection, source):
                         'scenario_execution_policy':draft.get('scenario_execution_policy','native_validated'),
                         'execution_blocker':draft.get('execution_blocker'),
                         'branch_template_ids':draft.get('branch_template_ids',{}),
+                        'scenario_composition':draft.get('scenario_composition'),
+                        'branch_work_manifest':draft.get('branch_work_manifest',{}),
                         'conditional_tasks':draft.get('conditional_tasks',{}),
                         'advice_flow':draft.get('advice_flow')})
         except (ValueError,TypeError,KeyError):continue

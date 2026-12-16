@@ -18,6 +18,8 @@ from agent.supervisor.context.continuity.session import (
     active_snapshot, decision_view, CONTEXTUAL_TEMPLATES, resolve_template_context,
 )
 from agent.supervisor.engine.execution.recipe_runtime import validate_recipe_plan
+from agent.supervisor.engine.execution.scenario_options import Option, attach_options, option_view, resolve_options
+from agent.supervisor.planning.scenarios.composition import composition_view
 from agent.supervisor.context.continuity.relation import validate_relation, FOLLOWUPS
 from agent.supervisor.planning.semantic.catalog import from_native
 from agent.supervisor.planning.semantic.composer import compose, scope_fields
@@ -49,6 +51,7 @@ class Selected:
     scenario_template: str | None = None
     active_context: dict | None = None
     template_context: dict | None = None
+    scenario_options: tuple[Option, ...] = ()
 
     def guidance(self):
         return {
@@ -62,6 +65,8 @@ class Selected:
             **({'template_context': deepcopy(self.template_context)} if self.template_context else {}),
             'execution_blueprints': deepcopy(self.blueprints or []),
             'scenario_template': self.scenario_template,
+            'scenario_composition': composition_view(self.scenario_template),
+            'scenario_options': option_view(self.scenario_options),
             'scenario_execution_policy': ('guidance_only' if draft_only(self.scenario_template) else 'native_validated') if self.scenario_template else None,
             'allowed_agents': sorted(self.allowed_agents) if self.allowed_agents is not None else None,
             'memory_opt_out': bool(self.route.memory_opt_out),
@@ -75,6 +80,7 @@ class Selected:
                 '기억은 이전 상담 문맥에만 사용하며 현재 추천 필터·리랭킹·금리·계약·자격으로 자동 반영하지 않는다. '
                 '전문 Agent 검색어·내부 도구는 담당 Agent에 위임한다. '
                 '기존 승인·시나리오·실행계획·재실행 계약을 지킨다. '
+                'scenario_options가 있으면 등록 분기 ID와 필수 업무를 유지한다. 선정 공개 조회는 서버가 별도 결합하므로 직접 생성하거나 계산 선행 작업으로 사용하지 않는다. '
                 'guidance_only 분기는 미검증 배분/부족액 전달 계약이므로 그대로 발행하지 않는다. '
                 '이미 지원되는 실제 원문·인증 프로필 기반 계산만 독립적으로 수행하고 미지원 부분은 한계를 안내한다.')}
 
@@ -173,7 +179,9 @@ def choose(supervisor, source, question, rule_id, *, busy, continuing, fast, sce
         if not 1 <= len(ids) <= 4 or len(ids) != len(set(ids)) or any(t not in catalog for t in ids):
             raise ContractError('INVALID_SELECTION')
         strategy=[t for t in ids if is_strategy(t)]
-        scenario_tid=strategy[0] if scenario_aware and len(ids)==1 and len(strategy)==1 else None
+        scenario_tid=strategy[0] if scenario_aware and len(strategy)==1 else None
+        options=resolve_options(route.selections, excluded_agents=route.excluded_agents,
+                                reference=route.reference, allow=scenario_aware and not followup)
         # Do not create a Cartesian product of alternative families. An existing
         # protected contract, multi-goal or approval route is never reinterpreted.
         if strategy and scenario_tid is None and (scenario_aware or any(draft_only(t) for t in strategy)):
@@ -200,7 +208,8 @@ def choose(supervisor, source, question, rule_id, *, busy, continuing, fast, sce
             raise ContractError('UNSUPPORTED_REFERENCE')
         request = compose(turn, route, catalog, requirement_resolver=_requirements)
         chosen = Selected(route, request, allowed_agents=frozenset(a for tid in ids for a in catalog[tid].agents), scenario_template=scenario_tid,
-                          active_context=active if route.continuity and route.continuity['kind'] in FOLLOWUPS and not route.memory_opt_out else None)
+                          active_context=active if route.continuity and route.continuity['kind'] in FOLLOWUPS and not route.memory_opt_out else None,
+                          scenario_options=options)
         if scenario_tid is not None:chosen.template_id=scenario_tid
         constrained = bool(route.reference or route.excluded_agents or any(s.reference or s.constraints for s in route.selections)
                            or (len(ids) == 1 and route.selections[0].quote.strip() != question.strip()))
@@ -528,6 +537,8 @@ def enforce_exclusions(selection, decision):
     if excluded and any(isinstance(t, dict) and t.get('agent') in excluded for t in tasks):
         raise SupervisorContractError('SEMANTIC_EXCLUDED_AGENT: 명시적으로 제외한 전문 업무를 계획에서 제거하세요.')
     try:
+        attach_options(selection, decision)
+        tasks = (decision.get('execution_plan') or {}).get('tasks') or []
         validate_recipe_plan(selection, tasks)
     except (ValueError, TypeError, KeyError) as exc:
         raise SupervisorContractError(f'FOLLOWUP_PLAN_INVALID: {exc}. 지정 대상 및 검증된 선행 결과를 확인하세요.') from exc

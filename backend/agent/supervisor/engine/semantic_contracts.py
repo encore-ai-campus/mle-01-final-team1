@@ -55,6 +55,7 @@ class Selection:
     reference: str = ''
     info: dict | None = None
     memory_policy: str = ""  # Empty preserves the old selection contract.
+    scenario_branch: str = ""  # Only an optional ordinary template has a branch.
 
     @property
     def scope(self):
