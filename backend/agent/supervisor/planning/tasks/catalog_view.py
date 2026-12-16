@@ -99,6 +99,7 @@ def describe(tid):
         'profile_reads':list(template.reads),'memory_required':template.memory,'requirements':result['requirements'],
         'scenario_state':result['scenario_state'],'node_commands':result['node_commands'],'node_connections':result['node_connections'],'waves':result['waves'],
         'control_flow':result['control_flow'],'calculation_contract':result.get('calculation_contract'),'control_action':result.get('control_action'),
+        'scenario_composition':result.get('scenario_composition'),'branch_work_manifest':result.get('branch_work_manifest',{}),
         'advice_flow':result.get('advice_flow'),'scenario_execution_policy':result.get('scenario_execution_policy'),'execution_blocker':result.get('execution_blocker'),'status':result['status'],'direct_template_match':result.get('direct_template_match'),'note':'예시 기반 명령 미리보기. 운영 승격은 별도 게이트와 실제 계약 검증 필요.'}
 
 
