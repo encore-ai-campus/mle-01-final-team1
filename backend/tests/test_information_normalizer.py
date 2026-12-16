@@ -8,10 +8,6 @@ from agent.profile.information_normalizer import (
     normalize_extracted_information,
     AmbiguousValueError,
 )
-from agent.profile.extraction_validation import (
-    validate_normalized_information,
-    ExtractionContractError,
-)
 from agent.supervisor.contracts import SupervisorContractError
 
 

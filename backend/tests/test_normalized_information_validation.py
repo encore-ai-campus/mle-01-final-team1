@@ -2,7 +2,6 @@
 
 from agent.profile.extraction_validation import (
     validate_normalized_information,
-    ExtractionContractError,
 )
 
 

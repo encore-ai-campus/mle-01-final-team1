@@ -10,14 +10,18 @@ from agent.memory.memory_embedding import (
 )
 
 from test_postgres_memory_writer_integration import (
-    db,
-    owner,
+    db as db_fixture,
+    owner as owner_fixture,
     record,
     save,
     NOW,
     ORIGIN,
 )
 
+
+# Re-export fixtures for pytest discovery without unused-import shadowing.
+db = db_fixture
+owner = owner_fixture
 
 pytestmark = pytest.mark.postgres
 

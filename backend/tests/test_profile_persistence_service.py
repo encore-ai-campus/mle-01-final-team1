@@ -10,16 +10,18 @@ from agent.profile.profile_persistence_service import (
 )
 
 from test_profile_auto_save import (
-    db,
+    db as db_fixture,
     seed,
     read_row,
     audits,
-    FINANCIAL,
     INCOME,
 )
 
 from test_extraction_pipeline import classify_all
 
+
+# Re-export the actual fixture; keep its original name for pytest.
+db = db_fixture
 
 AS_OF = date(2026, 12, 15)
 

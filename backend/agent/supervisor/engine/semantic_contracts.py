@@ -70,6 +70,9 @@ class Route:
     memory_opt_out: str = ''
     ambiguity: str = ''
     continuity: dict | None = None
+    consultation_reality: str = 'unknown'
+    reality_quote: str = ''
+    memory_storage_opt_out: str = ''
 
 @dataclass(frozen=True)
 class Turn:

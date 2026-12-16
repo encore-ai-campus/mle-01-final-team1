@@ -15,6 +15,7 @@ from agent.dev_evaluation.local_trace import trace_api, trace_ports
 from agent.graph.execution_policy import ExecutionBudget
 from agent.graph.runtime import invoke_consultation
 from agent.supervisor.tools.integration import bind_authenticated_ports
+from agent.supervisor.services.chat_context import bind_chat_context
 from agent.supervisor.runtime import as_jsonable
 from agent.consultation.context import field_info
 from agent.consultation.requirements import clarification_origin
@@ -362,6 +363,7 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                         'response':{**_failure_response(message),'questions':pending}}}
                 else:
                     ports=bind_authenticated_ports(authenticated_user_id=user_id,load_advice_snapshot=session.load_advice)
+                    ports=bind_chat_context(ports, authenticated_user_id=user_id, state=state)
                     observation_kwargs={'observation':observation} if observation is not None else {}
                     result=invoke_consultation(state,ports=ports,budget=budget,evaluation_sink=lambda *event:captured.append(event),**observation_kwargs)
                 envelope=response_envelope(result,budget);envelope['consultation_id']=session.consultation_id

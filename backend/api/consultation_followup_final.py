@@ -28,7 +28,7 @@ def prepare_turn(session,question,*,answers=None,budget=None,clarification_reply
         if not discard and saved:
             old=saved.get('consultation_context') or {}; ctx=state.get('consultation_context') or {}
             if old.get('original_query')==ctx.get('original_query'):
-                for k in ('scoped_registry','scoped_original_turn_id'):
+                for k in ('scoped_registry','scoped_original_turn_id','profile_preparation'):
                     if k in old:ctx[k]=deepcopy(old[k])
                 state['consultation_context']=ctx
         return state,partial
