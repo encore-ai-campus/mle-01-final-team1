@@ -219,12 +219,22 @@ class TraceWriter:
 class CaseTrace:
     def __init__(self, writer=None, case_id=None):
         self.writer, self.case_id = writer, case_id
+        self.span_seconds = {}
 
     def emit(self, event, phase, **kwargs):
         if self.writer is not None:
             self.writer.emit(self.case_id, event, phase, **kwargs)
 
     def call(self, event, function, *args, input_data=None, message='', console=False, result_view=None, source='observed', **kwargs):
+        def timed(*call_args, **call_kwargs):
+            started = time.perf_counter()
+            try:
+                return function(*call_args, **call_kwargs)
+            finally:
+                self.span_seconds[event] = self.span_seconds.get(event, 0.0) + time.perf_counter() - started
+        return self._call(event, timed, *args, input_data=input_data, message=message, console=console, result_view=result_view, source=source, **kwargs)
+
+    def _call(self, event, function, *args, input_data=None, message='', console=False, result_view=None, source='observed', **kwargs):
         # The function is invoked exactly once, with unchanged arguments.
         if self.writer is None or self.writer.level == 'off' or self.writer.error:
             return function(*args, **kwargs)

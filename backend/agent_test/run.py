@@ -10,6 +10,7 @@ from pathlib import Path
 from .common.schema import AGENTS, ROOT, BACKEND, load_cases, load_metrics
 from .common.bootstrap import initialize
 from .common.options import Options
+from .common.mode_policy import independent_agents, resolve_mode
 from .common.runner import execute, select_cases, compare
 from .common.trace import LEVELS
 
@@ -44,19 +45,19 @@ def menu(trace_level='detail'):
     while True:
         print('\n========== Agent Evaluation ==========')
         for i,n in enumerate(NAMES,1):print(f'{i}. {n}')
-        print('8. 전체 에이전트 평가 (1~7)\n9. 골든셋 / 평가기 검증 (API 없음)\n0. 종료')
+        print('8. 전체 독립 Agent 평가 (1~6)\n9. 골든셋 / 평가기 검증 (API 없음)\n0. 종료')
         try:choice=input('번호 입력: ').strip()
         except (EOFError,KeyboardInterrupt):return 0
         if choice=='0':return 0
         if choice=='9':validate();continue
         if choice not in {str(i) for i in range(1,9)}:print('0~9 사이 번호를 입력하세요.');continue
-        targets=list(AGENTS) if choice=='8' else [AGENTS[int(choice)-1]]
+        targets=independent_agents() if choice=='8' else [AGENTS[int(choice)-1]]
         try:
-            mode=input('실행 모드: 1=Fixture/Replay (무료), 2=Live (실제 API/DB) [1]: ').strip() or '1'
-            if mode not in ('1','2'):print('잘못된 실행 모드');continue
-            mode='live' if mode=='2' else 'fixture';judge=False;allow=False;version=None
-            if mode=='live':
-                if input('실제 API 비용 및 테스트 DB 사용에 동의합니까? (y/N): ').strip().lower()!='y':continue
+            mode=input('실행 모드: 0=Agent별 기본, 1=Fixture/Replay, 2=Live [0]: ').strip() or '0'
+            if mode not in ('0','1','2'):print('잘못된 실행 모드');continue
+            mode={'0':'auto','1':'fixture','2':'live'}[mode];judge=False;allow=False;version=None
+            if any(resolve_mode(a,mode)=='live' for a in targets):
+                if input('실제 API 비용 및 읽기 전용 검색 카탈로그 조회에 동의합니까? (y/N): ').strip().lower()!='y':continue
                 load_env()
                 judge=input('별도 LLM 의미 채점 사용? (y/N): ').strip().lower()=='y'
                 version=input('검증된 DB 스냅샷 버전 (없으면 Enter): ').strip() or None
@@ -72,14 +73,18 @@ def menu(trace_level='detail'):
 def main(argv=None):
     p=argparse.ArgumentParser(description='통합 에이전트 평가기')
     which=p.add_mutually_exclusive_group();which.add_argument('--agent',choices=AGENTS);which.add_argument('--all',action='store_true')
-    p.add_argument('--mode',choices=['fixture','live'],default='fixture');p.add_argument('--judge',action='store_true');p.add_argument('--judge-model');p.add_argument('--allow-e2e',action='store_true');p.add_argument('--base-url',default='http://127.0.0.1:8000');p.add_argument('--timeout',type=int,default=180);p.add_argument('--max-reason-calls',type=int,default=6);p.add_argument('--data-version');p.add_argument('--case',nargs='+');p.add_argument('--quick',action='store_true');p.add_argument('--failed-only',action='store_true');p.add_argument('--include-multi',action='store_true')
-    action=p.add_mutually_exclusive_group();action.add_argument('--check',action='store_true');action.add_argument('--init',action='store_true');action.add_argument('--list',action='store_true');action.add_argument('--compare',action='store_true');action.add_argument('--export-catalog',choices=['product','policy']);action.add_argument('--build-gold',type=Path)
+    p.add_argument('--mode',choices=['auto','fixture','live'],default='auto');p.add_argument('--judge',action='store_true');p.add_argument('--judge-model');p.add_argument('--allow-e2e',action='store_true');p.add_argument('--base-url',default='http://127.0.0.1:8000');p.add_argument('--timeout',type=int,default=180);p.add_argument('--max-reason-calls',type=int,default=6);p.add_argument('--data-version');p.add_argument('--case',nargs='+');p.add_argument('--quick',action='store_true');p.add_argument('--failed-only',action='store_true');p.add_argument('--include-multi',action='store_true')
+    action=p.add_mutually_exclusive_group();action.add_argument('--check',action='store_true');action.add_argument('--init',action='store_true');action.add_argument('--list',action='store_true');action.add_argument('--compare',action='store_true');action.add_argument('--export-catalog',choices=['product','policy']);action.add_argument('--build-gold',type=Path);action.add_argument('--rescore-supervisor',type=Path)
     p.add_argument('--out',type=Path)
     p.add_argument('--trace-level',choices=LEVELS,default='detail',help='detail: 입력/반환/처리 로그, summary: 이벤트만, off: 추가 로그 끔')
     args=p.parse_args(argv)
-    if args.judge and args.mode!='live':p.error('--judge requires --mode live')
+    if args.judge and args.mode=='fixture':p.error('--judge requires a Live evaluation')
     if args.case and not args.agent:p.error('--case requires --agent')
     if args.timeout<=0 or args.max_reason_calls<=0:p.error('positive time/call limits required')
+    if args.rescore_supervisor:
+        from .common.rescore import rescore
+        try:print_json(rescore(args.rescore_supervisor,args.out));return 0
+        except (OSError,ValueError,KeyError,TypeError) as exc:print('Rescore failed:',str(exc));return 2
     if args.check:return validate()
     if args.init:
         results=initialize();print_json(results)
@@ -95,16 +100,16 @@ def main(argv=None):
         except Exception as exc:print('Gold build failed:',type(exc).__name__);return 2
     if not (args.agent or args.all or args.list or args.compare):return menu(args.trace_level)
     print_json(initialize())
-    targets=[args.agent] if args.agent else list(AGENTS)
+    targets=[args.agent] if args.agent else independent_agents()
     if args.list:
         for a in targets:
             print('\n'+a)
             try:
-                for c in select_cases(a,args.mode,ids=args.case,quick=args.quick,failed_only=args.failed_only,include_multi=args.include_multi):print(c['case_id'],c['gold_status'],c['question'])
+                for c in select_cases(a,resolve_mode(a,args.mode),ids=args.case,quick=args.quick,failed_only=args.failed_only,include_multi=args.include_multi):print(c['case_id'],c['gold_status'],c['question'])
             except ValueError as exc:print(exc);return 2
         return 0
-    if args.compare:print_json([compare(a,args.mode) for a in targets]);return 0
-    if args.mode=='live':load_env()
+    if args.compare:print_json([compare(a,resolve_mode(a,args.mode)) for a in targets]);return 0
+    if any(resolve_mode(a,args.mode)=='live' for a in targets):load_env()
     opts=Options(mode=args.mode,judge=args.judge,judge_model=args.judge_model,base_url=args.base_url,timeout=args.timeout,data_version=args.data_version,max_reason_calls=args.max_reason_calls,allow_e2e=args.allow_e2e,trace_level=args.trace_level)
     summary=execute(targets,opts,ids=args.case,quick=args.quick,failed_only=args.failed_only,include_multi=args.include_multi)
     # 0 only when all selected suites actually passed. Review/not_run is not success.

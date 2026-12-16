@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 from statistics import mean
 from .schema import write, safe_json
 from .metrics import aggregate, percentile
+from .diagnostics import diagnostic_status
 
 
 def record(case, actual, checks, *, metrics=None, observations=None, review=None):
@@ -15,6 +16,7 @@ def record(case, actual, checks, *, metrics=None, observations=None, review=None
 
 def classify(row, config):
     if row.get('status') in {'execution_error','not_run','not_supported'}:
+        row['diagnostic_status']=row['status']
         return row
     score, groups = aggregate(row['checks'], config['weights'])
     row['score'], row['group_scores']=score,groups
@@ -22,6 +24,9 @@ def classify(row, config):
     failed=[c for c in row['checks'] if c['status']=='fail']
     pending=any(c['status']=='review' for c in row['checks']) or bool(row.get('review_note'))
     row['failed_checks']=failed
+    row['diagnostic_status']=diagnostic_status(row,config)
+    applicable=[c for c in row['checks'] if c.get('status')!='not_applicable']
+    row['check_coverage']=sum(c.get('score') is not None for c in applicable)/len(applicable) if applicable else None
     row['status']=('review_required' if row.get('eligible_for_aggregation') is False or row['gold_status'] not in {'approved','frozen'}
                    else 'failed' if row['critical_error'] or (score is not None and score < config['pass_threshold'])
                    or any(c['name'] in config.get('must_pass',[]) for c in failed)
@@ -41,7 +46,7 @@ def report(out, rows, metadata, config):
     counts=Counter(r['status'] for r in rows)
     total=metadata['planned_cases']
     measured=[r for r in rows if r['status'] in {'passed','failed','review_required'}]
-    official=[r for r in measured if r['gold_status'] in {'approved','frozen'} and r.get('eligible_for_aggregation',True)]
+    official=[r for r in measured if r['gold_status'] in {'approved','frozen'} and r.get('eligible_for_aggregation',True) and r['status'] in {'passed','failed'}]
     reviewed=[r for r in official if r['status'] in {'passed','failed'}]
     collected=defaultdict(list)
     for r in official:
@@ -80,13 +85,23 @@ def report(out, rows, metadata, config):
     for key in roles:
         known=[r['observations'][key] for r in rows if type(r.get('observations',{}).get(key)) is int]
         if known: summary['role_observations'][key]={'sum':sum(known),'n':len(known),'unknown':len(rows)-len(known)}
+    summary['diagnostic_status_counts']=dict(Counter(r.get('diagnostic_status',r['status']) for r in rows))
+    summary['decision_status_counts']=dict(Counter(r['observations']['decision_status'] for r in rows if r.get('observations',{}).get('decision_status')))
+    summary['decision_diagnostics']={}
+    for key in ('decision_observed_exact_match','decision_attempt_exact_match','decision_contract_error'):
+        known=[r.get('case_metrics',{}).get(key) for r in rows if type(r.get('case_metrics',{}).get(key)) in (int,float)]
+        summary['decision_diagnostics'][key]={'mean':mean(known) if known else None,'correct_or_count':sum(known),'n':len(known)}
+    summary['timings_seconds']={}
+    for key in ('agent_execution_seconds','judge_seconds','evaluation_without_judge_seconds','native_evaluator_seconds'):
+        known=[r[key] for r in rows if type(r.get(key)) in (int,float)]
+        summary['timings_seconds'][key]={'mean':mean(known) if known else None,'p95':percentile(known,.95),'n':len(known)}
     if 'trace' in metadata:summary['trace']=metadata['trace']
     write(out/'metadata.json',metadata)
     write(out/'results.json',rows)
     write(out/'metrics.json',summary)
     # Status subsets are views of results.json; summary.md lists their case IDs.
     with (out/'summary.csv').open('w',encoding='utf-8-sig',newline='') as f:
-        cols=['case_id','kind','gold_status','status','score','elapsed_seconds','critical_error','failed_checks']
+        cols=['case_id','kind','gold_status','status','diagnostic_status','score','check_coverage','elapsed_seconds','agent_execution_seconds','judge_seconds','critical_error','failed_checks']
         w=csv.DictWriter(f,fieldnames=cols);w.writeheader()
         for r in rows:w.writerow({**{k:r.get(k) for k in cols if k!='failed_checks'},'failed_checks':';'.join(c['name'] for c in r.get('failed_checks',[]))})
     return summary

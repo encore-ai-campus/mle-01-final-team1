@@ -34,7 +34,7 @@ def run(case, opts, domain):
     payload['objective']=inp.get('objective',case['question'])
     payload['candidate_limit']=inp.get('candidate_limit',k)
     if inp.get('consultation_inputs'):payload['consultation_inputs']=inp['consultation_inputs']
-    calls=[]; retrieval=[]; selections=[]
+    calls=[]; retrieval=[]; selections=[]; plans=[]
     searcher=fixture_searcher(inp['catalog']) if fixture else live_search
     selector=mock_selector if fixture else live_review
     def retrieval_view(result):
@@ -49,7 +49,8 @@ def run(case, opts, domain):
         result=log.call('search.select',selector,ctx,input_data={'review_pool_ids':[x.get('source_id') for x in ctx.get('hits',[])],'context':ctx},message='후보 검토 및 선택' + (' (고정 selector)' if fixture else ''),console=True);selections.append({'review_pool_ids':[x.get('source_id') for x in ctx.get('hits',[])],'decision':deepcopy(result)});return result
     planner=None if fixture else LivePlanner()
     def observe_plan(*args,**kwargs):
-        return log.call('search.plan',planner,*args,input_data={'domain':args[0] if args else domain,'question':args[1] if len(args)>1 else case['question'],**kwargs},message='검색 계획 또는 재계획',console=True,**kwargs)
+        value=log.call('search.plan',planner,*args,input_data={'domain':args[0] if args else domain,'question':args[1] if len(args)>1 else case['question'],**kwargs},message='검색 계획 또는 재계획',console=True,**kwargs)
+        plans.append(deepcopy(value));return value
     agent=make_agent(domain,observe_search,observe_select,planner=None if fixture else observe_plan)
     if fixture and case.get('evaluation_as_of'):agent.today=lambda:date.fromisoformat(case['evaluation_as_of'])
     actual=log.call('search.agent',agent.invoke,payload,input_data=payload,message='검색 에이전트 실제 입력',console=True)
@@ -62,10 +63,10 @@ def run(case, opts, domain):
     excluded=set(expected.get('excluded_ids',[])); relevant=set(expected.get('relevant_ids',[]))
     full=ev.get('relevance_set_complete',False)
     # No claim of exhaustive quality for old reference examples or unverified live snapshots.
-    version_match=fixture or (bool(opts.data_version) and opts.data_version==case.get('data_version'))
+    version_match=fixture  # no independently verified Live catalog fingerprint in this baseline
     date_match=fixture or not case.get('evaluation_as_of') or bool(calls) and all(r.get('as_of')==case['evaluation_as_of'] for r in calls)
     if not fixture and not version_match:
-        full=False;checks.append(check('catalog_snapshot','constraints',expected=case.get('data_version'),actual=opts.data_version,note='DB snapshot not attested; ranking is not official'))
+        full=False;checks.append(check('catalog_snapshot','constraints',expected=case.get('data_version'),actual=opts.data_version,note='Live snapshot not independently verified; supplied version label is diagnostic only'))
     elif not date_match:
         full=False;checks.append(check('catalog_as_of','constraints',expected=case['evaluation_as_of'],actual=[r.get('as_of') for r in calls],note='Live evaluation date differs; reference not official'))
     else:checks.append(na('catalog_snapshot','constraints','Synthetic input' if fixture else 'Declared snapshot matched'))
@@ -114,11 +115,17 @@ def run(case, opts, domain):
         options={o.get('rate_option_id') for c in rows for o in (c.get('key_attributes') or {}).get('rate_options',[])}
         metrics['reference_rate_option_hit']=float(bool(options&set(expected['reference_rate_option_ids'])))
     sem,judge=semantic_checks(case,actual,expected.get('semantic_checks',[]),enabled=opts.judge and not fixture,model=opts.judge_model);checks+=sem
-    obs={'search_calls':len(calls),'selector_calls':len(selections),'search_requests':calls,'retrieved_ids':rawids,'selections':selections,'source':'synthetic_catalog' if fixture else 'live_neo4j','llm_calls':None if not fixture else 0,**judge}
+    obs={'search_calls':len(calls),'selector_calls':len(selections),'search_requests':calls,'retrieved_ids':rawids,'selections':selections,'planner_outputs':plans,'snapshot_verified':bool(fixture),'data_version_label':opts.data_version,'source':'synthetic_catalog' if fixture else 'live_neo4j','llm_calls':None if not fixture else 0,**judge}
     rec=record(case,actual,checks,metrics=metrics,observations=obs)
     rec['eligible_for_aggregation']=bool(version_match and date_match and (fixture or full))
     if actual.get('status')=='failed' and any(str(w).startswith(('RETRIEVER_FAILED','SELECTOR_FAILED','PLAN_FAILED','SEARCH_PLAN_UNAVAILABLE')) for w in actual.get('warnings',[])):
         rec['status']='execution_error';rec['error_type']='SearchRuntimeFailure'
-    if full and relevant and not set(ids)&relevant:
-        rec['failure_type']='retrieval_or_selection_error' if not set(rawids)&relevant else 'candidate_selection_error'
+    if relevant and not set(ids)&relevant:
+        # A reference hit/miss is diagnostic when the live oracle is incomplete.
+        rec['reference_miss_stage']='selection_boundary' if set(rawids)&relevant else 'retrieval_boundary' if calls else 'no_search_observed'
+        if full:rec['failure_type']='candidate_selection_error' if set(rawids)&relevant else 'retrieval_or_planning_unverified'
+    if not fixture and actual.get('status')=='failed':
+        warnings=[str(w) for w in actual.get('warnings',[])]
+        stages={stage for prefix,stage in [('RETRIEVER_FAILED','retrieval'),('SELECTOR_FAILED','selection'),('PLAN_FAILED','planning'),('SEARCH_PLAN_UNAVAILABLE','planning')] if any(w.startswith(prefix) for w in warnings)}
+        rec['failure_stage']=next(iter(stages)) if len(stages)==1 else 'unverified'
     return rec

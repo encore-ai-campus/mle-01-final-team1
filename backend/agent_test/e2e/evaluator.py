@@ -8,6 +8,7 @@ from ..common.report import record
 from ..common.judge import semantic_checks
 from ..common.search_eval import candidate_id
 from ..common.options import NotSupported
+from ..common.e2e_safety import require_verified_test_server
 from ..common.trace import current_trace
 
 
@@ -33,6 +34,7 @@ def run_batch(cases,opts,out):
     if 'Q6' in wanted and 'Q5' not in wanted:
         if not source.get('Q5',{}).get('synthetic_account_email','').endswith('@example.invalid'):raise NotSupported('Q5 prerequisite is not synthetic')
         wanted.insert(0,'Q5')
+    require_verified_test_server()
     native_out=out/'native';native_out.mkdir(parents=True,exist_ok=True)
     cmd=[sys.executable,str(BACKEND/'scripts/run_e2e_golden.py'),'--golden',str(path),'--base-url',opts.base_url,'--out',str(native_out),'--timeout',str(opts.timeout),'--only',*wanted,'--run']
     # Native runner writes only synthetic consultations; no profile approvals.
@@ -113,6 +115,7 @@ def run(case, opts):
     email = seeds.get(inp['seed_test_id'], '')
     if not email.endswith('@example.invalid'):
         raise NotSupported('Existing synthetic seed account only')
+    require_verified_test_server()
     # Do not trace passwords, access tokens or full authentication responses.
     base = opts.base_url.rstrip('/')
     log = current_trace()
