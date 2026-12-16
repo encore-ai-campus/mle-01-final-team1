@@ -1,4 +1,4 @@
-
+﻿
 import os
 from pathlib import Path
 from uuid import uuid4
@@ -168,3 +168,58 @@ class PostgresMemoryService:
                 "retrieval_status": "failed",
                 "retrieved": [],
             }
+
+    def save_memory_records(
+        self,
+        records,
+        *,
+        authenticated_user_id,
+        event_at,
+    ):
+        from .postgres_memory_writer import save_memory_records
+
+        return save_memory_records(
+            self.connection_config,
+            records,
+            authenticated_user_id=authenticated_user_id,
+            event_at=event_at,
+        )
+
+    def ensure_memory_embedding(
+        self,
+        memory_id,
+        *,
+        authenticated_user_id,
+        embedding_service=None,
+    ):
+        from .memory_embedding import MemoryEmbeddingService
+        from .postgres_memory_embedding import ensure_memory_embedding
+
+        if embedding_service is None:
+            embedding_service = MemoryEmbeddingService()
+
+        return ensure_memory_embedding(
+            self.connection_config,
+            memory_id,
+            authenticated_user_id=authenticated_user_id,
+            embedding_service=embedding_service,
+        )
+
+    def search_consultation_memories(
+        self,
+        request,
+        *,
+        authenticated_user_id,
+        embedding_service=None,
+    ):
+        from .postgres_memory_search import (
+            search_consultation_memories,
+        )
+
+        return search_consultation_memories(
+            self.connection_config,
+            request,
+            authenticated_user_id=authenticated_user_id,
+            embedding_service=embedding_service,
+        )
+

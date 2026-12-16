@@ -1,4 +1,4 @@
-
+﻿
 from uuid import UUID, uuid4
 
 from sqlalchemy import func, insert, select, update
@@ -17,6 +17,10 @@ def financial_profiles():
 
 def basic_profiles():
     return reflected_table("basic_profiles")
+
+
+def users():
+    return reflected_table("users")
 
 
 class ProfileApprovalService:
@@ -346,6 +350,358 @@ class ProfileApprovalService:
             "field": field,
             "status": "pending",
             "expected_version": 1,
+        }
+
+
+    def save_validated_profile_fields(
+        self,
+        decisions: list[dict],
+        snapshot: dict,
+        *,
+        as_of=None,
+        codebook: dict | None = None,
+    ) -> dict:
+        """Atomically persist validated profile changes."""
+
+        from datetime import date
+        from agent.profile.information_resolution import (
+            PROFILE_CANDIDATE_FIELDS,
+        )
+        from agent.profile.information_values import (
+            validate_information_value,
+        )
+        from agent.profile.information_conflict import same_value
+
+        if not isinstance(decisions, list):
+            raise ValueError("Invalid profile decisions")
+
+        if not isinstance(snapshot, dict):
+            raise ValueError("Invalid profile snapshot")
+
+        if snapshot.get("user_id") != str(self.user_id):
+            raise ValueError("Profile snapshot owner mismatch")
+
+        profiles = snapshot["profiles"]
+        versions = snapshot["versions"]
+
+        normalized = {}
+
+        for decision in decisions:
+            action = decision["action"]
+
+            if action in {"blocked", "not_applicable"}:
+                continue
+
+            if action not in {"create", "update", "unchanged"}:
+                raise ValueError("Invalid profile change action")
+
+            path = decision["field"]
+
+            if path not in PROFILE_CANDIDATE_FIELDS:
+                raise ValueError("Unsupported automatic profile field")
+
+            domain, field = path.split(".", 1)
+            value = decision["value"]
+
+            validate_information_value(path, value)
+
+            if domain not in profiles or domain not in versions:
+                raise ValueError("Missing profile snapshot")
+
+            if field not in profiles[domain]:
+                raise ValueError("Missing field snapshot")
+
+            previous = profiles[domain][field]
+
+            if field == "birth_date":
+                if isinstance(previous, date):
+                    previous = previous.isoformat()
+
+            if not same_value(
+                previous,
+                decision["previous_value"],
+            ):
+                raise ValueError("Profile baseline mismatch")
+
+            expected_action = (
+                "create" if previous is None
+                else "unchanged" if same_value(previous, value)
+                else "update"
+            )
+
+            if action != expected_action:
+                raise ValueError("Invalid profile change decision")
+
+            if path in normalized:
+                if not same_value(normalized[path]["value"], value):
+                    raise ValueError("Conflicting profile values")
+                continue
+
+            normalized[path] = {
+                "field": field,
+                "domain": domain,
+                "value": value,
+                "previous_value": previous,
+                "action": action,
+            }
+
+        if not normalized:
+            return {
+                "status": "unchanged",
+                "fields": [],
+                "new_versions": {},
+            }
+
+        tables = {
+            "basic_profile": basic_profiles(),
+            "financial_profile": financial_profiles(),
+        }
+
+        from agent.profile.profile_read_planner import (
+            DEPENDENCY_GROUPS,
+        )
+        from agent.profile.cross_field_validation import (
+            validate_cross_fields,
+        )
+
+        if as_of is None:
+            from datetime import datetime
+            from zoneinfo import ZoneInfo
+
+            as_of = datetime.now(
+                ZoneInfo("Asia/Seoul")
+            ).date()
+
+        if type(as_of) is not date:
+            raise ValueError("Invalid reference date")
+
+        required_fields = set(normalized)
+
+        for group in DEPENDENCY_GROUPS:
+            if required_fields.intersection(group):
+                required_fields.update(group)
+
+        for path in required_fields:
+            domain, field = path.split(".", 1)
+
+            if field not in profiles.get(domain, {}):
+                raise ValueError(
+                    "Missing related profile snapshot"
+                )
+
+        results = []
+        new_versions = {}
+
+        with SessionLocal.begin() as db:
+            # Serialize automatic profile writes for the same user.
+            user_table = users()
+
+            locked_user = db.execute(
+                select(user_table.c.id)
+                .where(user_table.c.id == self.user_id)
+                .with_for_update()
+            ).scalar_one_or_none()
+
+            if locked_user is None:
+                raise ValueError("Authenticated user not found")
+
+            for domain, table in tables.items():
+                items = [
+                    item for item in normalized.values()
+                    if item["domain"] == domain
+                ]
+
+                if not items:
+                    continue
+
+                expected_version = versions[domain]
+
+                if expected_version is not None and (
+                    type(expected_version) is not int
+                    or expected_version < 1
+                ):
+                    raise ValueError("Invalid snapshot version")
+
+                current = db.execute(
+                    select(table)
+                    .where(table.c.user_id == self.user_id)
+                    .with_for_update()
+                ).mappings().one_or_none()
+
+                current_version = (
+                    current["version"]
+                    if current is not None
+                    else None
+                )
+
+                if current_version != expected_version:
+                    raise ValueError("Profile version conflict")
+
+                # Verify every observed field, including related fields.
+                for field, expected in profiles[domain].items():
+                    actual = (
+                        current[field]
+                        if current is not None
+                        else None
+                    )
+
+                    if isinstance(actual, date):
+                        actual = actual.isoformat()
+
+                    if isinstance(expected, date):
+                        expected = expected.isoformat()
+
+                    if not same_value(actual, expected):
+                        raise ValueError("Profile snapshot conflict")
+
+                # Validate the projected profile while rows are locked.
+                projected_values = {}
+
+                for path in required_fields:
+                    field_domain, field = path.split(".", 1)
+
+                    if field_domain != domain:
+                        continue
+
+                    value = (
+                        current[field]
+                        if current is not None
+                        else None
+                    )
+
+                    if isinstance(value, date):
+                        value = value.isoformat()
+
+                    projected_values[path] = value
+
+                for item in items:
+                    path = f"{domain}.{item['field']}"
+                    projected_values[path] = item["value"]
+
+                issues = validate_cross_fields(
+                    projected_values,
+                    as_of=as_of,
+                    codebook=codebook,
+                )
+
+                changed_fields = {
+                    f"{domain}.{item['field']}"
+                    for item in items
+                    if item["action"] != "unchanged"
+                }
+
+                for issue in issues:
+                    if changed_fields.intersection(issue["fields"]):
+                        raise ValueError(
+                            "Profile consistency conflict: "
+                            + issue["reason"]
+                        )
+
+                changes = {}
+
+                for item in items:
+                    if item["action"] == "unchanged":
+                        continue
+
+                    field = item["field"]
+                    value = item["value"]
+
+                    if field == "birth_date" and isinstance(value, str):
+                        value = date.fromisoformat(value)
+
+                    changes[field] = value
+
+                version = current_version
+
+                if changes:
+                    if current is None:
+                        version = 1
+
+                        db.execute(
+                            insert(table).values(
+                                user_id=self.user_id,
+                                version=version,
+                                snapshot_at=func.now(),
+                                **changes,
+                            )
+                        )
+
+                        operation = "create"
+                    else:
+                        version = current_version + 1
+
+                        result = db.execute(
+                            update(table)
+                            .where(table.c.user_id == self.user_id)
+                            .where(table.c.version == current_version)
+                            .values(
+                                **changes,
+                                version=version,
+                                snapshot_at=func.now(),
+                            )
+                        )
+
+                        if result.rowcount != 1:
+                            raise ValueError("Profile version conflict")
+
+                        operation = "update"
+
+                    for item in items:
+                        if item["action"] == "unchanged":
+                            continue
+
+                        db.execute(
+                            insert(change_requests()).values(
+                                change_id=uuid4(),
+                                user_id=self.user_id,
+                                domain=domain.removesuffix("_profile"),
+                                field_name=item["field"],
+                                operation=operation,
+                                proposed_value=item["value"],
+                                expected_version=(
+                                    current_version
+                                    if current_version is not None
+                                    else 1
+                                ),
+                                status="approved",
+                                resolved_at=func.now(),
+                                source_change_id=(
+                                    f"auto_profile_{uuid4().hex}"
+                                ),
+                            )
+                        )
+
+                new_versions[domain] = version
+
+                for item in items:
+                    status = {
+                        "create": "saved",
+                        "update": "updated",
+                        "unchanged": "unchanged",
+                    }[item["action"]]
+
+                    result = {
+                        "field": f"{domain}.{item['field']}",
+                        "status": status,
+                        "value": item["value"],
+                    }
+
+                    if status == "updated":
+                        result["previous_value"] = item["previous_value"]
+
+                    results.append(result)
+
+        return {
+            "status": (
+                "saved"
+                if any(
+                    item["status"] in {"saved", "updated"}
+                    for item in results
+                )
+                else "unchanged"
+            ),
+            "fields": results,
+            "new_versions": new_versions,
         }
 
 
@@ -1235,3 +1591,10 @@ class ProfileApprovalService:
             "field": field,
             "expected_version": version,
         }
+
+
+
+
+
+
+
