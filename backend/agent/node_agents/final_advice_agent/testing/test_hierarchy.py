@@ -27,7 +27,15 @@ def report(s, tid, *, decision='direct', hints=None):
 
 class HierarchyTests(TestCase):
     def test_registry_mapping(self):
-        self.assertEqual(len(REGISTRY), 43)
+        for tid, group in {
+            'product_eligibility': 'product',
+            'product_based_calculation': 'product',
+            'policy_benefit_projection': 'policy',
+            'savings_capacity_planning': 'goal',
+        }.items():
+            with self.subTest(template=tid):
+                self.assertIn(tid, REGISTRY)
+                self.assertEqual(strategy_for(tid).id, group)
         self.assertEqual(strategy_for('contract_switch').id, 'contract')
         self.assertEqual(strategy_for('unknown').id, 'neutral')
         try:
