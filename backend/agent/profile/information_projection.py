@@ -1,4 +1,4 @@
-﻿from copy import deepcopy
+from copy import deepcopy
 
 from agent.profile.information_fields import (
     resolve_information_field,
@@ -101,6 +101,20 @@ def project_information(
             observation["value"] = deepcopy(
                 information["value"]
             )
+
+            quote = information.get("quote")
+
+            if (
+                not isinstance(quote, str)
+                or not quote.strip()
+                or len(quote) > 500
+            ):
+                raise ValueError(
+                    "Invalid information provenance"
+                )
+
+            observation["source_ref"] = turn_id
+            observation["quote"] = quote
 
         elif status == "needs_clarification":
             observation["status"] = (

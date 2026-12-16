@@ -1,4 +1,4 @@
-﻿import math
+import math
 from copy import deepcopy
 
 from .memory_record_policy import MEMORY_ORIGIN
@@ -54,6 +54,31 @@ def _is_relevant(item, request, threshold):
         if field in request:
             if item.get(field) != request[field]:
                 return False
+
+    if "recommendation_category" in request:
+        category = request["recommendation_category"]
+
+        recommendations = metadata.get("recommendations")
+
+        if not isinstance(recommendations, list):
+            return False
+
+        expected_agent = (
+            "policy" if category == "youth_policy"
+            else "product"
+        )
+
+        if not any(
+            isinstance(row, dict)
+            and row.get("category") == category
+            and row.get("agent") == expected_agent
+            for row in recommendations
+        ):
+            return False
+
+    if "decision" in request:
+        if metadata.get("decision") != request["decision"]:
+            return False
 
     mode = request["search_mode"]
 

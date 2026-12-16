@@ -1,4 +1,4 @@
-﻿from uuid import UUID
+from uuid import UUID
 
 import psycopg
 from psycopg.rows import dict_row
@@ -43,6 +43,28 @@ def _build_filters(request, user_id):
         if field in request:
             conditions.append(f"{field} = %s")
             params.append(request[field])
+
+    if "recommendation_category" in request:
+        conditions.append(
+            "metadata->'recommendations' @> %s::jsonb"
+        )
+
+        from psycopg.types.json import Jsonb
+
+        params.append(Jsonb([{
+            "category": request["recommendation_category"],
+            "agent": (
+                "policy"
+                if request["recommendation_category"] == "youth_policy"
+                else "product"
+            ),
+        }]))
+
+    if "decision" in request:
+        conditions.append(
+            "metadata->>'decision' = %s"
+        )
+        params.append(request["decision"])
 
     return conditions, params
 
@@ -157,4 +179,3 @@ def search_consultation_memories(
             "failed", mode,
             reason="memory_search_failed",
         )
-

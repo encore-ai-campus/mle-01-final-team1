@@ -1,4 +1,4 @@
-﻿from copy import deepcopy
+from copy import deepcopy
 
 from agent.profile.contracts import InformationResult
 from agent.profile.result_validation import (
@@ -136,3 +136,68 @@ def resolve_information_priority(
     return results
 
 
+
+
+def protect_validated_answers(
+    observations,
+    answer_observations,
+):
+    """Protect server-validated answers within their exact scope."""
+
+    protected = {}
+
+    for answer in answer_observations:
+        validate_information_result(answer)
+
+        if (
+            answer["status"] != "available"
+            or answer.get("source") != "user_input"
+        ):
+            raise ValueError("Invalid validated answer")
+
+        key = information_key(answer)
+
+        if key in protected:
+            raise ValueError("Duplicate validated answer")
+
+        protected[key] = deepcopy(answer)
+
+    results = []
+
+    for observation in observations:
+        validate_information_result(observation)
+
+        key = information_key(observation)
+
+        if key not in protected:
+            results.append(deepcopy(observation))
+            continue
+
+        answer = protected[key]
+
+        # Do not silently discard contradictory current input.
+        if (
+            observation.get("source") == "user_input"
+            and observation["status"] == "available"
+            and not same_value(
+                observation["value"],
+                answer["value"],
+            )
+        ):
+            raise ValueError(
+                "Conflict with validated user answer"
+            )
+
+        if (
+            observation.get("source") == "user_input"
+            and observation["status"] in {
+                "ambiguous", "invalid", "declined",
+            }
+        ):
+            raise ValueError(
+                "Unresolved conflict with validated answer"
+            )
+
+    results.extend(protected.values())
+
+    return results

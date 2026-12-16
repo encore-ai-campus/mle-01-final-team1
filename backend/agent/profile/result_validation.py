@@ -59,7 +59,7 @@ def validate_information_result(result: Any) -> None:
     validate_keys(
         result,
         required={"field", "scope", "status"},
-        optional={"value", "source", "reason"},
+        optional={"value", "source", "reason", "source_ref", "quote"},
         label="information_result",
     )
 
@@ -83,6 +83,32 @@ def validate_information_result(result: Any) -> None:
 
     if "reason" in result:
         require_string(result["reason"], "reason")
+
+    if "source_ref" in result:
+        require_string(result["source_ref"], "source_ref")
+
+        if "source" not in result:
+            raise ProfileContractError(
+                "Source reference requires source"
+            )
+
+    if "quote" in result:
+        require_string(result["quote"], "quote")
+
+        if len(result["quote"]) > 500:
+            raise ProfileContractError(
+                "Information quote too long"
+            )
+
+        if not result.get("source_ref"):
+            raise ProfileContractError(
+                "Quote requires source reference"
+            )
+
+        if status != "available":
+            raise ProfileContractError(
+                "Unavailable information cannot carry verified quote"
+            )
 
     if status == "available":
         if "value" not in result:
