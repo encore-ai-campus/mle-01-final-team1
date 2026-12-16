@@ -9,6 +9,7 @@ from ..contracts import AdviceContractError
 from ..individual_advice.candidate_authority import append_candidate_sections, validate_authority_claims
 from ..scenario_synthesis.metrics import append_metric_summary
 from .source_text import RAW_LINK, safe_source_text
+from .evidence_retention import append_verified_evidence_sections
 from agent.node_agents.search.retrieval_stability import policy_amount_order_requested
 
 TOKEN = re.compile(r'\[\[([CMFDTSGAR][0-9]{4})\]\]')
@@ -282,11 +283,17 @@ def build_advice(resolved, draft, comparison):
     if resolved.blocked or resolved.omissions:
         warnings.append('일부 작업 또는 참조가 검증되지 않아 제외되었습니다. 아래 안내는 확인된 범위의 결과입니다.')
     append_candidate_sections(resolved, sections, _section_refs, _resolve_token, all_keys, visible_keys=visible_keys)
+    # Compose branch-local evidence before the cross-strategy summary,
+    # but avoid repeating refs already retained by the server metric summary.
+    synthesis_index = len(sections)
     append_metric_summary(resolved, sections, _section_refs, _resolve_token)
+    append_verified_evidence_sections(resolved, sections, _section_refs, _resolve_token,
+                                      insert_at=synthesis_index)
     if comparison:
         warnings.extend(comparison['warnings'])
+        differences = [key for key, item in resolved.items.items() if item['kind'] == 'D']
         sections.append({'title':'비교 기준 및 결과','body':'동일한 조건으로 확인된 항목을 비교하거나, 조건이 다른 항목은 구분하여 표시합니다.',
-                         'comparison':deepcopy(comparison)})
+                         'comparison':deepcopy(comparison), **_section_refs(resolved, differences)})
     # Output Guard owns the final passed/rejected decision, not the composer.
     return {'advice_id':'advice_'+uuid4().hex,'summary':summary,'sections':sections,
             'warnings':unique(warnings),'validation':'pending'}

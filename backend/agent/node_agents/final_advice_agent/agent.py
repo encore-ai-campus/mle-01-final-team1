@@ -76,6 +76,7 @@ def run_final_advice(state, *, model=None, config=None, general=False, draft_sin
         partial = bool(resolved.blocked or resolved.omissions or
                        (comparison and comparison['status'] == 'not_comparable') or
                        (context.get('objective_coverage') or {}).get('status') == 'partial' or
+                       any(b['status'] != 'completed' for b in resolved.advice_hierarchy['branches']) or
                        resolved.advice_hierarchy['synthesis']['coverage'] == 'partial')
         return _result('partial' if partial else 'draft_ready', advice, resolved, calls=calls, comparison=comparison)
     except AdviceBlocked as exc:

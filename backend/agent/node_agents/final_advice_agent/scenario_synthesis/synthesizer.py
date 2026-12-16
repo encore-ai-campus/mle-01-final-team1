@@ -1,10 +1,11 @@
 """Scenario assembly and identity/coverage checks, independent of prose generation."""
 from __future__ import annotations
 from importlib import import_module
+from ..contracts import AdviceBlocked
 from ..individual_advice.evaluator import evaluate_stage, identifier, obj, rows, template_selection
 
-NATIVE_MODULE = 'agent.supervisor.scenario_planning.advice_flow'
-REGISTRY_MODULE = 'agent.supervisor.scenario_planning.registry'
+NATIVE_MODULE = 'agent.supervisor.planning.scenarios.advice_flow'
+REGISTRY_MODULE = 'agent.supervisor.planning.scenarios.registry'
 
 
 def optional_module(name):
@@ -22,11 +23,9 @@ def native_module():
 
 def guidance_only(template_ids):
     registry = optional_module(REGISTRY_MODULE)
-    if registry is not None and callable(getattr(registry, 'draft_only', None)):
-        return any(registry.draft_only(tid) for tid in template_ids)
-    # Legacy Supervisor has no scenario registry. Preserve the v0.6
-    # restrictions for those IDs if a caller supplies them anyway.
-    return bool(set(template_ids) & {'goal_debt_allocation', 'goal_funding_comparison'})
+    if registry is None or not callable(getattr(registry, 'draft_only', None)):
+        raise AdviceBlocked('ADVICE_SCENARIO_CONTRACT_UNAVAILABLE')
+    return any(registry.draft_only(tid) for tid in template_ids)
 
 
 def legacy_layout(state):
@@ -55,41 +54,30 @@ def legacy_layout(state):
 
 def evaluate(state, resolved, comparison):
     native = native_module()
-    layout = None
-    layout_error = False
-    if native is not None:
-        try:
-            layout = native.describe_advice_flow(state.get('scenario_state'), state.get('execution_plan'))
-            stages = layout['individual_stages']
-        except (ValueError, TypeError, KeyError):
-            # Diagnostic only. The orchestrator will block this invalid layout
-            # rather than send potentially unauthorized shared evidence to LLM.
-            stages = legacy_layout(state)
-            for stage in stages:
-                if stage['scenario_id'] is not None:
-                    stage['shared_task_ids'] = []
-            layout_error = True
-    else:
-        stages = legacy_layout(state)
+    if native is None:
+        raise AdviceBlocked('ADVICE_SCENARIO_CONTRACT_UNAVAILABLE')
+    try:
+        layout = native.describe_advice_flow(state.get('scenario_state'), state.get('execution_plan'))
+        stages = layout['individual_stages']
+    except (ValueError, TypeError, KeyError) as exc:
+        raise AdviceBlocked('INVALID_ADVICE_SCENARIO_LAYOUT') from exc
     branches = [evaluate_stage(state, resolved, stage) for stage in stages]
     _, hints = template_selection(state)
     scenario_policy = 'native_validated'
-    # The uploaded v0.6 marks these as guidance-only. Never use their draft
-    # allocation points as executable/recommended alternatives, even if a
-    # caller accidentally published an unvalidated plan. Legacy custom
-    # plans without those selected IDs are unaffected.
+    # The current Supervisor registry owns guidance-only restrictions.
+    # Draft allocation points are never executable alternatives.
     selected_ids = list(dict.fromkeys(hints + [e['template_id'] for b in branches for e in b['evaluations'] if e['template_id']]))
     if resolved.scenarios and guidance_only(selected_ids):
         scenario_policy = 'guidance_only'
     synthesis = {'mode': 'single', 'coverage': 'not_required', 'native_contract': 'not_required',
                  'metric_comparison': 'not_requested', 'ranking_authorized': False,
-                 'execution_policy': scenario_policy, 'incomplete_stages': [], 'missing_stages': []}
+                 'layout_contract': 'validated', 'execution_policy': scenario_policy, 'incomplete_stages': [], 'missing_stages': []}
     if len(branches) > 1:
         incomplete = [b['stage_id'] for b in branches if b['status'] != 'completed']
         synthesis.update(mode='scenario_then_synthesis', coverage='partial' if incomplete else 'all_branch_outputs_present',
-                         incomplete_stages=incomplete, native_contract='legacy_unavailable' if native is None else 'identity_unavailable',
+                         incomplete_stages=incomplete, native_contract='identity_unavailable',
                          metric_comparison=(comparison or {}).get('status', 'not_requested'), metric_comparison_only=True)
-        if native is not None and not layout_error:
+        if native is not None:
             cid, turn, revision = state.get('consultation_id'), state.get('turn_id'), obj(state.get('execution_plan')).get('revision')
             # Pre-session callers historically did not carry consultation_id.
             # Native resolver already validated current revision/run/scenario;
@@ -108,9 +96,6 @@ def evaluate(state, resolved, comparison):
                 else:
                     synthesis.update(native_contract='validated', coverage=proof['coverage'],
                                      incomplete_stages=proof['incomplete_stages'], missing_stages=proof['missing_stages'])
-    if layout_error:
-        synthesis.update(native_contract='layout_rejected', coverage='partial', metric_comparison='not_requested',
-                         incomplete_stages=[b['stage_id'] for b in branches])
     if scenario_policy == 'guidance_only':
         synthesis.update(coverage='partial', metric_comparison='not_requested')
     return {'schema_version': 'final_advice.hierarchy.v2', 'branches': branches, 'synthesis': synthesis,
@@ -122,5 +107,6 @@ def context_view(analysis):
     return {'schema_version': analysis['schema_version'], 'synthesis': analysis['synthesis'],
             'candidate_policy': analysis['candidate_policy'],
             'branches': [{k: b[k] for k in ('stage_id', 'scenario_id', 'status', 'shared_task_ids', 'template_hints',
-                                          'hint_guidance', 'evaluations', 'candidate_groups', 'unaccepted_task_ids')}
+                                          'hint_guidance', 'evaluations', 'candidate_groups', 'unaccepted_task_ids',
+                                          'missing_task_ids', 'unusable_task_ids', 'excluded_task_ids')}
                          for b in analysis['branches']]}
