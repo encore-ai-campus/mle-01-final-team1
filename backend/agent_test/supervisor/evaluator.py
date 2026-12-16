@@ -13,6 +13,7 @@ from ..common.trace import current_trace
 from ..common.metrics import usage_total
 from ..common.diagnostics import error_details
 from .mock_services import MockPreparation
+from .context_mock import MockContext, call_counts, grade_wire, defer_mock_dependent
 from .observations import applied_templates, decision_status, judge_view
 from .scenario_gold_checks import grade, legacy_independent_checks
 
@@ -176,10 +177,11 @@ def run(case, opts):
             return {'retrieval_status': 'found' if found else 'no_match', 'retrieved': found}
     services = Services(profile, with_profile_prepare=False)
     preparation = MockPreparation(inp)
+    context_mock = MockContext(inp, profile)
     if inp.get('advice_snapshot'):
         services.snapshot = deepcopy(inp['advice_snapshot'])
     ports = SupervisorPorts(profile_agent=preparation, get_profile_fields=services.read, retrieve_memory=services.memory,
-        load_memory_context=services.memory, load_advice_snapshot=services.advice)
+        load_memory_context=services.memory, load_advice_snapshot=services.advice, prepare_context=context_mock)
     port_calls = []
     def observed(name, fn):
         if fn is None:
@@ -196,7 +198,7 @@ def run(case, opts):
                 raise
         return invoke
     ports = replace(ports, **{name: observed(name, getattr(ports, name)) for name in
-                    ('profile_agent', 'get_profile_fields', 'retrieve_memory', 'load_memory_context', 'load_advice_snapshot')})
+                    ('profile_agent', 'get_profile_fields', 'retrieve_memory', 'load_memory_context', 'load_advice_snapshot', 'prepare_context')})
     base = initial_source(profile)
     base.update(deepcopy(inp.get('state', {})))
     source = new_turn(base, case['question'], True)
@@ -241,7 +243,7 @@ def run(case, opts):
             exc = sys.exc_info()[1]
             details = error_details(exc) if exc is not None else {'error_type': kwargs.get('error_type')}
             semantic_failures.append({'code': code, **details})
-        elif code in {'SEMANTIC_RECIPE_REJECTED', 'SEMANTIC_INFO_PROMOTION_REJECTED', 'SCENARIO_NATIVE_PROMOTION_REJECTED', 'SEMANTIC_PROMOTION_REJECTED', 'SEMANTIC_BLUEPRINT_UNAVAILABLE'}:
+        elif code in {'SEMANTIC_RECIPE_REJECTED', 'SEMANTIC_INFO_PROMOTION_REJECTED', 'SCENARIO_NATIVE_PROMOTION_REJECTED', 'SEMANTIC_PROMOTION_REJECTED', 'SEMANTIC_BLUEPRINT_UNAVAILABLE', 'PREPARE_CONTEXT_REJECTED'}:
             exc = sys.exc_info()[1]
             application_failures.append({'code': code, **(error_details(exc) if exc is not None else {'error_type': kwargs.get('error_type')})})
         return original_note(code, *args, **kwargs)
@@ -290,11 +292,14 @@ def run(case, opts):
                    'decisions': decisions, 'decision_attempts': decision_attempts,
                    'semantic_failures': semantic_failures, 'application_failures': application_failures, 'composed_requests': selected,
                    'effective_template': supervisor.last_template_id, 'port_calls': port_calls,
+                   'mock_context_limitations': list(dict.fromkeys(context_mock.unsupported)),
                    'execution_budget': budget.report() if budget else {}}
         from agent.supervisor.planning.scenarios.registry import strategy_ids
         partial_checks, partial_metrics = grade(exp, partial, strategy_ids=strategy_ids())
+        partial_checks.extend(grade_wire(partial, source, check))
+        defer_mock_dependent(partial_checks, partial_metrics, context_mock.unsupported, partial)
         rec = record(case, partial, partial_checks, metrics=partial_metrics,
-                     observations={'decision_status': decision_status(partial), 'context_boundary': 'isolated_mock_ports'})
+                     observations={'decision_status': decision_status(partial), 'context_boundary': 'isolated_mock_ports', **call_counts(port_calls)})
         rec.update(status='execution_error', error_stage='supervisor_runtime', **error_details(exc))
         return rec
     if opts.mode == 'fixture' and model.calls:
@@ -305,17 +310,16 @@ def run(case, opts):
     execution = budget.report() if budget else {'llm_calls': 0, 'events': []}
     decision_calls = sum(e.get('name') == 'llm.decision' for e in execution['events'])
     planner_calls = model.calls
-    profile_calls = sum(c['port'] in {'profile_agent', 'get_profile_fields'} for c in port_calls)
-    memory_calls = sum(c['port'] in {'retrieve_memory', 'load_memory_context'} for c in port_calls)
-    calls = dict(decision_calls=decision_calls, planner_calls=planner_calls, profile_calls=profile_calls,
-                 memory_calls=memory_calls, advice_snapshot_calls=sum(c['port'] == 'load_advice_snapshot' for c in port_calls))
+    calls = dict(decision_calls=decision_calls, planner_calls=planner_calls, **call_counts(port_calls),
+                 advice_snapshot_calls=sum(c['port'] == 'load_advice_snapshot' for c in port_calls))
     actual = {'next_node': outcome.next_node, 'state_patch': patch, 'trace': trace, 'decisions': decisions,
               'composed_requests': selected, 'effective_template': supervisor.last_template_id,
               'template_gate': supervisor.template_gate, 'profile_reads': services.reads,
               'memory_requests': services.memory_queries, 'port_calls': port_calls, 'planner_contexts': planner_contexts,
                'execution_budget': execution, 'decision_attempts': decision_attempts,
                'semantic_failures': semantic_failures, 'application_failures': application_failures,
-               'mock_preparation_limitations': list(dict.fromkeys(preparation.unsupported))}
+               'mock_preparation_limitations': list(dict.fromkeys(preparation.unsupported)),
+               'mock_context_limitations': list(dict.fromkeys(context_mock.unsupported))}
     actual['applied_template_ids'] = applied_templates(selected, supervisor.last_template_id, patch, outcome.next_node, trace)
     try:
         result = evaluate(turn, source, original, outcome, profile, services.snapshot)
@@ -360,19 +364,28 @@ def run(case, opts):
             sem.append({'id': key, 'group': 'requirements', 'description': f'실제 요청과 추가 질문이 {key}={exp[key]}를 올바르게 구분하는지 평가. 부가 조회 범위를 필수 질문으로 해석하지 않는다.'})
     if 'memory_request_required' in exp:
         required = exp['memory_request_required']
-        got = bool(services.memory_queries)
+        got = bool(calls['memory_calls'])
         checks.append(exact('memory_request_presence', 'context', got, required))
         metrics['memory_request_accuracy'] = float(got == required)
         if required and exp.get('memory_query_patterns'):
-            ok = any(matches_any(str(r.get('query', '')), exp['memory_query_patterns']) for r in services.memory_queries)
-            checks.append(check('memory_request_relevance', 'context', ok, expected=exp['memory_query_patterns'], actual=services.memory_queries))
+            from .context_mock import memory_requested
+            queries = [str(r.get('query', '')) for r in services.memory_queries]
+            for call in port_calls:
+                if call['port'] == 'prepare_context' and memory_requested(call['request']):
+                    queries.extend((m.get('reference') or ' / '.join(m.get('purpose', []))) for m in call['request'].get('memory_scopes', []) if m.get('allow_long_term') and m.get('policy') != 'none')
+            ok = any(matches_any(q, exp['memory_query_patterns']) for q in queries)
+            checks.append(check('memory_request_relevance', 'context', ok, expected=exp['memory_query_patterns'], actual=queries))
         if exp.get('expected_memory_usage'):
             sem.append({'id': 'memory_utilization', 'group': 'context', 'description': '; '.join(exp['expected_memory_usage'])})
     for item in sem:
         item['group'] = {'instruction': 'plan', 'profile': 'requirements', 'memory': 'context'}.get(item['group'], item['group'])
+    checks.extend(grade_wire(actual, source, check))
     actual['judge_evidence_view'] = judge_view(actual, calls)
-    sem_checks, judge = semantic_checks(case, actual['judge_evidence_view'], sem, enabled=opts.judge and opts.mode == 'live', model=opts.judge_model)
+    # Do not spend a judge call on a plan blocked by an unspecified fixture.
+    blocked_fixture = bool(context_mock.unsupported and actual.get('next_node') != 'plan_validator')
+    sem_checks, judge = semantic_checks(case, actual['judge_evidence_view'], sem, enabled=opts.judge and opts.mode == 'live' and not blocked_fixture, model=opts.judge_model)
     checks.extend(sem_checks)
+    defer_mock_dependent(checks, metrics, context_mock.unsupported, actual)
     decision_usage = getattr(selector, 'usage', []) if selector is not None else []
     dt = usage_total(decision_usage, decision_calls)
     pt = usage_total(model.usage, planner_calls)
@@ -381,16 +394,20 @@ def run(case, opts):
     obs = {**calls, 'llm_calls': all_calls, 'total_tokens': tokens, 'decision_tokens': dt, 'planner_tokens': pt,
            'decision_model': getattr(selector, 'model', None), 'planner_model': model.model,
            'decision_usage': decision_usage, 'planner_usage': model.usage, 'model_calls_scope': 'request_budget',
-           'profile_memory_integration_measured': False, 'context_boundary': 'isolated_mock_ports',
+           'profile_memory_integration_measured': False,
+           'context_boundary': 'isolated_integrated_mock' if calls['context_prepare_calls'] else 'isolated_mock_ports_no_integrated_call',
+           'prepare_context_request_observed': bool(calls['context_prepare_calls']),
            'decision_status': decision_status(actual), **judge}
     review = None
     if opts.mode == 'live' and selector is None and exp.get('decision_required'):
         review = 'Decision Model disabled/unavailable; no actual decision score'
-    if inp.get('active_consultation') and exp.get('require_integrated_context'):
-        review = 'Authenticated prepare_context is not connected in pinned production API; only decision/legacy routing observed'
+    if exp.get('require_integrated_context') and not calls['context_prepare_calls']:
+        review = 'Expected integrated context request was not observed'
+    if context_mock.unsupported:
+        review = (review + '; ' if review else '') + 'Independent Profile fixture incomplete; request scored, dependent results reviewed'
     if preparation.unsupported:
         review = (review + '; ' if review else '') + 'Profile preparation not independently specified in input fixture; snapshot-only mock'
     rec = record(case, actual, checks, metrics=metrics, observations=obs, review=review)
-    if preparation.unsupported:
+    if preparation.unsupported or context_mock.unsupported:
         rec['eligible_for_aggregation'] = False
     return rec
