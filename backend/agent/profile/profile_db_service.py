@@ -1,4 +1,4 @@
-from uuid import UUID
+﻿from uuid import UUID
 
 from sqlalchemy import select
 
@@ -76,6 +76,94 @@ class ProfileDBService:
                 result[domain] = values
 
         return result
+
+
+    def get_profile_save_snapshot(
+        self,
+        fields: list[str],
+    ) -> dict:
+        """Read profile values and versions for safe persistence."""
+
+        from agent.profile.information_resolution import (
+            PROFILE_CANDIDATE_FIELDS,
+        )
+
+        if isinstance(fields, list) and not fields:
+            return {
+                "user_id": str(self.user_id),
+                "profiles": {},
+                "versions": {},
+            }
+
+        paths = validate_read_fields(fields)
+
+        if not set(paths).issubset(PROFILE_CANDIDATE_FIELDS):
+            raise ValueError("Unsupported profile save field")
+
+        requested = {
+            "basic_profile": [],
+            "financial_profile": [],
+        }
+
+        for path in paths:
+            domain, field = path.split(".", 1)
+            requested[domain].append(field)
+
+        profiles = {}
+        versions = {}
+
+        if not paths:
+            return {
+                "user_id": str(self.user_id),
+                "profiles": profiles,
+                "versions": versions,
+            }
+
+        with SessionLocal() as db:
+            for domain, field_names in requested.items():
+                if not field_names:
+                    continue
+
+                table = TABLES[domain]()
+
+                stmt = (
+                    select(
+                        table.c.version,
+                        *(table.c[name] for name in field_names),
+                    )
+                    .where(table.c.user_id == self.user_id)
+                )
+
+                row = db.execute(stmt).mappings().one_or_none()
+
+                if row is None:
+                    profiles[domain] = {
+                        name: None
+                        for name in field_names
+                    }
+                    versions[domain] = None
+                    continue
+
+                version = row["version"]
+
+                if type(version) is not int or version < 1:
+                    raise ValueError("Invalid profile version")
+
+                values = {
+                    name: row[name]
+                    for name in field_names
+                }
+
+                validate_profile(domain, values)
+
+                profiles[domain] = values
+                versions[domain] = version
+
+        return {
+            "user_id": str(self.user_id),
+            "profiles": profiles,
+            "versions": versions,
+        }
 
 
     def get_contract_snapshot(
@@ -244,3 +332,6 @@ class ProfileDBService:
                 })
 
         return {"status": "ok", "facts": facts}
+
+
+

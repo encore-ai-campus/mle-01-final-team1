@@ -1,4 +1,4 @@
-# 타 개발자의 Profile/Memory 구현에 대한 유일한 연결 지점.
+﻿# 타 개발자의 Profile/Memory 구현에 대한 유일한 연결 지점.
 # 상위 State 계약과 실행 책임의 경계를 유지한다.
 from __future__ import annotations
 
@@ -331,6 +331,7 @@ class SupervisorPorts:
     load_advice_snapshot: Callable[[str], dict[str, Any]] | None = None
     # Server-only, authenticated, versioned read for explicit change preparation.
     get_profile_change_snapshot: Callable[[list[str]], dict[str, Any]] | None = None
+    prepare_context: ToolFn | None = None
 
     @classmethod
     def with_profile_mvp(cls, *, retrieve_memory: ToolFn | None = None,
@@ -354,3 +355,5 @@ class SupervisorPorts:
                    load_memory_context=load_memory_context, get_profile_fields=get_profile_fields,
                    load_advice_snapshot=load_advice_snapshot,
                    get_profile_change_snapshot=get_profile_change_snapshot)
+
+
