@@ -35,6 +35,10 @@ EXAMPLES={
  'policy_portfolio':'받을 수 있는 여러 청년 지원정책과 중복수혜 조건 확인해줘.',
  'profile_update':'세후 월급 300만원으로 프로필을 수정해줘.',
  'custom':'상황에 따라 예금, 부채, 목표 등 전체 전략을 다시 검토하고 싶어.',
+ 'product_eligibility':'가상 정기적금에 제 조건으로 가입할 수 있어?',
+ 'product_based_calculation':'가상 정기적금에 매달 50만원씩 2년 동안 납입하면 실제 상품 조건으로 만기금이 얼마야?',
+ 'policy_benefit_projection':'가상 청년 지원사업의 혜택을 받으면 저축 목표 달성에 얼마나 도움이 돼?',
+ 'savings_capacity_planning':'월 실수령액 300만원, 월 생활비 150만원, 월 대출상환액 30만원이야. 저축 여력을 계산하고 적금도 추천해줘.',
  **{k:v.example for k,v in CALCULATIONS.items()},
  **{k:v.example for k,v in LOOKUPS.items()},
  **{k:v.example for k,v in INFO.items()},
@@ -48,13 +52,43 @@ SAMPLE_VALUES={'monthly_contribution_krw':300000,'term_months':12,'deposit_total
  'contract_name':'가상 정기적금','contract_principal_krw':3600000,'contract_term_months':24,'contract_elapsed_months':12,'contract_monthly_krw':300000,'contract_rate_pct':4.2,
  'horizon_months':12,'additional_monthly_krw':200000,'new_term_months':12,'loan_balance_krw':10000000,'repayment_budget_krw':3000000,'target_amount_krw':10000000}
 
+# Typed catalogue-only fixtures for explicit targets and upstream dependencies.
+# These are hypothetical demonstration inputs, never production defaults or a
+# substitute for authenticated candidate lookup / specialist verification.
+SAMPLE_TEMPLATE_VALUES = {
+    'product_eligibility': {
+        'resolved_targets': [{'kind': 'product_name', 'name': '가상 정기적금'}],
+        'target_reference_status': 'explicit',
+    },
+    'product_based_calculation': {
+        'resolved_targets': [{'kind': 'product_name', 'name': '가상 정기적금'}],
+        'target_reference_status': 'explicit',
+        'calculation_amount_krw': 500000,
+        'term_months': 24,
+    },
+    'policy_benefit_projection': {
+        'resolved_targets': [{'kind': 'policy_name', 'name': '가상 청년 지원사업'}],
+        'target_reference_status': 'explicit',
+    },
+    'savings_capacity_planning': {
+        'financial_profile.monthly_net_income_krw': 3000000,
+        'financial_profile.monthly_living_expenses_krw': 1500000,
+        'financial_profile.monthly_debt_payment_krw': 300000,
+        'recommend_savings': True,
+    },
+}
+
+
 def describe(tid):
     from agent.supervisor.planning.engine import PlanningEngine
     from agent.supervisor.context.intake import extract,fact
     from agent.supervisor.context.requirements import requirements
-    question=EXAMPLES[tid];template=REGISTRY[tid];provided=extract(question,tid);sample={}
+    question=EXAMPLES[tid];template=REGISTRY[tid];provided=extract(question,tid)
+    sample = {key: fact(value, 'catalogue demonstration fixture', 'fixture')
+              for key, value in SAMPLE_TEMPLATE_VALUES.get(tid, {}).items()
+              if key not in provided}
     for req in requirements(tid,question):
-        if req.source=='user' and req.required and req.field not in provided and req.field in SAMPLE_VALUES:sample[req.field]=fact(SAMPLE_VALUES[req.field],'catalogue demonstration fixture','fixture')
+        if req.source=='user' and req.required and req.field not in provided and req.field not in sample and req.field in SAMPLE_VALUES:sample[req.field]=fact(SAMPLE_VALUES[req.field],'catalogue demonstration fixture','fixture')
     # Switch fixtures always use a clear hypothetical product name; actual runtime
     # separately verifies existing contract identity and baseline.
     if tid=='deposit_switch' and 'contract_name' in sample:sample['contract_name']=fact('가상 정기예금','catalogue demonstration fixture','fixture')

@@ -282,19 +282,19 @@ for task in topological_order(current_plan):
 
 ### 5.1 템플릿 기반 조언 전략
 
-Supervisor v0.6의 실제 업무 템플릿 ID 43개를 13개의 재사용 가능한 `AdviceStrategy`로 연결한다. 각 전략은 `id` 및 `guidance`를 포함한다. **43개의 독립 평가 알고리즘이나 상품별 수치 점수를 구현한 것은 아니다.** 공통 검증 알고리즘이 처리한 결과를 각 업무의 조언 목적과 참조 범위에 연결한다.
+Supervisor v0.6의 실제 업무 템플릿 ID 47개를 13개의 재사용 가능한 `AdviceStrategy`로 연결한다. 각 전략은 `id` 및 `guidance`를 포함한다. **47개의 독립 평가 알고리즘이나 상품별 수치 점수를 구현한 것은 아니다.** 공통 검증 알고리즘이 처리한 결과를 각 업무의 조언 목적과 참조 범위에 연결한다.
 
 | 전략 | 업무 템플릿 ID | 조언 목적 |
 |---|---|---|
 | `explanation` | `general`, `context_correction` | 질문에 직접 답변, 일반 개념과 사실 구분 |
 | `lookup` | `product_facts_lookup`, `policy_facts_lookup`, `product_lookup`, `policy_lookup`, `product_search`, `institution_products`, `policy_search`, `info_compare` | 공개 정보, 조회 조건 설명 |
 | `public_rate` | `public_rate`, `fixed_rate_comparison` | 공시 기준 유지, 서로 다른 옵션 혼동 방지 |
-| `product` | `saving_recommendation`, `deposit_allocation` | 후보 조건·기간·적용 가능성 해석 |
-| `policy` | `policy_eligibility`, `policy_portfolio` | 지원 자격·신청·모집·중복수혜 조건 구분 |
+| `product` | `saving_recommendation`, `deposit_allocation`, `product_eligibility`, `product_based_calculation` | 후보 조건·기간·적용 가능성 해석 |
+| `policy` | `policy_eligibility`, `policy_portfolio`, `policy_benefit_projection` | 지원 자격·신청·모집·중복수혜 조건 구분 |
 | `loan` | `loan_eligibility` | 대출 가능성·비용·상환 부담 구분 |
 | `combination` | `product_policy_combination`, `maintain_and_add` | 서로 다른 결과의 상호보완적 해석 |
 | `calculation` | `simple_calculation`, `savings_principal`, `deposit_allocation_calculation`, `loan_payment_calculation`, `cashflow_calculation`, `net_worth_calculation`, `debt_burden_calculation`, `housing_gap_calculation`, `goal_gap_calculation` | Fund의 수치·단위·입력 조건·가정 설명 |
-| `goal` | `financial_goal`, `multi_goal_planning`, `goal_debt_allocation`, `goal_funding_comparison` | 목표액·기간·예산·부족액 해석 |
+| `goal` | `financial_goal`, `multi_goal_planning`, `goal_debt_allocation`, `goal_funding_comparison`, `savings_capacity_planning` | 목표액·기간·예산·부족액 해석 |
 | `contract` | `contract_switch`, `deposit_switch`, `policy_switch`, `contract_maturity`, `liquidity_crisis`, `budget_reallocation` | 유지·변경·해지·유동성의 조건 설명 |
 | `liability` | `loan_repayment`, `loan_refinance`, `debt_vs_savings` | 잔여부채·상환 비용·이자·현금흐름 구분 |
 | `control` | `profile_update` | 승인·저장 상태를 확인된 범위에서 설명 |
@@ -845,7 +845,7 @@ v0.2는 Final Advice 이중 구조의 실행·검증·조언 기반을 구축한
 
 | 현재 제한 | 후속 개선 방향 |
 |---|---|
-| 43개 업무 ID는 조언 전략 및 검증 참조 범위 매핑이며 개별 최적화 알고리즘이 아님 | 실제 필요가 확인된 업무에 결정적 평가 규칙을 추가 |
+| 47개 업무 ID는 조언 전략 및 검증 참조 범위 매핑이며 개별 최적화 알고리즘이 아님 | 실제 필요가 확인된 업무에 결정적 평가 규칙을 추가 |
 | 검색 반환 순서를 보존하지만 개인화 재순위 산정은 없음 | 개인 선호 및 수치가 명시된 경우 검증 가능한 별도 평가 기준 설계 |
 | 후보 목록 복원은 별도 서버 섹션 추가이며 기존 모델 문장의 순서를 고치는 것은 아님 | 카드 및 본문 전체 노출 계약과 정렬 일관성 통합 검증 |
 | 정규식은 일부 금지 표현만 탐지 | 필요 시 구조화된 조언 claim과 근거·분기 ID를 추가하여 서버 검증 강화 |

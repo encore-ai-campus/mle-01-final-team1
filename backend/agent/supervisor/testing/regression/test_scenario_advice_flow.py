@@ -121,7 +121,7 @@ class AdviceFlowTests(unittest.TestCase):
 
 class ScenarioRecipeTests(unittest.TestCase):
     def test_registry_and_all_compiler_shapes(self):
-        self.assertEqual(set(REGISTRY),set(EXAMPLES));self.assertEqual(len(REGISTRY),43)
+        self.assertEqual(set(REGISTRY),set(EXAMPLES));self.assertEqual(len(REGISTRY),47)
         for tid in REGISTRY:
             with self.subTest(template=tid):
                 draft=compile_template(tid,'상담 계획 검토',{})

@@ -93,8 +93,23 @@ class SplitFlowTests(unittest.TestCase):
         self.assertEqual([b.id for b in recipe.branches],[s['id'] for s in r['scenario_state']['scenarios']]);self.assertEqual(r['scenario_mode'],'strategy_compare')
         links=[l for l in r['node_connections'] if l['channel']=='verified_upstream_result'];self.assertEqual({l['from'] for l in links},{'early_terms','replacement_deposit','replacement_saving'});self.assertTrue(all(l['to']=='switch_projection' and l['scenario_id']=='switch' for l in links))
     def test_complete_catalog(self):
-        rows=all_templates();self.assertEqual(len(rows),len(REGISTRY));self.assertEqual(len(rows),43)
+        rows=all_templates();self.assertEqual(len(rows),len(REGISTRY));self.assertEqual(len(rows),len({r['template_id'] for r in rows}))
         self.assertEqual({r['template_id'] for r in rows},set(REGISTRY));self.assertTrue(all('node_connections' in r and 'scenario_recipe' in r for r in rows))
+    def test_contextual_catalog_examples(self):
+        rows = {row['template_id']: row for row in all_templates()}
+        expected = {
+            'product_eligibility': [['eligibility_product']],
+            'product_based_calculation': [['calculation_product_1'], ['product_calculation_1']],
+            'policy_benefit_projection': [['benefit_policy'], ['benefit_projection']],
+            'savings_capacity_planning': [['savings_capacity'], ['capacity_product']],
+        }
+        for tid, waves in expected.items():
+            with self.subTest(tid=tid):
+                row = rows[tid]
+                self.assertEqual(row['waves'], waves)
+                self.assertIsNone(row['execution_blocker'])
+                self.assertEqual(row['mode'], 'recipe_guided')
+
     def test_ambiguous_preview_label(self):
         r,_=self.engine.run('5만원 적금 이자가 얼마인지 알려줘');self.assertEqual(r['template_id'],'simple_calculation');self.assertFalse(r['direct_template_match']);self.assertEqual(r['control_flow']['runtime_mode'],'recipe_guided_only_for_this_input')
 
