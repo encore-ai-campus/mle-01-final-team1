@@ -6,7 +6,7 @@ Unrepresentable multi-scope facts remain guidance, not shared dispatcher inputs.
 from copy import deepcopy
 from dataclasses import replace
 from agent.supervisor.engine.semantic_contracts import ContractError
-from agent.supervisor.planning.semantic.composer import scope_fields
+from agent.supervisor.planning.semantic.composer import scope_fields, request_for_unresolved
 from agent.supervisor.context.profile.profile_contract import prepare_request, decode_response
 from agent.supervisor.context.profile.resolver import public_questions
 from agent.supervisor.context.continuity.session import prior_rows, known_rows
@@ -60,6 +60,21 @@ def prepare(supervisor, source, selection, fields, validator):
         return None
     try:
         seed,answers=seed_facts(req,source,validator)
+        if not request_for_unresolved(req, seed):
+            return None
+        # Explicit arithmetic aliases are task inputs, not permission to read a
+        # similarly named real DB profile field. The Profile v1 adapter currently
+        # canonicalizes these aliases as profile paths; retain native arithmetic
+        # clarification for this narrow legacy case rather than substitute data.
+        from agent.supervisor.planning.tasks.calculation_catalog import CALCULATIONS
+        profile_aliases={f.rsplit('.',1)[1] for f in READ_FIELDS}
+        if (all(t in CALCULATIONS for t in req['template_ids'])
+                and not req['memory']['scopes']
+                and any(r['scope'] != 'authenticated_profile'
+                        and r['field'] in profile_aliases
+                        for r in req['required_information'] + req['optional_information'])):
+            supervisor._note('PROFILE_CALCULATION_ALIAS_DEFERRED')
+            return None
         latest=latest_user_text(source) or req['user_query']
         previous=prior_rows(getattr(selection,'active_context',None),req,
                             (selection.route.continuity or {}).get('kind'),seed,validator)
@@ -70,6 +85,12 @@ def prepare(supervisor, source, selection, fields, validator):
         ctx=decode_response(req,raw,validator,seed=seed,latest_user_message=latest,validated_answers=answers,prior_information=previous)
         work=create_working_state(deepcopy(source)); src=work['source']
         src['memory']=supervisor._skip_memory(source)
+        if ctx['memory']:
+            # Keep historical references scoped and separate from the legacy
+            # retrieved/ranking channel. No current profile facts are inferred.
+            src['memory']['scoped_context']=deepcopy(list(ctx['memory'].values()))
+            src['memory']['retrieval_turn_id']=source['turn_id']
+            src['memory']['retrieval_consultation_id']=source['consultation_id']
         profile,statuses={},{}
         committed=set()
         overlay={}
@@ -109,7 +130,9 @@ def prepare(supervisor, source, selection, fields, validator):
         context=deepcopy(src.get('consultation_context') or {}); facts=context.setdefault('facts',{})
         projected=False
         for (scope,field),row in ctx['resolved'].items():
-            if scope=='authenticated_profile' or field in overlapping or (scope,field) in seed: continue
+            if scope=='authenticated_profile' or field in overlapping: continue
+            if (scope,field) in seed and seed[scope,field]['source']!='user_confirmation': continue
+            if (scope,field) in seed and field in facts and facts[field].get('value')==row['value']: continue
             if (scope,field) in ctx['reused_session_facts']:
                 # Preserve the original user quote and source turn verbatim.
                 # Neither the model nor the Supervisor can relabel it as a new report.
@@ -138,6 +161,10 @@ def prepare(supervisor, source, selection, fields, validator):
             # Drop agent-side IDs; merge_pending_questions creates native IDs.
             questions=public_questions(ctx['questions'])
             selection.resolved_guidance['pending_questions']=validate_questions(questions)
+        from agent.supervisor.engine.execution.prepared_resume import update_resume_context
+        if update_resume_context(context, selection, source):
+            src['consultation_context']=context
+            work['prepared_context_verified']=True
         # New service owns the reads. It may have performed an authorized write;
         # do not automatically retry through an older, potentially divergent port.
         supervisor.ports=replace(supervisor.ports, retrieve_memory=None,load_memory_context=None,load_advice_snapshot=None)

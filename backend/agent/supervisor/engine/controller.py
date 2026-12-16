@@ -203,6 +203,12 @@ class TemplateSupervisor(ContractSupport):
                     return self._direct_public(tid,d,source,continuing,(LOOKUPS[tid].agent,) if tid in LOOKUPS else ('fund',))
             except Exception:self._note('CALCULATION_PROMOTION_REJECTED')
         # General/public direct only under the original exact-match safe boundary.
+        from agent.supervisor.engine.execution.prepared_resume import restore_selection
+        selected=restore_selection(self,source,question,busy=busy) if continuing else None
+        if selected is not None:
+            self.semantic_selection=selected
+            self._note('PROFILE_CONTEXT_RESUMED', template_ids=selected.request['template_ids'])
+            return semantic_runtime.enter(self,source,question,selected)
         fast_route,fast=fast_decision(source,latest)
         selected=semantic_runtime.choose(self,source,question,tid,busy=busy,continuing=continuing,fast=fast,scenario_aware=True)
         if selected is not None:

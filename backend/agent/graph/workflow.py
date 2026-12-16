@@ -275,7 +275,8 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         update=dict(command.update)
         intake=getattr(instance,"phase2_context",None)
         if isinstance(intake,dict):
-            ctx=deepcopy(state.get("consultation_context") or {})
+            # Preserve the verified Supervisor patch before adding contract facts.
+            ctx=deepcopy(update.get("consultation_context",state.get("consultation_context")) or {})
             ctx.pop("reported_contracts_v2",None)
             if intake.get("records"):ctx["reported_contracts_v2"]=deepcopy(intake)
             update["consultation_context"]=ctx

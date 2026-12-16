@@ -50,7 +50,7 @@ flowchart TD
     O -. 추후 record_memory 연결 .-> P
 ```
 
-위 흐름의 통합 Profile 호출은 서버 바인딩이 제공된 경우에 활성화한다. 모든 상담이 Profile을 호출하는 것은 아니다. 실제 API의 장기 기억 저장, 신규 전략의 계산 전달, 분기별 Advice 후 종합 실행은 아직 별도 연동 대상이다.
+일반 Chat API는 인증된 요청 단위의 통합 Profile 포트를 바인딩한다. 실제 서비스는 필요할 때만 생성한다. 모든 상담이 Profile을 호출하는 것은 아니다. 실제 API의 장기 기억 저장, 신규 전략의 계산 전달, 분기별 Advice 후 종합 실행은 아직 별도 연동 대상이다.
 
 | 구성 | 책임 | 책임 범위 밖 |
 |---|---|---|
@@ -299,7 +299,7 @@ Supervisor는 템플릿에서 요구하는 정보의 종류 및 scope를 정의�
 
 ### 6.2 `prepare_context` 입출력
 
-`services/ports.py`의 `SupervisorPorts.prepare_context`에 인증된 실제 함수가 주입되어야 한다. `services/integration.py`의 `bind_authenticated_ports`가 연결 경계이다. `context/profile/profile_contract.py`의 `VERSION = 'profile.prepare_context.v1'`을 기준으로 아래 계약을 맞춘다. **실제 팀원의 신규 Profile 구현 및 API 바인딩은 아직 제공되지 않아 아래 구조는 현재 Supervisor의 연동 제안 계약이다.** 기존 `resolve_context` 및 분리된 Profile/Memory 포트는 호환 경로로 유지한다.
+`api/chat.py`는 기존 `bind_authenticated_ports` 호출 후 `services/chat_context.py`의 `bind_chat_context`로 인증된 사용자·상담·turn·현재 발화를 고정한다. 필요 시 Profile의 `create_unified_profile_agent`와 팀원이 구현한 `bind_supervisor_context_port`를 사용한다. `context/profile/profile_contract.py`의 `VERSION = 'profile.prepare_context.v1'`은 기존대로 유지한다. 요청/응답 변환을 Supervisor에서 중복 구현하지 않는다. 기존 `resolve_context` 및 분리된 Profile/Memory 포트는 보호된 상담·기존 실행계획·개발용 호환 경로로 유지한다. 호출 오류는 기존 분리형 저장/조회로 자동 재시도하지 않는다.
 
 요청 필드:
 
@@ -345,7 +345,16 @@ Supervisor는 템플릿에서 요구하는 정보의 종류 및 scope를 정의�
 
 Profile은 월 70만 원을 현재 사용자 입력으로 확인하고, 24개월은 변경되지 않은 이전 값임을 확인한 뒤 반환할 수 있다. 이때 70만 원에는 현재 turn과 원문 인용, 24개월에는 원래 이전 source_ref를 유지한다. 위 JSON은 전체 wire payload가 아니다. 실제 식별자는 서버가 생성한다.
 
-### 6.3 Memory 조회/저장
+### 6.3 운영 그래프 연결 및 추가 질문 재개
+
+인증된 Chat API → `bind_chat_context` → Supervisor 템플릿 선택/Composer → `prepared_runtime.prepare` → Profile `bind_supervisor_context_port` → `decode_response` → 검증된 MainState 패치 → `plan_validator`/`ask_user` → Dispatcher → 전문 Agent → Collector → Final Advice. 공개 조회, 이미 충족된 순수 계산, 기존 승인·실행계획 보호 경로는 보존한다.
+
+- Profile의 필수 질문은 재판단 LLM 없이 기존 `pending_input`으로 발행한다. 안전하게 표현 가능한 신규 질문에 한해 기존 `consultation_context.profile_preparation`에 서버 검증된 템플릿 경로를 보관하고, `consultation_followup_final.prepare_turn`이 같은 원래 상담에서 복원한다. 답변이 모두 해결된 경우 재분류 없이 원래 요구 정보와 검증된 답변을 새 turn의 통합 포트에 전달한다. 기존 작업계획, 분기 질문 및 승인 경로는 기존 로직 유지.
+- `memory.scoped_context`는 검증된 업무별 과거 참조로만 저장한다. 기존 `retrieved` 추천/검색 입력으로 평탄화하지 않는다. 기존 최상위 MainState 스키마에 Key를 추가하지 않는다.
+- 복수 업무의 동일 필드 충돌은 독립 scope를 보존하며 공통 입력으로 합치지 않는다. 현행 Profile 필드 별칭과 순수 계산의 동명 입력 충돌은 기존 계산 질문 경로로 제한한다.
+- 통합 `prepare_context`는 Profile 쪽 `allow_save=False` 계약을 유지한다. 명시적 프로필 등록·수정의 기존 인증/동의/승인 경로는 계속 작동한다. `record_memory`의 실제 검증된 이벤트 발행과 임베딩 후처리는 이 입력 전달 패치에서 활성화하지 않는다.
+
+### 6.4 Memory 조회/저장
 
 | 정책 | 적용 |
 |---|---|
@@ -464,7 +473,7 @@ CLI의 `semantic_routing_enabled`, `decision_model`, `decision_llm_calls`, `plan
 | 의미 기반 업무 템플릿 선택 및 상담 관계 | native 선택 경로 연결; 실제 Luna 호출 미검증 |
 | 47개 업무 registry / 12개 비교 유형 | 기존 43개 보존, 4개 업무 통합; 실제 연동 검증 필요 |
 | 일반 조합과 독립 전략 분리 | 등록 레시피 및 검증 경계 구현 |
-| 통합 `prepare_context` | 계약 및 선택적 인증 포트 구현, 실제 Profile 연결 필요 |
+| 통합 `prepare_context` | Chat API의 인증 포트와 Profile v1 Adapter 연결, 전체 로컬/실서비스 검증 필요 |
 | 단기 기억 | 공통 State용 참조 구현, API 6줄 연동 필요; 동일 범위의 제한적 값 승계 |
 | 사용자 지정 전략 비율 및 다양한 표현 | 일부 파서 누락 및 기본 비율 우선 문제 남음 |
 | 신규 목표 배분/조달 | guidance_only, 실제 수치·검색 연결 검증 필요 |
@@ -478,7 +487,7 @@ CLI의 `semantic_routing_enabled`, `decision_model`, `decision_llm_calls`, `plan
 
 ## 11. 남은 연동 및 완료 기준
 
-1. 팀원의 실제 Profile 구현에 `prepare_context` 계약/인증 포트, 현재 발화의 의미 추출과 원래 출처 보존, 저장 결과·Memory 상태를 연결한다. 추가 질문 이후 재호출 및 `record_memory`도 실제 API에서 검증한다.
+1. 통합 Profile 호출·반환 및 추가 질문 재개를 실제 DB/Session/Graph 환경에서 검증한다. `record_memory`의 검증된 완료/사용자 결정 이벤트는 별도 연결한다.
 2. Session 최소 연결 적용 후 단일 세션 내 `신규 → 조건 수정 → 업무 확장 → 새 상담 → 기존 시나리오 선택`을 확인한다. 다른 사용자/다른 상담의 값이 섞이지 않으며 실패·거부·미확정 값이 승계되지 않는지 검증한다.
 3. Luna/선택 모델의 금액·표현 변형, 복합 의도·부정 조건·참조의 모호성에 대해 골든 라벨 및 실제 분류 오류를 측정한다. 템플릿 선택이 기존 보호 및 fast path와 충돌하는지도 확인한다.
 4. 실제 Dispatcher/Fund의 분기별 금액/조건 전달, 사용자 명시 배분 비율의 우선 적용, 공통 예산 중복 방지, 저축/부채/순자산/비용 비교 기준을 검증한다. 신규 전략의 실행 차단은 검증 후에만 해제한다.
