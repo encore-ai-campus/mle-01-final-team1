@@ -103,16 +103,21 @@ def _coverage(resolved, scope, refs, *, general=False):
     omissions = [x for x in resolved.omissions if x.get('task_id') in scope]
     excluded = [tid for tid in scope if tid in resolved.excluded]
     outcomes = [o for o in resolved.outcomes if o.get('source_task_id') in scope]
-    # A completed no-match/partial search is a useful result, not a verified
-    # candidate. Accepted tasks without any references/outcome are not usable.
+    # Track usability per task, not merely per stage. One successful task
+    # must not conceal another accepted task that produced no usable evidence.
+    usable_tasks = {resolved.items[k]['payload'].get('source_task_id') for k in refs}
+    usable_tasks.update(o.get('source_task_id') for o in outcomes)
+    unusable = [tid for tid in scope if tid in accepted and tid not in usable_tasks]
+    # A completed no-match/partial search is useful evidence of its scope, not
+    # proof that a candidate exists.
     usable = bool(refs or outcomes)
     if not accepted or not usable:
         status = 'completed' if general and not scope else 'blocked'
     else:
-        status = 'partial' if missing or blocked or omissions or any(o.get('outcome') != 'found' for o in outcomes) else 'completed'
+        status = 'partial' if missing or blocked or omissions or unusable or any(o.get('outcome') != 'found' for o in outcomes) else 'completed'
     return {'status': status, 'accepted_runs': accepted, 'blocked': blocked, 'omissions': omissions,
             'excluded_task_ids': excluded, 'unaccepted_task_ids': [tid for tid in scope if tid not in accepted],
-            'missing_task_ids': missing, 'reference_counts': dict(Counter(resolved.items[k]['kind'] for k in refs))}
+            'missing_task_ids': missing, 'unusable_task_ids': unusable, 'reference_counts': dict(Counter(resolved.items[k]['kind'] for k in refs))}
 
 
 def evaluate_stage(state, resolved, stage):
@@ -141,6 +146,7 @@ def evaluate_stage(state, resolved, stage):
                             'dependency_task_ids': [tid for tid in group_scope if tid not in group['task_ids']],
                             'refs': group_refs, 'status': checked['status'],
                             'missing_task_ids': checked['missing_task_ids'],
+                            'unusable_task_ids': checked['unusable_task_ids'],
                             'reference_counts': checked['reference_counts']})
     return {**stage, **coverage, 'template_hints': hints,
             'hint_guidance': [{'template_id': tid, 'guidance': strategy_for(tid).guidance} for tid in hints],

@@ -38,12 +38,7 @@ class HierarchyTests(TestCase):
                 self.assertEqual(strategy_for(tid).id, group)
         self.assertEqual(strategy_for('contract_switch').id, 'contract')
         self.assertEqual(strategy_for('unknown').id, 'neutral')
-        try:
-            from agent.supervisor.node_planning.registry import REGISTRY as supervisor_registry
-        except ModuleNotFoundError as exc:
-            if exc.name and (exc.name == 'agent.supervisor.node_planning' or exc.name == 'agent.supervisor.node_planning.registry'):
-                return  # legacy Supervisor
-            raise
+        from agent.supervisor.planning.tasks.registry import REGISTRY as supervisor_registry
         self.assertEqual(set(REGISTRY), set(supervisor_registry))
 
     def test_direct_template(self):
@@ -137,7 +132,8 @@ class HierarchyTests(TestCase):
         r, cmp, ctx = prepare_advice(s)
         h = ctx['advice_hierarchy']; self.assertEqual(h['synthesis']['mode'],'scenario_then_synthesis')
         native = synthesizer.native_module()
-        self.assertEqual(h['synthesis']['native_contract'], 'validated' if native is not None else 'legacy_unavailable')
+        self.assertIsNotNone(native)
+        self.assertEqual(h['synthesis']['native_contract'], 'validated')
         self.assertEqual(h['synthesis']['coverage'], 'all_branch_outputs_present')
         self.assertFalse(h['synthesis']['ranking_authorized'])
         self.assertEqual(cmp['status'], 'comparable_metrics')
@@ -195,11 +191,13 @@ class HierarchyTests(TestCase):
         self.assertEqual(result['diagnostics']['code'], 'SCENARIO_EXECUTION_NOT_VERIFIED')
         self.assertEqual(result['status'], 'blocked'); self.assertEqual(model.calls,0)
 
-    def test_legacy_layout_still_composes(self):
+    def test_missing_native_layout_blocks_model(self):
+        model = ReplayModel()
         with patch.object(synthesizer,'native_module',return_value=None):
-            result = run_final_advice(case('scenario'), model=ReplayModel())
-        self.assertEqual(result['status'],'draft_ready', result['diagnostics'])
-        self.assertEqual(result['diagnostics']['advice_hierarchy']['synthesis']['native_contract'],'legacy_unavailable')
+            result = run_final_advice(case('scenario'), model=model)
+        self.assertEqual(result['status'], 'blocked', result['diagnostics'])
+        self.assertEqual(result['diagnostics']['code'], 'ADVICE_SCENARIO_CONTRACT_UNAVAILABLE')
+        self.assertEqual(model.calls, 0)
 
     def test_native_layout_rejection_blocks_model(self):
         class InvalidLayout:

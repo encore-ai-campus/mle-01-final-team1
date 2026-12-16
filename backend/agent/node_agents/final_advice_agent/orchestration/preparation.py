@@ -24,12 +24,16 @@ def resolve_for_advice(state, *, general=False):
         raise AdviceBlocked('SCENARIO_EXECUTION_NOT_VERIFIED')
     comparison = compare_if_needed(resolved) if general or resolved.accepted else None
     synthesis['metric_comparison'] = (comparison or {}).get('status', 'not_requested')
-    if synthesis['native_contract'] == 'identity_or_coverage_rejected':
-        # Do not expose difference references after a rejected native identity check.
-        if comparison and comparison.get('kind') == 'scenario':
-            comparison = {**comparison, 'status': 'not_comparable', 'rows': [],
-                          'warnings': ['시나리오 실행 식별자 검증이 완료되지 않아 종합 비교를 보류합니다.']}
-        synthesis['metric_comparison'] = (comparison or {}).get('status', 'not_requested')
+    # Incomplete branches cannot authorize a cross-strategy difference or
+    # ranking. Keep each approved branch's metrics and evidence intact.
+    if (synthesis['coverage'] == 'partial' and comparison
+            and comparison.get('kind') == 'scenario'):
+        reason = ('시나리오 실행 식별자 검증이 완료되지 않아 종합 비교를 보류합니다.'
+                  if synthesis['native_contract'] == 'identity_or_coverage_rejected'
+                  else '일부 전략의 검증 결과가 부족하여 종합 차이 비교를 보류합니다.')
+        comparison = {**comparison, 'status': 'not_comparable', 'rows': [],
+                      'warnings': list(dict.fromkeys([*comparison['warnings'], reason]))}
+        synthesis['metric_comparison'] = comparison['status']
     if synthesis['coverage'] == 'partial' and len(resolved.scenarios) > 1:
         resolved.warnings.append('일부 전략의 결과 또는 조건이 부족하여 전체 전략의 우열을 확정하지 않습니다.')
     add_difference_refs(resolved, comparison)
