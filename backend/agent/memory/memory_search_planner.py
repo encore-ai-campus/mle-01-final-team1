@@ -1,4 +1,4 @@
-﻿from .memory_search_validation import (
+from .memory_search_validation import (
     validate_memory_search_request,
 )
 
@@ -12,6 +12,8 @@ def build_memory_search_request(
     consultation_id=None,
     event_id=None,
     memory_types=None,
+    recommendation_category=None,
+    decision=None,
     latest=False,
     limit=5,
 ):
@@ -50,6 +52,12 @@ def build_memory_search_request(
     if event_id is not None:
         request["event_id"] = event_id
 
+    if recommendation_category is not None:
+        request["recommendation_category"] = recommendation_category
+
+    if decision is not None:
+        request["decision"] = decision
+
     # Exact keyword search can also use consultation filters.
     if exact_keyword is not None:
         request["search_mode"] = "keyword"
@@ -74,6 +82,8 @@ def build_memory_search_request(
     elif (
         consultation_id is not None
         or event_id is not None
+        or recommendation_category is not None
+        or decision is not None
         or latest
     ):
         request["search_mode"] = "metadata"

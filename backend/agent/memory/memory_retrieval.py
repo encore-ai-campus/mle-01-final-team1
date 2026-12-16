@@ -1,4 +1,4 @@
-﻿from .memory_record_validation import (
+from .memory_record_validation import (
     validate_memory_owner,
 )
 from .memory_search_planner import (
@@ -27,6 +27,8 @@ def retrieve_consultation_memory(
     consultation_id=None,
     event_id=None,
     memory_types=None,
+    recommendation_category=None,
+    decision=None,
     latest=False,
     limit=5,
     embedding_service=None,
@@ -43,6 +45,8 @@ def retrieve_consultation_memory(
             consultation_id=consultation_id,
             event_id=event_id,
             memory_types=memory_types,
+            recommendation_category=recommendation_category,
+            decision=decision,
             latest=latest,
             limit=limit,
         )
