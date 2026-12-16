@@ -35,7 +35,10 @@ def run(case,opts):
         if 'expected_retrieval_status' in exp:checks.append(exact('memory_retrieval_status','memory',normalized['retrieval_status'],exp['expected_retrieval_status']))
         return record(case,{'writes':writes,'raw_retrieval':raw,'normalized_retrieval':normalized,'returned_memory_labels':returned},checks,metrics=metrics,observations={**obs,'boundary':'legacy_memory_service_plus_supervisor_normalizer','profile_memory_integration_measured':False})
     if kind=='profile_memory_integration':
-        raise NotSupported('Integrated Profile prepare_context/record_memory and authenticated adapter not connected; legacy memory tests are separate')
+        if inp.get('request', {}).get('operation') not in {'prepare_context', 'record_memory'}:
+            raise NotSupported('Old target placeholder lacks an executable unified contract')
+        from .unified_evaluator import run as run_unified
+        return run_unified(case, opts)
     if kind=='profile_db_regression':
         raise NotSupported('DB-backed approval and write require dedicated disposable database integration; not simulated')
     from agent.profile.profile_agent import run_profile_agent
