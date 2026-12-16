@@ -50,6 +50,14 @@ def judge_view(actual, calls):
     requirements = None
     if isinstance(request, dict):
         requirements = {k: deepcopy(request[k]) for k in ('required_information', 'optional_information', 'conditional_information', 'memory') if k in request}
+    wire = []
+    for call in actual.get('port_calls', []):
+        if call.get('port') != 'prepare_context':
+            continue
+        req = call.get('request') or {}
+        res = call.get('response') or {}
+        wire.append({'request': {k: deepcopy(req[k]) for k in ('required_fields', 'optional_fields', 'conditional_fields', 'known_information', 'validated_answers', 'memory_policy', 'memory_scopes', 'allow_long_term_memory') if k in req},
+                     'response': {k: deepcopy(res[k]) for k in ('status', 'resolved_information', 'missing_information', 'pending_questions', 'memory_context', 'profile_updates') if k in res}})
     # Only actual emitted work, not question copies / draft blueprints. Keep the
     # real pending question contract separate from the work requirements.
     return {'next_node': actual.get('next_node'), 'effective_template': actual.get('effective_template'),
@@ -58,7 +66,7 @@ def judge_view(actual, calls):
             'pending_input': deepcopy(patch.get('pending_input', [])), 'phase': patch.get('phase'),
             'requirements': requirements, 'resolved_information': deepcopy(composed[-1].get('resolved_information')) if composed else None,
             'missing_information': deepcopy(composed[-1].get('missing_information')) if composed else None,
-            'calls': deepcopy(calls), 'profile_reads': deepcopy(actual.get('profile_reads', [])),
+            'calls': deepcopy(calls), 'prepare_context': wire, 'profile_reads': deepcopy(actual.get('profile_reads', [])),
             'memory_requests': deepcopy(actual.get('memory_requests', [])),
             'intent': {k: deepcopy(v) for k, v in (patch.get('intent') or {}).items() if k not in {'purpose', 'question', 'user_query'}},
             'profile_changes': {k: deepcopy(patch[k]) for k in ('basic_profile_changes', 'financial_profile_changes') if k in patch}}

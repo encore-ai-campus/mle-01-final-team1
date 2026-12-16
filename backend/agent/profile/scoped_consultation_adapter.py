@@ -11,7 +11,6 @@ from agent.profile.numeric_uncertainty import (
     has_uncertain_numeric_expression,
 )
 from agent.profile.result_validation import (
-    information_key,
     validate_information_result,
 )
 from agent.profile.supervisor_request_adapter import (

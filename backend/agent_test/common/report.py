@@ -80,7 +80,7 @@ def report(out, rows, metadata, config):
     for key in ('llm_calls','total_tokens','judge_calls','judge_total_tokens'):
         known=[r['observations'][key] for r in rows if type(r.get('observations',{}).get(key)) is int]
         summary[key]={'sum':sum(known),'n':len(known)} if known else None
-    roles=('decision_calls','planner_calls','profile_calls','memory_calls','advice_snapshot_calls','advice_calls','decision_tokens','planner_tokens','advice_tokens','replay_calls')
+    roles=('decision_calls','planner_calls','profile_calls','memory_calls','advice_snapshot_calls','advice_calls','decision_tokens','planner_tokens','advice_tokens','replay_calls','context_prepare_calls','legacy_profile_calls','legacy_memory_calls','integrated_memory_requests','classification_calls','fallback_calls','profile_reads','snapshot_reads','profile_writes','memory_writes','embedding_calls')
     summary['role_observations']={}
     for key in roles:
         known=[r['observations'][key] for r in rows if type(r.get('observations',{}).get(key)) is int]

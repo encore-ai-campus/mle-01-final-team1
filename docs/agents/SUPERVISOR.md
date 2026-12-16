@@ -50,7 +50,7 @@ flowchart TD
     O -. 추후 record_memory 연결 .-> P
 ```
 
-위 흐름의 통합 Profile 호출은 서버 바인딩이 제공된 경우에 활성화한다. 모든 상담이 Profile을 호출하는 것은 아니다. 실제 API의 장기 기억 저장, 신규 전략의 계산 전달, 분기별 Advice 후 종합 실행은 아직 별도 연동 대상이다.
+일반 Chat API는 인증된 요청 단위의 통합 Profile 포트를 바인딩한다. 실제 서비스는 필요할 때만 생성한다. 모든 상담이 Profile을 호출하는 것은 아니다. 실제 API의 장기 기억 저장, 신규 전략의 계산 전달, 분기별 Advice 후 종합 실행은 아직 별도 연동 대상이다.
 
 | 구성 | 책임 | 책임 범위 밖 |
 |---|---|---|
@@ -299,7 +299,7 @@ Supervisor는 템플릿에서 요구하는 정보의 종류 및 scope를 정의�
 
 ### 6.2 `prepare_context` 입출력
 
-`services/ports.py`의 `SupervisorPorts.prepare_context`에 인증된 실제 함수가 주입되어야 한다. `services/integration.py`의 `bind_authenticated_ports`가 연결 경계이다. `context/profile/profile_contract.py`의 `VERSION = 'profile.prepare_context.v1'`을 기준으로 아래 계약을 맞춘다. **실제 팀원의 신규 Profile 구현 및 API 바인딩은 아직 제공되지 않아 아래 구조는 현재 Supervisor의 연동 제안 계약이다.** 기존 `resolve_context` 및 분리된 Profile/Memory 포트는 호환 경로로 유지한다.
+`api/chat.py`는 기존 `bind_authenticated_ports` 호출 후 `services/chat_context.py`의 `bind_chat_context`로 인증된 사용자·상담·turn·현재 발화를 고정한다. 필요 시 Profile의 `create_unified_profile_agent`와 팀원이 구현한 `bind_supervisor_context_port`를 사용한다. `context/profile/profile_contract.py`의 `VERSION = 'profile.prepare_context.v1'`은 기존대로 유지한다. 요청/응답 변환을 Supervisor에서 중복 구현하지 않는다. 기존 `resolve_context` 및 분리된 Profile/Memory 포트는 보호된 상담·기존 실행계획·개발용 호환 경로로 유지한다. 호출 오류는 기존 분리형 저장/조회로 자동 재시도하지 않는다.
 
 요청 필드:
 
@@ -345,7 +345,16 @@ Supervisor는 템플릿에서 요구하는 정보의 종류 및 scope를 정의�
 
 Profile은 월 70만 원을 현재 사용자 입력으로 확인하고, 24개월은 변경되지 않은 이전 값임을 확인한 뒤 반환할 수 있다. 이때 70만 원에는 현재 turn과 원문 인용, 24개월에는 원래 이전 source_ref를 유지한다. 위 JSON은 전체 wire payload가 아니다. 실제 식별자는 서버가 생성한다.
 
-### 6.3 Memory 조회/저장
+### 6.3 운영 그래프 연결 및 추가 질문 재개
+
+인증된 Chat API → `bind_chat_context` → Supervisor 템플릿 선택/Composer → `prepared_runtime.prepare` → Profile `bind_supervisor_context_port` → `decode_response` → 검증된 MainState 패치 → `plan_validator`/`ask_user` → Dispatcher → 전문 Agent → Collector → Final Advice. 공개 조회, 이미 충족된 순수 계산, 기존 승인·실행계획 보호 경로는 보존한다.
+
+- Profile의 필수 질문은 재판단 LLM 없이 기존 `pending_input`으로 발행한다. 안전하게 표현 가능한 신규 질문에 한해 기존 `consultation_context.profile_preparation`에 서버 검증된 템플릿 경로를 보관하고, `consultation_followup_final.prepare_turn`이 같은 원래 상담에서 복원한다. 답변이 모두 해결된 경우 재분류 없이 원래 요구 정보와 검증된 답변을 새 turn의 통합 포트에 전달한다. 기존 작업계획, 분기 질문 및 승인 경로는 기존 로직 유지.
+- `memory.scoped_context`는 검증된 업무별 과거 참조로만 저장한다. 기존 `retrieved` 추천/검색 입력으로 평탄화하지 않는다. 기존 최상위 MainState 스키마에 Key를 추가하지 않는다.
+- 복수 업무의 동일 필드 충돌은 독립 scope를 보존하며 공통 입력으로 합치지 않는다. 현행 Profile 필드 별칭과 순수 계산의 동명 입력 충돌은 기존 계산 질문 경로로 제한한다.
+- 통합 `prepare_context`는 Profile 쪽 `allow_save=False` 계약을 유지한다. 명시적 프로필 등록·수정의 기존 인증/동의/승인 경로는 계속 작동한다. `record_memory`의 실제 검증된 이벤트 발행과 임베딩 후처리는 이 입력 전달 패치에서 활성화하지 않는다.
+
+### 6.4 Memory 조회/저장
 
 | 정책 | 적용 |
 |---|---|
@@ -356,6 +365,20 @@ Profile은 월 70만 원을 현재 사용자 입력으로 확인하고, 24개월
 `required`는 지칭 대상 해결의 필요성을 의미하며, 매번 DB 검색을 강제하는 의미가 아니다. 검증된 현재 세션/스냅샷으로 충분할 수 있다. 과거 기록을 현재 금융 조건·실제 보유 계약·현재 금리/정책 자격으로 자동 승계하지 않는다. 장기 기억은 상담 연속성 목적에만 사용하며 신규 상품 검색 필터·리랭킹에 과거 선호를 자동 적용하지 않는다. 명시적 기억 사용 금지, 인증 및 조회 상태를 존중한다. 과거 추천을 현재와 비교할 때는 현재 검색 근거를 다시 확인한다.
 
 통합 Profile 계획은 `consultation_summary`, `recommendation`, `user_decision` 세 종류의 기억을 관리한다. 메타데이터·벡터 검색, 저장 정책, DB 마이그레이션, 이벤트 중복 방지는 Profile 내부 개발 범위이다. `record_memory`는 Supervisor 포트 등록만 제공하며 실제 Chat API 응답 확정 이후의 호출은 연동이 필요하다. 가상 비교 조건이나 추론된 선호를 실제 Profile/결정으로 저장하지 않는다. 기억 조회·저장 실패는 독립 상담이 가능한 경우 전체 응답 실패로 확대하지 않는다.
+
+### 6.5 장기 기억 저장 메타데이터
+
+Supervisor의 검증된 반환 경계에서 기존 `MainState.memory_candidates`에 최대 한 개의 저장 판단용 메타데이터를 게시한다. 새 MainState 최상위 Key 및 추가 LLM 호출은 없다. Profile Agent에 저장 명령이나 동의 여부를 전달하는 계약이 아니다.
+
+```json
+{"memory_candidates": [{"consultation_kind": "recommendation", "consultation_purpose": "월 납입 적금 추천", "is_hypothetical": false}]}
+```
+
+- `consultation_kind`: 등록 템플릿 기반 매핑. 금융 전략/로드맵이 포함된 경우 금융 계획이 우선하며 단순 공개 조회/산술은 개인화 추천으로 확대하지 않는다.
+- `consultation_purpose`: 검증된 `intent.purpose` 재사용.
+- `is_hypothetical`: 기존 Decision 응답에 실제/가상/불명확 판단과 원문 근거를 추가한다. 기존 응답 형식은 불명확으로 호환된다. 저장 금지 또는 기억 사용 금지, 불명확, 근거 없음은 후보를 생성하지 않는다. 실제 사용자의 미래 계획 및 전략 비교 자체는 가상 상담이 아니다.
+- 별도 분류를 생략하는 기존 직접/보호 경로는 실제 여부를 확정할 수 없으면 저장 후보를 만들지 않는다. 검증된 통합 Profile 질문 재개는 구조화 답변에 한해 원래 판단을 복원하고, 자유 서술 답변은 가상/저장 의사가 달라질 수 있으므로 안전하게 생략한다. 동일 turn의 실행 재계획은 후보를 유지하되 신규 turn에서는 기존 초기화 계약을 적용한다.
+- 호출자는 상담 완료/부분 완료 및 Final Advice 검증, 인증된 owner와 현재 turn, 안정적인 event ID를 확인한 뒤 기존 Profile·Memory의 `record_memory` 정책에 위 세 값을 전달한다. 후보가 없으면 저장을 생략한다. 사용자 의사결정 이벤트, PostgreSQL 쓰기 및 임베딩은 별도 Profile 운영 연동이다.
 
 ## 7. 단기 기억과 연속 상담 (v0.6)
 
@@ -464,12 +487,12 @@ CLI의 `semantic_routing_enabled`, `decision_model`, `decision_llm_calls`, `plan
 | 의미 기반 업무 템플릿 선택 및 상담 관계 | native 선택 경로 연결; 실제 Luna 호출 미검증 |
 | 47개 업무 registry / 12개 비교 유형 | 기존 43개 보존, 4개 업무 통합; 실제 연동 검증 필요 |
 | 일반 조합과 독립 전략 분리 | 등록 레시피 및 검증 경계 구현 |
-| 통합 `prepare_context` | 계약 및 선택적 인증 포트 구현, 실제 Profile 연결 필요 |
+| 통합 `prepare_context` | Chat API의 인증 포트와 Profile v1 Adapter 연결, 전체 로컬/실서비스 검증 필요 |
 | 단기 기억 | 공통 State용 참조 구현, API 6줄 연동 필요; 동일 범위의 제한적 값 승계 |
 | 사용자 지정 전략 비율 및 다양한 표현 | 일부 파서 누락 및 기본 비율 우선 문제 남음 |
 | 신규 목표 배분/조달 | guidance_only, 실제 수치·검색 연결 검증 필요 |
 | 분기별 Advice → 종합 Advice | 단계/입출력 계약 제공, 실제 Final Advice/Graph 실행 미연결 |
-| 장기 기억 저장 | `record_memory` 등록 포트 제공, 실제 API 호출 미연결 |
+| 장기 기억 저장 | `memory_candidates` 메타데이터 전달 구현, 검증된 완료 이벤트의 `record_memory` API 호출은 Profile 연동 범위 |
 | 기존 실행/검증/승인/질문·재계획 | 보존; 부모 프로젝트 전체 회귀 미검증 |
 
 이번 정리판에서 기존 v0.6 기능·연동 경계 테스트 74개와 구조/호환 검사 9개를 다시 실행해 **83개 통과**를 확인했다. 독립 프로토타입 fixture 테스트 52개도 별도로 통과했다. 기존 구현 본문을 import 및 직접 실행/환경 파일 위치 변경과 구분해 AST로 비교했고, 이동된 대표 모듈의 기존·새 import가 동일 객체를 반환하는지, 공개 계약 export, 등록 수(43/12), 프로토타입의 비선행 import 및 Python 3.12 문법 기준을 검사했다. 검증에 실제 기준 금액 파서와 부모 프로젝트 import용 제한 stub, 모의 선택·반환을 사용했다. 부모 프로젝트의 검색 schema 및 LangGraph 의존성이 없는 환경이므로 전체 운영 Supervisor/LLM 초기화, 실제 API·Profile·DB·Frontend와 E2E는 검증하지 못했다. 따라서 구조 정리판의 검증 범위를 실제 금융 상담 성공으로 확대해 해석하지 않는다.
@@ -478,7 +501,7 @@ CLI의 `semantic_routing_enabled`, `decision_model`, `decision_llm_calls`, `plan
 
 ## 11. 남은 연동 및 완료 기준
 
-1. 팀원의 실제 Profile 구현에 `prepare_context` 계약/인증 포트, 현재 발화의 의미 추출과 원래 출처 보존, 저장 결과·Memory 상태를 연결한다. 추가 질문 이후 재호출 및 `record_memory`도 실제 API에서 검증한다.
+1. 통합 Profile 호출·반환 및 추가 질문 재개를 실제 DB/Session/Graph 환경에서 검증한다. `record_memory`의 검증된 완료/사용자 결정 이벤트는 별도 연결한다.
 2. Session 최소 연결 적용 후 단일 세션 내 `신규 → 조건 수정 → 업무 확장 → 새 상담 → 기존 시나리오 선택`을 확인한다. 다른 사용자/다른 상담의 값이 섞이지 않으며 실패·거부·미확정 값이 승계되지 않는지 검증한다.
 3. Luna/선택 모델의 금액·표현 변형, 복합 의도·부정 조건·참조의 모호성에 대해 골든 라벨 및 실제 분류 오류를 측정한다. 템플릿 선택이 기존 보호 및 fast path와 충돌하는지도 확인한다.
 4. 실제 Dispatcher/Fund의 분기별 금액/조건 전달, 사용자 명시 배분 비율의 우선 적용, 공통 예산 중복 방지, 저축/부채/순자산/비용 비교 기준을 검증한다. 신규 전략의 실행 차단은 검증 후에만 해제한다.

@@ -421,6 +421,19 @@ def enter(supervisor, source, question, selection):
     if work is None:
         with budget_scope(supervisor.budget):
             work = load(supervisor, source, fields, query)
+    # Profile owns user-information questions. Route them directly before a
+    # planner or contract intake can regenerate questions or execute work.
+    questions=(selection.resolved_guidance or {}).get('pending_questions') or []
+    if selection.prepared_context is not None and questions and not selection.scope_collision:
+        from agent.supervisor.engine.contracts import validate_decision
+        decision={'kind':'ask_user','reason':'통합 Profile의 필수 정보 확인',
+                  'intent':{'purpose':question,'operation':'new','supplied_values':{}},
+                  'pending_input':questions}
+        validate_decision(decision);enforce_exclusions(selection,decision)
+        supervisor.last_template_id=tid or selection.request['template_ids'][0]
+        supervisor._first_decision=decision
+        supervisor._route('advanced','profile_context_questions')
+        return work
     if selection.scenario_template in {'contract_switch','deposit_switch','policy_switch','loan_refinance','loan_repayment','debt_vs_savings','contract_maturity'}:
         supervisor._contract_intake(work)
     checked_source = source_with_reads(work)
@@ -451,16 +464,6 @@ def enter(supervisor, source, question, selection):
             supervisor._note('SEMANTIC_RECIPE_REJECTED',error_type=type(exc).__name__)
     if selection.scenario_template:
         supervisor.last_template_id=tid
-        questions=(selection.resolved_guidance or {}).get('pending_questions') or []
-        if selection.prepared_context is not None and questions and not selection.scope_collision:
-            from agent.supervisor.engine.contracts import validate_decision
-            decision={'kind':'ask_user','reason':'전략 비교의 공통 필수 정보 확인',
-                      'intent':{'purpose':question,'operation':'new','supplied_values':{}},
-                      'pending_input':questions}
-            validate_decision(decision);enforce_exclusions(selection,decision)
-            supervisor._first_decision=decision
-            supervisor._route('advanced','scenario_context_questions')
-            return work
         # Reuse existing proven native gates for contract comparisons, never
         # publish a structural preview as a production plan.
         if not draft_only(tid):
@@ -524,6 +527,8 @@ def enforce_exclusions(selection, decision):
         raise SupervisorContractError('SCENARIO_AMOUNT_BINDING_NOT_VERIFIED: 신규 배분 비교는 실행 미지원. 검증된 단일 범위 계산/정보만 발행하고 나머지는 조건부 한계로 안내하세요.')
     if selection.prepared_context is not None:
         ctx=selection.prepared_context
+        if ctx['questions']:
+            raise SupervisorContractError('REQUIRED_CONTEXT_QUESTIONS_PENDING: 해결되지 않은 Profile 질문이 있습니다.')
         if any(m['policy']=='required' and ctx['memory'].get(m['scope'],{}).get('reference_status')!='resolved'
                for m in selection.request['memory']['scopes']):
             raise SupervisorContractError('HISTORICAL_REFERENCE_UNRESOLVED: 이전 대상을 확인하지 못한 상태로 비교하지 마세요.')

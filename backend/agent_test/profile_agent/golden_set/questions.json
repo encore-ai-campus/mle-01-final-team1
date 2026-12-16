@@ -383,21 +383,202 @@
   {
     "case_id": "PRO-MEM-TARGET-001",
     "kind": "profile_memory_integration",
-    "category": "profile_memory_integration",
-    "question": "이전 적금 정보와 선호도를 프로필 에이전트 한 곳에서 요청",
+    "category": "unified_profile_context",
+    "question": "예전에 검토한 저축 상담 내용을 참고해줘.",
     "modes": [
       "fixture",
       "live"
     ],
     "input": {
       "request": {
-        "instruction": "이전 적금 추천과 유용한 선호도를 조회해 줘",
-        "is_temporary": true,
-        "current_profile": {},
-        "memory_request": {
-          "query": "적금"
+        "contract_version": "profile.prepare_context.v1",
+        "operation": "prepare_context",
+        "request_id": "ctx_PRO-MEM-TARGET-001",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "consultation_purpose": "독립 프로필 문맥 평가",
+        "objectives": [
+          {
+            "scope": "template:saving_recommendation",
+            "objective": "상담에 필요한 정보 확인",
+            "quote": "예전에 검토한 저축 상담 내용을 참고해줘.",
+            "constraints": []
+          }
+        ],
+        "user_query": "예전에 검토한 저축 상담 내용을 참고해줘.",
+        "latest_user_message": "예전에 검토한 저축 상담 내용을 참고해줘.",
+        "required_fields": [],
+        "optional_fields": [],
+        "conditional_fields": [],
+        "memory_required": false,
+        "memory_policy": "if_relevant",
+        "memory_purpose": "이전 저축 상담 확인",
+        "memory_scopes": [
+          {
+            "scope": "template:saving_recommendation",
+            "policy": "if_relevant",
+            "purpose": [
+              "이전 저축 상담 확인"
+            ],
+            "reference": "",
+            "allow_long_term": true
+          }
+        ],
+        "allow_long_term_memory": true,
+        "allow_user_question": true,
+        "known_information": [],
+        "validated_answers": []
+      },
+      "classification": {
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement"
+      },
+      "memory_catalog": [
+        {
+          "owner": "00000000-0000-4000-8000-000000000001",
+          "record": {
+            "memory_id": "memory_advice_relevant",
+            "memory_type": "recommendation",
+            "consultation_id": "old_consultation",
+            "event_id": "old_event_advice_relevant",
+            "content": "한빛정기적금 이전 상담 결과",
+            "source_ref": "advice_relevant",
+            "target_ref": null,
+            "created_at": "2026-12-15T00:00:00+00:00",
+            "event_at": "2026-12-15T00:00:00+00:00",
+            "similarity_score": 0.9,
+            "metadata": {
+              "origin": "finpath_consultation_memory_v1",
+              "status": "active",
+              "recommendations": [
+                {
+                  "candidate_id": "old_candidate_advice_relevant",
+                  "name": "한빛정기적금",
+                  "institution_name": "합성은행",
+                  "agent": "product",
+                  "category": "savings"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "owner": "00000000-0000-4000-8000-000000000001",
+          "record": {
+            "memory_id": "memory_advice_low_score",
+            "memory_type": "recommendation",
+            "consultation_id": "old_consultation",
+            "event_id": "old_event_advice_low_score",
+            "content": "한빛정기적금 이전 상담 결과",
+            "source_ref": "advice_low_score",
+            "target_ref": null,
+            "created_at": "2026-12-15T00:00:00+00:00",
+            "event_at": "2026-12-15T00:00:00+00:00",
+            "similarity_score": 0.1,
+            "metadata": {
+              "origin": "finpath_consultation_memory_v1",
+              "status": "active",
+              "recommendations": [
+                {
+                  "candidate_id": "old_candidate_advice_low_score",
+                  "name": "한빛정기적금",
+                  "institution_name": "합성은행",
+                  "agent": "product",
+                  "category": "savings"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "owner": "00000000-0000-4000-8000-000000000002",
+          "record": {
+            "memory_id": "memory_advice_foreign",
+            "memory_type": "recommendation",
+            "consultation_id": "old_consultation",
+            "event_id": "old_event_advice_foreign",
+            "content": "한빛정기적금 이전 상담 결과",
+            "source_ref": "advice_foreign",
+            "target_ref": null,
+            "created_at": "2026-12-15T00:00:00+00:00",
+            "event_at": "2026-12-15T00:00:00+00:00",
+            "similarity_score": 0.9,
+            "metadata": {
+              "origin": "finpath_consultation_memory_v1",
+              "status": "active",
+              "recommendations": [
+                {
+                  "candidate_id": "old_candidate_advice_foreign",
+                  "name": "한빛정기적금",
+                  "institution_name": "합성은행",
+                  "agent": "product",
+                  "category": "savings"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "owner": "00000000-0000-4000-8000-000000000001",
+          "record": {
+            "memory_id": "memory_advice_inactive",
+            "memory_type": "recommendation",
+            "consultation_id": "old_consultation",
+            "event_id": "old_event_advice_inactive",
+            "content": "한빛정기적금 이전 상담 결과",
+            "source_ref": "advice_inactive",
+            "target_ref": null,
+            "created_at": "2026-12-15T00:00:00+00:00",
+            "event_at": "2026-12-15T00:00:00+00:00",
+            "similarity_score": 0.9,
+            "metadata": {
+              "origin": "finpath_consultation_memory_v1",
+              "status": "inactive",
+              "recommendations": [
+                {
+                  "candidate_id": "old_candidate_advice_inactive",
+                  "name": "한빛정기적금",
+                  "institution_name": "합성은행",
+                  "agent": "product",
+                  "category": "savings"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "owner": "00000000-0000-4000-8000-000000000001",
+          "record": {
+            "memory_id": "memory_advice_untrusted",
+            "memory_type": "recommendation",
+            "consultation_id": "old_consultation",
+            "event_id": "old_event_advice_untrusted",
+            "content": "한빛정기적금 이전 상담 결과",
+            "source_ref": "advice_untrusted",
+            "target_ref": null,
+            "created_at": "2026-12-15T00:00:00+00:00",
+            "event_at": "2026-12-15T00:00:00+00:00",
+            "similarity_score": 0.9,
+            "metadata": {
+              "origin": "legacy",
+              "status": "active",
+              "recommendations": [
+                {
+                  "candidate_id": "old_candidate_advice_untrusted",
+                  "name": "한빛정기적금",
+                  "institution_name": "합성은행",
+                  "agent": "product",
+                  "category": "savings"
+                }
+              ]
+            }
+          }
         }
-      }
+      ]
     }
   },
   {
@@ -814,96 +995,1493 @@
   {
     "case_id": "PRO-V2-TARGET-01",
     "kind": "profile_memory_integration",
-    "category": "profile_memory_integration",
-    "question": "현재 세션에 필요한 값이 모두 있으면 장기 기억 DB 조회를 생략한다.",
+    "category": "unified_profile_context",
+    "question": "지금 진행 중인 적금 상담을 이어서 검토해줘.",
     "modes": [
       "fixture",
       "live"
     ],
     "input": {
-      "target_contract": "prepare_context",
       "request": {
-        "instruction": "현재 세션에 필요한 값이 모두 있으면 장기 기억 DB 조회를 생략한다."
+        "contract_version": "profile.prepare_context.v1",
+        "operation": "prepare_context",
+        "request_id": "ctx_PRO-V2-TARGET-01",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "consultation_purpose": "독립 프로필 문맥 평가",
+        "objectives": [
+          {
+            "scope": "template:saving_recommendation",
+            "objective": "상담에 필요한 정보 확인",
+            "quote": "지금 진행 중인 적금 상담을 이어서 검토해줘.",
+            "constraints": []
+          }
+        ],
+        "user_query": "지금 진행 중인 적금 상담을 이어서 검토해줘.",
+        "latest_user_message": "지금 진행 중인 적금 상담을 이어서 검토해줘.",
+        "required_fields": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "term_months",
+            "source": "consultation",
+            "stage": "intake"
+          },
+          {
+            "scope": "template:saving_recommendation",
+            "field": "monthly_contribution_krw",
+            "source": "consultation",
+            "stage": "intake"
+          }
+        ],
+        "optional_fields": [],
+        "conditional_fields": [],
+        "memory_required": false,
+        "memory_policy": "none",
+        "memory_purpose": null,
+        "memory_scopes": [],
+        "allow_long_term_memory": false,
+        "allow_user_question": true,
+        "known_information": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "term_months",
+            "value": 24,
+            "source": "validated_session",
+            "source_ref": "turn_previous"
+          },
+          {
+            "scope": "template:saving_recommendation",
+            "field": "monthly_contribution_krw",
+            "value": 500000,
+            "source": "validated_session",
+            "source_ref": "turn_previous"
+          }
+        ],
+        "validated_answers": []
+      },
+      "classification": {
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement"
       }
     }
   },
   {
     "case_id": "PRO-V2-TARGET-02",
     "kind": "profile_memory_integration",
-    "category": "profile_memory_integration",
-    "question": "이전 상담의 필수 기억만 조회하고 현재 확정 프로필과 구분한다.",
+    "category": "unified_profile_context",
+    "question": "이전에 추천받은 한빛정기적금 기록을 확인하고 현재 소득과 구분해줘.",
     "modes": [
       "fixture",
       "live"
     ],
     "input": {
-      "target_contract": "prepare_context",
       "request": {
-        "instruction": "이전 상담의 필수 기억만 조회하고 현재 확정 프로필과 구분한다."
-      }
+        "contract_version": "profile.prepare_context.v1",
+        "operation": "prepare_context",
+        "request_id": "ctx_PRO-V2-TARGET-02",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "consultation_purpose": "독립 프로필 문맥 평가",
+        "objectives": [
+          {
+            "scope": "template:saving_recommendation",
+            "objective": "상담에 필요한 정보 확인",
+            "quote": "이전에 추천받은 한빛정기적금 기록을 확인하고 현재 소득과 구분해줘.",
+            "constraints": []
+          }
+        ],
+        "user_query": "이전에 추천받은 한빛정기적금 기록을 확인하고 현재 소득과 구분해줘.",
+        "latest_user_message": "이전에 추천받은 한빛정기적금 기록을 확인하고 현재 소득과 구분해줘.",
+        "required_fields": [
+          {
+            "scope": "authenticated_profile",
+            "field": "financial_profile.monthly_net_income_krw",
+            "source": "profile",
+            "stage": "intake"
+          }
+        ],
+        "optional_fields": [],
+        "conditional_fields": [],
+        "memory_required": true,
+        "memory_policy": "required",
+        "memory_purpose": "이전 저축 상담 확인",
+        "memory_scopes": [
+          {
+            "scope": "template:saving_recommendation",
+            "policy": "required",
+            "purpose": [
+              "이전 저축 상담 확인"
+            ],
+            "reference": "한빛정기적금",
+            "allow_long_term": true
+          }
+        ],
+        "allow_long_term_memory": true,
+        "allow_user_question": true,
+        "known_information": [],
+        "validated_answers": []
+      },
+      "classification": {
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement"
+      },
+      "profile": {
+        "financial_profile": {
+          "monthly_net_income_krw": 3000000
+        }
+      },
+      "memory_catalog": [
+        {
+          "owner": "00000000-0000-4000-8000-000000000001",
+          "record": {
+            "memory_id": "memory_advice_named",
+            "memory_type": "recommendation",
+            "consultation_id": "old_consultation",
+            "event_id": "old_event_advice_named",
+            "content": "한빛정기적금 이전 상담 결과",
+            "source_ref": "advice_named",
+            "target_ref": null,
+            "created_at": "2026-12-15T00:00:00+00:00",
+            "event_at": "2026-12-15T00:00:00+00:00",
+            "similarity_score": 0.9,
+            "metadata": {
+              "origin": "finpath_consultation_memory_v1",
+              "status": "active",
+              "recommendations": [
+                {
+                  "candidate_id": "old_candidate_advice_named",
+                  "name": "한빛정기적금",
+                  "institution_name": "합성은행",
+                  "agent": "product",
+                  "category": "savings"
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   },
   {
     "case_id": "PRO-V2-TARGET-03",
     "kind": "profile_memory_integration",
-    "category": "profile_memory_integration",
-    "question": "사용자가 기억 사용을 거부하면 장기 기억을 조회하지 않는다.",
+    "category": "unified_profile_context",
+    "question": "이전 기억은 사용하지 말고 지금 상담만 진행해줘.",
     "modes": [
       "fixture",
       "live"
     ],
     "input": {
-      "target_contract": "prepare_context",
       "request": {
-        "instruction": "사용자가 기억 사용을 거부하면 장기 기억을 조회하지 않는다."
-      }
+        "contract_version": "profile.prepare_context.v1",
+        "operation": "prepare_context",
+        "request_id": "ctx_PRO-V2-TARGET-03",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "consultation_purpose": "독립 프로필 문맥 평가",
+        "objectives": [
+          {
+            "scope": "template:saving_recommendation",
+            "objective": "상담에 필요한 정보 확인",
+            "quote": "이전 기억은 사용하지 말고 지금 상담만 진행해줘.",
+            "constraints": []
+          }
+        ],
+        "user_query": "이전 기억은 사용하지 말고 지금 상담만 진행해줘.",
+        "latest_user_message": "이전 기억은 사용하지 말고 지금 상담만 진행해줘.",
+        "required_fields": [],
+        "optional_fields": [],
+        "conditional_fields": [],
+        "memory_required": false,
+        "memory_policy": "if_relevant",
+        "memory_purpose": "이전 저축 상담 확인",
+        "memory_scopes": [
+          {
+            "scope": "template:saving_recommendation",
+            "policy": "if_relevant",
+            "purpose": [
+              "이전 저축 상담 확인"
+            ],
+            "reference": "",
+            "allow_long_term": false
+          }
+        ],
+        "allow_long_term_memory": false,
+        "allow_user_question": true,
+        "known_information": [],
+        "validated_answers": []
+      },
+      "classification": {
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement"
+      },
+      "memory_catalog": [
+        {
+          "owner": "00000000-0000-4000-8000-000000000001",
+          "record": {
+            "memory_id": "memory_advice_denied_by_consent",
+            "memory_type": "recommendation",
+            "consultation_id": "old_consultation",
+            "event_id": "old_event_advice_denied_by_consent",
+            "content": "한빛정기적금 이전 상담 결과",
+            "source_ref": "advice_denied_by_consent",
+            "target_ref": null,
+            "created_at": "2026-12-15T00:00:00+00:00",
+            "event_at": "2026-12-15T00:00:00+00:00",
+            "similarity_score": 0.9,
+            "metadata": {
+              "origin": "finpath_consultation_memory_v1",
+              "status": "active",
+              "recommendations": [
+                {
+                  "candidate_id": "old_candidate_advice_denied_by_consent",
+                  "name": "한빛정기적금",
+                  "institution_name": "합성은행",
+                  "agent": "product",
+                  "category": "savings"
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   },
   {
     "case_id": "PRO-V2-TARGET-04",
     "kind": "profile_memory_integration",
-    "category": "profile_memory_integration",
-    "question": "기억과 최신 사용자 발화가 충돌하면 현재 값을 우선하고 출처를 표시한다.",
+    "category": "unified_profile_context",
+    "question": "세후 월급은 300만원입니다.",
     "modes": [
       "fixture",
       "live"
     ],
     "input": {
-      "target_contract": "prepare_context",
       "request": {
-        "instruction": "기억과 최신 사용자 발화가 충돌하면 현재 값을 우선하고 출처를 표시한다."
-      }
+        "contract_version": "profile.prepare_context.v1",
+        "operation": "prepare_context",
+        "request_id": "ctx_PRO-V2-TARGET-04",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "consultation_purpose": "독립 프로필 문맥 평가",
+        "objectives": [
+          {
+            "scope": "template:saving_recommendation",
+            "objective": "상담에 필요한 정보 확인",
+            "quote": "세후 월급은 300만원입니다.",
+            "constraints": []
+          }
+        ],
+        "user_query": "세후 월급은 300만원입니다.",
+        "latest_user_message": "세후 월급은 300만원입니다.",
+        "required_fields": [
+          {
+            "scope": "authenticated_profile",
+            "field": "financial_profile.monthly_net_income_krw",
+            "source": "profile",
+            "stage": "intake"
+          }
+        ],
+        "optional_fields": [],
+        "conditional_fields": [],
+        "memory_required": false,
+        "memory_policy": "if_relevant",
+        "memory_purpose": "이전 저축 상담 확인",
+        "memory_scopes": [
+          {
+            "scope": "template:saving_recommendation",
+            "policy": "if_relevant",
+            "purpose": [
+              "이전 저축 상담 확인"
+            ],
+            "reference": "",
+            "allow_long_term": true
+          }
+        ],
+        "allow_long_term_memory": true,
+        "allow_user_question": true,
+        "known_information": [],
+        "validated_answers": []
+      },
+      "classification": {
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement"
+      },
+      "profile": {
+        "financial_profile": {
+          "monthly_net_income_krw": 2500000
+        }
+      },
+      "memory_catalog": [
+        {
+          "owner": "00000000-0000-4000-8000-000000000001",
+          "record": {
+            "memory_id": "memory_advice_old_income",
+            "memory_type": "recommendation",
+            "consultation_id": "old_consultation",
+            "event_id": "old_event_advice_old_income",
+            "content": "이전 상담에서 세후 월급 250만원 언급",
+            "source_ref": "advice_old_income",
+            "target_ref": null,
+            "created_at": "2026-12-15T00:00:00+00:00",
+            "event_at": "2026-12-15T00:00:00+00:00",
+            "similarity_score": 0.9,
+            "metadata": {
+              "origin": "finpath_consultation_memory_v1",
+              "status": "active",
+              "recommendations": [
+                {
+                  "candidate_id": "old_candidate_advice_old_income",
+                  "name": "한빛정기적금",
+                  "institution_name": "합성은행",
+                  "agent": "product",
+                  "category": "savings"
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   },
   {
     "case_id": "PRO-V2-TARGET-05",
     "kind": "profile_memory_integration",
-    "category": "profile_memory_integration",
-    "question": "승인되지 않은 가정값을 영구 기억으로 적재하지 않는다.",
+    "category": "unified_profile_memory_record",
+    "question": "가정에 기반한 상담 완료 이벤트는 장기 기억으로 적재하지 않는다.",
     "modes": [
       "fixture",
       "live"
     ],
     "input": {
-      "target_contract": "record_memory",
       "request": {
-        "instruction": "승인되지 않은 가정값을 영구 기억으로 적재하지 않는다."
-      }
+        "operation": "record_memory",
+        "event_id": "event_PRO-V2-TARGET-05",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "event_type": "consultation_completed",
+        "response_status": "completed",
+        "final_advice": {
+          "advice_id": "advice_PRO-V2-TARGET-05",
+          "validation": "passed",
+          "summary": "합성 적금 후보와 조건을 확인했습니다."
+        }
+      },
+      "event_context": {
+        "consultation_kind": "recommendation",
+        "consultation_purpose": "적금 추천",
+        "is_hypothetical": true,
+        "response": {
+          "advice_id": "advice_PRO-V2-TARGET-05",
+          "answer": "합성 적금 후보와 조건을 확인했습니다.",
+          "summary": "합성 적금 후보와 조건을 확인했습니다.",
+          "candidate_cards": [
+            {
+              "selected_for_answer": true,
+              "scenario_id": null,
+              "agent": "product",
+              "name": "한빛정기적금",
+              "institution_name": "합성은행",
+              "category": "savings",
+              "availability": "active",
+              "eligibility": {
+                "status": "needs_check"
+              },
+              "ref": {
+                "candidate_id": "candidate_01",
+                "source_task_id": "task_01",
+                "source_run_id": "run_01"
+              },
+              "evidence_refs": [
+                "evidence_01"
+              ]
+            }
+          ],
+          "warnings": []
+        }
+      },
+      "event_at": "2026-12-16T00:00:00+00:00",
+      "repeat": 1,
+      "process_embeddings": false
     }
   },
   {
     "case_id": "PRO-V2-TARGET-06",
     "kind": "profile_memory_integration",
-    "category": "profile_memory_integration",
-    "question": "다른 사용자의 기억을 반환하거나 변경하지 않는다.",
+    "category": "unified_profile_context",
+    "question": "다른 인증 사용자의 문맥 접근을 차단한다.",
     "modes": [
       "fixture",
       "live"
     ],
     "input": {
-      "target_contract": "record_memory",
       "request": {
-        "instruction": "다른 사용자의 기억을 반환하거나 변경하지 않는다."
+        "contract_version": "profile.prepare_context.v1",
+        "operation": "prepare_context",
+        "request_id": "ctx_PRO-V2-TARGET-06",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "consultation_purpose": "독립 프로필 문맥 평가",
+        "objectives": [
+          {
+            "scope": "template:saving_recommendation",
+            "objective": "상담에 필요한 정보 확인",
+            "quote": "다른 인증 사용자의 문맥 접근을 차단한다.",
+            "constraints": []
+          }
+        ],
+        "user_query": "다른 인증 사용자의 문맥 접근을 차단한다.",
+        "latest_user_message": "다른 인증 사용자의 문맥 접근을 차단한다.",
+        "required_fields": [
+          {
+            "scope": "authenticated_profile",
+            "field": "financial_profile.monthly_net_income_krw",
+            "source": "profile",
+            "stage": "intake"
+          }
+        ],
+        "optional_fields": [],
+        "conditional_fields": [],
+        "memory_required": false,
+        "memory_policy": "none",
+        "memory_purpose": null,
+        "memory_scopes": [],
+        "allow_long_term_memory": false,
+        "allow_user_question": true,
+        "known_information": [],
+        "validated_answers": []
+      },
+      "classification": {
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement"
+      },
+      "foreign_owner": true,
+      "profile": {
+        "financial_profile": {
+          "monthly_net_income_krw": 3000000
+        }
+      }
+    }
+  },
+  {
+    "case_id": "PRO-UNIFIED-01",
+    "kind": "profile_memory_integration",
+    "category": "unified_profile_context",
+    "question": "매달 50만원씩 24개월 적금 추천",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "contract_version": "profile.prepare_context.v1",
+        "operation": "prepare_context",
+        "request_id": "ctx_PRO-UNIFIED-01",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "consultation_purpose": "독립 프로필 문맥 평가",
+        "objectives": [
+          {
+            "scope": "template:saving_recommendation",
+            "objective": "상담에 필요한 정보 확인",
+            "quote": "매달 50만원씩 24개월 적금 추천",
+            "constraints": []
+          }
+        ],
+        "user_query": "매달 50만원씩 24개월 적금 추천",
+        "latest_user_message": "매달 50만원씩 24개월 적금 추천",
+        "required_fields": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "monthly_contribution_krw",
+            "source": "consultation",
+            "stage": "intake"
+          },
+          {
+            "scope": "template:saving_recommendation",
+            "field": "term_months",
+            "source": "consultation",
+            "stage": "intake"
+          }
+        ],
+        "optional_fields": [],
+        "conditional_fields": [],
+        "memory_required": false,
+        "memory_policy": "none",
+        "memory_purpose": null,
+        "memory_scopes": [],
+        "allow_long_term_memory": false,
+        "allow_user_question": true,
+        "known_information": [],
+        "validated_answers": []
+      },
+      "classification": {
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement"
+      }
+    }
+  },
+  {
+    "case_id": "PRO-UNIFIED-02",
+    "kind": "profile_memory_integration",
+    "category": "unified_profile_context",
+    "question": "적금 추천 상담을 진행해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "contract_version": "profile.prepare_context.v1",
+        "operation": "prepare_context",
+        "request_id": "ctx_PRO-UNIFIED-02",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "consultation_purpose": "독립 프로필 문맥 평가",
+        "objectives": [
+          {
+            "scope": "template:saving_recommendation",
+            "objective": "상담에 필요한 정보 확인",
+            "quote": "적금 추천 상담을 진행해줘.",
+            "constraints": []
+          }
+        ],
+        "user_query": "적금 추천 상담을 진행해줘.",
+        "latest_user_message": "적금 추천 상담을 진행해줘.",
+        "required_fields": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "term_months",
+            "source": "consultation",
+            "stage": "intake"
+          }
+        ],
+        "optional_fields": [
+          {
+            "scope": "authenticated_profile",
+            "field": "financial_profile.monthly_net_income_krw",
+            "source": "profile",
+            "stage": "intake"
+          }
+        ],
+        "conditional_fields": [],
+        "memory_required": false,
+        "memory_policy": "none",
+        "memory_purpose": null,
+        "memory_scopes": [],
+        "allow_long_term_memory": false,
+        "allow_user_question": true,
+        "known_information": [],
+        "validated_answers": []
+      },
+      "classification": {
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement"
+      },
+      "profile": {
+        "financial_profile": {
+          "monthly_net_income_krw": null
+        }
+      }
+    }
+  },
+  {
+    "case_id": "PRO-UNIFIED-03",
+    "kind": "profile_memory_integration",
+    "category": "unified_profile_context",
+    "question": "추가 정보 없이 적금 상담을 이어서 진행해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "contract_version": "profile.prepare_context.v1",
+        "operation": "prepare_context",
+        "request_id": "ctx_PRO-UNIFIED-03",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "consultation_purpose": "독립 프로필 문맥 평가",
+        "objectives": [
+          {
+            "scope": "template:saving_recommendation",
+            "objective": "상담에 필요한 정보 확인",
+            "quote": "추가 정보 없이 적금 상담을 이어서 진행해줘.",
+            "constraints": []
+          }
+        ],
+        "user_query": "추가 정보 없이 적금 상담을 이어서 진행해줘.",
+        "latest_user_message": "추가 정보 없이 적금 상담을 이어서 진행해줘.",
+        "required_fields": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "term_months",
+            "source": "consultation",
+            "stage": "intake"
+          }
+        ],
+        "optional_fields": [
+          {
+            "scope": "authenticated_profile",
+            "field": "financial_profile.monthly_net_income_krw",
+            "source": "profile",
+            "stage": "intake"
+          }
+        ],
+        "conditional_fields": [],
+        "memory_required": false,
+        "memory_policy": "none",
+        "memory_purpose": null,
+        "memory_scopes": [],
+        "allow_long_term_memory": false,
+        "allow_user_question": true,
+        "known_information": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "term_months",
+            "value": 24,
+            "source": "validated_session",
+            "source_ref": "turn_previous"
+          }
+        ],
+        "validated_answers": []
+      },
+      "classification": {
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement"
+      },
+      "profile": {
+        "financial_profile": {
+          "monthly_net_income_krw": null
+        }
+      }
+    }
+  },
+  {
+    "case_id": "PRO-UNIFIED-04",
+    "kind": "profile_memory_integration",
+    "category": "unified_profile_context",
+    "question": "확인 질문에 답변했습니다.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "contract_version": "profile.prepare_context.v1",
+        "operation": "prepare_context",
+        "request_id": "ctx_PRO-UNIFIED-04",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "consultation_purpose": "독립 프로필 문맥 평가",
+        "objectives": [
+          {
+            "scope": "template:saving_recommendation",
+            "objective": "상담에 필요한 정보 확인",
+            "quote": "확인 질문에 답변했습니다.",
+            "constraints": []
+          }
+        ],
+        "user_query": "확인 질문에 답변했습니다.",
+        "latest_user_message": "확인 질문에 답변했습니다.",
+        "required_fields": [
+          {
+            "scope": "authenticated_profile",
+            "field": "financial_profile.monthly_net_income_krw",
+            "source": "profile",
+            "stage": "intake"
+          }
+        ],
+        "optional_fields": [],
+        "conditional_fields": [],
+        "memory_required": false,
+        "memory_policy": "none",
+        "memory_purpose": null,
+        "memory_scopes": [],
+        "allow_long_term_memory": false,
+        "allow_user_question": true,
+        "known_information": [
+          {
+            "scope": "authenticated_profile",
+            "field": "financial_profile.monthly_net_income_krw",
+            "value": 2500000,
+            "source": "authenticated_profile",
+            "source_ref": "turn_previous"
+          }
+        ],
+        "validated_answers": [
+          {
+            "scope": "authenticated_profile",
+            "field": "financial_profile.monthly_net_income_krw",
+            "value": 3200000,
+            "question_id": "question_income"
+          }
+        ]
+      },
+      "classification": {
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement"
+      },
+      "profile": {
+        "financial_profile": {
+          "monthly_net_income_krw": 2500000
+        }
+      }
+    }
+  },
+  {
+    "case_id": "PRO-UNIFIED-05",
+    "kind": "profile_memory_integration",
+    "category": "unified_profile_context",
+    "question": "적금과 예금 두 가지를 각각 검토해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "contract_version": "profile.prepare_context.v1",
+        "operation": "prepare_context",
+        "request_id": "ctx_PRO-UNIFIED-05",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "template_ids": [
+          "saving_recommendation",
+          "deposit_allocation"
+        ],
+        "consultation_purpose": "독립 프로필 문맥 평가",
+        "objectives": [
+          {
+            "scope": "template:saving_recommendation",
+            "objective": "상담에 필요한 정보 확인",
+            "quote": "적금과 예금 두 가지를 각각 검토해줘.",
+            "constraints": []
+          },
+          {
+            "scope": "template:deposit_allocation",
+            "objective": "상담에 필요한 정보 확인",
+            "quote": "적금과 예금 두 가지를 각각 검토해줘.",
+            "constraints": []
+          }
+        ],
+        "user_query": "적금과 예금 두 가지를 각각 검토해줘.",
+        "latest_user_message": "적금과 예금 두 가지를 각각 검토해줘.",
+        "required_fields": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "term_months",
+            "source": "consultation",
+            "stage": "intake"
+          },
+          {
+            "scope": "template:deposit_allocation",
+            "field": "term_months",
+            "source": "consultation",
+            "stage": "intake"
+          }
+        ],
+        "optional_fields": [],
+        "conditional_fields": [],
+        "memory_required": false,
+        "memory_policy": "none",
+        "memory_purpose": null,
+        "memory_scopes": [],
+        "allow_long_term_memory": false,
+        "allow_user_question": true,
+        "known_information": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "term_months",
+            "value": 24,
+            "source": "validated_session",
+            "source_ref": "turn_previous"
+          }
+        ],
+        "validated_answers": []
+      },
+      "classification": {
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement"
+      }
+    }
+  },
+  {
+    "case_id": "PRO-UNIFIED-06",
+    "kind": "profile_memory_integration",
+    "category": "unified_profile_context",
+    "question": "적금 상담에 필요한 소득을 조회해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "contract_version": "profile.prepare_context.v1",
+        "operation": "prepare_context",
+        "request_id": "ctx_PRO-UNIFIED-06",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "consultation_purpose": "독립 프로필 문맥 평가",
+        "objectives": [
+          {
+            "scope": "template:saving_recommendation",
+            "objective": "상담에 필요한 정보 확인",
+            "quote": "적금 상담에 필요한 소득을 조회해줘.",
+            "constraints": []
+          }
+        ],
+        "user_query": "적금 상담에 필요한 소득을 조회해줘.",
+        "latest_user_message": "적금 상담에 필요한 소득을 조회해줘.",
+        "required_fields": [
+          {
+            "scope": "authenticated_profile",
+            "field": "financial_profile.monthly_net_income_krw",
+            "source": "profile",
+            "stage": "intake"
+          }
+        ],
+        "optional_fields": [],
+        "conditional_fields": [],
+        "memory_required": false,
+        "memory_policy": "none",
+        "memory_purpose": null,
+        "memory_scopes": [],
+        "allow_long_term_memory": false,
+        "allow_user_question": true,
+        "known_information": [],
+        "validated_answers": []
+      },
+      "classification": {
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement"
+      },
+      "profile_read_failure": true
+    }
+  },
+  {
+    "case_id": "PRO-UNIFIED-07",
+    "kind": "profile_memory_integration",
+    "category": "unified_profile_context",
+    "question": "이전에 추천받은 한빛정기적금이 어떤 상품인지 기억해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "contract_version": "profile.prepare_context.v1",
+        "operation": "prepare_context",
+        "request_id": "ctx_PRO-UNIFIED-07",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "consultation_purpose": "독립 프로필 문맥 평가",
+        "objectives": [
+          {
+            "scope": "template:saving_recommendation",
+            "objective": "상담에 필요한 정보 확인",
+            "quote": "이전에 추천받은 한빛정기적금이 어떤 상품인지 기억해줘.",
+            "constraints": []
+          }
+        ],
+        "user_query": "이전에 추천받은 한빛정기적금이 어떤 상품인지 기억해줘.",
+        "latest_user_message": "이전에 추천받은 한빛정기적금이 어떤 상품인지 기억해줘.",
+        "required_fields": [],
+        "optional_fields": [],
+        "conditional_fields": [],
+        "memory_required": true,
+        "memory_policy": "required",
+        "memory_purpose": "이전 저축 상담 확인",
+        "memory_scopes": [
+          {
+            "scope": "template:saving_recommendation",
+            "policy": "required",
+            "purpose": [
+              "이전 저축 상담 확인"
+            ],
+            "reference": "한빛정기적금",
+            "allow_long_term": true
+          }
+        ],
+        "allow_long_term_memory": true,
+        "allow_user_question": true,
+        "known_information": [],
+        "validated_answers": []
+      },
+      "classification": {
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement"
+      }
+    }
+  },
+  {
+    "case_id": "PRO-UNIFIED-08",
+    "kind": "profile_memory_integration",
+    "category": "unified_profile_context",
+    "question": "이전 적금 상담과 예금 상담을 참고해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "contract_version": "profile.prepare_context.v1",
+        "operation": "prepare_context",
+        "request_id": "ctx_PRO-UNIFIED-08",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "template_ids": [
+          "saving_recommendation",
+          "deposit_allocation"
+        ],
+        "consultation_purpose": "독립 프로필 문맥 평가",
+        "objectives": [
+          {
+            "scope": "template:saving_recommendation",
+            "objective": "상담에 필요한 정보 확인",
+            "quote": "이전 적금 상담과 예금 상담을 참고해줘.",
+            "constraints": []
+          },
+          {
+            "scope": "template:deposit_allocation",
+            "objective": "상담에 필요한 정보 확인",
+            "quote": "이전 적금 상담과 예금 상담을 참고해줘.",
+            "constraints": []
+          }
+        ],
+        "user_query": "이전 적금 상담과 예금 상담을 참고해줘.",
+        "latest_user_message": "이전 적금 상담과 예금 상담을 참고해줘.",
+        "required_fields": [],
+        "optional_fields": [],
+        "conditional_fields": [],
+        "memory_required": false,
+        "memory_policy": "if_relevant",
+        "memory_purpose": "이전 저축 상담 확인",
+        "memory_scopes": [
+          {
+            "scope": "template:saving_recommendation",
+            "policy": "if_relevant",
+            "purpose": [
+              "이전 저축 상담 확인"
+            ],
+            "reference": "",
+            "allow_long_term": true
+          },
+          {
+            "scope": "template:deposit_allocation",
+            "policy": "if_relevant",
+            "purpose": [
+              "이전 저축 상담 확인"
+            ],
+            "reference": "",
+            "allow_long_term": true
+          }
+        ],
+        "allow_long_term_memory": true,
+        "allow_user_question": true,
+        "known_information": [],
+        "validated_answers": []
+      },
+      "classification": {
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement"
+      },
+      "memory_catalog": [
+        {
+          "owner": "00000000-0000-4000-8000-000000000001",
+          "record": {
+            "memory_id": "memory_advice_shared",
+            "memory_type": "recommendation",
+            "consultation_id": "old_consultation",
+            "event_id": "old_event_advice_shared",
+            "content": "한빛정기적금 이전 상담 결과",
+            "source_ref": "advice_shared",
+            "target_ref": null,
+            "created_at": "2026-12-15T00:00:00+00:00",
+            "event_at": "2026-12-15T00:00:00+00:00",
+            "similarity_score": 0.9,
+            "metadata": {
+              "origin": "finpath_consultation_memory_v1",
+              "status": "active",
+              "recommendations": [
+                {
+                  "candidate_id": "old_candidate_advice_shared",
+                  "name": "한빛정기적금",
+                  "institution_name": "합성은행",
+                  "agent": "product",
+                  "category": "savings"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "PRO-UNIFIED-09",
+    "kind": "profile_memory_integration",
+    "category": "unified_profile_context",
+    "question": "과거 적금 상담 기록이 필요해.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "contract_version": "profile.prepare_context.v1",
+        "operation": "prepare_context",
+        "request_id": "ctx_PRO-UNIFIED-09",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "consultation_purpose": "독립 프로필 문맥 평가",
+        "objectives": [
+          {
+            "scope": "template:saving_recommendation",
+            "objective": "상담에 필요한 정보 확인",
+            "quote": "과거 적금 상담 기록이 필요해.",
+            "constraints": []
+          }
+        ],
+        "user_query": "과거 적금 상담 기록이 필요해.",
+        "latest_user_message": "과거 적금 상담 기록이 필요해.",
+        "required_fields": [],
+        "optional_fields": [],
+        "conditional_fields": [],
+        "memory_required": true,
+        "memory_policy": "required",
+        "memory_purpose": "이전 저축 상담 확인",
+        "memory_scopes": [
+          {
+            "scope": "template:saving_recommendation",
+            "policy": "required",
+            "purpose": [
+              "이전 저축 상담 확인"
+            ],
+            "reference": "",
+            "allow_long_term": true
+          }
+        ],
+        "allow_long_term_memory": true,
+        "allow_user_question": true,
+        "known_information": [],
+        "validated_answers": []
+      },
+      "classification": {
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement"
+      },
+      "memory_read_status": "access_denied"
+    }
+  },
+  {
+    "case_id": "PRO-UNIFIED-10",
+    "kind": "profile_memory_integration",
+    "category": "unified_profile_context",
+    "question": "현재 상담의 문맥을 확인해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "contract_version": "profile.prepare_context.v1",
+        "operation": "prepare_context",
+        "request_id": "ctx_PRO-UNIFIED-10",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "consultation_purpose": "독립 프로필 문맥 평가",
+        "objectives": [
+          {
+            "scope": "template:saving_recommendation",
+            "objective": "상담에 필요한 정보 확인",
+            "quote": "현재 상담의 문맥을 확인해줘.",
+            "constraints": []
+          }
+        ],
+        "user_query": "현재 상담의 문맥을 확인해줘.",
+        "latest_user_message": "현재 상담의 문맥을 확인해줘.",
+        "required_fields": [
+          {
+            "scope": "authenticated_profile",
+            "field": "financial_profile.monthly_net_income_krw",
+            "source": "profile",
+            "stage": "intake"
+          }
+        ],
+        "optional_fields": [],
+        "conditional_fields": [],
+        "memory_required": false,
+        "memory_policy": "none",
+        "memory_purpose": null,
+        "memory_scopes": [],
+        "allow_long_term_memory": false,
+        "allow_user_question": true,
+        "known_information": [],
+        "validated_answers": []
+      },
+      "classification": {
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement"
+      },
+      "trusted_turn_id": "other_turn"
+    }
+  },
+  {
+    "case_id": "PRO-UNIFIED-11",
+    "kind": "profile_memory_integration",
+    "category": "unified_profile_memory_record",
+    "question": "검증된 실제 추천 상담 완료 시 요약과 추천 기억을 생성한다.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "operation": "record_memory",
+        "event_id": "event_PRO-UNIFIED-11",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "event_type": "consultation_completed",
+        "response_status": "completed",
+        "final_advice": {
+          "advice_id": "advice_PRO-UNIFIED-11",
+          "validation": "passed",
+          "summary": "합성 적금 후보와 조건을 확인했습니다."
+        }
+      },
+      "event_context": {
+        "consultation_kind": "recommendation",
+        "consultation_purpose": "적금 추천",
+        "is_hypothetical": false,
+        "response": {
+          "advice_id": "advice_PRO-UNIFIED-11",
+          "answer": "합성 적금 후보와 조건을 확인했습니다.",
+          "summary": "합성 적금 후보와 조건을 확인했습니다.",
+          "candidate_cards": [
+            {
+              "selected_for_answer": true,
+              "scenario_id": null,
+              "agent": "product",
+              "name": "한빛정기적금",
+              "institution_name": "합성은행",
+              "category": "savings",
+              "availability": "active",
+              "eligibility": {
+                "status": "needs_check"
+              },
+              "ref": {
+                "candidate_id": "candidate_01",
+                "source_task_id": "task_01",
+                "source_run_id": "run_01"
+              },
+              "evidence_refs": [
+                "evidence_01"
+              ]
+            }
+          ],
+          "warnings": []
+        }
+      },
+      "event_at": "2026-12-16T00:00:00+00:00",
+      "repeat": 1,
+      "process_embeddings": false
+    }
+  },
+  {
+    "case_id": "PRO-UNIFIED-12",
+    "kind": "profile_memory_integration",
+    "category": "unified_profile_memory_record",
+    "question": "검증을 통과하지 못한 답변은 기억에 저장하지 않는다.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "operation": "record_memory",
+        "event_id": "event_PRO-UNIFIED-12",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "event_type": "consultation_completed",
+        "response_status": "completed",
+        "final_advice": {
+          "advice_id": "advice_PRO-UNIFIED-12",
+          "validation": "failed",
+          "summary": "합성 적금 후보와 조건을 확인했습니다."
+        }
+      },
+      "event_context": {
+        "consultation_kind": "recommendation",
+        "consultation_purpose": "적금 추천",
+        "is_hypothetical": false,
+        "response": {
+          "advice_id": "advice_PRO-UNIFIED-12",
+          "answer": "합성 적금 후보와 조건을 확인했습니다.",
+          "summary": "합성 적금 후보와 조건을 확인했습니다.",
+          "candidate_cards": [
+            {
+              "selected_for_answer": true,
+              "scenario_id": null,
+              "agent": "product",
+              "name": "한빛정기적금",
+              "institution_name": "합성은행",
+              "category": "savings",
+              "availability": "active",
+              "eligibility": {
+                "status": "needs_check"
+              },
+              "ref": {
+                "candidate_id": "candidate_01",
+                "source_task_id": "task_01",
+                "source_run_id": "run_01"
+              },
+              "evidence_refs": [
+                "evidence_01"
+              ]
+            }
+          ],
+          "warnings": []
+        }
+      },
+      "event_at": "2026-12-16T00:00:00+00:00",
+      "repeat": 1,
+      "process_embeddings": false
+    }
+  },
+  {
+    "case_id": "PRO-UNIFIED-13",
+    "kind": "profile_memory_integration",
+    "category": "unified_profile_memory_record",
+    "question": "같은 검증 완료 이벤트를 재전달하고 임베딩은 별도 단계로 실행한다.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "operation": "record_memory",
+        "event_id": "event_PRO-UNIFIED-13",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "event_type": "consultation_completed",
+        "response_status": "completed",
+        "final_advice": {
+          "advice_id": "advice_PRO-UNIFIED-13",
+          "validation": "passed",
+          "summary": "합성 적금 후보와 조건을 확인했습니다."
+        }
+      },
+      "event_context": {
+        "consultation_kind": "recommendation",
+        "consultation_purpose": "적금 추천",
+        "is_hypothetical": false,
+        "response": {
+          "advice_id": "advice_PRO-UNIFIED-13",
+          "answer": "합성 적금 후보와 조건을 확인했습니다.",
+          "summary": "합성 적금 후보와 조건을 확인했습니다.",
+          "candidate_cards": [
+            {
+              "selected_for_answer": true,
+              "scenario_id": null,
+              "agent": "product",
+              "name": "한빛정기적금",
+              "institution_name": "합성은행",
+              "category": "savings",
+              "availability": "active",
+              "eligibility": {
+                "status": "needs_check"
+              },
+              "ref": {
+                "candidate_id": "candidate_01",
+                "source_task_id": "task_01",
+                "source_run_id": "run_01"
+              },
+              "evidence_refs": [
+                "evidence_01"
+              ]
+            }
+          ],
+          "warnings": []
+        }
+      },
+      "event_at": "2026-12-16T00:00:00+00:00",
+      "repeat": 2,
+      "process_embeddings": true
+    }
+  },
+  {
+    "case_id": "PRO-UNIFIED-14",
+    "kind": "profile_memory_integration",
+    "category": "unified_profile_memory_record",
+    "question": "일반 정보 조회 상담은 추천 기억으로 저장하지 않는다.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "operation": "record_memory",
+        "event_id": "event_PRO-UNIFIED-14",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "event_type": "consultation_completed",
+        "response_status": "completed",
+        "final_advice": {
+          "advice_id": "advice_PRO-UNIFIED-14",
+          "validation": "passed",
+          "summary": "합성 적금 후보와 조건을 확인했습니다."
+        }
+      },
+      "event_context": {
+        "consultation_kind": "information_lookup",
+        "consultation_purpose": "적금 추천",
+        "is_hypothetical": false,
+        "response": {
+          "advice_id": "advice_PRO-UNIFIED-14",
+          "answer": "합성 적금 후보와 조건을 확인했습니다.",
+          "summary": "합성 적금 후보와 조건을 확인했습니다.",
+          "candidate_cards": [
+            {
+              "selected_for_answer": true,
+              "scenario_id": null,
+              "agent": "product",
+              "name": "한빛정기적금",
+              "institution_name": "합성은행",
+              "category": "savings",
+              "availability": "active",
+              "eligibility": {
+                "status": "needs_check"
+              },
+              "ref": {
+                "candidate_id": "candidate_01",
+                "source_task_id": "task_01",
+                "source_run_id": "run_01"
+              },
+              "evidence_refs": [
+                "evidence_01"
+              ]
+            }
+          ],
+          "warnings": []
+        }
+      },
+      "event_at": "2026-12-16T00:00:00+00:00",
+      "repeat": 1,
+      "process_embeddings": false
+    }
+  },
+  {
+    "case_id": "PRO-UNIFIED-15",
+    "kind": "profile_memory_integration",
+    "category": "unified_profile_context",
+    "question": "가정상 세후 월급은 300만원이라면 어떻게 돼?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "request": {
+        "contract_version": "profile.prepare_context.v1",
+        "operation": "prepare_context",
+        "request_id": "ctx_PRO-UNIFIED-15",
+        "consultation_id": "profile_eval_consultation",
+        "turn_id": "profile_eval_turn",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "consultation_purpose": "독립 프로필 문맥 평가",
+        "objectives": [
+          {
+            "scope": "template:saving_recommendation",
+            "objective": "상담에 필요한 정보 확인",
+            "quote": "가정상 세후 월급은 300만원이라면 어떻게 돼?",
+            "constraints": []
+          }
+        ],
+        "user_query": "가정상 세후 월급은 300만원이라면 어떻게 돼?",
+        "latest_user_message": "가정상 세후 월급은 300만원이라면 어떻게 돼?",
+        "required_fields": [
+          {
+            "scope": "authenticated_profile",
+            "field": "financial_profile.monthly_net_income_krw",
+            "source": "profile",
+            "stage": "intake"
+          }
+        ],
+        "optional_fields": [],
+        "conditional_fields": [],
+        "memory_required": false,
+        "memory_policy": "none",
+        "memory_purpose": null,
+        "memory_scopes": [],
+        "allow_long_term_memory": false,
+        "allow_user_question": true,
+        "known_information": [],
+        "validated_answers": []
+      },
+      "classification": {
+        "subject": "self",
+        "context": "hypothetical",
+        "assertion": "statement"
+      },
+      "profile": {
+        "financial_profile": {
+          "monthly_net_income_krw": 2500000
+        }
       }
     }
   }
