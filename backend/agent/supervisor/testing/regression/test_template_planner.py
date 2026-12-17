@@ -37,7 +37,8 @@ class PlanningTests(unittest.TestCase):
         r,s=self.engine.run('300만 원 정도는 언제든 꺼낼 수 있었으면 좋겠어요.',s);self.assertEqual(r['pending_input'][0]['id'],qid)
         r,s=self.engine.run('나머지 700만 원은 앞으로 1년 동안 사용할 계획이 없어요.',s);self.assertEqual(r['status'],'ready');self.assertEqual(f(r,'deposit_principal_krw'),7000000);self.assertEqual(f(r,'emergency_reserve_krw'),3000000);self.assertEqual(f(r,'term_months'),12)
     def test_q3_need_vs_approval(self):
-        r,s=self.engine.run(Q3);self.assertEqual(r['template_id'],'loan_eligibility')
+        r,s=self.engine.run(Q3+' 전세 부족액도 계산해 주세요.');self.assertEqual(r['template_id'],'loan_eligibility')
+        self.assertEqual({q['fields'][0] for q in r['pending_input']},{'jeonse_deposit_krw','own_funds_krw'})
         r,s=self.engine.run('전세보증금이 1억 5천만 원 정도인데, 대출은 얼마나 받을 수 있을지 모르겠어요.',s)
         r,s=self.engine.run('모아둔 돈은 5천만 원이고, 기존 대출은 없어요. 집은 소유하고 있지 않고, 아직 전세계약은 하지 않았어요.',s)
         self.assertEqual(r['status'],'ready');self.assertEqual(f(r,'loan_amount_krw'),100000000);self.assertEqual(f(r,'basic_profile.owns_home'),False);self.assertEqual(f(r,'financial_profile.liabilities'),[])

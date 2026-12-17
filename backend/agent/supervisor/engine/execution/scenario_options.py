@@ -60,10 +60,13 @@ def resolve_options(selections, *, excluded_agents=(), reference='', allow=True)
         agent = 'policy' if tid.startswith('policy_') else 'product'
         if agent in excluded:
             raise ContractError('SCENARIO_OPTION_EXCLUDED_AGENT')
-        verified = (parse_lookup(s.quote) if tid.endswith('_facts_lookup') else
+        verified = (parse_lookup(s.quote, scoped=True) if tid.endswith('_facts_lookup') else
                     verify_info(s.quote, {'template_id': tid, **(s.info or {})}))
         if not verified or verified[0] != tid:
             raise ContractError('SCENARIO_OPTION_UNGROUNDED')
+        kinds = (verified[1].get('info_product_types') or {}).get('value') or []
+        if 'loan' in kinds and ('전세' not in s.quote or any(x in s.quote for x in ('신용대출', '주택담보', '주담대'))):
+            raise ContractError('SCENARIO_OPTION_LOAN_SCOPE_UNSUPPORTED')
         result.append(Option(tid, sid, s.quote, deepcopy(verified[1])))
     return tuple(result)
 
@@ -86,7 +89,7 @@ def _expected_tasks(options):
                     or task.get('depends_on') or task.get('candidate_source_task_id')):
                 raise ContractError('SCENARIO_OPTION_INVALID_LEAF_TASK')
             spec = task.get('search_spec') or {}
-            if spec.get('mode') != 'facts' and option.template_id != 'policy_search':
+            if spec.get('mode') != 'facts' and option.template_id not in {'policy_search', 'product_search'}:
                 raise ContractError('SCENARIO_OPTION_INVALID_SEARCH_MODE')
             t = deepcopy(task)
             t['task_id'] = f'{PREFIX}{option.branch_id}_{option.template_id}_{task["task_id"]}'
@@ -187,6 +190,8 @@ def attach_options(selection, decision):
     if not isinstance(tasks, list):
         raise ContractError('SCENARIO_OPTION_PLAN_REQUIRED')
     expected = _expected_tasks(options)
+    if any(t['agent'] in {e['agent'] for e in selection.route.excluded_agents} for t in expected):
+        raise ContractError('SCENARIO_OPTION_EXCLUDED_AGENT')
     by_id = {t['task_id']: t for t in expected}
     core = []
     seen = set()

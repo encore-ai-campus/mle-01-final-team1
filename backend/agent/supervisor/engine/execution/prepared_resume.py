@@ -89,6 +89,6 @@ def restore_selection(supervisor, source, question, *, busy=False):
                         guided_only=saved['guided_only'],
                         allowed_agents=frozenset(a for tid in ids for a in catalog[tid].agents),
                         scenario_template=strategies[0] if strategies else None,
-                        scenario_options=options)
+                        scenario_options=options, locked=True)
     except (KeyError, TypeError, ValueError) as exc:
         raise SupervisorContractError('PROFILE_RESUME_CONTRACT_INVALID') from exc

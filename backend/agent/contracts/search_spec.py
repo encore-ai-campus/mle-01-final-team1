@@ -11,7 +11,17 @@ DOMAINS = {'product','policy'}
 PRODUCT_TYPES = {'deposit','savings','loan'}
 NUMERIC = {'term_months','base_rate','max_rate','min_rate','average_rate','min_subscription_amount_krw','monthly_limit_krw','principal_limit_krw'}
 OPTION_FIELDS = {'term_months','base_rate','max_rate','min_rate','average_rate','rate_type','saving_type','repayment_type'}
-PRODUCT_FIELDS = NUMERIC | {'rate_type','saving_type','repayment_type','join_method','institution_id','loan_subtype','disclosure_status'}
+PRODUCT_FIELDS = NUMERIC | {'rate_type','saving_type','repayment_type','join_method','institution_id','institution_group','loan_subtype','disclosure_status'}
+# 금감원 권역(financial_group)과 같은 값. 그래프에 권역이 없어 기관명으로 판별한다.
+INSTITUTION_GROUPS = {'bank','savings_bank','insurance'}
+
+
+def institution_group(name):
+    """기관명으로 권역을 판별한다. 현재 카탈로그의 저축은행은 모두 '저축은행', 보험사는 '보험'을 이름에 포함한다."""
+    if not isinstance(name,str) or not name.strip(): return None
+    if '저축은행' in name: return 'savings_bank'
+    if '보험' in name: return 'insurance'
+    return 'bank'
 POLICY_FIELDS = {'application_status','application_start_date','application_end_date'}
 PRODUCT_SORT = NUMERIC
 POLICY_SORT = {'semantic_score'}
@@ -112,6 +122,8 @@ def _scalar(field,v):
     elif not text(v,120): raise SearchSpecError('SEARCH_SPEC_INVALID_VALUE')
     elif field in {'application_status','disclosure_status'} and v not in {'active','expired','upcoming','unknown'}:
         raise SearchSpecError('SEARCH_SPEC_INVALID_STATUS')
+    elif field=='institution_group' and v not in INSTITUTION_GROUPS:
+        raise SearchSpecError('SEARCH_SPEC_INVALID_INSTITUTION_GROUP')
 
 
 def delegated(spec):
@@ -281,6 +293,9 @@ def merge_delegated(agent, request, planned, depends_on=()):
         out['filters']=[*(f for f in out.get('filters',[]) if f['field'] not in fixed),*deepcopy(request['filters'])][:12]
     for key in ('sort','requested_limit'):
         if key in request:out[key]=deepcopy(request[key])
+    # A Supervisor budget (mode given) is kept as dispatched; a plan's own count
+    # ("금리 제일 높은 것" read as 1) must not undercut it and fail the task.
+    if request.get('mode') and 'requested_limit' not in request:out.pop('requested_limit',None)
     for key in ('review_focus','review_constraints'):
         if request.get(key):
             merged=[*deepcopy(request[key]),*(x for x in out.get(key,[]) if x not in request[key])]

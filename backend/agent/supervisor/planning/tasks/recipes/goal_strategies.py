@@ -3,7 +3,6 @@
 The typed allocation and horizon are *assumptions*. No projected amount or
 new loan is fabricated. These recipes are not an execution authorization.
 """
-from agent.supervisor.planning.scenarios.registry import draft_only
 
 
 def _basis(v):
@@ -14,7 +13,6 @@ def _basis(v):
 
 
 def recipe_goal_strategy(b, tid, question, facts, v, term, h, amount, name, monthly, context, ctext):
-    assert draft_only(tid)
     b.extra['execution_blocker'] = 'SCENARIO_AMOUNT_BINDING_NOT_VERIFIED'
     b.extra['branch_template_ids'] = {}
     basis = _basis(v)

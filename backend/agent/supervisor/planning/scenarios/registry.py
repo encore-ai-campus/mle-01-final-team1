@@ -3,6 +3,7 @@
 Alternatives use independent scopes; complementary objectives share one strategy.
 """
 from dataclasses import dataclass
+from agent.supervisor.planning.tasks.coverage import STRATEGY_CANDIDATES
 
 @dataclass(frozen=True)
 class Branch:
@@ -53,13 +54,20 @@ REGISTRY.update({
         '순저축 목표, 잔여부채, 순자산, 이자·수수료, 목표 부족액을 구분',
         '상환 완료 후 남는 예산 처리와 납입한도 명시',
         '비율은 비교용 표본; 사용자 명시 비율·금지 조건을 덮어쓰지 않음',
-    ), 'guidance_only'),
+    ), 'scoped_validated'),
     'goal_funding_comparison': ScenarioRecipe('strategy_compare', (
         Branch('self_funded', '자기자금·저축으로 마련', '실제 지출 목적의 목표. 신규 대출 없이 확보 가능한 자금과 부족액 비교.'),
         Branch('loan_gap', '자기자금 + 부족분 조달', '실제 지출에 필요한 확인된 부족액만 신규 대출 후보로 검토. 순저축액으로 대출금 합산 금지.'),
     ), SAME+('지출 목적과 순저축 목표 구분', '대출 상환액·이자·수수료를 월 예산 및 평가에 반영',
-             '부족액이 없으면 신규 대출 검색 불필요; 미확인 대출 가능 여부 보장 금지'), 'guidance_only'),
+             '부족액이 없으면 신규 대출 검색 불필요; 미확인 대출 가능 여부 보장 금지'), 'scoped_validated'),
 })
+# Candidate strategy identities are selectable but never publish a DAG until
+# the existing scoped Dispatcher and Final Advice contracts are verified.
+REGISTRY.update({tid: ScenarioRecipe('strategy_compare', tuple(
+    Branch(sid, label, '사용자가 명시한 별도 대안 입력으로 독립 계산')
+    for sid, label in zip(spec[1], {'savings_plan_comparison': ('저축안 A', '저축안 B'), 'housing_cost_comparison': ('월세 유지', '전세 전환'), 'multi_contract_reallocation': ('운용안 A', '운용안 B')}[tid])),
+    SAME + ('범위별 입력을 검증한 후 계산',), 'scoped_validated')
+    for tid, spec in STRATEGY_CANDIDATES.items()})
 DEFAULT=ScenarioRecipe('single')
 
 def scenario_recipe(template_id):return REGISTRY.get(template_id,DEFAULT)

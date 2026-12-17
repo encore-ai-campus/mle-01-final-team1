@@ -1,5 +1,6 @@
 """Declarative requirements, not golden answers. All money/rates come from inputs."""
 from dataclasses import dataclass
+from agent.supervisor.planning.tasks.coverage import MODES, STRATEGY_CANDIDATES, DESCRIPTIONS
 from agent.supervisor.planning.tasks.calculation_catalog import CALCULATIONS
 from agent.supervisor.planning.tasks.lookup_catalog import LOOKUPS
 from agent.supervisor.planning.tasks.info_catalog import INFO
@@ -86,9 +87,9 @@ TEMPLATES = (
     Template('deposit_switch','예금 유지 vs 해지 후 재예치',r'기존 예금의 중도해지 비교',HOLD,tuple(r for r in SWITCH if r.field!='contract_monthly_krw'),mode='strategy_compare'),
     Template('policy_switch','기존 계약 vs 정책금융 전환',r'기존 계약과 정책형 금융상품 전환/병행 비교',tuple(dict.fromkeys(HOLD+POLICY)),CONTRACT+(R('horizon_months','비교 기간','months'),),mode='strategy_compare'),
     Template('loan_repayment','대출 유지 vs 조기 상환',r'기존 대출의 부분/전액 조기 상환',DEBT,(R('loan_balance_krw','남은 대출 원금'),R('repayment_budget_krw','상환에 사용할 자금'),R('horizon_months','비교 기간','months')),mode='strategy_compare'),
-    Template('loan_refinance','대출 유지 vs 대환',r'대환 대출과 기존 대출 비교',DEBT,(R('loan_balance_krw','남은 대출 원금'),R('horizon_months','비교 기간','months')),mode='strategy_compare'),
+    Template('loan_refinance','대출 유지 vs 대환',r'대환 대출과 기존 대출 비교',DEBT,(R('loan_balance_krw','남은 대출 원금'),R('horizon_months','비교 기간','months'),R('contract_name','기존 대출 상품명','text',required=False),R('loan_rate_pct','기존 대출 약정금리','rate',required=False)),mode='strategy_compare'),
     Template('debt_vs_savings','부채 상환 vs 저축',r'저축과 부채 상환 중 선택',DEBT,(R('monthly_budget_krw','월 여유자금'),R('horizon_months','비교 기간','months')),mode='strategy_compare'),
-    Template('financial_goal','단일 금융 목표 계획',r'목표 금액과 기한에 맞는 납입 계획',PERSON+(B+'goals',F+'available_assets_krw'),(R('target_amount_krw','목표 금액'),R('horizon_months','목표까지 남은 기간','months'),R('initial_savings_krw','목표에 사용할 현재 저축액')),mode='roadmap'),
+    Template('financial_goal','단일 금융 목표 계획',r'목표 금액과 기한에 맞는 납입 계획',PERSON+(B+'goals',F+'available_assets_krw'),(R('target_amount_krw','목표 금액'),R('horizon_months','목표까지 남은 기간','months'),R('initial_savings_krw','목표에 사용할 현재 저축액'), R('monthly_budget_krw','목표에 배정할 월 여유예산',required=False)),mode='roadmap'),
     Template('goal_debt_allocation','목표 저축·기존 대출 추가상환 배분',
              '순저축 목표 달성을 위한 기존 부채 추가상환과 적금의 예산 비중 비교',
              tuple(dict.fromkeys(SAVING_READS+DEBT)), GOAL_COMMON+(R('loan_balance_krw','기존 대출 잔여 원금'),
@@ -108,5 +109,19 @@ TEMPLATES = (
 TEMPLATES += tuple(Template(k,s.title,'사용자가 직접 지정한 조건의 계산; 상품/정책 추천 아님',(),tuple(R(f.key,f.label,f.kind) for f in s.fields),mode='strategy_compare' if k=='fixed_rate_comparison' else 'candidate_compare',memory=False,version=2) for k,s in CALCULATIONS.items())
 TEMPLATES += tuple(Template(k,s.title,'명시된 공개 상품/정책의 특정 사실만 조회',(),(),memory=False,version=2) for k,s in LOOKUPS.items())
 TEMPLATES += tuple(Template(k,s.title,'명시된 상품/정책 정보의 조회·검색·비교; 개인 상담 아님',(),(),memory=False,version=3) for k,s in INFO.items())
+# Coverage definitions are registered once; the same registry feeds Decision and compiler.
+TEMPLATES += tuple(Template(tid, DESCRIPTIONS[tid][0].split('.')[0], DESCRIPTIONS[tid][0], (),
+                            tuple(R(f.key, f.label, f.kind, 'calculation') for f in spec[1]),
+                            memory=False, version=4) for tid, spec in MODES.items())
+TEMPLATES += tuple(Template(tid, spec[0], spec[0] + '; 분기별 값 전달 검증 전에는 실행 보류.', (), (),
+                            mode='strategy_compare', memory=False, version=4) for tid, spec in STRATEGY_CANDIDATES.items())
+# Scoped jobs register every field for the existing Profile v1 contract.
+from dataclasses import replace as _replace
+from agent.supervisor.planning.scoped_execution import SUPPORTED as _SCOPED, registered_fields as _registered_fields
+
+TEMPLATES = tuple(_replace(t, requirements=tuple(R(k, f.label, f.kind, 'calculation', f.required)
+    for k, f in _registered_fields(t.id)), reads=(), version=5,
+    pattern=t.pattern.replace('; 분기별 값 전달 검증 전에는 실행 보류.', '; 명시한 분기별 입력으로 독립 계산.'))
+    if t.id in _SCOPED else t for t in TEMPLATES)
 REGISTRY = {t.id:t for t in TEMPLATES}
 assert len(REGISTRY) == len(TEMPLATES)

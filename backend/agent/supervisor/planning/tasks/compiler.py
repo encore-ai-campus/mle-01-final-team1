@@ -22,6 +22,8 @@ from agent.supervisor.planning.tasks.lookup_catalog import LOOKUPS
 from agent.supervisor.planning.tasks.recipes.info import recipe_info
 from agent.supervisor.planning.tasks.info_catalog import INFO
 
+from agent.supervisor.planning.tasks.coverage import MODES, STRATEGY_CANDIDATES, recipe as coverage_recipe, scenario_preview
+
 RECIPES = {
     'general': recipe_general,
     'context_correction': recipe_general,
@@ -55,6 +57,8 @@ RECIPES = {
     **{k:recipe_calculation for k in CALCULATIONS},
     **{k:recipe_lookup for k in LOOKUPS},
     **{k:recipe_info for k in INFO},
+    **{k:coverage_recipe for k in MODES},
+    **{k:scenario_preview for k in STRATEGY_CANDIDATES},
 }
 assert set(RECIPES)==set(REGISTRY)
 
@@ -69,6 +73,13 @@ def compile_template(tid,question,facts):
     b.checks.extend(branch_checks)
     b.extra['scenario_mode']=branch_mode
     b.extra['scenario_execution_policy']=scenario_recipe(tid).execution_policy
+    from agent.supervisor.planning.scoped_execution import SUPPORTED, STRATEGIES
+    if tid in SUPPORTED:
+        # Legacy preview is descriptive, not a publication route. The strict
+        # runtime uses compile_jobs and the authenticated scoped manifest.
+        b.extra['runtime_compiler'] = 'scoped_execution_v1'
+        if tid in STRATEGIES:
+            b.extra['scenario_execution_policy'] = 'scoped_validated'
     b.checks.extend(['검증 근거/사용자 진술/가정 구분','가입·신청 가능성과 최고금리 보장 금지','동일 자금 중복 사용 금지','프로필 영속 변경은 별도 승인'])
     RECIPES[tid](b,tid,question,facts,v,term,h,amount,name,monthly,context,ctext)
     result=b.result()

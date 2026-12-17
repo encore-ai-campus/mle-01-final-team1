@@ -346,13 +346,23 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
 
     def _policy_lexical(self,request,route):
         spec=request['search_spec'];limit=request['limit'];warnings=[];partial=False;kw=[];vector=[];errors=0
-        try:kw,partial,warnings=self._lexical_rows(request)
-        except Exception:errors+=1;partial=True;warnings=['KEYWORD_CHANNEL_FAILED']
+        terms=_keywords(spec,'policy')
+        # 지역만 있고 검색어가 없는 키워드 조회는 지역에 걸리는 정책을 ID 순으로 돌려줄 뿐이라 순위 근거가 없다.
+        # (전국 정책은 모든 시군구 코드를 가져 지역 일치 1순위가 된다.) hybrid에서는 의미 검색 순위만 쓰고,
+        # 지역 적합성은 아래 상세 조회에서 벡터 후보의 실제 지역 코드로 검증한다.
+        skip_keyword=route=='hybrid' and not (terms['required'] or terms['preferred'] or _policy_boost(spec))
+        channels=(0 if skip_keyword else 1)+(route=='hybrid')
+        if skip_keyword:
+            warnings.append('POLICY_REGION_ONLY_KEYWORD_SKIPPED')
+            if (spec.get('retrieval') or {}).get('target_regions'):warnings.append('REGION_TARGET_NOT_RESIDENCE_ELIGIBILITY')
+        else:
+            try:kw,partial,warnings=self._lexical_rows(request)
+            except Exception:errors+=1;partial=True;warnings=['KEYWORD_CHANNEL_FAILED']
         if route=='hybrid':
             try:
                 vector,conflict=self._vector_rows(spec);partial|=conflict
             except Exception:errors+=1;partial=True;warnings.append('POLICY_VECTOR_CHANNEL_FAILED')
-        if errors==(2 if route=='hybrid' else 1):raise base.LiveSearchError('ALL_REQUESTED_SEARCH_CHANNELS_FAILED')
+        if errors==channels:raise base.LiveSearchError('ALL_REQUESTED_SEARCH_CHANNELS_FAILED')
         required_keywords = bool(_keywords(spec,'policy')['required'])
         target_regions = (spec.get('retrieval') or {}).get('target_regions') or []
         _, local_codes, national_codes = region_terms(target_regions, self.region_codebook)

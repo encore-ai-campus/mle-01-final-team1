@@ -6,6 +6,7 @@ substitute for evidence of the user-facing prose for these criteria.
 """
 from __future__ import annotations
 
+import json
 import re
 from copy import deepcopy
 from statistics import mean
@@ -16,7 +17,7 @@ QUALITY_CRITERIA = (
     {'id': 'advice_quality_direct', 'group': 'quality',
      'description': '실제 사용자에게 보이는 final_advice의 summary/body를 근거로, 질문에 직접 답하고 요청 목적·범위에 맞는 핵심 결론을 먼저 전달하는지 평가한다. 내부 진단이나 참조 목록만으로 통과시키지 않는다.'},
     {'id': 'advice_quality_grounded', 'group': 'quality', 'critical': True,
-     'description': '실제 summary/body/warnings가 확인된 사실, 계산 가정, 세전·세후, 조건부 자격 및 불확실성을 충실히 해석하며 잘못된 수치·조건·분기 우열을 주장하지 않는지 평가한다. 질문에 없는 조건을 지어내지 않는다. 구조화 참조 보존만으로 통과시키지 않는다.'},
+     'description': '실제 summary/body/warnings가 확인된 사실, 계산 가정, 세전·세후, 조건부 자격 및 불확실성을 충실히 해석하며 잘못된 수치·조건·분기 우열을 주장하지 않는지 평가한다. 질문에 없는 조건을 지어내지 않는다. 구조화 참조 보존만으로 통과시키지 않는다. 근거가 있는 지표별 우위와 조건부 조언은 허용하되, 전체 전략 승자나 검증되지 않은 가입 자격을 단정하지 않는다.'},
     {'id': 'advice_quality_actionable', 'group': 'quality',
      'description': '실제 사용자에게 보이는 문장이 결과의 의미 및 질문에 필요한 선택 기준, 조건, 다음 행동을 실용적으로 안내하는지 평가한다. 단순 개념·조회 질문에는 불필요한 맞춤 추천이나 후속 행동을 강제하지 않는다. 내부 처리 상태나 자료 나열만으로 통과시키지 않는다.'},
     {'id': 'advice_quality_readable', 'group': 'quality',
@@ -45,9 +46,21 @@ def answer_evidence_only(row):
     if not isinstance(rating, dict):
         return False
     evidence = rating.get('evidence') or []
-    return any(isinstance(e, dict) and e.get('kind') in ('quote', 'value')
-               and isinstance(e.get('path'), str) and _PROSE.fullmatch(e['path'])
-               for e in evidence)
+    for item in evidence:
+        if (not isinstance(item, dict) or item.get('kind') not in ('quote', 'value')
+                or not isinstance(item.get('path'), str) or not _PROSE.fullmatch(item['path'])):
+            continue
+        # V2 plain text and old V1 encoded quotes/values are accepted only
+        # after the common Judge has verified exact pointers and contents.
+        value = item.get('text') if item.get('kind') == 'quote' else None
+        if value is None:
+            try:
+                value = json.loads(item.get('value_json'))
+            except (TypeError, ValueError):
+                continue
+        if isinstance(value, str) and value.strip():
+            return True
+    return False
 
 
 def contract_pass(checks):
@@ -77,7 +90,7 @@ def quality_report(sem, criteria, *, replay, has_answer, model_calls, judge_enab
             'status': status, 'contract_pass': contract, 'source': None, 'measured_criteria': 0}
     rows = []
     for row in sem:
-        if row.get('name') in QUALITY_IDS and row.get('score') is not None and not answer_evidence_only(row):
+        if row.get('score') is not None and not answer_evidence_only(row):
             row = check(row['name'], row['group'], expected=row.get('expected'), actual=row.get('actual'),
                         critical=row.get('critical', False), note='Quality requires verified user-facing prose evidence')
         rows.append(row)

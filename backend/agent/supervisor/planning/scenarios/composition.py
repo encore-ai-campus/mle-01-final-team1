@@ -35,11 +35,16 @@ def _contract(*, policy=False, savings=False):
             BranchWork('switch', tuple(steps)))
 
 
-def _pair(*, baseline='', alternative=''):
+def _pair(*, baseline='', alternative='', loan_terms=False):
     def branch(sid, search):
         steps = (Work(search, sid + '_search'),) if search else ()
+        required_dependencies = tuple(s.task_id for s in steps)
+        # Optional public reference is supplemental, not an actual signed loan
+        # or a mandatory dependency. An unavailable lookup cannot block Fund.
+        if loan_terms and sid == 'alternative':
+            steps += (Work('contract_terms_lookup', sid + '_terms', condition='contract_name_known'),)
         return BranchWork(sid, steps + (Work('branch_financial_projection', sid + '_fund',
-                                              tuple(s.task_id for s in steps)),))
+                                              required_dependencies),))
     return branch('baseline', baseline), branch('alternative', alternative)
 
 
@@ -50,7 +55,7 @@ CORE = {
     'deposit_switch': _contract(),
     'policy_switch': _contract(policy=True),
     'loan_repayment': _pair(),
-    'loan_refinance': _pair(alternative='loan_candidate_search'),
+    'loan_refinance': _pair(alternative='loan_candidate_search', loan_terms=True),
     'debt_vs_savings': _pair(baseline='savings_candidate_search'),
     'liquidity_crisis': _pair(),
     'contract_maturity': _pair(alternative='deposit_candidate_search'),
@@ -60,7 +65,7 @@ CORE = {
 # Optional public information does not feed the core financial comparison.
 # Allow only named/look-up public work, or explicit supplemental policy search.
 # No optional money calculation or recursively nested scenario is authorized.
-_PRODUCT = ('product_lookup', 'product_facts_lookup')
+_PRODUCT = ('product_lookup', 'product_facts_lookup', 'product_search')
 _POLICY = ('policy_lookup', 'policy_facts_lookup')
 OPTIONS = {
     'contract_switch': {'keep': _PRODUCT, 'switch': _PRODUCT + _POLICY + ('policy_search',)},
@@ -74,6 +79,12 @@ OPTIONS = {
     'budget_reallocation': {'baseline': _PRODUCT, 'alternative': _PRODUCT + _POLICY + ('policy_search',)},
 }
 
+
+from agent.supervisor.planning.scoped_execution import STRATEGIES as _SCOPED_STRATEGIES
+for _tid in _SCOPED_STRATEGIES:
+    CORE[_tid] = tuple(BranchWork(b.id, (Work('branch_financial_projection', b.id + '_projection'),))
+                       for b in scenario_recipe(_tid).branches)
+    OPTIONS[_tid] = {b.id: _PRODUCT + _POLICY + ('policy_search',) for b in scenario_recipe(_tid).branches}
 
 def validate_registry():
     if set(OPTIONS) != set(CORE):

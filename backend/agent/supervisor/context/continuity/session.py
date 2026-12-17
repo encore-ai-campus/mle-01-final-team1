@@ -29,7 +29,7 @@ KEY = 'active_consultation_v1'
 MAX_TEMPLATES = 4
 MAX_FIELDS = 24
 # Only one unbranched monetary scope can be carried by the existing dispatcher.
-CARRY_SCOPES = {'saving_recommendation', 'deposit_allocation'}
+CARRY_SCOPES = {'saving_recommendation', 'deposit_allocation', 'financial_goal'}
 COEXIST = CARRY_SCOPES | {'policy_eligibility', 'policy_portfolio'}
 
 
@@ -177,6 +177,13 @@ def explicit_targets(choice):
     """Only current user-quoted names, scoped to the selected work."""
     allowed = TARGET_DOMAINS.get(choice.template_id, frozenset())
     info = choice.info or {}
+    if (choice.template_id == 'product_based_calculation' and not info.get('targets')
+            and getattr(choice, 'reference', None) == ''
+            and getattr(choice, 'constraints', None) in ((), [])):
+        from agent.supervisor.engine.decision.selection_support import recover_product_calculation
+        recovered = recover_product_calculation(choice.quote)
+        if recovered:
+            info = {**info, 'targets': recovered['targets']}
     result = []
     for raw in (info.get('targets') or [])[:3]:
         if not isinstance(raw, dict):

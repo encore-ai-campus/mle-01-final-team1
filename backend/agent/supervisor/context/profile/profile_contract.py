@@ -33,7 +33,9 @@ def prepare_request(request, *, latest_user_message='', validated_answers=(), kn
         'memory_required': memory['policy'] == 'required',
         'memory_policy': memory['policy'],
         'memory_purpose': ' / '.join(dict.fromkeys(p for m in memory['scopes'] for p in m['purpose'])) or None,
-        'memory_scopes': deepcopy(memory['scopes']),
+        'memory_scopes': [{**deepcopy(m), **({'include_reference_targets': True}
+                           if m['policy'] == 'required' and m.get('reference') and m['allow_long_term'] else {})}
+                          for m in memory['scopes']],
         'allow_long_term_memory': memory['policy'] != 'none' and memory['allow_long_term'],
         'allow_user_question': request['allow_user_question'],
         'known_information': deepcopy(list(known_information)),

@@ -84,8 +84,12 @@ class NativeReplacementTests(unittest.TestCase):
         q = '적금과 지원정책을 함께 추천해줘'; s = state(q)
         sup.initial(s)
         self.assertIn((sup._first_decision or {}).get('kind'), {None, 'ask_user'})
-        sup.decider({})
-        guidance = observed[-1]['semantic_selection']
+        # New contract: missing fields are handled by the locked recipe;
+        # the general planner may not reinterpret a confirmed selection.
+        with self.assertRaisesRegex(SupervisorContractError, 'LOCKED_PLAN_REPAIR_FORBIDDEN'):
+            sup.decider({})
+        self.assertEqual(observed, [])
+        guidance = sup.semantic_selection.guidance()
         self.assertEqual([t['id'] for t in guidance['templates']], ['saving_recommendation', 'policy_eligibility'])
         self.assertTrue(guidance['requirements']['required_information'])
         self.assertEqual(calls, [q])

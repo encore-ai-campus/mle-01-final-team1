@@ -3,15 +3,47 @@ import re
 from agent.supervisor.planning.tasks.registry import REGISTRY, Requirement
 from agent.supervisor.planning.tasks.commands import value
 from agent.supervisor.planning.tasks.calculation_catalog import CALCULATIONS,valid_calculation
-from agent.supervisor.context.intake import fact
+
+def goal_mode(question):
+    # A reverse-period request must not be treated as a fixed-horizon goal.
+    if re.search(r'이자(?:까지|도)?\s*포함|금리(?:를|까지)?\s*반영|복리\s*(?:기준|포함|로)|세후\s*(?:기준|목표)',question):
+        return 'interest_unverified'
+    if re.search(r'얼마나\s*걸|몇\s*(?:개월|년)\s*(?:걸|필요|저축해야)|언제쯤\s*(?:모|달성)',question):
+        return 'period'
+    if re.search(r'(?:가능|달성할\s*수|모을\s*수)',question) and re.search(r'(?:매달|매월|월)\s*\d',question):
+        return 'feasibility'
+    return 'contribution'
+
+
+def committed_deposit(question):
+    # Do not infer that the entire balance is an earmarked deposit.
+    return bool(re.search(r'\d[\d,.]*\s*(?:억|천만|백만|십만|만|천)?\s*원?\s*(?:을|를)?\s*(?:예치|정기예금에\s*(?:넣|가입)|예금에\s*(?:넣|가입))',question) and not re.search(r'비상금|전체|보유자금|가진\s*돈|여유자금',question))
+
 
 def requirements(tid,question):
+    from agent.supervisor.planning.scoped_execution import SUPPORTED, requested_fields
+    if tid in SUPPORTED:
+        return [Requirement(k, f.label, f.kind, 'calculation', f.required) for k, f in requested_fields(tid, question)]
     req=list(REGISTRY[tid].requirements)
     if tid=='loan_eligibility':
+        # Eligibility itself does not require an amount. Only a request for
+        # the funding gap makes both components mandatory; quoted amounts stay
+        # optional for a general eligibility lookup.
+        gap = '전세' in question and bool(re.search(r'부족(?:액|금액|자금)|얼마(?:를|나)?\s*(?:빌려|대출받아)|필요(?:한)?\s*대출액', question))
+        req=[Requirement('loan_amount_krw','필요 대출액',required=False)]
         if '전세' in question:
-            req=[Requirement('jeonse_deposit_krw','전세보증금'),Requirement('own_funds_krw','전세에 사용할 자기자금')]
-        else:req=[Requirement('loan_amount_krw','필요 대출액')]
+            req += [Requirement('jeonse_deposit_krw','전세보증금',required=gap),
+                    Requirement('own_funds_krw','전세에 사용할 자기자금',required=gap)]
     if tid=='product_policy_combination' and '예금' in question and '적금' not in question:req=list(REGISTRY['deposit_allocation'].requirements)
+    if tid == 'financial_goal':
+        mode=goal_mode(question)
+        if mode == 'period':
+            req=[r for r in req if r.field not in {'horizon_months','monthly_budget_krw'}]
+            req += [Requirement('monthly_contribution_krw','목표에 납입할 월 저축액'), Requirement('max_months','검토할 최대 기간','months')]
+        elif mode == 'feasibility':
+            req += [Requirement('monthly_contribution_krw','목표에 납입할 월 저축액')]
+    if (tid=='deposit_allocation' or (tid=='product_policy_combination' and '예금' in question and '적금' not in question)) and committed_deposit(question):
+        req=[Requirement('deposit_principal_krw','확정 예치 예정 원금'),Requirement('term_months','희망 예치 기간','months')]
     return req
 
 def required_user_fields(tid, question):
@@ -21,6 +53,7 @@ def required_user_fields(tid, question):
 
 
 def derive(facts,tid,question=""):
+    from agent.supervisor.context.intake import fact
     v=lambda k:value(facts,k)
     def derived(k,x,quote):
         if k not in facts:facts[k]=fact(x,quote,'derived')

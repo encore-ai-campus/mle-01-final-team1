@@ -9,11 +9,11 @@ def recipe_saving_recommendation(b, tid, question, facts, v, term, h, amount, na
     p=v('deposit_principal_krw') if deposit else amount;kind='deposit' if deposit else 'savings'
     obj=f'{kind} 후보 검색; 기간 {term if term is not None else "미확인"}개월, 금액 {p if p is not None else "미확인"}원. {context}'
     candidate_search(b,'product_search',kind,term=term,objective=obj)
-    principal_objective = ('예치 원금 및 사용자가 지정한 비상금 분리액을 계산. ' if deposit
+    principal_objective = (('예치 원금 확인. 비상금 및 전체 보유자금은 미확인이면 추정하지 않음. ' if v('emergency_reserve_krw') is None else '예치 원금 및 사용자가 지정한 비상금 분리액을 계산. ') if deposit
                            else '사용자가 제시한 월 납입 예정액과 기간으로 총 납입 원금을 계산. ')
     b.fund('principal_check',principal_objective+obj+
            ' 사용자가 정한 납입액을 그대로 쓰며, 요청되지 않은 소득·생활비 기반 여력 진단은 하지 않음.'+
-           (f' 비상금 {v("emergency_reserve_krw")}원은 예치하지 않음.' if deposit else ''))
+           (f' 비상금 {v("emergency_reserve_krw")}원은 예치하지 않음.' if deposit and v('emergency_reserve_krw') is not None else ''))
     projection(b,'candidate_calculation',f'배정된 단일 후보의 예상 세전·세후 만기금. {obj}',deps=('product_search',),source='product_search')
     if tid=='product_policy_combination':
         policy_search(b,'policy_search',question);b.checks+=['상품과 정책은 상호보완 요소이며 경쟁 시나리오 아님','정책 지원금을 적금 만기금에 자동 합산하지 않음']
@@ -36,15 +36,22 @@ def recipe_product_eligibility(b, tid, question, facts, v, term, h, amount, name
     if not targets:
         require_target_reference(b, 'product')
         return
+    from agent.supervisor.planning.tasks.command_policy import PRODUCT_ELIGIBILITY_FIELDS
+    from agent.supervisor.planning.tasks.info_catalog import ASPECTS
+    from agent.supervisor.planning.tasks.command_policy import grounded_aspects
+    asked = grounded_aspects(question, ASPECTS['product'])
+    fields = tuple(dict.fromkeys((*PRODUCT_ELIGIBILITY_FIELDS, *(f for a in asked for f in ASPECTS['product'][a]))))
     facts_task(b, 'eligibility_product', 'product', targets,
                 '지정 상품의 현재 공개 가입조건 조회 및 확인된 개인 조건과 대조. '
                 '충족/불충족/확인 필요를 분리하고 개인 자격·가입을 보장하지 않음. '
-                '실제 후보가 요구하는 정보만 추가 확인. 사용자 요청: ' + question)
+                '실제 후보가 요구하는 정보만 추가 확인. 사용자 요청: ' + question, fields=fields)
     b.checks += ['특정 상품에 한정, 다른 후보 추천으로 대체 금지', '우대금리 조건과 가입 자격 구분']
 
 
 def recipe_loan_eligibility(b, tid, question, facts, v, term, h, amount, name, monthly, context, ctext):
-    candidate_search(b,'loan_search','loan',objective=('전세자금대출만 검색; ' if '전세' in question else '')+'대출 종류·한도·소득 및 보증 자격 확인. 실제 승인 또는 개인 적용 금리 보장 금지.')
+    basis = (f'사용자가 확인한 필요액 {v("loan_amount_krw")}원; ' if v('loan_amount_krw') is not None
+             else '필요 대출액 미확인: 일반 자격·조건만 검토하고 금액 추정 금지; ')
+    candidate_search(b,'loan_search','loan',objective=('전세자금대출만 검색; ' if '전세' in question else '')+basis+'대출 종류·한도·소득 및 보증 자격 확인. 실제 승인 또는 개인 적용 금리 보장 금지.')
     if v('loan_amount_krw') is not None:b.fund('loan_need',f'필요 대출액 {v("loan_amount_krw")}원 검증. 금융기관 승인 한도와 구분.')
     b.checks+=['필요액과 승인 한도 분리','세전 연소득 및 보증조건 확인']
 

@@ -109,6 +109,10 @@ def retrieve_scoped_memory(
         )
 
         strategy = select_reference_strategy(reference)
+        include_targets = spec.get('include_reference_targets') is True and policy == 'required'
+        if include_targets and not strategy:
+            from agent.supervisor.context.continuity.historical import latest_strategy
+            strategy = latest_strategy(reference)
 
         query = reference.strip() or purpose
 
@@ -203,6 +207,14 @@ def retrieve_scoped_memory(
                 )
 
             context.update(resolution)
+            if include_targets:
+                from agent.supervisor.context.continuity.historical import project_reference_targets
+                targets = project_reference_targets(reference, strategy, retrieved['retrieved_memories'])
+                # Only authenticated structured recommendation identities are
+                # returned. No prior numeric/eligibility conditions are copied.
+                context['reference_targets'] = targets
+                context['reference_status'] = 'resolved' if targets else 'unresolved'
+                context['reference_summary'] = ('과거 추천 대상 확인; 현재 조건은 재조회 필요.' if targets else '')
 
         results.append(context)
 

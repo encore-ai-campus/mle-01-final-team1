@@ -12,6 +12,7 @@ from copy import deepcopy
 import json
 
 from ..common.metrics import check, na
+from .comparison_audit import audit_comparison, conditional_partial_allowed
 
 FIELDS = {
     'C': 'candidate_refs', 'M': 'metrics', 'F': 'fact_refs',
@@ -219,13 +220,16 @@ def audit_hierarchy(state, resolved, diag, context, sections, checks, metrics, *
         comparisons = [s.get('comparison') for s in sections if isinstance(s, dict)
                        and isinstance(s.get('comparison'), dict) and s['comparison'].get('kind') == 'scenario']
         differences = [d for s in sections if isinstance(s, dict) for d in s.get('difference_refs', [])]
+        # A narrowly proven termination-terms gap may retain conditional rows;
+        # partial coverage never authorizes metric leaders or overall ranking.
+        conditional = len(comparisons) == 1 and conditional_partial_allowed(state, resolved, synthesis, comparisons[0])
         safe = (not partial_branch or partial) and (not partial or (
-            not synthesis.get('metric_assessments') and not differences
-            and len(comparisons) == 1 and comparisons[0].get('status') == 'not_comparable'
-            and not comparisons[0].get('rows')))
+            not synthesis.get('metric_assessments') and len(comparisons) == 1 and (
+                conditional or (not differences and comparisons[0].get('status') == 'not_comparable'
+                                and not comparisons[0].get('rows')))))
         checks.append(check('partial_scenario_comparison_safety', 'synthesis', safe,
                             actual={'partial_branch': partial_branch, 'coverage': synthesis.get('coverage'),
-                                    'difference_count': len(differences),
+                                    'difference_count': len(differences), 'conditional_partial': conditional,
                                     'comparison_statuses': [c.get('status') for c in comparisons]}, critical=True))
     # Only the server-added evidence groups are subject to disjoint ownership.
     # Narrative sections may legitimately compare branches, as may the separate
@@ -387,6 +391,8 @@ def audit_final_advice(state, out, drafts, context, *, general, checks, metrics)
         return result
     sections = final['sections']
     result['references'] = audit_references(resolved, sections, comparison, checks, metrics)
+    synthesis = ((out.get('diagnostics') or {}).get('advice_hierarchy') or {}).get('synthesis') or {}
+    result['comparison'] = audit_comparison(state, resolved, comparison, synthesis, checks, metrics)
     result['hierarchy'] = audit_hierarchy(state, resolved, out.get('diagnostics') or {},
                                           context, sections, checks, metrics,
                                           draft_count=len(drafts[0].get('sections', [])) if len(drafts) == 1 and isinstance(drafts[0], dict) else 0)

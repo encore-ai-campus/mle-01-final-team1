@@ -101,6 +101,19 @@ class GoldenTests(unittest.TestCase):
 class ReportTests(unittest.TestCase):
     case={'case_id':'T','question':'test','kind':'fixture','input':{},'expected':{},'gold_status':'approved'}
     config={'weights':{'a':90,'b':10},'pass_threshold':80,'must_pass':['mandatory']}
+    def test_policy_judged_subset_is_reported_separately(self):
+        full=classify(record(self.case,{},[check('ok','a',True)],metrics={'precision@3':1}),self.config)
+        partial=classify({**record({**self.case,'case_id':'PART'}, {},[check('known','a',False)],metrics={'judged_confirmed_hit@3':0}),
+                          'evaluation_scope':'judged_subset'},self.config)
+        with tempfile.TemporaryDirectory() as tmp:
+            meta={'agent':'policy_agent','mode':'live','planned_cases':2,'planned_official':2,'planned_judged_subset':1}
+            summary=report(Path(tmp),[full,partial],meta,self.config)
+        self.assertEqual(summary['graded_cases'],1)
+        self.assertEqual(summary['planned_approved_or_frozen'],1)
+        self.assertEqual(summary['metrics']['precision@3']['n'],1)
+        self.assertNotIn('judged_confirmed_hit@3',summary['metrics'])
+        self.assertEqual(summary['judged_subset']['graded_cases'],1)
+        self.assertEqual(summary['judged_subset']['metrics']['judged_confirmed_hit@3']['mean'],0)
     def test_critical_overrides_score(self):
         r=classify(record(self.case,{},[check('x','a',True),check('critical','b',False,critical=True)]),self.config)
         self.assertEqual(r['score'],90);self.assertEqual(r['status'],'failed')

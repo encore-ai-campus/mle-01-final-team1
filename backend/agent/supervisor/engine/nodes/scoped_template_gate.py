@@ -8,7 +8,7 @@ import re
 
 from agent.supervisor.planning.tasks.compiler import compile_template
 from agent.supervisor.services.scenarios import prepare_scenarios
-from agent.consultation.scope import registry_for, roadmap_ready, ROADMAP_MARKER, KEEP_MARKER, SWITCH_MARKER, TASK_PREFIX
+from agent.consultation.scope import registry_for, roadmap_ready, roadmap_values, ROADMAP_MARKER, KEEP_MARKER, SWITCH_MARKER, TASK_PREFIX
 
 # Keeping the existing contract unchanged, in the ways users say it.
 KEEP_INTENT=(r'계속\s*유지|그대로\s*(?:유지|두|둘|놔)|유지하고\s*싶|유지할\s*(?:거|예정|계획)|유지하면서|해지\s*하지|변경\s*하지'
@@ -47,19 +47,24 @@ def scoped_decision(tid,question,source,intent,why=None):
     # Explicit principal-only goal allocation can use the existing pure Fund tool.
     # Product recommendation/mixed goal questions retain the richer guided DAG.
     if tid=='multi_goal_planning':
-        explicit=re.search(r'원금\s*기준|이자\s*(?:제외|없이)|배분만|상품\s*추천\s*없이',question)
+        explicit=re.search(r'원금\s*(?:기준|만(?:으로)?)|이자(?:는|를)?\s*(?:제외|없이|빼고)|배분만|상품\s*추천\s*없이',question)
         # A plan/allocation request that names no product, rate or other domain is
         # the same principal allocation; anything product-shaped stays guided.
         plan_only=(re.search(r'(?:저축|저금|적립|자금)\s*계획|계획\s*(?:을\s*)?(?:세워|짜|만들)|배분|나눠|로드맵|월별\s*계획',question)
                    and not re.search(r'추천|상품|적금|예금|금리|이자|수익|투자|펀드|주식|대출|정책|지원금',question))
-        if not roadmap_ready(reg):return _no(why,'ROADMAP_NOT_READY')
+        if not roadmap_ready(reg, allow_initial_assets=True):return _no(why,'ROADMAP_NOT_READY')
         if not (explicit or plan_only):return _no(why,'NOT_PLAN_ONLY_REQUEST')
         goals=reg.get('goals') or []
         if not all(_verified_reported(_row(reg,g[k]),question) for g in goals for k in ('amount_ref','term_ref')):return _no(why,'GOAL_QUOTE_UNVERIFIED')
         if not _verified_reported(_row(reg,'roadmap:monthly_budget_krw'),question):return _no(why,'BUDGET_QUOTE_UNVERIFIED')
+        initial = _row(reg, 'roadmap:initial_assets_krw')
+        if initial.get('value') != 0 and not roadmap_values(reg, question, source.get('turn_id')):
+            return _no(why, 'ROADMAP_INITIAL_ASSETS_UNVERIFIED')
         d=deepcopy(intent);d.update(analysis_mode='roadmap')
         task={'task_id':TASK_PREFIX+'template_roadmap','agent':'fund','scenario_id':None,'depends_on':[],
               'objective':ROADMAP_MARKER+' 사용자 진술 기반 원금 배분만 계산. 목표 기한과 월 예산 보존; 중복 배정 금지.'}
+        if initial.get('value', 0) > 0:
+            task['objective'] += (' 초기저축 '+initial['quote']+'은 만기가 빠른 목표부터 목표액 한도 내 한 번만 배정; 남은 초기저축은 미배정 자금으로 유지.')
         return {'kind':'submit_plan','reason':'검증된 목표별 원금 배분 레시피','intent':d,'execution_plan':{'tasks':[task]}}
     if tid=='maintain_and_add':
         new=_row(reg,'new_savings:monthly_contribution_krw')

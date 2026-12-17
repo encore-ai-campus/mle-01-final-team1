@@ -4,6 +4,7 @@ import re
 
 from agent.contracts.search_spec import compare
 from .response_builder import _resolve_token
+from ..scenario_synthesis.metrics import SCOPED_METRIC_LABELS
 from .source_text import safe_source_text
 from agent.node_agents.search.catalog_conditions import catalog_records, public_condition_summary
 
@@ -23,6 +24,8 @@ METRIC_LABELS={
     'monthly_limit_krw':'월 한도','min_subscription_amount_krw':'최소 가입 금액',
 }
 
+
+METRIC_LABELS.update(SCOPED_METRIC_LABELS)
 
 RATE_TERM = re.compile(r'(?<![\d.])([1-9][0-9]{0,2})\s*개월(?:\s*(이상|이하|초과|미만))?')
 RATE_TERM_RANGE = re.compile(r'(?<![\d.])([1-9][0-9]{0,2})\s*(?:개월\s*)?[~∼～–-]\s*([1-9][0-9]{0,2})\s*개월')

@@ -175,6 +175,63 @@ def test_policy_review_uses_citable_refs_without_losing_output_provenance():
     assert len(result['data']['candidates'][0]['evidence_refs'])>3000
 
 
+def test_unconfirmable_required_constraint_returns_conditional_candidate():
+    # 예: 전세대출 '1억 대출 가능'은 공시 자료에 한도가 없어 확인할 수 없다. 전부 버리지 않고 확인 필요로 남긴다.
+    db=FakeNeo4j([product('loan-a','savings',4.0),product('loan-b','savings',3.9)])
+    spec={'mode':'recommendations','product_types':['savings'],
+          'review_constraints':[{'kind':'contract_condition','value':'필요 대출금 1억 원','required':True}]}
+    def review(ctx):
+        status={'loan-a':'unknown','loan-b':'not_matched'}
+        return {'mode':'recommendations','needed_fields':[],'selected':[
+            {'source_id':h['source_id'],'reason':'fixture','review_checks':[],
+             'constraint_checks':[{'index':0,'status':status[h['source_id']],'quote':'','evidence_ref':h['evidence_refs'][0]}]}
+            for h in ctx['hits']]}
+    r=fixed_agent(build_financial_product_agent,db,review).invoke(payload('product',spec))
+    assert r['status']=='completed',r
+    assert [c['product_id'] for c in r['data']['candidates']]==['loan-a']
+    e=r['data']['candidates'][0]['eligibility']
+    assert e['status']=='needs_check' and '필수 조건 확인 필요: 필요 대출금 1억 원' in e['unverified_conditions']
+
+
+def test_policy_review_compacts_nationwide_region_labels_but_output_keeps_them():
+    # 전국 정책의 대상 지역 이름 수백 개가 판단 입력 크기 초과(SEARCH_CONTEXT_TOO_LARGE)를 일으켰다.
+    db=FakeNeo4j(policies=[policy('policy-a',0.9,'local-a')],book=BOOK)
+    labels=sorted([f'지역{i:03d} 구' for i in range(250)]+['서울특별시 종로구'])
+    def search(req):
+        found=db(req)
+        found['hits'][0]['key_attributes']['region_match']={'status':'matched_area','region_labels':labels,
+            'codebook_source':'test','interpretation':'graph_coverage_only_not_residence_eligibility'}
+        return found
+    def review(ctx):
+        region=ctx['hits'][0]['key_attributes']['region_match']
+        assert region['region_labels'][0]=='서울특별시 종로구'
+        assert len(region['region_labels'])==5 and region['region_label_count']==251
+        assert region['status']=='matched_area'
+        return review_all(ctx)
+    p={'basic_profile':{'age':25,'region_sido':'서울','region_sigungu':'종로구'},'financial_profile':{}}
+    result=fixed_agent(build_policy_agent,search,review).invoke(payload('policy',{'mode':'recommendations','semantic_query':'주거 지원'},limit=1,profile=p))
+    assert result['status']=='completed',result
+    assert len(result['data']['candidates'][0]['key_attributes']['region_match']['region_labels'])==251
+
+
+def test_policy_review_trims_lowest_ranked_hits_instead_of_failing_on_size():
+    db=FakeNeo4j(policies=[policy('policy-a',0.9,'local-a'),policy('policy-b',0.8,'local-a'),policy('policy-c',0.7,'local-a')],book=BOOK)
+    def search(req):
+        found=db(req)
+        for h in found['hits']: h['key_attributes']['fixture_blob']='x'*30000
+        return found
+    seen=[]
+    def review(ctx):
+        seen.append([h['source_id'] for h in ctx['hits']]); assert ctx['review_limit']==len(ctx['hits'])
+        return review_all(ctx)
+    result=fixed_agent(build_policy_agent,search,review).invoke(payload('policy',{'mode':'recommendations','semantic_query':'주거 지원'},limit=3))
+    assert result['status']=='completed',result
+    assert seen==[['policy-a','policy-b']]
+    assert [c['policy_id'] for c in result['data']['candidates']]==['policy-a','policy-b']
+    assert 'REVIEW_POOL_TRIMMED_FOR_SIZE' in result['warnings']
+    assert result['data']['search_meta']['reviewed_count']==2
+
+
 def test_policy_simple_retrieval_stays_ranked_and_cheap():
     db=FakeNeo4j(policies=[policy(f'p{i:02}',1-i/1000) for i in range(20)])
     r=db(request('policy',{'mode':'recommendations','semantic_query':'청년 정책'},limit=5))

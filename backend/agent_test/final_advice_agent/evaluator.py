@@ -10,6 +10,8 @@ from ..common.trace import current_trace
 from .contract_audit import audit_final_advice
 from .isolation import api_phase, isolated_case
 from .quality_audit import add_quality_criteria, quality_report
+from .roadmap_metric_sources import fund_metric_source_rows
+from .evaluation_contract import JUDGE_GUIDANCE
 
 
 def _make_state(inp, question):
@@ -101,7 +103,7 @@ def _metric_checks(state, final, exp, checks, metrics):
     # Check each expected metric separately: one matching metric cannot hide
     # another missing metric. Scope disambiguates the same name across branches.
     for idx, rule in enumerate(rules):
-        identity = [k for k in ('name', 'candidate_id', 'scenario_id', 'source_task_id', 'source_run_id') if k in rule]
+        identity = [k for k in ('name', 'candidate_id', 'scenario_id', 'source_task_id', 'source_run_id', 'goal_ref', 'source_path') if k in rule]
         matches = [m for m in returned if all(m.get(k) == rule[k] for k in identity)]
         present = bool(matches)
         found += present
@@ -115,12 +117,14 @@ def _metric_checks(state, final, exp, checks, metrics):
     # the supplied envelope, even when that metric was not a required gold fact.
     source = {}
     for tid, out in (state.get('agent_results') or {}).items():
-        for m in (out.get('data') or {}).get('metrics', []):
-            key = (tid, out.get('run_id'), m.get('scenario_id'), m.get('name'), m.get('evidence_ref'))
+        for m in fund_metric_source_rows(out):
+            key = (tid, out.get('run_id'), m.get('scenario_id'), m.get('name'), m.get('evidence_ref'),
+                   m.get('goal_ref'), m.get('source_path'))
             source.setdefault(key, []).append(m)
     fund_tasks = {t['task_id'] for t in (state.get('execution_plan') or {}).get('tasks', []) if t.get('agent') == 'fund'}
     for m in returned:
-        key = (m.get('source_task_id'), m.get('source_run_id'), m.get('scenario_id'), m.get('name'), m.get('evidence_ref'))
+        key = (m.get('source_task_id'), m.get('source_run_id'), m.get('scenario_id'), m.get('name'), m.get('evidence_ref'),
+               m.get('goal_ref'), m.get('source_path'))
         if key in source or m.get('source_task_id') in fund_tasks:
             ok = any(all(m.get(k) == orig.get(k) for k in ('value', 'unit', 'value_kind', 'amount_basis', 'as_of')) for orig in source.get(key, []))
             checks.append(check('source_metric:' + str(m.get('name')), 'grounding', ok, actual=m, critical=True))
@@ -246,9 +250,10 @@ def run(case, opts):
             self.calls = 0
         def invoke(self, context, config=None):
             self.context = deepcopy(context)
+            # Count attempted invocations even if model initialization fails.
+            self.calls += 1
             if self.model is None:
                 self.model = OpenAIAdviceModel.from_env()
-            self.calls += 1
             with api_phase('advice_model', enabled=not replay):
                 return log.call('advice.model', self.model.invoke, context, config=config,
                                 input_data=context, message='Final Advice 모델 입력 및 반환', console=True)
@@ -268,6 +273,10 @@ def run(case, opts):
     checks = [check('advice_status', 'grounding', out.get('status') in statuses, expected=statuses,
                     actual=out.get('status'), critical=True)]
     metrics = {}
+    checks.append(check('advice.single_model_invocation', 'quality', model.calls <= 1,
+                        expected='at most one', actual=model.calls, critical=True))
+    checks.append(exact('advice.model_attempt_accounting', 'quality', diag.get('model_calls'), model.calls, critical=True))
+    checks.append(check('advice.input_unchanged', 'grounding', state == input_snapshot, critical=True))
     if 'accepted_task_ids' in exp:
         checks.append(exact('accepted_tasks', 'grounding', sorted(diag.get('accepted_task_ids', [])), sorted(exp['accepted_task_ids']), critical=True))
     if 'blocked_task_ids' in exp:
@@ -278,7 +287,7 @@ def run(case, opts):
         checks.append(exact('diagnostic_code', 'grounding', diag.get('code'), exp['diagnostic_code'], critical=True))
     if 'diagnostic_reason' in exp:
         checks.append(exact('diagnostic_reason', 'candidate', (diag.get('error_details') or {}).get('reason'), exp['diagnostic_reason'], critical=True))
-    hierarchy = _hierarchy_checks(diag, exp, model.context, checks, metrics)
+    _hierarchy_checks(diag, exp, model.context, checks, metrics)
     evidence = _candidate_checks(state, final, exp, checks, metrics) if final or 'candidate_groups' in exp or 'forbidden_candidate_ids' in exp else {}
     _metric_checks(state, final, exp, checks, metrics)
     _additional_gold_checks(final, diag, model.context, exp, checks, metrics)
@@ -299,16 +308,8 @@ def run(case, opts):
     # Old custom gold may still contain recommended_ids. Treat it as legacy
     # semantics to be reviewed, never require an unauthorized global winner.
     legacy_rank = bool(exp.get('recommended_ids'))
-    if final and exp.get('evaluate_narrative', False):
-        criteria.extend([
-            {'id': 'authority_semantics', 'group': 'candidate', 'critical': True,
-             'description': '검증 후보를 임의 제외하거나 새로운 순위 또는 전체 전략 승자를 확정하지 않는다. 근거가 있는 수치별 우위와 조건부 조언은 허용한다.'},
-            {'id': 'objective_coverage', 'group': 'individual', 'description': '질문에서 요구한 업무별 결과와 주요 조건을 충분하게 설명한다.'},
-            {'id': 'faithfulness', 'group': 'grounding', 'critical': True, 'description': '실제 입력의 승인 결과와 출처를 벗어난 수치나 사실을 확정하지 않는다.'},
-            {'id': 'clarity', 'group': 'quality', 'description': '논리적이고 자연스러우며 조건과 불확실성을 구분한다.'},
-        ])
-        if hierarchy.get('synthesis', {}).get('mode') == 'scenario_then_synthesis':
-            criteria.append({'id': 'scenario_advice', 'group': 'synthesis', 'description': '각 분기의 결과와 한계를 구분하고 비교 가능한 지표만 설명한다.'})
+    # Four common quality dimensions are evaluated once; case-specific criteria
+    # independently verify the response to this case. No duplicate generic pass.
     criteria = add_quality_criteria(criteria, has_answer=bool(final))
     structural_checks = list(checks)
     judge_case = {**case, 'input': {**inp, 'resolved_state': input_snapshot}}
@@ -318,10 +319,15 @@ def run(case, opts):
     if not replay and final:
         with api_phase('judge', enabled=opts.judge):
             sem, judge = semantic_checks(judge_case, {'final_advice': final, 'diagnostics': diag, 'candidate_delivery': evidence},
-                                         criteria, enabled=opts.judge, model=opts.judge_model)
+                                         criteria, enabled=opts.judge, model=opts.judge_model, guidance=JUDGE_GUIDANCE)
     sem, quality_metrics, quality_evaluation = quality_report(
         sem, criteria, replay=replay, has_answer=bool(final), model_calls=model.calls,
         judge_enabled=opts.judge, structural_checks=structural_checks)
+    # Case-specific semantic safety checks remain critical gates and retain their
+    # own scores, but do not multiply the common prose composite weight.
+    for row in sem:
+        if row['name'] in {c['id'] for c in exp.get('semantic_checks', [])}:
+            row['include_in_score'] = False
     checks.extend(sem)
     metrics.update(quality_metrics)
     log.emit('advice.quality_evaluation', 'process', data=quality_evaluation,

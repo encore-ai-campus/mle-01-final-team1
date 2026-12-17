@@ -72,6 +72,10 @@ class Intake(unittest.TestCase):
         self.assertEqual(explicit_limits('월 납입한도 50만 원','savings'),{'monthly_limit_krw':500000})
         self.assertEqual(explicit_limits('우대금리 3.8%, 가입금액 확인 필요','savings'),{})
         self.assertEqual(explicit_limits('월 납입한도 50만 원, 월 납입한도 100만 원','savings'),{})
+        # 범위의 하한("1천원 이상")을 한도로 읽지 않고 상한을 쓴다.
+        self.assertEqual(explicit_limits('4. 월 적립한도 : 1천원 이상 월 300만원 이하 원단위','savings'),{'monthly_limit_krw':3000000})
+        self.assertEqual(explicit_limits('1. 가입한도: 월 1만원 이상 50만원 이하 원단위','savings'),{'monthly_limit_krw':500000})
+        self.assertEqual(explicit_limits('1. 가입한도 : 1만원 이상','deposit'),{})
 
 class Isolation(unittest.TestCase):
     def setUp(self):

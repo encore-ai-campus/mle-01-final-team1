@@ -72,9 +72,12 @@ class ModelSettingsTests(TestCase):
             'route': 'template',
             'selections': [{'template_id': 'product_lookup', 'quote': question,
                             'purpose': 'Public lookup', 'constraints': [], 'reference': '',
-                            'memory_policy': 'none', 'info': {'targets': [], 'product_types': [],
+                            'memory_policy': 'none',
+                            'info': {'targets': [], 'product_types': [],
                             'institution_name': '', 'aspects': [], 'requested_limit': 0}}],
             'excluded_agents': [], 'reference': '', 'memory_opt_out': '', 'ambiguity': '',
+            'consultation_reality': 'unknown', 'reality_quote': '',
+            'memory_storage_opt_out': '', 'additional_work_quote': '',
         }
         requests = []
 
@@ -97,7 +100,11 @@ class ModelSettingsTests(TestCase):
         self.assertEqual(route.selections[0].template_id, 'product_lookup')
         self.assertEqual(len(requests), 1)
         self.assertEqual(requests[0]['model'], 'common')
-        self.assertEqual(requests[0]['text']['format']['name'], 'supervisor_route')
+        self.assertEqual(requests[0]['text']['format']['name'], 'supervisor_primary')
+        schema = requests[0]['text']['format']['schema']
+        self.assertEqual(set(response), set(schema['required']))
+        self.assertEqual(set(response['selections'][0]),
+                         set(schema['properties']['selections']['items']['required']))
         self.assertEqual(budget.report()['llm_calls'], 1)
         self.assertEqual(budget.report()['events'][0]['name'], 'llm.decision')
 
@@ -115,11 +122,11 @@ class ModelSettingsTests(TestCase):
             self.assertEqual(cli.semantic_selector.model, 'common')
             self.assertIsNone(Supervisor(lambda _: {}).semantic_selector)
             with patch.dict(os.environ, {'SUPERVISOR_SEMANTIC_ROUTING_ENABLED': 'false'}):
-                self.assertIsNone(Supervisor.from_env(planner=planner).semantic_selector)
+                self.assertTrue(Supervisor.from_env(planner=planner).strict_runtime)
             with patch.dict(os.environ, {'SUPERVISOR_ADAPTIVE_ENABLED': 'false'}):
                 legacy = Supervisor.from_env(planner=planner)
-                self.assertFalse(legacy.adaptive)
-                self.assertIsNone(legacy.semantic_selector)
+                self.assertTrue(legacy.adaptive and legacy.strict_runtime)
+                self.assertIsNotNone(legacy.semantic_selector)
 
     def test_auxiliary_schemas_keep_planning_model(self):
         from agent.supervisor.engine.adaptive_decision import ContextDecisionModel
