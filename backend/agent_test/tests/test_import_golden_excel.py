@@ -95,6 +95,20 @@ class CalculationRuleTests(unittest.TestCase):
                          [3644850, 3600000, 7200000])
         self.assertTrue(q['input']['request']['objective'].endswith('기존 적금 총 24개월, 남은 기간 12개월. 세전 단리 가정.'))
 
+    def test_savings_cases_allow_principal_check_but_deposit_cases_do_not(self):
+        savings = {'monthly_krw': 300000, 'months': 12, 'rate_pct': 3, 'rate_kind': 'base'}
+        paid = {'principal_krw': 3600000, 'pretax_interest_krw': 58500, 'aftertax_interest_krw': 49491}
+        _, a = gen.calculation_case(calc_row('savings_simple', savings, paid))
+        self.assertEqual(a['expected']['required_tools'], ['calculate_savings_maturity'])
+        self.assertEqual(a['expected']['allowed_tools'], ['calculate_savings_maturity', 'calculate_savings_principal'])
+        _, a = gen.calculation_case(calc_row('early_termination_savings',
+                                             {'monthly_krw': 300000, 'paid_months': 5, 'early_termination_rate_pct': 1.9},
+                                             {'principal_krw': 1500000, 'interest_krw': 7125, 'refund_krw': 1507125}))
+        self.assertIn('calculate_savings_principal', a['expected']['allowed_tools'])
+        _, a = gen.calculation_case(calc_row('deposit_simple', {'principal_krw': 10000000, 'months': 12, 'rate_pct': 3},
+                                             {'pretax_interest_krw': 300000, 'aftertax_interest_krw': 253800}))
+        self.assertEqual(a['expected']['allowed_tools'], ['calculate_deposit_maturity'])
+
     def test_unknown_formula_is_rejected(self):
         with self.assertRaises(ValueError):
             gen.calculation_case(calc_row('mystery', {}, {}))

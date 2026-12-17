@@ -428,14 +428,19 @@ def termination_call(monthly, paid, rate):
             'assumed_early_termination_rate_pct': quote(rate, 'rate_pct'), 'contribution_timing': 'beginning'}
 
 
+# 적금 문항에서 원금만 따로 검산하는 도구. 만기·해지 계산 결과에도 원금이 있어 필수는 아니지만,
+# 같은 값을 다시 계산할 뿐 다른 답을 만들지 않으므로 허용한다(fund metrics.json은 allowed_tools를 must_pass로 본다).
+SAVINGS_PRINCIPAL = 'calculate_savings_principal'
+
+
 def calculation_plan(d, x, e):
     """formula → (replay_calls, required_tools, allowed_tools, values, 추가 expected, 문장 꼬리, 채점 메모)."""
     formula = d['formula']
     if formula in ('savings_simple', 'savings_monthly_compound'):
         compound = formula == 'savings_monthly_compound'
         tool = 'calculate_savings_maturity'
-        return ([call(tool, savings_call(x['monthly_krw'], x['rate_pct'], x['months'], compound))], [tool], [tool],
-                values(tool, e, SAVINGS_PATHS), {}, ' 월복리.' if compound else '', None)
+        return ([call(tool, savings_call(x['monthly_krw'], x['rate_pct'], x['months'], compound))], [tool],
+                [tool, SAVINGS_PRINCIPAL], values(tool, e, SAVINGS_PATHS), {}, ' 월복리.' if compound else '', None)
     if formula in ('deposit_simple', 'deposit_monthly_compound'):
         compound = formula == 'deposit_monthly_compound'
         tool = 'calculate_deposit_maturity'
@@ -445,9 +450,9 @@ def calculation_plan(d, x, e):
     if formula == 'early_termination_savings':
         tool = 'estimate_savings_termination'
         args = termination_call(x['monthly_krw'], x['paid_months'], x['early_termination_rate_pct'])
-        return ([call(tool, args)], [tool], [tool], values(tool, e, TERMINATION_PATHS), {}, '', None)
+        return ([call(tool, args)], [tool], [tool, SAVINGS_PRINCIPAL], values(tool, e, TERMINATION_PATHS), {}, '', None)
     if formula == 'ceil(target / months)':
-        goal, principal = 'calculate_goal_amount', 'calculate_savings_principal'
+        goal, principal = 'calculate_goal_amount', SAVINGS_PRINCIPAL
         calls = [call(goal, {'target_amount_krw': quote(x['target_krw'], 'target_krw'),
                              'initial_goal_assets_krw': {'quote': '0원'}, 'months': quote(x['months'], 'months'),
                              'monthly_contribution_krw': {'quote': '0원'}}, 'goal'),
@@ -461,7 +466,7 @@ def calculation_plan(d, x, e):
         tool = 'calculate_savings_maturity'
         calls = [call(tool, savings_call(x['monthly_krw'], x['rate_pct'], x['months'], tax=False, timing=t), t)
                  for t in ('beginning', 'end')]
-        return (calls, [tool], [tool],
+        return (calls, [tool], [tool, SAVINGS_PRINCIPAL],
                 [{'tool': tool, 'path': 'gross_interest_krw', 'equals': e['pretax_interest_krw_deposit_day']},
                  {'tool': tool, 'path': 'gross_interest_krw', 'equals': e['pretax_interest_krw_month_end']}],
                 {}, '', None)
@@ -482,7 +487,7 @@ def calculation_plan(d, x, e):
                    {'name': 'difference_switch_minus_keep_krw', 'equals': e['difference_switch_minus_keep_krw'],
                     'terms': switch + [{'tool': sav, 'principal_krw': monthly * total, 'path': 'gross_maturity_krw',
                                         'sign': -1}]}]
-        return (calls, [sav, term, dep], [sav, term, dep],
+        return (calls, [sav, term, dep], [sav, term, dep, SAVINGS_PRINCIPAL],
                 [{'tool': sav, 'path': 'gross_maturity_krw', 'equals': e['keep_total_krw']},
                  {'tool': term, 'path': 'estimated_refund_krw', 'equals': e['refund_krw']},
                  {'tool': dep, 'path': 'gross_maturity_krw', 'equals': e['redeposit_maturity_krw']},
