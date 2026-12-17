@@ -85,13 +85,17 @@ class GoalAndDepositVariantsTests(unittest.TestCase):
         self.assertEqual(fields,{'target_amount_krw','initial_savings_krw','monthly_contribution_krw','max_months'})
         f=facts(target_amount_krw=30000000,initial_savings_krw=0,monthly_contribution_krw=700000,max_months=120)
         d=compile_template('financial_goal',question,f)
-        self.assertIn('solve_goal_period',d['execution_plan']['tasks'][0]['objective'])
+        objective=d['execution_plan']['tasks'][0]['objective']
+        self.assertIn('목표 달성 필요 기간',objective)
+        self.assertNotIn('solve_goal_period',objective)
         self.assertEqual(d['execution_plan']['tasks'][0]['agent'],'fund')
 
     def test_feasibility_retains_monthly_amount(self):
         f=facts(target_amount_krw=30000000,initial_savings_krw=0,monthly_contribution_krw=800000,horizon_months=36)
         d=compile_template('financial_goal','월 80만원으로 3년 안에 가능한가?',f)
-        self.assertIn('calculate_goal_amount',d['execution_plan']['tasks'][0]['objective'])
+        objective=d['execution_plan']['tasks'][0]['objective']
+        self.assertIn('목표 달성 여부와 부족액',objective)
+        self.assertNotIn('calculate_goal_amount',objective)
         self.assertIn('800000',d['execution_plan']['tasks'][0]['objective'])
 
     def test_interest_requires_verified_binding(self):

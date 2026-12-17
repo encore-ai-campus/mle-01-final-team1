@@ -52,7 +52,7 @@ def reallocation(*, horizon_months, available_cash_krw, monthly_free_budget_krw,
 def goal_debt(*, target_amount_krw, initial_goal_assets_krw, monthly_free_budget_krw,
               horizon_months, loan_balance_krw, loan_annual_rate_pct,
               extra_repayment_fee_krw, savings_share_pct, mandatory_payments):
-    if savings_share_pct not in (0, 50, 100) or loan_balance_krw <= 0:
+    if type(savings_share_pct) is not int or not 0 <= savings_share_pct <= 100 or loan_balance_krw <= 0:
         raise ValueError('unsupported allocation')
     balance = loan_balance_krw
     savings = initial_goal_assets_krw

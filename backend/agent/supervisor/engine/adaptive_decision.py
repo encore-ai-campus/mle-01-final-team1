@@ -15,14 +15,15 @@ from agent.supervisor.services.llm.model_settings import model_for
 @dataclass(frozen=True)
 class PublicRateQuery:
     product_type: str
-    sort_field: str
+    sort_field: str | None
     count: int
     term_months: int | None = None
 
     def spec(self):
         result = {"mode": "recommendations", "product_types": [self.product_type],
-                  "sort": [{"field": self.sort_field, "direction": "asc" if self.product_type == "loan" else "desc"}],
                   "requested_limit": self.count}
+        if self.sort_field is not None:
+            result["sort"] = [{"field": self.sort_field, "direction": "asc" if self.product_type == "loan" else "desc"}]
         if self.product_type == "loan":
             result["filters"] = [{"field": "loan_subtype", "op": "eq", "value": "rent_loan"}]
         elif self.term_months is not None:
@@ -33,7 +34,8 @@ class PublicRateQuery:
         return {"kind": "submit_plan", "reason": "명시적인 공시 금리순 상품 조회",
                 "intent": {"purpose": question, "operation": "new"},
                 "execution_plan": {"tasks": [{"task_id": "public_rate", "agent": "product",
-                    "objective": "개인 가입 적합성 확정 없이 명시된 공시 금리 기준의 금융상품 후보 조회",
+                    "objective": ("개인 가입 적합성 확정 없이 요청한 공시 금리 기준의 금융상품 후보 조회. "
+                                  "미지정 공시 기준은 검색 Agent가 판단. 사용자 요청: " + question),
                     "depends_on": [], "scenario_id": None, "search_spec": self.spec()}]}}
 
 
@@ -75,7 +77,7 @@ def public_rate_query(question: str) -> PublicRateQuery | None:
                 return PublicRateQuery("loan", "min_rate", int(count))
             term = int(g["term"]) * (12 if g["unit"] == "년" else 1) if g["term"] else None
             return PublicRateQuery("savings" if g["product"].endswith("적금") else "deposit",
-                                   "base_rate" if g["rate"] == "기본금리" else "max_rate",
+                                   {"기본금리": "base_rate", "최고금리": "max_rate"}.get(g["rate"]),
                                    int(count), term)
     return None
 

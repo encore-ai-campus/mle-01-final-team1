@@ -26,12 +26,14 @@ def requirements(tid,question):
         return [Requirement(k, f.label, f.kind, 'calculation', f.required) for k, f in requested_fields(tid, question)]
     req=list(REGISTRY[tid].requirements)
     if tid=='loan_eligibility':
+        # Eligibility itself does not require an amount. Only a request for
+        # the funding gap makes both components mandatory; quoted amounts stay
+        # optional for a general eligibility lookup.
+        gap = '전세' in question and bool(re.search(r'부족(?:액|금액|자금)|얼마(?:를|나)?\s*(?:빌려|대출받아)|필요(?:한)?\s*대출액', question))
+        req=[Requirement('loan_amount_krw','필요 대출액',required=False)]
         if '전세' in question:
-            req=[Requirement('jeonse_deposit_krw','전세보증금'),Requirement('own_funds_krw','전세에 사용할 자기자금')]
-        else:
-            # Eligibility can be checked without a borrowing amount. The
-            # optional verified amount activates the independent Fund task.
-            req=[Requirement('loan_amount_krw','필요 대출액',required=False)]
+            req += [Requirement('jeonse_deposit_krw','전세보증금',required=gap),
+                    Requirement('own_funds_krw','전세에 사용할 자기자금',required=gap)]
     if tid=='product_policy_combination' and '예금' in question and '적금' not in question:req=list(REGISTRY['deposit_allocation'].requirements)
     if tid == 'financial_goal':
         mode=goal_mode(question)

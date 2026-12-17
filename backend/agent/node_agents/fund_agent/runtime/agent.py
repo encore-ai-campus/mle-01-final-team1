@@ -176,7 +176,7 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
         as_of=as_of or datetime.now(timezone(timedelta(hours=9))).date()
         # A server-owned, exact, scoped pure task uses the same registered tools
         # and provenance parser, not an LLM-generated numerical argument.
-        from agent.supervisor.engine.execution.scoped_runtime import fund_calls
+        from agent.contracts.scoped_fund import fund_calls
         scoped_calls = fund_calls(request)
         if scoped_calls is not None:
             return run_calculations(request, scoped_calls,

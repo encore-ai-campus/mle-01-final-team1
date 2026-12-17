@@ -72,7 +72,7 @@ def mode_supported(tid, question):
     if tid == 'asset_projection':
         # Existing typed events/debt schedules are not yet passed by this
         # scalar recipe. Do not silently ignore an explicitly requested event.
-        return not re.search(r'이사|해지|갈아타|대환|신규|추가\s*(?:가입|대출|저축)|지원금|보조금|금리|복리|수익률|투자', question)
+        return not re.search(r'이사|해지|갈아타|대환|신규|추가\s*(?:가입|대출|저축)|지원금|보조금|금리|복리|수익률|투자|일회성|일시\s*지출|목돈\s*지출|상여금|보너스|월급\s*인상|소득\s*변동', question)
     return True
 
 

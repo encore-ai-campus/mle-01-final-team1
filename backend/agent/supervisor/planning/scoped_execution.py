@@ -70,7 +70,7 @@ HOUSING = (
     F('rent_fees_krw','월세안의 비환급 기타 총비용(없으면 0원)'),
     F('jeonse_deposit_krw','전세 보증금'),
     F('jeonse_fees_krw','전세안의 비환급 기타 총비용(없으면 0원)'),
-    F('loan_annual_rate_pct','전세 부족액의 가정 연금리(대출이 없으면 0%)','rate'),
+    F('loan_annual_rate_pct','전세 부족액의 가정 연금리(부족액이 있을 때)','rate',(),False),
 )
 CONTRACTS = (F('horizon_months','계약 운용안 공통 비교 기간','months'),
              F('available_cash_krw','계약 밖 공통 가용 현금'),
@@ -89,12 +89,13 @@ DEBT = GOAL + (F('loan_balance_krw','기존 대출 잔여원금'), F('loan_annua
                F('loan_term_months','기존 대출 남은 기간','months'),
                F('loan_repayment_method','기존 상환 방식(원리금균등/원금균등/만기일시)','text',REPAY),
                F('extra_repayment_fee_krw','매회 추가상환 수수료(월별 고정액, 없으면 0원)'),
-               F('extra_repayment_permission','매월 추가상환 허용 및 수수료 조건 확인(허용)','text',('allowed',)))
-FUNDING = GOAL + (F('loan_annual_rate_pct','부족분 대출 가정 연금리','rate'),
-                  F('loan_term_months','가정 대출 상환기간','months'),
-                  F('loan_repayment_method','가정 상환 방식(원리금균등/원금균등/만기일시)','text',REPAY),
-                  F('loan_fees_krw','가정 대출 별도 총수수료(없으면 0원)'),
-                  F('post_goal_monthly_budget_krw','목표 지출 후 월 상환 가능 예산'))
+               F('extra_repayment_permission','매월 추가상환 허용 및 수수료 조건 확인(허용)','text',('allowed',)),
+               F('balanced_savings_share_pct','중간 대안의 저축 배분 비율(%)','rate',(),False))
+FUNDING = GOAL + (F('loan_annual_rate_pct','부족분 대출 가정 연금리','rate',(),False),
+                  F('loan_term_months','가정 대출 상환기간','months',(),False),
+                  F('loan_repayment_method','가정 상환 방식(원리금균등/원금균등/만기일시)','text',REPAY,False),
+                  F('loan_fees_krw','가정 대출 별도 총수수료(없으면 0원)',required=False),
+                  F('post_goal_monthly_budget_krw','목표 지출 후 월 상환 가능 예산',required=False))
 # Existing four leaf IDs use the same native Fund schemas, but unique input names
 # avoid short-profile aliases (e.g. total_assets_krw) becoming DB reads.
 FIELDS = {'savings_plan_comparison':SAVINGS, 'housing_cost_comparison':HOUSING,
@@ -112,6 +113,7 @@ MATURITY_FIELDS = (F('maturity_kind','계약 유형(예금/적금)','text',('dep
     F('maturity_contribution_timing','적금 납입 시점(월초/월말)','text',TIMINGS,False),
     F('maturity_tax_rate_pct','기존 계약 세율(%)','rate',(),False))
 FIELDS['existing_contract_projection'] += MATURITY_FIELDS
+FIELDS['asset_projection'] += (F('additional_monthly_expense_krw','별도 추가 월 지출',required=False),)
 
 # All text choices have deterministic normalization. They never come from an
 # LLM-created enumeration that lacks the user's actual source value.
@@ -129,7 +131,7 @@ def mode(tid, question):
         return 'maturity_savings' if '적금' in question and '예금' not in question else 'maturity_deposit' if '예금' in question and '적금' not in question else 'maturity'
     if tid == 'savings_plan_comparison':
         # Explicit interest questions must not silently take the principal-only path.
-        return 'interest' if re.search(r'금리|이율|이자|복리|단리|수익|세후|세전|만기\s*(?:금액|수령액|수령금)', question) and not re.search(r'이자\s*(?:제외|없이|빼고)|원금만|무이자',question) else 'principal'
+        return 'interest' if re.search(r'금리|이율|이자|복리|단리|수익|세후|세전|만기\s*(?:금액|수령액|수령금)|연\s*\d+(?:\.\d+)?\s*%', question) and not re.search(r'이자\s*(?:제외|없이|빼고)|원금만|무이자',question) else 'principal'
     return 'default'
 
 
@@ -152,6 +154,15 @@ def requested_fields(tid, question):
         fields=tuple(F(f.key,f.label,f.kind,f.choices,True if f.key=='maturity_tax_rate_pct' else f.required) for f in fields)
     if tid == 'savings_plan_comparison' and md == 'interest':
         fields=tuple(F(f.key,f.label,f.kind,f.choices, f.key!='tax_rate_pct' or '세후' in question) for f in fields)
+    if tid == 'savings_plan_comparison' and md == 'principal':
+        fields=tuple(f for f in fields if f.required)
+    if tid == 'goal_debt_allocation' and explicit_middle_share(question) is not None:
+        fields=tuple(F(f.key,f.label,f.kind,f.choices,True if f.key=='balanced_savings_share_pct' else f.required) for f in fields)
+    if tid == 'goal_debt_allocation' and explicit_middle_share(question) is None:
+        fields=tuple(f for f in fields if f.key!='balanced_savings_share_pct')
+    if tid == 'asset_projection':
+        extra = bool(re.search(r'별도\s*추가\s*월\s*지출|추가\s*월\s*지출|월\s*추가\s*지출', question))
+        fields=tuple(F(f.key,f.label,f.kind,f.choices,True if extra and f.key=='additional_monthly_expense_krw' else f.required) for f in fields if extra or f.key!='additional_monthly_expense_krw')
     return tuple((source_key(tid,f.key),f) for f in fields)
 
 
@@ -163,9 +174,29 @@ def normalize(field, value):
         return True if field.choices==('true',) else value
     if field.kind=='money' and type(value) is int and 0<=value<=10**15: return value
     if field.kind=='months' and type(value) is int and 1<=value<=600: return value
+    if field.key == 'balanced_savings_share_pct':
+        if type(value) in (int, float) and 0 < value < 100 and int(value) == value:
+            return int(value)
+        raise ValueError('SCOPED_INVALID_ALLOCATION_SHARE')
     if field.kind=='rate' and type(value) in (int,float) and 0<=value<=100: return value
     if field.kind=='text' and isinstance(value,str) and 0<len(value.strip())<=500: return value.strip()
     raise ValueError('SCOPED_INVALID_VALUE:'+field.key)
+
+
+def explicit_middle_share(question):
+    """One explicitly requested middle sample, not an inferred optimal allocation."""
+    if not re.search(r'중간\s*(?:안|대안|배분|비중)|병행\s*(?:안|대안)', question) or '비교' not in question:
+        return None
+    if re.search(r'말고|제외|않|아니라|정정|취소|\d+\s*대\s*\d+|중간\s*(?:안|대안)만|두\s*가지|%\s*만', question):
+        return None
+    rows = list(re.finditer(r'저축\s*(?:비중\s*)?(?P<v>[1-9]\d?)\s*%', question))
+    if len(rows) != 1:
+        return None
+    other = list(re.finditer(r'(?:추가\s*)?상환\s*(?:비중\s*)?(?P<v>\d{1,3})\s*%', question))
+    value = int(rows[0]['v'])
+    if other and (len(other) != 1 or int(other[0]['v']) != 100-value):
+        return None
+    return value, rows[0][0]
 
 
 def extract_scoped(tid, text):
@@ -188,13 +219,16 @@ def extract_scoped(tid, text):
         # Profile validates textual enums using the registry's text kind.
         if f.choices==('true',): val='true'
         full=source_key(tid,key)
-        if full in out and out[full]['value']!=val: out[full]=None
+        if full in out and (out[full] is None or out[full]['value']!=val): out[full]=None
         elif full not in out: out[full]={'value':val,'quote':quote,'source':'user_reported'}
     for full,f in registered_fields(tid):
         # The UI label (without parenthetical helper) and machine key are
         # aliases of the same registered field, not independent interpretations.
         label=f.label.split('(')[0].strip()
-        names='|'.join(re.escape(n) for n in (full,label))
+        aliases = (full,label)
+        if tid == 'asset_projection' and f.key == 'additional_monthly_expense_krw':
+            aliases += ('추가 월 지출','월 추가 지출')
+        names='|'.join(re.escape(n) for n in aliases)
         if f.kind=='money': pat=MONEY; parse=parse_money
         elif f.kind=='months':pat=DURATION;parse=parse_months
         elif f.kind=='rate':pat=r'\d+(?:\.\d+)?\s*%';parse=lambda q:float(q.replace('%','').strip())
@@ -206,6 +240,10 @@ def extract_scoped(tid, text):
             try:val=parse(m['v'])
             except (ValueError,TypeError):continue
             if val is not None:add(f.key,val,m.group(0))
+    if tid == 'goal_debt_allocation':
+        share = explicit_middle_share(text)
+        if share is not None:
+            add('balanced_savings_share_pct', share[0], share[1])
     if tid=='savings_plan_comparison':
         # Only two explicitly separated complete plans. Repeated identical
         # values remain separately scoped; no broad "find all numbers" rule.
@@ -257,8 +295,13 @@ def compile_jobs(tid, question, facts):
     """Only typed fixed jobs. Missing conditional input is returned, never guessed."""
     if tid == 'housing_cost_comparison' and re.search(r'변동금리|원리금균등|원금균등|월세.*대출|기회비용', question):
         raise ValueError('SCOPED_HOUSING_ASSUMPTION_UNSUPPORTED')
-    if tid == 'goal_debt_allocation' and re.search(r'(?:저축|상환|배분)\s*\d+\s*%|\d+\s*대\s*\d+', question):
-        raise ValueError('SCOPED_CUSTOM_ALLOCATION_UNSUPPORTED')
+    if tid == 'goal_debt_allocation':
+        share = explicit_middle_share(question)
+        key = source_key(tid, 'balanced_savings_share_pct')
+        explicit = (facts.get(key) or {}).get('value')
+        has_ratio = bool(re.search(r'(?:저축|상환|배분|비중)\s*(?:비중\s*)?\d+(?:\.\d+)?\s*%|\d+\s*대\s*\d+', question))
+        if (has_ratio or explicit is not None) and (share is None or (explicit is not None and explicit != share[0])):
+            raise ValueError('SCOPED_CUSTOM_ALLOCATION_UNSUPPORTED')
     if tid == 'savings_plan_comparison' and (len(re.findall(r'\bvs\.?\b',question,re.I))>1 or re.search(r'저축안\s*C|세\s*가지\s*저축',question)):
         raise ValueError('SCOPED_THIRD_PLAN_UNSUPPORTED')
     values,missing=field_values(tid,question,facts)
@@ -266,7 +309,7 @@ def compile_jobs(tid, question, facts):
     md=mode(tid,question)
     if tid=='savings_plan_comparison':
         jobs=[]
-        use_interest=md=='interest' or all(k in values for k in ('a_annual_rate_pct','b_annual_rate_pct','interest_method','contribution_timing'))
+        use_interest=md=='interest'
         for p,sid in (('a','plan_a'),('b','plan_b')):
             if use_interest:jobs.append(_interest_job(tid,sid,'simple_calculation',values,stem=p+'_'))
             else:jobs.append(_job(tid,sid,'savings_principal','calculate_savings_principal',(),mapping=(('monthly_contribution_krw',p+'_monthly_contribution_krw'),('term_months',p+'_term_months')),title='이자 미반영 납입원금 계산'))
@@ -275,18 +318,40 @@ def compile_jobs(tid, question, facts):
         # Same baseline cash, same horizon, separate scenario scopes. Loan is
         # a hypothetical fixed interest-only bridge, not an approved product.
         common=('horizon_months','available_cash_krw')
+        gap_exists = values['jeonse_deposit_krw'] > max(0, values['available_cash_krw'] - values['jeonse_fees_krw'])
+        if gap_exists and 'loan_annual_rate_pct' not in values:
+            return (), values, [source_key(tid, 'loan_annual_rate_pct')]
+        rate_mapping = (('loan_annual_rate_pct','loan_annual_rate_pct'),) if gap_exists else ()
+        rate_constants = () if gap_exists else (('loan_annual_rate_pct',0),)
         return (_job(tid,'rent','asset_projection','calculate_scoped_housing_cost',(),mapping=tuple((k,k) for k in common)+(('deposit_krw','rent_deposit_krw'),('monthly_rent_krw','monthly_rent_krw'),('fees_krw','rent_fees_krw')),constants=(('housing_kind','rent'),('loan_annual_rate_pct',0)),title='월세안 비용과 잠긴 보증금'),
-                _job(tid,'jeonse','housing_gap_calculation','calculate_scoped_housing_cost',(),mapping=tuple((k,k) for k in common)+(('deposit_krw','jeonse_deposit_krw'),('fees_krw','jeonse_fees_krw'),('loan_annual_rate_pct','loan_annual_rate_pct')),constants=(('housing_kind','jeonse'),('monthly_rent_krw',0)),title='전세안 자기자금·부족액·가정 이자 및 비용')),values,[]
+                _job(tid,'jeonse','housing_gap_calculation','calculate_scoped_housing_cost',(),mapping=tuple((k,k) for k in common)+(('deposit_krw','jeonse_deposit_krw'),('fees_krw','jeonse_fees_krw'))+rate_mapping,constants=(('housing_kind','jeonse'),('monthly_rent_krw',0))+rate_constants,title='전세안 자기자금·부족액·가정 이자 및 비용')),values,[]
     if tid=='multi_contract_reallocation':
         common=tuple(f.key for f in CONTRACTS if not f.key.endswith('_action'))
         return tuple(_job(tid,sid,'existing_contract_projection','calculate_scoped_reallocation',(),mapping=tuple((k,k) for k in common)+(('a_action',p+'_a_action'),('b_action',p+'_b_action')),title='독립 계약 운용안의 현금·예산·순수령액') for p,sid in (('a','allocation_a'),('b','allocation_b'))),values,[]
     if tid=='goal_debt_allocation':
-        keys=tuple(f.key for f in DEBT)
-        return tuple(_job(tid,sid,'financial_goal','calculate_scoped_goal_debt',keys,constants=(('savings_share_pct',share),),title='순저축 목표와 기존 부채 추가상환 배분(이자·비용 포함)') for sid,share in (('saving_first',100),('balanced',50),('repay_first',0))),values,[]
+        keys=tuple(f.key for f in DEBT if f.key!='balanced_savings_share_pct')
+        share = values.get('balanced_savings_share_pct', 50)
+        if type(share) not in (int,float) or not 0 < share < 100 or int(share)!=share:
+            raise ValueError('SCOPED_CUSTOM_ALLOCATION_INVALID')
+        jobs=[]
+        for sid,pct in (('saving_first',100),('balanced',int(share)),('repay_first',0)):
+            if sid=='balanced' and 'balanced_savings_share_pct' in values:
+                mapping=tuple((k,k) for k in keys)+(('savings_share_pct','balanced_savings_share_pct'),)
+                jobs.append(_job(tid,sid,'financial_goal','calculate_scoped_goal_debt',(),mapping=mapping,title='명시한 저축·추가상환 배분(이자·비용 포함)'))
+            else:
+                jobs.append(_job(tid,sid,'financial_goal','calculate_scoped_goal_debt',keys,constants=(('savings_share_pct',pct),),title='순저축 목표와 기존 부채 추가상환 배분(이자·비용 포함)'))
+        return tuple(jobs),values,[]
     if tid=='goal_funding_comparison':
         keys=tuple(f.key for f in GOAL)
+        gap_exists = values['target_amount_krw'] > values['initial_goal_assets_krw'] + values['monthly_free_budget_krw']*values['horizon_months']
+        if gap_exists:
+            required = tuple(f.key for f in FUNDING if f.key not in keys)
+            missing = [source_key(tid,k) for k in required if k not in values]
+            if missing:
+                return (),values,missing
+            keys += required
         return (_job(tid,'self_funded','financial_goal','calculate_goal_amount',(),mapping=(('target_amount_krw','target_amount_krw'),('initial_goal_assets_krw','initial_goal_assets_krw'),('months','horizon_months'),('monthly_contribution_krw','monthly_free_budget_krw')),constants=(('usable_support_krw',0),),title='지출 목표를 위한 자기자금 및 부족액(이자 미반영)'),
-                _job(tid,'loan_gap','loan_capacity_calculation','calculate_scoped_goal_funding',tuple(f.key for f in FUNDING),title='같은 자기자금의 양의 부족액만 가정 대출로 조달·상환 부담 평가')),values,[]
+                _job(tid,'loan_gap','loan_capacity_calculation','calculate_scoped_goal_funding',keys,title='같은 자기자금의 양의 부족액만 가정 대출로 조달·상환 부담 평가')),values,[]
     if tid=='existing_contract_projection' and md!='default':
         kind=values.get('maturity_kind') or ('savings' if md=='maturity_savings' else 'deposit' if md=='maturity_deposit' else None)
         if kind not in ('savings','deposit'):
@@ -303,7 +368,11 @@ def compile_jobs(tid, question, facts):
     validated_inputs(tid,old_facts)
     constants=()
     if tid=='asset_projection':
-        constants=(('assume_other_assets_constant',True),('existing_debt_schedule',[]),('deposits',[]),('savings',[]),('loans',[]),('benefits',[]),('events',[]),('additional_monthly_expense_krw',0),('eligible_expense_monthly_krw',None),('include_assumed_benefits',False))
+        constants=(('assume_other_assets_constant',True),('existing_debt_schedule',[]),('deposits',[]),('savings',[]),('loans',[]),('benefits',[]),('events',[]),('eligible_expense_monthly_krw',None),('include_assumed_benefits',False))
+        if 'additional_monthly_expense_krw' not in values:
+            constants += (('additional_monthly_expense_krw',0),)
     elif tid=='loan_prepayment_calculation': constants=(('fees_krw',None),)
     keys=tuple(f.key for f in fs if f.key not in dict(constants))
+    if tid=='asset_projection' and 'additional_monthly_expense_krw' in values:
+        keys += ('additional_monthly_expense_krw',)
     return (_job(tid,None,tid,tool,keys,constants=constants,title=MODES[tid][2]),),values,[]

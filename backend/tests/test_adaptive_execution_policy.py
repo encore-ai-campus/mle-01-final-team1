@@ -15,7 +15,9 @@ class AdaptiveExecutionTests(unittest.TestCase):
     def test_exact_rate_question(self):
         q = public_rate_query('금리 높은 적금 3개 추천해줘')
         self.assertEqual(q.spec(), {'mode':'recommendations','product_types':['savings'],
-                                     'sort':[{'field':'max_rate','direction':'desc'}], 'requested_limit':3})
+                                     'requested_limit':3})
+        self.assertIsNone(q.sort_field)
+        self.assertEqual(public_rate_query('최고금리 높은 적금 3개 추천해줘').sort_field, 'max_rate')
         q = public_rate_query('1년 적금 중에 기본금리 높은 상품 두 개 알려줘')
         self.assertEqual(q.spec()['filters'], [{'field':'term_months','op':'eq','value':12}])
         self.assertEqual(q.sort_field, 'base_rate')
@@ -32,7 +34,7 @@ class AdaptiveExecutionTests(unittest.TestCase):
             'filters': [{'field': 'term_months', 'op': 'eq', 'value': 12}],
             'requested_limit': 3,
         })
-        self.assertEqual(public_rate_query('금리가 가장 높은 예금 3개 추천해줘').sort_field, 'max_rate')
+        self.assertIsNone(public_rate_query('금리가 가장 높은 예금 3개 추천해줘').sort_field)
 
     def test_public_loan_ranks_by_lowest_disclosed_rate(self):
         questions = (

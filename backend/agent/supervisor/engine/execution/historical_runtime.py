@@ -167,6 +167,7 @@ def history_tasks(choice, targets, *, include_named=False, used_ids=()):
     """
     from agent.supervisor.planning.tasks.commands import PRODUCT_FIELDS, POLICY_FIELDS
     from agent.supervisor.planning.tasks.info_catalog import ASPECTS
+    from agent.supervisor.planning.tasks.command_policy import grounded_aspects, POLICY_ELIGIBILITY_FIELDS
     rows = target_specs(targets)
     names = {(t['agent'], compact(t['name'])) for t in targets}
     if include_named:
@@ -178,14 +179,20 @@ def history_tasks(choice, targets, *, include_named=False, used_ids=()):
         selected = [t for t in rows if t['kind'].startswith(domain + '_')]
         if not selected:
             continue
-        fields = list(defaults)
-        aspects = (choice.info or {}).get('aspects') or []
-        # The registry's fact fields are safe and bounded. Include the requested
-        # public aspects supported by the existing search domain.
-        for a in aspects:
-            fields.extend(ASPECTS[domain].get(a, ()))
-        if domain == 'policy':
-            fields.extend(['application_method', 'application_url', 'policy_description'])
+        aspects = grounded_aspects(choice.quote, (choice.info or {}).get('aspects') or [])
+        requested = [field for aspect in aspects for field in ASPECTS[domain].get(aspect, ())]
+        identities = ['product_name', 'institution_name'] if domain == 'product' else ['policy_name']
+        eligibility = choice.template_id in {'policy_eligibility', 'policy_portfolio', 'loan_eligibility'}
+        if eligibility:
+            required = list(POLICY_ELIGIBILITY_FIELDS) if domain == 'policy' else list(defaults)
+            fields = identities + required + requested
+        elif requested:
+            fields = identities + requested
+        else:
+            # A general recall needs a compact public summary, not all contract
+            # facts. Exact ID lookups remain executable without a search LLM.
+            fields = identities + (['rate_options', 'eligible_member', 'special_condition'] if domain == 'product'
+                                   else ['benefits', 'eligibility_conditions', 'application_status', 'application_period', 'application_method', 'application_url'])
         # Keep current named references separate from historic exact ID work;
         # the name interpretation planner cannot change the historical IDs.
         id_rows = [t for t in selected if t['kind'].endswith('_id')]
