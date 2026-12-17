@@ -202,6 +202,46 @@ class SearchRetrievalTests(unittest.TestCase):
         self.assertTrue(partial)
         self.assertIn('POLICY_REGION_CODE_MAPPING_UNVERIFIED', warnings)
 
+    def _hybrid_request(self, keywords=None):
+        retrieval = {'strategy': 'hybrid', 'target_regions': ['인천 연수구']}
+        if keywords: retrieval['keywords'] = {'required': keywords}
+        spec = normalize_spec('policy', {'mode': 'recommendations', 'semantic_query': '연수구 청년 창업 지원', 'retrieval': retrieval})
+        return {'domain': 'policy', 'objective': '창업 지원', 'user_query': '', 'profile_view': {},
+                'as_of': '2026-12-06', 'limit': 3, 'search_spec': spec, 'search_criteria': {}}
+
+    def _policy_rows(self, *items):
+        rows, details = [], []
+        for pid, regions in items:
+            row = dict.fromkeys(r.base.POLICY_PREVIEW_FIELDS)
+            row.update(id=pid, name=pid, score=0.9)
+            rows.append(row)
+            details.append({**row, 'evidence': [], 'benefits': [], 'regions': regions, 'institutions': []})
+        return rows, details
+
+    def test_region_only_hybrid_keeps_semantic_order_and_checks_region(self):
+        # 지역만 있는 키워드 조회는 지역 정책을 ID 순으로 돌려줘 의미 검색 결과를 밀어냈다.
+        book = {'regions': {'28185': {'sido': '인천광역시', 'sigungu': '연수구'},
+                            '11440': {'sido': '서울특별시', 'sigungu': '마포구'}}, 'source': 'test', 'nationwide_codes': []}
+        searcher = r.Phase2Neo4jSearcher(None, region_codebook=book)
+        rows, details = self._policy_rows(('startup-yeonsu', ['28185']), ('mapo-only', ['11440']), ('startup-2', ['28185']))
+        with patch.object(searcher, '_lexical_rows') as lexical, \
+             patch.object(searcher, '_vector_rows', return_value=(rows, False)), \
+             patch.object(searcher, '_run', return_value=details):
+            hits, _, _, warnings = searcher._policy_lexical(self._hybrid_request(), 'hybrid')
+        lexical.assert_not_called()
+        self.assertEqual([h['source_id'] for h in hits], ['startup-yeonsu', 'startup-2'])
+        self.assertIn('POLICY_REGION_ONLY_KEYWORD_SKIPPED', warnings)
+
+    def test_hybrid_with_real_keyword_still_runs_keyword_channel(self):
+        searcher = r.Phase2Neo4jSearcher(None)
+        rows, details = self._policy_rows(('startup-yeonsu', ['28185']))
+        with patch.object(searcher, '_lexical_rows', return_value=([], False, [])) as lexical, \
+             patch.object(searcher, '_vector_rows', return_value=(rows, False)), \
+             patch.object(searcher, '_run', return_value=details):
+            _, _, _, warnings = searcher._policy_lexical(self._hybrid_request(['창업']), 'hybrid')
+        lexical.assert_called_once()
+        self.assertNotIn('POLICY_REGION_ONLY_KEYWORD_SKIPPED', warnings)
+
     def test_normalized_identity_single_match(self):
         s=r.Phase2Neo4jSearcher(None)
         with patch.object(s,'_run',return_value=[{'scanned':30,'rows':[{'id':'p1','name':'푸른 적금'}]}]):
