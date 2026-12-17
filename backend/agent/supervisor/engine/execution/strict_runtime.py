@@ -168,7 +168,7 @@ def initial(supervisor, main_state):
         ctx = deepcopy(ctx)
         ctx['original_query'] = latest
         ctx.pop('profile_preparation', None)
-        marker = ctx.pop('history_restatement', None)
+        marker = ctx.pop('history_restatement', None) or ctx.pop('target_restatement', None)
         if (isinstance(marker, dict) and marker.get('consultation_id') == source['consultation_id']
                 and marker.get('turn_id') != source['turn_id']):
             # Explicit restatement is the new source of financial conditions;

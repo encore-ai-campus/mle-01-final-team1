@@ -4,6 +4,7 @@ from copy import deepcopy
 
 from ..common.diagnostics import error_details
 from ..common.metrics import check, na
+from .reuse_evaluation import primary_alternatives, reuse_expectations
 
 
 class OfflineSelector:
@@ -58,6 +59,14 @@ class SelectorObserver:
                 try:
                     raw = request(data, instructions, response_schema, name)
                     row.update(status='returned', response=_response_view(raw))
+                    # Slot presence only, not the user's product name, values or quotes.
+                    if isinstance(raw, dict) and isinstance(raw.get('selections'), list):
+                        row['slot_presence'] = [{'template_id': s.get('template_id') if isinstance(s.get('template_id'), str) else None,
+                            'targets': len(s['info']['targets']) if isinstance(s['info'].get('targets'), list) else None,
+                            'institution': bool((s.get('info') or {}).get('institution_name')),
+                            'product_types': bool((s.get('info') or {}).get('product_types')),
+                            'aspects': bool((s.get('info') or {}).get('aspects'))}
+                            for s in raw['selections'] if isinstance(s, dict) and isinstance(s.get('info'), dict)]
                     return raw
                 except Exception as exc:
                     row.update(status='error', **error_details(exc))
@@ -141,7 +150,7 @@ def _match(keys, alternatives):
     return keys is not None and any(_ids(alt) and Counter(keys) == Counter(alt) for alt in alternatives)
 
 
-def grade_template_calls(expected, actual, calls):
+def grade_template_calls(expected, actual, calls, *, semantic_reuse=False):
     """Only Decision selection, call counts and loaded template IDs may affect score."""
     checks, metrics = [], {}
     def score(name, group, passed, want=None, got=None, metric=None):
@@ -152,12 +161,25 @@ def grade_template_calls(expected, actual, calls):
     oracle = expected.get('decision_oracle') or {}
     gold = oracle.get('selection_sets') or []
     templates = expected.get('template_sets') or [[x.split('@', 1)[0] for x in alt] for alt in gold]
-    calls_gold = expected.get('call_oracle') or {}
+    calls_gold = dict(expected.get('call_oracle') or {})
     n = calls.get('decision_api_attempts')
     p = calls.get('primary_decision_calls')
     a = calls.get('additional_decision_calls')
     stages = actual.get('decision_stages') or []
     order = [s.get('name') for s in stages if s.get('api_attempted') is True]
+    reuse = None
+    reuse_observation = actual.get('semantic_reuse')
+    if semantic_reuse:
+        primary_stages = [s for s in stages if s.get('name') == 'supervisor_primary' and s.get('api_attempted') is True]
+        raw_primary = primary_stages[0].get('response') if len(primary_stages) == 1 and primary_stages[0].get('status') == 'returned' else None
+        reuse = reuse_expectations(gold, _selection_keys(raw_primary), reuse_observation)
+        if reuse is not None and any('@' in key for alt in gold for key in alt) and calls_gold.get('primary_decision_calls') == 1:
+            # A full, independently correct first selection requires one call.
+            # A genuine residual purpose requires two. Do not accept 1..2 blindly.
+            needed = int(reuse['needs_additional'])
+            for key, value in (('decision_api_attempts', 1 + needed), ('additional_decision_calls', needed)):
+                if key in calls_gold:
+                    calls_gold[key] = value
     expected_orders = [[], ['supervisor_primary'], ['supervisor_primary', 'supervisor_additions']]
     score('calls.stage_order', 'efficiency', None if n is None else order in expected_orders and len(order) == n, expected_orders, order)
     score('calls.bounded_decision', 'efficiency', None if n is None else 0 <= n <= 2 and p is not None and a is not None and p+a == n, '0..2', n)
@@ -183,14 +205,30 @@ def grade_template_calls(expected, actual, calls):
         raw = primary[0].get('response') if len(primary) == 1 and primary[0].get('status') == 'returned' else None
         keys = _selection_keys(raw)
         if gold:
-            primary_ok = isinstance(raw, dict) and raw.get('route') in oracle.get('routes', ['template']) and _match(keys, primary_alts)
-            score('decision.primary', 'decision', primary_ok if n is not None and raw is not None else None, primary_alts, keys, 'primary_decision_exact_match')
-            matching = [alt for alt in gold if _match(keys, [[x for x in alt if '@' not in x]])]
-            additional_alts = [[x for x in alt if '@' in x] for alt in matching]
-            if matching:
-                needs = {bool(alt) for alt in additional_alts}
-                if len(needs) == 1:
-                    score('decision.additional_necessity', 'decision', bool(extra) == next(iter(needs)), next(iter(needs)), bool(extra), 'second_stage_necessity_accuracy')
+            if semantic_reuse:
+                primary_alts = primary_alternatives(gold)
+                keys = reuse['primary_keys'] if reuse is not None else keys
+                primary_ok = (reuse is not None and isinstance(raw, dict)
+                              and raw.get('route') in oracle.get('routes', ['template'])
+                              and reuse_observation.get('route') == raw.get('route'))
+                score('decision.primary', 'decision', primary_ok if n is not None and raw is not None else None,
+                      primary_alts, keys, 'primary_decision_exact_match')
+                additional_alts = reuse['remaining'] if reuse is not None else []
+                if reuse is not None:
+                    needed = reuse['needs_additional']
+                    score('decision.additional_necessity', 'decision',
+                          reuse_observation.get('additional_required') is needed and bool(extra) == needed,
+                          needed, {'called': bool(extra), 'unresolved': reuse_observation.get('additional_required')},
+                          'second_stage_necessity_accuracy')
+            else:
+                primary_ok = isinstance(raw, dict) and raw.get('route') in oracle.get('routes', ['template']) and _match(keys, primary_alts)
+                score('decision.primary', 'decision', primary_ok if n is not None and raw is not None else None, primary_alts, keys, 'primary_decision_exact_match')
+                matching = [alt for alt in gold if _match(keys, [[x for x in alt if '@' not in x]])]
+                additional_alts = [[x for x in alt if '@' in x] for alt in matching]
+                if matching:
+                    needs = {bool(alt) for alt in additional_alts}
+                    if len(needs) == 1:
+                        score('decision.additional_necessity', 'decision', bool(extra) == next(iter(needs)), next(iter(needs)), bool(extra), 'second_stage_necessity_accuracy')
             if extra:
                 r = extra[0].get('response') if len(extra) == 1 and extra[0].get('status') == 'returned' else None
                 additional = _selection_keys(r)

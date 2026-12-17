@@ -10,7 +10,7 @@ from copy import deepcopy
 from hashlib import sha256
 import json
 import re
-from agent.consultation.amounts import DURATION, MONEY, parse_money as _money, parse_months as _months
+from agent.consultation.amounts import DURATION, MONEY, MAX_MONTHS, MONEY_MAX, parse_money as _money, parse_months as _months
 from agent.consultation.reported_contracts import has_existing_statement, existing_contract_text
 
 LABEL = r'(?:[가-힣]{0,4}(?:여행|독립|이사|결혼|주거|전세|비상금|학비|교육|자동차|차량|유학|은퇴)|[가-힣A-Za-z]{1,12}(?=\s*(?:자금|비용|목표)))'
@@ -76,7 +76,17 @@ def extract_registry(text, turn_id):
     if goals and budget:
         facts['roadmap:monthly_budget_krw']=_fact(*budget,turn_id,'roadmap','KRW/month')
     zero=re.search(r'(?:현재|지금)?\s*(?:(?:모아둔|모은|저축한|초기)\s*(?:돈|자금|저축액|금액)?|(?:현재|지금)\s*(?:저축액|모은\s*돈|자산))\s*(?:은|는|이|가)?\s*(?:따로\s*)?(?:없어요|없습니다|없고|없어|없다|없이|0\s*원)',text)
-    if goals and zero:facts['roadmap:initial_assets_krw']=_fact(0,zero[0],turn_id,'roadmap','KRW')
+    initial_matches = list(re.finditer(
+        rf'(?:초기\s*(?:저축(?:액|금)?|자금|보유\s*자금|목돈)|(?:현재|지금)\s*(?:모아둔\s*(?:돈|자금)|저축액|저축금))\s*(?:은|는|이|가|:)?\s*(?P<v>{MONEY})(?![\d])', text))
+    initial_values = {_money(m['v']) for m in initial_matches}
+    # An ambiguous, ranged or conflicting initial pool is not zero.
+    ambiguous_initial = any(re.match(r'\s*(?:~|∼|부터|이상|이하|미만|초과|정도|가량|내외|에서\s*|또는|혹은)', text[m.end():]) for m in initial_matches)
+    if goals and not ambiguous_initial and len(initial_values) == 1 and None not in initial_values:
+        value = next(iter(initial_values))
+        if not zero or value == 0:
+            facts['roadmap:initial_assets_krw'] = _fact(value, initial_matches[0]['v'], turn_id, 'roadmap', 'KRW')
+    elif goals and zero and not initial_matches:
+        facts['roadmap:initial_assets_krw'] = _fact(0, zero[0], turn_id, 'roadmap', 'KRW')
     # Explicit additional contribution is not the existing instalment.
     additional_patterns=(rf'(?:추가로|추가|별도로|별도|더)\s*(?:매달|매월|월)?\s*(?P<v>{MONEY})\s*(?:씩|까지|정도|을|를)?\s*(?:더\s*)?(?:저축|납입|적금|모[으을아]|가능|넣|붓)',
                          rf'(?:매달|매월|월)\s*(?P<v>{MONEY})\s*(?:씩|까지|정도|을|를)?\s*(?:더|추가로|추가)\s*(?:저축|납입|적금|모[으을아]|가능|넣|붓)')
@@ -197,11 +207,90 @@ def registry_for(state):
 def _value(reg,ref):return (reg.get('facts') or {}).get(ref,{}).get('value')
 
 
-def roadmap_ready(reg):
+def roadmap_ready(reg, *, allow_initial_assets=False):
     goals=reg.get('goals') or []
     return (2<=len(goals)<=6 and type(_value(reg,'roadmap:monthly_budget_krw')) is int and _value(reg,'roadmap:monthly_budget_krw')>0
-            and _value(reg,'roadmap:initial_assets_krw')==0
+            and type(_value(reg,'roadmap:initial_assets_krw')) is int
+            and 0 <= _value(reg,'roadmap:initial_assets_krw') <= (MONEY_MAX if allow_initial_assets else 0)
             and all(type(_value(reg,g['amount_ref'])) is int and _value(reg,g['amount_ref'])>0 and type(_value(reg,g['term_ref'])) is int and _value(reg,g['term_ref'])>0 for g in goals))
+
+
+def validate_roadmap_goals(value):
+    """Internal goal shape only; does not authenticate Profile or create memory."""
+    if not isinstance(value, list) or not 2 <= len(value) <= 6:
+        raise ValueError('INVALID_ROADMAP_GOALS')
+    labels = set()
+    for goal in value:
+        if not isinstance(goal, dict) or set(goal) != {'label', 'amount_krw', 'term_months'}:
+            raise ValueError('INVALID_ROADMAP_GOALS')
+        label, amount, term = goal['label'], goal['amount_krw'], goal['term_months']
+        if (not isinstance(label, str) or not label.strip() or len(label) > 80 or label in labels
+                or type(amount) is not int or not 0 < amount <= MONEY_MAX
+                or type(term) is not int or not 0 < term <= MAX_MONTHS):
+            raise ValueError('INVALID_ROADMAP_GOALS')
+        labels.add(label)
+    return deepcopy(value)
+
+
+def roadmap_values(reg, question, turn_id):
+    """Only current, independently parsed user quotes can seed a fresh roadmap."""
+    if not isinstance(turn_id, str) or not turn_id or not reg or reg != extract_registry(question, turn_id):
+        return None
+    if not roadmap_ready(reg, allow_initial_assets=True):
+        return None
+    goals = validate_roadmap_goals([
+        {'label': g['label'], 'amount_krw': _value(reg, g['amount_ref']),
+         'term_months': _value(reg, g['term_ref'])} for g in reg['goals']])
+    return {'goals': goals, 'monthly_budget_krw': _value(reg, 'roadmap:monthly_budget_krw'),
+            'initial_savings_krw': _value(reg, 'roadmap:initial_assets_krw')}
+
+
+def _positive_roadmap_call(request, reg):
+    """Revalidate the dispatcher projection and bind the initial pool exactly once.
+
+    Only derived per-goal allocations are passed as server-owned numeric inputs.
+    All reported amounts/deadlines continue through the original quote resolver.
+    """
+    if (request.get('task_id') != TASK_PREFIX + 'template_roadmap'
+            or request.get('candidate_scope') or request.get('scenario_id') is not None
+            or not request.get('objective', '').startswith(ROADMAP_MARKER)):
+        return None
+    initial = _value(reg, 'roadmap:initial_assets_krw')
+    if initial == 0:
+        return None
+    if type(initial) is not int or not 0 < initial <= MONEY_MAX or not roadmap_ready(reg, allow_initial_assets=True):
+        raise ValueError('ROADMAP_INITIAL_ASSETS_UNVERIFIED')
+    facts = reg['facts']
+    question = request.get('user_query', '')
+    initial_row = facts['roadmap:initial_assets_krw']
+    turn_id = initial_row.get('source_turn_id')
+    # The dispatcher strips unrelated registry keys. Recompute only its roadmap
+    # projection from the original user message, never from a model objective.
+    fresh = extract_registry(question, turn_id)
+    if (not isinstance(turn_id, str) or not turn_id or not roadmap_values(fresh, question, turn_id)
+            or reg.get('goals') != fresh.get('goals')
+            or facts != {k: v for k, v in fresh['facts'].items() if k.startswith(('goal_', 'roadmap:'))}):
+        raise ValueError('ROADMAP_INITIAL_ASSETS_UNVERIFIED')
+    remaining = initial
+    allocations = {}
+    for goal in sorted(reg['goals'], key=lambda g: (_value(reg, g['term_ref']), g['goal_ref'])):
+        amount = min(remaining, _value(reg, goal['amount_ref']))
+        allocations[goal['goal_ref']] = amount
+        remaining -= amount
+    def quote(ref):
+        return {'quote': facts[ref]['quote']}
+    args = {'monthly_budget_krw': quote('roadmap:monthly_budget_krw'), 'goals': [
+        {'goal_ref': goal['goal_ref'], 'target_amount_krw': quote(goal['amount_ref']),
+         'term_months': quote(goal['term_ref']), 'initial_goal_assets_krw': allocations[goal['goal_ref']]}
+        for goal in reg['goals']]}
+    return [{'name': 'allocate_goal_schedule', 'alias': 'goal_schedule', 'arguments': args}]
+
+
+def trusted_roadmap_call(request, calls):
+    """Trust exactly the recomputed native positive-asset call, no other task."""
+    reg = (request.get('consultation_inputs') or {}).get('scoped_registry') or {}
+    expected = _positive_roadmap_call(request, reg)
+    return expected is not None and calls == expected
 
 
 def project_inputs(state, task, legacy):
@@ -311,6 +400,10 @@ def deterministic_calls(request):
     if not request.get('task_id','').startswith(TASK_PREFIX) or request.get('candidate_scope'):return None
     r=(request.get('consultation_inputs') or {}).get('scoped_registry') or {}; facts=r.get('facts') or {}; objective=request.get('objective','')
     def q(ref):return {'quote':facts[ref]['quote']}
+    if (objective.startswith(ROADMAP_MARKER) and request.get('scenario_id') is None
+            and request.get('task_id') == TASK_PREFIX + 'template_roadmap'
+            and _value(r, 'roadmap:initial_assets_krw') != 0):
+        return _positive_roadmap_call(request, r)
     if objective.startswith(ROADMAP_MARKER) and request.get('scenario_id') is None and roadmap_ready(r):
         args={'monthly_budget_krw':q('roadmap:monthly_budget_krw'),'goals':[{'goal_ref':g['goal_ref'],'target_amount_krw':q(g['amount_ref']),'term_months':q(g['term_ref'])} for g in r['goals']]}
         return [{'name':'allocate_goal_schedule','alias':'goal_schedule','arguments':args}]

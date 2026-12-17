@@ -24,10 +24,24 @@ LOOKUPS={
      '자격조건':('eligibility_conditions','income_condition_note','min_age','max_age'),'중복수혜조건':('duplication_rules',)})
 }
 
-def parse_lookup(question):
+def parse_lookup(question, *, scoped=False):
     if not isinstance(question,str) or len(question)>500:return None
+    # Branch selection is already locked by the caller. Preserve the entire
+    # source scope, but parse the explicit named lookup clause at its literal suffix.
+    original = question
+    if scoped:
+        markers = list(re.finditer(r'(?:금융상품|상품|정책)\s*["“「]', question))
+        if len(markers) != 1:
+            return None
+        prefix = question[:markers[0].start()]
+        if prefix.strip() and (not re.fullmatch(r'\s*[^.!?;\n]{1,100}(?:때(?:에는|는|에만|에|만)?|경우(?:에는|는|에만|에|만)?|하면|라면|한다면)\s*', prefix)
+                               or re.search(r'제외|말고|아니라|하지\s*않|하지\s*말', prefix)):
+            return None
+        question = question[markers[0].start():]
     # Quotes preserve spaces inside names. Explicit public lookup only.
     pattern=r'\s*(?P<domain>금융상품|상품|정책)\s*["“「](?P<name>[가-힣A-Za-z0-9 .·()_\-]{2,80})["”」]\s*(?:의)?\s*(?P<fields>[가-힣\s,·/]{2,100}?)\s*(?:을|를)?\s*(?:알려\s*(?:줘|주세요|줄래)|조회\s*(?:해줘|해주세요|해)|확인\s*(?:해줘|해주세요|해))\s*[?!.。]*\s*'
+    if scoped:
+        pattern = pattern.replace(r'(?:을|를)?', r'(?:을|를|도)?')
     m=re.fullmatch(pattern,question)
     if not m:return None
     tid='policy_facts_lookup' if m['domain']=='정책' else 'product_facts_lookup';spec=LOOKUPS[tid]
@@ -37,5 +51,8 @@ def parse_lookup(question):
     fields=list(dict.fromkeys(f for k in keys for f in spec.fields[k]))
     name=m['name'].strip()
     if len(name)<2:return None
-    return tid,{'lookup_name':{'value':name,'quote':m['name'],'source':'user_reported'},
-                'lookup_fields':{'value':fields,'quote':m['fields'],'source':'user_reported'}}
+    facts = {'lookup_name':{'value':name,'quote':m['name'],'source':'user_reported'},
+             'lookup_fields':{'value':fields,'quote':m['fields'],'source':'user_reported'}}
+    if scoped:
+        facts['lookup_scope'] = {'value': original, 'source': 'user_reported'}
+    return tid, facts
