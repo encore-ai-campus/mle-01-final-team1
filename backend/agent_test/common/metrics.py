@@ -82,7 +82,7 @@ def matches_any(text, patterns):
 def aggregate(checks, weights):
     groups={}
     for group in weights:
-        scores=[c['score'] for c in checks if c['group']==group and c.get('score') is not None]
+        scores=[c['score'] for c in checks if c['group']==group and c.get('score') is not None and c.get('include_in_score', True)]
         groups[group]=mean(scores)*100 if scores else None
     w=sum(weights[g] for g,s in groups.items() if s is not None)
     score=sum(weights[g]*s for g,s in groups.items() if s is not None)/w if w else None

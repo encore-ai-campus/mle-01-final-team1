@@ -17,6 +17,9 @@ def record(case, actual, checks, *, metrics=None, observations=None, review=None
 def classify(row, config):
     if row.get('status') in {'execution_error','not_run','not_supported'}:
         row['diagnostic_status']=row['status']
+        if row.get('observations', {}).get('grading_scope') == 'template_identity_and_model_calls_only':
+            row['failed_checks'] = [c for c in row['checks'] if c.get('status') == 'fail']
+            row['critical_error'] = any(c.get('critical') for c in row['failed_checks'])
         return row
     score, groups = aggregate(row['checks'], config['weights'])
     row['score'], row['group_scores']=score,groups
@@ -32,6 +35,9 @@ def classify(row, config):
                    or any(c['name'] in config.get('must_pass',[]) for c in failed)
                    else 'review_required' if pending or score is None or row['gold_status'] not in {'approved','frozen'}
                    else 'passed')
+    if row.get('evaluation_issue') == 'fixture_blocked':
+        # Partial independent groups remain visible; no overall case score.
+        row['score'] = None
     return row
 
 
@@ -46,6 +52,9 @@ def report(out, rows, metadata, config):
     counts=Counter(r['status'] for r in rows)
     total=metadata['planned_cases']
     measured=[r for r in rows if r['status'] in {'passed','failed','review_required'}]
+    completed=[r for r in measured if not r.get('runtime_execution_error')]
+    observed_rows = ([r for r in rows if r['status'] in {'passed', 'failed', 'review_required', 'execution_error'}]
+                     if metadata['agent'] in {'supervisor', 'final_advice_agent'} else measured)
     official_all=[r for r in measured if r['gold_status'] in {'approved','frozen'} and r.get('eligible_for_aggregation',True) and r['status'] in {'passed','failed'}]
     judged_subset=[r for r in official_all if r.get('evaluation_scope')=='judged_subset'] if metadata['agent']=='policy_agent' else []
     official=[r for r in official_all if r.get('evaluation_scope')!='judged_subset']
@@ -55,7 +64,7 @@ def report(out, rows, metadata, config):
         for k,v in r.get('case_metrics',{}).items():
             if type(v) in (int,float): collected[k].append(v)
     observed=defaultdict(list)
-    for r in measured:
+    for r in observed_rows:
         for k,v in r.get('case_metrics',{}).items():
             if type(v) in (int,float): observed[k].append(v)
     vals=[r['elapsed_seconds'] for r in rows if r.get('elapsed_seconds') is not None and r['status']!='not_run']
@@ -68,7 +77,7 @@ def report(out, rows, metadata, config):
              'status_counts':dict(counts),'planned_approved_or_frozen':planned_official,'graded_cases':len(reviewed),
              'pass_rate_planned':sum(r['status']=='passed' for r in reviewed)/planned_official if planned_official and reviewed else None,
              'grading_coverage':len(reviewed)/planned_official if planned_official else None,
-             'execution_coverage':len(measured)/total if total else None,
+             'execution_coverage':len(completed)/total if total else None,
              'mean_score_measured_only':mean([r['score'] for r in official if r.get('score') is not None]) if any(r.get('score') is not None for r in official) else None,
              'metrics':{k:{'mean':mean(v),'n':len(v)} for k,v in collected.items()},
              'observed_metrics':{k:{'mean':mean(v),'n':len(v)} for k,v in observed.items()},
@@ -79,6 +88,17 @@ def report(out, rows, metadata, config):
              'critical_errors':sum(bool(r.get('critical_error')) for r in rows),
              'pass_threshold':config['pass_threshold'],'weights':config['weights'],
              'note':'Approved/frozen cases only for KPI aggregation. Fixture, live and API E2E runs are distinct; draft results are not official scores.'}
+    if metadata['agent'] == 'supervisor':
+        from ..supervisor.evaluation_diagnostics import observation_coverage
+        summary['observed_metrics_note'] = ('Independent measured values, including runtime errors. '
+            'Fixture-blocked template scores are unmeasured; each metric has its own denominator. Not official KPI.')
+        summary['evaluation_issue_counts'] = dict(Counter(r['evaluation_issue'] for r in rows if r.get('evaluation_issue')))
+        summary['supervisor_observation_coverage'] = observation_coverage(rows)
+    if metadata['agent'] == 'final_advice_agent':
+        from ..final_advice_agent.evaluation_contract import answer_coverage
+        summary['final_advice_answer_coverage'] = answer_coverage(rows, mode=metadata['mode'])
+        summary['observed_metrics_note'] = ('Diagnostic only; quality means use fully scored answers only. '
+            'See final_advice_answer_coverage for intended-answer and generation denominators.')
     if metadata['agent']=='policy_agent':
         subset_metrics=defaultdict(list)
         for row in judged_subset:
@@ -108,7 +128,9 @@ def report(out, rows, metadata, config):
     summary['decision_diagnostics']={}
     decision_keys = ('decision_observed_exact_match', 'decision_attempt_exact_match', 'decision_contract_error')
     if metadata['agent'] == 'supervisor':
-        decision_keys += ('primary_decision_exact_match', 'additional_decision_exact_match',
+        decision_keys += ('primary_template_id_exact_match', 'template_load_observed',
+                          'template_absence_exact_match', 'expected_rejection_exact_match',
+                          'primary_decision_exact_match', 'additional_decision_exact_match',
                           'second_stage_necessity_accuracy', 'strict_no_planner', 'applied_template_exact_match',
                           'loaded_selection_exact_match', 'scenario_selection_accuracy', 'decision_api_attempts_exact_match',
                           'primary_decision_calls_exact_match', 'additional_decision_calls_exact_match', 'planner_calls_exact_match')
@@ -126,6 +148,8 @@ def report(out, rows, metadata, config):
     # Status subsets are views of results.json; summary.md lists their case IDs.
     with (out/'summary.csv').open('w',encoding='utf-8-sig',newline='') as f:
         cols=['case_id','kind','gold_status','status','diagnostic_status','score','check_coverage','elapsed_seconds','agent_execution_seconds','judge_seconds','critical_error','failed_checks']
+        if metadata['agent'] == 'supervisor':
+            cols += ['evaluation_issue', 'runtime_execution_error', 'expected_runtime_rejection', 'error_type', 'contract_code']
         w=csv.DictWriter(f,fieldnames=cols);w.writeheader()
         for r in rows:w.writerow({**{k:r.get(k) for k in cols if k!='failed_checks'},'failed_checks':';'.join(c['name'] for c in r.get('failed_checks',[]))})
     return summary

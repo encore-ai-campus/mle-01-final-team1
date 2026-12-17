@@ -51,3 +51,31 @@ def validate_evidence(actual, evidence, *, blocked_roots=()):
         except (ValueError, TypeError, OverflowError):
             return False
     return True
+
+
+def normalize_judge_evidence(evidence):
+    """Convert typed v2 transport to the unchanged strict v1 verification format.
+
+    Quotes and absent keys are plain strings, not JSON encoded inside a string.
+    Exact JSON values retain their type via value_json. Never search other paths
+    or repair the content of a quote. Malformed rows are rejected, not dropped.
+    """
+    if not isinstance(evidence, list) or not evidence or len(evidence) > 12:
+        return None
+    result = []
+    for item in evidence:
+        if not isinstance(item, dict) or set(item) != {'path', 'kind', 'text', 'value_json'}:
+            return None
+        kind = item['kind']
+        if kind in ('quote', 'absent'):
+            if not isinstance(item['text'], str) or not item['text'].strip() or item['value_json'] is not None:
+                return None
+            value = json.dumps(item['text'], ensure_ascii=False)
+        elif kind == 'value':
+            if item['text'] is not None or not isinstance(item['value_json'], str):
+                return None
+            value = item['value_json']
+        else:
+            return None
+        result.append({'path': item['path'], 'kind': kind, 'value_json': value})
+    return result
