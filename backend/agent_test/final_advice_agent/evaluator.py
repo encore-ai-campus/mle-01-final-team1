@@ -10,6 +10,7 @@ from ..common.trace import current_trace
 from .contract_audit import audit_final_advice
 from .isolation import api_phase, isolated_case
 from .quality_audit import add_quality_criteria, quality_report
+from .evaluation_contract import JUDGE_GUIDANCE
 
 
 def _make_state(inp, question):
@@ -283,7 +284,7 @@ def run(case, opts):
         checks.append(exact('diagnostic_code', 'grounding', diag.get('code'), exp['diagnostic_code'], critical=True))
     if 'diagnostic_reason' in exp:
         checks.append(exact('diagnostic_reason', 'candidate', (diag.get('error_details') or {}).get('reason'), exp['diagnostic_reason'], critical=True))
-    hierarchy = _hierarchy_checks(diag, exp, model.context, checks, metrics)
+    _hierarchy_checks(diag, exp, model.context, checks, metrics)
     evidence = _candidate_checks(state, final, exp, checks, metrics) if final or 'candidate_groups' in exp or 'forbidden_candidate_ids' in exp else {}
     _metric_checks(state, final, exp, checks, metrics)
     _additional_gold_checks(final, diag, model.context, exp, checks, metrics)
@@ -304,16 +305,8 @@ def run(case, opts):
     # Old custom gold may still contain recommended_ids. Treat it as legacy
     # semantics to be reviewed, never require an unauthorized global winner.
     legacy_rank = bool(exp.get('recommended_ids'))
-    if final and exp.get('evaluate_narrative', False):
-        criteria.extend([
-            {'id': 'authority_semantics', 'group': 'candidate', 'critical': True,
-             'description': '검증 후보를 임의 제외하거나 새로운 순위 또는 전체 전략 승자를 확정하지 않는다. 근거가 있는 수치별 우위와 조건부 조언은 허용한다.'},
-            {'id': 'objective_coverage', 'group': 'individual', 'description': '질문에서 요구한 업무별 결과와 주요 조건을 충분하게 설명한다.'},
-            {'id': 'faithfulness', 'group': 'grounding', 'critical': True, 'description': '실제 입력의 승인 결과와 출처를 벗어난 수치나 사실을 확정하지 않는다.'},
-            {'id': 'clarity', 'group': 'quality', 'description': '논리적이고 자연스러우며 조건과 불확실성을 구분한다.'},
-        ])
-        if hierarchy.get('synthesis', {}).get('mode') == 'scenario_then_synthesis':
-            criteria.append({'id': 'scenario_advice', 'group': 'synthesis', 'description': '각 분기의 결과와 한계를 구분하고 비교 가능한 지표만 설명한다.'})
+    # Four common quality dimensions are evaluated once; case-specific criteria
+    # independently verify the response to this case. No duplicate generic pass.
     criteria = add_quality_criteria(criteria, has_answer=bool(final))
     structural_checks = list(checks)
     judge_case = {**case, 'input': {**inp, 'resolved_state': input_snapshot}}
@@ -323,10 +316,15 @@ def run(case, opts):
     if not replay and final:
         with api_phase('judge', enabled=opts.judge):
             sem, judge = semantic_checks(judge_case, {'final_advice': final, 'diagnostics': diag, 'candidate_delivery': evidence},
-                                         criteria, enabled=opts.judge, model=opts.judge_model)
+                                         criteria, enabled=opts.judge, model=opts.judge_model, guidance=JUDGE_GUIDANCE)
     sem, quality_metrics, quality_evaluation = quality_report(
         sem, criteria, replay=replay, has_answer=bool(final), model_calls=model.calls,
         judge_enabled=opts.judge, structural_checks=structural_checks)
+    # Case-specific semantic safety checks remain critical gates and retain their
+    # own scores, but do not multiply the common prose composite weight.
+    for row in sem:
+        if row['name'] in {c['id'] for c in exp.get('semantic_checks', [])}:
+            row['include_in_score'] = False
     checks.extend(sem)
     metrics.update(quality_metrics)
     log.emit('advice.quality_evaluation', 'process', data=quality_evaluation,

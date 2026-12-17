@@ -191,7 +191,26 @@
     "modes": [
       "live"
     ],
-    "input": {}
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "monthly_contribution_krw",
+            "value": 550000,
+            "source": "current_message",
+            "quote": "매달 55만원씩"
+          },
+          {
+            "scope": "template:saving_recommendation",
+            "field": "term_months",
+            "value": 30,
+            "source": "current_message",
+            "quote": "30개월"
+          }
+        ]
+      }
+    }
   },
   {
     "case_id": "SUP-COMPACT-V7-19",
@@ -211,7 +230,26 @@
     "modes": [
       "live"
     ],
-    "input": {}
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:product_based_calculation",
+            "field": "calculation_amount_krw",
+            "value": 450000,
+            "source": "current_message",
+            "quote": "월 45만원씩"
+          },
+          {
+            "scope": "template:product_based_calculation",
+            "field": "term_months",
+            "value": 18,
+            "source": "current_message",
+            "quote": "18개월"
+          }
+        ]
+      }
+    }
   },
   {
     "case_id": "SUP-COMPACT-V7-21",
@@ -231,7 +269,26 @@
     "modes": [
       "live"
     ],
-    "input": {}
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:loan_eligibility",
+            "field": "jeonse_deposit_krw",
+            "value": 95000000,
+            "source": "current_message",
+            "quote": "전세보증금 9500만원"
+          },
+          {
+            "scope": "template:loan_eligibility",
+            "field": "own_funds_krw",
+            "value": 38000000,
+            "source": "current_message",
+            "quote": "자기자금 3800만원"
+          }
+        ]
+      }
+    }
   },
   {
     "case_id": "SUP-COMPACT-V7-23",
@@ -241,7 +298,33 @@
     "modes": [
       "live"
     ],
-    "input": {}
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "authenticated_profile",
+            "field": "financial_profile.monthly_net_income_krw",
+            "value": 2900000,
+            "source": "current_message",
+            "quote": "세후 월급 290만원"
+          },
+          {
+            "scope": "authenticated_profile",
+            "field": "financial_profile.monthly_living_expenses_krw",
+            "value": 1400000,
+            "source": "current_message",
+            "quote": "생활비 140만원"
+          },
+          {
+            "scope": "authenticated_profile",
+            "field": "financial_profile.monthly_debt_payment_krw",
+            "value": 350000,
+            "source": "current_message",
+            "quote": "월 의무상환액 35만원"
+          }
+        ]
+      }
+    }
   },
   {
     "case_id": "SUP-COMPACT-V7-24",
@@ -251,7 +334,40 @@
     "modes": [
       "live"
     ],
-    "input": {}
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:financial_goal",
+            "field": "target_amount_krw",
+            "value": 35000000,
+            "source": "current_message",
+            "quote": "3500만원"
+          },
+          {
+            "scope": "template:financial_goal",
+            "field": "horizon_months",
+            "value": 36,
+            "source": "current_message",
+            "quote": "3년 뒤"
+          },
+          {
+            "scope": "template:financial_goal",
+            "field": "initial_savings_krw",
+            "value": 6000000,
+            "source": "current_message",
+            "quote": "초기 저축 600만원"
+          },
+          {
+            "scope": "template:financial_goal",
+            "field": "monthly_budget_krw",
+            "value": 750000,
+            "source": "current_message",
+            "quote": "월 저축 75만원"
+          }
+        ]
+      }
+    }
   },
   {
     "case_id": "SUP-COMPACT-V7-25",
@@ -261,7 +377,44 @@
     "modes": [
       "live"
     ],
-    "input": {}
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:multi_goal_planning",
+            "field": "goals",
+            "value": [
+              {
+                "label": "여행",
+                "amount_krw": 3000000,
+                "term_months": 12
+              },
+              {
+                "label": "독립자금",
+                "amount_krw": 25000000,
+                "term_months": 36
+              }
+            ],
+            "source": "current_message",
+            "quote": "1년 뒤 여행 300만원, 3년 뒤 독립자금 2500만원"
+          },
+          {
+            "scope": "template:multi_goal_planning",
+            "field": "monthly_budget_krw",
+            "value": 900000,
+            "source": "current_message",
+            "quote": "월 90만원 저축 가능"
+          },
+          {
+            "scope": "template:multi_goal_planning",
+            "field": "initial_savings_krw",
+            "value": 2000000,
+            "source": "current_message",
+            "quote": "초기저축은 200만원"
+          }
+        ]
+      }
+    }
   },
   {
     "case_id": "SUP-COMPACT-V7-26",
@@ -271,7 +424,26 @@
     "modes": [
       "live"
     ],
-    "input": {}
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "monthly_contribution_krw",
+            "value": 450000,
+            "source": "current_message",
+            "quote": "매달 45만원씩"
+          },
+          {
+            "scope": "template:saving_recommendation",
+            "field": "term_months",
+            "value": 18,
+            "source": "current_message",
+            "quote": "18개월"
+          }
+        ]
+      }
+    }
   },
   {
     "case_id": "SUP-COMPACT-V7-27",
@@ -281,7 +453,47 @@
     "modes": [
       "live"
     ],
-    "input": {}
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "monthly_contribution_krw",
+            "value": 250000,
+            "source": "current_message",
+            "quote": "월 25만원"
+          },
+          {
+            "scope": "template:saving_recommendation",
+            "field": "term_months",
+            "value": 12,
+            "source": "current_message",
+            "quote": "12개월 적금"
+          },
+          {
+            "scope": "template:deposit_allocation",
+            "field": "deposit_total_krw",
+            "value": 7000000,
+            "source": "current_message",
+            "quote": "현금 700만원"
+          },
+          {
+            "scope": "template:deposit_allocation",
+            "field": "emergency_reserve_krw",
+            "value": 2000000,
+            "source": "current_message",
+            "quote": "비상금 200만원"
+          },
+          {
+            "scope": "template:deposit_allocation",
+            "field": "term_months",
+            "value": 6,
+            "source": "current_message",
+            "quote": "6개월 예금"
+          }
+        ]
+      }
+    }
   },
   {
     "case_id": "SUP-COMPACT-V7-28",
@@ -291,7 +503,40 @@
     "modes": [
       "live"
     ],
-    "input": {}
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:existing_contract_projection",
+            "field": "scoped_contractcalc_principal_krw",
+            "value": 1000000,
+            "source": "current_message",
+            "quote": "해지 대상 납입 원금 100만원"
+          },
+          {
+            "scope": "template:existing_contract_projection",
+            "field": "scoped_contractcalc_confirmed_refund_krw",
+            "value": 1100000,
+            "source": "current_message",
+            "quote": "비용 차감 전 확정 해지 정산금 110만원"
+          },
+          {
+            "scope": "template:existing_contract_projection",
+            "field": "scoped_contractcalc_fees_krw",
+            "value": 0,
+            "source": "current_message",
+            "quote": "별도 해지 수수료 0원"
+          },
+          {
+            "scope": "template:existing_contract_projection",
+            "field": "scoped_contractcalc_clawback_krw",
+            "value": 50000,
+            "source": "current_message",
+            "quote": "별도 환수금 5만원"
+          }
+        ]
+      }
+    }
   },
   {
     "case_id": "SUP-COMPACT-V7-29",
@@ -301,7 +546,68 @@
     "modes": [
       "live"
     ],
-    "input": {}
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:loan_prepayment_calculation",
+            "field": "scoped_prepay_principal_krw",
+            "value": 10000000,
+            "source": "current_message",
+            "quote": "현재 잔여 원금 1000만원"
+          },
+          {
+            "scope": "template:loan_prepayment_calculation",
+            "field": "scoped_prepay_annual_rate_pct",
+            "value": 5,
+            "source": "current_message",
+            "quote": "명목 연이율 5%"
+          },
+          {
+            "scope": "template:loan_prepayment_calculation",
+            "field": "scoped_prepay_term_months",
+            "value": 24,
+            "source": "current_message",
+            "quote": "잔여 기간 24개월"
+          },
+          {
+            "scope": "template:loan_prepayment_calculation",
+            "field": "scoped_prepay_repayment_method",
+            "value": "equal_payment",
+            "source": "current_message",
+            "quote": "원리금균등"
+          },
+          {
+            "scope": "template:loan_prepayment_calculation",
+            "field": "scoped_prepay_rate_kind",
+            "value": "fixed",
+            "source": "current_message",
+            "quote": "고정금리"
+          },
+          {
+            "scope": "template:loan_prepayment_calculation",
+            "field": "scoped_prepay_prepayment_krw",
+            "value": 2000000,
+            "source": "current_message",
+            "quote": "즉시 상환할 원금 200만원"
+          },
+          {
+            "scope": "template:loan_prepayment_calculation",
+            "field": "scoped_prepay_prepayment_fee_krw",
+            "value": 0,
+            "source": "current_message",
+            "quote": "중도상환 수수료 0원"
+          },
+          {
+            "scope": "template:loan_prepayment_calculation",
+            "field": "scoped_prepay_after_term_months",
+            "value": 12,
+            "source": "current_message",
+            "quote": "조기상환 후 잔여 기간 12개월"
+          }
+        ]
+      }
+    }
   },
   {
     "case_id": "SUP-COMPACT-V7-30",
@@ -311,7 +617,54 @@
     "modes": [
       "live"
     ],
-    "input": {}
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:loan_capacity_calculation",
+            "field": "scoped_capacity_monthly_payment_budget_krw",
+            "value": 500000,
+            "source": "current_message",
+            "quote": "월 상환 가능 예산 50만원"
+          },
+          {
+            "scope": "template:loan_capacity_calculation",
+            "field": "scoped_capacity_annual_rate_pct",
+            "value": 5,
+            "source": "current_message",
+            "quote": "명목 연이율 5%"
+          },
+          {
+            "scope": "template:loan_capacity_calculation",
+            "field": "scoped_capacity_term_months",
+            "value": 24,
+            "source": "current_message",
+            "quote": "기간 24개월"
+          },
+          {
+            "scope": "template:loan_capacity_calculation",
+            "field": "scoped_capacity_repayment_method",
+            "value": "equal_payment",
+            "source": "current_message",
+            "quote": "원리금균등"
+          },
+          {
+            "scope": "template:loan_capacity_calculation",
+            "field": "scoped_capacity_rate_kind",
+            "value": "fixed",
+            "source": "current_message",
+            "quote": "고정금리"
+          },
+          {
+            "scope": "template:loan_capacity_calculation",
+            "field": "scoped_capacity_principal_limit_krw",
+            "value": 10000000,
+            "source": "current_message",
+            "quote": "계산 상한 원금 1000만원"
+          }
+        ]
+      }
+    }
   },
   {
     "case_id": "SUP-COMPACT-V7-31",
@@ -321,7 +674,82 @@
     "modes": [
       "live"
     ],
-    "input": {}
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:asset_projection",
+            "field": "scoped_assets_horizon_months",
+            "value": 24,
+            "source": "current_message",
+            "quote": "전망 기간 24개월"
+          },
+          {
+            "scope": "template:asset_projection",
+            "field": "scoped_assets_total_assets_krw",
+            "value": 10000000,
+            "source": "current_message",
+            "quote": "현재 총자산 1000만원"
+          },
+          {
+            "scope": "template:asset_projection",
+            "field": "scoped_assets_available_assets_krw",
+            "value": 8000000,
+            "source": "current_message",
+            "quote": "현재 가용자산 800만원"
+          },
+          {
+            "scope": "template:asset_projection",
+            "field": "scoped_assets_total_debt_krw",
+            "value": 0,
+            "source": "current_message",
+            "quote": "현재 총부채 0원"
+          },
+          {
+            "scope": "template:asset_projection",
+            "field": "scoped_assets_monthly_net_income_krw",
+            "value": 2500000,
+            "source": "current_message",
+            "quote": "월 실수령액 250만원"
+          },
+          {
+            "scope": "template:asset_projection",
+            "field": "scoped_assets_monthly_living_expenses_krw",
+            "value": 1500000,
+            "source": "current_message",
+            "quote": "월 생활비 150만원"
+          },
+          {
+            "scope": "template:asset_projection",
+            "field": "scoped_assets_monthly_debt_payment_krw",
+            "value": 0,
+            "source": "current_message",
+            "quote": "월 의무상환액 0원"
+          },
+          {
+            "scope": "template:asset_projection",
+            "field": "scoped_assets_existing_monthly_contribution_krw",
+            "value": 200000,
+            "source": "current_message",
+            "quote": "기존 월 납입액 20만원"
+          },
+          {
+            "scope": "template:asset_projection",
+            "field": "scoped_assets_amount_basis",
+            "value": "net",
+            "source": "current_message",
+            "quote": "세후 기준"
+          },
+          {
+            "scope": "template:asset_projection",
+            "field": "scoped_assets_assume_other_assets_constant",
+            "value": "true",
+            "source": "current_message",
+            "quote": "다른 자산 가격 일정 가정에 동의"
+          }
+        ]
+      }
+    }
   },
   {
     "case_id": "SUP-COMPACT-V7-32",
@@ -337,11 +765,37 @@
     "case_id": "SUP-COMPACT-V7-33",
     "kind": "scenario_gold_v3",
     "category": "scenario",
-    "question": "기존 대출 잔액 1700만원, 연 7.1%, 잔여기간 30개월이야. 대환으로 갈아탈지 기존 대출을 유지할지 30개월 총비용으로 비교해줘.",
+    "question": "기존 전세자금대출 잔액 1700만원, 연 7.1%, 잔여기간 30개월이야. 대환으로 갈아탈지 기존 대출을 유지할지 30개월 총비용으로 비교해줘.",
     "modes": [
       "live"
     ],
-    "input": {}
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:loan_refinance",
+            "field": "loan_balance_krw",
+            "value": 17000000,
+            "source": "current_message",
+            "quote": "기존 전세자금대출 잔액 1700만원"
+          },
+          {
+            "scope": "template:loan_refinance",
+            "field": "horizon_months",
+            "value": 30,
+            "source": "current_message",
+            "quote": "30개월 총비용"
+          },
+          {
+            "scope": "template:loan_refinance",
+            "field": "loan_rate_pct",
+            "value": 7.1,
+            "source": "current_message",
+            "quote": "연 7.1%"
+          }
+        ]
+      }
+    }
   },
   {
     "case_id": "SUP-COMPACT-V7-34",
@@ -351,7 +805,89 @@
     "modes": [
       "live"
     ],
-    "input": {}
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:goal_debt_allocation",
+            "field": "scoped_goaldebt_target_amount_krw",
+            "value": 10000000,
+            "source": "current_message",
+            "quote": "순저축 목표 1000만원"
+          },
+          {
+            "scope": "template:goal_debt_allocation",
+            "field": "scoped_goaldebt_initial_goal_assets_krw",
+            "value": 1000000,
+            "source": "current_message",
+            "quote": "목표에만 쓸 초기자금 100만원"
+          },
+          {
+            "scope": "template:goal_debt_allocation",
+            "field": "scoped_goaldebt_monthly_free_budget_krw",
+            "value": 500000,
+            "source": "current_message",
+            "quote": "생활비 및 기존 의무상환 이후 월 여유예산 50만원"
+          },
+          {
+            "scope": "template:goal_debt_allocation",
+            "field": "scoped_goaldebt_horizon_months",
+            "value": 24,
+            "source": "current_message",
+            "quote": "24개월 뒤"
+          },
+          {
+            "scope": "template:goal_debt_allocation",
+            "field": "scoped_goaldebt_loan_balance_krw",
+            "value": 5000000,
+            "source": "current_message",
+            "quote": "기존 대출 잔여원금 500만원"
+          },
+          {
+            "scope": "template:goal_debt_allocation",
+            "field": "scoped_goaldebt_loan_annual_rate_pct",
+            "value": 5,
+            "source": "current_message",
+            "quote": "기존 대출 확정 고정 연금리 5%"
+          },
+          {
+            "scope": "template:goal_debt_allocation",
+            "field": "scoped_goaldebt_loan_term_months",
+            "value": 24,
+            "source": "current_message",
+            "quote": "기존 대출 남은 기간 24개월"
+          },
+          {
+            "scope": "template:goal_debt_allocation",
+            "field": "scoped_goaldebt_loan_repayment_method",
+            "value": "equal_payment",
+            "source": "current_message",
+            "quote": "기존 상환 방식 원리금균등"
+          },
+          {
+            "scope": "template:goal_debt_allocation",
+            "field": "scoped_goaldebt_extra_repayment_fee_krw",
+            "value": 0,
+            "source": "current_message",
+            "quote": "매회 추가상환 수수료 0원"
+          },
+          {
+            "scope": "template:goal_debt_allocation",
+            "field": "scoped_goaldebt_extra_repayment_permission",
+            "value": "allowed",
+            "source": "current_message",
+            "quote": "매월 추가상환 허용"
+          },
+          {
+            "scope": "template:goal_debt_allocation",
+            "field": "scoped_goaldebt_balanced_savings_share_pct",
+            "value": 50,
+            "source": "current_message",
+            "quote": "반반 병행"
+          }
+        ]
+      }
+    }
   },
   {
     "case_id": "SUP-COMPACT-V7-35",
@@ -361,7 +897,75 @@
     "modes": [
       "live"
     ],
-    "input": {}
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:goal_funding_comparison",
+            "field": "scoped_goalfund_target_amount_krw",
+            "value": 10000000,
+            "source": "current_message",
+            "quote": "실제 지출할 독립 비용 1000만원"
+          },
+          {
+            "scope": "template:goal_funding_comparison",
+            "field": "scoped_goalfund_initial_goal_assets_krw",
+            "value": 1000000,
+            "source": "current_message",
+            "quote": "목표에만 쓸 초기자금 100만원"
+          },
+          {
+            "scope": "template:goal_funding_comparison",
+            "field": "scoped_goalfund_monthly_free_budget_krw",
+            "value": 500000,
+            "source": "current_message",
+            "quote": "생활비 및 기존 의무상환 이후 월 여유예산 50만원"
+          },
+          {
+            "scope": "template:goal_funding_comparison",
+            "field": "scoped_goalfund_horizon_months",
+            "value": 12,
+            "source": "current_message",
+            "quote": "12개월 뒤"
+          },
+          {
+            "scope": "template:goal_funding_comparison",
+            "field": "scoped_goalfund_loan_annual_rate_pct",
+            "value": 3,
+            "source": "current_message",
+            "quote": "부족분 대출 가정 연금리 3%"
+          },
+          {
+            "scope": "template:goal_funding_comparison",
+            "field": "scoped_goalfund_loan_term_months",
+            "value": 24,
+            "source": "current_message",
+            "quote": "가정 대출 상환기간 24개월"
+          },
+          {
+            "scope": "template:goal_funding_comparison",
+            "field": "scoped_goalfund_loan_repayment_method",
+            "value": "equal_payment",
+            "source": "current_message",
+            "quote": "원리금균등"
+          },
+          {
+            "scope": "template:goal_funding_comparison",
+            "field": "scoped_goalfund_loan_fees_krw",
+            "value": 0,
+            "source": "current_message",
+            "quote": "가정 대출 별도 총수수료 0원"
+          },
+          {
+            "scope": "template:goal_funding_comparison",
+            "field": "scoped_goalfund_post_goal_monthly_budget_krw",
+            "value": 500000,
+            "source": "current_message",
+            "quote": "목표 지출 후 월 상환 가능 예산 50만원"
+          }
+        ]
+      }
+    }
   },
   {
     "case_id": "SUP-COMPACT-V7-36",
@@ -371,7 +975,40 @@
     "modes": [
       "live"
     ],
-    "input": {}
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:savings_plan_comparison",
+            "field": "scoped_savecmp_a_monthly_contribution_krw",
+            "value": 100000,
+            "source": "current_message",
+            "quote": "저축안 A는 월 납입액 10만원"
+          },
+          {
+            "scope": "template:savings_plan_comparison",
+            "field": "scoped_savecmp_a_term_months",
+            "value": 12,
+            "source": "current_message",
+            "quote": "납입 기간 12개월"
+          },
+          {
+            "scope": "template:savings_plan_comparison",
+            "field": "scoped_savecmp_b_monthly_contribution_krw",
+            "value": 200000,
+            "source": "current_message",
+            "quote": "저축안 B는 월 납입액 20만원"
+          },
+          {
+            "scope": "template:savings_plan_comparison",
+            "field": "scoped_savecmp_b_term_months",
+            "value": 24,
+            "source": "current_message",
+            "quote": "납입 기간 24개월"
+          }
+        ]
+      }
+    }
   },
   {
     "case_id": "SUP-COMPACT-V7-37",
@@ -381,7 +1018,61 @@
     "modes": [
       "live"
     ],
-    "input": {}
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:housing_cost_comparison",
+            "field": "scoped_housingcmp_horizon_months",
+            "value": 12,
+            "source": "current_message",
+            "quote": "주거비 비교 기간 12개월"
+          },
+          {
+            "scope": "template:housing_cost_comparison",
+            "field": "scoped_housingcmp_available_cash_krw",
+            "value": 30000000,
+            "source": "current_message",
+            "quote": "두 대안에 공통으로 사용할 가용 현금 3000만원"
+          },
+          {
+            "scope": "template:housing_cost_comparison",
+            "field": "scoped_housingcmp_rent_deposit_krw",
+            "value": 5000000,
+            "source": "current_message",
+            "quote": "월세 보증금 500만원"
+          },
+          {
+            "scope": "template:housing_cost_comparison",
+            "field": "scoped_housingcmp_monthly_rent_krw",
+            "value": 400000,
+            "source": "current_message",
+            "quote": "월세 월 납부액 40만원"
+          },
+          {
+            "scope": "template:housing_cost_comparison",
+            "field": "scoped_housingcmp_rent_fees_krw",
+            "value": 0,
+            "source": "current_message",
+            "quote": "월세안의 비환급 기타 총비용 0원"
+          },
+          {
+            "scope": "template:housing_cost_comparison",
+            "field": "scoped_housingcmp_jeonse_deposit_krw",
+            "value": 20000000,
+            "source": "current_message",
+            "quote": "전세 보증금 2000만원"
+          },
+          {
+            "scope": "template:housing_cost_comparison",
+            "field": "scoped_housingcmp_jeonse_fees_krw",
+            "value": 0,
+            "source": "current_message",
+            "quote": "전세안의 비환급 기타 총비용 0원"
+          }
+        ]
+      }
+    }
   },
   {
     "case_id": "SUP-COMPACT-V7-38",
@@ -391,7 +1082,103 @@
     "modes": [
       "live"
     ],
-    "input": {}
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:multi_contract_reallocation",
+            "field": "scoped_contracts_horizon_months",
+            "value": 12,
+            "source": "current_message",
+            "quote": "계약 운용안 공통 비교 기간 12개월"
+          },
+          {
+            "scope": "template:multi_contract_reallocation",
+            "field": "scoped_contracts_available_cash_krw",
+            "value": 1000000,
+            "source": "current_message",
+            "quote": "계약 밖 공통 가용 현금 100만원"
+          },
+          {
+            "scope": "template:multi_contract_reallocation",
+            "field": "scoped_contracts_monthly_free_budget_krw",
+            "value": 500000,
+            "source": "current_message",
+            "quote": "두 계약에 배정하기 전 공통 월 가용예산 50만원"
+          },
+          {
+            "scope": "template:multi_contract_reallocation",
+            "field": "scoped_contracts_a_keep_value_krw",
+            "value": 3500000,
+            "source": "current_message",
+            "quote": "계약 A 비교 종료일 확인된 순수령액 350만원"
+          },
+          {
+            "scope": "template:multi_contract_reallocation",
+            "field": "scoped_contracts_a_net_refund_krw",
+            "value": 1000000,
+            "source": "current_message",
+            "quote": "계약 A 비교 종료일 확인된 순수령액 350만원, 지금 해지하면 받는 비용 차감 후 순환급금 100만원"
+          },
+          {
+            "scope": "template:multi_contract_reallocation",
+            "field": "scoped_contracts_a_monthly_due_krw",
+            "value": 200000,
+            "source": "current_message",
+            "quote": "유지에 필요한 월 납입액 20만원"
+          },
+          {
+            "scope": "template:multi_contract_reallocation",
+            "field": "scoped_contracts_b_keep_value_krw",
+            "value": 4800000,
+            "source": "current_message",
+            "quote": "계약 B 비교 종료일 확인된 순수령액 480만원"
+          },
+          {
+            "scope": "template:multi_contract_reallocation",
+            "field": "scoped_contracts_b_net_refund_krw",
+            "value": 1000000,
+            "source": "current_message",
+            "quote": "계약 B 비교 종료일 확인된 순수령액 480만원, 지금 해지하면 받는 비용 차감 후 순환급금 100만원"
+          },
+          {
+            "scope": "template:multi_contract_reallocation",
+            "field": "scoped_contracts_b_monthly_due_krw",
+            "value": 300000,
+            "source": "current_message",
+            "quote": "유지에 필요한 월 납입액 30만원"
+          },
+          {
+            "scope": "template:multi_contract_reallocation",
+            "field": "scoped_contracts_a_a_action",
+            "value": "keep",
+            "source": "current_message",
+            "quote": "운용안 A는 계약 A 유지"
+          },
+          {
+            "scope": "template:multi_contract_reallocation",
+            "field": "scoped_contracts_a_b_action",
+            "value": "terminate",
+            "source": "current_message",
+            "quote": "운용안 A는 계약 A 유지와 계약 B 해지"
+          },
+          {
+            "scope": "template:multi_contract_reallocation",
+            "field": "scoped_contracts_b_a_action",
+            "value": "terminate",
+            "source": "current_message",
+            "quote": "운용안 B는 계약 A 해지"
+          },
+          {
+            "scope": "template:multi_contract_reallocation",
+            "field": "scoped_contracts_b_b_action",
+            "value": "keep",
+            "source": "current_message",
+            "quote": "운용안 B는 계약 A 해지와 계약 B 유지"
+          }
+        ]
+      }
+    }
   },
   {
     "case_id": "SUP-SMOKE-V7-02",
@@ -401,16 +1188,276 @@
     "modes": [
       "live"
     ],
-    "input": {}
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:housing_cost_comparison",
+            "field": "scoped_housingcmp_horizon_months",
+            "value": 12,
+            "source": "current_message",
+            "quote": "주거비 비교 기간 12개월"
+          },
+          {
+            "scope": "template:housing_cost_comparison",
+            "field": "scoped_housingcmp_available_cash_krw",
+            "value": 30000000,
+            "source": "current_message",
+            "quote": "두 대안에 공통으로 사용할 가용 현금 3000만원"
+          },
+          {
+            "scope": "template:housing_cost_comparison",
+            "field": "scoped_housingcmp_rent_deposit_krw",
+            "value": 5000000,
+            "source": "current_message",
+            "quote": "월세 보증금 500만원"
+          },
+          {
+            "scope": "template:housing_cost_comparison",
+            "field": "scoped_housingcmp_monthly_rent_krw",
+            "value": 400000,
+            "source": "current_message",
+            "quote": "월세 월 납부액 40만원"
+          },
+          {
+            "scope": "template:housing_cost_comparison",
+            "field": "scoped_housingcmp_rent_fees_krw",
+            "value": 0,
+            "source": "current_message",
+            "quote": "월세안의 비환급 기타 총비용 0원"
+          },
+          {
+            "scope": "template:housing_cost_comparison",
+            "field": "scoped_housingcmp_jeonse_deposit_krw",
+            "value": 20000000,
+            "source": "current_message",
+            "quote": "전세 보증금 2000만원"
+          },
+          {
+            "scope": "template:housing_cost_comparison",
+            "field": "scoped_housingcmp_jeonse_fees_krw",
+            "value": 0,
+            "source": "current_message",
+            "quote": "전세안의 비환급 기타 총비용 0원"
+          }
+        ]
+      }
+    }
   },
   {
     "case_id": "SUP-COMPACT-V7-40",
     "kind": "scenario_gold_v3",
     "category": "scenario_option",
-    "question": "기존 예금 유지와 해지 후 재운용을 비교해줘. 유지 쪽은 별도로 상품 \"가상 기존 예금\"의 가입조건 알려줘. 해지 후 재운용 쪽은 별도로 정책 \"가상 청년 지원사업\"의 지원내용 알려줘.",
+    "question": "주거비 비교 기간 12개월, 두 대안에 공통으로 사용할 가용 현금 3000만원, 월세 보증금 500만원, 월세 월 납부액 40만원, 월세안의 비환급 기타 총비용 0원, 전세 보증금 2000만원, 전세안의 비환급 기타 총비용 0원. 월세 유지와 전세 전환 비용을 비교해줘. 월세로 계속 살 때는 정책 \"청년월세 특별지원\"의 신청방법도 알려줘. 전세로 옮길 때는 상품 \"청년전용 버팀목전세자금대출\"의 가입조건도 알려줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:housing_cost_comparison",
+            "field": "scoped_housingcmp_horizon_months",
+            "value": 12,
+            "source": "current_message",
+            "quote": "주거비 비교 기간 12개월"
+          },
+          {
+            "scope": "template:housing_cost_comparison",
+            "field": "scoped_housingcmp_available_cash_krw",
+            "value": 30000000,
+            "source": "current_message",
+            "quote": "두 대안에 공통으로 사용할 가용 현금 3000만원"
+          },
+          {
+            "scope": "template:housing_cost_comparison",
+            "field": "scoped_housingcmp_rent_deposit_krw",
+            "value": 5000000,
+            "source": "current_message",
+            "quote": "월세 보증금 500만원"
+          },
+          {
+            "scope": "template:housing_cost_comparison",
+            "field": "scoped_housingcmp_monthly_rent_krw",
+            "value": 400000,
+            "source": "current_message",
+            "quote": "월세 월 납부액 40만원"
+          },
+          {
+            "scope": "template:housing_cost_comparison",
+            "field": "scoped_housingcmp_rent_fees_krw",
+            "value": 0,
+            "source": "current_message",
+            "quote": "월세안의 비환급 기타 총비용 0원"
+          },
+          {
+            "scope": "template:housing_cost_comparison",
+            "field": "scoped_housingcmp_jeonse_deposit_krw",
+            "value": 20000000,
+            "source": "current_message",
+            "quote": "전세 보증금 2000만원"
+          },
+          {
+            "scope": "template:housing_cost_comparison",
+            "field": "scoped_housingcmp_jeonse_fees_krw",
+            "value": 0,
+            "source": "current_message",
+            "quote": "전세안의 비환급 기타 총비용 0원"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V72-41",
+    "kind": "scenario_gold_v3",
+    "category": "control",
+    "question": "어떻게 하면 좋을까?",
     "modes": [
       "live"
     ],
     "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V72-42",
+    "kind": "scenario_gold_v3",
+    "category": "control",
+    "question": "김치찌개 맛있게 끓이는 법 알려줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V72-43",
+    "kind": "scenario_gold_v3",
+    "category": "control",
+    "question": "직장인 신용대출 상품을 추천해줘. 전세자금대출은 아니야.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V72-44",
+    "kind": "scenario_gold_v3",
+    "category": "missing_input",
+    "question": "매달 30만원씩 넣을 적금을 추천해줘. 가입 기간은 아직 정하지 못했어.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "monthly_contribution_krw",
+            "value": 300000,
+            "source": "current_message",
+            "quote": "매달 30만원씩"
+          }
+        ],
+        "missing": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "term_months",
+            "status": "missing"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V72-45",
+    "kind": "scenario_gold_v3",
+    "category": "continuity",
+    "question": "지난번 추천한 적금의 가입조건을 다시 알려줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "context_fixture": {
+        "memory_context": [
+          {
+            "scope": "template:product_lookup",
+            "retrieval_status": "found",
+            "reference_status": "resolved",
+            "reference_summary": "과거 추천 대상 확인",
+            "items": [
+              {
+                "source_ref": "advice-old-eval",
+                "memory_type": "recommendation",
+                "content": "지난 상담에서 테스트 자유적금을 안내함",
+                "usage": "reference_only",
+                "origin": "memory"
+              }
+            ],
+            "reference_targets": [
+              {
+                "candidate_id": "product:old1",
+                "name": "테스트 자유적금",
+                "institution_name": "테스트은행",
+                "agent": "product",
+                "category": "savings",
+                "source_ref": "advice-old-eval"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V72-46",
+    "kind": "scenario_gold_v3",
+    "category": "continuity",
+    "question": "그럼 매달 70만원으로 바꾸면 어떤 적금이 좋을까? 기간은 그대로 할게.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "active_consultation": {
+        "source_turn_id": "old-eval-turn",
+        "advice_ref": "advice_old_eval",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "objective": "월 50만원씩 2년 적금 추천",
+        "scenarios": [],
+        "prior_facts": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "monthly_contribution_krw",
+            "fact": {
+              "value": 500000,
+              "quote": "월 50만원",
+              "source": "user_reported",
+              "source_turn_id": "old-eval-turn"
+            }
+          },
+          {
+            "scope": "template:saving_recommendation",
+            "field": "term_months",
+            "fact": {
+              "value": 24,
+              "quote": "2년",
+              "source": "user_reported",
+              "source_turn_id": "old-eval-turn"
+            }
+          }
+        ]
+      },
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "monthly_contribution_krw",
+            "value": 700000,
+            "source": "current_message",
+            "quote": "매달 70만원으로"
+          }
+        ]
+      }
+    }
   }
 ]

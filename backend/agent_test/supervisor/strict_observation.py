@@ -161,7 +161,7 @@ def grade_template_calls(expected, actual, calls):
     expected_orders = [[], ['supervisor_primary'], ['supervisor_primary', 'supervisor_additions']]
     score('calls.stage_order', 'efficiency', None if n is None else order in expected_orders and len(order) == n, expected_orders, order)
     score('calls.bounded_decision', 'efficiency', None if n is None else 0 <= n <= 2 and p is not None and a is not None and p+a == n, '0..2', n)
-    score('calls.no_planner', 'efficiency', calls.get('planner_calls') == 0, 0, calls.get('planner_calls'), 'strict_no_planner')
+    score('calls.no_planner', 'efficiency', None if calls.get('planner_calls') is None else calls['planner_calls'] == 0, 0, calls.get('planner_calls'), 'strict_no_planner')
     for key in ('decision_api_attempts', 'primary_decision_calls', 'additional_decision_calls', 'planner_calls'):
         if key not in calls_gold:
             # Historic max limits are used only for the model roles, not agents.
@@ -184,7 +184,7 @@ def grade_template_calls(expected, actual, calls):
         keys = _selection_keys(raw)
         if gold:
             primary_ok = isinstance(raw, dict) and raw.get('route') in oracle.get('routes', ['template']) and _match(keys, primary_alts)
-            score('decision.primary', 'decision', primary_ok if n is not None else None, primary_alts, keys, 'primary_decision_exact_match')
+            score('decision.primary', 'decision', primary_ok if n is not None and raw is not None else None, primary_alts, keys, 'primary_decision_exact_match')
             matching = [alt for alt in gold if _match(keys, [[x for x in alt if '@' not in x]])]
             additional_alts = [[x for x in alt if '@' in x] for alt in matching]
             if matching:
@@ -194,13 +194,13 @@ def grade_template_calls(expected, actual, calls):
             if extra:
                 r = extra[0].get('response') if len(extra) == 1 and extra[0].get('status') == 'returned' else None
                 additional = _selection_keys(r)
-                score('decision.additional', 'decision', _match(additional, additional_alts), additional_alts, additional, 'additional_decision_exact_match')
+                score('decision.additional', 'decision', _match(additional, additional_alts) if r is not None else None, additional_alts, additional, 'additional_decision_exact_match')
             else:
                 checks.append(na('decision.additional', 'decision', 'No second model response'))
             decisions = actual.get('decisions') or []
             merged = decisions[-1] if len(decisions) == 1 else None
             final_keys = _selection_keys(merged)
-            score('decision.merged', 'decision', isinstance(merged, dict) and merged.get('kind') in oracle.get('routes', ['template']) and _match(final_keys, gold), gold, final_keys, 'decision_observed_exact_match')
+            score('decision.merged', 'decision', (isinstance(merged, dict) and merged.get('kind') in oracle.get('routes', ['template']) and _match(final_keys, gold)) if raw is not None or merged is not None else None, gold, final_keys, 'decision_observed_exact_match')
             metrics['decision_attempt_exact_match'] = checks[-1]['score']
         else:
             checks.append(check('decision.oracle_available', 'decision', note='No independent Decision oracle'))

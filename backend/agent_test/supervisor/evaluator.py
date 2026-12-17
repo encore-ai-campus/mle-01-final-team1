@@ -13,6 +13,7 @@ from ..common.diagnostics import error_details
 from .mock_services import MockPreparation
 from .context_mock import MockContext, call_counts
 from .observations import decision_status
+from .evaluation_diagnostics import evaluate_boundary
 from .strict_observation import OfflineSelector, SelectorObserver, call_observations, grade_template_calls, loaded_templates
 
 
@@ -293,7 +294,8 @@ def run(case, opts):
         actual = {'next_node': outcome.next_node if outcome is not None else None,
                   'state_patch': as_jsonable(outcome.update) if outcome is not None else None,
                   'trace': trace, 'decisions': decisions, 'decision_attempts': decision_attempts,
-                  'decision_stages': decision_stages, 'runtime_version': 'strict_v7_template_calls',
+                  'decision_stages': decision_stages, 'runtime_version': 'strict_v7_2_template_calls',
+                  'runtime_error_details': error_details(error) if error is not None else None,
                   'registered_scenario_templates': sorted(strategy_ids()),
                   'composed_requests': selected, 'effective_template': supervisor.last_template_id,
                   'template_gate': supervisor.template_gate, 'profile_reads': services.reads,
@@ -306,6 +308,7 @@ def run(case, opts):
         actual['template_load_evidence'] = loaded
         actual['applied_template_ids'] = loaded['template_ids'] if loaded else None
         checks, metrics = grade_template_calls(exp, actual, calls)
+        issue = evaluate_boundary(exp, actual, checks, metrics, runtime_error=error is not None)
         decision_usage = getattr(selector, 'usage', []) if selector is not None else []
         dt = usage_total(decision_usage, calls['decision_api_attempts'])
         pt = usage_total(model.usage, calls['planner_calls'])
@@ -323,16 +326,19 @@ def run(case, opts):
                'decision_status': decision_status(actual),
                'judge_calls': 0, 'judge_total_tokens': 0,
                'grading_scope': 'template_identity_and_model_calls_only'}
-        # Missing independent fixture information is not a connection/command
-        # score. If it actually prevents loading, keep that case under review.
-        review = None
-        if not loaded and (context_mock.unsupported or preparation.unsupported):
-            review = 'Mock context incomplete; actual template load not established'
+        # Retain the observed Decision and calls even if a fixture blocks the load.
+        review = 'Independent fixture incomplete; actual template load unmeasured' if issue == 'fixture_blocked' else None
         rec = record(case, actual, checks, metrics=metrics, observations=obs, review=review)
+        if issue:
+            rec['evaluation_issue'] = issue
         if review:
             rec['eligible_for_aggregation'] = False
         if error is not None:
-            rec.update(status='execution_error', error_stage='supervisor_runtime', **error_details(error))
+            rec.update(runtime_execution_error=True, error_stage='supervisor_runtime', **error_details(error))
+            if issue == 'expected_rejection':
+                rec['expected_runtime_rejection'] = True
+            elif issue != 'fixture_blocked':
+                rec['status'] = 'execution_error'
         return rec
 
     try:
