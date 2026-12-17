@@ -13,7 +13,7 @@ from urllib.error import HTTPError
 from urllib.parse import quote, urlsplit
 from urllib.request import Request, urlopen
 
-from agent.contracts.search_spec import compare, number, RECORDS
+from agent.contracts.search_spec import compare, institution_group, number, RECORDS
 from .contracts import rate_option_evidence_matches
 from .display_details import HIT_KEY, POLICY_EXTRA_FIELDS, capture_product_display, capture_policy_display, optional_display
 from .engine import _eligibility
@@ -334,6 +334,7 @@ def product_hit(row, as_of, detail=None, rate_details=None):
              'disclosure_status': status, 'disclosure_month': d.get('disclosure_month'),
              'disclosure_start_date': _date(d.get('disclosure_start_date')), 'disclosure_end_date': _date(d.get('disclosure_end_date')),
              'disclosure_end_date_status': d.get('disclosure_end_date_status'), 'rate_options': []}
+    if institution_group(row.get('institution_name')): attrs['institution_group'] = institution_group(row['institution_name'])
     if row['kind'] == 'loan': attrs['loan_subtype'] = 'rent_loan'
     if row.get('join_method') is not None: attrs['join_method'] = row['join_method']
     if number(row.get('min_subscription_amount_krw')):

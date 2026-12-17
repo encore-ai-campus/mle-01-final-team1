@@ -220,6 +220,7 @@ class AutoPlanner:
             "검색에 필요한 명시적 조건을 빠짐없이 구조화하고 존재하지 않는 ID나 조건을 만들지 않는다. 불필요한 선택 필드는 null로 반환하지 말고 생략한다. "
             "상품 종류는 deposit=예금, savings=적금, loan=대출. 현재 대출 카탈로그는 전세자금대출(rent_loan)만 있다. "
             "신용대출, 주택담보대출 등 구체적 유형 요청은 loan_subtype eq credit_loan/mortgage 등 명시하여 지원 범위 오류를 구별한다. "
+            "금융기관 권역은 institution_group(bank=은행, savings_bank=저축은행, insurance=보험사) 필터로 표현한다. '은행 적금/예금', '저축은행 제외'처럼 은행만 원하면 institution_group eq bank, 저축은행만 원하면 eq savings_bank. 권역을 institution_id로 표현하지 않는다(institution_id는 실제 기관 코드). "
             "별도 요청 없이 상품의 평가 기간을 계약기간으로 간주하지 않는다. "
             "'금리가 제일 높은 적금/예금'처럼 기본금리 지정 없는 최고금리 질문은 max_rate desc, 기본금리 명시는 base_rate desc. "
             "대출 이자 부담이 낮은 상품처럼 일반적인 저금리 대출은 min_rate asc(공시 하단금리 비교, 개인 적용금리 아님). 평균금리 명시는 average_rate asc, 상단금리 명시는 max_rate asc. "
