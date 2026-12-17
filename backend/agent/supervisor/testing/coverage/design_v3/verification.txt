@@ -1,0 +1,5 @@
+STATIC DESIGN CHECK OK: 47 templates, 16 scenarios, 29 acceptance cases
+No runtime, LLM, Profile, or graph integration tests executed.
+COVERAGE MANIFEST OK: 115 baseline rows, 86 new review cases, 4 template proposals, 3 scenario proposals.
+Static manifest consistency only; no live model, Profile, Fund, DB, or Graph runtime test executed.
+Baseline 47 template records and 16 scenario records unchanged except additive proposal keys; 29 acceptance cases byte-identical.

@@ -10,7 +10,9 @@ def decision_from_preview(preview, *, operation='new', structural_only=False):
     tid=preview['template_id'];mode=preview['analysis_mode']
     intent={'purpose':preview['template_title'],'operation':'compare' if mode=='strategy_compare' else operation,'supplied_values':{}}
     if mode in ('candidate_compare','strategy_compare','roadmap'):intent['analysis_mode']=mode
-    if not structural_only and preview.get('scenario_execution_policy')=='guidance_only':return None
+    if not structural_only and (preview.get('scenario_execution_policy')=='guidance_only'
+                                or preview.get('execution_blocker')
+                                or preview.get('runtime_compiler')=='scoped_execution_v1'):return None
     if preview['pending_input']:
         return {'kind':'ask_user','reason':'필수 상담 정보 확인','intent':intent,'pending_input':[{'question':q['question'],'fields':q['fields'],'target':q['target'],'scenario_id':q['scenario_id']} for q in preview['pending_input']]}
     if tid=='general':return {'kind':'compose','reason':'일반 개념 설명','intent':{'purpose':preview['template_title'],'operation':'explain'}}

@@ -18,10 +18,7 @@ import json
 import os
 import re
 from urllib.request import Request, urlopen
-from agent.graph.execution_policy import model_open
-from agent.supervisor.services.llm.model_settings import model_for
 
-from agent.contracts.search_spec import FACT_FIELDS
 from agent.supervisor.planning.tasks.lookup_catalog import LOOKUPS
 
 
@@ -122,6 +119,7 @@ def verify_info(question, raw):
 
 
 def fact_fields(domain, aspects):
+    from agent.contracts.search_spec import FACT_FIELDS
     fields = [f for a in aspects for f in ASPECTS[domain].get(a, ()) if f in FACT_FIELDS[domain]]
     return list(dict.fromkeys(fields))
 
@@ -155,6 +153,7 @@ class LiveInfoClassifier:
     """One structured classification call; it proposes, verify_info decides."""
 
     def __init__(self, model=None, timeout=15):
+        from agent.supervisor.services.llm.model_settings import model_for
         # Legacy info schema is not the fine-tuned route schema.
         self.model = (model or '').strip() or model_for('planning')
         self.key = os.getenv('OPENAI_API_KEY')
@@ -163,6 +162,7 @@ class LiveInfoClassifier:
             raise ValueError('INFO_CLASSIFIER_UNAVAILABLE')
 
     def __call__(self, question):
+        from agent.graph.execution_policy import model_open
         body = {'model': self.model, 'store': False, 'instructions': INSTRUCTIONS,
                 'input': json.dumps({'question': question}, ensure_ascii=False),
                 'text': {'format': {'type': 'json_schema', 'name': 'info_route', 'strict': True, 'schema': _schema()}},

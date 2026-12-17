@@ -35,15 +35,20 @@ def recipe_contract_switch(b, tid, question, facts, v, term, h, amount, name, mo
 
 def recipe_loan_repayment(b, tid, question, facts, v, term, h, amount, name, monthly, context, ctext):
     labels = {branch['id']: branch['label'] for branch in b.scenarios}
+    confirmed = {k: v(k) for k in ('loan_balance_krw', 'repayment_budget_krw', 'loan_rate_pct',
+                   'monthly_budget_krw', 'target_amount_krw', 'horizon_months', 'contract_name') if v(k) is not None}
+    basis = ' 확인된 상담 입력: ' + str(confirmed) + '. 미확인 약정·수수료·기간은 임의 확정하지 않음.'
 
     def emit(step, sid, deps):
         kind, task_id = step.template_id, step.task_id
+        if kind == 'contract_terms_lookup':
+            return contract_terms(b, task_id, name, sid=sid, loan=True)
         if kind == 'loan_candidate_search':
             return candidate_search(b, task_id, 'loan', limit=1, sid=sid, objective='대환 자격 및 실효 금리·수수료 검증')
         if kind in ('savings_candidate_search', 'deposit_candidate_search'):
             return candidate_search(b, task_id, kind.split('_', 1)[0], term=h, limit=1, sid=sid)
         if kind == 'branch_financial_projection':
-            return projection(b, task_id, f'{labels[sid]}; {context} 잔여원금·이율·수수료·현금흐름 및 비교시점 확인.', deps=deps, sid=sid)
+            return projection(b, task_id, f'{labels[sid]}; {context} 잔여원금·이율·수수료·현금흐름 및 비교시점 확인.' + basis, deps=deps, sid=sid)
         raise ValueError('UNKNOWN_FINANCIAL_WORK_UNIT')
 
     compile_core(b, tid, contract_name=name, emit=emit)

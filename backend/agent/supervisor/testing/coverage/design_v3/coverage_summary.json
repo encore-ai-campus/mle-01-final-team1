@@ -1,0 +1,39 @@
+{
+  "baseline_cases": 115,
+  "baseline_registry_status": {
+    "existing_ids_mapped": 105,
+    "control_or_exception": 10
+  },
+  "baseline_guidance_only": 4,
+  "existing_template_ids": 47,
+  "existing_scenarios": 16,
+  "proposed_template_ids": 4,
+  "proposed_scenarios": 3,
+  "existing_acceptance_cases": 29,
+  "new_coverage_cases": 86,
+  "new_coverage_status": {
+    "existing_design": 25,
+    "control": 15,
+    "expanded_variant": 17,
+    "binding_required": 16,
+    "out_of_catalog": 3,
+    "new_template_candidate": 6,
+    "new_scenario_candidate": 4
+  },
+  "expanded_existing_template_ids": [
+    "context_correction",
+    "custom",
+    "deposit_allocation",
+    "financial_goal",
+    "loan_eligibility",
+    "policy_benefit_projection",
+    "policy_portfolio",
+    "product_based_calculation",
+    "product_search",
+    "profile_update",
+    "savings_capacity_planning",
+    "simple_calculation"
+  ],
+  "proposed_unique_total_ids": 54,
+  "proposed_scenario_definition_count": 19
+}

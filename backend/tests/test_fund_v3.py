@@ -145,7 +145,18 @@ class ApiAdapterTests(unittest.TestCase):
         response={'status':'completed','output':[{'type':'function_call','name':'calculate_savings_principal','call_id':'c1','arguments':json.dumps({'arguments':{'monthly_contribution_krw':{'quote':'50만 원'},'term_months':{'quote':'2년'}}})}], 'usage':{'input_tokens':100,'output_tokens':10,'total_tokens':110,'input_tokens_details':{'cached_tokens':2},'output_tokens_details':{'reasoning_tokens':3}}}
         def fake_urlopen(req,timeout):
             payload=json.loads(req.data);self.assertEqual(payload['model'],'fixture-model');self.assertFalse(payload['store']);self.assertEqual(payload['tool_choice'],'required')
-            self.assertEqual(len(payload['tools']),len(discover_tools())+1);self.assertTrue(all(t['strict'] is False for t in payload['tools']))
+            # Scoped tools are registered for trusted server jobs and replay, not for model calls.
+            server_only = {
+                'calculate_scoped_goal_funding', 'calculate_scoped_goal_debt',
+                'calculate_scoped_reallocation', 'calculate_scoped_housing_cost',
+            }
+            registered = set(discover_tools())
+            self.assertLessEqual(server_only, registered)
+            expected = (registered - server_only) | {'request_missing_inputs'}
+            exposed = [t['name'] for t in payload['tools']]
+            self.assertCountEqual(exposed, expected)
+            self.assertTrue(server_only.isdisjoint(exposed))
+            self.assertTrue(all(t['strict'] is False for t in payload['tools']))
             self.assertNotIn('expected',json.loads(payload['input']));self.assertNotIn('12000000',payload['input']);return io.BytesIO(json.dumps(response).encode())
         with patch('agent.node_agents.fund_agent.llm.openai_api.urlopen',side_effect=fake_urlopen):
             record=run_case(case,model,mode='real')

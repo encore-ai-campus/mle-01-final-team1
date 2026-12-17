@@ -173,7 +173,12 @@ class HierarchyTests(TestCase):
             'bindings': [
                 {'scenario_id': 'keep', 'template_id': 'goal_debt_allocation', 'template_instance_id': 'a', 'task_ids': ['keep']},
                 {'scenario_id': 'switch', 'template_id': 'goal_debt_allocation', 'template_instance_id': 'b', 'task_ids': ['switch']}]}}
-        model = ReplayModel(); result = run_final_advice(s, model=model)
+        from dataclasses import replace
+        from agent.supervisor.planning.scenarios import registry
+        draft = replace(registry.REGISTRY['goal_debt_allocation'], execution_policy='guidance_only')
+        model = ReplayModel()
+        with patch.dict(registry.REGISTRY, {'goal_debt_allocation': draft}):
+            result = run_final_advice(s, model=model)
         self.assertEqual(result['diagnostics']['code'], 'SCENARIO_EXECUTION_NOT_VERIFIED')
         self.assertEqual(model.calls, 0)
 
@@ -187,7 +192,12 @@ class HierarchyTests(TestCase):
 
     def test_guidance_only_never_executed(self):
         s = report(case('scenario'), 'goal_debt_allocation')
-        model = ReplayModel(); result = run_final_advice(s, model=model)
+        from dataclasses import replace
+        from agent.supervisor.planning.scenarios import registry
+        draft = replace(registry.REGISTRY['goal_debt_allocation'], execution_policy='guidance_only')
+        model = ReplayModel()
+        with patch.dict(registry.REGISTRY, {'goal_debt_allocation': draft}):
+            result = run_final_advice(s, model=model)
         self.assertEqual(result['diagnostics']['code'], 'SCENARIO_EXECUTION_NOT_VERIFIED')
         self.assertEqual(result['status'], 'blocked'); self.assertEqual(model.calls,0)
 

@@ -344,6 +344,14 @@ def _resolve_fund(resolved, out):
     data = out['data']; calculations = _fund_calculations(out)
     if data.get('result_schema_version') != 'fund.v3':
         resolved.omit(out['task_id'], 'UNSUPPORTED_FUND_SCHEMA'); return
+    # Preserve the original assumptions of accepted scoped calculations;
+    # never pass untrusted memory summaries or fabricated finance assumptions.
+    for record, _ in calculations.values():
+        if record.get('tool') in ('calculate_scoped_housing_cost', 'calculate_scoped_reallocation',
+                                  'calculate_scoped_goal_debt', 'calculate_scoped_goal_funding'):
+            for note in rows(record['data'].get('assumptions')):
+                if safe_source_text(note) and len(note) <= 500 and note not in resolved.warnings:
+                    resolved.warnings.append(note)
     metrics = rows(data.get('metrics'))
     ids = [m.get('metric_id') for m in metrics if isinstance(m,dict) and text(m.get('metric_id'))]
     for m in metrics:
@@ -369,6 +377,10 @@ def _resolve_fund(resolved, out):
             resolved.omit(out['task_id'], 'FUND_AMOUNT_BASIS_MISMATCH'); continue
         p = _meta(out,m,('metric_id','name','value','unit','value_kind','evidence_ref','as_of','amount_basis','feasible','calculation_alias','candidate_ref','candidate_refs','goal_ref'))
         comparison_fields = ('horizon_months','term_months','months','total_assets_krw','available_assets_krw','total_debt_krw','principal_krw','monthly_contribution_krw','contribution_timing','target_amount_krw','initial_goal_assets_krw','interest_type','compounding','compounding_period','tax_rate_pct')
+        # Keep all legacy fields, and derive new common-basis fields from the
+        # actual comparison rules rather than maintaining two registries.
+        from .comparison import comparison_input_fields
+        comparison_fields = tuple(dict.fromkeys((*comparison_fields, *comparison_input_fields(r['tool']))))
         resolved.add('M', p, internal={'tool':r['tool'],'inputs':{k:e['inputs'][k] for k in comparison_fields if k in e['inputs']}, 'alias':alias,'provenance':_provenance(r,e)})
     series_rows = rows(data.get('series'))
     series_ids = [s.get('series_id') for s in series_rows if isinstance(s,dict) and text(s.get('series_id'))]

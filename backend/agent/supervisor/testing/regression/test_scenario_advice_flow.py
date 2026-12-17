@@ -121,7 +121,7 @@ class AdviceFlowTests(unittest.TestCase):
 
 class ScenarioRecipeTests(unittest.TestCase):
     def test_registry_and_all_compiler_shapes(self):
-        self.assertEqual(set(REGISTRY),set(EXAMPLES));self.assertEqual(len(REGISTRY),47)
+        self.assertEqual(set(REGISTRY),set(EXAMPLES));self.assertEqual(len(REGISTRY),54)
         for tid in REGISTRY:
             with self.subTest(template=tid):
                 draft=compile_template(tid,'상담 계획 검토',{})
@@ -138,7 +138,7 @@ class ScenarioRecipeTests(unittest.TestCase):
     def test_goal_debt_draft_three_same_horizon_and_budget(self):
         facts={k:{'value':v} for k,v in {'target_amount_krw':10000000,'horizon_months':24,'initial_savings_krw':2000000,'monthly_budget_krw':500000,'loan_balance_krw':3000000}.items()}
         p=compile_template('goal_debt_allocation','기존 대출 추가상환과 적금 배분 비교',facts)
-        self.assertEqual(p['scenario_execution_policy'],'guidance_only');self.assertEqual(p['execution_blocker'],'SCENARIO_AMOUNT_BINDING_NOT_VERIFIED')
+        self.assertEqual(p['scenario_execution_policy'],'scoped_validated');self.assertEqual(p['execution_blocker'],'SCENARIO_AMOUNT_BINDING_NOT_VERIFIED')
         branches=prepare_scenarios(p['scenario_state'])['scenario_state']['scenarios']
         self.assertEqual([x['assumptions']['allocation_pct']['savings'] for x in branches],[100,50,0])
         self.assertTrue(all(sum(s['assumptions']['allocation_pct'].values())==100 and s['assumptions']['horizon_months']==24 for s in branches))
@@ -150,7 +150,7 @@ class ScenarioRecipeTests(unittest.TestCase):
         tasks={t['task_id']:t for t in p['execution_plan']['tasks']};loan=tasks['loan_gap_loan']
         self.assertEqual(loan['depends_on'],['loan_gap_gap']);self.assertEqual(loan['scenario_id'],'loan_gap')
         self.assertFalse(p['conditional_tasks']['loan_gap_loan']['runtime_verified'])
-        self.assertEqual(p['scenario_execution_policy'],'guidance_only')
+        self.assertEqual(p['scenario_execution_policy'],'scoped_validated')
         self.assertFalse(any(t['scenario_id']=='self_funded' and t.get('search_spec',{}).get('product_types')==['loan'] for t in tasks.values()))
 
     def test_complementary_product_policy_and_multi_goal_do_not_branch(self):
@@ -175,7 +175,7 @@ class FakeSupervisor:
 
 class ScenarioSelectionTests(unittest.TestCase):
     def select(self,ids,rule='custom',**overrides):
-        sup=FakeSupervisor(ids);q='목표금액 1000만원을 모으고 기존 대출 추가상환 비중도 비교해줘'
+        sup=FakeSupervisor(ids);q=overrides.pop('question','목표금액 1000만원을 모으고 기존 대출 추가상환 비중도 비교해줘')
         s={'consultation_id':'c','turn_id':'t','phase':'planning','consultation_context':{},'messages':[{'type':'human','content':q}]}
         s.update(overrides.pop('source',{}));selected=choose(sup,s,q,rule,busy=overrides.get('busy',False),continuing=False,fast=None,scenario_aware=True)
         return sup,selected,s
@@ -183,10 +183,10 @@ class ScenarioSelectionTests(unittest.TestCase):
     def test_selected_once_and_common_profile_request(self):
         sup,sel,s=self.select(['goal_debt_allocation'],'financial_goal')
         self.assertIsNotNone(sel);self.assertEqual(sup.calls,1);self.assertEqual(sel.scenario_template,'goal_debt_allocation')
-        request=prepare_request(sel.request);self.assertFalse(request['memory_required']);self.assertIn('financial_profile.liabilities',{r['field'] for r in request['optional_fields']})
-        self.assertTrue({'target_amount_krw','horizon_months','monthly_budget_krw','initial_savings_krw','loan_balance_krw'}<={r['field'] for r in request['required_fields']})
+        request=prepare_request(sel.request);self.assertFalse(request['memory_required']);self.assertNotIn('financial_profile.liabilities',{r['field'] for r in request['optional_fields']})
+        self.assertTrue({'scoped_goaldebt_target_amount_krw','scoped_goaldebt_horizon_months','scoped_goaldebt_monthly_free_budget_krw','scoped_goaldebt_initial_goal_assets_krw','scoped_goaldebt_loan_balance_krw'}<={r['field'] for r in request['required_fields']})
         self.assertEqual(len({r['scope'] for r in request['required_fields']}),1)
-        sel.blueprints=build_blueprints(sel,s);self.assertEqual(sel.guidance()['scenario_execution_policy'],'guidance_only');self.assertEqual(len(sel.blueprints[0]['scenario_state']['scenarios']),3)
+        sel.blueprints=build_blueprints(sel,s);self.assertEqual(sel.guidance()['scenario_execution_policy'],'scoped_validated');self.assertEqual(len(sel.blueprints[0]['scenario_state']['scenarios']),3)
 
     def test_existing_rule_scenario_selection_and_no_protected_changes(self):
         sup,sel,_=self.select(['contract_switch'],'contract_switch');self.assertIsNotNone(sel);self.assertEqual(sel.scenario_template,'contract_switch')
@@ -194,18 +194,44 @@ class ScenarioSelectionTests(unittest.TestCase):
         sup,sel,_=self.select(['goal_debt_allocation'],'financial_goal',busy=True);self.assertIsNone(sel);self.assertEqual(sup.calls,0)
 
     def test_no_cartesian_product_or_mismatched_contract(self):
-        _,sel,_=self.select(['goal_debt_allocation','contract_switch']);self.assertIsNone(sel)
-        _,sel,_=self.select(['loan_refinance'],'contract_switch');self.assertIsNone(sel)
+        with self.assertRaisesRegex(SupervisorContractError, 'DECISION_SELECTION_REJECTED:SCENARIO_SELECTION_CONFLICT'):
+            self.select(['goal_debt_allocation','contract_switch'])
+        # On a fresh turn the grounded Decision, not the legacy keyword hint,
+        # owns template identity. This is selection, not execution authority.
+        sup,sel,_=self.select(['loan_refinance'],'contract_switch',
+                              question='기존 대출을 유지할지 다른 대출로 대환할지 비교해줘')
+        self.assertEqual(sup.calls,1)
+        self.assertEqual(sel.scenario_template,'loan_refinance')
+        self.assertTrue(sel.locked)
+        self.assertEqual(sel.request['template_ids'],['loan_refinance'])
+        # Keep the existing protected-contract compatibility path guarded.
+        sup,sel,_=self.select(['loan_refinance'],'contract_switch',
+                              source={'consultation_context':{'reported_contracts_v2':{'existing':True}}})
+        self.assertIsNone(sel)
+        self.assertEqual(sup.calls,0)
 
     def test_new_strategy_cannot_publish_unverified_branches(self):
         _,sel,_=self.select(['goal_debt_allocation'])
         p=compile_template('goal_debt_allocation','상담',{})
-        with self.assertRaisesRegex(SupervisorContractError,'SCENARIO_AMOUNT_BINDING_NOT_VERIFIED'):
+        with self.assertRaisesRegex(SupervisorContractError,'SCOPED_MANIFEST_REQUIRED'):
             enforce_exclusions(sel,{'kind':'submit_plan','scenario_state':p['scenario_state'],'execution_plan':p['execution_plan']})
-        # Unbranched, otherwise native-supported work is still allowed to go
-        # through the original validator (this is not an execution authorization).
+        # Removing the branches must not bypass the locked scoped contract.
         single={'kind':'submit_plan','execution_plan':{'tasks':[task('f')]}}
-        self.assertEqual(enforce_exclusions(sel,single),single)
+        with self.assertRaisesRegex(SupervisorContractError,'SCOPED_MANIFEST_REQUIRED'):
+            enforce_exclusions(sel,single)
+        # A real server-generated manifest, not a fabricated task ID, is valid.
+        from agent.supervisor.testing.regression.test_scoped_jobs import build, CASES
+        source,tasks=build('goal_debt_allocation')
+        _,verified,_=self.select(['goal_debt_allocation'],source=source,
+                                 question=CASES['goal_debt_allocation'][0])
+        verified.scoped_context=source['consultation_context']
+        plan={'kind':'submit_plan','scenario_state':source['scenario_state'],
+              'execution_plan':source['execution_plan']}
+        self.assertEqual(enforce_exclusions(verified,plan),plan)
+        invalid=deepcopy(plan)
+        invalid['execution_plan']['tasks']=tasks[:-1]
+        with self.assertRaisesRegex(SupervisorContractError,'SCOPED_MANIFEST_REQUIRED'):
+            enforce_exclusions(verified,invalid)
 
 
 if __name__=='__main__':unittest.main()

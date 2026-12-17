@@ -1,0 +1,2301 @@
+{
+  "artifact_status": "design_only_not_runtime_patch",
+  "source": "supervisor_adaptive_replacement.zip",
+  "source_sha256": "c9c10a79d19076f69b7171077ba2893336b6964adf92f4af14a9672dacce392c",
+  "notes": "현재 레지스트리 및 레시피를 기준으로 만든 검토용 초안. proposed/target은 신규 운영 기능을 뜻하지 않음.",
+  "counts": {
+    "existing_scenario_registry": 16,
+    "strategy_compare": 12,
+    "roadmap": 2,
+    "complementary": 2
+  },
+  "pass_policy": {
+    "id": "PASS",
+    "selection": "general template IDs in first Decision; multiple independent scopes permitted after validation",
+    "wrap": "single or complementary internal logical group; no fake external scenario branch",
+    "extra_decision": "not required except bounded ambiguity resolution"
+  },
+  "scenarios": [
+    {
+      "id": "contract_switch",
+      "title": "적금 유지 vs 해지 후 전환",
+      "source_mode": "strategy_compare",
+      "source_execution_policy": "native_validated",
+      "source_checks": [
+        "동일 비교 시점·투입금·과세 기준",
+        "시나리오별 독립 실행; 종합 전 결과 혼용 금지",
+        "실제 해지 실행 없음",
+        "기존 약정금리를 해지율로 대체 금지"
+      ],
+      "profile_requirements_ref": "contract_switch",
+      "source_branches": [
+        {
+          "id": "keep",
+          "label": "기존 계약 유지",
+          "notes": "비교시점까지 기존 계약 유지",
+          "allocation_pct": []
+        },
+        {
+          "id": "switch",
+          "label": "해지 후 재운용",
+          "notes": "해지 환급금과 미래 월납입금 분리 재운용",
+          "allocation_pct": []
+        }
+      ],
+      "target_fixed_groups": [
+        {
+          "branch_id": "keep",
+          "fixed_work_units": [
+            {
+              "task_id": "keep_projection",
+              "depends_on": [],
+              "condition": "",
+              "agent": "fund",
+              "kind": "fixed",
+              "work_unit_id": "contract_keep_projection",
+              "source_work_unit_id": "contract_keep_projection"
+            }
+          ]
+        },
+        {
+          "branch_id": "switch",
+          "fixed_work_units": [
+            {
+              "task_id": "early_terms",
+              "depends_on": [],
+              "condition": "contract_name_known",
+              "agent": "product",
+              "kind": "conditional",
+              "work_unit_id": "contract_terms_lookup",
+              "source_work_unit_id": "contract_terms_lookup"
+            },
+            {
+              "task_id": "replacement_deposit",
+              "depends_on": [],
+              "condition": "",
+              "agent": "product",
+              "kind": "fixed",
+              "work_unit_id": "deposit_candidate_search",
+              "source_work_unit_id": "deposit_candidate_search"
+            },
+            {
+              "task_id": "replacement_saving",
+              "depends_on": [],
+              "condition": "",
+              "agent": "product",
+              "kind": "fixed",
+              "work_unit_id": "savings_candidate_search",
+              "source_work_unit_id": "savings_candidate_search"
+            },
+            {
+              "task_id": "switch_projection",
+              "depends_on": [
+                "early_terms",
+                "replacement_deposit",
+                "replacement_saving"
+              ],
+              "condition": "",
+              "agent": "fund",
+              "kind": "fixed",
+              "work_unit_id": "contract_switch_projection",
+              "source_work_unit_id": "contract_switch_projection"
+            }
+          ]
+        }
+      ],
+      "current_selectable_options": {
+        "keep": [
+          "product_lookup",
+          "product_facts_lookup"
+        ],
+        "switch": [
+          "product_lookup",
+          "product_facts_lookup",
+          "policy_lookup",
+          "policy_facts_lookup",
+          "policy_search"
+        ]
+      },
+      "activation_status": "existing_core_recipe; retain all current runtime gates",
+      "target_selection_policy": {
+        "decision_1": "choose strategy/composition only when economically needed; otherwise PASS and general selections",
+        "decision_2": "only unresolved explicit additional general requests; select scope/branch with current-user quote; fixed work cannot be removed",
+        "allowed_variable_capabilities": [
+          "public_facts",
+          "public_candidates",
+          "personal_eligibility_or_search",
+          "monetary_or_linked_projection"
+        ],
+        "activation_gate": "existing allowlist remains live authority; expanded capabilities are candidate-only until typed scope, output, budget and advice compatibility tests pass",
+        "forbidden": [
+          "recursive scenario",
+          "control template as branch extension",
+          "unrequested expansion from profile alone",
+          "cross-branch private result sharing",
+          "unverified scope binding"
+        ],
+        "synthesis": "compare verified compatible metrics only"
+      },
+      "target_extension_examples": [
+        {
+          "branch_id": "keep",
+          "template_id": "policy_search",
+          "when": "explicit_request_for_keep_branch AND independent_policy_search AND scope_and_budget_verified",
+          "status": "proposal_requires_allowlist_and_runtime_validation"
+        },
+        {
+          "branch_id": "switch",
+          "template_id": "policy_eligibility",
+          "when": "explicit_request AND separate_personal_eligibility_scope AND no_unverified_funding_transfer",
+          "status": "proposal_requires_runtime_validation"
+        }
+      ],
+      "coverage_extension_policy_ref": "coverage_extension_policy",
+      "coverage_expansion_status": "current_allowlist_preserved; proposed matrix not enabled",
+      "proposed_variable_allowlist": {
+        "keep": [
+          "info_compare",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_based_calculation",
+          "product_facts_lookup",
+          "product_lookup",
+          "saving_recommendation"
+        ],
+        "switch": [
+          "deposit_allocation",
+          "info_compare",
+          "policy_benefit_projection",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_based_calculation",
+          "product_facts_lookup",
+          "product_lookup",
+          "product_search",
+          "public_rate",
+          "saving_recommendation",
+          "simple_calculation"
+        ]
+      },
+      "proposed_variable_allowlist_status": "not_enabled; scoped explicit request, class policy, catalog support, candidate/task limit, and native runtime/Advice promotion gates all required. No change to live allowlist. Other independent requests stay outside the strategy comparison."
+    },
+    {
+      "id": "deposit_switch",
+      "title": "예금 유지 vs 해지 후 재예치",
+      "source_mode": "strategy_compare",
+      "source_execution_policy": "native_validated",
+      "source_checks": [
+        "동일 비교 시점·투입금·과세 기준",
+        "시나리오별 독립 실행; 종합 전 결과 혼용 금지"
+      ],
+      "profile_requirements_ref": "deposit_switch",
+      "source_branches": [
+        {
+          "id": "keep",
+          "label": "기존 계약 유지",
+          "notes": "만기 이후 현금 가정 명시",
+          "allocation_pct": []
+        },
+        {
+          "id": "switch",
+          "label": "해지 후 재운용",
+          "notes": "환급금을 동일 기간 재예치",
+          "allocation_pct": []
+        }
+      ],
+      "target_fixed_groups": [
+        {
+          "branch_id": "keep",
+          "fixed_work_units": [
+            {
+              "task_id": "keep_projection",
+              "depends_on": [],
+              "condition": "",
+              "agent": "fund",
+              "kind": "fixed",
+              "work_unit_id": "contract_keep_projection",
+              "source_work_unit_id": "contract_keep_projection"
+            }
+          ]
+        },
+        {
+          "branch_id": "switch",
+          "fixed_work_units": [
+            {
+              "task_id": "early_terms",
+              "depends_on": [],
+              "condition": "contract_name_known",
+              "agent": "product",
+              "kind": "conditional",
+              "work_unit_id": "contract_terms_lookup",
+              "source_work_unit_id": "contract_terms_lookup"
+            },
+            {
+              "task_id": "replacement_deposit",
+              "depends_on": [],
+              "condition": "",
+              "agent": "product",
+              "kind": "fixed",
+              "work_unit_id": "deposit_candidate_search",
+              "source_work_unit_id": "deposit_candidate_search"
+            },
+            {
+              "task_id": "switch_projection",
+              "depends_on": [
+                "early_terms",
+                "replacement_deposit"
+              ],
+              "condition": "",
+              "agent": "fund",
+              "kind": "fixed",
+              "work_unit_id": "contract_switch_projection",
+              "source_work_unit_id": "contract_switch_projection"
+            }
+          ]
+        }
+      ],
+      "current_selectable_options": {
+        "keep": [
+          "product_lookup",
+          "product_facts_lookup"
+        ],
+        "switch": [
+          "product_lookup",
+          "product_facts_lookup",
+          "policy_lookup",
+          "policy_facts_lookup",
+          "policy_search"
+        ]
+      },
+      "activation_status": "existing_core_recipe; retain all current runtime gates",
+      "target_selection_policy": {
+        "decision_1": "choose strategy/composition only when economically needed; otherwise PASS and general selections",
+        "decision_2": "only unresolved explicit additional general requests; select scope/branch with current-user quote; fixed work cannot be removed",
+        "allowed_variable_capabilities": [
+          "public_facts",
+          "public_candidates",
+          "personal_eligibility_or_search",
+          "monetary_or_linked_projection"
+        ],
+        "activation_gate": "existing allowlist remains live authority; expanded capabilities are candidate-only until typed scope, output, budget and advice compatibility tests pass",
+        "forbidden": [
+          "recursive scenario",
+          "control template as branch extension",
+          "unrequested expansion from profile alone",
+          "cross-branch private result sharing",
+          "unverified scope binding"
+        ],
+        "synthesis": "compare verified compatible metrics only"
+      },
+      "coverage_extension_policy_ref": "coverage_extension_policy",
+      "coverage_expansion_status": "current_allowlist_preserved; proposed matrix not enabled",
+      "proposed_variable_allowlist": {
+        "keep": [
+          "deposit_allocation",
+          "info_compare",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_based_calculation",
+          "product_facts_lookup",
+          "product_lookup"
+        ],
+        "switch": [
+          "deposit_allocation",
+          "info_compare",
+          "policy_benefit_projection",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_based_calculation",
+          "product_facts_lookup",
+          "product_lookup",
+          "product_search",
+          "public_rate",
+          "saving_recommendation",
+          "simple_calculation"
+        ]
+      },
+      "proposed_variable_allowlist_status": "not_enabled; scoped explicit request, class policy, catalog support, candidate/task limit, and native runtime/Advice promotion gates all required. No change to live allowlist. Other independent requests stay outside the strategy comparison."
+    },
+    {
+      "id": "policy_switch",
+      "title": "기존 계약 vs 정책금융 전환",
+      "source_mode": "strategy_compare",
+      "source_execution_policy": "native_validated",
+      "source_checks": [
+        "동일 비교 시점·투입금·과세 기준",
+        "시나리오별 독립 실행; 종합 전 결과 혼용 금지"
+      ],
+      "profile_requirements_ref": "policy_switch",
+      "source_branches": [
+        {
+          "id": "keep",
+          "label": "기존 계약 유지",
+          "notes": "기존 조건 보호",
+          "allocation_pct": []
+        },
+        {
+          "id": "switch",
+          "label": "정책금융상품으로 전환",
+          "notes": "정책 자격·중복·기여금 손실 확인",
+          "allocation_pct": []
+        }
+      ],
+      "target_fixed_groups": [
+        {
+          "branch_id": "keep",
+          "fixed_work_units": [
+            {
+              "task_id": "keep_projection",
+              "depends_on": [],
+              "condition": "",
+              "agent": "fund",
+              "kind": "fixed",
+              "work_unit_id": "contract_keep_projection",
+              "source_work_unit_id": "contract_keep_projection"
+            }
+          ]
+        },
+        {
+          "branch_id": "switch",
+          "fixed_work_units": [
+            {
+              "task_id": "early_terms",
+              "depends_on": [],
+              "condition": "contract_name_known",
+              "agent": "product",
+              "kind": "conditional",
+              "work_unit_id": "contract_terms_lookup",
+              "source_work_unit_id": "contract_terms_lookup"
+            },
+            {
+              "task_id": "replacement_policy",
+              "depends_on": [],
+              "condition": "",
+              "agent": "policy",
+              "kind": "fixed",
+              "work_unit_id": "policy_candidate_search",
+              "source_work_unit_id": "policy_candidate_search"
+            },
+            {
+              "task_id": "switch_projection",
+              "depends_on": [
+                "early_terms",
+                "replacement_policy"
+              ],
+              "condition": "",
+              "agent": "fund",
+              "kind": "fixed",
+              "work_unit_id": "contract_switch_projection",
+              "source_work_unit_id": "contract_switch_projection"
+            }
+          ]
+        }
+      ],
+      "current_selectable_options": {
+        "keep": [
+          "product_lookup",
+          "product_facts_lookup"
+        ],
+        "switch": [
+          "product_lookup",
+          "product_facts_lookup",
+          "policy_lookup",
+          "policy_facts_lookup"
+        ]
+      },
+      "activation_status": "existing_core_recipe; retain all current runtime gates",
+      "target_selection_policy": {
+        "decision_1": "choose strategy/composition only when economically needed; otherwise PASS and general selections",
+        "decision_2": "only unresolved explicit additional general requests; select scope/branch with current-user quote; fixed work cannot be removed",
+        "allowed_variable_capabilities": [
+          "public_facts",
+          "public_candidates",
+          "personal_eligibility_or_search",
+          "monetary_or_linked_projection"
+        ],
+        "activation_gate": "existing allowlist remains live authority; expanded capabilities are candidate-only until typed scope, output, budget and advice compatibility tests pass",
+        "forbidden": [
+          "recursive scenario",
+          "control template as branch extension",
+          "unrequested expansion from profile alone",
+          "cross-branch private result sharing",
+          "unverified scope binding"
+        ],
+        "synthesis": "compare verified compatible metrics only"
+      },
+      "coverage_extension_policy_ref": "coverage_extension_policy",
+      "coverage_expansion_status": "current_allowlist_preserved; proposed matrix not enabled",
+      "proposed_variable_allowlist": {
+        "keep": [
+          "deposit_allocation",
+          "info_compare",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_based_calculation",
+          "product_facts_lookup",
+          "product_lookup",
+          "product_search",
+          "public_rate",
+          "saving_recommendation",
+          "simple_calculation"
+        ],
+        "switch": [
+          "deposit_allocation",
+          "info_compare",
+          "policy_benefit_projection",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_based_calculation",
+          "product_facts_lookup",
+          "product_lookup",
+          "product_search",
+          "public_rate",
+          "saving_recommendation",
+          "simple_calculation"
+        ]
+      },
+      "proposed_variable_allowlist_status": "not_enabled; scoped explicit request, class policy, catalog support, candidate/task limit, and native runtime/Advice promotion gates all required. No change to live allowlist. Other independent requests stay outside the strategy comparison."
+    },
+    {
+      "id": "loan_repayment",
+      "title": "대출 유지 vs 조기 상환",
+      "source_mode": "strategy_compare",
+      "source_execution_policy": "native_validated",
+      "source_checks": [
+        "동일 비교 시점·투입금·과세 기준",
+        "시나리오별 독립 실행; 종합 전 결과 혼용 금지"
+      ],
+      "profile_requirements_ref": "loan_repayment",
+      "source_branches": [
+        {
+          "id": "baseline",
+          "label": "기존 상환 유지",
+          "notes": "기존 상환 일정 유지",
+          "allocation_pct": []
+        },
+        {
+          "id": "alternative",
+          "label": "조기상환",
+          "notes": "상환수수료·잔여 현금 포함",
+          "allocation_pct": []
+        }
+      ],
+      "target_fixed_groups": [
+        {
+          "branch_id": "baseline",
+          "fixed_work_units": [
+            {
+              "task_id": "baseline_fund",
+              "depends_on": [],
+              "condition": "",
+              "agent": "fund",
+              "kind": "fixed",
+              "work_unit_id": "branch_financial_projection",
+              "source_work_unit_id": "branch_financial_projection"
+            }
+          ]
+        },
+        {
+          "branch_id": "alternative",
+          "fixed_work_units": [
+            {
+              "task_id": "alternative_fund",
+              "depends_on": [],
+              "condition": "",
+              "agent": "fund",
+              "kind": "fixed",
+              "work_unit_id": "branch_financial_projection",
+              "source_work_unit_id": "branch_financial_projection"
+            }
+          ]
+        }
+      ],
+      "current_selectable_options": {
+        "baseline": [
+          "product_lookup",
+          "product_facts_lookup"
+        ],
+        "alternative": [
+          "product_lookup",
+          "product_facts_lookup"
+        ]
+      },
+      "activation_status": "existing_core_recipe; retain all current runtime gates",
+      "target_selection_policy": {
+        "decision_1": "choose strategy/composition only when economically needed; otherwise PASS and general selections",
+        "decision_2": "only unresolved explicit additional general requests; select scope/branch with current-user quote; fixed work cannot be removed",
+        "allowed_variable_capabilities": [
+          "public_facts",
+          "public_candidates",
+          "personal_eligibility_or_search",
+          "monetary_or_linked_projection"
+        ],
+        "activation_gate": "existing allowlist remains live authority; expanded capabilities are candidate-only until typed scope, output, budget and advice compatibility tests pass",
+        "forbidden": [
+          "recursive scenario",
+          "control template as branch extension",
+          "unrequested expansion from profile alone",
+          "cross-branch private result sharing",
+          "unverified scope binding"
+        ],
+        "synthesis": "compare verified compatible metrics only"
+      },
+      "coverage_extension_policy_ref": "coverage_extension_policy",
+      "coverage_expansion_status": "current_allowlist_preserved; proposed matrix not enabled",
+      "proposed_variable_allowlist": {
+        "baseline": [
+          "info_compare",
+          "loan_capacity_calculation",
+          "loan_eligibility",
+          "loan_payment_calculation",
+          "loan_prepayment_calculation",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_facts_lookup",
+          "product_lookup"
+        ],
+        "alternative": [
+          "info_compare",
+          "loan_capacity_calculation",
+          "loan_eligibility",
+          "loan_payment_calculation",
+          "loan_prepayment_calculation",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_facts_lookup",
+          "product_lookup"
+        ]
+      },
+      "proposed_variable_allowlist_status": "not_enabled; scoped explicit request, class policy, catalog support, candidate/task limit, and native runtime/Advice promotion gates all required. No change to live allowlist. Other independent requests stay outside the strategy comparison."
+    },
+    {
+      "id": "loan_refinance",
+      "title": "대출 유지 vs 대환",
+      "source_mode": "strategy_compare",
+      "source_execution_policy": "native_validated",
+      "source_checks": [
+        "동일 비교 시점·투입금·과세 기준",
+        "시나리오별 독립 실행; 종합 전 결과 혼용 금지"
+      ],
+      "profile_requirements_ref": "loan_refinance",
+      "source_branches": [
+        {
+          "id": "baseline",
+          "label": "기존 대출 유지",
+          "notes": "기존 조건 유지",
+          "allocation_pct": []
+        },
+        {
+          "id": "alternative",
+          "label": "대환 대출",
+          "notes": "실효 금리와 수수료 검증",
+          "allocation_pct": []
+        }
+      ],
+      "target_fixed_groups": [
+        {
+          "branch_id": "baseline",
+          "fixed_work_units": [
+            {
+              "task_id": "baseline_fund",
+              "depends_on": [],
+              "condition": "",
+              "agent": "fund",
+              "kind": "fixed",
+              "work_unit_id": "branch_financial_projection",
+              "source_work_unit_id": "branch_financial_projection"
+            }
+          ]
+        },
+        {
+          "branch_id": "alternative",
+          "fixed_work_units": [
+            {
+              "task_id": "alternative_search",
+              "depends_on": [],
+              "condition": "",
+              "agent": "product",
+              "kind": "fixed",
+              "work_unit_id": "loan_candidate_search",
+              "source_work_unit_id": "loan_candidate_search"
+            },
+            {
+              "task_id": "alternative_terms",
+              "depends_on": [],
+              "condition": "contract_name_known",
+              "agent": "product",
+              "kind": "conditional",
+              "work_unit_id": "contract_terms_lookup",
+              "source_work_unit_id": "contract_terms_lookup"
+            },
+            {
+              "task_id": "alternative_fund",
+              "depends_on": [
+                "alternative_search"
+              ],
+              "condition": "",
+              "agent": "fund",
+              "kind": "fixed",
+              "work_unit_id": "branch_financial_projection",
+              "source_work_unit_id": "branch_financial_projection"
+            }
+          ]
+        }
+      ],
+      "current_selectable_options": {
+        "baseline": [
+          "product_lookup",
+          "product_facts_lookup"
+        ],
+        "alternative": [
+          "product_lookup",
+          "product_facts_lookup"
+        ]
+      },
+      "activation_status": "existing_core_recipe; retain all current runtime gates",
+      "target_selection_policy": {
+        "decision_1": "choose strategy/composition only when economically needed; otherwise PASS and general selections",
+        "decision_2": "only unresolved explicit additional general requests; select scope/branch with current-user quote; fixed work cannot be removed",
+        "allowed_variable_capabilities": [
+          "public_facts",
+          "public_candidates",
+          "personal_eligibility_or_search",
+          "monetary_or_linked_projection"
+        ],
+        "activation_gate": "existing allowlist remains live authority; expanded capabilities are candidate-only until typed scope, output, budget and advice compatibility tests pass",
+        "forbidden": [
+          "recursive scenario",
+          "control template as branch extension",
+          "unrequested expansion from profile alone",
+          "cross-branch private result sharing",
+          "unverified scope binding"
+        ],
+        "synthesis": "compare verified compatible metrics only"
+      },
+      "target_extension_examples": [
+        {
+          "branch_id": "alternative",
+          "template_id": "product_facts_lookup",
+          "when": "explicit_named_loan_product AND verified_public_target",
+          "status": "existing_allowlist_candidate"
+        }
+      ],
+      "coverage_extension_policy_ref": "coverage_extension_policy",
+      "coverage_expansion_status": "current_allowlist_preserved; proposed matrix not enabled",
+      "proposed_variable_allowlist": {
+        "baseline": [
+          "info_compare",
+          "loan_capacity_calculation",
+          "loan_eligibility",
+          "loan_payment_calculation",
+          "loan_prepayment_calculation",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_facts_lookup",
+          "product_lookup"
+        ],
+        "alternative": [
+          "info_compare",
+          "loan_capacity_calculation",
+          "loan_eligibility",
+          "loan_payment_calculation",
+          "loan_prepayment_calculation",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_facts_lookup",
+          "product_lookup"
+        ]
+      },
+      "proposed_variable_allowlist_status": "not_enabled; scoped explicit request, class policy, catalog support, candidate/task limit, and native runtime/Advice promotion gates all required. No change to live allowlist. Other independent requests stay outside the strategy comparison."
+    },
+    {
+      "id": "debt_vs_savings",
+      "title": "부채 상환 vs 저축",
+      "source_mode": "strategy_compare",
+      "source_execution_policy": "native_validated",
+      "source_checks": [
+        "동일 비교 시점·투입금·과세 기준",
+        "시나리오별 독립 실행; 종합 전 결과 혼용 금지"
+      ],
+      "profile_requirements_ref": "debt_vs_savings",
+      "source_branches": [
+        {
+          "id": "baseline",
+          "label": "저축 우선",
+          "notes": "동일 가용 예산",
+          "allocation_pct": []
+        },
+        {
+          "id": "alternative",
+          "label": "부채 상환 우선",
+          "notes": "동일 가용 예산",
+          "allocation_pct": []
+        }
+      ],
+      "target_fixed_groups": [
+        {
+          "branch_id": "baseline",
+          "fixed_work_units": [
+            {
+              "task_id": "baseline_search",
+              "depends_on": [],
+              "condition": "",
+              "agent": "product",
+              "kind": "fixed",
+              "work_unit_id": "savings_candidate_search",
+              "source_work_unit_id": "savings_candidate_search"
+            },
+            {
+              "task_id": "baseline_fund",
+              "depends_on": [
+                "baseline_search"
+              ],
+              "condition": "",
+              "agent": "fund",
+              "kind": "fixed",
+              "work_unit_id": "branch_financial_projection",
+              "source_work_unit_id": "branch_financial_projection"
+            }
+          ]
+        },
+        {
+          "branch_id": "alternative",
+          "fixed_work_units": [
+            {
+              "task_id": "alternative_fund",
+              "depends_on": [],
+              "condition": "",
+              "agent": "fund",
+              "kind": "fixed",
+              "work_unit_id": "branch_financial_projection",
+              "source_work_unit_id": "branch_financial_projection"
+            }
+          ]
+        }
+      ],
+      "current_selectable_options": {
+        "baseline": [
+          "product_lookup",
+          "product_facts_lookup",
+          "policy_lookup",
+          "policy_facts_lookup",
+          "policy_search"
+        ],
+        "alternative": [
+          "product_lookup",
+          "product_facts_lookup"
+        ]
+      },
+      "activation_status": "existing_core_recipe; retain all current runtime gates",
+      "target_selection_policy": {
+        "decision_1": "choose strategy/composition only when economically needed; otherwise PASS and general selections",
+        "decision_2": "only unresolved explicit additional general requests; select scope/branch with current-user quote; fixed work cannot be removed",
+        "allowed_variable_capabilities": [
+          "public_facts",
+          "public_candidates",
+          "personal_eligibility_or_search",
+          "monetary_or_linked_projection"
+        ],
+        "activation_gate": "existing allowlist remains live authority; expanded capabilities are candidate-only until typed scope, output, budget and advice compatibility tests pass",
+        "forbidden": [
+          "recursive scenario",
+          "control template as branch extension",
+          "unrequested expansion from profile alone",
+          "cross-branch private result sharing",
+          "unverified scope binding"
+        ],
+        "synthesis": "compare verified compatible metrics only"
+      },
+      "coverage_extension_policy_ref": "coverage_extension_policy",
+      "coverage_expansion_status": "current_allowlist_preserved; proposed matrix not enabled",
+      "proposed_variable_allowlist": {
+        "baseline": [
+          "deposit_allocation",
+          "info_compare",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_based_calculation",
+          "product_facts_lookup",
+          "product_lookup",
+          "product_search",
+          "public_rate",
+          "saving_recommendation",
+          "simple_calculation"
+        ],
+        "alternative": [
+          "info_compare",
+          "loan_capacity_calculation",
+          "loan_eligibility",
+          "loan_payment_calculation",
+          "loan_prepayment_calculation",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_facts_lookup",
+          "product_lookup"
+        ]
+      },
+      "proposed_variable_allowlist_status": "not_enabled; scoped explicit request, class policy, catalog support, candidate/task limit, and native runtime/Advice promotion gates all required. No change to live allowlist. Other independent requests stay outside the strategy comparison."
+    },
+    {
+      "id": "liquidity_crisis",
+      "title": "긴급 유동자금 마련",
+      "source_mode": "strategy_compare",
+      "source_execution_policy": "native_validated",
+      "source_checks": [
+        "동일 비교 시점·투입금·과세 기준",
+        "시나리오별 독립 실행; 종합 전 결과 혼용 금지"
+      ],
+      "profile_requirements_ref": "liquidity_crisis",
+      "source_branches": [
+        {
+          "id": "baseline",
+          "label": "가용 현금 사용",
+          "notes": "비상금 영향 확인",
+          "allocation_pct": []
+        },
+        {
+          "id": "alternative",
+          "label": "기존 계약 해지 등 자금 마련",
+          "notes": "해지 조건 확인",
+          "allocation_pct": []
+        }
+      ],
+      "target_fixed_groups": [
+        {
+          "branch_id": "baseline",
+          "fixed_work_units": [
+            {
+              "task_id": "baseline_fund",
+              "depends_on": [],
+              "condition": "",
+              "agent": "fund",
+              "kind": "fixed",
+              "work_unit_id": "branch_financial_projection",
+              "source_work_unit_id": "branch_financial_projection"
+            }
+          ]
+        },
+        {
+          "branch_id": "alternative",
+          "fixed_work_units": [
+            {
+              "task_id": "alternative_fund",
+              "depends_on": [],
+              "condition": "",
+              "agent": "fund",
+              "kind": "fixed",
+              "work_unit_id": "branch_financial_projection",
+              "source_work_unit_id": "branch_financial_projection"
+            }
+          ]
+        }
+      ],
+      "current_selectable_options": {
+        "baseline": [],
+        "alternative": [
+          "product_lookup",
+          "product_facts_lookup"
+        ]
+      },
+      "activation_status": "existing_core_recipe; retain all current runtime gates",
+      "target_selection_policy": {
+        "decision_1": "choose strategy/composition only when economically needed; otherwise PASS and general selections",
+        "decision_2": "only unresolved explicit additional general requests; select scope/branch with current-user quote; fixed work cannot be removed",
+        "allowed_variable_capabilities": [
+          "public_facts",
+          "public_candidates",
+          "personal_eligibility_or_search",
+          "monetary_or_linked_projection"
+        ],
+        "activation_gate": "existing allowlist remains live authority; expanded capabilities are candidate-only until typed scope, output, budget and advice compatibility tests pass",
+        "forbidden": [
+          "recursive scenario",
+          "control template as branch extension",
+          "unrequested expansion from profile alone",
+          "cross-branch private result sharing",
+          "unverified scope binding"
+        ],
+        "synthesis": "compare verified compatible metrics only"
+      },
+      "coverage_extension_policy_ref": "coverage_extension_policy",
+      "coverage_expansion_status": "current_allowlist_preserved; proposed matrix not enabled",
+      "proposed_variable_allowlist": {
+        "baseline": [
+          "cashflow_calculation",
+          "info_compare",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_facts_lookup",
+          "product_lookup"
+        ],
+        "alternative": [
+          "existing_contract_projection",
+          "info_compare",
+          "loan_eligibility",
+          "loan_payment_calculation",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_facts_lookup",
+          "product_lookup"
+        ]
+      },
+      "proposed_variable_allowlist_status": "not_enabled; scoped explicit request, class policy, catalog support, candidate/task limit, and native runtime/Advice promotion gates all required. No change to live allowlist. Other independent requests stay outside the strategy comparison."
+    },
+    {
+      "id": "contract_maturity",
+      "title": "만기 후 재운용",
+      "source_mode": "strategy_compare",
+      "source_execution_policy": "native_validated",
+      "source_checks": [
+        "동일 비교 시점·투입금·과세 기준",
+        "시나리오별 독립 실행; 종합 전 결과 혼용 금지"
+      ],
+      "profile_requirements_ref": "contract_maturity",
+      "source_branches": [
+        {
+          "id": "baseline",
+          "label": "만기 후 유동자금 보관",
+          "notes": "만기 후 현금 보관",
+          "allocation_pct": []
+        },
+        {
+          "id": "alternative",
+          "label": "만기 후 재예치",
+          "notes": "재예치 기간과 한도 확인",
+          "allocation_pct": []
+        }
+      ],
+      "target_fixed_groups": [
+        {
+          "branch_id": "baseline",
+          "fixed_work_units": [
+            {
+              "task_id": "baseline_fund",
+              "depends_on": [],
+              "condition": "",
+              "agent": "fund",
+              "kind": "fixed",
+              "work_unit_id": "branch_financial_projection",
+              "source_work_unit_id": "branch_financial_projection"
+            }
+          ]
+        },
+        {
+          "branch_id": "alternative",
+          "fixed_work_units": [
+            {
+              "task_id": "alternative_search",
+              "depends_on": [],
+              "condition": "",
+              "agent": "product",
+              "kind": "fixed",
+              "work_unit_id": "deposit_candidate_search",
+              "source_work_unit_id": "deposit_candidate_search"
+            },
+            {
+              "task_id": "alternative_fund",
+              "depends_on": [
+                "alternative_search"
+              ],
+              "condition": "",
+              "agent": "fund",
+              "kind": "fixed",
+              "work_unit_id": "branch_financial_projection",
+              "source_work_unit_id": "branch_financial_projection"
+            }
+          ]
+        }
+      ],
+      "current_selectable_options": {
+        "baseline": [],
+        "alternative": [
+          "product_lookup",
+          "product_facts_lookup"
+        ]
+      },
+      "activation_status": "existing_core_recipe; retain all current runtime gates",
+      "target_selection_policy": {
+        "decision_1": "choose strategy/composition only when economically needed; otherwise PASS and general selections",
+        "decision_2": "only unresolved explicit additional general requests; select scope/branch with current-user quote; fixed work cannot be removed",
+        "allowed_variable_capabilities": [
+          "public_facts",
+          "public_candidates",
+          "personal_eligibility_or_search",
+          "monetary_or_linked_projection"
+        ],
+        "activation_gate": "existing allowlist remains live authority; expanded capabilities are candidate-only until typed scope, output, budget and advice compatibility tests pass",
+        "forbidden": [
+          "recursive scenario",
+          "control template as branch extension",
+          "unrequested expansion from profile alone",
+          "cross-branch private result sharing",
+          "unverified scope binding"
+        ],
+        "synthesis": "compare verified compatible metrics only"
+      },
+      "coverage_extension_policy_ref": "coverage_extension_policy",
+      "coverage_expansion_status": "current_allowlist_preserved; proposed matrix not enabled",
+      "proposed_variable_allowlist": {
+        "baseline": [
+          "cashflow_calculation",
+          "info_compare",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_facts_lookup",
+          "product_lookup"
+        ],
+        "alternative": [
+          "deposit_allocation",
+          "info_compare",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_based_calculation",
+          "product_facts_lookup",
+          "product_lookup",
+          "product_search",
+          "public_rate",
+          "saving_recommendation",
+          "simple_calculation"
+        ]
+      },
+      "proposed_variable_allowlist_status": "not_enabled; scoped explicit request, class policy, catalog support, candidate/task limit, and native runtime/Advice promotion gates all required. No change to live allowlist. Other independent requests stay outside the strategy comparison."
+    },
+    {
+      "id": "budget_reallocation",
+      "title": "소득·지출 변화와 재배분",
+      "source_mode": "strategy_compare",
+      "source_execution_policy": "native_validated",
+      "source_checks": [
+        "동일 비교 시점·투입금·과세 기준",
+        "시나리오별 독립 실행; 종합 전 결과 혼용 금지"
+      ],
+      "profile_requirements_ref": "budget_reallocation",
+      "source_branches": [
+        {
+          "id": "baseline",
+          "label": "기존 계약 유지",
+          "notes": "현 예산 검증",
+          "allocation_pct": []
+        },
+        {
+          "id": "alternative",
+          "label": "허용 범위 내 납입·예산 조정",
+          "notes": "실제 변경 없음",
+          "allocation_pct": []
+        }
+      ],
+      "target_fixed_groups": [
+        {
+          "branch_id": "baseline",
+          "fixed_work_units": [
+            {
+              "task_id": "baseline_fund",
+              "depends_on": [],
+              "condition": "",
+              "agent": "fund",
+              "kind": "fixed",
+              "work_unit_id": "branch_financial_projection",
+              "source_work_unit_id": "branch_financial_projection"
+            }
+          ]
+        },
+        {
+          "branch_id": "alternative",
+          "fixed_work_units": [
+            {
+              "task_id": "alternative_fund",
+              "depends_on": [],
+              "condition": "",
+              "agent": "fund",
+              "kind": "fixed",
+              "work_unit_id": "branch_financial_projection",
+              "source_work_unit_id": "branch_financial_projection"
+            }
+          ]
+        }
+      ],
+      "current_selectable_options": {
+        "baseline": [
+          "product_lookup",
+          "product_facts_lookup"
+        ],
+        "alternative": [
+          "product_lookup",
+          "product_facts_lookup",
+          "policy_lookup",
+          "policy_facts_lookup",
+          "policy_search"
+        ]
+      },
+      "activation_status": "existing_core_recipe; retain all current runtime gates",
+      "target_selection_policy": {
+        "decision_1": "choose strategy/composition only when economically needed; otherwise PASS and general selections",
+        "decision_2": "only unresolved explicit additional general requests; select scope/branch with current-user quote; fixed work cannot be removed",
+        "allowed_variable_capabilities": [
+          "public_facts",
+          "public_candidates",
+          "personal_eligibility_or_search",
+          "monetary_or_linked_projection"
+        ],
+        "activation_gate": "existing allowlist remains live authority; expanded capabilities are candidate-only until typed scope, output, budget and advice compatibility tests pass",
+        "forbidden": [
+          "recursive scenario",
+          "control template as branch extension",
+          "unrequested expansion from profile alone",
+          "cross-branch private result sharing",
+          "unverified scope binding"
+        ],
+        "synthesis": "compare verified compatible metrics only"
+      },
+      "coverage_extension_policy_ref": "coverage_extension_policy",
+      "coverage_expansion_status": "current_allowlist_preserved; proposed matrix not enabled",
+      "proposed_variable_allowlist": {
+        "baseline": [
+          "cashflow_calculation",
+          "info_compare",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_facts_lookup",
+          "product_lookup"
+        ],
+        "alternative": [
+          "deposit_allocation",
+          "info_compare",
+          "policy_benefit_projection",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_based_calculation",
+          "product_facts_lookup",
+          "product_lookup",
+          "product_search",
+          "public_rate",
+          "saving_recommendation",
+          "savings_capacity_planning",
+          "simple_calculation"
+        ]
+      },
+      "proposed_variable_allowlist_status": "not_enabled; scoped explicit request, class policy, catalog support, candidate/task limit, and native runtime/Advice promotion gates all required. No change to live allowlist. Other independent requests stay outside the strategy comparison."
+    },
+    {
+      "id": "fixed_rate_comparison",
+      "title": "지정 금리 두 가지의 만기금 비교",
+      "source_mode": "strategy_compare",
+      "source_execution_policy": "native_validated",
+      "source_checks": [
+        "동일 비교 시점·투입금·과세 기준",
+        "시나리오별 독립 실행; 종합 전 결과 혼용 금지",
+        "동일 이자방식 및 납입시점 가정",
+        "상품 추천이나 실제 적용금리 아님"
+      ],
+      "profile_requirements_ref": "fixed_rate_comparison",
+      "source_branches": [
+        {
+          "id": "rate_a",
+          "label": "금리 A",
+          "notes": "사용자가 지정한 첫 번째 금리",
+          "allocation_pct": []
+        },
+        {
+          "id": "rate_b",
+          "label": "금리 B",
+          "notes": "사용자가 지정한 두 번째 금리",
+          "allocation_pct": []
+        }
+      ],
+      "target_fixed_groups": [
+        {
+          "branch_id": "rate_a",
+          "fixed_work_units": [
+            {
+              "task_id": "rate_a_calculation",
+              "agent": "fund",
+              "depends_on": [],
+              "condition": "",
+              "kind": "fixed",
+              "rate_field": "rate_a_pct",
+              "work_unit_id": "simple_calculation",
+              "conceptual_recipe_refs": [
+                "simple_calculation"
+              ],
+              "note": "내부 작업 단위 또는 참조 의미; 일반 템플릿 전체를 재귀 호출하지 않음."
+            }
+          ]
+        },
+        {
+          "branch_id": "rate_b",
+          "fixed_work_units": [
+            {
+              "task_id": "rate_b_calculation",
+              "agent": "fund",
+              "depends_on": [],
+              "condition": "",
+              "kind": "fixed",
+              "rate_field": "rate_b_pct",
+              "work_unit_id": "simple_calculation",
+              "conceptual_recipe_refs": [
+                "simple_calculation"
+              ],
+              "note": "내부 작업 단위 또는 참조 의미; 일반 템플릿 전체를 재귀 호출하지 않음."
+            }
+          ]
+        }
+      ],
+      "current_selectable_options": {},
+      "activation_status": "existing_native_calculation; do not duplicate public scenario as leaf",
+      "target_selection_policy": {
+        "decision_1": "choose strategy/composition only when economically needed; otherwise PASS and general selections",
+        "decision_2": "only unresolved explicit additional general requests; select scope/branch with current-user quote; fixed work cannot be removed",
+        "allowed_variable_capabilities": [
+          "public_facts",
+          "public_candidates",
+          "personal_eligibility_or_search",
+          "monetary_or_linked_projection"
+        ],
+        "activation_gate": "existing allowlist remains live authority; expanded capabilities are candidate-only until typed scope, output, budget and advice compatibility tests pass",
+        "forbidden": [
+          "recursive scenario",
+          "control template as branch extension",
+          "unrequested expansion from profile alone",
+          "cross-branch private result sharing",
+          "unverified scope binding"
+        ],
+        "synthesis": "compare verified compatible metrics only"
+      },
+      "coverage_extension_policy_ref": "coverage_extension_policy",
+      "coverage_expansion_status": "current_allowlist_preserved; proposed matrix not enabled",
+      "proposed_variable_allowlist": {
+        "rate_a": [],
+        "rate_b": []
+      },
+      "proposed_variable_allowlist_status": "not_enabled; scoped explicit request, class policy, catalog support, candidate/task limit, and native runtime/Advice promotion gates all required. No change to live allowlist. Other independent requests stay outside the strategy comparison."
+    },
+    {
+      "id": "multi_goal_planning",
+      "title": "다중 목표 저축",
+      "source_mode": "roadmap",
+      "source_execution_policy": "native_validated",
+      "source_checks": [
+        "목표별 자금·기한 분리",
+        "공통 예산 중복 배정 금지"
+      ],
+      "profile_requirements_ref": "multi_goal_planning",
+      "source_branches": [],
+      "target_fixed_groups": [
+        {
+          "logical_group_id": "goal:{goal_id}",
+          "recipe_ref": "multi_goal_planning",
+          "note": "internal only; do not invent external economic scenario_id"
+        }
+      ],
+      "current_selectable_options": {},
+      "activation_status": "existing_non_strategy_recipe; proposed logical grouping only",
+      "target_selection_policy": {
+        "decision_1": "choose strategy/composition only when economically needed; otherwise PASS and general selections",
+        "decision_2": "only unresolved explicit additional general requests; select scope/branch with current-user quote; fixed work cannot be removed",
+        "allowed_variable_capabilities": [
+          "public_facts",
+          "public_candidates",
+          "personal_eligibility_or_search",
+          "monetary_or_linked_projection"
+        ],
+        "activation_gate": "existing allowlist remains live authority; expanded capabilities are candidate-only until typed scope, output, budget and advice compatibility tests pass",
+        "forbidden": [
+          "recursive scenario",
+          "control template as branch extension",
+          "unrequested expansion from profile alone",
+          "cross-branch private result sharing",
+          "unverified scope binding"
+        ],
+        "synthesis": "combine complementary results without ranking competing strategies"
+      },
+      "coverage_extension_policy_ref": "coverage_extension_policy",
+      "coverage_expansion_status": "current_allowlist_preserved; proposed matrix not enabled"
+    },
+    {
+      "id": "financial_goal",
+      "title": "단일 금융 목표 계획",
+      "source_mode": "roadmap",
+      "source_execution_policy": "native_validated",
+      "source_checks": [],
+      "profile_requirements_ref": "financial_goal",
+      "source_branches": [],
+      "target_fixed_groups": [
+        {
+          "logical_group_id": "goal",
+          "recipe_ref": "financial_goal",
+          "note": "internal only; do not invent external economic scenario_id"
+        }
+      ],
+      "current_selectable_options": {},
+      "activation_status": "existing_non_strategy_recipe; proposed logical grouping only",
+      "target_selection_policy": {
+        "decision_1": "choose strategy/composition only when economically needed; otherwise PASS and general selections",
+        "decision_2": "only unresolved explicit additional general requests; select scope/branch with current-user quote; fixed work cannot be removed",
+        "allowed_variable_capabilities": [
+          "public_facts",
+          "public_candidates",
+          "personal_eligibility_or_search",
+          "monetary_or_linked_projection"
+        ],
+        "activation_gate": "existing allowlist remains live authority; expanded capabilities are candidate-only until typed scope, output, budget and advice compatibility tests pass",
+        "forbidden": [
+          "recursive scenario",
+          "control template as branch extension",
+          "unrequested expansion from profile alone",
+          "cross-branch private result sharing",
+          "unverified scope binding"
+        ],
+        "synthesis": "combine complementary results without ranking competing strategies"
+      },
+      "coverage_extension_policy_ref": "coverage_extension_policy",
+      "coverage_expansion_status": "current_allowlist_preserved; proposed matrix not enabled"
+    },
+    {
+      "id": "product_policy_combination",
+      "title": "상품·정책 병행 활용",
+      "source_mode": "complementary",
+      "source_execution_policy": "native_validated",
+      "source_checks": [
+        "상품과 정책은 경쟁 대안이 아님"
+      ],
+      "profile_requirements_ref": "product_policy_combination",
+      "source_branches": [],
+      "target_fixed_groups": [
+        {
+          "logical_group_id": "product",
+          "recipe_ref": "saving_recommendation OR deposit_allocation",
+          "note": "internal only; do not invent external economic scenario_id"
+        },
+        {
+          "logical_group_id": "policy",
+          "recipe_ref": "policy_eligibility",
+          "note": "internal only; do not invent external economic scenario_id"
+        }
+      ],
+      "current_selectable_options": {},
+      "activation_status": "existing_non_strategy_recipe; proposed logical grouping only",
+      "target_selection_policy": {
+        "decision_1": "choose strategy/composition only when economically needed; otherwise PASS and general selections",
+        "decision_2": "only unresolved explicit additional general requests; select scope/branch with current-user quote; fixed work cannot be removed",
+        "allowed_variable_capabilities": [
+          "public_facts",
+          "public_candidates",
+          "personal_eligibility_or_search",
+          "monetary_or_linked_projection"
+        ],
+        "activation_gate": "existing allowlist remains live authority; expanded capabilities are candidate-only until typed scope, output, budget and advice compatibility tests pass",
+        "forbidden": [
+          "recursive scenario",
+          "control template as branch extension",
+          "unrequested expansion from profile alone",
+          "cross-branch private result sharing",
+          "unverified scope binding"
+        ],
+        "synthesis": "combine complementary results without ranking competing strategies"
+      },
+      "coverage_extension_policy_ref": "coverage_extension_policy",
+      "coverage_expansion_status": "current_allowlist_preserved; proposed matrix not enabled"
+    },
+    {
+      "id": "maintain_and_add",
+      "title": "기존 계약 유지 및 추가 가입",
+      "source_mode": "complementary",
+      "source_execution_policy": "native_validated",
+      "source_checks": [
+        "기존 계약 보호",
+        "신규 예산 독립"
+      ],
+      "profile_requirements_ref": "maintain_and_add",
+      "source_branches": [],
+      "target_fixed_groups": [
+        {
+          "logical_group_id": "existing",
+          "recipe_ref": "existing_keep",
+          "note": "internal only; do not invent external economic scenario_id"
+        },
+        {
+          "logical_group_id": "new",
+          "recipe_ref": "new_search + new_candidate",
+          "note": "internal only; do not invent external economic scenario_id"
+        }
+      ],
+      "current_selectable_options": {},
+      "activation_status": "existing_non_strategy_recipe; proposed logical grouping only",
+      "target_selection_policy": {
+        "decision_1": "choose strategy/composition only when economically needed; otherwise PASS and general selections",
+        "decision_2": "only unresolved explicit additional general requests; select scope/branch with current-user quote; fixed work cannot be removed",
+        "allowed_variable_capabilities": [
+          "public_facts",
+          "public_candidates",
+          "personal_eligibility_or_search",
+          "monetary_or_linked_projection"
+        ],
+        "activation_gate": "existing allowlist remains live authority; expanded capabilities are candidate-only until typed scope, output, budget and advice compatibility tests pass",
+        "forbidden": [
+          "recursive scenario",
+          "control template as branch extension",
+          "unrequested expansion from profile alone",
+          "cross-branch private result sharing",
+          "unverified scope binding"
+        ],
+        "synthesis": "combine complementary results without ranking competing strategies"
+      },
+      "coverage_extension_policy_ref": "coverage_extension_policy",
+      "coverage_expansion_status": "current_allowlist_preserved; proposed matrix not enabled"
+    },
+    {
+      "id": "goal_debt_allocation",
+      "title": "목표 저축·기존 대출 추가상환 배분",
+      "source_mode": "strategy_compare",
+      "source_execution_policy": "guidance_only",
+      "source_checks": [
+        "동일 비교 시점·투입금·과세 기준",
+        "시나리오별 독립 실행; 종합 전 결과 혼용 금지",
+        "기존 의무상환은 모든 분기에서 계속 수행; 월 여유예산만 배분",
+        "순저축 목표, 잔여부채, 순자산, 이자·수수료, 목표 부족액을 구분",
+        "상환 완료 후 남는 예산 처리와 납입한도 명시",
+        "비율은 비교용 표본; 사용자 명시 비율·금지 조건을 덮어쓰지 않음"
+      ],
+      "profile_requirements_ref": "goal_debt_allocation",
+      "source_branches": [
+        {
+          "id": "saving_first",
+          "label": "저축 우선",
+          "notes": "의무 상환 및 생활비 이후 동일한 월 여유예산 배분. 실제 계약 변경 없음. 비교용 가정이며 최적 비중 아님.",
+          "allocation_pct": [
+            [
+              "savings",
+              100
+            ],
+            [
+              "extra_debt_repayment",
+              0
+            ]
+          ]
+        },
+        {
+          "id": "balanced",
+          "label": "저축·추가상환 병행",
+          "notes": "의무 상환 및 생활비 이후 동일한 월 여유예산 배분. 실제 계약 변경 없음. 비교용 가정이며 최적 비중 아님.",
+          "allocation_pct": [
+            [
+              "savings",
+              50
+            ],
+            [
+              "extra_debt_repayment",
+              50
+            ]
+          ]
+        },
+        {
+          "id": "repay_first",
+          "label": "추가상환 우선",
+          "notes": "의무 상환 및 생활비 이후 동일한 월 여유예산 배분. 실제 계약 변경 없음. 비교용 가정이며 최적 비중 아님.",
+          "allocation_pct": [
+            [
+              "savings",
+              0
+            ],
+            [
+              "extra_debt_repayment",
+              100
+            ]
+          ]
+        }
+      ],
+      "target_fixed_groups": [
+        {
+          "branch_id": "saving_first",
+          "fixed_work_units": [
+            {
+              "task_id": "saving_first_saving",
+              "agent": "product",
+              "depends_on": [],
+              "condition": "allocated_savings>0",
+              "kind": "conditional",
+              "work_unit_id": "saving_recommendation",
+              "conceptual_recipe_refs": [
+                "saving_recommendation"
+              ],
+              "note": "내부 작업 단위 또는 참조 의미; 일반 템플릿 전체를 재귀 호출하지 않음."
+            },
+            {
+              "task_id": "saving_first_projection",
+              "agent": "fund",
+              "depends_on": [
+                "saving_first_saving"
+              ],
+              "condition": "verified_branch_budget_and_existing_debt",
+              "kind": "fixed",
+              "work_unit_id": "goal_debt_branch_projection",
+              "conceptual_recipe_refs": [
+                "financial_goal",
+                "loan_repayment"
+              ],
+              "note": "내부 작업 단위 또는 참조 의미; 일반 템플릿 전체를 재귀 호출하지 않음."
+            }
+          ],
+          "note": "상품 조회 미활성화 시 해당 의존성은 애초에 생성하지 않음"
+        },
+        {
+          "branch_id": "balanced",
+          "fixed_work_units": [
+            {
+              "task_id": "balanced_saving",
+              "agent": "product",
+              "depends_on": [],
+              "condition": "allocated_savings>0",
+              "kind": "conditional",
+              "work_unit_id": "saving_recommendation",
+              "conceptual_recipe_refs": [
+                "saving_recommendation"
+              ],
+              "note": "내부 작업 단위 또는 참조 의미; 일반 템플릿 전체를 재귀 호출하지 않음."
+            },
+            {
+              "task_id": "balanced_projection",
+              "agent": "fund",
+              "depends_on": [
+                "balanced_saving"
+              ],
+              "condition": "verified_branch_budget_and_existing_debt",
+              "kind": "fixed",
+              "work_unit_id": "goal_debt_branch_projection",
+              "conceptual_recipe_refs": [
+                "financial_goal",
+                "loan_repayment"
+              ],
+              "note": "내부 작업 단위 또는 참조 의미; 일반 템플릿 전체를 재귀 호출하지 않음."
+            }
+          ],
+          "note": "상품 조회 미활성화 시 해당 의존성은 애초에 생성하지 않음"
+        },
+        {
+          "branch_id": "repay_first",
+          "fixed_work_units": [
+            {
+              "task_id": "repay_first_saving",
+              "agent": "product",
+              "depends_on": [],
+              "condition": "allocated_savings>0",
+              "kind": "conditional",
+              "work_unit_id": "saving_recommendation",
+              "conceptual_recipe_refs": [
+                "saving_recommendation"
+              ],
+              "note": "내부 작업 단위 또는 참조 의미; 일반 템플릿 전체를 재귀 호출하지 않음."
+            },
+            {
+              "task_id": "repay_first_projection",
+              "agent": "fund",
+              "depends_on": [
+                "repay_first_saving"
+              ],
+              "condition": "verified_branch_budget_and_existing_debt",
+              "kind": "fixed",
+              "work_unit_id": "goal_debt_branch_projection",
+              "conceptual_recipe_refs": [
+                "financial_goal",
+                "loan_repayment"
+              ],
+              "note": "내부 작업 단위 또는 참조 의미; 일반 템플릿 전체를 재귀 호출하지 않음."
+            }
+          ],
+          "note": "상품 조회 미활성화 시 해당 의존성은 애초에 생성하지 않음"
+        }
+      ],
+      "current_selectable_options": {},
+      "activation_status": "blocked_guidance_only_pending_typed_budget_binding",
+      "target_selection_policy": {
+        "decision_1": "choose strategy/composition only when economically needed; otherwise PASS and general selections",
+        "decision_2": "only unresolved explicit additional general requests; select scope/branch with current-user quote; fixed work cannot be removed",
+        "allowed_variable_capabilities": [
+          "public_facts",
+          "public_candidates",
+          "personal_eligibility_or_search",
+          "monetary_or_linked_projection"
+        ],
+        "activation_gate": "existing allowlist remains live authority; expanded capabilities are candidate-only until typed scope, output, budget and advice compatibility tests pass",
+        "forbidden": [
+          "recursive scenario",
+          "control template as branch extension",
+          "unrequested expansion from profile alone",
+          "cross-branch private result sharing",
+          "unverified scope binding"
+        ],
+        "synthesis": "compare verified compatible metrics only"
+      },
+      "coverage_extension_policy_ref": "coverage_extension_policy",
+      "coverage_expansion_status": "current_allowlist_preserved; proposed matrix not enabled",
+      "proposed_variable_allowlist": {
+        "saving_first": [
+          "deposit_allocation",
+          "info_compare",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_based_calculation",
+          "product_facts_lookup",
+          "product_lookup",
+          "product_search",
+          "public_rate",
+          "saving_recommendation",
+          "simple_calculation"
+        ],
+        "balanced": [
+          "deposit_allocation",
+          "info_compare",
+          "loan_capacity_calculation",
+          "loan_eligibility",
+          "loan_payment_calculation",
+          "loan_prepayment_calculation",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_based_calculation",
+          "product_facts_lookup",
+          "product_lookup",
+          "product_search",
+          "public_rate",
+          "saving_recommendation",
+          "simple_calculation"
+        ],
+        "repay_first": [
+          "info_compare",
+          "loan_capacity_calculation",
+          "loan_eligibility",
+          "loan_payment_calculation",
+          "loan_prepayment_calculation",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_facts_lookup",
+          "product_lookup"
+        ]
+      },
+      "proposed_variable_allowlist_status": "not_enabled; scoped explicit request, class policy, catalog support, candidate/task limit, and native runtime/Advice promotion gates all required. No change to live allowlist. Other independent requests stay outside the strategy comparison."
+    },
+    {
+      "id": "goal_funding_comparison",
+      "title": "실제 지출 목표 자기자금·대출 조달 비교",
+      "source_mode": "strategy_compare",
+      "source_execution_policy": "guidance_only",
+      "source_checks": [
+        "동일 비교 시점·투입금·과세 기준",
+        "시나리오별 독립 실행; 종합 전 결과 혼용 금지",
+        "지출 목적과 순저축 목표 구분",
+        "대출 상환액·이자·수수료를 월 예산 및 평가에 반영",
+        "부족액이 없으면 신규 대출 검색 불필요; 미확인 대출 가능 여부 보장 금지"
+      ],
+      "profile_requirements_ref": "goal_funding_comparison",
+      "source_branches": [
+        {
+          "id": "self_funded",
+          "label": "자기자금·저축으로 마련",
+          "notes": "실제 지출 목적의 목표. 신규 대출 없이 확보 가능한 자금과 부족액 비교.",
+          "allocation_pct": []
+        },
+        {
+          "id": "loan_gap",
+          "label": "자기자금 + 부족분 조달",
+          "notes": "실제 지출에 필요한 확인된 부족액만 신규 대출 후보로 검토. 순저축액으로 대출금 합산 금지.",
+          "allocation_pct": []
+        }
+      ],
+      "target_fixed_groups": [
+        {
+          "branch_id": "self_funded",
+          "fixed_work_units": [
+            {
+              "task_id": "self_funded_saving",
+              "agent": "product",
+              "depends_on": [],
+              "condition": "verified_savings_inputs",
+              "kind": "fixed",
+              "work_unit_id": "saving_recommendation",
+              "conceptual_recipe_refs": [
+                "saving_recommendation"
+              ],
+              "note": "내부 작업 단위 또는 참조 의미; 일반 템플릿 전체를 재귀 호출하지 않음."
+            },
+            {
+              "task_id": "self_funded_gap",
+              "agent": "fund",
+              "depends_on": [
+                "self_funded_saving"
+              ],
+              "condition": "verified_savings_results",
+              "kind": "fixed",
+              "work_unit_id": "financial_goal",
+              "conceptual_recipe_refs": [
+                "financial_goal"
+              ],
+              "note": "내부 작업 단위 또는 참조 의미; 일반 템플릿 전체를 재귀 호출하지 않음."
+            }
+          ]
+        },
+        {
+          "branch_id": "loan_gap",
+          "fixed_work_units": [
+            {
+              "task_id": "loan_gap_saving",
+              "agent": "product",
+              "depends_on": [],
+              "condition": "verified_savings_inputs",
+              "kind": "fixed",
+              "work_unit_id": "saving_recommendation",
+              "conceptual_recipe_refs": [
+                "saving_recommendation"
+              ],
+              "note": "내부 작업 단위 또는 참조 의미; 일반 템플릿 전체를 재귀 호출하지 않음."
+            },
+            {
+              "task_id": "loan_gap_gap",
+              "agent": "fund",
+              "depends_on": [
+                "loan_gap_saving"
+              ],
+              "condition": "verified_savings_results",
+              "kind": "fixed",
+              "work_unit_id": "financial_goal",
+              "conceptual_recipe_refs": [
+                "financial_goal"
+              ],
+              "note": "내부 작업 단위 또는 참조 의미; 일반 템플릿 전체를 재귀 호출하지 않음."
+            },
+            {
+              "task_id": "loan_gap_loan",
+              "agent": "product",
+              "depends_on": [
+                "loan_gap_gap"
+              ],
+              "condition": "verified_positive_funding_gap",
+              "kind": "conditional",
+              "work_unit_id": "loan_eligibility",
+              "conceptual_recipe_refs": [
+                "loan_eligibility"
+              ],
+              "note": "내부 작업 단위 또는 참조 의미; 일반 템플릿 전체를 재귀 호출하지 않음."
+            },
+            {
+              "task_id": "loan_gap_cashflow",
+              "agent": "fund",
+              "depends_on": [
+                "loan_gap_gap",
+                "loan_gap_loan"
+              ],
+              "condition": "verified_positive_funding_gap AND verified_loan_terms",
+              "kind": "conditional",
+              "work_unit_id": "loan_payment_calculation",
+              "conceptual_recipe_refs": [
+                "loan_payment_calculation"
+              ],
+              "note": "내부 작업 단위 또는 참조 의미; 일반 템플릿 전체를 재귀 호출하지 않음."
+            }
+          ]
+        }
+      ],
+      "current_selectable_options": {},
+      "activation_status": "blocked_guidance_only_pending_verified_gap_binding",
+      "target_selection_policy": {
+        "decision_1": "choose strategy/composition only when economically needed; otherwise PASS and general selections",
+        "decision_2": "only unresolved explicit additional general requests; select scope/branch with current-user quote; fixed work cannot be removed",
+        "allowed_variable_capabilities": [
+          "public_facts",
+          "public_candidates",
+          "personal_eligibility_or_search",
+          "monetary_or_linked_projection"
+        ],
+        "activation_gate": "existing allowlist remains live authority; expanded capabilities are candidate-only until typed scope, output, budget and advice compatibility tests pass",
+        "forbidden": [
+          "recursive scenario",
+          "control template as branch extension",
+          "unrequested expansion from profile alone",
+          "cross-branch private result sharing",
+          "unverified scope binding"
+        ],
+        "synthesis": "compare verified compatible metrics only"
+      },
+      "target_extension_examples": [
+        {
+          "branch_id": "loan_gap",
+          "template_id": "policy_eligibility",
+          "when": "explicit_request AND verified_independent_policy_scope",
+          "status": "blocked_with_scenario_until_binding_verified"
+        }
+      ],
+      "coverage_extension_policy_ref": "coverage_extension_policy",
+      "coverage_expansion_status": "current_allowlist_preserved; proposed matrix not enabled",
+      "proposed_variable_allowlist": {
+        "self_funded": [
+          "deposit_allocation",
+          "info_compare",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_based_calculation",
+          "product_facts_lookup",
+          "product_lookup",
+          "product_search",
+          "public_rate",
+          "saving_recommendation",
+          "simple_calculation"
+        ],
+        "loan_gap": [
+          "info_compare",
+          "loan_capacity_calculation",
+          "loan_eligibility",
+          "loan_payment_calculation",
+          "loan_prepayment_calculation",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_facts_lookup",
+          "product_lookup"
+        ]
+      },
+      "proposed_variable_allowlist_status": "not_enabled; scoped explicit request, class policy, catalog support, candidate/task limit, and native runtime/Advice promotion gates all required. No change to live allowlist. Other independent requests stay outside the strategy comparison."
+    }
+  ],
+  "candidate_scenarios": [
+    {
+      "id": "savings_plan_comparison",
+      "title": "납입액·기간·저축 방식 대안 비교",
+      "activation_status": "candidate_only",
+      "source_mode": "strategy_compare",
+      "selection_condition": "같은 목표 또는 같은 기준으로 서로 다른 금액/기간/방식을 실제 대안으로 비교 요청",
+      "exclusions": [
+        "동일 기간 지정 두 금리 -> fixed_rate_comparison",
+        "같은 금액·기간의 상품 후보 비교 -> PASS product_based_calculation/saving_recommendation",
+        "서로 다른 독립 목표 -> multi_goal_planning"
+      ],
+      "fixed_branch_policy": {
+        "branches": [
+          {
+            "branch_id": "plan_a",
+            "label": "대안 A",
+            "fixed_template_refs": [
+              {
+                "template_id": "simple_calculation"
+              }
+            ]
+          },
+          {
+            "branch_id": "plan_b",
+            "label": "대안 B",
+            "fixed_template_refs": [
+              {
+                "template_id": "simple_calculation"
+              }
+            ]
+          },
+          {
+            "branch_id": "plan_c",
+            "label": "명시된 선택 대안 C (선택)",
+            "fixed_template_refs": [
+              {
+                "template_id": "simple_calculation"
+              }
+            ]
+          }
+        ],
+        "dynamic_branch_source": "사용자가 명시한 유한한 대안(최대 기존 branch 한도 3); 새 분기 자동 생성 금지",
+        "scope": "각 분기에 고유 template_instance_id 부여; 공통 조건은 명시된 경우만 공유",
+        "recipe_modes": [
+          {
+            "id": "stated_rates",
+            "fixed_template_id": "simple_calculation",
+            "when": "사용자가 각 대안의 가정 금리/기간/방식 지정"
+          },
+          {
+            "id": "named_products",
+            "fixed_template_id": "product_based_calculation",
+            "when": "각 대안의 실제 공시 상품이 명시됨"
+          },
+          {
+            "id": "goal_terms",
+            "fixed_template_id": "financial_goal",
+            "when": "대안별 목표와 기간 또는 월 납입의 역산 비교"
+          }
+        ],
+        "recipe_mode_lock": "Decision 1에서 비교 방식 선택 또는 이미 구조화된 명시 조건으로 모드 확정; 그 후 고정 템플릿은 알고리즘적으로 펼치고 바꾸지 않음. 혼합 모드/대안 수 초과는 확인 또는 부분 안내."
+      },
+      "shared_required": [
+        "verified_alternative_terms",
+        "comparison_basis_or_user_accepts_non_comparable_display"
+      ],
+      "shared_optional": [
+        "verified_target_amount",
+        "verified_monthly_budget"
+      ],
+      "extension_policy_ref": "coverage_extension_policy",
+      "synthesis_checks": [
+        "각 분기의 기간/총납입/이율/세후 여부 유지",
+        "기간이나 총 투입금이 다르면 단순 만기액 우열 금지; 같은 기준 환산 근거가 있거나 별도 결과만 표시",
+        "실상품 대안이면 선정 시 해당 branch에 product_based_calculation을 대체 고정 레시피로 결정하고 공시 조회 후 계산; 단순 가정 계산과 섞지 않음"
+      ],
+      "promotion_gates": [
+        "per_branch_typed_numeric_binding",
+        "comparison_metric_basis",
+        "native_dynamic_branch_and_final_advice_binding"
+      ],
+      "example_question": "같은 월 50만원을 12개월 또는 24개월 넣는 경우를 비교해줘. 가정 금리는 각각 연 3%, 3.5%야.",
+      "proposed_variable_allowlist": {
+        "plan_a": [
+          "deposit_allocation",
+          "info_compare",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_based_calculation",
+          "product_facts_lookup",
+          "product_lookup",
+          "product_search",
+          "public_rate",
+          "saving_recommendation",
+          "simple_calculation"
+        ],
+        "plan_b": [
+          "deposit_allocation",
+          "info_compare",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_based_calculation",
+          "product_facts_lookup",
+          "product_lookup",
+          "product_search",
+          "public_rate",
+          "saving_recommendation",
+          "simple_calculation"
+        ],
+        "plan_c": [
+          "deposit_allocation",
+          "info_compare",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_based_calculation",
+          "product_facts_lookup",
+          "product_lookup",
+          "product_search",
+          "public_rate",
+          "saving_recommendation",
+          "simple_calculation"
+        ]
+      },
+      "proposed_variable_allowlist_status": "not_enabled; scoped explicit request, class policy, catalog support, candidate/task limit, and native runtime/Advice promotion gates all required. No change to live allowlist. Other independent requests stay outside the strategy comparison."
+    },
+    {
+      "id": "housing_cost_comparison",
+      "title": "월세 유지 vs 전세 전환 비교",
+      "activation_status": "candidate_only",
+      "source_mode": "strategy_compare",
+      "selection_condition": "실제 주거 형태별 비용 및 현금·보증금·부채 변화 비교를 요청",
+      "exclusions": [
+        "전세대출만 추천 -> loan_eligibility",
+        "월세 지원만 -> policy_eligibility",
+        "주거 목표 부족분 저축 vs 대출 -> goal_funding_comparison"
+      ],
+      "fixed_branch_policy": {
+        "branches": [
+          {
+            "branch_id": "rent",
+            "label": "월세 유지",
+            "fixed_template_refs": [
+              {
+                "template_id": "asset_projection"
+              }
+            ]
+          },
+          {
+            "branch_id": "jeonse",
+            "label": "전세 전환",
+            "fixed_template_refs": [
+              {
+                "template_id": "asset_projection"
+              }
+            ]
+          }
+        ],
+        "dynamic_branch_source": "사용자가 명시한 유한한 대안(최대 기존 branch 한도 3); 새 분기 자동 생성 금지",
+        "scope": "각 분기에 고유 template_instance_id 부여; 공통 조건은 명시된 경우만 공유"
+      },
+      "shared_required": [
+        "horizon_months",
+        "verified_rent_deposit_and_monthly_rent",
+        "verified_jeonse_deposit",
+        "verified_own_funds",
+        "verified_financing_terms_if_needed",
+        "verified_same_initial_balance_and_debt_basis"
+      ],
+      "shared_optional": [
+        "verified_policy_benefit_terms",
+        "verified_move_costs",
+        "verified_other_expenses"
+      ],
+      "extension_policy_ref": "coverage_extension_policy",
+      "synthesis_checks": [
+        "보증금은 자산 이전이며 월세 비용과 동일하지 않음",
+        "월세·이자·수수료·원금·보증금·가용자산 구분",
+        "미확정 지원금/전세대출 승인 단정 금지",
+        "기존 Fund projection/loan tools로 표현 가능한 입력만 사용; 임대차·보증 안전성은 공식 확인 필요"
+      ],
+      "promotion_gates": [
+        "verified_housing_cashflow_and_asset_transfer_binding",
+        "per_branch_typed_fund_inputs",
+        "conditional_loan_search_then_projection",
+        "native_final_advice_mapping"
+      ],
+      "example_question": "지금 보증금 1000만원 월세 55만원인데, 보증금 9000만원 전세로 옮기는 것과 2년 비용을 비교해줘.",
+      "proposed_variable_allowlist": {
+        "rent": [
+          "cashflow_calculation",
+          "info_compare",
+          "policy_benefit_projection",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_facts_lookup",
+          "product_lookup"
+        ],
+        "jeonse": [
+          "housing_gap_calculation",
+          "info_compare",
+          "loan_capacity_calculation",
+          "loan_eligibility",
+          "loan_payment_calculation",
+          "loan_prepayment_calculation",
+          "policy_benefit_projection",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_facts_lookup",
+          "product_lookup"
+        ]
+      },
+      "proposed_variable_allowlist_status": "not_enabled; scoped explicit request, class policy, catalog support, candidate/task limit, and native runtime/Advice promotion gates all required. No change to live allowlist. Other independent requests stay outside the strategy comparison."
+    },
+    {
+      "id": "multi_contract_reallocation",
+      "title": "복수 보유 계약의 자금 재배분 비교",
+      "activation_status": "candidate_only",
+      "source_mode": "strategy_compare",
+      "selection_condition": "두 개 이상 보유 예·적금 또는 부채에 대한 사용자가 명시한 유한한 운용 대안을 비교",
+      "exclusions": [
+        "한 계약 유지/해지 -> contract_switch/deposit_switch",
+        "복수 목표 예산 -> multi_goal_planning",
+        "새 상품을 추가할 뿐 기존 변경 없음 -> maintain_and_add"
+      ],
+      "fixed_branch_policy": {
+        "branches": [
+          {
+            "branch_id": "allocation_a",
+            "label": "명시된 운용안 A",
+            "fixed_template_refs": [
+              {
+                "template_id": "asset_projection"
+              }
+            ]
+          },
+          {
+            "branch_id": "allocation_b",
+            "label": "명시된 운용안 B",
+            "fixed_template_refs": [
+              {
+                "template_id": "asset_projection"
+              }
+            ]
+          },
+          {
+            "branch_id": "allocation_c",
+            "label": "명시된 선택 운용안 C (선택)",
+            "fixed_template_refs": [
+              {
+                "template_id": "asset_projection"
+              }
+            ]
+          }
+        ],
+        "dynamic_branch_source": "사용자가 명시한 유한한 대안(최대 기존 branch 한도 3); 새 분기 자동 생성 금지",
+        "scope": "각 분기에 고유 template_instance_id 부여; 공통 조건은 명시된 경우만 공유"
+      },
+      "shared_required": [
+        "verified_contract_inventory_for_requested_scope",
+        "verified_alternatives",
+        "horizon_months",
+        "verified_shared_resource_budget"
+      ],
+      "shared_optional": [
+        "verified_settlement_costs",
+        "verified_new_product_terms",
+        "verified_debt_schedule"
+      ],
+      "extension_policy_ref": "coverage_extension_policy",
+      "synthesis_checks": [
+        "해지/상환/만기 자금은 확인된 값으로만 배정",
+        "동일 계약/현금 중복 배정 금지",
+        "사용자가 요청한 비교만 실행; 임의로 모든 부분집합 최적화하지 않음",
+        "기존 계약 단독 정산 또는 대출 조기상환 계산은 분기 내부 고정 leaf로 필요시 선언; typed 선행 결과 전달 없으면 보류"
+      ],
+      "promotion_gates": [
+        "contract_instance_scope_and_identity",
+        "typed_settlement_to_projection",
+        "shared_budget_conservation",
+        "native_branch_and_final_advice_mapping"
+      ],
+      "example_question": "적금 A와 예금 B 중 하나만 해지해서 대출을 갚는 두 방안의 1년 후 자산을 비교해줘.",
+      "proposed_variable_allowlist": {
+        "allocation_a": [
+          "asset_projection",
+          "deposit_allocation",
+          "existing_contract_projection",
+          "info_compare",
+          "loan_capacity_calculation",
+          "loan_eligibility",
+          "loan_payment_calculation",
+          "loan_prepayment_calculation",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_based_calculation",
+          "product_facts_lookup",
+          "product_lookup",
+          "product_search",
+          "public_rate",
+          "saving_recommendation",
+          "simple_calculation"
+        ],
+        "allocation_b": [
+          "asset_projection",
+          "deposit_allocation",
+          "existing_contract_projection",
+          "info_compare",
+          "loan_capacity_calculation",
+          "loan_eligibility",
+          "loan_payment_calculation",
+          "loan_prepayment_calculation",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_based_calculation",
+          "product_facts_lookup",
+          "product_lookup",
+          "product_search",
+          "public_rate",
+          "saving_recommendation",
+          "simple_calculation"
+        ],
+        "allocation_c": [
+          "asset_projection",
+          "deposit_allocation",
+          "existing_contract_projection",
+          "info_compare",
+          "loan_capacity_calculation",
+          "loan_eligibility",
+          "loan_payment_calculation",
+          "loan_prepayment_calculation",
+          "policy_eligibility",
+          "policy_facts_lookup",
+          "policy_lookup",
+          "policy_portfolio",
+          "policy_search",
+          "product_based_calculation",
+          "product_facts_lookup",
+          "product_lookup",
+          "product_search",
+          "public_rate",
+          "saving_recommendation",
+          "simple_calculation"
+        ]
+      },
+      "proposed_variable_allowlist_status": "not_enabled; scoped explicit request, class policy, catalog support, candidate/task limit, and native runtime/Advice promotion gates all required. No change to live allowlist. Other independent requests stay outside the strategy comparison."
+    }
+  ],
+  "coverage_revision": {
+    "preserved_scenario_definitions": 16,
+    "proposed_new_scenario_ids": 3,
+    "candidate_only": true,
+    "notes": "상위 전략 비교는 기존 12개 + 신규 후보 3개; 기존 로드맵/상호보완 4개는 유지. 새로운 후보에 운영 코드가 있다는 의미가 아님."
+  },
+  "coverage_extension_policy_file": "execution_policy.json"
+}

@@ -207,6 +207,8 @@ def _check_provenance(state, task, output):
 
 def fund_issues(state, task, output):
     errors=_check_provenance(state,task,output)
+    from agent.supervisor.engine.execution.scoped_runtime import verify_fund_output
+    errors.extend(verify_fund_output(state, task, output))
     from agent.candidates.fanout import scope_issues
     errors.extend(scope_issues(task,source_dependencies(state,task),output,(state.get("execution_plan") or {}).get("revision")))
     if errors: return errors

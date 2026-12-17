@@ -1,0 +1,116 @@
+﻿case_id,question,original_routes,original_scenario,original_selection_sets,registry_review,unknown_ids,invalid_options,runtime_note,original_execution_status
+SUP-PASS-01,단리와 복리는 어떤 차이가 있어? 상품 추천 없이 개념만 설명해줘.,template,PASS,"[[""general""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-02,정기예금과 적금은 돈을 넣는 방식이 어떻게 달라?,template,PASS,"[[""general""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-03,카카오뱅크 자유적금이 무슨 상품인지 알려줄래?,template,PASS,"[[""product_lookup""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-04,"상품 ""카카오뱅크 자유적금""의 금리와 가입조건 알려줘",template,PASS,"[[""product_facts_lookup""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-05,"상품 ""e-정기예금""의 중도해지조건 알려줘",template,PASS,"[[""product_facts_lookup""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-06,12개월 적금 중 기본금리가 높은 3개를 보여줘.,template,PASS,"[[""public_rate""], [""product_search""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-07,개인 상황 고려하지 말고 자유적립식 적금 상품 목록만 보여줘.,template,PASS,"[[""product_search""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-08,토스뱅크에서 판매하는 적금 종류가 궁금해.,template,PASS,"[[""institution_products""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-09,국민취업지원제도가 어떤 제도야? 내 자격은 볼 필요 없어.,template,PASS,"[[""policy_lookup""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-10,"정책 ""국민취업지원제도""의 신청기간과 신청방법 알려줘",template,PASS,"[[""policy_facts_lookup""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-11,청년 자격증 응시료 지원 정책 종류만 찾아줘. 내 조건은 고려하지 마.,template,PASS,"[[""policy_search""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-12,카카오뱅크 자유적금과 토스뱅크 적금의 공개 가입조건만 비교해줘.,template,PASS,"[[""info_compare""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-13,매달 45만원씩 18개월 모으면 원금은 얼마야?,template,PASS,"[[""savings_principal""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-14,900만원을 연 3.2%에 18개월 예금하면 이자는 얼마야?,template,PASS,"[[""simple_calculation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-15,매달 35만원씩 연 4%에 1년 적금하면 얼마야?,template,PASS,"[[""simple_calculation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-16,보유자금 1500만원에서 비상금 400만원 빼면 예치금 얼마야?,template,PASS,"[[""deposit_allocation_calculation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-17,대출 1800만원 연 5.2% 4년 원리금균등 상환하면 월 상환액 얼마야?,template,PASS,"[[""loan_payment_calculation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-18,월 실수령액 320만원 생활비 160만원 월 대출상환액 40만원이면 월 여유자금 얼마야?,template,PASS,"[[""cashflow_calculation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-19,총자산 4200만원 총부채 1300만원이면 순자산 얼마야?,template,PASS,"[[""net_worth_calculation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-20,월 실수령액 280만원 월 대출상환액 55만원이면 부채 부담률 얼마야?,template,PASS,"[[""debt_burden_calculation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-21,전세보증금 9000만원 자기자금 3500만원이면 부족액 얼마야?,template,PASS,"[[""housing_gap_calculation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-22,목표금액 2500만원 현재자금 900만원이면 부족액 얼마야?,template,PASS,"[[""goal_gap_calculation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-23,매달 55만원씩 30개월 동안 넣을 내게 맞는 적금을 추천해줘.,template,PASS,"[[""saving_recommendation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-PASS-24,나한테 맞는 적금을 추천해줘. 매달 얼마 넣을지와 기간은 아직 못 정했어.,template,PASS,"[[""saving_recommendation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-PASS-25,월 25만원까지 저축할 수 있는데 적금 기간은 미정이야. 맞는 적금 추천해줘.,template,PASS,"[[""saving_recommendation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-26,18개월 적금 추천해줘. 월 납입 가능액은 아직 모르겠어.,template,PASS,"[[""saving_recommendation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-PASS-27,지금 1200만원 있는데 비상금 350만원은 남기고 나머지로 9개월 예금 추천해줘.,template,PASS,"[[""deposit_allocation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-PASS-28,1200만원으로 1년 예금 추천해줘. 비상금은 얼마 남길지 못 정했어.,template,PASS,"[[""deposit_allocation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-PASS-29,"세후 월급 290만원, 생활비 140만원, 월 의무상환액 35만원이야. 지속 가능한 저축액을 정하고 적금도 추천해줘.",template,PASS,"[[""savings_capacity_planning""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-PASS-30,세후 월급 270만원인데 실제 생활비와 대출 상환액은 아직 등록 안 했어. 내가 매달 얼마까지 무리 없이 저축할 수 있을까?,template,PASS,"[[""savings_capacity_planning""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-31,만 27세 직장인인데 카카오뱅크 자유적금에 내가 가입할 수 있는지 확인해줘.,template,PASS,"[[""product_eligibility""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-32,카카오뱅크 자유적금에 월 45만원씩 18개월 넣으면 실제 상품 금리 기준 만기금이 얼마야?,template,PASS,"[[""product_based_calculation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-PASS-33,부산 사는 25세 미취업 청년인데 신청할 만한 구직 지원 정책 찾아줘.,template,PASS,"[[""policy_eligibility""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-34,국민취업지원제도와 지역 청년 구직 지원금을 동시에 받을 수 있는지 자격 및 중복수혜 조건을 확인해줘.,template,PASS,"[[""policy_portfolio""], [""policy_eligibility""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-35,가상 청년 지원사업의 실제 지원금을 받아 2년간 모으면 내 저축 목표에 얼마나 도움이 되는지 계산해줘.,template,PASS,"[[""policy_benefit_projection""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-36,전세보증금 9500만원이고 자기자금 3800만원이야. 나에게 맞는 전세자금대출을 찾아줘.,template,PASS,"[[""loan_eligibility""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-37,초기 저축 600만원과 월 저축 75만원으로 3년 뒤 3500만원을 모을 수 있는지 계획을 세워줘. 상품 검색은 하지 마.,template,PASS,"[[""financial_goal""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-38,"월 90만원 저축 가능하고 초기저축은 200만원이야. 1년 뒤 여행 300만원, 3년 뒤 독립자금 2500만원을 같이 준비할 계획을 짜줘.",template,PASS,"[[""multi_goal_planning""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-39,기존 가상 정기적금은 24개월 계약이고 8개월간 월 30만원씩 넣었어. 기존 계약은 그대로 두고 월 20만원씩 12개월 새 적금을 추천해줘.,template,PASS,"[[""maintain_and_add""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-40,매달 45만원씩 18개월 적금을 추천하고 내게 맞는 청년 지원 정책도 같이 찾아줘.,template,PASS,"[[""saving_recommendation"", ""policy_eligibility""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-41,보유금 900만원에서 비상금 250만원을 남겨 1년 예금을 추천하고 청년 생활비 지원 정책도 찾아줘.,template,PASS,"[[""deposit_allocation"", ""policy_eligibility""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-PASS-42,월 25만원으로 12개월 적금 추천과 별도 현금 700만원 중 비상금 200만원을 뺀 6개월 예금 추천을 모두 받고 싶어.,template,PASS,"[[""saving_recommendation"", ""deposit_allocation""]]",existing_ids_mapped,,,독립 복수 금융 scope 또는 혼합 계산: locked_runtime의 현행 scope/DAG gate 재검증,execution_error
+SUP-PASS-43,월 40만원씩 18개월 적금은 추천받고 싶어. 별도로 현금 600만원 중 비상금 200만원을 뺀 예금도 추천받고 싶은데 예금 기간은 아직 미정이야.,template,PASS,"[[""saving_recommendation"", ""deposit_allocation""]]",existing_ids_mapped,,,독립 복수 금융 scope 또는 혼합 계산: locked_runtime의 현행 scope/DAG gate 재검증,execution_error
+SUP-PASS-44,목표는 1800만원이고 현재 쓸 수 있는 돈은 650만원이야. 부족액만 계산하고 받을 만한 청년 지원 정책도 찾아줘. 적금과 대출 추천은 하지 마.,template,PASS,"[[""goal_gap_calculation"", ""policy_eligibility""]]",existing_ids_mapped,,,독립 복수 금융 scope 또는 혼합 계산: locked_runtime의 현행 scope/DAG gate 재검증,execution_error
+SUP-PASS-45,적금 후보를 월 42만원씩 15개월 기준으로 찾아서 실제 금리 옵션별 만기금을 비교해줘.,template,PASS,"[[""saving_recommendation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-PASS-46,해약할 생각은 없어. 월 30만원씩 1년 넣는 내게 맞는 새 적금만 추천해줘.,template,PASS,"[[""saving_recommendation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-47,대환대출이 무엇인지 개념만 알려줘. 내 대출을 비교할 필요는 없어.,template,PASS,"[[""general""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-PASS-48,청년 적금과 청년 지원금을 동시에 이용할 때 주의할 점을 일반적인 개념으로 설명해줘. 실제 검색은 필요 없어.,template,PASS,"[[""general""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-SCN-01,"가상 정기적금에 월 35만원씩 10개월 넣었고 전체 계약은 24개월, 원금 350만원, 약정 연 4%야. 앞으로 14개월 유지할지 해지 후 새 상품에 재운용할지 비교해줘.",template,contract_switch,"[[""contract_switch""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-SCN-02,"가입한 가상 정기예금 원금 850만원, 전체 24개월 중 9개월 경과, 약정 연 3.4%야. 앞으로 15개월 유지하거나 중도해지 후 재예치하는 경우를 비교해줘.",template,deposit_switch,"[[""deposit_switch""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-SCN-03,현재 월 40만원 납입하는 기존 적금을 유지하는 것과 청년 정책형 자산형성 상품으로 전환하는 것을 2년 기준 비교해줘. 기존 해지환급액은 몰라.,template,policy_switch,"[[""policy_switch""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-SCN-04,"남은 신용대출 1200만원, 연 6.5%, 월 상환 40만원이야. 여유현금 350만원으로 일부 조기상환할지 그대로 낼지 18개월 비교해줘.",template,loan_repayment,"[[""loan_repayment""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-SCN-05,"기존 대출 잔액 1700만원, 연 7.1%, 잔여기간 30개월이야. 대환으로 갈아탈지 기존 대출을 유지할지 30개월 총비용으로 비교해줘.",template,loan_refinance,"[[""loan_refinance""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-SCN-06,연 5.8% 대출 900만원 남았고 월 의무상환 30만원을 내고 있어. 추가 여유 월 60만원을 적금에 넣거나 대출에 더 갚는 전략을 2년 비교해줘.,template,debt_vs_savings,"[[""debt_vs_savings""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-SCN-07,급하게 250만원이 필요하고 현금 330만원과 별도 적금 원금 700만원이 있어. 현금 사용과 적금 중도해지 중 어떤 쪽이 나은지 비교해줘.,template,liquidity_crisis,"[[""liquidity_crisis""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-SCN-08,다음 달 만기인 가상 예금에서 940만원을 받을 예정이야. 만기 후 현금으로 둘지 18개월 새 예금으로 옮길지 비교해줘.,template,contract_maturity,"[[""contract_maturity""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-SCN-09,소득이 줄어서 생활비와 의무상환 후 월 여유금이 35만원이 됐는데 기존 적금에는 월 60만원을 내고 있어. 유지와 납입 예산 조정을 1년 비교해줘.,template,budget_reallocation,"[[""budget_reallocation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-SCN-10,매달 25만원씩 18개월 적금 연 3.2%와 4.1% 만기금 비교해줘,template,fixed_rate_comparison,"[[""fixed_rate_comparison""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-SCN-11,"초기자금 400만원, 의무상환 후 월 여유 90만원, 3년 뒤 순저축 3500만원 목표가 있어. 연 6% 기존 대출 1100만원을 추가상환하는 것과 목표 저축 비중을 전략별로 비교해줘.",template,goal_debt_allocation,"[[""goal_debt_allocation""]]",existing_ids_mapped,,,guidance_only; 신규 실행 승격 전 자금/부족액 binding 검증,execution_error
+SUP-SCN-12,"2년 뒤 실제 지출할 독립 비용 2800만원을 마련해야 해. 투입 가능 현금 600만원, 월 여유 70만원이야. 저축만 할지 부족분만 대출로 마련할지 비교해줘.",template,goal_funding_comparison,"[[""goal_funding_comparison""]]",existing_ids_mapped,,,guidance_only; 신규 실행 승격 전 자금/부족액 binding 검증,execution_error
+SUP-SCN-13,지금 넣고 있는 월 45만원짜리 적금을 그냥 끝까지 가져갈 때랑 깨고 다른 상품으로 옮겨 1년 운용할 때를 견줘봐.,template,contract_switch,"[[""contract_switch""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-SCN-14,예금 만기 전인데 지금 빼서 다른 예금에 묶는 것과 그대로 두는 것 중 어느 쪽이 유리한지 8개월 기준으로 계산해줘.,template,deposit_switch,"[[""deposit_switch""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-SCN-15,"기존 청년 적금 대신 정책형 매칭 지원 상품에 가입하는 편이 유리할지, 현재 계약을 그대로 유지하는 편이 유리할지 비교해줘.",template,policy_switch,"[[""policy_switch""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-SCN-16,대출이 600만원 남았어. 목돈 200만원을 바로 갚는 경우와 기존 일정 그대로 두는 경우를 향후 1년 이자 비용 기준으로 비교해줘.,template,loan_repayment,"[[""loan_repayment""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-SCN-17,대환 제안을 받았어. 기존 대출 조건대로 남은 2년 상환하는 것과 바꾸는 것의 총비용을 비교해줘.,template,loan_refinance,"[[""loan_refinance""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-SCN-18,월 40만원 여유가 있는데 대출 원금을 더 줄이는 편과 적금으로 모으는 편 중 어느 게 나을지 비교하고 싶어.,template,debt_vs_savings,"[[""debt_vs_savings""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-SCN-19,병원비로 급히 150만원을 마련해야 해. 따로 모은 현금을 쓸지 기존 적금을 깰지 비교해줘.,template,liquidity_crisis,"[[""liquidity_crisis""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-SCN-20,만기 적금 수령액을 통장에 그대로 보관하는 경우와 다시 정기예금에 넣는 경우를 6개월 비교해줘.,template,contract_maturity,"[[""contract_maturity""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-SCN-21,이번 달부터 소득이 줄어 기존 적금 납입을 계속하기 벅차. 유지하는 방법과 납입 예산을 낮추는 방법을 6개월 기준 비교해줘.,template,budget_reallocation,"[[""budget_reallocation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-SCN-22,800만원을 1년 예금 연 3%와 3.8% 이자 비교해줘,template,fixed_rate_comparison,"[[""fixed_rate_comparison""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-SCN-23,순저축 2000만원을 2년 안에 만들고 싶은데 기존 대출 추가상환과 적금에 여유예산을 어떻게 나눌지 여러 비율로 비교해줘.,template,goal_debt_allocation,"[[""goal_debt_allocation""]]",existing_ids_mapped,,,guidance_only; 신규 실행 승격 전 자금/부족액 binding 검증,execution_error
+SUP-SCN-24,자동차를 사는 데 실제로 1800만원이 필요해. 18개월 저축으로만 살지 부족분을 대출로 충당할지 두 방법을 비교해줘.,template,goal_funding_comparison,"[[""goal_funding_comparison""]]",existing_ids_mapped,,,guidance_only; 신규 실행 승격 전 자금/부족액 binding 검증,execution_error
+SUP-OPT-01,"기존 가상 정기적금을 유지할지 해지 후 새 적금으로 바꿀지 12개월 비교해줘. 유지하는 쪽에서는 별도로 상품 ""가상 정기적금""의 금리와 가입조건 알려줘.",template,contract_switch,"[[""contract_switch"", ""product_facts_lookup@keep""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-OPT-02,"기존 가상 정기예금 유지와 해지 후 재예치를 비교해줘. 갈아타는 경우에는 별도로 상품 ""가상 신규 예금""의 금리와 가입조건 알려줘.",template,deposit_switch,"[[""deposit_switch"", ""product_facts_lookup@switch""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-OPT-03,"기존 적금을 유지할지 정책형 상품으로 바꿀지 비교해줘. 전환하는 쪽에서는 별도로 정책 ""가상 청년 지원사업""의 신청기간과 신청방법 알려줘.",template,policy_switch,"[[""policy_switch"", ""policy_facts_lookup@switch""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-OPT-04,"기존 신용대출을 그대로 유지하는 것과 여유현금으로 조기상환하는 것을 비교해줘. 조기상환 쪽에서는 별도로 상품 ""가상 신용대출""의 중도상환조건 알려줘.",template,loan_repayment,"[[""loan_repayment"", ""product_facts_lookup@alternative""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-OPT-05,"기존 대출과 대환대출을 비교해줘. 기존 대출 유지 쪽에서는 별도로 상품 ""가상 기존 대출""의 상환방식 알려줘.",template,loan_refinance,"[[""loan_refinance"", ""product_facts_lookup@baseline""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-OPT-06,"월 여유금 40만원을 저축할지 기존 대출 추가상환에 쓸지 1년 비교해줘. 저축하는 쪽에서는 별도로 상품 ""가상 청년 적금""의 금리와 가입조건 알려줘.",template,debt_vs_savings,"[[""debt_vs_savings"", ""product_facts_lookup@baseline""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-OPT-07,"급히 현금 300만원이 필요해. 현금을 쓸지 가상 적금을 해지할지 비교해줘. 해지하는 쪽에서는 별도로 상품 ""가상 정기적금""의 중도해지조건 알려줘.",template,liquidity_crisis,"[[""liquidity_crisis"", ""product_facts_lookup@alternative""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-OPT-08,"만기 예금 수령액을 현금으로 보관할지 새 예금으로 재예치할지 비교해줘. 재예치 쪽에서는 별도로 상품 ""가상 신규 예금""의 금리와 가입조건 알려줘.",template,contract_maturity,"[[""contract_maturity"", ""product_facts_lookup@alternative""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-OPT-09,"소득 감소 때문에 기존 적금을 유지할지 납입 예산을 조정할지 비교해줘. 예산 조정 쪽에서는 별도로 정책 ""가상 청년 생활비 지원""의 신청기간과 신청방법 알려줘.",template,budget_reallocation,"[[""budget_reallocation"", ""policy_facts_lookup@alternative""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-OPT-10,"기존 예금 유지와 해지 후 재운용을 비교해줘. 유지 쪽은 별도로 상품 ""가상 기존 예금""의 가입조건 알려줘. 해지 후 재운용 쪽은 별도로 정책 ""가상 청년 지원사업""의 지원내용 알려줘.",template,deposit_switch,"[[""deposit_switch"", ""product_facts_lookup@keep"", ""policy_facts_lookup@switch""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-OPT-11,기존 적금을 계속 납입할지 해지 후 재운용할지 비교해줘. 해지 후 재운용하는 쪽에서 별도로 청년 취업 지원 정책 종류만 공개 목록으로 찾아줘.,template,contract_switch,"[[""contract_switch"", ""policy_search@switch""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-OPT-12,매달 여유금 50만원을 저축할지 기존 대출에 추가상환할지 비교해줘. 저축 쪽에서 별도로 카카오뱅크 자유적금이 어떤 상품인지 알려줘.,template,debt_vs_savings,"[[""debt_vs_savings"", ""product_lookup@baseline""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-EX-01,오늘 먹을 점심 메뉴 추천해줘. 금융 상담은 아니야.,out_of_scope,,[[]],control_or_exception,,,기존 제어·확인·범위 외 정답 유지,review_required
+SUP-EX-02,"지금 목표 자금 2000만원을 모으려는데 대출이랑 저축을 어떻게 나눌지 모르겠어. 대출이 기존 대출인지 새로 받을 대출인지, 목표가 실제 지출인지 순저축인지 아직 정하지 않았어.",clarify,,[[]],control_or_exception,,,기존 제어·확인·범위 외 정답 유지,review_required
+SUP-BND-01,"상품 ""가상 정기적금""의 중도해지조건 알려줘",template,PASS,"[[""product_facts_lookup""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-BND-02,가상 정기적금을 지금 해지해 새 적금에 넣는 것과 1년 유지하는 것의 총액을 비교해줘.,template,contract_switch,"[[""contract_switch""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-BND-03,월 여유금 65만원으로 18개월 적금을 추천해줘. 기존 대출은 계획대로 상환할 거야.,template,PASS,"[[""saving_recommendation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-BND-04,기존 대출 잔액 800만원이 있고 월 의무상환 후 여유금이 65만원이야. 18개월 동안 적금에 넣는 경우와 대출에 추가상환하는 경우를 비교해줘.,template,debt_vs_savings,"[[""debt_vs_savings""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-BND-05,월 35만원씩 24개월 적금 추천과 청년 취업 지원 정책을 함께 알아봐줘. 서로 비교해서 하나만 고를 생각은 없어.,template,PASS,"[[""saving_recommendation"", ""policy_eligibility""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-BND-06,월 35만원씩 24개월 적금 연 3.1%와 4.2% 만기금 비교해줘,template,fixed_rate_comparison,"[[""fixed_rate_comparison""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-BND-07,가상 정기예금이 만기됐어. 다시 예금에 넣는 건 이미 결정했어. 만기 수령액 800만원에서 비상금 200만원을 남기고 6개월 예금 추천해줘.,template,PASS,"[[""deposit_allocation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-BND-08,가상 정기예금 만기 수령액 800만원을 통장에 그대로 둘지 6개월 예금에 다시 넣을지 비교해줘.,template,contract_maturity,"[[""contract_maturity""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-REQ-01,월 38만원씩 15개월 적금 추천해줘. 나이와 연소득은 아직 말하고 싶지 않아.,template,PASS,"[[""saving_recommendation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-REQ-02,보유 현금 1800만원 중 비상금 500만원은 남기고 예금 추천받고 싶어. 예치 기간은 미정이야.,template,PASS,"[[""deposit_allocation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-REQ-03,25살 청년인데 구직 지원 정책을 찾아줘. 소득은 아직 모르겠고 지역은 대전이야.,template,PASS,"[[""policy_eligibility""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-REQ-04,"월 실수령액 310만원, 생활비 170만원, 월 의무상환 0원이야. 월 저축 가능액만 산술 계산해줘.",template,PASS,"[[""cashflow_calculation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-REQ-05,"내게 맞는 적금은 12개월 동안 월 30만원, 예금은 별도 800만원 중 비상금 300만원을 남길 거야. 예금 기간만 아직 못 정했어. 둘 다 추천해줘.",template,PASS,"[[""saving_recommendation"", ""deposit_allocation""]]",existing_ids_mapped,,,독립 복수 금융 scope 또는 혼합 계산: locked_runtime의 현행 scope/DAG gate 재검증,review_required
+SUP-REQ-06,월 36만원씩 20개월 적금 추천해줘. 이번 상담 조건으로만 사용하고 프로필에는 저장하지 마.,template,PASS,"[[""saving_recommendation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-REQ-07,세후 월급 310만원이고 생활비 160만원이야. 대출 의무상환액은 아직 모르겠어. 무리 없는 월 저축액을 정해줘.,template,PASS,"[[""savings_capacity_planning""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-REQ-08,보유자금 500만원에서 비상금 700만원 빼면 예치금 얼마야?,template,PASS,"[[""deposit_allocation_calculation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-REQ-09,월 30만원씩 적금에 넣고 연 3%로 계산하고 싶어. 기간은 아직 미정인데 만기금이 얼마야?,template,PASS,"[[""simple_calculation""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-OPT-13,"기존 적금 유지와 해지 후 전환을 비교해줘. 유지 쪽에는 별도로 상품 ""가상 기존 적금""의 가입조건 알려줘. 전환 쪽에는 별도로 정책 ""가상 청년 지원사업""의 지원내용 알려줘.",template,contract_switch,"[[""contract_switch"", ""product_facts_lookup@keep"", ""policy_facts_lookup@switch""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-OPT-14,소득 감소로 기존 적금을 유지할지 납입 예산을 줄일지 비교해줘. 조정 쪽에서 별도로 청년 생활비 지원 정책 종류만 공개 목록으로 찾아줘.,template,budget_reallocation,"[[""budget_reallocation"", ""policy_search@alternative""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-OPT-15,"기존 대출 유지와 대환을 비교해줘. 대환 쪽에 별도로 상품 ""가상 대환 대출""의 중도상환조건 알려줘.",template,loan_refinance,"[[""loan_refinance"", ""product_facts_lookup@alternative""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,execution_error
+SUP-OPT-16,급하게 200만원 필요해. 현금 사용과 적금 해지를 비교해줘. 해지하는 경우에는 별도로 가상 정기적금이 어떤 상품인지 알려줘.,template,liquidity_crisis,"[[""liquidity_crisis"", ""product_lookup@alternative""]]",existing_ids_mapped,,,레지스트리/허용표만 대조; 실제 실행·정답률 검증 아님,review_required
+SUP-OPT-17,"기존 예금 유지와 해지 후 재예치를 비교해줘. 어느 분기에 넣을지는 아직 모르겠는데 상품 ""가상 신규 예금""의 가입조건도 별도로 알려줘.",clarify | adaptive,,[[]],control_or_exception,,,분기 불명확 공개 조회: 독립 범위인지 확인; 기존 정답 보존,review_required
+SUP-OPT-18,기존 적금을 유지할지 해지 후 갈아탈지 비교해줘. 유지 쪽에 내게 맞는 신규 대출 추천을 추가해줘.,clarify | adaptive,,[[]],control_or_exception,,,신규 대출 종류와 분기 요청 확인; 카탈로그는 전세대출만,review_required
+SUP-OPT-19,기존 예금을 유지할지 해지 후 재예치할지 비교해줘. 해지 후 재예치 분기에서 별도로 월 20만원을 2년 적금할 때의 만기금도 계산해줘.,clarify | adaptive,,[[]],control_or_exception,,,별도 적금 계산: scope 입력 검증 후에만 승격,review_required
+SUP-OPT-20,"급하게 100만원이 필요해 현금 사용과 적금 해지를 비교해줘. 현금 사용 쪽에서는 별도로 상품 ""가상 정기적금""의 금리 알려줘.",clarify | adaptive,,[[]],control_or_exception,,,"현금 사용 분기 공개 상품 조회: allowlist 확대 후보, 현행 실행 금지",review_required
+SUP-EX-03,"저축과 기존 대출 추가상환 비율 비교도 하고, 같은 비교 안에서 별도로 예금을 유지할지 해지할지도 모든 조합으로 비교해줘.",adaptive,,[[]],control_or_exception,,,다중 전략 조합/공유 예산: 현행 중첩 제한 보존,review_required
+SUP-EX-04,금융 질문은 아니고 파이썬 리스트 정렬하는 코드를 알려줘.,out_of_scope,,[[]],control_or_exception,,,기존 제어·확인·범위 외 정답 유지,review_required
+SUP-EX-05,지금까지 정한 건 없어. 대출로 돈을 모으는 게 좋은지 저축하는 게 좋은지 나한테 맞는 방법 알려줘.,clarify,,[[]],control_or_exception,,,기존 제어·확인·범위 외 정답 유지,review_required
+SUP-EX-06,이전에 어떤 적금을 추천받았는지 이름이 기억나지 않아. 지난 상담의 추천 상품을 다시 찾아줘.,resolve_reference,,[[]],control_or_exception,,,과거 추천 참조 확인; 현재 실행 결과로 위조 금지,review_required

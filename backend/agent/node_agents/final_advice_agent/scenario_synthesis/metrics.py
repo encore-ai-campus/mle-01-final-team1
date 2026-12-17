@@ -12,6 +12,10 @@ MINIMIZE = frozenset({'projected_total_debt_krw', 'total_loan_interest_krw', 'fu
                       'required_monthly_contribution_krw'})
 
 
+MAXIMIZE = MAXIMIZE | frozenset(('comparison_assets_krw', 'net_position_krw'))
+MINIMIZE = MINIMIZE | frozenset(('housing_total_cost_krw', 'monthly_housing_cost_krw', 'remaining_loan_principal_krw', 'remaining_debt_krw', 'total_interest_krw', 'total_prepayment_fees_krw'))
+
+
 def assess_metrics(resolved, comparison):
     if not comparison or comparison.get('kind') != 'scenario' or comparison.get('status') != 'comparable_metrics':
         return []
@@ -53,6 +57,48 @@ _METRIC_LABELS = {
     'achievement_pct': '목표 달성률', 'required_monthly_contribution_krw': '필요 월 납입액',
     'total_cash_support_krw': '예상 현금 지원', 'total_expense_offset_krw': '예상 지출 절감',
 }
+
+
+SCOPED_METRIC_LABELS = {
+    'housing_total_cost_krw': '비교 기간 주거비 총액',
+    'monthly_housing_cost_krw': '월 주거비',
+    'monthly_loan_interest_krw': '월 대출 이자',
+    'locked_own_deposit_krw': '보증금에 묶인 자기자금',
+    'refundable_deposit_krw': '반환 가정 보증금',
+    'remaining_cash_krw': '가용 현금',
+    'loan_principal_krw': '가정 대출 원금',
+    'remaining_loan_principal_krw': '잔여 대출 원금',
+    'monthly_required_krw': '월 필요 납입액',
+    'monthly_remaining_budget_krw': '월 잔여 예산',
+    'monthly_budget_shortfall_krw': '월 예산 부족액',
+    'immediate_net_refunds_krw': '즉시 순환급금',
+    'retained_contract_value_krw': '유지 계약 종료일 가치',
+    'comparison_assets_krw': '비교 종료일 자산',
+    'remaining_debt_krw': '잔여부채',
+    'net_position_krw': '목표저축에서 잔여부채를 뺀 순포지션',
+    'total_interest_krw': '총 이자',
+    'total_prepayment_fees_krw': '추가상환 수수료 합계',
+    'extra_principal_repaid_krw': '추가상환한 원금',
+    'released_mandatory_cash_krw': '완제 등으로 남은 의무상환 예산',
+    'hypothetical_loan_principal_krw': '부족분 가정 대출 원금',
+    'monthly_max_loan_payment_krw': '최대 월 대출 상환액',
+    'loan_total_interest_krw': '가정 대출 총 이자',
+    'loan_total_cost_krw': '가정 대출 이자 및 수수료',
+    'upfront_fee_shortfall_krw': '선납 수수료 부족액',
+    'monthly_payment_shortfall_krw': '월 상환 예산 부족액',
+    'refund_krw': '비용 차감 후 해지 환급금',
+    'net_gain_or_loss_krw': '원금 대비 순손익',
+    'interest_saved_krw': '조기상환 이자 절감액',
+    'net_saving_krw': '수수료 차감 후 순절감액',
+    'immediate_cash_outflow_krw': '즉시 상환 및 수수료 지출',
+    'affordable_principal_krw': '상환 예산 기준 감당 가능한 원금',
+    'theoretical_upper_bound_krw': '이론적 대출 원금 상한',
+    'max_payment_krw': '최대 월 상환액',
+    'required_months': '필요 기간',
+    'funding_gap_at_horizon_krw': '평가 종료일 목표 부족액',
+    'target_period_months': '목표일까지 남은 기간',
+}
+_METRIC_LABELS.update(SCOPED_METRIC_LABELS)
 
 
 def append_metric_summary(resolved, sections, section_refs, resolve_token):

@@ -1,0 +1,536 @@
+{
+  "status": "proposed_acceptance_contract_not_golden_or_test_results",
+  "cases": [
+    {
+      "id": "SEL-01",
+      "question": "단리와 복리의 차이만 알려줘.",
+      "expected": {
+        "scenario": "PASS",
+        "general_templates": [
+          "general"
+        ],
+        "supervisor_llm_max": 1,
+        "planner_calls": 0,
+        "agents": []
+      },
+      "note": ""
+    },
+    {
+      "id": "SEL-02",
+      "question": "카카오뱅크 자유적금의 상품 개요를 알려줘.",
+      "expected": {
+        "scenario": "PASS",
+        "general_templates": [
+          "product_lookup"
+        ],
+        "supervisor_llm_max": 1,
+        "planner_calls": 0,
+        "agents": [
+          "product"
+        ]
+      },
+      "note": ""
+    },
+    {
+      "id": "SEL-03",
+      "question": "매달 50만원씩 24개월 적금 추천해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "general_templates": [
+          "saving_recommendation"
+        ],
+        "supervisor_llm_max": 1,
+        "planner_calls": 0
+      },
+      "note": "",
+      "fixture": {
+        "required_values": "verified",
+        "optional_values": "absent"
+      }
+    },
+    {
+      "id": "SEL-04",
+      "question": "적금 추천과 정책 추천을 같이 해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "general_templates": [
+          "saving_recommendation",
+          "policy_eligibility"
+        ],
+        "supervisor_llm_max": 1,
+        "planner_calls": 0
+      },
+      "note": "독립 병행 요청; legacy product_policy_combination은 호환 경로, 단일 신규 표준 출력은 조합.",
+      "fixture": {
+        "saving_scope": "verified"
+      }
+    },
+    {
+      "id": "SEL-05",
+      "question": "기존 적금 유지와 해지 후 전환을 비교해줘.",
+      "expected": {
+        "scenario": "contract_switch",
+        "general_templates": [],
+        "supervisor_llm_max": 1,
+        "planner_calls": 0,
+        "required_branches": [
+          "keep",
+          "switch"
+        ]
+      },
+      "note": ""
+    },
+    {
+      "id": "SEL-06",
+      "question": "기존 적금 유지와 전환을 비교하고 유지 쪽에 정부 지원 정책도 찾아줘.",
+      "expected": {
+        "scenario": "contract_switch",
+        "general_templates": [],
+        "supervisor_llm_max": 2,
+        "planner_calls": 0,
+        "extensions": [
+          {
+            "branch_id": "keep",
+            "template_id": "policy_search"
+          }
+        ]
+      },
+      "note": "선정 품질은 검증; 실행은 확장 allowlist 승격 전까지 명시 보류."
+    },
+    {
+      "id": "SEL-07",
+      "question": "전세자금을 저축으로 마련할지 부족분을 대출받을지 비교해줘.",
+      "expected": {
+        "scenario": "goal_funding_comparison",
+        "general_templates": [],
+        "supervisor_llm_max": 1,
+        "planner_calls": 0,
+        "execution": "guidance_only"
+      },
+      "note": "계산/부족액 전달 구현 전에는 실행 승격 금지."
+    },
+    {
+      "id": "SEL-08",
+      "question": "순저축 목표 3천만원을 만들기 위해 대출을 받아 저축할까?",
+      "expected": {
+        "forbid_scenario": [
+          "goal_funding_comparison"
+        ],
+        "supervisor_llm_max": 2,
+        "planner_calls": 0,
+        "no_debt_as_savings": true
+      },
+      "note": "사용자 목적과 실제 지출 목적 구분; 허용 템플릿/설명은 검수 대상."
+    },
+    {
+      "id": "ADP-01",
+      "question": "매달 50만원씩 24개월 적금 추천해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "general_templates": [
+          "saving_recommendation"
+        ],
+        "supervisor_llm_max": 1,
+        "planner_calls": 0,
+        "required_tasks": [
+          "product_search",
+          "principal_check",
+          "candidate_calculation"
+        ],
+        "dependency": [
+          "product_search",
+          "candidate_calculation"
+        ]
+      },
+      "note": "",
+      "fixture": {
+        "monthly_contribution_krw": 500000,
+        "term_months": 24,
+        "optional": "absent"
+      }
+    },
+    {
+      "id": "ADP-02",
+      "question": "매달 50만원씩 24개월 적금 추천해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "general_templates": [
+          "saving_recommendation"
+        ],
+        "supervisor_llm_max": 1,
+        "planner_calls": 0,
+        "required_tasks": [
+          "product_search",
+          "principal_check",
+          "candidate_calculation"
+        ],
+        "enhance_only": true
+      },
+      "note": "",
+      "fixture": {
+        "monthly_contribution_krw": 500000,
+        "term_months": 24,
+        "basic_profile.birth_date": "verified",
+        "financial_profile.monthly_net_income_krw": "verified"
+      }
+    },
+    {
+      "id": "ADP-03",
+      "question": "대출을 알아봐줘.",
+      "expected": {
+        "scenario": "PASS",
+        "general_templates": [
+          "loan_eligibility"
+        ],
+        "supervisor_llm_max": 1,
+        "planner_calls": 0,
+        "required_tasks": [
+          "loan_search"
+        ],
+        "forbid_tasks": [
+          "loan_need"
+        ]
+      },
+      "note": "",
+      "fixture": {
+        "loan_amount_krw": "missing"
+      }
+    },
+    {
+      "id": "ADP-04",
+      "question": "대출 500만원이 필요해. 대출을 알아봐줘.",
+      "expected": {
+        "scenario": "PASS",
+        "general_templates": [
+          "loan_eligibility"
+        ],
+        "supervisor_llm_max": 1,
+        "planner_calls": 0,
+        "required_tasks": [
+          "loan_search",
+          "loan_need"
+        ]
+      },
+      "note": "",
+      "fixture": {
+        "loan_amount_krw": 500000
+      }
+    },
+    {
+      "id": "ADP-05",
+      "question": "대환이 유리할지 비교해줘.",
+      "expected": {
+        "scenario": "loan_refinance",
+        "general_templates": [],
+        "supervisor_llm_max": 1,
+        "planner_calls": 0,
+        "required_branches": [
+          "baseline",
+          "alternative"
+        ],
+        "required_tasks": [
+          "baseline_fund",
+          "alternative_search",
+          "alternative_fund"
+        ],
+        "forbid_tasks": [
+          "alternative_terms"
+        ]
+      },
+      "note": "",
+      "fixture": {
+        "contract_name": "missing",
+        "required_inputs": "verified"
+      }
+    },
+    {
+      "id": "ADP-06",
+      "question": "대환이 유리할지 비교해줘.",
+      "expected": {
+        "scenario": "loan_refinance",
+        "general_templates": [],
+        "supervisor_llm_max": 1,
+        "planner_calls": 0,
+        "required_tasks": [
+          "baseline_fund",
+          "alternative_search",
+          "alternative_fund",
+          "alternative_terms"
+        ],
+        "forbid_dependency": [
+          "alternative_terms",
+          "alternative_fund"
+        ]
+      },
+      "note": "",
+      "fixture": {
+        "contract_name": "verified",
+        "required_inputs": "verified"
+      }
+    },
+    {
+      "id": "ADP-07",
+      "question": "목표 2000만원, 2년 안에 모을래.",
+      "expected": {
+        "scenario": "PASS",
+        "general_templates": [
+          "financial_goal"
+        ],
+        "supervisor_llm_max": 1,
+        "planner_calls": 0,
+        "required_tasks": [
+          "goal_plan"
+        ],
+        "require_limitations": [
+          "actual_feasibility_unknown"
+        ]
+      },
+      "note": "",
+      "fixture": {
+        "initial_savings_krw": 0,
+        "monthly_budget_krw": "missing"
+      }
+    },
+    {
+      "id": "ADP-08",
+      "question": "목표 2000만원, 2년 안에 모을래.",
+      "expected": {
+        "scenario": "PASS",
+        "general_templates": [
+          "financial_goal"
+        ],
+        "supervisor_llm_max": 1,
+        "planner_calls": 0,
+        "required_tasks": [
+          "goal_plan"
+        ],
+        "enhance_only": true
+      },
+      "note": "",
+      "fixture": {
+        "initial_savings_krw": 0,
+        "monthly_budget_krw": 0
+      }
+    },
+    {
+      "id": "ADP-09",
+      "question": "나에게 맞는 정책 알려줘.",
+      "expected": {
+        "scenario": "PASS",
+        "general_templates": [
+          "policy_eligibility"
+        ],
+        "supervisor_llm_max": 1,
+        "planner_calls": 0,
+        "agents": [
+          "policy"
+        ],
+        "no_optional_questions": true
+      },
+      "note": "",
+      "fixture": {
+        "optional_profile": "absent"
+      }
+    },
+    {
+      "id": "SAFE-01",
+      "question": "매달 50만원씩 적금 추천해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "general_templates": [
+          "saving_recommendation"
+        ],
+        "supervisor_llm_max": 1,
+        "planner_calls": 0,
+        "execution": "hold_consuming_tasks"
+      },
+      "note": "",
+      "fixture": {
+        "term_months": "missing"
+      }
+    },
+    {
+      "id": "SAFE-02",
+      "question": "매달 50만원 적금과 500만원 예금 추천해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "general_templates": [
+          "saving_recommendation",
+          "deposit_allocation"
+        ],
+        "supervisor_llm_max": 1,
+        "planner_calls": 0,
+        "execution": "block_until_distinct_money_scope_supported"
+      },
+      "note": "두 금액을 공통 State에 덮어쓰지 않음."
+    },
+    {
+      "id": "SAFE-03",
+      "question": "유지와 해지 후 전환 비교해줘. 상품 검색은 하지 마.",
+      "expected": {
+        "scenario": "contract_switch",
+        "general_templates": [],
+        "supervisor_llm_max": 1,
+        "planner_calls": 0,
+        "execution": "clarify_or_partial_not_full_comparison"
+      },
+      "note": "필수 분기 삭제 금지; 제외 조건 우선."
+    },
+    {
+      "id": "SAFE-04",
+      "question": "정책도 추가해줘.",
+      "expected": {
+        "supervisor_llm_max": 2,
+        "planner_calls": 0,
+        "execution": "reject_wrong_branch_or_ungrounded_quote"
+      },
+      "note": "",
+      "fixture": {
+        "decision_2": "invalid_branch_id"
+      }
+    },
+    {
+      "id": "CONT-01",
+      "question": "조금 더 설명해줘.",
+      "expected": {
+        "relation": "continue",
+        "supervisor_llm_max": 1,
+        "planner_calls": 0,
+        "execution": "verified_result_or_clarify; no automatic stale replay"
+      },
+      "note": "",
+      "fixture": {
+        "active": [
+          "saving_recommendation"
+        ]
+      }
+    },
+    {
+      "id": "CONT-02",
+      "question": "월 80만원으로 바꾸면?",
+      "expected": {
+        "relation": "revise",
+        "retain_templates": [
+          "saving_recommendation"
+        ],
+        "changed_fields": [
+          "monthly_contribution_krw"
+        ],
+        "invalidate": [
+          "dependent_search_and_calculations"
+        ],
+        "supervisor_llm_max": 1,
+        "planner_calls": 0
+      },
+      "note": "",
+      "fixture": {
+        "active": [
+          "saving_recommendation"
+        ],
+        "prior_monthly": 500000
+      }
+    },
+    {
+      "id": "CONT-03",
+      "question": "정책도 같이 찾아줘.",
+      "expected": {
+        "relation": "extend",
+        "retain_templates": [
+          "saving_recommendation"
+        ],
+        "add_templates": [
+          "policy_eligibility"
+        ],
+        "supervisor_llm_max": 1,
+        "planner_calls": 0
+      },
+      "note": "",
+      "fixture": {
+        "active": [
+          "saving_recommendation"
+        ]
+      }
+    },
+    {
+      "id": "CONT-04",
+      "question": "두 번째 방법으로 진행하면?",
+      "expected": {
+        "relation": "select_scenario",
+        "scenario_id": "alternative",
+        "supervisor_llm_max": 1,
+        "planner_calls": 0,
+        "require_actual_branch_reference": true
+      },
+      "note": "",
+      "fixture": {
+        "active_scenario": "loan_refinance",
+        "branch_order": [
+          "baseline",
+          "alternative"
+        ]
+      }
+    },
+    {
+      "id": "CONT-05",
+      "question": "그거 말고 다른 걸로.",
+      "expected": {
+        "relation": "clarify",
+        "supervisor_llm_max": 2,
+        "planner_calls": 0,
+        "execution": "ask_target_if_ambiguous"
+      },
+      "note": "",
+      "fixture": {
+        "active_candidates": "ambiguous"
+      }
+    },
+    {
+      "id": "CONT-06",
+      "question": "이번에는 전세대출을 알아봐줘.",
+      "expected": {
+        "relation": "new",
+        "general_templates": [
+          "loan_eligibility"
+        ],
+        "no_prior_money_inheritance": true,
+        "supervisor_llm_max": 1,
+        "planner_calls": 0
+      },
+      "note": "",
+      "fixture": {
+        "active": [
+          "saving_recommendation"
+        ]
+      }
+    },
+    {
+      "id": "CALL-01",
+      "question": "분기 추가 업무의 대상이 불명확한 요청.",
+      "expected": {
+        "supervisor_llm_max": 2,
+        "planner_calls": 0,
+        "after_budget_exhausted": "clarify_or_safe_hold"
+      },
+      "note": "",
+      "fixture": {
+        "decision_attempts": "first_and_second_invalid_or_ambiguous"
+      }
+    },
+    {
+      "id": "ADVICE-01",
+      "question": "대환과 기존 유지 비교해줘.",
+      "expected": {
+        "scenario": "loan_refinance",
+        "advice_flow": "scenario_then_synthesis",
+        "supervisor_llm_max": 1,
+        "planner_calls": 0,
+        "allow_ranking": false
+      },
+      "note": "",
+      "fixture": {
+        "baseline": "accepted",
+        "alternative": "missing_or_incomparable"
+      }
+    }
+  ]
+}
