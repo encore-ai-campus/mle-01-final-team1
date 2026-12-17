@@ -68,7 +68,8 @@ def prepare(supervisor, source, selection, fields, validator):
         # clarification for this narrow legacy case rather than substitute data.
         from agent.supervisor.planning.tasks.calculation_catalog import CALCULATIONS
         profile_aliases={f.rsplit('.',1)[1] for f in READ_FIELDS}
-        if (all(t in CALCULATIONS for t in req['template_ids'])
+        from agent.supervisor.planning.tasks.coverage import MODES
+        if (all(t in CALCULATIONS or t in MODES for t in req['template_ids'])
                 and not req['memory']['scopes']
                 and any(r['scope'] != 'authenticated_profile'
                         and r['field'] in profile_aliases
@@ -159,8 +160,13 @@ def prepare(supervisor, source, selection, fields, validator):
         selection.scope_collision=bool(overlapping)
         if ctx['questions'] and not overlapping:
             # Drop agent-side IDs; merge_pending_questions creates native IDs.
-            questions=public_questions(ctx['questions'])
-            selection.resolved_guidance['pending_questions']=validate_questions(questions)
+            # Explicit unresolved historical references are translated to the
+            # server-owned intended_subject question by native_runtime.enter.
+            from agent.supervisor.engine.execution.historical_runtime import required_specs
+            questions = [q for q in ctx['questions'] if not (
+                required_specs(selection) and 'context_reference' in q['fields'])]
+            if questions:
+                selection.resolved_guidance['pending_questions']=validate_questions(public_questions(questions))
         from agent.supervisor.engine.execution.prepared_resume import update_resume_context
         if update_resume_context(context, selection, source):
             src['consultation_context']=context

@@ -65,7 +65,8 @@ def validate_response(request, raw, compiler, *, seed=None):
             missing[key]='unavailable'
     memory_scopes={m['scope']:m for m in request['memory']['scopes']}
     for row in raw['memory_context']:
-        if not isinstance(row,dict) or set(row)!={'scope','retrieval_status','reference_status','items','reference_summary'}:
+        base={'scope','retrieval_status','reference_status','items','reference_summary'}
+        if not isinstance(row,dict) or set(row) not in (base, base|{'reference_targets'}):
             raise ContractError('MEMORY_SCHEMA')
         scope=row['scope']
         spec=memory_scopes.get(scope)
@@ -94,6 +95,8 @@ def validate_response(request, raw, compiler, *, seed=None):
             raise ContractError('REFERENCE_SOURCE_REQUIRED')
         if retrieval=='found' and not any(i['origin']=='memory' for i in row['items']):
             raise ContractError('FOUND_MEMORY_WITHOUT_EVIDENCE')
+        from agent.supervisor.context.continuity.historical import validate_reference_targets
+        validate_reference_targets(row, spec)
         memory[scope]=deepcopy(row)
     seen_q=set()
     seen_fields=set()

@@ -1,5 +1,8 @@
 """Adapt the existing Registry as the sole source of requirements and recipes."""
 from agent.supervisor.engine.semantic_contracts import Requirement, Template, ContractError
+from agent.supervisor.planning.tasks.coverage import DESCRIPTIONS
+from agent.supervisor.planning.scoped_execution import SUPPORTED
+from agent.supervisor.planning.scenarios.registry import draft_only
 
 # Semantic distinctions, not keyword routing. The original Registry remains authoritative.
 _DISTINCTIONS = {
@@ -61,6 +64,15 @@ def from_native():
         cat = ('calculation' if tid in CALCULATIONS else 'lookup' if tid in LOOKUPS else
                'information' if tid in INFO else 'control' if tid in {'general','custom','profile_update','context_correction','public_rate'} else 'consultation')
         description, exclusions = _DISTINCTIONS.get(tid, (t.pattern, ()))
+        if tid in DESCRIPTIONS:
+            description, exclusion = DESCRIPTIONS[tid]
+            exclusions = (exclusion,)
+        if tid == 'existing_contract_projection':
+            description = '기존 단일 예금·적금의 확정 약정 만기 수령액 또는 확인된 해지 정산금 계산. 실제 거래 아님.'
+        if tid in SUPPORTED:
+            description += ' 범위별 확인된 입력으로 독립 계산; 대출 상품 승인 및 실제 변경을 보장하지 않음.'
+        if draft_only(tid):
+            description += ' 현재 분기별 실행 계약 미검증으로 안내 전용.' 
         policy = 'required' if tid == 'context_correction' else 'none'
         purpose = (('이전 상담 및 설명 대상 식별',) if policy == 'required' else
                    ('상담 연속성에 필요한 이전 상담 문맥 확인',) if policy == 'if_relevant' else ())
@@ -69,6 +81,8 @@ def from_native():
             stage = 'calculation' if tid in {'saving_recommendation','deposit_allocation'} and r.stage=='intake' else r.stage
             reqs.append(Requirement(r.field,r.label,r.kind,stage,r.required,r.source))
         agents = ('fund',) if tid in CALCULATIONS else (spec.agent,) if tid in LOOKUPS else tuple(spec.agents) if tid in INFO else _CONSULTATION_AGENTS.get(tid, ())
+        if tid in SUPPORTED:
+            agents = ('fund',)
         result[tid] = Template(tid,t.title,description,tuple(reqs),tuple(t.reads),policy,purpose,
                                (spec.example,) if spec else (),tuple(exclusions),agents,t.mode,cat,t.version)
     if not result or 'custom' not in result:

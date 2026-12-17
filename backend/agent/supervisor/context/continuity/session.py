@@ -29,7 +29,7 @@ KEY = 'active_consultation_v1'
 MAX_TEMPLATES = 4
 MAX_FIELDS = 24
 # Only one unbranched monetary scope can be carried by the existing dispatcher.
-CARRY_SCOPES = {'saving_recommendation', 'deposit_allocation'}
+CARRY_SCOPES = {'saving_recommendation', 'deposit_allocation', 'financial_goal'}
 COEXIST = CARRY_SCOPES | {'policy_eligibility', 'policy_portfolio'}
 
 

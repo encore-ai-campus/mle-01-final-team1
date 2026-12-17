@@ -1,0 +1,183 @@
+{
+  "status": "design_only_not_runtime",
+  "decision_budget": {
+    "turn_attempt_max": 2,
+    "pass": "first call returns PASS and all general selections; no second call unless first invalid/ambiguous and budget remains",
+    "scenario": "first selects scenario and extension intent; second only unresolved branch-scoped additional templates; fixed templates from registry, not selected again",
+    "after_selection": "no supervisor LLM; algorithm only",
+    "budget_scope": "all supervisor LLM attempts including retry/exception; protected routes must migrate; specialists excluded"
+  },
+  "coverage_scope": {
+    "primary": [
+      "청년정책 공개 조회·추천·개인 조건 확인",
+      "예금·적금 공개 조회·추천·개인 자격·만기 계산",
+      "전세자금대출 정보·자격·가정 상환 계산",
+      "저축 목표·비상금·자금 배분·자산/부채 계획",
+      "보유 계약·대출 비교 및 사용자 지정 가정 계산",
+      "연속 상담과 승인/확인/범위 밖 처리"
+    ],
+    "catalog_search_confirmed": [
+      "deposit",
+      "savings",
+      "loan: jeonse only",
+      "youth policy"
+    ],
+    "not_assumed_supported": [
+      "신용대출/주택담보/자동차대출 실상품 검색",
+      "주식/ETF/펀드/가상자산/보험 실상품 추천 및 투자 매매",
+      "실제 가입·해지·대출 신청·승인·정책 수급 보장",
+      "규제 DSR/LTV·세무/법률 판정",
+      "비구조화 약관으로 해지정산·정책 지급액 임의 산출"
+    ],
+    "policy_topics": "지역·연령·취업·주거·교육·복지·자산형성 등은 정책 검색 조건이지 각각 별도 금융 템플릿이 아님. 데이터 조회 결과가 있어야 답변 가능."
+  },
+  "extension_rules": [
+    {
+      "class": "public_facts",
+      "template_ids": [
+        "product_lookup",
+        "product_facts_lookup",
+        "policy_lookup",
+        "policy_facts_lookup",
+        "info_compare"
+      ],
+      "admission": "현재 분기 원문 요청 또는 명시 독립 요청; 정확한 대상 확인. 기존 live allowlist만 실제 실행. 다른 분기에 확장할 때 public facts scope와 Final Advice binding 검증.",
+      "effect": "정보성 leaf; 자동으로 전략 Fund 선행/입력으로 사용하지 않음"
+    },
+    {
+      "class": "public_candidates",
+      "template_ids": [
+        "public_rate",
+        "product_search",
+        "institution_products",
+        "policy_search"
+      ],
+      "admission": "공개 조회 요청 명시, 상품 지원 도메인, 해당 branch scope/후보 예산 준수. 개인 조건을 자동 이용하지 않음.",
+      "effect": "독립 보조 조회; 전략 수치 합산 금지"
+    },
+    {
+      "class": "personalized",
+      "template_ids": [
+        "product_eligibility",
+        "policy_eligibility",
+        "policy_portfolio",
+        "loan_eligibility"
+      ],
+      "admission": "원문에 해당 분기 요청 명확, 인증/목적/정보 범위 검증, 대출 유형 카탈로그 지원. 없으면 확인 또는 보류.",
+      "effect": "자격 미확인과 후보 조건 구분. 확정 전략과 혼동 금지"
+    },
+    {
+      "class": "monetary",
+      "template_ids": [
+        "saving_recommendation",
+        "deposit_allocation",
+        "product_based_calculation",
+        "policy_benefit_projection",
+        "simple_calculation",
+        "savings_principal",
+        "deposit_allocation_calculation",
+        "loan_payment_calculation",
+        "cashflow_calculation",
+        "net_worth_calculation",
+        "debt_burden_calculation",
+        "housing_gap_calculation",
+        "goal_gap_calculation",
+        "savings_capacity_planning",
+        "financial_goal",
+        "existing_contract_projection",
+        "loan_prepayment_calculation",
+        "loan_capacity_calculation",
+        "asset_projection"
+      ],
+      "admission": "요청 명시, 목적별 typed field binding, 검증된 선행 결과/현금 출처, 독립 예산, task/branch 제한 및 Final Advice 개별 매핑 검증 전에는 보류.",
+      "effect": "조건부 업무 결합; 명시적 연결 없으면 전략 비교 수치 합산 금지"
+    },
+    {
+      "class": "forbidden_as_leaf",
+      "template_ids": [
+        "custom",
+        "general",
+        "context_correction",
+        "profile_update",
+        "multi_goal_planning",
+        "product_policy_combination",
+        "maintain_and_add",
+        "contract_switch",
+        "deposit_switch",
+        "policy_switch",
+        "loan_repayment",
+        "loan_refinance",
+        "debt_vs_savings",
+        "liquidity_crisis",
+        "contract_maturity",
+        "budget_reallocation",
+        "fixed_rate_comparison",
+        "goal_debt_allocation",
+        "goal_funding_comparison",
+        "savings_plan_comparison",
+        "housing_cost_comparison",
+        "multi_contract_reallocation"
+      ],
+      "admission": "상위 시나리오를 다시 가변 leaf로 선택하지 않는다. 별도 일반 설명·제어는 전체 상담 처리. 복합 로드맵/상호보완 템플릿은 독립 scope나 상위 조합 엔진에서 처리.",
+      "effect": "중첩 폭발 및 의미 변경 방지"
+    }
+  ],
+  "activation": "시나리오 고정/가변 템플릿 모두 선정 이후 immutable selection manifest. 정보의 존재 개수가 아니라 각 업무가 소비하는 유효한 값과 명시 목적을 검사. 필요한 관련 부가가 있으면 필터 강화, 허용된 조건부 업무 활성화. 미확인 부가는 생략하고 필수 누락은 안전하게 보류. 새로운 목표는 현재 턴 선정 때만 추가.",
+  "scope_policy": {
+    "key": [
+      "consultation_id",
+      "turn_id",
+      "branch_id_or_null",
+      "template_instance_id",
+      "field"
+    ],
+    "repeat_template": "동일 템플릿 ID 반복 선택이 필요한 별도 목표/계약은 instance별 scope 및 입력 바인딩이 확인되어야 한다. 현행 최대 4개 서로 다른 ID, 3 branch, 12 task(문서상)를 우회하지 않는다. 범위 초과는 명시적으로 나누거나 확인.",
+    "cross_branch": "공개 사실 공유만 현행 허용. private result 전달은 별도 typed contract 승인 전 금지. 동일 branch 선행 결과도 task/run/revision/acceptance 및 단위/범위 검증 필요.",
+    "partial": "현재 graph가 부분 실행/확인 질문 동시 발행을 표현하지 못하면 해당 상담 보류; 다른 업무를 성공 처리했다고 주장 금지."
+  },
+  "continuity_rules": [
+    {
+      "relation": "new",
+      "rules": "이전 금융 조건 자동 승계 금지; 인증 프로필의 관련 정보만 재검증"
+    },
+    {
+      "relation": "continue",
+      "rules": "검증된 이전 상담 참조로만 이유/설명. 새로운 공시 상태 문의라면 실제 재조회; 결과 없으면 확인"
+    },
+    {
+      "relation": "revise",
+      "rules": "명시한 변경값만 반영. 입력 소비자와 후행 업무 무효화. scope 동일성 검증 및 이전 결과 reuse native gate"
+    },
+    {
+      "relation": "extend",
+      "rules": "기존 목적 및 금액을 변경하지 않고 추가 업무만 선정. 시나리오 branch가 명확할 때만 결합; 기존 승인 결과의 재사용은 실제 계약 지원 시만"
+    },
+    {
+      "relation": "select_scenario",
+      "rules": "실제 기존 branch ID 및 원문 참조 확인. 선택은 거래/프로필 저장 동의가 아님"
+    },
+    {
+      "relation": "clarify",
+      "rules": "대상·기간·예산·분기·실제/가정·목표 유형 등이 모호하면 필요한 것만 질문. 새 의미 판단이 필요할 때만 남은 Decision 예산 사용"
+    },
+    {
+      "relation": "pending_answer_or_approval",
+      "rules": "기존 질문/승인 ID와 답변 일치 시 알고리즘 재개; 거부/취소 존중. 최초 템플릿 유지. 새 상담이면 일반 Decision."
+    },
+    {
+      "relation": "exclude_or_cancel",
+      "rules": "사용자 명시 중단/제외는 계획 상태 변경 또는 새 선택 처리. 핵심 선행 업무를 금지한 경우 대체 가능한 검증된 경로 또는 한계 표시. 실제 작업 취소·거래 취소를 혼동 금지."
+    }
+  ],
+  "multi_strategy": "두 전략을 모두 요청하면 각각 독립 상담 그룹으로 검토. 공유 예산이나 모든 조합 비교가 필요한 경우 기존 graph의 교차 범위 typed binding 및 비교 가능한 기준 없이는 명시 보류/분할. 시나리오를 하위 템플릿으로 다시 삽입하지 않는다.",
+  "runtime_promotion": [
+    "기존 47개와 16개 정의 및 골든셋 보존",
+    "Fund 실제 도구 입력/출력 및 Profile scope/field mapping 검증",
+    "현재 Dispatcher의 per-instance numeric binding 및 source run/revision, task 12/branch 3/selection 제한 확인",
+    "Final Advice 등록 strategy 및 advice_template_bindings 검증",
+    "현재 option allowlist와 별도 후보 범위 확장 검증",
+    "정상/예외 모든 Supervisor 턴 최대 2 LLM attempts, 이후 0 planner",
+    "기존 승인·메모리·검색·후보 예산·계약 안전 회귀 + 신규 coverage cases + live 평가 분리"
+  ],
+  "extension_allowlist_resolution": "시나리오별 proposed_variable_allowlist는 후보 명세이며 기존 current_selectable_options와 분리. 2차 Decision의 후보는 승인된 분기별 허용표로만 구성. 정보의 존재로 새 템플릿을 추가하지 않는다. 같은 템플릿의 선언된 variant/conditional task만 활성화한다. 별도 독립 요청은 전략의 숫자 비교 scope 밖으로 유지."
+}

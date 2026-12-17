@@ -46,15 +46,20 @@ def decision_for(tid='deposit_switch'):
 
 
 class ScenarioCompositionTests(unittest.TestCase):
-    def test_registry_preserves_47_intents_and_12_strategies(self):
+    def test_registry_preserves_54_intents_and_15_strategies(self):
         validate_registry()
-        self.assertEqual(len(REGISTRY), 47)
-        self.assertEqual(len(strategy_ids()), 12)
-        self.assertEqual(len(CORE), 9)
+        self.assertEqual(len(REGISTRY), 54)
+        self.assertEqual(len(strategy_ids()), 15)
+        from agent.supervisor.planning.scoped_execution import STRATEGIES
+        self.assertEqual(len(CORE), 14)
+        self.assertEqual(set(CORE), set(strategy_ids()) - {'fixed_rate_comparison'})
+        self.assertEqual(len(STRATEGIES), 5)
+        self.assertLessEqual(STRATEGIES, set(CORE))
         self.assertEqual(set(OPTIONS), set(CORE))
 
     def test_core_compiles_all_native_strategy_scopes(self):
-        for tid in CORE:
+        from agent.supervisor.planning.scoped_execution import STRATEGIES
+        for tid in set(CORE) - STRATEGIES:
             for facts in ({}, BASE):
                 with self.subTest(tid=tid, named=bool(facts)):
                     draft = compile_template(tid, '기존 계약 비교', facts)
@@ -75,7 +80,7 @@ class ScenarioCompositionTests(unittest.TestCase):
         self.assertIsNone(compile_template('policy_eligibility', '정책 추천', {})['scenario_state'])
         for tid in ('goal_debt_allocation', 'goal_funding_comparison'):
             draft = compile_template(tid, '목표 자금 비교', {})
-            self.assertEqual(draft['scenario_execution_policy'], 'guidance_only')
+            self.assertEqual(draft['scenario_execution_policy'], 'scoped_validated')
             self.assertEqual(draft['execution_blocker'], 'SCENARIO_AMOUNT_BINDING_NOT_VERIFIED')
         fixed = compile_template('fixed_rate_comparison', '금리 비교', {})
         self.assertEqual([t['agent'] for t in fixed['execution_plan']['tasks']], ['fund', 'fund'])

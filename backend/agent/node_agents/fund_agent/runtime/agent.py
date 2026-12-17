@@ -123,6 +123,9 @@ def _unbound_diagnostics(output,unbound):
 
 def run_calculations(request:dict,calls:list[dict],*,expected_tools=(),trusted=False,as_of=None)->dict:
     """LLM 없이 직접 동일한 실행기를 재현할 수 있는 진입점. trusted=True는 서버/테스트 전용이다."""
+    if not trusted and any(isinstance(c, dict) and any(str(c.get(k, '')).startswith('calculate_scoped_')
+            for k in ('name', 'tool_name')) for c in (calls or [])):
+        return _envelope_error(request,'failed','Scoped calculation requires a server-owned job')
     if not calls or len(calls)>32:return _envelope_error(request,'failed','유효한 계산 호출은 1~32개여야 합니다.')
     unbound=[]
     try:
@@ -173,6 +176,11 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
         as_of=as_of or datetime.now(timezone(timedelta(hours=9))).date()
         # A server-owned, exact, scoped pure task uses the same registered tools
         # and provenance parser, not an LLM-generated numerical argument.
+        from agent.supervisor.engine.execution.scoped_runtime import fund_calls
+        scoped_calls = fund_calls(request)
+        if scoped_calls is not None:
+            return run_calculations(request, scoped_calls,
+                expected_tools=tuple(c['name'] for c in scoped_calls), trusted=True, as_of=as_of)
         direct = deterministic_calls(request)
         if direct:
             output=run_calculations(request,direct,expected_tools=expected_tools,as_of=as_of)
@@ -191,7 +199,8 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
             output['warnings'].append(SWITCH_WARNING)
             return output
         if model is None:return _envelope_error(request,'failed','Tool Calling 모델 주입 필요')
-        bound=model.bind_tools([_schema_for(s) for s in manager.specs.values()]+[_missing_schema()],tool_choice='required')
+        bound=model.bind_tools([_schema_for(s) for s in manager.specs.values()
+            if not s.name.startswith('calculate_scoped_')]+[_missing_schema()],tool_choice='required')
         messages=[('system',SYSTEM_PROMPT),('human',json.dumps(selection_context(manager),ensure_ascii=False,default=str))]
         response=bound.invoke(messages,config=config) if config is not None else bound.invoke(messages)
         calls=getattr(response,'tool_calls',None) or []

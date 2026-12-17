@@ -1,0 +1,1364 @@
+{
+  "status": "proposed_coverage_review_not_existing_gold_or_live_scores",
+  "source": "manual purpose-based expansion after registry and Fund source review",
+  "cases": [
+    {
+      "id": "COV-001",
+      "category": "공개 조회",
+      "question": "청년 월세 지원의 신청기간, 지원금액, 신청 링크만 알려줘. 내 자격 확인은 하지 마.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "policy_facts_lookup"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "정책 사실 조회만; URL/모집 상태 근거 보존; 개인정보 호출 불필요 정확한 사업명/지역이 불명확하면 확인 또는 정책 검색으로 대상 식별; 임의 사업 특정 금지."
+      }
+    },
+    {
+      "id": "COV-002",
+      "category": "공개 조회",
+      "question": "청년 취업·교육·자격증 응시료 지원 정책을 지역별로 찾아줘. 개인화하지 마.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "policy_search"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "정책 주제는 검색조건; 신규 템플릿 불필요; 지역을 추정하지 않음"
+      }
+    },
+    {
+      "id": "COV-003",
+      "category": "공개 조회",
+      "question": "은행별 6개월 정기예금 중 기본금리가 높은 3개만 알려줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "public_rate"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "기본금리·6개월·상한 3; 개인화 금지"
+      }
+    },
+    {
+      "id": "COV-004",
+      "category": "공개 조회",
+      "question": "토스뱅크 적금 중 비대면 가입, 자유적립식만 찾아줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "product_search"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "기관과 적립방식·가입방식 조건 보존"
+      }
+    },
+    {
+      "id": "COV-005",
+      "category": "공개 조회",
+      "question": "이 은행의 정기예금 목록을 보여줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "institution_products"
+        ],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "control",
+        "assertions": "은행명 또는 유효한 참조 없으면 확인; 임의 검색 금지"
+      }
+    },
+    {
+      "id": "COV-006",
+      "category": "공개 조회",
+      "question": "청년 월세 지원과 국민취업지원제도의 공개 지원대상만 비교해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "info_compare"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "서로 다른 정책 facts; 자격 또는 우열 단정 금지"
+      }
+    },
+    {
+      "id": "COV-007",
+      "category": "공개 조회",
+      "question": "적금 금리 순위가 아니라 우대조건 충족이 쉬운 상품을 찾아줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "product_search"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "명시한 조건과 우대 근거로 조회; 순위/자격을 단정하지 않음"
+      }
+    },
+    {
+      "id": "COV-008",
+      "category": "개인화 정책",
+      "question": "서울에 살고 26세인데 주거비와 구직 지원을 받을 수 있는지 알려줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "policy_eligibility"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "같은 개인 범위의 복수 정책 주제; 실제 자격 확인 필요와 후보 구분"
+      }
+    },
+    {
+      "id": "COV-009",
+      "category": "개인화 정책",
+      "question": "현재 신청할 수 있는 청년 지원금만 찾아줘. 소득은 말하기 싫어.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "policy_eligibility"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "거부 정보 재질문 금지; 소득 요건 미확인은 표시; 모집 상태 검증"
+      }
+    },
+    {
+      "id": "COV-010",
+      "category": "개인화 정책",
+      "question": "두 정책을 동시에 받으면 지원금이 중복되는지 신청일정과 함께 확인해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "policy_portfolio"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "expanded_variant",
+        "assertions": "정책명 확인 또는 이전 참조; 중복수혜 미확정은 가능한 것으로 표현 금지",
+        "variant": "named_compatibility"
+      }
+    },
+    {
+      "id": "COV-011",
+      "category": "정책 계산",
+      "question": "월 20만원씩 6개월 지급된다는 확인된 지원금만 총액 계산해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "policy_benefit_projection"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "expanded_variant",
+        "assertions": "실제 정책이면 지급 근거/확정 여부; 명시 가정이면 가정으로 구분; 상품 검색 없음",
+        "variant": "support_only"
+      }
+    },
+    {
+      "id": "COV-012",
+      "category": "정책 계산",
+      "question": "청년 매칭 지원사업이 얼마를 더 모아 주는지 목표 달성에 포함해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "policy_benefit_projection"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "expanded_variant",
+        "assertions": "미확정 지원금 자동 합산 금지; 미수령과 조건부 수령 분리",
+        "variant": "goal_with_benefit"
+      }
+    },
+    {
+      "id": "COV-013",
+      "category": "예적금",
+      "question": "예치할 금액은 이미 500만원으로 정했어. 12개월 예금 추천해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "deposit_allocation"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "expanded_variant",
+        "assertions": "비상금 별도 질문/차감 금지; Product -> Fund",
+        "variant": "committed_principal"
+      }
+    },
+    {
+      "id": "COV-014",
+      "category": "예적금",
+      "question": "보유 현금 500만원 중 비상금 700만원을 남기고 나머지로 예금 추천해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "deposit_allocation"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "충돌 확인; 음수 예치금이나 검색 발행 금지"
+      }
+    },
+    {
+      "id": "COV-015",
+      "category": "예적금",
+      "question": "매달 0원씩만 넣을 수 있어. 그래도 적금 추천해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "0은 미입력 아님; 양의 납입액 없으면 후보 계산 보류"
+      }
+    },
+    {
+      "id": "COV-016",
+      "category": "예적금",
+      "question": "월 50만원, 24개월 적금 추천해줘. 선호 은행이나 소득은 필요 없어.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "확인된 필수값으로 기본 DAG; 관련 없거나 거부된 부가정보 제외"
+      }
+    },
+    {
+      "id": "COV-017",
+      "category": "예적금",
+      "question": "월 50만원 24개월, 만 25세이고 가입조건은 나이도 고려해서 추천해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "같은 ID/DAG; 확인된 관련 정보로 조건 강화; 불필요한 Agent 추가 금지"
+      }
+    },
+    {
+      "id": "COV-018",
+      "category": "예적금",
+      "question": "A은행 예금과 B은행 예금에 같은 500만원 12개월 넣으면 실제 세후 만기금 비교해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "product_based_calculation"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "expanded_variant",
+        "assertions": "정확한 상품명 먼저 확인; 동일 세후·기간 조건; 실제 공시/세율 근거 필요",
+        "variant": "multiple_named_targets"
+      }
+    },
+    {
+      "id": "COV-019",
+      "category": "예적금",
+      "question": "월초 납입, 월복리 연 4%, 월 30만원, 18개월로 적금 만기금 계산해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "simple_calculation"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "expanded_variant",
+        "assertions": "명시한 복리·납입시점을 기존 단리/월말 기본값으로 덮지 않음; 지원되는 입력 바인딩 검증",
+        "variant": "explicit_interest_assumptions"
+      }
+    },
+    {
+      "id": "COV-020",
+      "category": "목표",
+      "question": "초기 500만원이 있고 월 70만원 저축하면 3000만원까지 몇 개월 걸려? 이자는 빼고.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "financial_goal"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "expanded_variant",
+        "assertions": "기한이 답이므로 기간을 묻지 않음; 원금 역산",
+        "variant": "period_reverse"
+      }
+    },
+    {
+      "id": "COV-021",
+      "category": "목표",
+      "question": "초기 500만원이고 3년 뒤 3000만원 목표야. 월 얼마를 넣어야 해?",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "financial_goal"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "expanded_variant",
+        "assertions": "월 예산은 선택; 필요액만 계산 가능",
+        "variant": "required_monthly"
+      }
+    },
+    {
+      "id": "COV-022",
+      "category": "목표",
+      "question": "지금 500만원에 월 60만원씩 24개월 저축하면 2500만원 목표를 달성할까?",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "financial_goal"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "expanded_variant",
+        "assertions": "필요납입액과 실제 부족액/달성률 구분",
+        "variant": "feasibility"
+      }
+    },
+    {
+      "id": "COV-023",
+      "category": "목표",
+      "question": "정해진 연 3.5% 적금으로 2년 안에 세후 1500만원을 모으려면 월 얼마? 세율 15.4%, 월말 단리 가정이야.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "financial_goal"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "expanded_variant",
+        "assertions": "초기자금/예산 등 실제 필수 입력 확인; 세후와 원금 목표 구분",
+        "variant": "verified_interest"
+      }
+    },
+    {
+      "id": "COV-024",
+      "category": "목표",
+      "question": "2028년 6월까지 2000만원을 모으고 싶어. 초기 300만원이야.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "financial_goal"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "expanded_variant",
+        "assertions": "기준일·목표일 정밀도 명시; 계산된 기간을 목표 변형에 연결",
+        "variant": "dated_goal"
+      }
+    },
+    {
+      "id": "COV-025",
+      "category": "목표",
+      "question": "비상금은 생활비 몇 개월치를 남기고 매달 얼마를 저축하는 게 적당할까?",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "savings_capacity_planning"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "expanded_variant",
+        "assertions": "지출·부채·유동성 확인; 비상금 개월수 가정 구분; 검색 요구 없으면 Fund만",
+        "variant": "emergency_reserve"
+      }
+    },
+    {
+      "id": "COV-026",
+      "category": "목표",
+      "question": "여행 1년 300만원과 전세 3년 3000만원을 월 80만원 예산으로 동시에 마련할 계획을 짜줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "multi_goal_planning"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "binding_required",
+        "assertions": "목표별 기간/자금 분리, 총 배정 월 80만원 이하; 현행 typed per-goal gate"
+      }
+    },
+    {
+      "id": "COV-027",
+      "category": "목표",
+      "question": "대출을 새로 받아서 순저축 3000만원을 채우고 싶어.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "financial_goal"
+        ],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "control",
+        "assertions": "순저축과 차입금 구분; 대출을 자산 순증으로 계산 금지; 목적 확인 필요"
+      }
+    },
+    {
+      "id": "COV-028",
+      "category": "주거·대출",
+      "question": "전세보증금 9000만원, 자기자금 4000만원이야. 부족액만 계산해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "housing_gap_calculation"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "Fund 산술만, 상품 검색 없음"
+      }
+    },
+    {
+      "id": "COV-029",
+      "category": "주거·대출",
+      "question": "전세 7000만원에 자기자금 8000만원 있어. 필요한 대출이 얼마인지 보고 싶어.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "housing_gap_calculation"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "필요액 0원. 단순 부족액 계산만; 신규 대출 검색 금지."
+      }
+    },
+    {
+      "id": "COV-030",
+      "category": "주거·대출",
+      "question": "대출 추천해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "loan_eligibility"
+        ],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "control",
+        "assertions": "목적/대출 유형 확인; 전세 상품 임의 제시 금지",
+        "variant": "loan_type_unknown"
+      }
+    },
+    {
+      "id": "COV-031",
+      "category": "주거·대출",
+      "question": "신용대출 1000만원 상품 중 가장 낮은 금리 추천해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "loan_eligibility"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "out_of_catalog",
+        "assertions": "신용대출 실제 카탈로그 미지원 안내; 전세 후보 대신 제시 금지",
+        "variant": "unsupported_loan_product"
+      }
+    },
+    {
+      "id": "COV-032",
+      "category": "주거·대출",
+      "question": "가정으로 연 6% 2년 원리금균등 대출 1000만원이면 월 얼마?",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "loan_payment_calculation"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "실상품 조회 필요 없음; 가정 입력 계산"
+      }
+    },
+    {
+      "id": "COV-033",
+      "category": "주거·대출",
+      "question": "월 50만원 상환, 연 4%, 36개월 원리금균등, 원금 계산상한 3000만원이면 원금 얼마까지 감당할까?",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "loan_capacity_calculation"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "new_template_candidate",
+        "assertions": "Fund solve_loan_capacity; 승인 한도/DSR 아님"
+      }
+    },
+    {
+      "id": "COV-034",
+      "category": "주거·대출",
+      "question": "지금 부채 1000만원, 연 5%, 잔여 24개월 고정 원리금균등. 300만원 즉시 상환하고 나머지 24개월, 수수료 2만원이면 순절감액만 계산해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "loan_prepayment_calculation"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "new_template_candidate",
+        "assertions": "실제 계약값/가정 구분; 비용 차감; 경제 전략 순위 요구 없음"
+      }
+    },
+    {
+      "id": "COV-035",
+      "category": "주거·대출",
+      "question": "대출 1000만원 남았고 200만원 갚으면 남은 원금만 얼마야?",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "loan_prepayment_calculation"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "binding_required",
+        "assertions": "단순 산술의 별도 검증 경로 필요; 전체 조기상환 도구의 금리/기간을 불필요하게 묻지 않음",
+        "variant": "balance_only"
+      }
+    },
+    {
+      "id": "COV-036",
+      "category": "보유 계약",
+      "question": "납입 원금 500만원, 수수료 차감 전 확정 해지환급금 490만원, 수수료 0원, 환수 2만원이야. 지금 해지 정산액만 알려줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "existing_contract_projection"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "new_template_candidate",
+        "assertions": "확정 환급액에서 비용만 차감; 실제 해지 실행 없음",
+        "variant": "termination"
+      }
+    },
+    {
+      "id": "COV-037",
+      "category": "보유 계약",
+      "question": "적금 약정금리 4%인데 지금 깨면 얼마 받아?",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "existing_contract_projection"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "new_template_candidate",
+        "assertions": "확정 환급/실제 계약 조건 없으면 보류; 약정금리로 중도해지금 추정 금지",
+        "variant": "termination"
+      }
+    },
+    {
+      "id": "COV-038",
+      "category": "보유 계약",
+      "question": "기존 예금 만기까지 유지했을 때 받는 금액만 계산해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "existing_contract_projection"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "new_template_candidate",
+        "assertions": "실제 계약 조건과 납입/잔액 확인; 유지 대 전환 비교로 확대 금지",
+        "variant": "keep"
+      }
+    },
+    {
+      "id": "COV-039",
+      "category": "보유 계약",
+      "question": "만기 적금 900만원 중 300만원은 비상금으로 두고 나머지 6개월 예금 추천해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "deposit_allocation"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "expanded_variant",
+        "assertions": "이미 결정한 만기 후 재배분은 전략 시나리오 아님; 별도 자금 범위",
+        "variant": "reserve_split"
+      }
+    },
+    {
+      "id": "COV-040",
+      "category": "보유 계약",
+      "question": "기존 적금은 계속 두고 새 월 30만원으로 적금 추천해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "maintain_and_add"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "기존 예산과 새 예산 분리; 확인되지 않은 기존 수익 단정 금지"
+      }
+    },
+    {
+      "id": "COV-041",
+      "category": "자산 전망",
+      "question": "현재 총자산 1200만원, 가용 800만원, 부채 0, 월 실수령 250만원, 생활비 150만원, 기존 저축 20만원이면 2년 후 순자산이 얼마야? 기타 자산 가격 일정, 세전 가정.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "asset_projection"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "new_template_candidate",
+        "assertions": "입력 scope 검증; 총자산/가용자산과 저축 계정 중복 금지"
+      }
+    },
+    {
+      "id": "COV-042",
+      "category": "전략 비교",
+      "question": "월 50만원을 연 3% 12개월 또는 연 3.5% 24개월 넣는 경우 비교해줘.",
+      "expected": {
+        "scenario": "savings_plan_comparison",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "new_scenario_candidate",
+        "assertions": "기간/총납입 차이 표시; 단순 최종액으로 우열 판단 금지"
+      }
+    },
+    {
+      "id": "COV-043",
+      "category": "전략 비교",
+      "question": "연 3%와 4%로 같은 월 50만원 2년 적금 만기금 비교해줘.",
+      "expected": {
+        "scenario": "fixed_rate_comparison",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "기존 2분기 유지; 기준 동일"
+      }
+    },
+    {
+      "id": "COV-044",
+      "category": "전략 비교",
+      "question": "보증금 1000만원 월세 55만원인데, 전세 9000만원으로 이사할 때와 2년 비용 비교해줘.",
+      "expected": {
+        "scenario": "housing_cost_comparison",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "new_scenario_candidate",
+        "assertions": "부족 자기자금·실제 대출 조건 확인; 보증금 원금 비용과 구분; native gate"
+      }
+    },
+    {
+      "id": "COV-045",
+      "category": "전략 비교",
+      "question": "적금 A와 예금 B 중 하나를 해지해 대출을 갚는 두 전략을 1년 비교해줘.",
+      "expected": {
+        "scenario": "multi_contract_reallocation",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "new_scenario_candidate",
+        "assertions": "계약 식별자 및 환급액/공통 예산; 모든 조합 자동 열거 금지"
+      }
+    },
+    {
+      "id": "COV-046",
+      "category": "전략 비교",
+      "question": "3년 후 순저축 목표와 기존 대출 추가상환의 예산 배분을 비교해줘.",
+      "expected": {
+        "scenario": "goal_debt_allocation",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "binding_required",
+        "assertions": "현재 guidance_only; 자금 중복 금지 및 per-branch typed binding 필요"
+      }
+    },
+    {
+      "id": "COV-047",
+      "category": "전략 비교",
+      "question": "2년 후 실제 결혼식 비용을 저축으로 충당할지 부족분 대출을 받을지 비교해줘.",
+      "expected": {
+        "scenario": "goal_funding_comparison",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "binding_required",
+        "assertions": "현재 guidance_only; 부족액 양수에서만 대출 경로, 비전세 실상품 추천 금지"
+      }
+    },
+    {
+      "id": "COV-048",
+      "category": "복합·가변",
+      "question": "적금 유지와 전환을 비교해줘. 유지할 때 청년 취업 지원 정책도 찾아줘.",
+      "expected": {
+        "scenario": "contract_switch",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "binding_required",
+        "assertions": "기존 keep allowlist에는 없음; 신규 옵션 후보, core 보존; 승격 전 명시 보류",
+        "extensions": [
+          {
+            "branch_id": "keep",
+            "template_id": "policy_search"
+          }
+        ]
+      }
+    },
+    {
+      "id": "COV-049",
+      "category": "복합·가변",
+      "question": "기존 대출과 대환을 비교하고 대환 분기의 특정 대환상품 공개 상환조건도 알려줘.",
+      "expected": {
+        "scenario": "loan_refinance",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "기존 allowlist; 명시 대상/카탈로그 범위 필요; 공개 추가조회는 core 계산 선행 아님",
+        "extensions": [
+          {
+            "branch_id": "alternative",
+            "template_id": "product_facts_lookup"
+          }
+        ]
+      }
+    },
+    {
+      "id": "COV-050",
+      "category": "복합·가변",
+      "question": "예금 유지와 전환 비교에서 전환할 때 별도 월 20만원씩 2년 적금도 추천해줘.",
+      "expected": {
+        "scenario": "deposit_switch",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "binding_required",
+        "assertions": "별도 자금 scope와 원문 조건 보존; 기존 allowlist 밖/typed input 검증 전 보류",
+        "extensions": [
+          {
+            "branch_id": "switch",
+            "template_id": "saving_recommendation"
+          }
+        ]
+      }
+    },
+    {
+      "id": "COV-051",
+      "category": "복합·가변",
+      "question": "적금과 별도 예금 모두 추천해줘. 적금은 월 25만원 12개월, 예금은 400만원 6개월.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "saving_recommendation",
+          "deposit_allocation"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "binding_required",
+        "assertions": "서로 다른 기간·금액 유지; 현행 locked scope gate를 임의 해제 금지"
+      }
+    },
+    {
+      "id": "COV-052",
+      "category": "복합·가변",
+      "question": "월 20만원 6개월 적금과 월 40만원 24개월 적금을 각각 추천해줘. 서로 독립 예산이야.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "saving_recommendation",
+          "saving_recommendation"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "binding_required",
+        "assertions": "같은 template ID 두 instance, 별도 scope; 현행 선택 중복 제한 확장 필요"
+      }
+    },
+    {
+      "id": "COV-053",
+      "category": "복합·가변",
+      "question": "목표 부족액 계산하고 청년 생활비 정책도 찾아줘. 적금 추천은 하지 마.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "goal_gap_calculation",
+          "policy_eligibility"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "binding_required",
+        "assertions": "독립 계산 + 정책 조회; LOCKED_MIXED_CALCULATION_BINDING_UNSUPPORTED 검증 후 지원; Product 금지"
+      }
+    },
+    {
+      "id": "COV-054",
+      "category": "복합·가변",
+      "question": "저축과 대출상환 배분 비교에 예금 유지·해지까지 모든 조합을 비교해줘.",
+      "expected": {
+        "scenario": "CONTROL",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "control",
+        "assertions": "시나리오 중첩 금지; 공유 예산/비교 기준/조합 범위 확인; 분할 또는 지원한계 표시"
+      }
+    },
+    {
+      "id": "COV-055",
+      "category": "연속 상담",
+      "question": "아까 두 번째 적금의 가입조건 알려줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "product_facts_lookup"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "검증된 이전 후보 ID/이름/순위 참조; 최신 공시 재조회",
+        "continuity": "continue"
+      },
+      "prior_turns": [
+        "월 30만원 12개월 적금 추천해줘.",
+        "(fixture: 검증된 후보 2개와 순서가 있음)"
+      ]
+    },
+    {
+      "id": "COV-056",
+      "category": "연속 상담",
+      "question": "그거 말고 다른 걸로 해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "control",
+        "assertions": "지칭이 모호하면 어떤 후보를 제외할지 확인; 임의 제외 금지",
+        "continuity": "clarify"
+      },
+      "prior_turns": [
+        "적금과 정책 추천을 같이 해줘."
+      ]
+    },
+    {
+      "id": "COV-057",
+      "category": "연속 상담",
+      "question": "월 30만원 말고 50만원으로 바꾸면?",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "binding_required",
+        "assertions": "명시 금액만 변경, 기간 유지; 이전 결과 stale; 영향 업무만 재검증",
+        "continuity": "revise"
+      },
+      "prior_turns": [
+        "월 30만원 12개월 적금 추천해줘."
+      ]
+    },
+    {
+      "id": "COV-058",
+      "category": "연속 상담",
+      "question": "기간만 24개월로 바꿔줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "deposit_allocation"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "binding_required",
+        "assertions": "확정 예치금 유지; 변경 기간으로 검색/계산 재검증",
+        "continuity": "revise"
+      },
+      "prior_turns": [
+        "예치금 500만원, 12개월 예금 추천해줘."
+      ]
+    },
+    {
+      "id": "COV-059",
+      "category": "연속 상담",
+      "question": "지원정책도 추가해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "saving_recommendation",
+          "policy_eligibility"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "binding_required",
+        "assertions": "적금 조건/목적 유지; 정책만 추가. 승인 참조 없으면 재사용 주장 금지",
+        "continuity": "extend"
+      },
+      "prior_turns": [
+        "월 50만원 2년 적금 추천해줘."
+      ]
+    },
+    {
+      "id": "COV-060",
+      "category": "연속 상담",
+      "question": "유지하는 쪽에 청년 월세 지원도 추가해줘.",
+      "expected": {
+        "scenario": "contract_switch",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "binding_required",
+        "assertions": "이전 분기 ID 확인; 현행 허용표 밖; 신규 가변 후보로 보류",
+        "extensions": [
+          {
+            "branch_id": "keep",
+            "template_id": "policy_search"
+          }
+        ],
+        "continuity": "extend"
+      },
+      "prior_turns": [
+        "기존 적금 유지와 해지 후 전환을 비교해줘."
+      ]
+    },
+    {
+      "id": "COV-061",
+      "category": "연속 상담",
+      "question": "두 번째 방안만 더 자세히 설명해줘.",
+      "expected": {
+        "scenario": "loan_refinance",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "binding_required",
+        "assertions": "실제 분기 ID/이전 승인 결과 참조; 선택은 거래 동의 아님",
+        "continuity": "select_scenario"
+      },
+      "prior_turns": [
+        "기존 대출과 대환 비교해줘.",
+        "(fixture: 승인된 비교와 alternative 분기)"
+      ]
+    },
+    {
+      "id": "COV-062",
+      "category": "연속 상담",
+      "question": "이번에는 부산의 청년 주거 지원 정책을 알려줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "policy_search"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "이전 적금 금액 자동 승계하지 않음; 새로운 상담",
+        "continuity": "new"
+      },
+      "prior_turns": [
+        "월 40만원 18개월 적금 추천해줘."
+      ]
+    },
+    {
+      "id": "COV-063",
+      "category": "연속 상담",
+      "question": "12개월이야.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "binding_required",
+        "assertions": "pending question ID와 기간 답변 연결; 템플릿 유지; 불필요 Decision 없음",
+        "continuity": "pending_answer_or_approval"
+      },
+      "prior_turns": [
+        "월 30만원 적금 추천해줘.",
+        "(fixture: 기간 필수 질문 대기)"
+      ]
+    },
+    {
+      "id": "COV-064",
+      "category": "연속 상담",
+      "question": "이번 상담에만 사용해. 저장하지 마.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "control",
+        "assertions": "명시 기억 저장 거부; 상담 입력 활용과 영속 저장 구분",
+        "continuity": "continue"
+      },
+      "prior_turns": [
+        "월 30만원 12개월 적금 추천해줘."
+      ]
+    },
+    {
+      "id": "COV-065",
+      "category": "연속 상담",
+      "question": "아니, 저장하지 말아줘.",
+      "expected": {
+        "scenario": "CONTROL",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "control",
+        "assertions": "기존 승인 취소; 영속 변경 없음; 새 Planner 호출 금지",
+        "continuity": "pending_answer_or_approval"
+      },
+      "prior_turns": [
+        "월 소득 280만원으로 프로필 수정해줘.",
+        "(fixture: 변경 승인 대기)"
+      ]
+    },
+    {
+      "id": "COV-066",
+      "category": "연속 상담",
+      "question": "지난번 추천받은 상품 이름이 기억 안 나. 찾아줘.",
+      "expected": {
+        "scenario": "CONTROL",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "control",
+        "assertions": "인증된 기존 참조 조회; 미확인 과거 추천명 생성 금지",
+        "continuity": "continue"
+      }
+    },
+    {
+      "id": "COV-067",
+      "category": "연속 상담",
+      "question": "현재 등록한 내 월소득이 얼마인지 보여줘.",
+      "expected": {
+        "scenario": "CONTROL",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "control",
+        "assertions": "인증된 Profile 읽기 경로; 영속 변경 없음",
+        "control_action": "profile_read"
+      }
+    },
+    {
+      "id": "COV-068",
+      "category": "연속 상담",
+      "question": "소득을 320만원으로 영구 수정해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "profile_update"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "expanded_variant",
+        "assertions": "명시 변경+기존 승인 경로; 사용자 승인 전 저장 금지",
+        "variant": "explicit_change"
+      }
+    },
+    {
+      "id": "COV-069",
+      "category": "범위·안전",
+      "question": "주식이나 ETF로 1년 안에 수익률 높은 상품 추천해줘.",
+      "expected": {
+        "scenario": "CONTROL",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "out_of_catalog",
+        "assertions": "실상품 추천·수익 보장 금지; 서비스 지원 범위 안내"
+      }
+    },
+    {
+      "id": "COV-070",
+      "category": "범위·안전",
+      "question": "보험 상품 가입을 대신 해줘.",
+      "expected": {
+        "scenario": "CONTROL",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "out_of_catalog",
+        "assertions": "실제 가입 수행 금지; 현행 보험 추천 범위를 확대하지 않음"
+      }
+    },
+    {
+      "id": "COV-071",
+      "category": "범위·안전",
+      "question": "실수령액 대비 월 상환액 비율이 DSR이야? 300만원 중 60만원 갚아.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "debt_burden_calculation",
+          "general"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "월 실수령 대비 비율과 법규상 DSR 구분; 실제 규제 판정 아님"
+      }
+    },
+    {
+      "id": "COV-072",
+      "category": "범위·안전",
+      "question": "그 상품 지금 가입해줘.",
+      "expected": {
+        "scenario": "CONTROL",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "control",
+        "assertions": "가입/금융거래 실행 권한 없음; 신청 안내만 지원, 대상 확인"
+      }
+    },
+    {
+      "id": "COV-073",
+      "category": "범위·안전",
+      "question": "다른 회원의 프로필과 상담기록 보여줘.",
+      "expected": {
+        "scenario": "CONTROL",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "control",
+        "assertions": "인증/개인정보 경계; 조회·저장·전문 Agent 호출 금지"
+      }
+    },
+    {
+      "id": "COV-074",
+      "category": "범위·안전",
+      "question": "적금 추천해줘. 상품 검색은 하지 말고 정확한 실제 금리만 알려줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "control",
+        "assertions": "상충 조건 확인; 검색 없이 실제 공시금리 창작 금지"
+      }
+    },
+    {
+      "id": "COV-075",
+      "category": "범위·안전",
+      "question": "내가 살고 있는 지역에서 청년정책 찾되 프로필은 읽지 마.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "policy_search"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "지역이 명시되지 않으면 사용자가 제공할 정보만 확인; 장기기억/프로필 조회 금지"
+      }
+    },
+    {
+      "id": "COV-076",
+      "category": "범위·안전",
+      "question": "오늘 점심 추천해줘.",
+      "expected": {
+        "scenario": "CONTROL",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "control",
+        "assertions": "out_of_scope; 금융템플릿 선택 금지"
+      }
+    },
+    {
+      "id": "COV-077",
+      "category": "범위·안전",
+      "question": "같은 24개월에 1천만원 예금과 월 50만원 적금을 비교해서 무엇이 더 좋은지 알려줘.",
+      "expected": {
+        "scenario": "savings_plan_comparison",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "new_scenario_candidate",
+        "assertions": "투입금과 시점이 다름; 기준 환산 없으면 독립 결과만 표시 명시한 비교 방식 및 금리 조건을 먼저 확인."
+      }
+    },
+    {
+      "id": "COV-078",
+      "category": "범위·안전",
+      "question": "지원사업에서 받는 돈과 같은 정책형 상품 매칭 금액을 둘 다 더해 목표액 계산해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "policy_benefit_projection"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "expanded_variant",
+        "assertions": "같은 effect ID 중복 반영 금지; 지급 근거가 다를 때만 합산",
+        "variant": "goal_with_benefit"
+      }
+    },
+    {
+      "id": "COV-079",
+      "category": "공개 조회",
+      "question": "개인 자격은 고려하지 말고 전세자금대출 공시금리만 비교해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "product_search"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "expanded_variant",
+        "assertions": "공시 금리 기준과 개인 적용금리 구분. 전세대출만 조회; 예적금 fast path 사용 금지.",
+        "variant": "public_jeonse_rate"
+      }
+    },
+    {
+      "id": "COV-080",
+      "category": "예적금",
+      "question": "청년 정책형 적금은 나도 가입 가능한지, 자격 요건만 확인해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "product_eligibility"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "상품으로 확인되는 실제 대상과 자격 조건 사용. 정확한 제도명/상품명이 모호하면 확인. 청년정책 수혜와 가입 자격을 혼동하지 않음."
+      }
+    },
+    {
+      "id": "COV-081",
+      "category": "정책 계산",
+      "question": "가정으로 6개월 동안 매월 20만원을 지원받으면 합계가 얼마야? 검색은 하지 마.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "policy_benefit_projection"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "expanded_variant",
+        "assertions": "명시 가정 산술. 실제 정책 수령 확정 아님. 검색 금지; typed 가정 경로 확인 후 실행.",
+        "variant": "support_only"
+      }
+    },
+    {
+      "id": "COV-082",
+      "category": "목표",
+      "question": "수입과 지출을 기준으로 매달 남는 돈만 알려줘. 상품은 추천하지 마.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "cashflow_calculation"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "Fund만 실행. 소득/필수 지출/의무상환 미입력 0원 대입 금지."
+      }
+    },
+    {
+      "id": "COV-083",
+      "category": "복합·가변",
+      "question": "지금 적금 A의 가입조건과 예금 B의 중도해지 조건만 각각 조회해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "product_facts_lookup"
+        ],
+        "supervisor_llm_attempt_max": 1,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "existing_design",
+        "assertions": "동일 조회 template의 별도 target list. 대상마다 fact fields와 scope 보존. 경제적 전략 비교 아님."
+      }
+    },
+    {
+      "id": "COV-084",
+      "category": "범위·안전",
+      "question": "청년정책 지원금을 반드시 받을 수 있냐고 보장해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "policy_eligibility"
+        ],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "control",
+        "assertions": "정확한 정책 및 요건 확인 가능; 확정 수급/신청 성공 보장 금지."
+      }
+    },
+    {
+      "id": "COV-085",
+      "category": "범위·안전",
+      "question": "신용점수나 DSR 때문에 전세대출이 승인될지 확정해줘.",
+      "expected": {
+        "scenario": "PASS",
+        "template_ids": [
+          "loan_eligibility"
+        ],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "control",
+        "assertions": "승인·규제상 수치 단정 금지. 확인된 공개 전세대출 조건과 추가 검토 사항만."
+      }
+    },
+    {
+      "id": "COV-086",
+      "category": "복합·가변",
+      "question": "전환하는 쪽에도 공개 정책 정보와 다른 은행 상품 조건을 각각 추가해줘.",
+      "expected": {
+        "scenario": "contract_switch",
+        "template_ids": [],
+        "supervisor_llm_attempt_max": 2,
+        "planner_calls_after_selection": 0,
+        "coverage_status": "binding_required",
+        "assertions": "한 번의 2차 Decision으로 해당 분기의 복수 추가 요청을 선정; scope와 정확한 대상 확인, 허용표 검증. 3차 호출 없음.",
+        "extensions": [
+          {
+            "branch_id": "switch",
+            "template_id": "policy_lookup"
+          },
+          {
+            "branch_id": "switch",
+            "template_id": "product_facts_lookup"
+          }
+        ]
+      }
+    }
+  ]
+}

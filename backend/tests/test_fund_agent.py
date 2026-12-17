@@ -257,7 +257,9 @@ class AdapterAndAgentTests(unittest.TestCase):
                   'calculate_deposit_maturity','calculate_early_repayment','calculate_early_termination','calculate_funding_gap','calculate_goal_amount',
                   'calculate_housing_funding_gap','calculate_loan_schedule','calculate_net_worth','calculate_policy_benefit','calculate_savings_principal',
                   'calculate_savings_capacity','calculate_savings_maturity','calculate_savings_principal','calculate_strategy_assets','calculate_switch_break_even_rate','calculate_target_horizon',
-                  'estimate_savings_termination','project_future_assets','solve_goal_period','solve_loan_capacity','solve_savings_goal'}
+                  'estimate_savings_termination','project_future_assets','solve_goal_period','solve_loan_capacity','solve_savings_goal',
+                  'calculate_scoped_goal_funding','calculate_scoped_goal_debt',
+                  'calculate_scoped_reallocation','calculate_scoped_housing_cost'}
         self.assertEqual(set(specs),expected);self.assertTrue(all(s.description and s.schema.model_fields for s in specs.values()))
     def test_document_candidate_rate(self):
         r=req(upstream_results=candidate_result([deposit_candidate()]));idx=candidate_index(r);values,meta=candidate_terms(idx['product/r_product/c1'],kind='deposit',principal_krw=5000000)

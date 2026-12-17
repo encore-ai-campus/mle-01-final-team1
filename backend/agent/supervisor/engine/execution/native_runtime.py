@@ -1,8 +1,8 @@
 """Native runtime adapter. Native Plan/Finalize and parent Graph remain authoritative.
 
 A semantic classification never authorizes a write, scenario, or executable task.
-This module runs only in a fresh unbranched consultation. Existing approval,
-continuation, comparison, and recovery routes retain their native behavior.
+Fresh confirmed template selections compile to deterministic native plans.
+Existing approval, protected historical state and recovery paths retain their native behavior.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from agent.supervisor.context.continuity.relation import validate_relation, FOLL
 from agent.supervisor.planning.semantic.catalog import from_native
 from agent.supervisor.planning.semantic.composer import compose, scope_fields
 from agent.supervisor.context.profile.resolver import validate_response, public_questions
-from agent.supervisor.planning.scenarios.registry import is_strategy, draft_only
+from agent.supervisor.planning.scenarios.registry import is_strategy, draft_only, scenario_recipe
 
 # Only these existing recipes may be promoted from semantic classification.
 # Other selections guide the native planner; no new scenario or approval path.
@@ -52,6 +52,9 @@ class Selected:
     active_context: dict | None = None
     template_context: dict | None = None
     scenario_options: tuple[Option, ...] = ()
+    locked: bool = False
+    locked_diagnostics: dict | None = None
+    scoped_context: dict | None = None
 
     def guidance(self):
         return {
@@ -67,14 +70,14 @@ class Selected:
             'scenario_template': self.scenario_template,
             'scenario_composition': composition_view(self.scenario_template),
             'scenario_options': option_view(self.scenario_options),
-            'scenario_execution_policy': ('guidance_only' if draft_only(self.scenario_template) else 'native_validated') if self.scenario_template else None,
+            'scenario_execution_policy': scenario_recipe(self.scenario_template).execution_policy if self.scenario_template else None,
             'allowed_agents': sorted(self.allowed_agents) if self.allowed_agents is not None else None,
             'memory_opt_out': bool(self.route.memory_opt_out),
             'requirements': ({k: deepcopy(self.request[k]) for k in
                  ('required_information', 'optional_information', 'conditional_information', 'memory')}
                  if self.request else {}),
             **({'resolved_context': deepcopy(self.resolved_guidance)} if self.resolved_guidance is not None else {}),
-            'instruction': ('서버 검증과 사용자 원문이 우선. 분류와 템플릿은 실행 명세 초안이다. '
+            'instruction': ('서버 검증과 사용자 원문이 우선. 확정 템플릿의 구조를 보존한다. '
                 '각 업무의 금액·기간·목표를 구분하고 명시적 제외를 지킨다. '
                 '정보가 없는 선택정보는 질문하거나 실행을 중단하지 않는다. '
                 '기억은 이전 상담 문맥에만 사용하며 현재 추천 필터·리랭킹·금리·계약·자격으로 자동 반영하지 않는다. '
@@ -127,19 +130,21 @@ def choose(supervisor, source, question, rule_id, *, busy, continuing, fast, sce
     scoped = ctx.get('scoped_registry') or {}
     active = active_snapshot(source)
     followup=False
+    strict = getattr(supervisor, "strict_runtime", False)
     # Keep existing verified contract/independent multi-goal paths authoritative.
     # A single goal may select a new comparison, but never reinterpret a reported contract.
-    if scoped.get('reported_holding') or ctx.get('reported_contracts_v2') or len(scoped.get('goals') or [])>1:
+    if not strict and (ctx.get('reported_contracts_v2') or scoped.get('reported_holding')
+            or len(scoped.get('goals') or []) > 1 or rule_id in {'profile_update', 'context_correction'}):
         return None
-    scoped_existing=bool(scoped.get('goals'))
-    scenario_candidate=scenario_aware and (is_strategy(rule_id) or rule_id=='financial_goal' or (scoped_existing and rule_id not in LEGACY_PROTECTED))
-    if scoped_existing and not scenario_candidate and active is None:
+    scoped_existing=bool(scoped.get('goals') or scoped.get('reported_holding'))
+    scenario_candidate=scenario_aware and (is_strategy(rule_id) or rule_id in {'financial_goal','maintain_and_add','multi_goal_planning'} or scoped_existing)
+    if scoped_existing and not scenario_aware and active is None:
         return None
     if (supervisor.semantic_selector is None or busy or continuing or fast is not None
-            or (rule_id in LEGACY_PROTECTED and not scenario_candidate and (active is None or rule_id in {'profile_update','context_correction'})) or source.get('phase') != 'planning'
+            or (not strict and rule_id in LEGACY_PROTECTED and not scenario_candidate and (active is None or rule_id in {'profile_update','context_correction'})) or source.get('phase') != 'planning'
             or any(q.get('status') == 'pending' for q in source.get('pending_input') or [])):
         return None
-    if supervisor.budget is not None and not supervisor.budget.can_work(min_seconds=8, min_calls=2):
+    if supervisor.budget is not None and not supervisor.budget.can_work(min_seconds=4, min_calls=1):
         return None
     try:
         catalog = from_native()
@@ -152,6 +157,9 @@ def choose(supervisor, source, question, rule_id, *, busy, continuing, fast, sce
         route = supervisor.semantic_selector(turn, catalog)
         if not isinstance(route, Route):
             raise ContractError('DECISION_CONTRACT')
+        if strict:
+            from agent.supervisor.engine.execution.historical_runtime import promote_recall
+            route = promote_recall(route, question)
         if active is not None:
             # A caller-injected model is held to the same relation contract.
             rel=validate_relation(route.continuity, question, turn.active_context,
@@ -174,7 +182,7 @@ def choose(supervisor, source, question, rule_id, *, busy, continuing, fast, sce
         if route.kind != 'template':
             # Out-of-scope and ambiguity remain the native guard/planner's responsibility.
             supervisor._note('SEMANTIC_DEFERRED', route_kind=route.kind)
-            return None
+            return Selected(route, None) if strict else None
         ids = [s.template_id for s in route.selections]
         if not 1 <= len(ids) <= 4 or len(ids) != len(set(ids)) or any(t not in catalog for t in ids):
             raise ContractError('INVALID_SELECTION')
@@ -184,18 +192,16 @@ def choose(supervisor, source, question, rule_id, *, busy, continuing, fast, sce
                                 reference=route.reference, allow=scenario_aware and not followup)
         # Do not create a Cartesian product of alternative families. An existing
         # protected contract, multi-goal or approval route is never reinterpreted.
-        if strategy and scenario_tid is None and (scenario_aware or any(draft_only(t) for t in strategy)):
-            supervisor._note('SEMANTIC_SCENARIO_COMBINATION_DEFERRED');return None
-        if any((t in LEGACY_PROTECTED and t!=scenario_tid) or t == 'custom' for t in ids):
-            supervisor._note('SEMANTIC_PROTECTED_SELECTION');return None
-        if rule_id in LEGACY_PROTECTED and not scenario_candidate and not followup:return None
-        if scenario_candidate and scenario_tid is None and not followup:
+        if strategy and scenario_tid is None:
+            raise ContractError('SEMANTIC_SCENARIO_COMBINATION_UNSUPPORTED')
+        if any(t in {'profile_update','context_correction','custom'} for t in ids):
+            supervisor._note('SEMANTIC_PROTECTED_SELECTION')
+            if strict and ids == ['profile_update']:
+                if any(not s.quote or s.quote not in question for s in route.selections):
+                    raise ContractError('UNSUPPORTED_USER_QUOTE')
+                return Selected(route, None, template_id='profile_update')
             return None
-        if is_strategy(rule_id) and scenario_tid!=rule_id and not followup and not (
-                rule_id=='debt_vs_savings' and scenario_tid=='goal_debt_allocation'):
-            return None
-        if scoped_existing and scenario_tid!=rule_id and not followup and not (
-                draft_only(scenario_tid) and len(scoped.get('goals') or [])<=1):
+        if not scenario_aware and any(t in LEGACY_PROTECTED for t in ids):
             return None
         # Validate grounded selections even for a caller-injected selector.
         if any(not s.quote or s.quote not in question or (s.reference and s.reference not in question)
@@ -224,9 +230,10 @@ def choose(supervisor, source, question, rule_id, *, busy, continuing, fast, sce
         elif len(ids) == 1 and ids[0] in PERSONAL:
             chosen.template_id = ids[0]
             chosen.guided_only = constrained
-        # Multi-template, non-exact calculation and unverified public slots are
-        # guided, not published as a draft. The native validator owns execution.
-        supervisor._note('SEMANTIC_SELECTED', template_ids=ids, guided=chosen.guided_only)
+        # The selector owns the chosen IDs. The server owns all subsequent work.
+        chosen.locked = True
+        chosen.guided_only = False
+        supervisor._note('SEMANTIC_SELECTED', template_ids=ids, guided=False)
         supervisor._emit('semantic_selection', {'template_ids': ids, 'guided_only': chosen.guided_only,
             'required_count': len(request['required_information']),
             'optional_count': len(request['optional_information']),
@@ -234,7 +241,11 @@ def choose(supervisor, source, question, rule_id, *, busy, continuing, fast, sce
         return chosen
     except Exception as exc:
         supervisor._note('SEMANTIC_SELECTION_FAILED', error_type=type(exc).__name__)
-        return None
+        # No keyword or free-plan downgrade after a failed model contract.
+        # The parent graph owns the safe fallback.
+        from agent.supervisor.engine.contracts import SupervisorContractError
+        code = str(exc) if isinstance(exc, ContractError) else type(exc).__name__
+        raise SupervisorContractError('DECISION_SELECTION_REJECTED:' + code[:120]) from None
 
 
 def legacy_read_scope(selection, read_fields):
@@ -260,7 +271,16 @@ class _ValueValidator:
             domain, name = field.split('.', 1)
             validate_profile(domain, {name: value})
             return deepcopy(value)
-        return checked_answer(field, value)
+        answer = checked_answer(field, value)
+        if field.startswith('scoped_'):
+            from agent.supervisor.planning.scoped_execution import SUPPORTED, registered_fields, normalize
+            for tid in SUPPORTED:
+                req = dict(registered_fields(tid)).get(field)
+                if req is not None:
+                    normalize(req, answer)
+                    return answer
+            raise ValueError('SCOPED_FIELD_UNKNOWN')
+        return answer
 
 
 def _seed_facts(request, source, compiler):
@@ -369,9 +389,9 @@ def unified_preflight(supervisor, source, selection, fields):
             # Do not block independent search or calculations on Profile's own
             # proposal. Native planner receives the exact verified question drafts.
             selection.resolved_guidance['pending_questions'] = qs
-        # Force guided mode whenever this bridge is used, so memory preference,
-        # conditional gaps, and question drafts are visible to the native planner.
-        selection.guided_only = True
+        # The validated response is the same scoped input to the locked compiler.
+        selection.prepared_context = ctx
+        selection.guided_only = False
         # A successfully resolved unified request owns memory for this turn.
         # Do not allow the legacy planner to repeat a long-term retrieval.
         supervisor.ports = replace(supervisor.ports, retrieve_memory=None, load_memory_context=None)
@@ -387,124 +407,142 @@ def unified_preflight(supervisor, source, selection, fields):
         return None
 
 
+def _bind_locked(supervisor, selection, decision, diagnostics):
+    """Only the native Reason/Plan/Finalize publisher receives the decision."""
+    from agent.supervisor.engine.contracts import validate_decision
+    ids = list(selection.request['template_ids'])
+    validate_decision(decision)
+    selection.locked_diagnostics = diagnostics
+    enforce_exclusions(selection, decision)
+    if decision['kind'] == 'submit_plan':
+        from agent.supervisor.planning.tasks.commands import waves
+        actual = decision['execution_plan']['tasks']
+        diagnostics['waves'] = waves(actual)
+        diagnostics['published_task_ids'] = [t['task_id'] for t in actual]
+    supervisor.last_template_id = selection.scenario_template or ids[0]
+    supervisor._gate(supervisor.last_template_id, decision, None)
+    supervisor.template_gate['continuity_template_ids'] = ids
+    supervisor.template_gate['execution_mode'] = 'locked_adaptive'
+    supervisor.template_gate['scenario_template_id'] = selection.scenario_template
+    supervisor.template_gate['selected_branch_templates'] = [{'template_id': o.template_id, 'scenario_id': o.branch_id} for o in selection.scenario_options]
+    if getattr(supervisor, 'strict_runtime', False):
+        supervisor.template_gate['decision_attempts'] = getattr(supervisor.semantic_selector, 'attempts', None)
+    supervisor._first_decision = decision
+    supervisor._route('advanced', 'locked_template_' + decision['kind'])
+    supervisor._emit('template_recipe_bound', {
+        'template_ids': ids, 'decision': decision['kind'],
+        'tasks': len((decision.get('execution_plan') or {}).get('tasks', [])),
+        **diagnostics,
+    }, route='plan' if decision['kind'] == 'submit_plan' else 'requirements')
+
+
 def enter(supervisor, source, question, selection):
-    """Use only native publication paths; preserve the old validators and budget."""
-    from agent.supervisor.engine.nodes.template_gate import direct_decision
+    """One confirmed selection -> scoped context -> deterministic native plan."""
     from agent.supervisor.engine.nodes.context_load import load
-    from agent.supervisor.planning.tasks.info_catalog import INFO
-    from agent.supervisor.planning.tasks.flows import flow_for
     from agent.supervisor.services.profile_fields import READ_FIELDS, source_with_reads
-    from agent.supervisor.engine.adaptive_decision import safe_new_turn
+    from agent.supervisor.engine.execution.prepared_runtime import prepare
+    from agent.supervisor.engine.execution.locked_runtime import compile_selection
+    from agent.supervisor.engine.contracts import SupervisorContractError
+    from agent.supervisor.engine.state import create_working_state
+    from agent.supervisor.planning.semantic.composer import request_needed
     from agent.graph.execution_policy import budget_scope
-    tid = selection.template_id
-    # Capture only the authenticated advice port, not a long-term Memory port.
+
+    selection.locked = True
+    supervisor.locked_active = True
+    if draft_only(selection.scenario_template):
+        raise SupervisorContractError('LOCKED_SCENARIO_AMOUNT_BINDING_NOT_VERIFIED')
+    from agent.supervisor.planning.tasks.coverage import MODES, mode_supported
+    if any(c.template_id in MODES and c.template_id != 'existing_contract_projection' and not mode_supported(c.template_id, c.quote) for c in selection.route.selections):
+        raise SupervisorContractError('LOCKED_COVERAGE_MODE_NOT_VERIFIED')
+    from agent.supervisor.engine.execution.historical_runtime import required_specs, prepare_bindings
+    historical = bool(required_specs(selection))
     needs_template_context = any(c.template_id in CONTEXTUAL_TEMPLATES for c in selection.route.selections)
+    # The explicit long-term request belongs to Profile; do not resolve it from
+    # a different same-session candidate merely because an active snapshot exists.
+    if historical:
+        needs_template_context = False
     prior_port = getattr(supervisor.ports, 'load_advice_snapshot', None) if needs_template_context else None
     prior_source = {**source, 'memory': deepcopy(source.get('memory') or {})} if needs_template_context else None
     apply_memory_opt_out(supervisor, selection, source)
-    if tid in INFO and selection.public_slots is not None and not selection.guided_only:
-        try:
-            decision = direct_decision(tid, question, source, slots=selection.public_slots)
-            if decision is not None:
-                supervisor._gate(tid, decision, None)
-                return supervisor._direct_public(tid, decision, source, False, INFO[tid].agents)
-        except Exception:
-            supervisor._note('SEMANTIC_INFO_PROMOTION_REJECTED')
-        selection.guided_only = True
     allow_reads = supervisor.max_tool_calls > 0 and (supervisor.budget is None or supervisor.budget.can_work(min_seconds=4, min_calls=1))
     fields, query = legacy_read_scope(selection, READ_FIELDS) if allow_reads else ((), '')
-    from agent.supervisor.engine.execution.prepared_runtime import prepare
-    from agent.supervisor.engine.execution.recipe_runtime import build_blueprints, build_direct_decision
-    work = prepare(supervisor, source, selection, fields, _ValueValidator()) if allow_reads else None
-    if work is None and getattr(supervisor.ports, 'prepare_context', None) is None:
-        work = unified_preflight(supervisor, source, selection, fields) if allow_reads else None
+    # Prefer the single integrated Profile port. If it already has all required
+    # facts or no work was requested, do not fall through to legacy Memory reads.
+    integrated = callable(getattr(supervisor.ports, 'prepare_context', None))
+    work = prepare(supervisor, source, selection, fields, _ValueValidator()) if allow_reads and integrated else None
+    if work is None and allow_reads and not integrated and not historical:
+        work = unified_preflight(supervisor, source, selection, fields)
     if work is None:
-        with budget_scope(supervisor.budget):
-            work = load(supervisor, source, fields, query)
-    # Profile owns user-information questions. Route them directly before a
-    # planner or contract intake can regenerate questions or execute work.
-    questions=(selection.resolved_guidance or {}).get('pending_questions') or []
-    if selection.prepared_context is not None and questions and not selection.scope_collision:
-        from agent.supervisor.engine.contracts import validate_decision
-        decision={'kind':'ask_user','reason':'통합 Profile의 필수 정보 확인',
-                  'intent':{'purpose':question,'operation':'new','supplied_values':{}},
-                  'pending_input':questions}
-        validate_decision(decision);enforce_exclusions(selection,decision)
-        supervisor.last_template_id=tid or selection.request['template_ids'][0]
-        supervisor._first_decision=decision
-        supervisor._route('advanced','profile_context_questions')
+        if historical or integrated or not request_needed(selection.request):
+            work = create_working_state(deepcopy(source))
+            work['source']['memory'] = supervisor._skip_memory(source)
+        else:
+            # Compatibility only for deployments that have not wired the new
+            # port. Never call the legacy ports after the integrated call.
+            with budget_scope(supervisor.budget):
+                work = load(supervisor, source, fields, query)
+    if historical:
+        try:
+            history = prepare_bindings(selection)
+        except (ValueError, TypeError, KeyError):
+            history = {}
+        if not history:
+            # The question is server-owned, not an invented Profile requirement.
+            # Ask for a complete restatement in a new/current explicit scope.
+            message = ('과거 추천 대상을 하나로 확인하지 못했어요. 상품·정책의 정확한 이름과 '
+                       '이번에 원하는 조회·비교·계산 조건을 함께 알려주세요.')
+            if selection.route.memory_opt_out:
+                message = '기억을 사용하지 않고 상담할게요. 대상 이름과 이번에 원하는 조건을 알려주세요.'
+            from agent.supervisor.engine.contracts import validate_questions
+            pending = validate_questions([{'question':message,'fields':['intended_subject'],'target':'supervisor'}])
+            selection.resolved_guidance = {**(selection.resolved_guidance or {}), 'pending_questions':pending}
+            # Don't store a route that would just retrieve the same unresolved
+            # memory repeatedly. The reply is a fresh explicit user request.
+            context = deepcopy(work['source'].get('consultation_context') or {})
+            context.pop('profile_preparation', None)
+            context['history_restatement'] = {'consultation_id': source['consultation_id'], 'turn_id': source['turn_id']}
+            work['source']['consultation_context'] = context
+            work['prepared_context_verified'] = True
+            decision = {'kind':'ask_user','reason':'과거 추천 대상의 명시적 확인 필요',
+                        'intent':{'purpose':question,'operation':'new','supplied_values':{}}, 'pending_input':pending}
+            _bind_locked(supervisor, selection, decision, {'paths':[{'template_id':t,'path':'history_held'} for t in selection.request['template_ids']], 'waves':[]})
+            return work
+    questions = (selection.resolved_guidance or {}).get('pending_questions') or []
+    if selection.prepared_context is not None and questions:
+        if selection.scope_collision:
+            raise SupervisorContractError('LOCKED_SCOPED_QUESTIONS_UNSUPPORTED')
+        decision = {'kind':'ask_user','reason':'통합 Profile의 필수 정보 확인',
+                    'intent':{'purpose':question,'operation':'new','supplied_values':{}},
+                    'pending_input':questions}
+        _bind_locked(supervisor, selection, decision, {'paths': [{'template_id': t, 'path': 'held'} for t in selection.request['template_ids']], 'waves': []})
         return work
-    if selection.scenario_template in {'contract_switch','deposit_switch','policy_switch','loan_refinance','loan_repayment','debt_vs_savings','contract_maturity'}:
+    if selection.scenario_template == 'contract_switch':
+        if integrated:
+            supervisor.ports = replace(supervisor.ports, get_profile_fields=None)
         supervisor._contract_intake(work)
-    checked_source = source_with_reads(work)
     if needs_template_context:
-        # Reuse a verified active advice reference only on explicit follow-up.
-        # No new State keys, long-term lookup, profile writes, or LLM calls.
         selection.template_context = resolve_template_context(
             selection, prior_source, work, prior_port=prior_port,
             allow_reads=allow_reads and (supervisor.budget is None or supervisor.budget.can_work(min_seconds=4, min_calls=1)))
     try:
-        selection.blueprints = build_blueprints(selection, checked_source)
-    except Exception as exc:
-        supervisor._note('SEMANTIC_BLUEPRINT_UNAVAILABLE', error_type=type(exc).__name__)
-        selection.blueprints = []
-    # The new compiler route is conservative about common-input scope. Preserve
-    # the old resolve_context behavior when only that legacy port was supplied.
-    if (selection.prepared_context is not None or getattr(supervisor.ports, 'resolve_context', None) is None):
-        try:
-            direct = build_direct_decision(selection, checked_source, question)
-            if direct is not None:
-                enforce_exclusions(selection, direct)
-                supervisor.last_template_id = tid or 'product_policy_combination'
-                supervisor._first_decision = direct
-                supervisor._route('advanced','semantic_recipe_'+direct['kind'])
-                supervisor._emit('template_recipe_bound',{'template_ids':selection.request['template_ids'],'decision':direct['kind'],'tasks':len((direct.get('execution_plan') or {}).get('tasks',[]))},route='plan')
-                return work
-        except Exception as exc:
-            supervisor._note('SEMANTIC_RECIPE_REJECTED',error_type=type(exc).__name__)
-    if selection.scenario_template:
-        supervisor.last_template_id=tid
-        # Reuse existing proven native gates for contract comparisons, never
-        # publish a structural preview as a production plan.
-        if not draft_only(tid):
-            try:
-                d=direct_decision(tid,question,checked_source)
-                if d is not None:
-                    enforce_exclusions(selection,d)
-                    supervisor._gate(tid,d,None)
-                    supervisor._first_decision=d
-                    supervisor._route('advanced','semantic_native_scenario_'+d['kind'])
-                    return work
-            except Exception:
-                supervisor._note('SCENARIO_NATIVE_PROMOTION_REJECTED')
-        if not draft_only(tid):supervisor._preview(work,question,tid)
-        supervisor._emit('scenario_recipe_selected',{'template_id':tid,'promotion':'guidance_only' if draft_only(tid) else 'native_validated'},route='requirements')
-        supervisor._route('advanced','semantic_scenario_guided_reason')
-        return work
-    if tid in PERSONAL:
-        supervisor.last_template_id = tid
-        supervisor._emit('template_route', {'template_id': tid, 'runtime_mode': flow_for(tid).mode,
-                         'resumed': False}, route='context_read')
-        if not selection.guided_only and selection.prepared_context is None:
-            guided_kind = (work['source'].get('consultation_context') or {}).get('guided_kind')
-            simple = safe_new_turn(source) and ((tid == 'saving_recommendation' and guided_kind == 'savings') or
-                                               (tid == 'deposit_allocation' and guided_kind == 'deposit'))
-            try:
-                why = []
-                decision = direct_decision(tid, question, source_with_reads(work), simple_proven=simple, why=why)
-                supervisor._gate(tid, decision, why[-1] if why else 'SEMANTIC_GUIDED')
-                if decision is not None:
-                    supervisor._first_decision = decision
-                    supervisor._route('advanced', 'semantic_template_' + decision['kind'])
-                    return work
-            except Exception:
-                supervisor._note('SEMANTIC_PROMOTION_REJECTED')
-        supervisor._preview(work, question, tid)
-    if tid in CONTEXTUAL_TEMPLATES:
-        supervisor.last_template_id = tid
-        supervisor._emit('template_route', {'template_id': tid, 'runtime_mode': flow_for(tid).mode,
-                         'resumed': False}, route='context_read')
-    supervisor._route('advanced', 'semantic_guided_reason')
+        decision, diagnostics = compile_selection(selection, source_with_reads(work), question, _ValueValidator())
+        _bind_locked(supervisor, selection, decision, diagnostics)
+        if selection.scoped_context is not None:
+            work['source']['consultation_context'] = deepcopy(selection.scoped_context)
+            work['prepared_context_verified'] = True
+        if decision['kind']=='ask_user' and (selection.prepared_context is None or selection.scoped_context is not None):
+            from agent.supervisor.engine.execution.prepared_resume import update_resume_context
+            context=deepcopy(work['source'].get('consultation_context') or {})
+            selection.resolved_guidance={**(selection.resolved_guidance or {}), 'pending_questions':decision['pending_input']}
+            if update_resume_context(context, selection, source):
+                work['source']['consultation_context']=context
+                work['prepared_context_verified']=True
+    except SupervisorContractError:
+        supervisor._note('LOCKED_TEMPLATE_BLOCKED', template_ids=selection.request['template_ids'])
+        raise
+    except (ValueError, TypeError, KeyError) as exc:
+        supervisor._note('LOCKED_TEMPLATE_BLOCKED', template_ids=selection.request['template_ids'], error_type=type(exc).__name__)
+        raise SupervisorContractError('LOCKED_TEMPLATE_VALIDATION_FAILED') from exc
     return work
 
 
@@ -523,6 +561,15 @@ def enforce_exclusions(selection, decision):
     if decision.get('kind') != 'submit_plan': return decision
     excluded = {e['agent'] for e in selection.route.excluded_agents}
     tasks = (decision.get('execution_plan') or {}).get('tasks') or []
+    from agent.supervisor.planning.scoped_execution import STRATEGIES, SUPPORTED
+    from agent.supervisor.engine.execution.scoped_runtime import KEY, reserved
+    scoped = [c for c in selection.route.selections if not c.scenario_branch and c.template_id in SUPPORTED]
+    if scoped and (selection.locked or decision.get('scenario_state')):
+        entries = ((selection.scoped_context or {}).get(KEY) or {}).get('entries') or {}
+        if not entries or {t['task_id'] for t in tasks if reserved(t)} != set(entries):
+            raise SupervisorContractError('SCOPED_MANIFEST_REQUIRED')
+    if selection.scenario_template in STRATEGIES and decision.get('scenario_state') and not selection.scoped_context:
+        raise SupervisorContractError('SCOPED_MANIFEST_REQUIRED')
     if draft_only(selection.scenario_template) and (decision.get('scenario_state') or decision.get('selected_scenario_id') or any(t.get('scenario_id') is not None for t in tasks)):
         raise SupervisorContractError('SCENARIO_AMOUNT_BINDING_NOT_VERIFIED: 신규 배분 비교는 실행 미지원. 검증된 단일 범위 계산/정보만 발행하고 나머지는 조건부 한계로 안내하세요.')
     if selection.prepared_context is not None:
@@ -535,7 +582,9 @@ def enforce_exclusions(selection, decision):
         if selection.scope_collision and not decision.get('scenario_state') and not decision.get('selected_scenario_id'):
             raise SupervisorContractError('SCOPED_INPUT_NOT_REPRESENTABLE: 서로 다른 상담 조건을 공통 입력에 합치지 마세요.')
         gaps=[r for r in selection.request['required_information'] if (r['scope'],r['field']) not in ctx['resolved']]
-        if gaps and any(t.get('agent')=='fund' for t in tasks):
+        verified_recipe = (selection.locked and selection.locked_diagnostics is not None and
+                           all(p.get('path') in {'base', 'enhanced'} for p in selection.locked_diagnostics.get('paths', [])))
+        if gaps and not verified_recipe and any(t.get('agent')=='fund' for t in tasks):
             raise SupervisorContractError('REQUIRED_CONTEXT_UNRESOLVED: 확인되지 않은 필수 계산 입력으로 계산 계획을 발행하지 마세요.')
     if selection.allowed_agents is not None and any(isinstance(t,dict) and t.get('agent') not in selection.allowed_agents for t in tasks):
         raise SupervisorContractError('TEMPLATE_AGENT_OUT_OF_SCOPE: 선택 템플릿에 없는 전문 업무를 임의로 추가하지 마세요.')
