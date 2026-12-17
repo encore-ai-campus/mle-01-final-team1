@@ -177,6 +177,12 @@ def explicit_targets(choice):
     """Only current user-quoted names, scoped to the selected work."""
     allowed = TARGET_DOMAINS.get(choice.template_id, frozenset())
     info = choice.info or {}
+    if (choice.template_id == 'product_based_calculation' and not choice.reference
+            and not choice.constraints and not info.get('targets')):
+        from agent.supervisor.engine.decision.selection_support import recover_product_calculation
+        recovered = recover_product_calculation(choice.quote)
+        if recovered:
+            info = {**info, 'targets': recovered['targets']}
     result = []
     for raw in (info.get('targets') or [])[:3]:
         if not isinstance(raw, dict):

@@ -33,6 +33,21 @@ def seed_facts(request, source, validator):
             try:
                 seed[scope,field]={'scope':scope,'field':field,'value':validator.validate_value(field,value),'source':origin,'source_ref':ref}
             except (ValueError,TypeError,KeyError): pass
+    # Fresh multi-goal values already parsed from the user's exact message
+    # are request-local inputs, not a Profile database read or a new memory.
+    if request.get('template_ids') == ['multi_goal_planning'] and source.get('phase') == 'planning':
+        from agent.consultation.scope import registry_for, roadmap_values
+        roadmap = roadmap_values(registry_for(source), request['user_query'], source['turn_id'])
+        if roadmap:
+            for scope, field in allowed:
+                if scope == 'authenticated_profile' or counts[field] != 1 or field not in roadmap:
+                    continue
+                key = (scope, field)
+                value = validator.validate_value(field, roadmap[field])
+                if key in seed and seed[key]['value'] != value:
+                    raise ContractError('CONFLICT_WITH_SERVER_VALIDATED_INPUT')
+                seed[key] = {'scope': scope, 'field': field, 'value': value,
+                             'source': 'validated_session', 'source_ref': source['turn_id']}
     for q in source.get('pending_input') or []:
         if q.get('status')!='resolved' or q.get('scenario_id') is not None or q.get('target') not in {'profile','supervisor'}: continue
         for field,value in (q.get('answers') or {}).items():

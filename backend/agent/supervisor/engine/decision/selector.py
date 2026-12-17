@@ -1,11 +1,15 @@
 """Bounded primary Decision and optional branch selection. No generated profile fields or tool plans."""
 from __future__ import annotations
 import json
+from copy import deepcopy
 import os
 from urllib.request import Request, urlopen
 from agent.supervisor.engine.semantic_contracts import AGENTS, ContractError, Route, Selection
 from agent.supervisor.services.llm.model_settings import model_for
 from agent.supervisor.planning.scenarios.composition import options_view
+from .selection_support import grounded_span, core_purpose_view, compact_template_view
+from .info_contract import validate_info
+from .semantic_reuse import receipt
 from agent.supervisor.engine.execution.scenario_options import resolve_options
 from agent.supervisor.context.continuity.relation import relation_schema, validate_relation, INSTRUCTIONS as CONTINUITY_INSTRUCTIONS
 
@@ -18,14 +22,15 @@ def _arr(item):
 
 S = {'type':'string'}
 
-def schema(catalog, active_context=None):
+def schema(catalog, active_context=None, *, include_branch=True):
     constraint = _obj({'quote':S,'strength':{'type':'string','enum':['required','preferred','excluded']}})
     info = _obj({'targets':_arr(_obj({'domain':{'type':'string','enum':['product','policy']},'name':S,'institution_name':S})),
                  'product_types':_arr({'type':'string','enum':['deposit','savings','loan']}),
                  'institution_name':S,'aspects':_arr(S),'requested_limit':{'type':'integer'}})
     selection = _obj({'template_id':{'type':'string','enum':list(catalog)},'quote':S,'purpose':S,
                       'constraints':_arr(constraint),'reference':S,'info':info,
-                      'memory_policy':{'type':'string','enum':['none','if_relevant','required']}, 'scenario_branch':S})
+                      'memory_policy':{'type':'string','enum':['none','if_relevant','required']},
+                      **({'scenario_branch': S} if include_branch else {})})
     props={'route':{'type':'string','enum':['template','resolve_reference','clarify','adaptive','out_of_scope']},
                  'selections':_arr(selection),'excluded_agents':_arr(_obj({'agent':{'type':'string','enum':sorted(AGENTS)},'quote':S})),
                  'reference':S,'memory_opt_out':S,'ambiguity':S,
@@ -41,10 +46,8 @@ def validate(raw, question, catalog, active_context=None):
     # Old fixtures/serialized Decision output remain valid, but cannot authorize memory storage.
     if not isinstance(raw,dict) or set(raw) not in (fields, fields-storage_fields):
         raise ContractError('DECISION_SCHEMA')
-    def grounded(value, *, optional=False):
-        if isinstance(value,str) and ((optional and not value) or (value.strip() and len(value)<=16000 and value in question)):
-            return value
-        raise ContractError('UNSUPPORTED_USER_QUOTE')
+    def grounded(value, *, optional=False, field='quote'):
+        return grounded_span(value, question, optional=optional, stage='merged_validation', field=field)
     def text(value,limit,optional=False):
         if not isinstance(value,str) or len(value)>limit or (not optional and not value.strip()):
             raise ContractError('INVALID_DECISION_TEXT')
@@ -60,7 +63,7 @@ def validate(raw, question, catalog, active_context=None):
         if not isinstance(item,dict) or set(item)-{'template_id','quote','purpose','constraints','reference','info','memory_policy','scenario_branch'} or not {'template_id','quote','purpose','constraints','reference','info'}<=set(item):
             raise ContractError('SELECTION_SCHEMA')
         tid=item['template_id']
-        if not isinstance(tid,str) or tid not in catalog or tid in seen or tid=='custom':
+        if not isinstance(tid,str) or tid not in catalog or tid in seen or tid=='custom' or '@' in tid:
             raise ContractError('UNKNOWN_OR_DUPLICATE_TEMPLATE')
         seen.add(tid)
         constraints=item['constraints']
@@ -70,23 +73,16 @@ def validate(raw, question, catalog, active_context=None):
         for c in constraints:
             if not isinstance(c,dict) or set(c)!={'quote','strength'} or c['strength'] not in {'required','preferred','excluded'}:
                 raise ContractError('CONSTRAINT_SCHEMA')
-            cleaned.append({'quote':grounded(c['quote']),'strength':c['strength']})
-        info=item['info']
-        if not isinstance(info,dict) or set(info)!={'targets','product_types','institution_name','aspects','requested_limit'}:
-            raise ContractError('INFO_SCHEMA')
-        if (not isinstance(info['targets'],list) or len(info['targets'])>3 or not isinstance(info['product_types'],list)
-                or len(info['product_types'])>3 or not isinstance(info['aspects'],list) or len(info['aspects'])>16
-                or not all(isinstance(x,str) and len(x)<=80 for x in info['aspects'])
-                or not all(isinstance(x,str) and x in {'deposit','savings','loan'} for x in info['product_types'])
-                or type(info['requested_limit']) is not int or not 0<=info['requested_limit']<=3):
-            raise ContractError('INFO_BOUNDS')
-        grounded(info['institution_name'],optional=True)
+            cleaned.append({'quote':grounded(c['quote'],field='constraints.quote'),'strength':c['strength']})
+        info=deepcopy(item['info'])
+        validate_info(info)
+        info['institution_name']=grounded(info['institution_name'],optional=True,field='info.institution_name')
         for target in info['targets']:
             if not isinstance(target,dict) or set(target)!={'domain','name','institution_name'} or target['domain'] not in {'product','policy'}:
                 raise ContractError('TARGET_SCHEMA')
-            grounded(target['name'])
-            grounded(target['institution_name'],optional=True)
-        reference=grounded(item['reference'],optional=True)
+            target['name']=grounded(target['name'],field='info.targets.name')
+            target['institution_name']=grounded(target['institution_name'],optional=True,field='info.targets.institution_name')
+        reference=grounded(item['reference'],optional=True,field='selection.reference')
         policy=item.get('memory_policy','')
         if policy not in {'','none','if_relevant','required'} or (policy in {'if_relevant','required'} and not reference):
             raise ContractError('UNGROUNDED_MEMORY_POLICY')
@@ -104,7 +100,7 @@ def validate(raw, question, catalog, active_context=None):
         if not isinstance(item,dict) or set(item)!={'agent','quote'} or item['agent'] not in AGENTS:
             raise ContractError('EXCLUSION_SCHEMA')
         ex.append({'agent':item['agent'],'quote':grounded(item['quote'])})
-    reference=grounded(raw['reference'],optional=True)
+    reference=grounded(raw['reference'],optional=True,field='reference')
     optout=grounded(raw['memory_opt_out'],optional=True)
     if kind=='resolve_reference' and not reference:
         raise ContractError('REFERENCE_REQUIRED')
@@ -129,21 +125,21 @@ INSTRUCTIONS = '''당신은 청년 금융 상담의 의도 분류기다. 입력 
 등록 업무의 설명과 차이를 읽어 의미 기반으로 선택한다. 사용자가 명시한 목적만 처리한다.
 복합 요청은 같은 상담의 여러 업무를 선택한다. 서로 다른 전략/가정이나 여러 독립 목표를 억지로 합치지 않는다.
 기존 product_policy_combination 대신 적금 또는 예금 추천 + policy_eligibility를 조합한다.
-일반 정보 조회/사용자 지정 계산은 개인화 추천으로 확대하지 않는다. 부정·제외 조건은 요청 의도와 구분한다.
+일반 조회·지정 계산을 개인 추천으로 확대하지 않는다. general은 등록 전문 목적이 없는 개념 설명에만 선택한다. 계산의 단순성·원금만 계산·이자 제외·입력 부족과 무관하게 전문 템플릿을 선택한다. 이전 상담의 결정 이유·근거 설명 또는 정정은 context_correction의 의미이며 새 상담과 구분한다. 기록이 있는지, 실행이 가능한지는 서버가 판단한다.
 excluded_agents는 해당 전문 업무 전체를 명시적으로 제외한 경우만 설정한다. 다른 종류의 상품 선호 등은 constraints로만 표현한다.
 각 선택의 quote는 현재 질문의 실제 해당 구간, purpose는 짧은 목적 요약, constraints 및 reference는 질문의 정확한 원문 인용이다.
 과거 추천 대상 이름을 몰라도 현재 요청 목적(재조회, 자격, 계산, 신규 후보와 비교)이 명확하면 반드시 template을 선택한다. 해당 선택의 reference에 "지난번 추천한 적금"과 같은 정확한 원문 지칭만 넣고 memory_policy=required로 지정한다. Profile이 저장된 후보 식별자를 조회하며 선택 후 모델은 다시 호출하지 않는다. 과거 대상만 재조회는 product_lookup 또는 policy_lookup, 과거 상품 개인 자격은 product_eligibility, 과거 상품 계산은 product_based_calculation, 과거 정책 자격은 policy_eligibility, 지원 효과 계산은 policy_benefit_projection. 과거 추천과 명시한 상품/정책의 공개 비교는 info_compare. 과거 추천과 새로운 추천 비교는 현재 목적의 saving_recommendation/deposit_allocation/product_search/policy_eligibility 등과 reference를 선택한다. 실제 경제 전략 비교가 아니라면 상위 시나리오를 만들지 않는다. 기억에서 현재 금액이나 조건을 복원하지 않는다. 목적 자체가 불명확할 때만 resolve_reference/clarify, 등록 업무로 처리하기 어려우면 adaptive.
 memory_policy는 일반 신규 상담에서 none. 과거 상담을 언급하되 그 대상이 없어도 독립 상담이 가능하면 if_relevant, 이전 대상 확인 없이는 요청을 해결할 수 없으면 required. 둘 다 정확한 reference 인용이 필요하다. 과거 선호를 새로운 추천 필터로 만들지 않는다.
 명시적으로 과거 기억 사용을 금지하면 memory_opt_out에 원문을 넣는다. 그 외에는 빈 문자열.
 consultation_reality는 실제 사용자 본인의 현재 상담이면 actual, 순수 가정·예시·타인 대신 묻는 상담이면 hypothetical, 판단 불명확하면 unknown. 실제 사용자의 장래 계획이나 유지/해지 전략 비교는 그 자체로 가상 상담이 아니다. 실제 상담과 순수 가상 상담이 섞여 분리할 수 없거나 이전 상담의 실제 여부를 확인할 수 없으면 unknown. actual/hypothetical이면 reality_quote에 현재 질문의 정확한 근거 구간을 넣고 unknown이면 빈 문자열. 저장하지 말라는 명시적 요청은 memory_storage_opt_out에 현재 원문을 넣고 그 외에는 빈 문자열. 이는 저장 승인이나 실제 가입 판단이 아니다.
-정보 템플릿의 info는 명시적 대상 이름·기관·종류·항목·개수만 채운다. product_eligibility, product_based_calculation은 현재 원문에 명시된 상품 이름을, policy_benefit_projection은 현재 원문에 명시된 정책 이름과 실제 결합 요청이 있는 상품 이름을 info.targets에 담는다. 대상 이름은 해당 selection.quote에 실제 존재해야 한다. 순번, '그 상품', 이전 추천 후보의 이름/ID를 현재 원문에 없는 경우 만들어 넣지 않는다.
+info는 원문에 명시된 이름·기관·종류·항목·개수만 담는다. product_based_calculation/product_eligibility의 상품 및 policy_benefit_projection의 정책(결합 요청 상품 포함) 이름은 필수 의미 정보다. 순번/이전 추천 이름·ID는 추측하지 않는다. 명시적 대상의 완전한 원문 표기를 유지한다.
 이전 상담의 단순 조건 수정/추가/다른 후보 검색은 기존 템플릿과 상담 관계를 유지한다. 이전 후보를 대상으로 새로운 자격 검토·계산·효과 분석을 요청하면 해당 업무 템플릿을 선택하고 continuity=new로 분류한다. 현재 활성 상담을 가리키는 표현은 selection.quote와 purpose에 보존하고 장기 기억 reference/memory_policy로 확대하지 않는다. 서버가 인증된 직전 후보를 확인할 수 없는 경우에는 대상을 확인해야 한다.
-저축 가능액을 아직 정하지 않고 지속 가능한 납입 범위를 묻는 요청은 savings_capacity_planning. 단순 수입-지출 산술만 요청하면 cashflow_calculation. savings_capacity_planning의 info.product_types에는 실제 상품 추천까지 명시한 경우에만 savings를 넣고 그렇지 않으면 빈 배열로 둔다. 나머지 비정보 유형의 info는 빈 배열/빈 문자열/0을 반환한다.
+지속 가능한 납입 범위는 savings_capacity_planning, 단순 수입-지출 산술은 cashflow_calculation. 전자는 상품 추천까지 명시한 경우에만 info.product_types에 savings. 정보/대상 기반 상담에 필요한 info는 유지하고 나머지 업무의 불필요한 슬롯만 비운다.
 필수 프로필 목록, 검색어, 실행 계획, 금액 추정, 사용자 자격, 권한, 저장 및 금융 답변은 생성하지 않는다.
-전략 비교가 실제로 필요한 경우에만 mode=strategy_compare인 등록 업무를 하나 선택한다. 단순 상품 후보 비교, 여러 에이전트 협력, 하나의 다중 목표 로드맵은 경제 전략 분기가 아니다.
+전략 비교가 실제 필요한 경우에만 mode=strategy_compare인 상위 업무 하나를 선택한다. 단순 상품 후보 비교, 여러 에이전트 협력, 한 다중 목표 로드맵은 전략 분기가 아니다. 저축 계획 A/B 비교는 원금만 비교하더라도 savings_plan_comparison이다. 주어진 기존 대출 잔액·금리·상환액의 중도상환 전후 수치 계산은 loan_prepayment_calculation, 월 상환 예산과 가정에 따른 원금 역산은 loan_capacity_calculation이다. 상환 전략 자체의 상담은 loan_repayment와 구분한다.
 기존 계약 유지·해지, 대환, 조기상환, 만기 재운용, 소득변화 비교는 등록된 해당 전략 ID를 선택한다. 실제 해지/가입/대출 실행은 하지 않는다.
 기존 대출 추가상환과 하나의 저축 목표의 비중 비교는 goal_debt_allocation. 지출 목적의 목표 자금과 부족분 대출 비교는 goal_funding_comparison. 단순히 1000만원을 모으는 순저축 목표에 신규 대출을 더하지 않는다. 지출 목적 또는 기존 부채 상환인지 불명확하면 clarify로 보낸다.
-전략 하나를 고르면 서버가 필수/조건부 업무를 정한다. 이를 selections에 반복하지 않는다. 사용자가 특정 분기에 별도 공개 정보 조회를 명시한 경우에만 scenario_options에 허용된 일반 업무를 함께 선택한다. 선정 업무의 scenario_branch에는 등록된 분기 ID, quote에는 해당 추가 요청의 실제 원문을 넣는다. 상위 전략과 일반 비분기 업무의 scenario_branch는 빈 문자열이다. 선정 업무는 보조 정보이며 금융 비교 수치에 자동 반영하지 않는다. 분기가 불명확하거나 허용되지 않은 추가 업무이면 기존 clarify/adaptive 경로를 사용한다. 분기별 가정·비율·에이전트 DAG·Final Advice 단계는 서버 레시피가 구성한다. 모델은 새 분기 ID나 금액·금리를 작성하지 않는다. 여러 서로 다른 전략 가족을 동시에 선택하거나 제약을 강제로 합치지 않는다. 미지원 조합은 adaptive.
+전략의 기본 분기·필수/조건부 업무와 실행 순서는 서버가 결정한다. 최초 판단에서 상위 전략과 사용자가 명시한 독립 추가 목적의 일반 템플릿을 함께 선택할 수 있다. 각 추가 목적은 분기 조건을 포함하는 원문 quote로 표현하며 내부 분기 ID는 생성하지 않는다. 추가 목적이 아직 미해결인 경우에만 additional_work_quote를 사용한다.
 route가 template이 아니면 selections는 빈 배열이다.'''
 
 class OpenAIDecision:
@@ -158,6 +154,8 @@ class OpenAIDecision:
         self.budget=budget
         self.usage = []  # Request-local API usage; optional diagnostics only.
         self.attempts = 0
+        self.request_sizes = []
+        self.reuse_observation = None
 
     def _request(self, data, instructions, response_schema, name):
         if self.attempts >= 2:
@@ -165,6 +163,11 @@ class OpenAIDecision:
         if self.budget is not None and not self.budget.can_work(min_seconds=4, min_calls=1):
             raise ContractError('DECISION_BUDGET_UNAVAILABLE')
         self.attempts += 1  # Count attempted requests, not only successful outputs.
+        def size(value):
+            return len(json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
+        self.request_sizes.append({'stage': name, 'instructions_bytes': len(instructions.encode('utf-8')),
+                                   'schema_bytes': size(response_schema), 'input_bytes': size(data),
+                                   'input_section_bytes': {k: size(v) for k, v in data.items()}})
         payload = {'model': self.model, 'instructions': instructions, 'input': json.dumps(data, ensure_ascii=False),
                    'text': {'format': {'type': 'json_schema', 'name': name, 'strict': True, 'schema': response_schema}},
                    'max_output_tokens': 2400, 'store': False}
@@ -175,7 +178,13 @@ class OpenAIDecision:
         with self.opener(req, timeout=self.timeout) as res:
             raw = json.load(res)
         if isinstance(raw.get('usage'), dict):
-            self.usage.append({k: raw['usage'][k] for k in ('input_tokens', 'output_tokens', 'total_tokens') if type(raw['usage'].get(k)) is int})
+            usage = {k: raw['usage'][k] for k in ('input_tokens', 'output_tokens', 'total_tokens') if type(raw['usage'].get(k)) is int}
+            for key, detail, metric in (('input_tokens_details', 'cached_tokens', 'cached_input_tokens'),
+                                        ('output_tokens_details', 'reasoning_tokens', 'reasoning_tokens')):
+                group = raw['usage'].get(key)
+                if isinstance(group, dict) and type(group.get(detail)) is int:
+                    usage[metric] = group[detail]
+            self.usage.append(usage)
         if raw.get('status') != 'completed':
             raise ContractError('DECISION_INCOMPLETE')
         chunks = [c['text'] for item in raw.get('output', []) for c in item.get('content', []) if c.get('type') == 'output_text']
@@ -185,10 +194,19 @@ class OpenAIDecision:
         from .staged import (STAGE_ONE, STAGE_TWO, first_schema, split_first, second_schema, merge_second)
         self.attempts = 0
         self.usage.clear()
+        self.request_sizes.clear()
+        self.reuse_observation = None
         recent = [{'role': r.get('role', r.get('type', 'unknown')), 'content': str(r.get('content', ''))[:1500]}
                   for r in turn.recent[-6:] if isinstance(r, dict)]
-        data = {'question': turn.question, 'recent': recent, 'templates': [t.selection_view() for t in catalog.values()]}
-        data['scenario_options'] = options_view(catalog)
+        if recent and recent[-1]['role'] in {'human', 'user'} and recent[-1]['content'] == turn.question:
+            recent.pop()  # current question is already present in full
+        data = {'question': turn.question, 'recent': recent, 'templates': [compact_template_view(t) for t in catalog.values()]}
+        data['scenario_core_candidate_kinds'] = core_purpose_view(catalog)
+        from agent.supervisor.planning.scenarios.registry import scenario_recipe
+        data['scenario_branch_labels'] = {tid: [b.label for b in scenario_recipe(tid).branches]
+                                          for tid in options_view(catalog)}
+        data['scenario_addition_candidates'] = {tid: sorted({option for values in branches.values() for option in values})
+                                                for tid, branches in options_view(catalog).items()}
         active = turn.active_context
         if active is not None:
             data['active_consultation'] = active
@@ -197,22 +215,32 @@ class OpenAIDecision:
             data['reference_context'] = reference_context
         # The former one-pass instructions included optional work in the same selection.
         # Remove that instruction rather than supplying contradictory commands.
-        base = INSTRUCTIONS.split('전략 하나를 고르면 서버가')[0] + '\nroute가 template이 아니면 selections는 빈 배열이다.'
+        base = INSTRUCTIONS
         raw = self._request(data, base + ('\n' + CONTINUITY_INSTRUCTIONS if active is not None else '') + '\n' + STAGE_ONE,
                             first_schema(catalog, active), 'supervisor_primary')
-        first, extra, allowed = split_first(raw, turn.question, catalog)
+        # Validate the semantic choices and server-owned binding before any
+        # second API call. Never repeat a selected purpose just to assign a branch.
+        try:
+            first, extra, allowed = split_first(raw, turn.question, catalog)
+        except ContractError as exc:
+            if str(exc) == 'STAGE_ONE_OPTION_BRANCH_UNRESOLVED' and active is None:
+                return Route('clarify', ambiguity='추가 요청을 적용할 비교 대안을 확인해야 합니다.')
+            raise
+        primary = validate(first, turn.question, catalog, active)
+        self.reuse_observation = receipt(first, extra, raw)
         if not extra:
-            return validate(first, turn.question, catalog, active)
-        # Validate the primary lock without granting a second call for an invalid first output.
-        # Continuity validation is applied to the final merged selections as well.
-        initial = dict(first)
-        initial.pop('continuity', None)
-        validate(initial, turn.question, catalog, None)
+            return primary
         if active is not None and (first.get('continuity') or {}).get('kind') != 'new':
             raise ContractError('STAGE_TWO_CONTINUITY_UNSUPPORTED')
         options = {tid for ids in allowed.values() for tid in ids}
-        second = self._request({'question': turn.question, 'additional_work_quote': extra,
+        second = self._request({'additional_work_quote': extra,
                                 'locked_scenario': first['selections'][0]['template_id'], 'allowed_by_branch': allowed,
-                                'templates': [catalog[tid].selection_view() for tid in sorted(options)]},
+                                'templates': [compact_template_view(catalog[tid]) for tid in sorted(options)]},
                                STAGE_TWO, second_schema(catalog, allowed), 'supervisor_additions')
-        return validate(merge_second(first, second, extra, allowed), turn.question, catalog, active)
+        try:
+            merged = merge_second(first, second, extra, allowed)
+        except ContractError as exc:
+            if str(exc) == 'STAGE_TWO_BRANCH_UNRESOLVED' and active is None:
+                return Route('clarify', ambiguity='추가 요청을 적용할 비교 대안을 확인해야 합니다.')
+            raise
+        return validate(merged, turn.question, catalog, active)

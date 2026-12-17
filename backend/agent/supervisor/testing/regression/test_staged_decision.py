@@ -9,10 +9,10 @@ from agent.supervisor.engine.semantic_contracts import ContractError, Turn
 from agent.supervisor.planning.semantic.catalog import from_native
 
 
-def pick(tid, quote, branch='', kinds=()):
+def pick(tid, quote, branch=None, kinds=()):
     return {'template_id': tid, 'quote': quote, 'purpose': '요청한 상담', 'constraints': [], 'reference': '',
             'info': {'targets': [], 'product_types': list(kinds), 'institution_name': '', 'aspects': [], 'requested_limit': 0},
-            'memory_policy': 'none', 'scenario_branch': branch}
+            'memory_policy': 'none', **({'scenario_branch': branch} if branch is not None else {})}
 
 
 def first(*items, extra=''):
@@ -65,12 +65,13 @@ class StagedTests(unittest.TestCase):
         self.assertEqual([(s.template_id, s.scenario_branch) for s in route.selections], [('contract_switch', ''), ('policy_search', 'switch')])
         self.assertEqual(self.model.attempts, 2)
         self.assertEqual(self.transport.calls[1]['text']['format']['name'], 'supervisor_additions')
-        enum = self.transport.calls[1]['text']['format']['schema']['properties']['selections']['items']['properties']['template_id']['enum']
+        item = self.transport.calls[1]['text']['format']['schema']['properties']['selections']['items']
+        enum = {tid for variant in item.get('anyOf', [item]) for tid in variant['properties']['template_id']['enum']}
         self.assertNotIn('contract_switch', enum)
 
-    def test_first_cannot_preselect_scenario_option(self):
+    def test_first_cannot_author_scenario_branch(self):
         q = '유지와 전환 비교하고 정책도 찾아줘.'
-        with self.assertRaisesRegex(ContractError, 'STAGE_ONE_SCENARIO_LOCK'):
+        with self.assertRaisesRegex(ContractError, 'STAGE_ONE_BRANCH_FORBIDDEN'):
             self.invoke(q, first(pick('contract_switch', q), pick('policy_search', q, 'switch')))
         self.assertEqual(self.model.attempts, 1)
 
@@ -121,8 +122,8 @@ class StagedTests(unittest.TestCase):
         self.assertEqual(self.model.attempts, 1)
 
     def test_new_scoped_scenario_with_extra(self):
-        q = '월세 전세 비교. 정책도 찾아줘.'
-        extra = '정책도 찾아줘.'
+        q = '월세 전세 비교. 월세로 계속 살 경우 정책도 찾아줘.'
+        extra = '월세로 계속 살 경우 정책도 찾아줘.'
         result = self.invoke(q, first(pick('housing_cost_comparison', '월세 전세 비교'), extra=extra),
                              {'selections': [pick('policy_search', extra, 'rent')], 'ambiguity': ''})
         self.assertEqual([s.template_id for s in result.selections], ['housing_cost_comparison', 'policy_search'])
