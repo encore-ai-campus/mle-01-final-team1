@@ -36,8 +36,9 @@ def require_target_reference(b, domain):
     b.checks.append(f'{domain} 대상의 명시적 이름 또는 인증된 이전 후보 식별자를 확인. 순번·대상을 추측하지 않음.')
 
 
-def facts_task(b, task_id, domain, targets, objective):
-    fields = PRODUCT_FIELDS if domain == 'product' else POLICY_FIELDS
+def facts_task(b, task_id, domain, targets, objective, *, fields=None):
+    if fields is None:
+        fields = PRODUCT_FIELDS if domain == 'product' else POLICY_FIELDS
     return b.task(task_id, domain, objective, spec={
         'mode': 'facts', 'planning': 'agent', 'targets': deepcopy(targets),
         'fact_fields': list(fields),
@@ -118,7 +119,7 @@ class Builder:
         command=NodeCommand(tid,agent,obj,tuple(deps),sid,spec,source)
         self.commands.append(command);self.tasks.append(command.draft());return tid
     def product(self,tid,kind,term=None,limit=3,sid=None,objective=None,sort=None,*,deps=()):
-        spec={'mode':'recommendations','product_types':[kind],'requested_limit':limit,'review_focus':['가입 대상·한도·판매 상태 검증','공시 기본/최고금리와 실제 약정금리 구분']}
+        spec={'mode':'recommendations','product_types':[kind],'requested_limit':limit,'planning':'agent','review_focus':['가입 대상·한도·판매 상태 검증','공시 기본/최고금리와 실제 약정금리 구분']}
         if type(term) is int and kind!='loan':spec['filters']=[{'field':'term_months','op':'eq','value':term}]
         if sort:spec['sort']=[{'field':sort,'direction':'desc'}]
         return self.task(tid,'product',objective or '사용자 조건에 맞는 후보 검색 및 실제 가입 조건 검증',deps=deps,sid=sid,spec=spec)

@@ -33,13 +33,13 @@ def recipe_financial_goal(b, tid, question, facts, v, term, h, amount, name, mon
         if any(v(k) is None for k in ('target_amount_krw','initial_savings_krw','monthly_contribution_krw','max_months')):
             b.extra['execution_blocker']='GOAL_PERIOD_INPUTS_REQUIRED'
             return
-        b.fund('goal_plan',f'이자 미반영 목표 {v("target_amount_krw")}원, 초기 목표자금 {v("initial_savings_krw")}원, 월 납입 {v("monthly_contribution_krw")}원, 검토 상한 {v("max_months")}개월. solve_goal_period로 목표 달성 필요 기간을 계산하고 상한 초과 여부를 명시. 확인되지 않은 지원금은 합산하지 않음.')
+        b.fund('goal_plan',f'이자 미반영 목표 {v("target_amount_krw")}원, 초기 목표자금 {v("initial_savings_krw")}원, 월 납입 {v("monthly_contribution_krw")}원, 검토 상한 {v("max_months")}개월. 목표 달성 필요 기간을 계산하고 상한 초과 여부를 명시. 확인되지 않은 지원금은 합산하지 않음.')
         return
     if mode=='feasibility':
         if any(v(k) is None for k in ('target_amount_krw','initial_savings_krw','monthly_contribution_krw','horizon_months')):
             b.extra['execution_blocker']='GOAL_FEASIBILITY_INPUTS_REQUIRED'
             return
-        b.fund('goal_plan',f'이자 미반영 목표 {v("target_amount_krw")}원, 초기 목표자금 {v("initial_savings_krw")}원, 월 납입 {v("monthly_contribution_krw")}원, {h}개월. calculate_goal_amount로 목표 달성 여부와 부족액을 검토. 미확인 지원금은 합산하지 않음.')
+        b.fund('goal_plan',f'이자 미반영 목표 {v("target_amount_krw")}원, 초기 목표자금 {v("initial_savings_krw")}원, 월 납입 {v("monthly_contribution_krw")}원, {h}개월. 목표 달성 여부와 부족액을 검토. 미확인 지원금은 합산하지 않음.')
         return
     budget=v('monthly_budget_krw')
     budget_instruction=(f' 검증된 월 가용예산 {budget}원과 필요한 월 납입액 비교.' if budget is not None else ' 월 가용예산 미확인: 필요 납입액만 계산하고 실제 달성 가능성 확정 금지.')

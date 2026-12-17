@@ -2,27 +2,15 @@
 from __future__ import annotations
 
 from copy import deepcopy
-import hashlib
-import json
 
 from agent.supervisor.planning.scoped_execution import (
     SUPPORTED, STRATEGIES, compile_jobs, registered_fields, normalize,
 )
 
-KEY = 'supervisor_scoped_execution_v1'
-MARKER = '[supervisor_scoped_v1:'
-PREFIX = 'sv5_'
-TOOLS = frozenset({'calculate_savings_principal', 'calculate_deposit_maturity',
-                   'calculate_savings_maturity', 'calculate_early_termination',
-                   'calculate_early_repayment', 'solve_loan_capacity', 'project_future_assets',
-                   'calculate_goal_amount', 'calculate_scoped_housing_cost',
-                   'calculate_scoped_reallocation', 'calculate_scoped_goal_debt',
-                   'calculate_scoped_goal_funding'})
-
-
-def digest(body):
-    return hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=True, allow_nan=False,
-                                    separators=(',', ':')).encode()).hexdigest()
+from agent.contracts.scoped_fund import (
+    KEY as KEY, MARKER as MARKER, PREFIX as PREFIX, TOOLS as TOOLS,
+    digest as digest, reserved as reserved, fund_calls as fund_calls,
+)
 
 
 def _identity(source):
@@ -79,14 +67,21 @@ def make_tasks(tid, question, source):
         scenario = {'scenarios': [{'id': b.id, 'label': b.label, 'overrides': {},
                     'assumptions': {'horizon_months': horizon, 'notes': b.notes}}
                     for b in scenario_recipe(tid).branches]}
+        if tid == 'goal_debt_allocation' and 'balanced_savings_share_pct' in values:
+            for branch in scenario['scenarios']:
+                if branch['id'] == 'balanced':
+                    share = int(values['balanced_savings_share_pct'])
+                    branch['label'] = f'저축 {share}% · 추가상환 {100-share}%'
+                    branch['assumptions']['notes'] = '사용자가 확인한 중간 배분 비율; 기존 의무상환 유지.'
+        if tid == 'goal_funding_comparison' and all('loan_annual_rate_pct' not in e['fields'] for e in entries.values()):
+            for branch in scenario['scenarios']:
+                if branch['id'] == 'loan_gap':
+                    branch['label'] = '부족액 없음 · 신규 대출 없음'
+                    branch['assumptions']['notes'] = '자기자금 기준 부족액이 없을 때 대출 조건을 요구하지 않음.'
         if {t['scenario_id'] for t in tasks} != {b['id'] for b in scenario['scenarios']}:
             raise ValueError('SCOPED_BRANCH_MISMATCH')
     return tasks, {'version': 1, **identity, 'template_id': tid, 'question': question,
                    'entries': entries, 'scenario_state': scenario}, []
-
-
-def reserved(task):
-    return str(task.get('task_id', '')).startswith(PREFIX) or str(task.get('objective', '')).startswith(MARKER)
 
 
 def _verified_entry(state, task):
@@ -144,35 +139,6 @@ def project_input(state, task, payload, *, canonical=None):
     for field in ('extra_answers', 'prior_advice', 'revision_feedback'):
         result.pop(field, None)
     return result
-
-
-def fund_calls(request):
-    """Actual Fund runner invokes its existing schema/provenance engine.
-
-    Constants come only from compiled jobs; numeric values use verified refs.
-    A reserved marker without the matching job fails instead of invoking a model.
-    """
-    marker = (request.get('consultation_inputs') or {}).get(KEY)
-    if not reserved(request):
-        if marker is not None:
-            raise ValueError('SCOPED_UNEXPECTED_MANIFEST')
-        return None
-    if not isinstance(marker, dict) or set(marker) != {'body', 'refs'}:
-        raise ValueError('SCOPED_MISSING_MANIFEST')
-    body, refs = marker['body'], marker['refs']
-    sig = digest(body)
-    if (request.get('task_id') != PREFIX + sig[:24] or not request['objective'].startswith(MARKER + sig + '] ')
-            or request.get('scenario_id') != body['branch'] or body['tool'] not in TOOLS
-            or set(refs) != set(body['fields']) or set(refs) & set(body['constants'])):
-        raise ValueError('SCOPED_FUND_CONTRACT')
-    # This digest is an integrity check, not authentication. Only the trusted
-    # Dispatcher can inject these fields into AgentInput on the production path.
-    for arg, key in refs.items():
-        if request['consultation_inputs'].get(key) != body['facts'][body['fields'][arg]]:
-            raise ValueError('SCOPED_FUND_FACT_MISMATCH')
-    args = {arg: {'ref': f'consultation.{key}.value'} for arg, key in refs.items()}
-    args.update(deepcopy(body['constants']))
-    return [{'name': body['tool'], 'alias': 'scoped_result', 'arguments': args}]
 
 
 def has_scoped_plan(state, plan):

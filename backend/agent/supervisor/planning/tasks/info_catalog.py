@@ -58,8 +58,8 @@ def _grounded(value, question, *, low=2, high=80):
 
 
 def _stated_count(question):
-    m = re.search(r'(\d|한|하나|두|세)\s*(?:개|가지|곳)', question)
-    return _COUNT.get(m.group(1)) if m else None
+    counts = re.findall(r'(?<![\d])(\d+|한|하나|두|세)\s*(?:개|가지|곳)', question)
+    return _COUNT.get(counts[0]) if len(set(counts)) == 1 else None
 
 
 def verify_info(question, raw):
@@ -94,6 +94,8 @@ def verify_info(question, raw):
     known = set(ASPECTS['product']) | set(ASPECTS['policy'])
     if any(a not in known for a in aspects):
         return None
+    from agent.supervisor.planning.tasks.command_policy import grounded_aspects
+    aspects = grounded_aspects(question, aspects)
     limit = raw.get('requested_limit') or 0
     stated = _stated_count(question)
     limit = limit if type(limit) is int and 1 <= limit <= 3 and limit == stated else None

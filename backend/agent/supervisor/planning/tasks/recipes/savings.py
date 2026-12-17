@@ -36,10 +36,15 @@ def recipe_product_eligibility(b, tid, question, facts, v, term, h, amount, name
     if not targets:
         require_target_reference(b, 'product')
         return
+    from agent.supervisor.planning.tasks.command_policy import PRODUCT_ELIGIBILITY_FIELDS
+    from agent.supervisor.planning.tasks.info_catalog import ASPECTS
+    from agent.supervisor.planning.tasks.command_policy import grounded_aspects
+    asked = grounded_aspects(question, ASPECTS['product'])
+    fields = tuple(dict.fromkeys((*PRODUCT_ELIGIBILITY_FIELDS, *(f for a in asked for f in ASPECTS['product'][a]))))
     facts_task(b, 'eligibility_product', 'product', targets,
                 '지정 상품의 현재 공개 가입조건 조회 및 확인된 개인 조건과 대조. '
                 '충족/불충족/확인 필요를 분리하고 개인 자격·가입을 보장하지 않음. '
-                '실제 후보가 요구하는 정보만 추가 확인. 사용자 요청: ' + question)
+                '실제 후보가 요구하는 정보만 추가 확인. 사용자 요청: ' + question, fields=fields)
     b.checks += ['특정 상품에 한정, 다른 후보 추천으로 대체 금지', '우대금리 조건과 가입 자격 구분']
 
 

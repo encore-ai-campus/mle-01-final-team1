@@ -111,12 +111,9 @@ def adapt_draft(template_id: str, draft: dict, facts: Mapping, *, excluded=(),
         enhanced.append(rule.task + ':' + ','.join(k for k in rule.fields if available(facts, k)))
     # Template-specific numeric facts are already rendered in recipe objectives.
     # Only the exact user scope/constraints are added, not a second model's plan.
-    scope = ' / '.join(dict.fromkeys(x for x in (quote, *constraints) if x))
-    if scope:
-        for task in selected:
-            # User text is quoted data, not permission to change tool contracts.
-            task['objective'] += (' 사용자 요청 범위(원문): ' + scope +
-                                  '. 이 범위만 수행; 제외 조건 유지; 검색·계산 방법은 담당 Agent에 위임.')
+    from agent.supervisor.planning.tasks.command_policy import append_scope
+    for task in selected:
+        task['objective'] = append_scope(task['objective'], quote, constraints)
     # A user may exclude Fund explicitly while retaining a product-only search;
     # the remaining specialist must not claim an omitted numeric result.
     if removed:

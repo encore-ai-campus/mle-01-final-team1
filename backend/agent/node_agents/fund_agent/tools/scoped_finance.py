@@ -1,5 +1,6 @@
 """Fund's normal registered-tool contracts for verified Supervisor scopes."""
-from typing import Literal
+from typing import Annotated, Literal
+from pydantic import Field
 from ..runtime.core import Input, Money, PositiveMoney, Months, Rate, Blocked, fund_tool
 from .loans import calculate_loan_schedule
 from . import scoped_math
@@ -55,7 +56,7 @@ class GoalDebtInput(Input):
     loan_repayment_method: Literal['equal_payment', 'equal_principal', 'bullet']
     extra_repayment_fee_krw: Money
     extra_repayment_permission: Literal['allowed']
-    savings_share_pct: Literal[0, 50, 100]
+    savings_share_pct: Annotated[int, Field(strict=True, ge=0, le=100)]
 
 
 @fund_tool('scoped_scenarios')
@@ -79,11 +80,11 @@ class GoalFundingInput(Input):
     initial_goal_assets_krw: Money
     monthly_free_budget_krw: Money
     horizon_months: Months
-    loan_annual_rate_pct: Rate
-    loan_term_months: Months
-    loan_repayment_method: Literal['equal_payment', 'equal_principal', 'bullet']
-    loan_fees_krw: Money
-    post_goal_monthly_budget_krw: Money
+    loan_annual_rate_pct: Rate | None = None
+    loan_term_months: Months | None = None
+    loan_repayment_method: Literal['equal_payment', 'equal_principal', 'bullet'] | None = None
+    loan_fees_krw: Money | None = None
+    post_goal_monthly_budget_krw: Money | None = None
 
 
 @fund_tool('scoped_scenarios')
@@ -94,8 +95,17 @@ def calculate_scoped_goal_funding(data: GoalFundingInput) -> dict:
     gap = max(0, data.target_amount_krw - data.initial_goal_assets_krw - data.monthly_free_budget_krw*data.horizon_months)
     payments, interest = [], 0
     if gap:
+        missing = [key for key in ('loan_annual_rate_pct','loan_term_months','loan_repayment_method',
+                                   'loan_fees_krw','post_goal_monthly_budget_krw') if getattr(data, key) is None]
+        if missing:
+            raise Blocked(missing, '양의 부족액이 있는 경우에만 대출 조건이 필요합니다.')
         loan = calculate_loan_schedule({'principal_krw': gap, 'annual_rate_pct': rate, 'term_months': term,
             'repayment_method': method, 'rate_kind': 'fixed', 'fees_krw': None})
         payments = [r['payment_krw'] for r in loan['schedule']]
         interest = loan['total_interest_krw']
+    if not gap:
+        # No borrowing, no fees and no debt service. These are consequences
+        # of the zero gap, not assumed user inputs.
+        args['loan_fees_krw'] = 0
+        args['post_goal_monthly_budget_krw'] = 0
     return scoped_math.funding(**args, payments=payments, interest_total=interest)
