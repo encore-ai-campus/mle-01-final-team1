@@ -60,7 +60,7 @@ def menu(trace_level='detail'):
                 if input('실제 API 비용 및 읽기 전용 검색 카탈로그 조회에 동의합니까? (y/N): ').strip().lower()!='y':continue
                 load_env()
                 judge=input('별도 LLM 의미 채점 사용? (y/N): ').strip().lower()=='y'
-                version=input('검증된 DB 스냅샷 버전 (없으면 Enter): ').strip() or None
+                version=input('진단용 데이터 버전 표기 (정책 지문은 자동 검증, 없으면 Enter): ').strip() or None
                 if 'e2e' in targets:allow=input('localhost 전용 합성 계정 테스트 서버를 준비했습니까? E2E 실행 허용 (y/N): ').strip().lower()=='y'
             scope=input('범위: 1=전체, 2=앞 3개, 3=이전 오답만 [1]: ').strip() or '1'
             if scope not in ('1','2','3'):print('잘못된 범위');continue

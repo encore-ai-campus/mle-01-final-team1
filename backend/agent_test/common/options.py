@@ -9,6 +9,7 @@ class Options:
     base_url: str = 'http://127.0.0.1:8000'
     timeout: int = 180
     data_version: str | None = None
+    catalog_fingerprint: str | None = None
     max_reason_calls: int = 6
     # E2E requires explicit acknowledgement of a synthetic test environment.
     allow_e2e: bool = False

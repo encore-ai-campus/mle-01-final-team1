@@ -481,5 +481,867 @@
       "candidate_limit": 3,
       "delegate": true
     }
+  },
+  {
+    "case_id": "Y-001",
+    "kind": "live_reference",
+    "category": "list",
+    "question": "노원구에 사는 21살 대학생이에요(미혼). 지금 신청할 수 있는 청년정책 알려 주세요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "서울특별시",
+          "region_sigungu": "노원구",
+          "age": 21,
+          "marital_status": "미혼",
+          "employment_status": "student"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-002",
+    "kind": "live_reference",
+    "category": "list",
+    "question": "홍성군에 사는 31살이고 중소기업에 다녀요. 결혼했어요. 제가 지금 신청할 수 있는 청년정책이 뭐가 있나요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "충청남도",
+          "region_sigungu": "홍성군",
+          "age": 31,
+          "employment_status": "employed",
+          "marital_status": "기혼"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-003",
+    "kind": "live_reference",
+    "category": "list",
+    "question": "서귀포에 사는 27살인데 대학 졸업하고 아직 취업 준비 중이에요. 지금 받을 수 있는 청년정책 정리해 주세요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "제주특별자치도",
+          "region_sigungu": "서귀포시",
+          "age": 27,
+          "employment_status": "job_seeking"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-004",
+    "kind": "live_reference",
+    "category": "list",
+    "question": "연수구 사는 35살이고 창업 준비하고 있어요. 신청 가능한 청년정책 알려 주세요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "인천광역시",
+          "region_sigungu": "연수구",
+          "age": 35,
+          "employment_status": "other"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-005",
+    "kind": "live_reference",
+    "category": "list",
+    "question": "영암군에서 농사짓는 24살이에요. 지금 신청할 수 있는 청년정책 있어요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "전라남도",
+          "region_sigungu": "영암군",
+          "age": 24,
+          "employment_status": "self_employed"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-006",
+    "kind": "live_reference",
+    "category": "list",
+    "question": "마포구 사는 29살 직장인이고 미혼이에요. 작년 연소득은 3,200만 원이에요. 신청할 수 있는 청년정책 알려 주세요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "서울특별시",
+          "region_sigungu": "마포구",
+          "age": 29,
+          "employment_status": "employed",
+          "marital_status": "미혼"
+        },
+        "financial_profile": {
+          "annual_gross_income_krw": 32000000
+        }
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-007",
+    "kind": "live_reference",
+    "category": "list",
+    "question": "평택 사는 27살이에요. 지금 일을 쉬면서 취업 준비 중인데 신청할 수 있는 청년정책이 있을까요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "경기도",
+          "region_sigungu": "평택시",
+          "age": 27,
+          "employment_status": "job_seeking"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-008",
+    "kind": "live_reference",
+    "category": "list",
+    "question": "남동구 사는 19살이고 올해 고등학교 졸업했어요. 아직 취업 전인데 받을 수 있는 청년정책이 있나요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "인천광역시",
+          "region_sigungu": "남동구",
+          "age": 19,
+          "employment_status": "job_seeking"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-009",
+    "kind": "live_reference",
+    "category": "keyword",
+    "question": "용인에 사는 28살 직장인이에요. 청년 대출 관련 정책 중에 지금 신청할 수 있는 거 있어요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "경기도",
+          "region_sigungu": "용인시",
+          "age": 28,
+          "employment_status": "employed"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-010",
+    "kind": "live_reference",
+    "category": "keyword",
+    "question": "사하구 사는 31살 기혼 직장인인데, 이자나 금리 지원받을 수 있는 청년정책 있나요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "부산광역시",
+          "region_sigungu": "사하구",
+          "age": 31,
+          "employment_status": "employed",
+          "marital_status": "기혼"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-011",
+    "kind": "live_reference",
+    "category": "keyword",
+    "question": "사하구에 사는 26살 취업준비생이에요. 주거 관련해서 신청할 수 있는 청년정책 알려 주세요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "부산광역시",
+          "region_sigungu": "사하구",
+          "age": 26,
+          "employment_status": "job_seeking"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-012",
+    "kind": "live_reference",
+    "category": "keyword",
+    "question": "홍성군 사는 25살인데 취업이 오래 안 되고 있어요. 장기 미취업 청년 대상 정책 있나요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "충청남도",
+          "region_sigungu": "홍성군",
+          "age": 25,
+          "employment_status": "job_seeking"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-013",
+    "kind": "live_reference",
+    "category": "keyword",
+    "question": "구미 사는 30살이고 결혼했어요. 출산 관련 청년 지원 정책 알려 주세요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "경상북도",
+          "region_sigungu": "구미시",
+          "age": 30,
+          "marital_status": "기혼"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-014",
+    "kind": "live_reference",
+    "category": "keyword",
+    "question": "평택 사는 30살 예비 창업자예요. 창업·벤처 관련해서 지금 신청할 수 있는 정책 있나요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "경기도",
+          "region_sigungu": "평택시",
+          "age": 30,
+          "employment_status": "other"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-015",
+    "kind": "live_reference",
+    "category": "keyword",
+    "question": "마포구 사는 22살 대학생이에요. 교육 관련 지원받을 수 있는 청년정책 알려 주세요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "서울특별시",
+          "region_sigungu": "마포구",
+          "age": 22,
+          "employment_status": "student"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-016",
+    "kind": "live_reference",
+    "category": "keyword",
+    "question": "구미 사는 33살이고 중소기업 다녀요. 중소기업 재직 청년 대상 정책 있어요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "경상북도",
+          "region_sigungu": "구미시",
+          "age": 33,
+          "employment_status": "employed"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-017",
+    "kind": "live_reference",
+    "category": "vague",
+    "question": "부산진구 사는 28살 직장인인데 월세랑 관리비 내고 나면 남는 게 거의 없어요. 도움받을 수 있는 게 있을까요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "부산광역시",
+          "region_sigungu": "부산진구",
+          "age": 28,
+          "employment_status": "employed"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-018",
+    "kind": "live_reference",
+    "category": "vague",
+    "question": "관악구 사는 26살이고 대학 졸업했어요. 취업 준비가 길어지는데 실무 경험도 없고 면접 준비도 막막해요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "서울특별시",
+          "region_sigungu": "관악구",
+          "age": 26,
+          "employment_status": "job_seeking"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-019",
+    "kind": "live_reference",
+    "category": "vague",
+    "question": "연수구 사는 30살 직장인인데 언젠가 제 사업을 해 보고 싶어요. 뭐부터 알아보면 될까요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "인천광역시",
+          "region_sigungu": "연수구",
+          "age": 30,
+          "employment_status": "employed"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-020",
+    "kind": "live_reference",
+    "category": "vague",
+    "question": "강남구 사는 30살 직장인이에요. 월급 관리를 어떻게 해야 할지 모르겠어요. 돈 관리 상담받을 데가 있을까요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "서울특별시",
+          "region_sigungu": "강남구",
+          "age": 30,
+          "employment_status": "employed"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-021",
+    "kind": "live_reference",
+    "category": "vague",
+    "question": "청주 사는 25살 취업 준비생인데 자격증 공부하고 학원 다니는 비용이 너무 부담돼요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "충청북도",
+          "region_sigungu": "청주시",
+          "age": 25,
+          "employment_status": "job_seeking"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-022",
+    "kind": "live_reference",
+    "category": "vague",
+    "question": "군포 사는 26살 직장인이에요. 혼자 살 집을 구하려는데 보증금이랑 월세가 너무 부담돼요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "경기도",
+          "region_sigungu": "군포시",
+          "age": 26,
+          "employment_status": "employed"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-023",
+    "kind": "live_reference",
+    "category": "eligibility",
+    "question": "평택시에 사는 25살이고 취업 준비 중이에요. '인공지능 전문인력 양성교육' 신청할 수 있어요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "경기도",
+          "region_sigungu": "평택시",
+          "age": 25,
+          "employment_status": "job_seeking"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {},
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-024",
+    "kind": "live_reference",
+    "category": "eligibility",
+    "question": "사하구에 사는 26살이고 대학 졸업하고 취업 준비 중이에요. '청년 취업 아카데미' 신청할 수 있어요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "부산광역시",
+          "region_sigungu": "사하구",
+          "age": 26,
+          "employment_status": "job_seeking"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {},
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-025",
+    "kind": "live_reference",
+    "category": "eligibility",
+    "question": "관악구에 사는 35살이고 취업 준비 중이에요. '2026 서울형 청년인턴 직무캠프' 신청할 수 있어요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "서울특별시",
+          "region_sigungu": "관악구",
+          "age": 35,
+          "employment_status": "job_seeking"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {},
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-026",
+    "kind": "live_reference",
+    "category": "eligibility",
+    "question": "용인시에 사는 29살이고 지금 회사에 다니고 있어요. '청년 희망옷장' 신청할 수 있어요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "경기도",
+          "region_sigungu": "용인시",
+          "age": 29,
+          "employment_status": "employed"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {},
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-027",
+    "kind": "live_reference",
+    "category": "eligibility",
+    "question": "구미시에 사는 28살 직장인이고 아직 미혼이에요. '청년신혼부부 월세지원' 신청할 수 있어요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "경상북도",
+          "region_sigungu": "구미시",
+          "age": 28,
+          "employment_status": "employed",
+          "marital_status": "미혼"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {},
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-028",
+    "kind": "live_reference",
+    "category": "eligibility",
+    "question": "천안시에 사는 27살 직장인이에요. '산업단지 정주여건 개선사업' 신청할 수 있어요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "충청남도",
+          "region_sigungu": "천안시",
+          "age": 27,
+          "employment_status": "employed"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {},
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-029",
+    "kind": "live_reference",
+    "category": "eligibility",
+    "question": "사하구에 사는 27살이고 취업 준비 중이에요. '부산 청년 중개보수 및 이사비 지원' 신청할 수 있어요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "부산광역시",
+          "region_sigungu": "사하구",
+          "age": 27,
+          "employment_status": "job_seeking"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {},
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-030",
+    "kind": "live_reference",
+    "category": "eligibility",
+    "question": "순천시에 사는 26살이고 취업 준비 중이에요. '청년드림은행(청년재무상담소)' 신청할 수 있어요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "region_sido": "전라남도",
+          "region_sigungu": "순천시",
+          "age": 26,
+          "employment_status": "job_seeking"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {},
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-031",
+    "kind": "live_reference",
+    "category": "keyword",
+    "question": "27살 직장인이고 작년 연소득은 3,200만 원이에요. 이자 지원이나 금리 우대받을 수 있는 청년정책 있어요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 27,
+          "employment_status": "employed"
+        },
+        "financial_profile": {
+          "annual_gross_income_krw": 32000000
+        }
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-032",
+    "kind": "live_reference",
+    "category": "keyword",
+    "question": "29살 미혼 직장인이고 연소득은 3,000만 원이에요. 월세 살고 있는데 주거 관련해서 받을 수 있는 청년정책 알려 주세요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 29,
+          "employment_status": "employed",
+          "marital_status": "미혼"
+        },
+        "financial_profile": {
+          "annual_gross_income_krw": 30000000
+        }
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-033",
+    "kind": "live_reference",
+    "category": "keyword",
+    "question": "28살인데 1년 넘게 취업을 못 하고 쉬고 있어요. 장기 미취업 청년이 받을 수 있는 정책 있나요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 28,
+          "employment_status": "job_seeking"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-034",
+    "kind": "live_reference",
+    "category": "keyword",
+    "question": "31살이고 결혼했어요. 회사 다니고 있고 아이 계획이 있는데, 출산 관련 청년 지원 정책 알려 주세요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 31,
+          "employment_status": "employed",
+          "marital_status": "기혼"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
+  },
+  {
+    "case_id": "Y-035",
+    "kind": "live_reference",
+    "category": "vague",
+    "question": "27살 직장인이에요. 월급을 어떻게 관리해야 할지 모르겠어요. 돈 관리 상담받을 수 있는 데가 있을까요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 27,
+          "employment_status": "employed"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations"
+      },
+      "candidate_limit": 3,
+      "delegate": true
+    }
   }
 ]

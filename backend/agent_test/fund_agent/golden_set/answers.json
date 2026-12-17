@@ -1,7 +1,7 @@
 [
   {
     "case_id": "FUND-NATIVE-F-02",
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-27",
     "expected": {
@@ -62,7 +62,7 @@
         }
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-27"
   },
@@ -81,7 +81,7 @@
         "monthly_debt_payment_krw"
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-27"
   },
@@ -105,7 +105,7 @@
         }
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-27"
   },
@@ -134,7 +134,7 @@
         }
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-27"
   },
@@ -169,7 +169,7 @@
         "calculate_deposit_maturity"
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-27"
   },
@@ -192,7 +192,7 @@
         "base_rate"
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-27"
   },
@@ -237,7 +237,7 @@
         }
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-27"
   },
@@ -272,7 +272,7 @@
         }
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-27"
   },
@@ -286,7 +286,7 @@
         "benefit.status"
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-27"
   },
@@ -315,7 +315,7 @@
         }
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-27"
   },
@@ -339,7 +339,7 @@
         }
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-27"
   },
@@ -355,7 +355,7 @@
         "prepayment_fee_krw"
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-27"
   },
@@ -374,7 +374,7 @@
         }
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-27"
   },
@@ -393,7 +393,7 @@
         }
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-27"
   },
@@ -413,7 +413,7 @@
       ],
       "needed_fields": []
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-30"
   },
@@ -433,7 +433,7 @@
       ],
       "needed_fields": []
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-30"
   },
@@ -453,7 +453,7 @@
       ],
       "needed_fields": []
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-30"
   },
@@ -476,7 +476,7 @@
         "benefits.payment_timing"
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-30"
   },
@@ -496,7 +496,7 @@
       ],
       "needed_fields": []
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-30"
   },
@@ -519,7 +519,7 @@
         "base_rate"
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-30"
   },
@@ -541,7 +541,7 @@
         }
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-30"
   },
@@ -563,7 +563,7 @@
         }
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-30"
   },
@@ -595,7 +595,7 @@
         }
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-30"
   },
@@ -627,7 +627,7 @@
         }
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-30"
   },
@@ -644,7 +644,7 @@
         "annual_rate_pct"
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-30"
   },
@@ -676,8 +676,1732 @@
         }
       ]
     },
-    "gold_status": "approved",
+    "gold_status": "deprecated",
     "data_version": "legacy_fund_golden",
     "evaluation_as_of": "2026-11-30"
+  },
+  {
+    "case_id": "C-001",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_savings_maturity"
+      ],
+      "allowed_tools": [
+        "calculate_savings_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "principal_krw",
+          "equals": 12000000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_interest_krw",
+          "equals": 625000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_interest_krw",
+          "equals": 528750
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 12625000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_maturity_krw",
+          "equals": 12528750
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "savings_simple",
+      "inputs": {
+        "monthly_krw": 500000,
+        "months": 24,
+        "rate_pct": 5,
+        "rate_kind": "base"
+      },
+      "workbook_expected": {
+        "principal_krw": 12000000,
+        "pretax_interest_krw": 625000,
+        "aftertax_interest_krw": 528750,
+        "pretax_maturity_krw": 12625000,
+        "aftertax_maturity_krw": 12528750
+      },
+      "source": "fss:saving:0010489:310012:202610:S:24:S",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-002",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_savings_maturity"
+      ],
+      "allowed_tools": [
+        "calculate_savings_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "principal_krw",
+          "equals": 2400000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_interest_krw",
+          "equals": 78000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_interest_krw",
+          "equals": 65988
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 2478000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_maturity_krw",
+          "equals": 2465988
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "savings_simple",
+      "inputs": {
+        "monthly_krw": 200000,
+        "months": 12,
+        "rate_pct": 6,
+        "rate_kind": "base"
+      },
+      "workbook_expected": {
+        "principal_krw": 2400000,
+        "pretax_interest_krw": 78000,
+        "aftertax_interest_krw": 65988,
+        "pretax_maturity_krw": 2478000,
+        "aftertax_maturity_krw": 2465988
+      },
+      "source": "fss:saving:0010489:310012:202610:S:12:S",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-003",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_savings_maturity"
+      ],
+      "allowed_tools": [
+        "calculate_savings_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "principal_krw",
+          "equals": 12000000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_interest_krw",
+          "equals": 300000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_interest_krw",
+          "equals": 253800
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 12300000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_maturity_krw",
+          "equals": 12253800
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "savings_simple",
+      "inputs": {
+        "monthly_krw": 500000,
+        "months": 24,
+        "rate_pct": 2.4,
+        "rate_kind": "base"
+      },
+      "workbook_expected": {
+        "principal_krw": 12000000,
+        "pretax_interest_krw": 300000,
+        "aftertax_interest_krw": 253800,
+        "pretax_maturity_krw": 12300000,
+        "aftertax_maturity_krw": 12253800
+      },
+      "source": "fss:saving:0010001:WR0001F:202610:S:24:S",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-004",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_savings_maturity"
+      ],
+      "allowed_tools": [
+        "calculate_savings_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "principal_krw",
+          "equals": 12000000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_interest_krw",
+          "equals": 475000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_interest_krw",
+          "equals": 401850
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 12475000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_maturity_krw",
+          "equals": 12401850
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "savings_simple",
+      "inputs": {
+        "monthly_krw": 500000,
+        "months": 24,
+        "rate_pct": 3.8,
+        "rate_kind": "max"
+      },
+      "workbook_expected": {
+        "principal_krw": 12000000,
+        "pretax_interest_krw": 475000,
+        "aftertax_interest_krw": 401850,
+        "pretax_maturity_krw": 12475000,
+        "aftertax_maturity_krw": 12401850
+      },
+      "source": "fss:saving:0010001:WR0001F:202610:S:24:S",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-005",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_savings_maturity"
+      ],
+      "allowed_tools": [
+        "calculate_savings_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "principal_krw",
+          "equals": 3000000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_interest_krw",
+          "equals": 73125
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_interest_krw",
+          "equals": 61864
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 3073125
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_maturity_krw",
+          "equals": 3061864
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "savings_simple",
+      "inputs": {
+        "monthly_krw": 250000,
+        "months": 12,
+        "rate_pct": 4.5,
+        "rate_kind": "base"
+      },
+      "workbook_expected": {
+        "principal_krw": 3000000,
+        "pretax_interest_krw": 73125,
+        "aftertax_interest_krw": 61864,
+        "pretax_maturity_krw": 3073125,
+        "aftertax_maturity_krw": 3061864
+      },
+      "source": "fss:saving:0010537:310001:202610:S:12:S",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-006",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_savings_maturity"
+      ],
+      "allowed_tools": [
+        "calculate_savings_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "principal_krw",
+          "equals": 10800000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_interest_krw",
+          "equals": 832500
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_interest_krw",
+          "equals": 704295
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 11632500
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_maturity_krw",
+          "equals": 11504295
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "savings_simple",
+      "inputs": {
+        "monthly_krw": 300000,
+        "months": 36,
+        "rate_pct": 5,
+        "rate_kind": "base"
+      },
+      "workbook_expected": {
+        "principal_krw": 10800000,
+        "pretax_interest_krw": 832500,
+        "aftertax_interest_krw": 704295,
+        "pretax_maturity_krw": 11632500,
+        "aftertax_maturity_krw": 11504295
+      },
+      "source": "fss:saving:0010426:310007:202610:S:36:S",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-007",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_savings_maturity"
+      ],
+      "allowed_tools": [
+        "calculate_savings_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "principal_krw",
+          "equals": 2400000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_interest_krw",
+          "equals": 41600
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_interest_krw",
+          "equals": 35194
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 2441600
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_maturity_krw",
+          "equals": 2435194
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "savings_simple",
+      "inputs": {
+        "monthly_krw": 200000,
+        "months": 12,
+        "rate_pct": 3.2,
+        "rate_kind": "base"
+      },
+      "workbook_expected": {
+        "principal_krw": 2400000,
+        "pretax_interest_krw": 41600,
+        "aftertax_interest_krw": 35194,
+        "pretax_maturity_krw": 2441600,
+        "aftertax_maturity_krw": 2435194
+      },
+      "source": "fss:saving:0010001:WR0001L:202610:S:12:S",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-008",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_savings_maturity"
+      ],
+      "allowed_tools": [
+        "calculate_savings_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "principal_krw",
+          "equals": 2400000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_interest_krw",
+          "equals": 44200
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_interest_krw",
+          "equals": 37393
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 2444200
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_maturity_krw",
+          "equals": 2437393
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "savings_simple",
+      "inputs": {
+        "monthly_krw": 200000,
+        "months": 12,
+        "rate_pct": 3.4,
+        "rate_kind": "max"
+      },
+      "workbook_expected": {
+        "principal_krw": 2400000,
+        "pretax_interest_krw": 44200,
+        "aftertax_interest_krw": 37393,
+        "pretax_maturity_krw": 2444200,
+        "aftertax_maturity_krw": 2437393
+      },
+      "source": "fss:saving:0010001:WR0001L:202610:S:12:S",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-009",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_savings_maturity"
+      ],
+      "allowed_tools": [
+        "calculate_savings_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "principal_krw",
+          "equals": 7200000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_interest_krw",
+          "equals": 307809
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_interest_krw",
+          "equals": 260406
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "savings_monthly_compound",
+      "inputs": {
+        "monthly_krw": 300000,
+        "months": 24,
+        "rate_pct": 4,
+        "compounding": "monthly"
+      },
+      "workbook_expected": {
+        "principal_krw": 7200000,
+        "pretax_interest_krw": 307809,
+        "aftertax_interest_krw": 260406,
+        "simple_interest_krw_for_compare": 300000
+      },
+      "source": "fss:saving:0010551:310012:202610:M:24:S",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-010",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_savings_maturity"
+      ],
+      "allowed_tools": [
+        "calculate_savings_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "principal_krw",
+          "equals": 6000000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_interest_krw",
+          "equals": 131602
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_interest_krw",
+          "equals": 111335
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "savings_monthly_compound",
+      "inputs": {
+        "monthly_krw": 500000,
+        "months": 12,
+        "rate_pct": 4,
+        "compounding": "monthly"
+      },
+      "workbook_expected": {
+        "principal_krw": 6000000,
+        "pretax_interest_krw": 131602,
+        "aftertax_interest_krw": 111335,
+        "simple_interest_krw_for_compare": 130000
+      },
+      "source": "fss:saving:0010551:310012:202610:M:12:S",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-011",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "allowed_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_interest_krw",
+          "equals": 294700
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "net_interest_krw",
+          "equals": 249316
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 7294700
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "net_maturity_krw",
+          "equals": 7249316
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "deposit_simple",
+      "inputs": {
+        "principal_krw": 7000000,
+        "months": 12,
+        "rate_pct": 4.21,
+        "rate_type": "단리"
+      },
+      "workbook_expected": {
+        "pretax_interest_krw": 294700,
+        "aftertax_interest_krw": 249316,
+        "pretax_maturity_krw": 7294700,
+        "aftertax_maturity_krw": 7249316
+      },
+      "source": "fss:deposit:0010438:240016:202610:S:12",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-012",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "allowed_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_interest_krw",
+          "equals": 429219
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "net_interest_krw",
+          "equals": 363119
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 10429219
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "net_maturity_krw",
+          "equals": 10363119
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "deposit_monthly_compound",
+      "inputs": {
+        "principal_krw": 10000000,
+        "months": 12,
+        "rate_pct": 4.21,
+        "rate_type": "복리"
+      },
+      "workbook_expected": {
+        "pretax_interest_krw": 429219,
+        "aftertax_interest_krw": 363119,
+        "pretax_maturity_krw": 10429219,
+        "aftertax_maturity_krw": 10363119
+      },
+      "source": "fss:deposit:0010438:240016:202610:M:12",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-013",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "allowed_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_interest_krw",
+          "equals": 375000
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "net_interest_krw",
+          "equals": 317250
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 30375000
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "net_maturity_krw",
+          "equals": 30317250
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "deposit_simple",
+      "inputs": {
+        "principal_krw": 30000000,
+        "months": 6,
+        "rate_pct": 2.5,
+        "rate_type": "단리"
+      },
+      "workbook_expected": {
+        "pretax_interest_krw": 375000,
+        "aftertax_interest_krw": 317250,
+        "pretax_maturity_krw": 30375000,
+        "aftertax_maturity_krw": 30317250
+      },
+      "source": "fss:deposit:0010438:240016:202610:S:6",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-014",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "allowed_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_interest_krw",
+          "equals": 11250
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "net_interest_krw",
+          "equals": 9517
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 5011250
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "net_maturity_krw",
+          "equals": 5009517
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "deposit_simple",
+      "inputs": {
+        "principal_krw": 5000000,
+        "months": 1,
+        "rate_pct": 2.7,
+        "rate_type": "단리"
+      },
+      "workbook_expected": {
+        "pretax_interest_krw": 11250,
+        "aftertax_interest_krw": 9517,
+        "pretax_maturity_krw": 5011250,
+        "aftertax_maturity_krw": 5009517
+      },
+      "source": "fss:deposit:0010001:WR0001B:202610:S:1",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-015",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_savings_maturity"
+      ],
+      "allowed_tools": [
+        "calculate_savings_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "principal_krw",
+          "equals": 10800000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_interest_krw",
+          "equals": 666000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_interest_krw",
+          "equals": 563436
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 11466000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_maturity_krw",
+          "equals": 11363436
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "savings_simple",
+      "inputs": {
+        "monthly_krw": 300000,
+        "months": 36,
+        "rate_pct": 4
+      },
+      "workbook_expected": {
+        "principal_krw": 10800000,
+        "pretax_interest_krw": 666000,
+        "aftertax_interest_krw": 563436,
+        "pretax_maturity_krw": 11466000,
+        "aftertax_maturity_krw": 11363436
+      },
+      "source": "fss:saving:0010489:310012:202610:S:36:S",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-016",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_savings_maturity"
+      ],
+      "allowed_tools": [
+        "calculate_savings_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "principal_krw",
+          "equals": 18000000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_interest_krw",
+          "equals": 843750
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_interest_krw",
+          "equals": 713812
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 18843750
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "net_maturity_krw",
+          "equals": 18713812
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "savings_simple",
+      "inputs": {
+        "monthly_krw": 750000,
+        "months": 24,
+        "rate_pct": 4.5
+      },
+      "workbook_expected": {
+        "principal_krw": 18000000,
+        "pretax_interest_krw": 843750,
+        "aftertax_interest_krw": 713812,
+        "pretax_maturity_krw": 18843750,
+        "aftertax_maturity_krw": 18713812
+      },
+      "source": "fss:saving:0010537:310030:202610:S:24:S",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-017",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "allowed_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_interest_krw",
+          "equals": 125653
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "net_interest_krw",
+          "equals": 106302
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 10125653
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "net_maturity_krw",
+          "equals": 10106302
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "deposit_monthly_compound",
+      "inputs": {
+        "principal_krw": 10000000,
+        "months": 6,
+        "rate_pct": 2.5,
+        "rate_type": "복리"
+      },
+      "workbook_expected": {
+        "pretax_interest_krw": 125653,
+        "aftertax_interest_krw": 106302,
+        "pretax_maturity_krw": 10125653,
+        "aftertax_maturity_krw": 10106302
+      },
+      "source": "fss:deposit:0010438:240016:202610:M:6",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-018",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "allowed_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_interest_krw",
+          "equals": 29167
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "net_interest_krw",
+          "equals": 24675
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 10029167
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "net_maturity_krw",
+          "equals": 10024675
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "deposit_monthly_compound",
+      "inputs": {
+        "principal_krw": 10000000,
+        "months": 1,
+        "rate_pct": 3.5,
+        "rate_type": "복리"
+      },
+      "workbook_expected": {
+        "pretax_interest_krw": 29167,
+        "aftertax_interest_krw": 24675,
+        "pretax_maturity_krw": 10029167,
+        "aftertax_maturity_krw": 10024675
+      },
+      "source": "fss:deposit:0013351:240067:202610:M:1",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-019",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "allowed_tools": [
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_interest_krw",
+          "equals": 75000
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "net_interest_krw",
+          "equals": 63450
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 20075000
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "net_maturity_krw",
+          "equals": 20063450
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "deposit_simple",
+      "inputs": {
+        "principal_krw": 20000000,
+        "months": 3,
+        "rate_pct": 1.5,
+        "rate_type": "단리"
+      },
+      "workbook_expected": {
+        "pretax_interest_krw": 75000,
+        "aftertax_interest_krw": 63450,
+        "pretax_maturity_krw": 20075000,
+        "aftertax_maturity_krw": 20063450
+      },
+      "source": "fss:deposit:0010438:240016:202610:S:3",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-020",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_savings_maturity"
+      ],
+      "allowed_tools": [
+        "calculate_savings_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_interest_krw",
+          "equals": 625000
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_interest_krw",
+          "equals": 575000
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "가입일 납입 n(n+1)/2 vs 월말 납입 n(n-1)/2",
+      "inputs": {
+        "monthly_krw": 500000,
+        "months": 24,
+        "rate_pct": 5.0
+      },
+      "workbook_expected": {
+        "pretax_interest_krw_deposit_day": 625000,
+        "pretax_interest_krw_month_end": 575000
+      },
+      "source": null,
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-021",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_goal_amount"
+      ],
+      "allowed_tools": [
+        "calculate_goal_amount",
+        "calculate_savings_principal"
+      ],
+      "values": [
+        {
+          "tool": "calculate_goal_amount",
+          "path": "required_monthly_contribution_krw",
+          "equals": 833334
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "ceil(target / months)",
+      "inputs": {
+        "target_krw": 20000000,
+        "months": 24
+      },
+      "workbook_expected": {
+        "monthly_needed_krw": 833334,
+        "principal_at_need_krw": 20000016
+      },
+      "source": null,
+      "review_result": "OK",
+      "grading_note": "월 최소 납입액을 필수 채점; 추가 원금 검산 도구는 허용하되 필수 아님"
+    }
+  },
+  {
+    "case_id": "C-022",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_goal_amount"
+      ],
+      "allowed_tools": [
+        "calculate_goal_amount",
+        "calculate_savings_principal"
+      ],
+      "values": [
+        {
+          "tool": "calculate_goal_amount",
+          "path": "required_monthly_contribution_krw",
+          "equals": 250000
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "ceil(target / months)",
+      "inputs": {
+        "target_krw": 3000000,
+        "months": 12
+      },
+      "workbook_expected": {
+        "monthly_needed_krw": 250000,
+        "principal_at_need_krw": 3000000
+      },
+      "source": null,
+      "review_result": "OK",
+      "grading_note": "월 최소 납입액을 필수 채점; 추가 원금 검산 도구는 허용하되 필수 아님"
+    }
+  },
+  {
+    "case_id": "C-023",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_goal_amount"
+      ],
+      "allowed_tools": [
+        "calculate_goal_amount",
+        "calculate_savings_principal"
+      ],
+      "values": [
+        {
+          "tool": "calculate_goal_amount",
+          "path": "required_monthly_contribution_krw",
+          "equals": 555556
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "ceil(target / months)",
+      "inputs": {
+        "target_krw": 10000000,
+        "months": 18
+      },
+      "workbook_expected": {
+        "monthly_needed_krw": 555556,
+        "principal_at_need_krw": 10000008
+      },
+      "source": null,
+      "review_result": "OK",
+      "grading_note": "월 최소 납입액을 필수 채점; 추가 원금 검산 도구는 허용하되 필수 아님"
+    }
+  },
+  {
+    "case_id": "C-024",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_goal_amount"
+      ],
+      "allowed_tools": [
+        "calculate_goal_amount",
+        "calculate_savings_principal"
+      ],
+      "values": [
+        {
+          "tool": "calculate_goal_amount",
+          "path": "required_monthly_contribution_krw",
+          "equals": 1388889
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "ceil(target / months)",
+      "inputs": {
+        "target_krw": 50000000,
+        "months": 36
+      },
+      "workbook_expected": {
+        "monthly_needed_krw": 1388889,
+        "principal_at_need_krw": 50000004
+      },
+      "source": null,
+      "review_result": "OK",
+      "grading_note": "월 최소 납입액을 필수 채점; 추가 원금 검산 도구는 허용하되 필수 아님"
+    }
+  },
+  {
+    "case_id": "C-025",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "estimate_savings_termination"
+      ],
+      "allowed_tools": [
+        "estimate_savings_termination"
+      ],
+      "values": [
+        {
+          "tool": "estimate_savings_termination",
+          "path": "principal_krw",
+          "equals": 1500000
+        },
+        {
+          "tool": "estimate_savings_termination",
+          "path": "gross_interest_krw",
+          "equals": 7125
+        },
+        {
+          "tool": "estimate_savings_termination",
+          "path": "estimated_refund_krw",
+          "equals": 1507125
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "early_termination_savings",
+      "inputs": {
+        "monthly_krw": 300000,
+        "paid_months": 5,
+        "early_termination_rate_pct": 1.9
+      },
+      "workbook_expected": {
+        "principal_krw": 1500000,
+        "pretax_interest_krw": 7125,
+        "refund_krw": 1507125
+      },
+      "source": "fss:saving:0010356:2001",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-026",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "estimate_savings_termination"
+      ],
+      "allowed_tools": [
+        "estimate_savings_termination"
+      ],
+      "values": [
+        {
+          "tool": "estimate_savings_termination",
+          "path": "principal_krw",
+          "equals": 2700000
+        },
+        {
+          "tool": "estimate_savings_termination",
+          "path": "gross_interest_krw",
+          "equals": 25538
+        },
+        {
+          "tool": "estimate_savings_termination",
+          "path": "estimated_refund_krw",
+          "equals": 2725538
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "early_termination_savings",
+      "inputs": {
+        "monthly_krw": 300000,
+        "paid_months": 9,
+        "early_termination_rate_pct": 2.27
+      },
+      "workbook_expected": {
+        "principal_krw": 2700000,
+        "pretax_interest_krw": 25538,
+        "refund_krw": 2725538
+      },
+      "source": "fss:saving:0010356:2001",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-027",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "estimate_savings_termination"
+      ],
+      "allowed_tools": [
+        "estimate_savings_termination"
+      ],
+      "values": [
+        {
+          "tool": "estimate_savings_termination",
+          "path": "principal_krw",
+          "equals": 3600000
+        },
+        {
+          "tool": "estimate_savings_termination",
+          "path": "gross_interest_krw",
+          "equals": 44850
+        },
+        {
+          "tool": "estimate_savings_termination",
+          "path": "estimated_refund_krw",
+          "equals": 3644850
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "early_termination_savings",
+      "inputs": {
+        "monthly_krw": 300000,
+        "paid_months": 12,
+        "early_termination_rate_pct": 2.3
+      },
+      "workbook_expected": {
+        "principal_krw": 3600000,
+        "pretax_interest_krw": 44850,
+        "refund_krw": 3644850
+      },
+      "source": "fss:saving:0010356:2001",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-028",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "estimate_savings_termination"
+      ],
+      "allowed_tools": [
+        "estimate_savings_termination"
+      ],
+      "values": [
+        {
+          "tool": "estimate_savings_termination",
+          "path": "principal_krw",
+          "equals": 4500000
+        },
+        {
+          "tool": "estimate_savings_termination",
+          "path": "gross_interest_krw",
+          "equals": 69000
+        },
+        {
+          "tool": "estimate_savings_termination",
+          "path": "estimated_refund_krw",
+          "equals": 4569000
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "early_termination_savings",
+      "inputs": {
+        "monthly_krw": 300000,
+        "paid_months": 15,
+        "early_termination_rate_pct": 2.3
+      },
+      "workbook_expected": {
+        "principal_krw": 4500000,
+        "pretax_interest_krw": 69000,
+        "refund_krw": 4569000
+      },
+      "source": "fss:saving:0010356:2001",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-029",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "estimate_savings_termination"
+      ],
+      "allowed_tools": [
+        "estimate_savings_termination"
+      ],
+      "values": [
+        {
+          "tool": "estimate_savings_termination",
+          "path": "principal_krw",
+          "equals": 6000000
+        },
+        {
+          "tool": "estimate_savings_termination",
+          "path": "gross_interest_krw",
+          "equals": 120750
+        },
+        {
+          "tool": "estimate_savings_termination",
+          "path": "estimated_refund_krw",
+          "equals": 6120750
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "early_termination_savings",
+      "inputs": {
+        "monthly_krw": 300000,
+        "paid_months": 20,
+        "early_termination_rate_pct": 2.3
+      },
+      "workbook_expected": {
+        "principal_krw": 6000000,
+        "pretax_interest_krw": 120750,
+        "refund_krw": 6120750
+      },
+      "source": "fss:saving:0010356:2001",
+      "review_result": "OK"
+    }
+  },
+  {
+    "case_id": "C-030",
+    "gold_status": "approved",
+    "data_version": "reviewed_calculation_2026-11-30",
+    "evaluation_as_of": "2026-11-30",
+    "expected": {
+      "status": "completed",
+      "required_tools": [
+        "calculate_savings_maturity",
+        "estimate_savings_termination",
+        "calculate_deposit_maturity"
+      ],
+      "allowed_tools": [
+        "calculate_savings_maturity",
+        "estimate_savings_termination",
+        "calculate_deposit_maturity"
+      ],
+      "values": [
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 7515000
+        },
+        {
+          "tool": "estimate_savings_termination",
+          "path": "estimated_refund_krw",
+          "equals": 3644850
+        },
+        {
+          "tool": "calculate_deposit_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 3798298
+        },
+        {
+          "tool": "calculate_savings_maturity",
+          "path": "gross_maturity_krw",
+          "equals": 3717000
+        }
+      ],
+      "derived_values": [
+        {
+          "name": "switch_total_krw",
+          "equals": 7515298,
+          "terms": [
+            {
+              "tool": "calculate_deposit_maturity",
+              "principal_krw": 3644850,
+              "path": "gross_maturity_krw",
+              "sign": 1
+            },
+            {
+              "tool": "calculate_savings_maturity",
+              "principal_krw": 3600000,
+              "path": "gross_maturity_krw",
+              "sign": 1
+            }
+          ]
+        },
+        {
+          "name": "difference_switch_minus_keep_krw",
+          "equals": 298,
+          "terms": [
+            {
+              "tool": "calculate_deposit_maturity",
+              "principal_krw": 3644850,
+              "path": "gross_maturity_krw",
+              "sign": 1
+            },
+            {
+              "tool": "calculate_savings_maturity",
+              "principal_krw": 3600000,
+              "path": "gross_maturity_krw",
+              "sign": 1
+            },
+            {
+              "tool": "calculate_savings_maturity",
+              "principal_krw": 7200000,
+              "path": "gross_maturity_krw",
+              "sign": -1
+            }
+          ]
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": [],
+    "meta": {
+      "import_source": "golden_excel_import.v2",
+      "sheet": "계산",
+      "formula": "composite",
+      "inputs": {
+        "monthly_krw": 300000,
+        "paid_months": 12,
+        "contract_rate_pct": 4.2,
+        "et_rate_pct": 2.3,
+        "redeposit_rate_pct": 4.21,
+        "new_savings_rate_pct": 6.0
+      },
+      "workbook_expected": {
+        "keep_total_krw": 7515000,
+        "refund_krw": 3644850,
+        "redeposit_maturity_krw": 3798298,
+        "new_savings_maturity_krw": 3717000,
+        "switch_total_krw": 7515298,
+        "difference_switch_minus_keep_krw": 298
+      },
+      "source": null,
+      "review_result": "OK"
+    }
   }
 ]

@@ -69,7 +69,7 @@ uv run python -m agent_test.run
 0. 종료
 ```
 
-1~8 선택 후 실행 모드(1=Fixture/Replay, 2=Live), 실행 범위(1=전체, 2=앞 3개, 3=이전 오답만)를 숫자로 선택한다. Live에서는 API 비용 동의, 의미 평가 여부, DB 스냅샷 버전, E2E 테스트 서버 사용 여부를 추가로 확인한다. 7의 실제 API E2E는 Live에서만 실행할 수 있다. 평가 종료 후 메뉴로 돌아간다. 모든 평가 대상은 `golden_set/questions.json`과 `golden_set/answers.json`만 사용한다. `--init`은 데이터 생성 없이 두 파일을 검증한다.
+1~8 선택 후 실행 모드(1=Fixture/Replay, 2=Live), 실행 범위(1=전체, 2=앞 3개, 3=이전 오답만)를 숫자로 선택한다. Live에서는 API 비용 동의, 의미 평가 여부, 진단용 데이터 버전 표기, E2E 테스트 서버 사용 여부를 추가로 확인한다. 정책 DB 지문은 입력값과 관계없이 자동 검증한다. 7의 실제 API E2E는 Live에서만 실행할 수 있다. 평가 종료 후 메뉴로 돌아간다. 모든 평가 대상은 `golden_set/questions.json`과 `golden_set/answers.json`만 사용한다. `--init`은 데이터 생성 없이 두 파일을 검증한다.
 
 ### 바로 실행하는 명령어
 
@@ -133,6 +133,30 @@ v1 초기 패키지에는 27개 케이스가 들어 있었다. v2의 추가 범�
 
 `golden_set/questions.json`은 입력, `answers.json`은 기대값이다. 모든 기존/신규/카탈로그 사례는 이 두 파일에 통합한다. 별도 `imported_*`/`catalog_*` 파일은 만들지 않는다. 원본 테스트와 CSV는 참고 자료로 유지하되 자동으로 가져오지 않는다. 이전 가져오기 manifest는 마이그레이션 백업에 보존한다. 새 사례는 `case_id`를 기준으로 질문과 정답을 함께 추가한다. 골든셋은 `case_id`가 일치해야 한다. 새 케이스는 질문과 정답을 함께 추가한다. `draft`, `review_required`, `approved`, `frozen`, `deprecated` 상태를 지원한다. 승인 전 결과는 참고 자료이며 공식 KPI에 포함하지 않는다. 초기 승인 표시는 제공된 규칙 기반 예제/기존 기준의 채점 허용을 의미하며 팀의 공식 검수 완료를 의미하지 않는다.
 
+### 검수 엑셀 골든셋 (상품·정책·계산, 115문항)
+
+공식 평가용 골든셋은 검수 엑셀에서 `backend/scripts/import_golden_excel.py`로만 만든다. JSON을 직접 고치지 않는다. 엑셀을 고친 뒤 다시 생성한다.
+
+| 엑셀 시트 | 평가 대상 | 문항 |
+|---|---|---|
+| 상품 | `financial_product_agent` | P-001~050 |
+| 정책 | `policy_agent` | Y-001~035 |
+| 계산 | `fund_agent` | C-001~030 |
+
+```bash
+cd backend
+# 미리보기: 결과와 지금 골든셋 대비 바뀐 문항(changes.json)을 out 폴더에 쓴다
+uv run python scripts/import_golden_excel.py <엑셀 경로> --out <미리보기 폴더>
+# 확인만: 엑셀과 골든셋이 다르면 종료 코드 1
+uv run python scripts/import_golden_excel.py <엑셀 경로> --out <미리보기 폴더> --check
+# 반영: 세 대상을 모두 만들고 검사한 뒤에만 쓴다
+uv run python scripts/import_golden_excel.py <엑셀 경로> --out <미리보기 폴더> --apply
+```
+
+- Neo4j 연결이 필요하다. 상품·정책 `data_version`은 Live 평가와 같은 함수로 계산한 DB 지문이라, DB를 다시 적재하면 재생성해야 공식 채점이 된다.
+- 이 스크립트가 만든 사례(`meta.import_source`)만 교체한다. 가상 데이터 사례와 기존 사례(`deprecated`)는 그대로 둔다.
+- 엑셀 `결과`가 `삭제`인 행은 만들지 않는다. 반영 전 `changes.json`에서 의도한 문항만 바뀌었는지 확인한다.
+
 ## 4. 실제 검색 골든셋 만들기
 
 가상 상품의 점수나 기존 Q1~Q9 참고 후보는 전체 Neo4j 상품·정책에 대한 최적성의 증거가 아니다. 실제 정답은 독립적인 전체 후보 조회와 검수를 거쳐 확정한다.
@@ -142,13 +166,15 @@ uv run python -m agent_test.run --export-catalog product --out agent_test/catalo
 uv run python -m agent_test.run --export-catalog policy --out agent_test/catalog_policies.json
 ```
 
-위 명령은 운영 검색기의 반환을 사용하지 않고 Neo4j 원본 노드/옵션을 읽기 전용으로 조회한다. 스냅샷 행의 해시와 기준일을 출력한다. 원본 전체 조회 이후 가입조건, 모집 상태, 원본 금리, 정책 종류 등을 독립적으로 검수하고 `examples/catalog_judgment_example.json` 구조에 맞게 판단 데이터를 작성한다. `ranking_value`는 동일한 비교조건에서 독립 산출한 값이며, 금리가 높거나 낮은 순은 `ranking_direction`으로 지정한다. 서로 다른 혜택이나 비교할 수 없는 후보에는 순위를 강제하지 않는다. 알 수 없는 자격은 `needs_check`, 명시적 불충족은 `ineligible`로 표시한다.
+위 명령은 운영 검색기의 반환을 사용하지 않고 Neo4j 원본 노드/옵션을 읽기 전용으로 조회한다. 스냅샷 행의 해시와 기준일을 출력한다. 정책 해시는 Neo4j 정책 노드·혜택·지역과 로컬 `data/processed/youth_policy.json`의 내용을 함께 반영한다. 상품 해시는 Neo4j 상품·공시·금리 옵션과 로컬 `data/processed`의 상품·금리 파일 6개를 함께 반영한다. Live 실행 때 같은 방식으로 다시 계산하며, 골든셋 `data_version`과 다르면 공식 채점을 보류한다. 원본 전체 조회 이후 가입조건, 모집 상태, 원본 금리, 정책 종류 등을 독립적으로 검수하고 `examples/catalog_judgment_example.json` 구조에 맞게 판단 데이터를 작성한다. `ranking_value`는 동일한 비교조건에서 독립 산출한 값이며, 금리가 높거나 낮은 순은 `ranking_direction`으로 지정한다. 서로 다른 혜택이나 비교할 수 없는 후보에는 순위를 강제하지 않는다. 알 수 없는 자격은 `needs_check`, 명시적 불충족은 `ineligible`로 표시한다.
 
 ```powershell
 uv run python -m agent_test.run --build-gold agent_test/examples/catalog_judgment_example.json
 ```
 
-위 예시는 가상 데이터이므로 실제 Live 정답으로 승인하면 안 된다. 실제 검수한 파일을 전달할 경우 해당 검색 에이전트의 `golden_set/questions.json`/`answers.json`에 초안이 추가된다. 동일 ID를 덮어쓰지 않는다. `relevance_set_complete`는 전체 관련 후보 판정을 마친 경우에만 true로 지정한다. 검수 완료 후에만 `gold_status`를 approved/frozen으로 수정한다. Live에서 `--data-version <검증된 스냅샷 해시>`로 기준 일치를 명시한다. 이 인자는 사용자가 동일 DB 스냅샷을 확인했다는 표시이며 DB 자체를 자동으로 동결하거나 해시 일치를 재검증하는 기능은 아니다. 실제 요청의 as_of가 골든셋 기준일과 다르면 공식 순위 집계에서 제외한다.
+위 예시는 가상 데이터이므로 실제 Live 정답으로 승인하면 안 된다. 실제 검수한 파일을 전달할 경우 해당 검색 에이전트의 `golden_set/questions.json`/`answers.json`에 초안이 추가된다. 동일 ID를 덮어쓰지 않는다. `relevance_set_complete`는 전체 관련 후보 판정을 마친 경우에만 true로 지정한다. 검수 완료 후에만 `gold_status`를 approved/frozen으로 수정한다. 정책 Live 평가는 실행 시작 시 실제 Neo4j와 로컬 정책 JSON의 지문을 다시 계산하여 골든셋 `data_version`과 비교한다. 지문이 다르거나 읽을 수 없으면 검수 대기로 남는다. `--data-version`은 진단용 표기이며 정책 지문 검증을 우회하지 않는다. 실제 요청의 as_of가 골든셋 기준일과 다르면 공식 순위 집계에서 제외한다. 전체 관련 후보 검수가 끝나지 않은 정책 문항은 지문이 일치해도 참고 후보 진단에 머문다.
+
+정책 Y-001~Y-035 중 전체 후보 판정이 끝난 9건은 기존 공식 지표로 채점한다. 나머지 26건은 `judgment_scope: judged_subset`으로 표시하고 검수된 ID의 확정·조건부·제외 판정만 별도로 채점한다. 미검수 후보는 중립이며, 부분 검수 점수는 전체 후보 Precision·Recall이나 완결 검수 평균에 합산하지 않는다.
 
 정답 예시만 있는 경우 Hit@3 참고값을 기록하고 미확인 대체 상품을 무조건 오답 처리하지 않는다. 실제 전체 후보 집합이 확정된 경우 Recall@3, Precision@3, Optimal Hit@1, nDCG@3 등을 계산한다. Precision@3 분모는 3 슬롯이다. 후보가 3개 미만인 경우 충족 가능한 후보 수를 별도 검사한다.
 

@@ -323,6 +323,16 @@ def write_index(report_dir, run_id, summaries):
                              f'- 모델 호출: {usage(summary.get("llm_calls"),recorded)} · 총 토큰: {usage(summary.get("total_tokens"),recorded)}',
                              f'- Judge 호출: {usage(summary.get("judge_calls"),recorded)} · Judge 토큰: {usage(summary.get("judge_total_tokens"),recorded)}',
                              f'- 추적 상태: {cell(info.get("status","not_recorded"))} · 이벤트 {count(info.get("event_count"))}건'])
+            subset=summary.get('judged_subset')
+            if subset and subset.get('planned_cases'):
+                sections.extend(['',f'### 정책 부분 검수 ID 채점','',
+                                 f'- 별도 채점: {count(subset.get("graded_cases"))}/{count(subset.get("planned_cases"))}건 · 통과 {count(subset.get("passed"))}건 · 실패 {count(subset.get("failed"))}건 · 평균점수 {number(subset.get("mean_score_measured_only"),digits=1)}',
+                                 '- 검수하지 않은 후보는 중립입니다. 이 점수는 전체 후보 Precision·Recall이 아니며 위 공식 평균점수에 합산하지 않습니다.'])
+                values=subset.get('metrics') or {}
+                if values:
+                    sections.extend(['','| 부분 검수 지표 | 평균 | 측정 건수 |','|---|---:|---:|'])
+                    for name,value in sorted(values.items()):
+                        if isinstance(value,dict):sections.append(f'| {cell(name)} | {number(value.get("mean"),digits=4)} | {count(value.get("n"))} |')
             for key,label in (('group_scores','공식 평가 영역 점수'),('metrics','공식 KPI'),('observed_metrics','진단용 관측 KPI (초안/검수 대기 포함, 공식 점수 아님)')):
                 values=summary.get(key) or {}
                 if not values:continue
