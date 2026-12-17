@@ -34,6 +34,18 @@ class SearchRetrievalTests(unittest.TestCase):
 
     def test_rrf_identity_dedup(self):self.assertEqual(r.fuse_rankings(['a','b','a'],['b','c']),['b','a','c'])
 
+    def test_product_category_words_are_not_name_keywords(self):
+        # '정기예금' 필수 키워드는 이름에 그 단어가 없는 예금(JB 다이렉트예금통장)을 뺀다.
+        def spec(keywords):
+            return normalize_spec('product',{'mode':'recommendations','product_types':['deposit'],
+                                             'retrieval':{'strategy':'keyword','keywords':keywords}})
+        only_category=spec({'required':['정기예금'],'preferred':['은행']})
+        self.assertEqual(r.route_for('product',only_category),'structured')
+        self.assertNotIn('keywords',only_category['retrieval'])
+        named=spec({'required':['정기예금','청년도약']})
+        self.assertEqual(r.route_for('product',named),'keyword')
+        self.assertEqual(named['retrieval']['keywords']['required'],['청년도약'])
+
     def test_region_scope_from_book(self):
         terms,codes,national=r.region_terms(['전남 영암군'],{'regions':{'a':{'sido':'전남','sigungu':'영암군'},'b':{'sido':'전남','sigungu':'목포시'}},'nationwide_codes':['n']})
         self.assertIn('영암군',terms);self.assertEqual(codes,['a']);self.assertEqual(national,['n'])
