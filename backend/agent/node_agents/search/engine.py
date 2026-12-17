@@ -36,6 +36,7 @@ CLARIFICATION_FIELDS = {domain: (fields - {"basic_profile.age"}) | {"basic_profi
                         for domain, fields in PROFILE_FIELDS.items()}
 MAX_POOL = 10
 MAX_CONTEXT_BYTES = 80_000
+REVIEW_REGION_LABELS = 5  # 판단 입력에 남길 정책 대상 지역 이름 수(전체 개수는 region_label_count)
 FACT_LIMIT = {'max_targets': 10, 'max_records': 30}
 _OUTCOME_RANK = {'found': 3, 'partial': 2, 'no_match': 1, 'unsupported_scope': 1}
 
@@ -623,6 +624,7 @@ class SearchAgent:
             return result('completed',summary,outcome=outcome,facts=facts,warnings=warnings)
         reviewed=len(hits)
         review_hits=deepcopy([{k:v for k,v in h.items() if not k.startswith('_')} for h in hits])
+        basic=(profile.get('basic_profile') or {}) if isinstance(profile,dict) else {}
         for h in review_hits:
             attrs=h['key_attributes']; fields={t['field'] for t in h.get('review_text',[])}
             for field in fields & set(attrs):
@@ -630,6 +632,14 @@ class SearchAgent:
             if h['domain']=='policy':
                 # Raw code is not a place name. Only verified codebook coverage hints are retained.
                 attrs.pop('region_codes',None)
+                # 전국·광역 정책은 대상 지역 이름이 수백 개라 판단 입력 크기를 넘긴다. 지역 판정은 status와
+                # eligibility에 이미 있으므로, 사용자 지역 이름을 앞에 두고 일부와 전체 개수만 남긴다(출력용 원본은 그대로).
+                region=attrs.get('region_match')
+                names=list(region.get('region_labels') or []) if isinstance(region,dict) else []
+                if len(names)>REVIEW_REGION_LABELS:
+                    home=[v for v in (basic.get('region_sigungu'),basic.get('region_sido')) if isinstance(v,str) and v.strip()]
+                    names.sort(key=lambda n:not any(v.strip() in n for v in home))
+                    attrs['region_match']={**region,'region_labels':names[:REVIEW_REGION_LABELS],'region_label_count':len(region['region_labels'])}
                 for b in attrs.get('benefits',[]):
                     if any(t.get('field')=='description' and t.get('evidence_ref')==b.get('evidence_ref') for t in h.get('review_text',[])):
                         b.pop('description',None)
@@ -653,6 +663,12 @@ class SearchAgent:
                         for t in h.get('review_text',[]): t['text']=t['text'][:cap]
                     if context_size()<=MAX_CONTEXT_BYTES: break
                 warnings.append('REVIEW_TEXT_CLIPPED')
+                if context_size()>MAX_CONTEXT_BYTES:
+                    # 전체를 실패시키지 않고 순위가 낮은 후보부터 검토에서 뺀다. 원본 hits도 같은 범위로 맞춰
+                    # LLM이 보지 않은 후보가 선택되지 않게 한다. 잘린 검토는 결과 없음의 근거가 아니다.
+                    while len(review_hits)>1 and context_size()>MAX_CONTEXT_BYTES: review_hits.pop()
+                    hits=hits[:len(review_hits)]; reviewed=len(hits); context['review_limit']=len(hits)
+                    warnings.extend(['REVIEW_POOL_TRIMMED_FOR_SIZE','REVIEW_POOL_LIMITED'])
                 if context_size()>MAX_CONTEXT_BYTES: return result('failed','검색 판단 입력 크기 초과',warnings=['SEARCH_CONTEXT_TOO_LARGE'])
             dev_evaluation_trace(config,identity,self.domain,'reviewed',review_hits)
             decision=self.selector(deepcopy(context))
