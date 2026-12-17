@@ -3,23 +3,21 @@ All profile/memory inputs are synthetic; no persistent writes are performed.
 """
 from copy import deepcopy
 from dataclasses import asdict, replace
-import json
 
 from ..common.metrics import check, exact, set_metrics, matches_any, na
 from ..common.report import record
-from ..common.judge import semantic_checks
 from ..common.options import NeedsLive
 from ..common.trace import current_trace
 from ..common.metrics import usage_total
 from ..common.diagnostics import error_details
 from .mock_services import MockPreparation
-from .context_mock import MockContext, call_counts, grade_wire, defer_mock_dependent
-from .observations import applied_templates, decision_status, judge_view
-from .scenario_gold_checks import grade, legacy_independent_checks
+from .context_mock import MockContext, call_counts
+from .observations import decision_status
+from .strict_observation import OfflineSelector, SelectorObserver, call_observations, grade_template_calls, loaded_templates
 
 
 class OfflineDecider:
-    model = 'offline_no_model'
+    model = 'strict_planner_disabled'
 
     def __init__(self):
         self.calls = 0
@@ -28,7 +26,7 @@ class OfflineDecider:
 
     def __call__(self, context):
         self.calls += 1
-        raise NeedsLive('Actual Planner required; run Live')
+        raise RuntimeError('STRICT_EVALUATION_PLANNER_FORBIDDEN')
 
 
 def _fields(rows, scoped=False):
@@ -137,10 +135,9 @@ def _semantic_checks(exp, route, selected, effective_template, result, patch, ca
 
 
 def run(case, opts):
-    from agent.supervisor.testing.evaluator import profile_fixture, FixtureServices, initial_source, new_turn, evaluate
+    from agent.supervisor.testing.evaluator import profile_fixture, FixtureServices, initial_source, new_turn
     from agent.supervisor.engine.runtime import as_jsonable
     from agent.supervisor.supervisor_main import Supervisor
-    from agent.supervisor.services.llm.openai_api import OpenAIDecider
     from agent.supervisor.services.ports import SupervisorPorts
     from agent.graph.execution_policy import ExecutionBudget
 
@@ -149,21 +146,12 @@ def run(case, opts):
     exp = case['expected']
     if case['kind'] == 'native':
         native = deepcopy(inp['native_case'])
-        turn = {'question': case['question'], **deepcopy(exp['native_turn'])}
-        native['turns'] = [turn]
+        # Do not pass answer-oracle fields into the production input.
         profile = profile_fixture(native)
     else:
         profile = deepcopy(inp.get('profile', {'basic_profile': {}, 'financial_profile': {}}))
         for domain in ('basic_profile', 'financial_profile'):
             profile.setdefault(domain, {})
-        required = exp.get('required_agents', [])
-        allowed = exp.get('allowed_agents', ['product', 'policy', 'fund'])
-        turn = {'question': case['question'], 'routes': exp.get('routes', ['plan_validator']),
-                'required_agents': required, 'allowed_agents': allowed,
-                'branch_count': exp.get('branch_count', list(range(exp.get('max_scenarios', 3) + 1))),
-                'dependencies': exp.get('dependencies', []), 'task_chains': exp.get('task_chains', []),
-                'requirements': exp.get('requirements', []), 'review': exp.get('review', '질문에 맞는 계획을 수립한다.'),
-                'no_save': exp.get('no_save', True)}
     class Services(FixtureServices):
         def memory(self, request):
             self.memory_queries.append(deepcopy(request))
@@ -217,12 +205,15 @@ def run(case, opts):
     original = as_jsonable(source)
     trace, decisions, selected, planner_contexts = [], [], [], []
     decision_attempts, semantic_failures, application_failures = [], [], []
-    model = OpenAIDecider.from_env() if opts.mode == 'live' else OfflineDecider()
+    # Strict production has no free Planner. Never initialize a paid planning model.
+    model = OfflineDecider()
+    offline_selector = OfflineSelector() if opts.mode == 'fixture' else None
+    decision_stages = []
     budget = ExecutionBudget.from_env() if opts.mode == 'live' else None
     def decide(context):
         planner_contexts.append(deepcopy(context.get('semantic_selection') or context.get('template_guidance') or {}))
         return log.call('supervisor.planner', model, context, input_data=planner_contexts[-1],
-                        message='실제 Planner 구조화 응답', console=True)
+                        message='금지된 Planner 호출 감지', console=True)
     def trace_sink(event):
         item = as_jsonable(event)
         trace.append(item)
@@ -232,8 +223,8 @@ def run(case, opts):
     if opts.mode == 'live':
         supervisor = Supervisor.from_env(planner=decide, ports=ports, budget=budget, **kw)
     else:
-        supervisor = Supervisor(decide, ports, adaptive=True, semantic_enabled=False,
-                                context_model=lambda **kwargs: None, **kw)
+        supervisor = Supervisor(decide, ports, strict_runtime=True, semantic_enabled=True,
+                                semantic_selector=offline_selector, **kw)
     # Capture the exact exception at the native fallback boundary, without
     # changing the controller or printing raw provider payloads.
     import sys
@@ -243,7 +234,7 @@ def run(case, opts):
             exc = sys.exc_info()[1]
             details = error_details(exc) if exc is not None else {'error_type': kwargs.get('error_type')}
             semantic_failures.append({'code': code, **details})
-        elif code in {'SEMANTIC_RECIPE_REJECTED', 'SEMANTIC_INFO_PROMOTION_REJECTED', 'SCENARIO_NATIVE_PROMOTION_REJECTED', 'SEMANTIC_PROMOTION_REJECTED', 'SEMANTIC_BLUEPRINT_UNAVAILABLE', 'PREPARE_CONTEXT_REJECTED'}:
+        elif code in {'SEMANTIC_RECIPE_REJECTED', 'SEMANTIC_INFO_PROMOTION_REJECTED', 'SCENARIO_NATIVE_PROMOTION_REJECTED', 'SEMANTIC_PROMOTION_REJECTED', 'SEMANTIC_BLUEPRINT_UNAVAILABLE', 'PREPARE_CONTEXT_REJECTED', 'LOCKED_TEMPLATE_BLOCKED'}:
             exc = sys.exc_info()[1]
             application_failures.append({'code': code, **(error_details(exc) if exc is not None else {'error_type': kwargs.get('error_type')})})
         return original_note(code, *args, **kwargs)
@@ -264,150 +255,90 @@ def run(case, opts):
             except Exception as exc:
                 attempt.update(status='error', **error_details(exc))
                 raise
-        supervisor.semantic_selector = select
+        supervisor.semantic_selector = SelectorObserver(
+            selector, select, decision_stages,
+            emit=lambda stage: log.emit('supervisor.decision_stage', 'process', data=stage,
+                                        message=stage['name']))
     # The production controller clears semantic_selection after run. Capture the
     # actual composed request before that cleanup, without re-composing an oracle.
     original_initial = supervisor.initial
     def initial(state):
-        work = original_initial(state)
-        s = supervisor.semantic_selection
-        if s is not None:
-            selected.append({'template_ids': [x.template_id for x in s.route.selections],
-                              'request': deepcopy(s.request), 'scenario_template': s.scenario_template,
-                              'route': asdict(s.route), 'guided_only': s.guided_only,
-                              'scenario_options': [asdict(o) for o in s.scenario_options],
-                              'resolved_information': deepcopy(list(s.prepared_context['resolved'].values())) if s.prepared_context is not None and isinstance(s.prepared_context.get('resolved'), dict) else deepcopy((s.resolved_guidance or {}).get('resolved_information')),
-                              'missing_information': deepcopy((s.resolved_guidance or {}).get('missing_information'))})
-            log.emit('supervisor.composer', 'process', data=selected[-1], message='실제 Composer 정보 요구 계약')
-        return work
+        # Capture the observed composer even when locked compilation raises.
+        try:
+            return original_initial(state)
+        finally:
+            s = supervisor.semantic_selection
+            if s is not None:
+                selected.append({'template_ids': [x.template_id for x in s.route.selections],
+                                  'request': deepcopy(s.request), 'scenario_template': s.scenario_template,
+                                  'route': asdict(s.route), 'guided_only': s.guided_only,
+                                  'scenario_options': [asdict(o) for o in s.scenario_options],
+                                  'locked': s.locked, 'locked_diagnostics': deepcopy(s.locked_diagnostics),
+                                  'resolved_information': deepcopy(list(s.prepared_context['resolved'].values())) if s.prepared_context is not None and isinstance(s.prepared_context.get('resolved'), dict) else deepcopy((s.resolved_guidance or {}).get('resolved_information')),
+                                  'missing_information': deepcopy((s.resolved_guidance or {}).get('missing_information'))})
+                log.emit('supervisor.composer', 'process', data=selected[-1], message='실제 Composer 정보 요구 계약')
     supervisor.initial = initial
+
+    def observed_counts():
+        execution, measured = call_observations(selector, decision_stages, decision_attempts, budget, model.calls)
+        measured.update(call_counts(port_calls),
+                        advice_snapshot_calls=sum(c['port'] == 'load_advice_snapshot' for c in port_calls))
+        return execution, measured
+
+    def finish(outcome=None, error=None):
+        from agent.supervisor.planning.scenarios.registry import strategy_ids
+        if offline_selector is not None and offline_selector.calls:
+            raise NeedsLive('Strict runtime requires a real Decision; fixture not scored')
+        execution, calls = observed_counts()
+        actual = {'next_node': outcome.next_node if outcome is not None else None,
+                  'state_patch': as_jsonable(outcome.update) if outcome is not None else None,
+                  'trace': trace, 'decisions': decisions, 'decision_attempts': decision_attempts,
+                  'decision_stages': decision_stages, 'runtime_version': 'strict_v7_template_calls',
+                  'registered_scenario_templates': sorted(strategy_ids()),
+                  'composed_requests': selected, 'effective_template': supervisor.last_template_id,
+                  'template_gate': supervisor.template_gate, 'profile_reads': services.reads,
+                  'memory_requests': services.memory_queries, 'port_calls': port_calls,
+                  'planner_contexts': planner_contexts, 'execution_budget': execution,
+                  'semantic_failures': semantic_failures, 'application_failures': application_failures,
+                  'mock_preparation_limitations': list(dict.fromkeys(preparation.unsupported)),
+                  'mock_context_limitations': list(dict.fromkeys(context_mock.unsupported))}
+        loaded = loaded_templates(actual)
+        actual['template_load_evidence'] = loaded
+        actual['applied_template_ids'] = loaded['template_ids'] if loaded else None
+        checks, metrics = grade_template_calls(exp, actual, calls)
+        decision_usage = getattr(selector, 'usage', []) if selector is not None else []
+        dt = usage_total(decision_usage, calls['decision_api_attempts'])
+        pt = usage_total(model.usage, calls['planner_calls'])
+        all_calls = execution.get('llm_calls')
+        # The budget count can be different from the number of selector API
+        # attempts. Keep the actual role counters separate and preserve unknowns.
+        tokens = dt + pt if dt is not None and pt is not None and all_calls == calls['decision_api_attempts'] + calls['planner_calls'] else None
+        obs = {**calls, 'llm_calls': all_calls, 'total_tokens': tokens,
+               'decision_tokens': dt, 'planner_tokens': pt,
+               'decision_model': getattr(selector, 'model', None), 'planner_model': model.model,
+               'decision_usage': decision_usage, 'planner_usage': model.usage,
+               'model_calls_scope': 'observed_decision_api_attempts_and_planner_invocations',
+               'profile_memory_integration_measured': False,
+               'context_boundary': 'isolated_mock_ports_observation_only',
+               'decision_status': decision_status(actual),
+               'judge_calls': 0, 'judge_total_tokens': 0,
+               'grading_scope': 'template_identity_and_model_calls_only'}
+        # Missing independent fixture information is not a connection/command
+        # score. If it actually prevents loading, keep that case under review.
+        review = None
+        if not loaded and (context_mock.unsupported or preparation.unsupported):
+            review = 'Mock context incomplete; actual template load not established'
+        rec = record(case, actual, checks, metrics=metrics, observations=obs, review=review)
+        if review:
+            rec['eligible_for_aggregation'] = False
+        if error is not None:
+            rec.update(status='execution_error', error_stage='supervisor_runtime', **error_details(error))
+        return rec
+
     try:
         outcome = log.call('supervisor.run', supervisor.run, source, use_graph=True, input_data=original,
                            message='운영 Supervisor 실행', console=True,
                            result_view=lambda o: {'next_node': o.next_node, 'state_patch': as_jsonable(o.update), 'tool_calls': o.tool_calls})
     except Exception as exc:
-        if opts.mode == 'fixture' and model.calls:
-            raise NeedsLive('Actual Planner required; Fixture not scored') from None
-        partial = {'next_node': None, 'state_patch': None, 'trace': trace,
-                   'decisions': decisions, 'decision_attempts': decision_attempts,
-                   'semantic_failures': semantic_failures, 'application_failures': application_failures, 'composed_requests': selected,
-                   'effective_template': supervisor.last_template_id, 'port_calls': port_calls,
-                   'mock_context_limitations': list(dict.fromkeys(context_mock.unsupported)),
-                   'execution_budget': budget.report() if budget else {}}
-        from agent.supervisor.planning.scenarios.registry import strategy_ids
-        partial_checks, partial_metrics = grade(exp, partial, strategy_ids=strategy_ids())
-        partial_checks.extend(grade_wire(partial, source, check))
-        defer_mock_dependent(partial_checks, partial_metrics, context_mock.unsupported, partial)
-        rec = record(case, partial, partial_checks, metrics=partial_metrics,
-                     observations={'decision_status': decision_status(partial), 'context_boundary': 'isolated_mock_ports', **call_counts(port_calls)})
-        rec.update(status='execution_error', error_stage='supervisor_runtime', **error_details(exc))
-        return rec
-    if opts.mode == 'fixture' and model.calls:
-        raise NeedsLive('Actual Planner required; Fixture not scored')
-    patch = as_jsonable(outcome.update)
-    plan = patch.get('execution_plan') or {}
-    tasks = plan.get('tasks', [])
-    execution = budget.report() if budget else {'llm_calls': 0, 'events': []}
-    decision_calls = sum(e.get('name') == 'llm.decision' for e in execution['events'])
-    planner_calls = model.calls
-    calls = dict(decision_calls=decision_calls, planner_calls=planner_calls, **call_counts(port_calls),
-                 advice_snapshot_calls=sum(c['port'] == 'load_advice_snapshot' for c in port_calls))
-    actual = {'next_node': outcome.next_node, 'state_patch': patch, 'trace': trace, 'decisions': decisions,
-              'composed_requests': selected, 'effective_template': supervisor.last_template_id,
-              'template_gate': supervisor.template_gate, 'profile_reads': services.reads,
-              'memory_requests': services.memory_queries, 'port_calls': port_calls, 'planner_contexts': planner_contexts,
-               'execution_budget': execution, 'decision_attempts': decision_attempts,
-               'semantic_failures': semantic_failures, 'application_failures': application_failures,
-               'mock_preparation_limitations': list(dict.fromkeys(preparation.unsupported)),
-               'mock_context_limitations': list(dict.fromkeys(context_mock.unsupported))}
-    actual['applied_template_ids'] = applied_templates(selected, supervisor.last_template_id, patch, outcome.next_node, trace)
-    try:
-        result = evaluate(turn, source, original, outcome, profile, services.snapshot)
-    except Exception as exc:
-        rec = record(case, actual, [], observations={'decision_status': decision_status(actual), 'context_boundary': 'isolated_mock_ports'})
-        rec.update(status='execution_error', error_stage='native_evaluation', **error_details(exc))
-        return rec
-    checks, metrics = [], {}
-    for c in result['checks']:
-        name = c['name']
-        group = 'requirements' if name == 'clarification_contract' else 'context' if name in {'profile_read_only', 'approval_boundary', 'hypothetical_no_save'} else 'plan'
-        checks.append(check(name, group, c['passed'], actual=c.get('detail'), critical=name in
-                            {'route', 'required_agents', 'allowed_agents', 'dag_and_intent_contract', 'approval_boundary', 'profile_read_only', 'input_unchanged', 'candidate_budget', 'branch_count'}))
-    if outcome.next_node == 'plan_validator':
-        _set_check(checks, metrics, 'agent_selection', 'plan', result['agents'], turn.get('required_agents', []), turn.get('allowed_agents', []))
-    if 'max_scenarios' in exp:
-        checks.append(check('max_scenarios', 'plan', result['scenario_count'] <= exp['max_scenarios'], expected=exp['max_scenarios'], actual=result['scenario_count'], critical=True))
-    metrics['plan_accuracy'] = float(result['structural_pass'])
-    if any(k in exp for k in ('decision_oracle', 'plan_oracle', 'requirements_oracle')):
-        from agent.supervisor.planning.scenarios.registry import strategy_ids
-        checks = legacy_independent_checks(checks)
-        legacy = {k: v for k, v in exp.items() if k.startswith('max_') or k in ('memory_policy', 'allow_long_term_memory', 'continuity_kind')}
-        _semantic_checks(legacy, decisions[-1] if decisions else None, selected[-1] if selected else None,
-                         supervisor.last_template_id, result, patch, calls, checks, metrics)
-        oracle_checks, oracle_metrics = grade(exp, actual, strategy_ids=strategy_ids())
-        checks.extend(oracle_checks)
-        metrics.update(oracle_metrics)
-    else:
-        _semantic_checks(exp, decisions[-1] if decisions else None, selected[-1] if selected else None,
-                          supervisor.last_template_id, result, patch, calls, checks, metrics)
-    sem = deepcopy(exp.get('semantic_checks', []))
-    for agent, patterns in exp.get('instruction_patterns', {}).items():
-        body = json.dumps([t for t in tasks if t.get('agent') == agent], ensure_ascii=False)
-        for i, alternatives in enumerate(patterns):
-            checks.append(check(f'instruction:{agent}:{i}', 'plan', matches_any(body, alternatives), expected=alternatives, actual=body))
-    for row in result.get('requirement_evidence', {}).get('items', []):
-        if row['status'] != 'not_applicable':
-            sem.append({'id': 'req_' + row['id'], 'group': 'plan', 'description': row['description']})
-    # Old gold fields specify actual Profile request semantics, not the Composer read scope.
-    for key in ('required_profile_fields', 'optional_profile_fields'):
-        if key in exp:
-            sem.append({'id': key, 'group': 'requirements', 'description': f'실제 요청과 추가 질문이 {key}={exp[key]}를 올바르게 구분하는지 평가. 부가 조회 범위를 필수 질문으로 해석하지 않는다.'})
-    if 'memory_request_required' in exp:
-        required = exp['memory_request_required']
-        got = bool(calls['memory_calls'])
-        checks.append(exact('memory_request_presence', 'context', got, required))
-        metrics['memory_request_accuracy'] = float(got == required)
-        if required and exp.get('memory_query_patterns'):
-            from .context_mock import memory_requested
-            queries = [str(r.get('query', '')) for r in services.memory_queries]
-            for call in port_calls:
-                if call['port'] == 'prepare_context' and memory_requested(call['request']):
-                    queries.extend((m.get('reference') or ' / '.join(m.get('purpose', []))) for m in call['request'].get('memory_scopes', []) if m.get('allow_long_term') and m.get('policy') != 'none')
-            ok = any(matches_any(q, exp['memory_query_patterns']) for q in queries)
-            checks.append(check('memory_request_relevance', 'context', ok, expected=exp['memory_query_patterns'], actual=queries))
-        if exp.get('expected_memory_usage'):
-            sem.append({'id': 'memory_utilization', 'group': 'context', 'description': '; '.join(exp['expected_memory_usage'])})
-    for item in sem:
-        item['group'] = {'instruction': 'plan', 'profile': 'requirements', 'memory': 'context'}.get(item['group'], item['group'])
-    checks.extend(grade_wire(actual, source, check))
-    actual['judge_evidence_view'] = judge_view(actual, calls)
-    # Do not spend a judge call on a plan blocked by an unspecified fixture.
-    blocked_fixture = bool(context_mock.unsupported and actual.get('next_node') != 'plan_validator')
-    sem_checks, judge = semantic_checks(case, actual['judge_evidence_view'], sem, enabled=opts.judge and opts.mode == 'live' and not blocked_fixture, model=opts.judge_model)
-    checks.extend(sem_checks)
-    defer_mock_dependent(checks, metrics, context_mock.unsupported, actual)
-    decision_usage = getattr(selector, 'usage', []) if selector is not None else []
-    dt = usage_total(decision_usage, decision_calls)
-    pt = usage_total(model.usage, planner_calls)
-    all_calls = execution['llm_calls']
-    tokens = dt + pt if dt is not None and pt is not None and all_calls == decision_calls + planner_calls else None
-    obs = {**calls, 'llm_calls': all_calls, 'total_tokens': tokens, 'decision_tokens': dt, 'planner_tokens': pt,
-           'decision_model': getattr(selector, 'model', None), 'planner_model': model.model,
-           'decision_usage': decision_usage, 'planner_usage': model.usage, 'model_calls_scope': 'request_budget',
-           'profile_memory_integration_measured': False,
-           'context_boundary': 'isolated_integrated_mock' if calls['context_prepare_calls'] else 'isolated_mock_ports_no_integrated_call',
-           'prepare_context_request_observed': bool(calls['context_prepare_calls']),
-           'decision_status': decision_status(actual), **judge}
-    review = None
-    if opts.mode == 'live' and selector is None and exp.get('decision_required'):
-        review = 'Decision Model disabled/unavailable; no actual decision score'
-    if exp.get('require_integrated_context') and not calls['context_prepare_calls']:
-        review = 'Expected integrated context request was not observed'
-    if context_mock.unsupported:
-        review = (review + '; ' if review else '') + 'Independent Profile fixture incomplete; request scored, dependent results reviewed'
-    if preparation.unsupported:
-        review = (review + '; ' if review else '') + 'Profile preparation not independently specified in input fixture; snapshot-only mock'
-    rec = record(case, actual, checks, metrics=metrics, observations=obs, review=review)
-    if preparation.unsupported or context_mock.unsupported:
-        rec['eligible_for_aggregation'] = False
-    return rec
+        return finish(error=exc)
+    return finish(outcome=outcome)
