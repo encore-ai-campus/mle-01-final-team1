@@ -281,6 +281,9 @@ def merge_delegated(agent, request, planned, depends_on=()):
         out['filters']=[*(f for f in out.get('filters',[]) if f['field'] not in fixed),*deepcopy(request['filters'])][:12]
     for key in ('sort','requested_limit'):
         if key in request:out[key]=deepcopy(request[key])
+    # A Supervisor budget (mode given) is kept as dispatched; a plan's own count
+    # ("금리 제일 높은 것" read as 1) must not undercut it and fail the task.
+    if request.get('mode') and 'requested_limit' not in request:out.pop('requested_limit',None)
     for key in ('review_focus','review_constraints'):
         if request.get(key):
             merged=[*deepcopy(request[key]),*(x for x in out.get(key,[]) if x not in request[key])]
