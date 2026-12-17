@@ -2417,5 +2417,1505 @@
         }
       ]
     }
+  },
+  {
+    "case_id": "C-001",
+    "kind": "native",
+    "category": "calculation",
+    "question": "청주저축은행 단비 정기적금에 매달 500,000원씩 24개월 넣으면 기본금리 5% 기준 원금·세전 이자·세후 이자·만기금은?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-001",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "청주저축은행 단비 정기적금에 매달 500,000원씩 24개월 넣으면 기본금리 5% 기준 원금·세전 이자·세후 이자·만기금은? 계산 입력: monthly_krw=500000원, months=24개월, rate_pct=5%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정.",
+        "user_query": "청주저축은행 단비 정기적금에 매달 500,000원씩 24개월 넣으면 기본금리 5% 기준 원금·세전 이자·세후 이자·만기금은?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_savings_maturity",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "500000원"
+            },
+            "annual_rate_pct": {
+              "quote": "5%"
+            },
+            "term_months": {
+              "quote": "24개월"
+            },
+            "interest_type": "simple",
+            "contribution_timing": "beginning",
+            "tax_rate_pct": {
+              "quote": "15.4%"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-002",
+    "kind": "native",
+    "category": "calculation",
+    "question": "청주저축은행 단비 정기적금에 매달 200,000원씩 12개월 넣으면 기본금리 6% 기준 원금·세전 이자·세후 이자·만기금은?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-002",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "청주저축은행 단비 정기적금에 매달 200,000원씩 12개월 넣으면 기본금리 6% 기준 원금·세전 이자·세후 이자·만기금은? 계산 입력: monthly_krw=200000원, months=12개월, rate_pct=6%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정.",
+        "user_query": "청주저축은행 단비 정기적금에 매달 200,000원씩 12개월 넣으면 기본금리 6% 기준 원금·세전 이자·세후 이자·만기금은?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_savings_maturity",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "200000원"
+            },
+            "annual_rate_pct": {
+              "quote": "6%"
+            },
+            "term_months": {
+              "quote": "12개월"
+            },
+            "interest_type": "simple",
+            "contribution_timing": "beginning",
+            "tax_rate_pct": {
+              "quote": "15.4%"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-003",
+    "kind": "native",
+    "category": "calculation",
+    "question": "우리은행 우리SUPER주거래적금에 매달 500,000원씩 24개월 넣으면 기본금리 2.4% 기준 원금·세전 이자·세후 이자·만기금은?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-003",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "우리은행 우리SUPER주거래적금에 매달 500,000원씩 24개월 넣으면 기본금리 2.4% 기준 원금·세전 이자·세후 이자·만기금은? 계산 입력: monthly_krw=500000원, months=24개월, rate_pct=2.4%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정.",
+        "user_query": "우리은행 우리SUPER주거래적금에 매달 500,000원씩 24개월 넣으면 기본금리 2.4% 기준 원금·세전 이자·세후 이자·만기금은?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_savings_maturity",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "500000원"
+            },
+            "annual_rate_pct": {
+              "quote": "2.4%"
+            },
+            "term_months": {
+              "quote": "24개월"
+            },
+            "interest_type": "simple",
+            "contribution_timing": "beginning",
+            "tax_rate_pct": {
+              "quote": "15.4%"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-004",
+    "kind": "native",
+    "category": "calculation",
+    "question": "우리은행 우리SUPER주거래적금에 매달 500,000원씩 24개월 넣으면 최고금리 3.8% 기준 원금·세전 이자·세후 이자·만기금은?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-004",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "우리은행 우리SUPER주거래적금에 매달 500,000원씩 24개월 넣으면 최고금리 3.8% 기준 원금·세전 이자·세후 이자·만기금은? 계산 입력: monthly_krw=500000원, months=24개월, rate_pct=3.8%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정.",
+        "user_query": "우리은행 우리SUPER주거래적금에 매달 500,000원씩 24개월 넣으면 최고금리 3.8% 기준 원금·세전 이자·세후 이자·만기금은?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_savings_maturity",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "500000원"
+            },
+            "annual_rate_pct": {
+              "quote": "3.8%"
+            },
+            "term_months": {
+              "quote": "24개월"
+            },
+            "interest_type": "simple",
+            "contribution_timing": "beginning",
+            "tax_rate_pct": {
+              "quote": "15.4%"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-005",
+    "kind": "native",
+    "category": "calculation",
+    "question": "한국투자저축은행 한투 ACE 정기적금에 매달 250,000원씩 12개월 넣으면 기본금리 4.5% 기준 원금·세전 이자·세후 이자·만기금은?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-005",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "한국투자저축은행 한투 ACE 정기적금에 매달 250,000원씩 12개월 넣으면 기본금리 4.5% 기준 원금·세전 이자·세후 이자·만기금은? 계산 입력: monthly_krw=250000원, months=12개월, rate_pct=4.5%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정.",
+        "user_query": "한국투자저축은행 한투 ACE 정기적금에 매달 250,000원씩 12개월 넣으면 기본금리 4.5% 기준 원금·세전 이자·세후 이자·만기금은?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_savings_maturity",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "250000원"
+            },
+            "annual_rate_pct": {
+              "quote": "4.5%"
+            },
+            "term_months": {
+              "quote": "12개월"
+            },
+            "interest_type": "simple",
+            "contribution_timing": "beginning",
+            "tax_rate_pct": {
+              "quote": "15.4%"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-006",
+    "kind": "native",
+    "category": "calculation",
+    "question": "인천저축은행 e-보다 정기적금에 매달 300,000원씩 36개월 넣으면 기본금리 5% 기준 원금·세전 이자·세후 이자·만기금은?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-006",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "인천저축은행 e-보다 정기적금에 매달 300,000원씩 36개월 넣으면 기본금리 5% 기준 원금·세전 이자·세후 이자·만기금은? 계산 입력: monthly_krw=300000원, months=36개월, rate_pct=5%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정.",
+        "user_query": "인천저축은행 e-보다 정기적금에 매달 300,000원씩 36개월 넣으면 기본금리 5% 기준 원금·세전 이자·세후 이자·만기금은?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_savings_maturity",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "300000원"
+            },
+            "annual_rate_pct": {
+              "quote": "5%"
+            },
+            "term_months": {
+              "quote": "36개월"
+            },
+            "interest_type": "simple",
+            "contribution_timing": "beginning",
+            "tax_rate_pct": {
+              "quote": "15.4%"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-007",
+    "kind": "native",
+    "category": "calculation",
+    "question": "우리은행 WON적금에 매달 200,000원씩 12개월 넣으면 기본금리 3.2% 기준 원금·세전 이자·세후 이자·만기금은?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-007",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "우리은행 WON적금에 매달 200,000원씩 12개월 넣으면 기본금리 3.2% 기준 원금·세전 이자·세후 이자·만기금은? 계산 입력: monthly_krw=200000원, months=12개월, rate_pct=3.2%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정.",
+        "user_query": "우리은행 WON적금에 매달 200,000원씩 12개월 넣으면 기본금리 3.2% 기준 원금·세전 이자·세후 이자·만기금은?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_savings_maturity",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "200000원"
+            },
+            "annual_rate_pct": {
+              "quote": "3.2%"
+            },
+            "term_months": {
+              "quote": "12개월"
+            },
+            "interest_type": "simple",
+            "contribution_timing": "beginning",
+            "tax_rate_pct": {
+              "quote": "15.4%"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-008",
+    "kind": "native",
+    "category": "calculation",
+    "question": "우리은행 WON적금에 매달 200,000원씩 12개월 넣으면 최고금리 3.4% 기준 원금·세전 이자·세후 이자·만기금은?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-008",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "우리은행 WON적금에 매달 200,000원씩 12개월 넣으면 최고금리 3.4% 기준 원금·세전 이자·세후 이자·만기금은? 계산 입력: monthly_krw=200000원, months=12개월, rate_pct=3.4%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정.",
+        "user_query": "우리은행 WON적금에 매달 200,000원씩 12개월 넣으면 최고금리 3.4% 기준 원금·세전 이자·세후 이자·만기금은?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_savings_maturity",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "200000원"
+            },
+            "annual_rate_pct": {
+              "quote": "3.4%"
+            },
+            "term_months": {
+              "quote": "12개월"
+            },
+            "interest_type": "simple",
+            "contribution_timing": "beginning",
+            "tax_rate_pct": {
+              "quote": "15.4%"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-009",
+    "kind": "native",
+    "category": "calculation",
+    "question": "드림저축은행 인터넷정기적금 정액·복리 24개월, 매달 300,000원이면 기본금리 4% 기준 세전 이자는?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-009",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "드림저축은행 인터넷정기적금 정액·복리 24개월, 매달 300,000원이면 기본금리 4% 기준 세전 이자는? 계산 입력: monthly_krw=300000원, months=24개월, rate_pct=4%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정. 월복리.",
+        "user_query": "드림저축은행 인터넷정기적금 정액·복리 24개월, 매달 300,000원이면 기본금리 4% 기준 세전 이자는?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_savings_maturity",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "300000원"
+            },
+            "annual_rate_pct": {
+              "quote": "4%"
+            },
+            "term_months": {
+              "quote": "24개월"
+            },
+            "interest_type": "compound",
+            "contribution_timing": "beginning",
+            "tax_rate_pct": {
+              "quote": "15.4%"
+            },
+            "compounds_per_year": {
+              "quote": "월복리"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-010",
+    "kind": "native",
+    "category": "calculation",
+    "question": "드림저축은행 인터넷정기적금 정액·복리 12개월, 매달 500,000원이면 기본금리 4% 기준 세전 이자는?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-010",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "드림저축은행 인터넷정기적금 정액·복리 12개월, 매달 500,000원이면 기본금리 4% 기준 세전 이자는? 계산 입력: monthly_krw=500000원, months=12개월, rate_pct=4%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정. 월복리.",
+        "user_query": "드림저축은행 인터넷정기적금 정액·복리 12개월, 매달 500,000원이면 기본금리 4% 기준 세전 이자는?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_savings_maturity",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "500000원"
+            },
+            "annual_rate_pct": {
+              "quote": "4%"
+            },
+            "term_months": {
+              "quote": "12개월"
+            },
+            "interest_type": "compound",
+            "contribution_timing": "beginning",
+            "tax_rate_pct": {
+              "quote": "15.4%"
+            },
+            "compounds_per_year": {
+              "quote": "월복리"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-011",
+    "kind": "native",
+    "category": "calculation",
+    "question": "유니온저축은행 e-정기예금에 7,000,000원을 12개월 단리로 맡기면 세전·세후 이자와 만기금은?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-011",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "유니온저축은행 e-정기예금에 7,000,000원을 12개월 단리로 맡기면 세전·세후 이자와 만기금은? 계산 입력: principal_krw=7000000원, months=12개월, rate_pct=4.21%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정.",
+        "user_query": "유니온저축은행 e-정기예금에 7,000,000원을 12개월 단리로 맡기면 세전·세후 이자와 만기금은?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_deposit_maturity",
+          "arguments": {
+            "principal_krw": {
+              "quote": "7000000원"
+            },
+            "annual_rate_pct": {
+              "quote": "4.21%"
+            },
+            "term_months": {
+              "quote": "12개월"
+            },
+            "interest_type": "simple",
+            "tax_rate_pct": {
+              "quote": "15.4%"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-012",
+    "kind": "native",
+    "category": "calculation",
+    "question": "유니온저축은행 e-정기예금에 10,000,000원을 12개월 복리로 맡기면 세전·세후 이자와 만기금은?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-012",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "유니온저축은행 e-정기예금에 10,000,000원을 12개월 복리로 맡기면 세전·세후 이자와 만기금은? 계산 입력: principal_krw=10000000원, months=12개월, rate_pct=4.21%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정. 월복리.",
+        "user_query": "유니온저축은행 e-정기예금에 10,000,000원을 12개월 복리로 맡기면 세전·세후 이자와 만기금은?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_deposit_maturity",
+          "arguments": {
+            "principal_krw": {
+              "quote": "10000000원"
+            },
+            "annual_rate_pct": {
+              "quote": "4.21%"
+            },
+            "term_months": {
+              "quote": "12개월"
+            },
+            "interest_type": "compound",
+            "tax_rate_pct": {
+              "quote": "15.4%"
+            },
+            "compounds_per_year": {
+              "quote": "월복리"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-013",
+    "kind": "native",
+    "category": "calculation",
+    "question": "유니온저축은행 e-정기예금에 30,000,000원을 6개월 단리로 맡기면 세전·세후 이자와 만기금은?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-013",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "유니온저축은행 e-정기예금에 30,000,000원을 6개월 단리로 맡기면 세전·세후 이자와 만기금은? 계산 입력: principal_krw=30000000원, months=6개월, rate_pct=2.5%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정.",
+        "user_query": "유니온저축은행 e-정기예금에 30,000,000원을 6개월 단리로 맡기면 세전·세후 이자와 만기금은?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_deposit_maturity",
+          "arguments": {
+            "principal_krw": {
+              "quote": "30000000원"
+            },
+            "annual_rate_pct": {
+              "quote": "2.5%"
+            },
+            "term_months": {
+              "quote": "6개월"
+            },
+            "interest_type": "simple",
+            "tax_rate_pct": {
+              "quote": "15.4%"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-014",
+    "kind": "native",
+    "category": "calculation",
+    "question": "우리은행 WON플러스예금에 5,000,000원을 1개월 단리로 맡기면 세전·세후 이자와 만기금은?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-014",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "우리은행 WON플러스예금에 5,000,000원을 1개월 단리로 맡기면 세전·세후 이자와 만기금은? 계산 입력: principal_krw=5000000원, months=1개월, rate_pct=2.7%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정.",
+        "user_query": "우리은행 WON플러스예금에 5,000,000원을 1개월 단리로 맡기면 세전·세후 이자와 만기금은?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_deposit_maturity",
+          "arguments": {
+            "principal_krw": {
+              "quote": "5000000원"
+            },
+            "annual_rate_pct": {
+              "quote": "2.7%"
+            },
+            "term_months": {
+              "quote": "1개월"
+            },
+            "interest_type": "simple",
+            "tax_rate_pct": {
+              "quote": "15.4%"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-015",
+    "kind": "native",
+    "category": "calculation",
+    "question": "청주저축은행 단비 정기적금에 매달 300,000원씩 36개월 넣으면 기본금리 4% 기준 세전·세후 이자와 만기금은?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-015",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "청주저축은행 단비 정기적금에 매달 300,000원씩 36개월 넣으면 기본금리 4% 기준 세전·세후 이자와 만기금은? 계산 입력: monthly_krw=300000원, months=36개월, rate_pct=4%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정.",
+        "user_query": "청주저축은행 단비 정기적금에 매달 300,000원씩 36개월 넣으면 기본금리 4% 기준 세전·세후 이자와 만기금은?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_savings_maturity",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "300000원"
+            },
+            "annual_rate_pct": {
+              "quote": "4%"
+            },
+            "term_months": {
+              "quote": "36개월"
+            },
+            "interest_type": "simple",
+            "contribution_timing": "beginning",
+            "tax_rate_pct": {
+              "quote": "15.4%"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-016",
+    "kind": "native",
+    "category": "calculation",
+    "question": "한국투자저축은행 한투 ACE m-정기적금에 매달 750,000원씩 24개월 넣으면 기본금리 4.5% 기준 세전·세후 이자와 만기금은?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-016",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "한국투자저축은행 한투 ACE m-정기적금에 매달 750,000원씩 24개월 넣으면 기본금리 4.5% 기준 세전·세후 이자와 만기금은? 계산 입력: monthly_krw=750000원, months=24개월, rate_pct=4.5%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정.",
+        "user_query": "한국투자저축은행 한투 ACE m-정기적금에 매달 750,000원씩 24개월 넣으면 기본금리 4.5% 기준 세전·세후 이자와 만기금은?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_savings_maturity",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "750000원"
+            },
+            "annual_rate_pct": {
+              "quote": "4.5%"
+            },
+            "term_months": {
+              "quote": "24개월"
+            },
+            "interest_type": "simple",
+            "contribution_timing": "beginning",
+            "tax_rate_pct": {
+              "quote": "15.4%"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-017",
+    "kind": "native",
+    "category": "calculation",
+    "question": "유니온저축은행 e-정기예금에 10,000,000원을 6개월 복리로 맡기면 세전·세후 이자와 만기금은?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-017",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "유니온저축은행 e-정기예금에 10,000,000원을 6개월 복리로 맡기면 세전·세후 이자와 만기금은? 계산 입력: principal_krw=10000000원, months=6개월, rate_pct=2.5%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정. 월복리.",
+        "user_query": "유니온저축은행 e-정기예금에 10,000,000원을 6개월 복리로 맡기면 세전·세후 이자와 만기금은?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_deposit_maturity",
+          "arguments": {
+            "principal_krw": {
+              "quote": "10000000원"
+            },
+            "annual_rate_pct": {
+              "quote": "2.5%"
+            },
+            "term_months": {
+              "quote": "6개월"
+            },
+            "interest_type": "compound",
+            "tax_rate_pct": {
+              "quote": "15.4%"
+            },
+            "compounds_per_year": {
+              "quote": "월복리"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-018",
+    "kind": "native",
+    "category": "calculation",
+    "question": "OK저축은행 OK e-정기예금에 10,000,000원을 1개월 복리로 맡기면 세전·세후 이자와 만기금은?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-018",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "OK저축은행 OK e-정기예금에 10,000,000원을 1개월 복리로 맡기면 세전·세후 이자와 만기금은? 계산 입력: principal_krw=10000000원, months=1개월, rate_pct=3.5%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정. 월복리.",
+        "user_query": "OK저축은행 OK e-정기예금에 10,000,000원을 1개월 복리로 맡기면 세전·세후 이자와 만기금은?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_deposit_maturity",
+          "arguments": {
+            "principal_krw": {
+              "quote": "10000000원"
+            },
+            "annual_rate_pct": {
+              "quote": "3.5%"
+            },
+            "term_months": {
+              "quote": "1개월"
+            },
+            "interest_type": "compound",
+            "tax_rate_pct": {
+              "quote": "15.4%"
+            },
+            "compounds_per_year": {
+              "quote": "월복리"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-019",
+    "kind": "native",
+    "category": "calculation",
+    "question": "유니온저축은행 e-정기예금에 20,000,000원을 3개월 단리로 맡기면 세전·세후 이자와 만기금은?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-019",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "유니온저축은행 e-정기예금에 20,000,000원을 3개월 단리로 맡기면 세전·세후 이자와 만기금은? 계산 입력: principal_krw=20000000원, months=3개월, rate_pct=1.5%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정.",
+        "user_query": "유니온저축은행 e-정기예금에 20,000,000원을 3개월 단리로 맡기면 세전·세후 이자와 만기금은?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_deposit_maturity",
+          "arguments": {
+            "principal_krw": {
+              "quote": "20000000원"
+            },
+            "annual_rate_pct": {
+              "quote": "1.5%"
+            },
+            "term_months": {
+              "quote": "3개월"
+            },
+            "interest_type": "simple",
+            "tax_rate_pct": {
+              "quote": "15.4%"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-020",
+    "kind": "native",
+    "category": "calculation",
+    "question": "매달 50만 원·24개월·연 5.00% 단리 적금에서, 매월 가입일에 넣을 때와 매월 말에 넣을 때 세전 이자는 각각 얼마예요?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-020",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "매달 50만 원·24개월·연 5.00% 단리 적금에서, 매월 가입일에 넣을 때와 매월 말에 넣을 때 세전 이자는 각각 얼마예요? 계산 입력: monthly_krw=500000원, months=24개월, rate_pct=5.0%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정.",
+        "user_query": "매달 50만 원·24개월·연 5.00% 단리 적금에서, 매월 가입일에 넣을 때와 매월 말에 넣을 때 세전 이자는 각각 얼마예요?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_savings_maturity",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "500000원"
+            },
+            "annual_rate_pct": {
+              "quote": "5.0%"
+            },
+            "term_months": {
+              "quote": "24개월"
+            },
+            "interest_type": "simple",
+            "contribution_timing": "beginning"
+          },
+          "alias": "beginning"
+        },
+        {
+          "name": "calculate_savings_maturity",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "500000원"
+            },
+            "annual_rate_pct": {
+              "quote": "5.0%"
+            },
+            "term_months": {
+              "quote": "24개월"
+            },
+            "interest_type": "simple",
+            "contribution_timing": "end"
+          },
+          "alias": "end"
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-021",
+    "kind": "native",
+    "category": "calculation",
+    "question": "24개월 뒤 원금 기준 20,000,000원을 모으려면 매달 최소 얼마를 넣어야 하나요? (이자 제외, 1원 단위 올림)",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-021",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "24개월 뒤 원금 기준 20,000,000원을 모으려면 매달 최소 얼마를 넣어야 하나요? (이자 제외, 1원 단위 올림) 계산 입력: target_krw=20000000원, months=24개월. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정. 초기 목표 자산은 0원, 월 납입액은 0원으로 두고 역산.",
+        "user_query": "24개월 뒤 원금 기준 20,000,000원을 모으려면 매달 최소 얼마를 넣어야 하나요? (이자 제외, 1원 단위 올림)",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_goal_amount",
+          "arguments": {
+            "target_amount_krw": {
+              "quote": "20000000원"
+            },
+            "initial_goal_assets_krw": {
+              "quote": "0원"
+            },
+            "months": {
+              "quote": "24개월"
+            },
+            "monthly_contribution_krw": {
+              "quote": "0원"
+            }
+          },
+          "alias": "goal"
+        },
+        {
+          "name": "calculate_savings_principal",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "ref": "result.goal.required_monthly_contribution_krw"
+            },
+            "term_months": {
+              "quote": "24개월"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-022",
+    "kind": "native",
+    "category": "calculation",
+    "question": "12개월 뒤 원금 기준 3,000,000원을 모으려면 매달 최소 얼마를 넣어야 하나요? (이자 제외, 1원 단위 올림)",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-022",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "12개월 뒤 원금 기준 3,000,000원을 모으려면 매달 최소 얼마를 넣어야 하나요? (이자 제외, 1원 단위 올림) 계산 입력: target_krw=3000000원, months=12개월. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정. 초기 목표 자산은 0원, 월 납입액은 0원으로 두고 역산.",
+        "user_query": "12개월 뒤 원금 기준 3,000,000원을 모으려면 매달 최소 얼마를 넣어야 하나요? (이자 제외, 1원 단위 올림)",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_goal_amount",
+          "arguments": {
+            "target_amount_krw": {
+              "quote": "3000000원"
+            },
+            "initial_goal_assets_krw": {
+              "quote": "0원"
+            },
+            "months": {
+              "quote": "12개월"
+            },
+            "monthly_contribution_krw": {
+              "quote": "0원"
+            }
+          },
+          "alias": "goal"
+        },
+        {
+          "name": "calculate_savings_principal",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "ref": "result.goal.required_monthly_contribution_krw"
+            },
+            "term_months": {
+              "quote": "12개월"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-023",
+    "kind": "native",
+    "category": "calculation",
+    "question": "18개월 뒤 원금 기준 10,000,000원을 모으려면 매달 최소 얼마를 넣어야 하나요? (이자 제외, 1원 단위 올림)",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-023",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "18개월 뒤 원금 기준 10,000,000원을 모으려면 매달 최소 얼마를 넣어야 하나요? (이자 제외, 1원 단위 올림) 계산 입력: target_krw=10000000원, months=18개월. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정. 초기 목표 자산은 0원, 월 납입액은 0원으로 두고 역산.",
+        "user_query": "18개월 뒤 원금 기준 10,000,000원을 모으려면 매달 최소 얼마를 넣어야 하나요? (이자 제외, 1원 단위 올림)",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_goal_amount",
+          "arguments": {
+            "target_amount_krw": {
+              "quote": "10000000원"
+            },
+            "initial_goal_assets_krw": {
+              "quote": "0원"
+            },
+            "months": {
+              "quote": "18개월"
+            },
+            "monthly_contribution_krw": {
+              "quote": "0원"
+            }
+          },
+          "alias": "goal"
+        },
+        {
+          "name": "calculate_savings_principal",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "ref": "result.goal.required_monthly_contribution_krw"
+            },
+            "term_months": {
+              "quote": "18개월"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-024",
+    "kind": "native",
+    "category": "calculation",
+    "question": "36개월 뒤 원금 기준 50,000,000원을 모으려면 매달 최소 얼마를 넣어야 하나요? (이자 제외, 1원 단위 올림)",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-024",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "36개월 뒤 원금 기준 50,000,000원을 모으려면 매달 최소 얼마를 넣어야 하나요? (이자 제외, 1원 단위 올림) 계산 입력: target_krw=50000000원, months=36개월. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정. 초기 목표 자산은 0원, 월 납입액은 0원으로 두고 역산.",
+        "user_query": "36개월 뒤 원금 기준 50,000,000원을 모으려면 매달 최소 얼마를 넣어야 하나요? (이자 제외, 1원 단위 올림)",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_goal_amount",
+          "arguments": {
+            "target_amount_krw": {
+              "quote": "50000000원"
+            },
+            "initial_goal_assets_krw": {
+              "quote": "0원"
+            },
+            "months": {
+              "quote": "36개월"
+            },
+            "monthly_contribution_krw": {
+              "quote": "0원"
+            }
+          },
+          "alias": "goal"
+        },
+        {
+          "name": "calculate_savings_principal",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "ref": "result.goal.required_monthly_contribution_krw"
+            },
+            "term_months": {
+              "quote": "36개월"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-025",
+    "kind": "native",
+    "category": "calculation",
+    "question": "푸른 정기적금(월 30만 원)을 5개월 납입 후 해지하면 환급금은? (중도해지이율 1.9%, 납입분별 경과기간 단리 가정)",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-025",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "푸른 정기적금(월 30만 원)을 5개월 납입 후 해지하면 환급금은? (중도해지이율 1.9%, 납입분별 경과기간 단리 가정) 계산 입력: monthly_krw=300000원, paid_months=5개월, early_termination_rate_pct=1.9%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정.",
+        "user_query": "푸른 정기적금(월 30만 원)을 5개월 납입 후 해지하면 환급금은? (중도해지이율 1.9%, 납입분별 경과기간 단리 가정)",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "estimate_savings_termination",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "300000원"
+            },
+            "paid_months": {
+              "quote": "5개월"
+            },
+            "assumed_early_termination_rate_pct": {
+              "quote": "1.9%"
+            },
+            "contribution_timing": "beginning"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-026",
+    "kind": "native",
+    "category": "calculation",
+    "question": "푸른 정기적금(월 30만 원)을 9개월 납입 후 해지하면 환급금은? (중도해지이율 2.27%, 납입분별 경과기간 단리 가정)",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-026",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "푸른 정기적금(월 30만 원)을 9개월 납입 후 해지하면 환급금은? (중도해지이율 2.27%, 납입분별 경과기간 단리 가정) 계산 입력: monthly_krw=300000원, paid_months=9개월, early_termination_rate_pct=2.27%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정.",
+        "user_query": "푸른 정기적금(월 30만 원)을 9개월 납입 후 해지하면 환급금은? (중도해지이율 2.27%, 납입분별 경과기간 단리 가정)",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "estimate_savings_termination",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "300000원"
+            },
+            "paid_months": {
+              "quote": "9개월"
+            },
+            "assumed_early_termination_rate_pct": {
+              "quote": "2.27%"
+            },
+            "contribution_timing": "beginning"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-027",
+    "kind": "native",
+    "category": "calculation",
+    "question": "푸른 정기적금(월 30만 원)을 12개월 납입 후 해지하면 환급금은? (중도해지이율 2.3%, 납입분별 경과기간 단리 가정)",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-027",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "푸른 정기적금(월 30만 원)을 12개월 납입 후 해지하면 환급금은? (중도해지이율 2.3%, 납입분별 경과기간 단리 가정) 계산 입력: monthly_krw=300000원, paid_months=12개월, early_termination_rate_pct=2.3%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정.",
+        "user_query": "푸른 정기적금(월 30만 원)을 12개월 납입 후 해지하면 환급금은? (중도해지이율 2.3%, 납입분별 경과기간 단리 가정)",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "estimate_savings_termination",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "300000원"
+            },
+            "paid_months": {
+              "quote": "12개월"
+            },
+            "assumed_early_termination_rate_pct": {
+              "quote": "2.3%"
+            },
+            "contribution_timing": "beginning"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-028",
+    "kind": "native",
+    "category": "calculation",
+    "question": "푸른 정기적금(월 30만 원)을 15개월 납입 후 해지하면 환급금은? (중도해지이율 2.3%, 납입분별 경과기간 단리 가정)",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-028",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "푸른 정기적금(월 30만 원)을 15개월 납입 후 해지하면 환급금은? (중도해지이율 2.3%, 납입분별 경과기간 단리 가정) 계산 입력: monthly_krw=300000원, paid_months=15개월, early_termination_rate_pct=2.3%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정.",
+        "user_query": "푸른 정기적금(월 30만 원)을 15개월 납입 후 해지하면 환급금은? (중도해지이율 2.3%, 납입분별 경과기간 단리 가정)",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "estimate_savings_termination",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "300000원"
+            },
+            "paid_months": {
+              "quote": "15개월"
+            },
+            "assumed_early_termination_rate_pct": {
+              "quote": "2.3%"
+            },
+            "contribution_timing": "beginning"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-029",
+    "kind": "native",
+    "category": "calculation",
+    "question": "푸른 정기적금(월 30만 원)을 20개월 납입 후 해지하면 환급금은? (중도해지이율 2.3%, 납입분별 경과기간 단리 가정)",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-029",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "푸른 정기적금(월 30만 원)을 20개월 납입 후 해지하면 환급금은? (중도해지이율 2.3%, 납입분별 경과기간 단리 가정) 계산 입력: monthly_krw=300000원, paid_months=20개월, early_termination_rate_pct=2.3%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정.",
+        "user_query": "푸른 정기적금(월 30만 원)을 20개월 납입 후 해지하면 환급금은? (중도해지이율 2.3%, 납입분별 경과기간 단리 가정)",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "estimate_savings_termination",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "300000원"
+            },
+            "paid_months": {
+              "quote": "20개월"
+            },
+            "assumed_early_termination_rate_pct": {
+              "quote": "2.3%"
+            },
+            "contribution_timing": "beginning"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "C-030",
+    "kind": "native",
+    "category": "calculation",
+    "question": "Q9 조건(월 30만 원, 24개월 중 12개월 납입, 약정 4.2%)에서 유지 vs 해지 후 재운용(예금 4.21% + 신규 적금 6.00%)의 12개월 뒤 총자산은?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "id": "C-030",
+      "as_of": "2026-11-30",
+      "request": {
+        "task_id": "fund_calculation",
+        "run_id": "eval",
+        "plan_revision": 1,
+        "scenario_id": null,
+        "objective": "Q9 조건(월 30만 원, 24개월 중 12개월 납입, 약정 4.2%)에서 유지 vs 해지 후 재운용(예금 4.21% + 신규 적금 6.00%)의 12개월 뒤 총자산은? 계산 입력: monthly_krw=300000원, paid_months=12개월, contract_rate_pct=4.2%, et_rate_pct=2.3%, redeposit_rate_pct=4.21%, new_savings_rate_pct=6.0%. 납입은 매월 초, 금액은 세전 기준, 세후는 이자소득세 15.4% 가정. 기존 적금 총 24개월, 남은 기간 12개월. 세전 단리 가정.",
+        "user_query": "Q9 조건(월 30만 원, 24개월 중 12개월 납입, 약정 4.2%)에서 유지 vs 해지 후 재운용(예금 4.21% + 신규 적금 6.00%)의 12개월 뒤 총자산은?",
+        "profile_view": {
+          "financial_profile": {},
+          "basic_profile": {}
+        }
+      },
+      "replay_calls": [
+        {
+          "name": "calculate_savings_maturity",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "300000원"
+            },
+            "annual_rate_pct": {
+              "quote": "4.2%"
+            },
+            "term_months": {
+              "quote": "24개월"
+            },
+            "interest_type": "simple",
+            "contribution_timing": "beginning"
+          },
+          "alias": "keep"
+        },
+        {
+          "name": "estimate_savings_termination",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "300000원"
+            },
+            "paid_months": {
+              "quote": "12개월"
+            },
+            "assumed_early_termination_rate_pct": {
+              "quote": "2.3%"
+            },
+            "contribution_timing": "beginning"
+          },
+          "alias": "refund"
+        },
+        {
+          "name": "calculate_deposit_maturity",
+          "arguments": {
+            "principal_krw": {
+              "ref": "result.refund.estimated_refund_krw"
+            },
+            "annual_rate_pct": {
+              "quote": "4.21%"
+            },
+            "term_months": {
+              "quote": "12개월"
+            },
+            "interest_type": "simple"
+          },
+          "alias": "redeposit"
+        },
+        {
+          "name": "calculate_savings_maturity",
+          "arguments": {
+            "monthly_contribution_krw": {
+              "quote": "300000원"
+            },
+            "annual_rate_pct": {
+              "quote": "6.0%"
+            },
+            "term_months": {
+              "quote": "12개월"
+            },
+            "interest_type": "simple",
+            "contribution_timing": "beginning"
+          },
+          "alias": "new_savings"
+        }
+      ]
+    }
   }
 ]

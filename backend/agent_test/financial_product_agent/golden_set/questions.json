@@ -1331,5 +1331,2283 @@
       "candidate_limit": 3,
       "delegate": true
     }
+  },
+  {
+    "case_id": "P-001",
+    "kind": "live_reference",
+    "category": "condition",
+    "question": "19살 대학생이에요. 용돈 아껴서 매달 10만 원씩 3년 동안 복리 적금에 넣고 싶은데, 금리 제일 높은 게 뭐예요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 19,
+          "employment_status": "student"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 36
+          },
+          {
+            "field": "rate_type",
+            "op": "eq",
+            "value": "복리"
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 100000
+        },
+        "term_months": {
+          "value": 36
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-002",
+    "kind": "live_reference",
+    "category": "condition",
+    "question": "33살 회사원이고 연봉은 4,200만 원 정도예요. 매달 30만 원씩 6개월 동안 같은 금액으로 넣을 적금 중에 금리 높은 거 알려 주세요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 33,
+          "employment_status": "employed"
+        },
+        "financial_profile": {
+          "annual_gross_income_krw": 42000000
+        }
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 6
+          },
+          {
+            "field": "saving_type",
+            "op": "eq",
+            "value": "정액적립식"
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 300000
+        },
+        "term_months": {
+          "value": 6
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-003",
+    "kind": "live_reference",
+    "category": "condition",
+    "question": "37살 프리랜서라 수입이 달마다 달라요. 자유적립식으로 매달 20만 원씩 12개월 넣을 적금 중 금리가 가장 높은 건요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 37,
+          "employment_status": "self_employed"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 12
+          },
+          {
+            "field": "saving_type",
+            "op": "eq",
+            "value": "자유적립식"
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 200000
+        },
+        "term_months": {
+          "value": 12
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-004",
+    "kind": "live_reference",
+    "category": "condition",
+    "question": "22살이고 알바로 한 달에 80만 원 벌어요. 앱으로 가입할 수 있는 적금에 매달 10만 원씩 6개월 넣으려면 어디가 제일 높아요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 22,
+          "employment_status": "student"
+        },
+        "financial_profile": {
+          "monthly_net_income_krw": 800000
+        }
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 6
+          },
+          {
+            "field": "join_method",
+            "op": "eq",
+            "value": "스마트폰"
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 100000
+        },
+        "term_months": {
+          "value": 6
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-005",
+    "kind": "live_reference",
+    "category": "condition",
+    "question": "만 40살 직장인이에요. 매달 20만 원씩 6개월 넣을 적금 중에 금리가 제일 높은 상품 추천해 주세요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 40,
+          "employment_status": "employed"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 6
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 200000
+        },
+        "term_months": {
+          "value": 6
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-006",
+    "kind": "live_reference",
+    "category": "condition",
+    "question": "28살이고 중소기업에 다녀요. 은행 자유적립 적금에 매달 50만 원씩 12개월 넣을 건데 금리 제일 높은 데가 어디예요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 28,
+          "employment_status": "employed"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 12
+          },
+          {
+            "field": "saving_type",
+            "op": "eq",
+            "value": "자유적립식"
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 500000
+        },
+        "term_months": {
+          "value": 12
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-007",
+    "kind": "live_reference",
+    "category": "condition",
+    "question": "31살 공무원이에요. 은행 적금 중에 복리로 이자 붙는 걸로 매달 30만 원씩 2년 넣으려면 뭐가 제일 높아요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 31,
+          "employment_status": "employed"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 24
+          },
+          {
+            "field": "rate_type",
+            "op": "eq",
+            "value": "복리"
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 300000
+        },
+        "term_months": {
+          "value": 24
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-008",
+    "kind": "live_reference",
+    "category": "condition",
+    "question": "25살 취준생이라 수입이 거의 없어요. 매달 5만 원씩 1년 정액으로 넣을 적금 중 금리 높은 거 있을까요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 25,
+          "employment_status": "job_seeking"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 12
+          },
+          {
+            "field": "saving_type",
+            "op": "eq",
+            "value": "정액적립식"
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 50000
+        },
+        "term_months": {
+          "value": 12
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-009",
+    "kind": "live_reference",
+    "category": "purpose",
+    "question": "내년 여름에 해외여행 가려고요. 27살이고 매달 20만 원씩 1년 모을 적금 추천해 주세요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 27
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 12
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 200000
+        },
+        "term_months": {
+          "value": 12
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-010",
+    "kind": "live_reference",
+    "category": "purpose",
+    "question": "30살이고 결혼 자금 모으려고 해요. 3년 동안 매달 50만 원씩 넣을 수 있는데 어디가 제일 좋아요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 30
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 36
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 500000
+        },
+        "term_months": {
+          "value": 36
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-011",
+    "kind": "live_reference",
+    "category": "purpose",
+    "question": "23살인데 6개월 뒤에 노트북 사려고 매달 30만 원씩 모으려고요. 금리 괜찮은 적금 있어요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 23
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 6
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 300000
+        },
+        "term_months": {
+          "value": 6
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-012",
+    "kind": "live_reference",
+    "category": "purpose",
+    "question": "32살이에요. 내 집 마련 종잣돈으로 2년 동안 매달 100만 원씩 모으려는데, 은행 적금 중에 뭐가 제일 높아요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 32
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 24
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 1000000
+        },
+        "term_months": {
+          "value": 24
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-013",
+    "kind": "live_reference",
+    "category": "purpose",
+    "question": "34살이에요. 1년 뒤 부모님 환갑 선물 사려고요. 월급날마다 여유가 달라서 자유롭게 넣되 매달 10만 원은 넣을 수 있어요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 34
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 12
+          },
+          {
+            "field": "saving_type",
+            "op": "eq",
+            "value": "자유적립식"
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 100000
+        },
+        "term_months": {
+          "value": 12
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-014",
+    "kind": "live_reference",
+    "category": "purpose",
+    "question": "29살이고 2년 뒤에 차 사려고 매달 40만 원씩 모으려고 해요. 어떤 적금이 금리가 제일 높아요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 29
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 24
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 400000
+        },
+        "term_months": {
+          "value": 24
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-015",
+    "kind": "live_reference",
+    "category": "purpose",
+    "question": "비상금 좀 만들려고요. 26살이고, 저축은행은 불안해서 은행 적금으로 6개월만 매달 50만 원 넣고 싶어요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 26
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 6
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 500000
+        },
+        "term_months": {
+          "value": 6
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-016",
+    "kind": "live_reference",
+    "category": "ambiguous",
+    "question": "한 달에 30만 원 정도씩 1년쯤 모으려는데 어디가 좋아요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 26
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 12
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 300000
+        },
+        "term_months": {
+          "value": 12
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-017",
+    "kind": "live_reference",
+    "category": "ambiguous",
+    "question": "적금 하나 들려고요. 월 50 안쪽으로 2년 정도요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 26
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 24
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 500000
+        },
+        "term_months": {
+          "value": 24
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-018",
+    "kind": "live_reference",
+    "category": "ambiguous",
+    "question": "매달 조금씩 넣는 거 하나 하고 싶어요. 한 3년?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 26
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 36
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 100000
+        },
+        "term_months": {
+          "value": 36
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-019",
+    "kind": "live_reference",
+    "category": "ambiguous",
+    "question": "월급 들어오면 20~30만 원씩 자유롭게 넣고 싶어요. 1년이요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 26
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 12
+          },
+          {
+            "field": "saving_type",
+            "op": "eq",
+            "value": "자유적립식"
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 300000
+        },
+        "term_months": {
+          "value": 12
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-020",
+    "kind": "live_reference",
+    "category": "ambiguous",
+    "question": "반년만 적금 넣어 볼까 하는데 금리 센 데 있어요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 26
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "savings"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 6
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 100000
+        },
+        "term_months": {
+          "value": 6
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-021",
+    "kind": "live_reference",
+    "category": "product_check",
+    "question": "신한저축은행 청포도 청년적금에 매달 50만 원씩 넣을 수 있어요? 28살이고 6개월 생각하고 있어요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 28
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {},
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 500000
+        },
+        "term_months": {
+          "value": 6
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-022",
+    "kind": "live_reference",
+    "category": "product_check",
+    "question": "36살인데 농협 NH1934월복리적금 가입할 수 있어요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 36
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {},
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 100000
+        },
+        "term_months": {
+          "value": 12
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-023",
+    "kind": "live_reference",
+    "category": "product_check",
+    "question": "29살이에요. NH1934월복리적금 12개월짜리 기본금리랑 최고금리가 얼마예요? 매달 20만 원 넣을 거예요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 29
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {},
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 200000
+        },
+        "term_months": {
+          "value": 12
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-024",
+    "kind": "live_reference",
+    "category": "product_check",
+    "question": "프리랜서로 일하는데 IBK중기근로자우대적금 들 수 있어요? 30살이에요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 30
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {},
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 100000
+        },
+        "term_months": {
+          "value": 12
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-025",
+    "kind": "live_reference",
+    "category": "product_check",
+    "question": "애큐온저축은행 적금을 지금도 하나 갖고 있는데, 처음만난적금도 가입할 수 있어요? 27살이에요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 27
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {},
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 100000
+        },
+        "term_months": {
+          "value": 12
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-026",
+    "kind": "live_reference",
+    "category": "product_compare",
+    "question": "33살이에요. 청포도 청년적금이랑 애큐온 청년플랜적금 중에 매달 20만 원씩 6개월이면 어디가 나아요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 33
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {},
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "monthly_contribution_krw": {
+          "value": 200000
+        },
+        "term_months": {
+          "value": 6
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-027",
+    "kind": "live_reference",
+    "category": "condition",
+    "question": "29살 직장인이고 연봉 3,600만 원이에요. 은행 정기예금에 1,000만 원을 1년 넣으려는데 금리 제일 높은 곳이요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 29,
+          "employment_status": "employed"
+        },
+        "financial_profile": {
+          "annual_gross_income_krw": 36000000
+        }
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "deposit"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 12
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "deposit_principal_krw": {
+          "value": 10000000
+        },
+        "term_months": {
+          "value": 12
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-028",
+    "kind": "live_reference",
+    "category": "condition",
+    "question": "35살 프리랜서예요. 3,000만 원을 6개월 동안 예금에 넣어 두려는데 금리가 가장 높은 상품은요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 35,
+          "employment_status": "self_employed"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "deposit"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 6
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "deposit_principal_krw": {
+          "value": 30000000
+        },
+        "term_months": {
+          "value": 6
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-029",
+    "kind": "live_reference",
+    "category": "condition",
+    "question": "이제 막 19살 됐어요. 모아 둔 200만 원을 앱으로 가입하는 예금에 3개월 넣으려면 어디가 제일 높아요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 19
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "deposit"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 3
+          },
+          {
+            "field": "join_method",
+            "op": "eq",
+            "value": "스마트폰"
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "deposit_principal_krw": {
+          "value": 2000000
+        },
+        "term_months": {
+          "value": 3
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-030",
+    "kind": "live_reference",
+    "category": "condition",
+    "question": "24살 대학원생이에요. 500만 원을 2년 동안 복리 예금에 넣고 싶어요. 금리 높은 순으로 알려 주세요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 24,
+          "employment_status": "student"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "deposit"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 24
+          },
+          {
+            "field": "rate_type",
+            "op": "eq",
+            "value": "복리"
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "deposit_principal_krw": {
+          "value": 5000000
+        },
+        "term_months": {
+          "value": 24
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-031",
+    "kind": "live_reference",
+    "category": "condition",
+    "question": "38살이고 맞벌이예요. 5,000만 원을 3년 동안 정기예금에 맡기려는데 금리 제일 높은 상품이 뭐예요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 38,
+          "employment_status": "employed"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "deposit"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 36
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "deposit_principal_krw": {
+          "value": 50000000
+        },
+        "term_months": {
+          "value": 36
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-032",
+    "kind": "live_reference",
+    "category": "condition",
+    "question": "고3이고 18살이에요. 세뱃돈 모은 100만 원을 1년 예금에 넣고 싶은데 금리 높은 데 알려 주세요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 18,
+          "employment_status": "student"
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "deposit"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 12
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "deposit_principal_krw": {
+          "value": 1000000
+        },
+        "term_months": {
+          "value": 12
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-033",
+    "kind": "live_reference",
+    "category": "purpose",
+    "question": "27살이에요. 성과급으로 500만 원 받았는데 6개월만 묵혀 두고 싶어요. 어디 넣으면 이자가 제일 많아요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 27
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "deposit"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 6
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "deposit_principal_krw": {
+          "value": 5000000
+        },
+        "term_months": {
+          "value": 6
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-034",
+    "kind": "live_reference",
+    "category": "purpose",
+    "question": "33살이에요. 1년 뒤에 전세 보증금 올려 줄 돈 3,000만 원이 있어요. 그때까지 어디에 넣어 두면 좋을까요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 33
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "deposit"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 12
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "deposit_principal_krw": {
+          "value": 30000000
+        },
+        "term_months": {
+          "value": 12
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-035",
+    "kind": "live_reference",
+    "category": "purpose",
+    "question": "30살이고 적금 만기돼서 1,200만 원이 생겼어요. 2년 정도는 안 쓸 것 같은데 예금 어디가 제일 높아요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 30
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "deposit"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 24
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "deposit_principal_krw": {
+          "value": 12000000
+        },
+        "term_months": {
+          "value": 24
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-036",
+    "kind": "live_reference",
+    "category": "purpose",
+    "question": "3개월 뒤에 대학원 등록금 700만 원을 내야 해요. 26살이고 그동안 예금에 넣어 두려면 어디가 좋아요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 26
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "deposit"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 3
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "deposit_principal_krw": {
+          "value": 7000000
+        },
+        "term_months": {
+          "value": 3
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-037",
+    "kind": "live_reference",
+    "category": "purpose",
+    "question": "36살이에요. 퇴직금 2,000만 원은 3년 묶어 둬도 돼요. 은행 예금으로만 보고 싶은데 금리 제일 높은 데가 어디예요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 36
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "deposit"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 36
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "deposit_principal_krw": {
+          "value": 20000000
+        },
+        "term_months": {
+          "value": 36
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-038",
+    "kind": "live_reference",
+    "category": "ambiguous",
+    "question": "천만 원쯤 있는데 금리 높은 데 어디예요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 26
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "deposit"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 12
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "deposit_principal_krw": {
+          "value": 10000000
+        },
+        "term_months": {
+          "value": 12
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-039",
+    "kind": "live_reference",
+    "category": "ambiguous",
+    "question": "1년짜리 예금 제일 센 데가 어디예요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 26
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "deposit"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 12
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "deposit_principal_krw": {
+          "value": 10000000
+        },
+        "term_months": {
+          "value": 12
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-040",
+    "kind": "live_reference",
+    "category": "ambiguous",
+    "question": "보너스 받은 거 몇 달만 넣어 둘 데 있을까요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 26
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "deposit"
+        ],
+        "filters": [
+          {
+            "field": "term_months",
+            "op": "eq",
+            "value": 6
+          }
+        ],
+        "sort": [
+          {
+            "field": "base_rate",
+            "direction": "desc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "deposit_principal_krw": {
+          "value": 5000000
+        },
+        "term_months": {
+          "value": 6
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-041",
+    "kind": "live_reference",
+    "category": "product_check",
+    "question": "애큐온 처음만난예금에 6,000만 원 넣을 수 있어요? 애큐온에서 예금은 한 번도 안 해 봤고 1년 넣을 거예요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 26
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {},
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "deposit_principal_krw": {
+          "value": 60000000
+        },
+        "term_months": {
+          "value": 12
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-042",
+    "kind": "live_reference",
+    "category": "product_compare",
+    "question": "카카오뱅크 정기예금이랑 케이뱅크 코드K 정기예금 중에 1,000만 원 1년이면 어디가 더 높아요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 26
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {},
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "deposit_principal_krw": {
+          "value": 10000000
+        },
+        "term_months": {
+          "value": 12
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-043",
+    "kind": "live_reference",
+    "category": "rent_loan",
+    "question": "28살이고 집 없어요. 1억 5천짜리 전세를 구했는데 1억이 모자라요. 이자만 내다가 만기에 한 번에 갚는 방식, 변동금리로 금리 제일 낮은 전세대출이 뭐예요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 28,
+          "owns_home": false
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "loan"
+        ],
+        "filters": [
+          {
+            "field": "rate_type",
+            "op": "eq",
+            "value": "변동금리"
+          },
+          {
+            "field": "repayment_type",
+            "op": "eq",
+            "value": "만기일시상환방식"
+          }
+        ],
+        "sort": [
+          {
+            "field": "min_rate",
+            "direction": "asc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "jeonse_deposit_krw": {
+          "value": 150000000
+        },
+        "loan_needed_krw": {
+          "value": 100000000
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-044",
+    "kind": "live_reference",
+    "category": "rent_loan",
+    "question": "다음 달에 전세로 이사 가요. 보증금 1억 5천 중에 1억을 빌려야 하는데, 금리 변하는 게 싫어서 고정금리로 하고 만기에 한꺼번에 갚고 싶어요. 어디가 제일 싸요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 26,
+          "owns_home": false
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "loan"
+        ],
+        "filters": [
+          {
+            "field": "rate_type",
+            "op": "eq",
+            "value": "고정금리"
+          },
+          {
+            "field": "repayment_type",
+            "op": "eq",
+            "value": "만기일시상환방식"
+          }
+        ],
+        "sort": [
+          {
+            "field": "min_rate",
+            "direction": "asc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "jeonse_deposit_krw": {
+          "value": 150000000
+        },
+        "loan_needed_krw": {
+          "value": 100000000
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-045",
+    "kind": "live_reference",
+    "category": "rent_loan",
+    "question": "24살 사회초년생이에요. 1억 5천 전세에 1억 대출이 필요한데, 원금도 조금씩 갚아 나가는 방식이면 좋겠어요. 변동금리 괜찮아요. 최저금리 제일 낮은 데가 어디예요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 24,
+          "owns_home": false
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "loan"
+        ],
+        "filters": [
+          {
+            "field": "rate_type",
+            "op": "eq",
+            "value": "변동금리"
+          },
+          {
+            "field": "repayment_type",
+            "op": "eq",
+            "value": "분할상환방식"
+          }
+        ],
+        "sort": [
+          {
+            "field": "min_rate",
+            "direction": "asc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "jeonse_deposit_krw": {
+          "value": 150000000
+        },
+        "loan_needed_krw": {
+          "value": 100000000
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-046",
+    "kind": "live_reference",
+    "category": "rent_loan",
+    "question": "31살 무주택자예요. 전세보증금 1억 5천 중 1억을 대출받아서 고정금리로 나눠 갚고 싶어요. 공시 금리가 가장 낮은 상품 알려 주세요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 31,
+          "owns_home": false
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "loan"
+        ],
+        "filters": [
+          {
+            "field": "rate_type",
+            "op": "eq",
+            "value": "고정금리"
+          },
+          {
+            "field": "repayment_type",
+            "op": "eq",
+            "value": "분할상환방식"
+          }
+        ],
+        "sort": [
+          {
+            "field": "min_rate",
+            "direction": "asc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "jeonse_deposit_krw": {
+          "value": 150000000
+        },
+        "loan_needed_krw": {
+          "value": 100000000
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-047",
+    "kind": "live_reference",
+    "category": "rent_loan",
+    "question": "서울에 3억짜리 전세 계약하려고요. 2억 4천이 부족한데 변동금리, 만기일시상환으로 최저금리가 가장 낮은 전세자금대출은요? 33살이에요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 33,
+          "owns_home": false
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "loan"
+        ],
+        "filters": [
+          {
+            "field": "rate_type",
+            "op": "eq",
+            "value": "변동금리"
+          },
+          {
+            "field": "repayment_type",
+            "op": "eq",
+            "value": "만기일시상환방식"
+          }
+        ],
+        "sort": [
+          {
+            "field": "min_rate",
+            "direction": "asc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "jeonse_deposit_krw": {
+          "value": 300000000
+        },
+        "loan_needed_krw": {
+          "value": 240000000
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-048",
+    "kind": "live_reference",
+    "category": "rent_loan",
+    "question": "30살이고 신혼집으로 보증금 3억 전세를 보고 있어요. 대출은 2억 4천 필요하고, 고정금리로 이자만 내다가 만기에 갚을 거예요. 제일 낮은 금리는 어디예요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 30,
+          "owns_home": false
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "loan"
+        ],
+        "filters": [
+          {
+            "field": "rate_type",
+            "op": "eq",
+            "value": "고정금리"
+          },
+          {
+            "field": "repayment_type",
+            "op": "eq",
+            "value": "만기일시상환방식"
+          }
+        ],
+        "sort": [
+          {
+            "field": "min_rate",
+            "direction": "asc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "jeonse_deposit_krw": {
+          "value": 300000000
+        },
+        "loan_needed_krw": {
+          "value": 240000000
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-049",
+    "kind": "live_reference",
+    "category": "rent_loan",
+    "question": "29살이에요. 전세 3억에 2억 4천 대출받으려는데, 매달 원금이랑 이자 같이 갚는 게 나을 것 같아요. 변동금리로 금리 제일 낮은 데 알려 주세요.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 29,
+          "owns_home": false
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "loan"
+        ],
+        "filters": [
+          {
+            "field": "rate_type",
+            "op": "eq",
+            "value": "변동금리"
+          },
+          {
+            "field": "repayment_type",
+            "op": "eq",
+            "value": "분할상환방식"
+          }
+        ],
+        "sort": [
+          {
+            "field": "min_rate",
+            "direction": "asc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "jeonse_deposit_krw": {
+          "value": 300000000
+        },
+        "loan_needed_krw": {
+          "value": 240000000
+        }
+      }
+    }
+  },
+  {
+    "case_id": "P-050",
+    "kind": "live_reference",
+    "category": "rent_loan",
+    "question": "35살 무주택 직장인이에요. 3억 전세에 2억 4천 대출, 고정금리·분할상환으로 최저금리 가장 낮은 상품은 뭐예요?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "profile_view": {
+        "basic_profile": {
+          "age": 35,
+          "owns_home": false
+        },
+        "financial_profile": {}
+      },
+      "search_spec": {
+        "mode": "recommendations",
+        "product_types": [
+          "loan"
+        ],
+        "filters": [
+          {
+            "field": "rate_type",
+            "op": "eq",
+            "value": "고정금리"
+          },
+          {
+            "field": "repayment_type",
+            "op": "eq",
+            "value": "분할상환방식"
+          }
+        ],
+        "sort": [
+          {
+            "field": "min_rate",
+            "direction": "asc"
+          }
+        ]
+      },
+      "candidate_limit": 3,
+      "delegate": true,
+      "consultation_inputs": {
+        "jeonse_deposit_krw": {
+          "value": 300000000
+        },
+        "loan_needed_krw": {
+          "value": 240000000
+        }
+      }
+    }
   }
 ]

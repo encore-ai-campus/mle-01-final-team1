@@ -46,7 +46,9 @@ def report(out, rows, metadata, config):
     counts=Counter(r['status'] for r in rows)
     total=metadata['planned_cases']
     measured=[r for r in rows if r['status'] in {'passed','failed','review_required'}]
-    official=[r for r in measured if r['gold_status'] in {'approved','frozen'} and r.get('eligible_for_aggregation',True) and r['status'] in {'passed','failed'}]
+    official_all=[r for r in measured if r['gold_status'] in {'approved','frozen'} and r.get('eligible_for_aggregation',True) and r['status'] in {'passed','failed'}]
+    judged_subset=[r for r in official_all if r.get('evaluation_scope')=='judged_subset'] if metadata['agent']=='policy_agent' else []
+    official=[r for r in official_all if r.get('evaluation_scope')!='judged_subset']
     reviewed=[r for r in official if r['status'] in {'passed','failed'}]
     collected=defaultdict(list)
     for r in official:
@@ -61,7 +63,7 @@ def report(out, rows, metadata, config):
     for r in official:
         for k,v in r.get('group_scores',{}).items():
             if v is not None:group_scores[k].append(v)
-    planned_official=metadata.get('planned_official',0)
+    planned_official=metadata.get('planned_official',0)-metadata.get('planned_judged_subset',0)
     summary={'agent':metadata['agent'],'mode':metadata['mode'],'planned_cases':total,'recorded_cases':len(rows),
              'status_counts':dict(counts),'planned_approved_or_frozen':planned_official,'graded_cases':len(reviewed),
              'pass_rate_planned':sum(r['status']=='passed' for r in reviewed)/planned_official if planned_official and reviewed else None,
@@ -77,6 +79,20 @@ def report(out, rows, metadata, config):
              'critical_errors':sum(bool(r.get('critical_error')) for r in rows),
              'pass_threshold':config['pass_threshold'],'weights':config['weights'],
              'note':'Approved/frozen cases only for KPI aggregation. Fixture, live and API E2E runs are distinct; draft results are not official scores.'}
+    if metadata['agent']=='policy_agent':
+        subset_metrics=defaultdict(list)
+        for row in judged_subset:
+            for key,value in row.get('case_metrics',{}).items():
+                if type(value) in (int,float):subset_metrics[key].append(value)
+        subset_planned=metadata.get('planned_judged_subset',0)
+        summary['judged_subset']={
+            'planned_cases':subset_planned,'graded_cases':len(judged_subset),
+            'passed':sum(row['status']=='passed' for row in judged_subset),
+            'failed':sum(row['status']=='failed' for row in judged_subset),
+            'grading_coverage':len(judged_subset)/subset_planned if subset_planned else None,
+            'mean_score_measured_only':mean([row['score'] for row in judged_subset if row.get('score') is not None]) if any(row.get('score') is not None for row in judged_subset) else None,
+            'metrics':{key:{'mean':mean(values),'n':len(values)} for key,values in subset_metrics.items()},
+            'note':'Only human-judged policy IDs are scored. Unjudged candidates are neutral; this is not full-catalog Precision or Recall.'}
     for key in ('llm_calls','total_tokens','judge_calls','judge_total_tokens'):
         known=[r['observations'][key] for r in rows if type(r.get('observations',{}).get(key)) is int]
         summary[key]={'sum':sum(known),'n':len(known)} if known else None

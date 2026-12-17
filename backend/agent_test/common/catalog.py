@@ -2,10 +2,11 @@
 Only read queries. Never uses the production SearchAgent to decide a reference answer.
 """
 from __future__ import annotations
+import json
 import os
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from .schema import ROOT, BACKEND, read, write, digest, append_case
+from .schema import ROOT, BACKEND, REPO, read, write, digest, append_case
 
 QUERIES={
  'product': '''MATCH (p:FinancialProduct)-[:HAS_PRODUCT_TYPE]->(t:ProductType)
@@ -14,7 +15,8 @@ QUERIES={
  OPTIONAL MATCH (d)-[:HAS_RATE_OPTION]->(r:RateOption)
  RETURN p.product_id AS id, p.product_name AS name, t.product_type_code AS type,
  i.institution_name AS institution, properties(p) AS product, properties(d) AS disclosure,
- collect(DISTINCT properties(r)) AS rate_options ORDER BY id, d.disclosure_id''',
+ d.disclosure_id AS disclosure_id,
+ collect(DISTINCT properties(r)) AS rate_options ORDER BY id, disclosure_id''',
  'policy': '''MATCH (p:YouthPolicy)
  OPTIONAL MATCH (p)-[:HAS_BENEFIT]->(b:Benefit)
  WITH p, collect(DISTINCT properties(b)) AS benefits
@@ -23,8 +25,13 @@ QUERIES={
  p.age_limit_flag AS age_limit_flag,p.min_age AS min_age,p.max_age AS max_age,
  p.application_start_date AS application_start_date,p.application_end_date AS application_end_date,
  p.application_period AS application_period,p.income_condition_note AS income_condition_note,
+ p.application_period_code AS application_period_code,p.application_method AS application_method,
+ p.business_start_date AS business_start_date,p.business_end_date AS business_end_date,
+ p.business_period_note AS business_period_note,
  p.application_url AS application_url,benefits,collect(DISTINCT region.region_code) AS regions ORDER BY id'''
 }
+PRODUCT_SOURCE_FILES=('savings_products.json','deposit_products.json','loan_products.json',
+                      'savings_rates.json','deposit_rates.json','loan_rates.json')
 
 def plain(x):
     if isinstance(x,dict):return {k:plain(v) for k,v in x.items()}
@@ -33,7 +40,49 @@ def plain(x):
     return str(x)
 
 
-def export_catalog(domain,path):
+def catalog_digest(domain, rows):
+    """Stable content digest; graph collections have no meaningful ordering."""
+    normalized = []
+    for row in rows:
+        item = plain(row)
+        unordered=('regions','benefits') if domain=='policy' else ('rate_options',) if domain=='product' else ()
+        for field in unordered:
+            item[field]=sorted(item.get(field) or [],
+                               key=lambda value: json.dumps(value, ensure_ascii=False, sort_keys=True, default=str))
+        normalized.append(item)
+    return digest(sorted(normalized,
+                         key=lambda row: (str(row['id']),str((row.get('disclosure') or {}).get('disclosure_id','')))))
+
+
+def policy_snapshot_digest(graph_rows, processed_source):
+    """Bind the Neo4j graph to the local source used by policy review and search."""
+    records = processed_source['records']
+    if not isinstance(records, list) or not all(isinstance(r, dict) and isinstance(r.get('policy_id'), str) for r in records):
+        raise ValueError('invalid processed policy source')
+    source = sorted(records, key=lambda row: row['policy_id'])
+    return digest({'graph': catalog_digest('policy', graph_rows), 'processed': digest(source)})
+
+
+def product_snapshot_digest(graph_rows, processed_sources):
+    """Bind product, disclosure and rate graph rows to the processed catalog."""
+    sources={}
+    for filename, source in processed_sources.items():
+        records=source['records']
+        if not isinstance(records,list) or not all(isinstance(row,dict) for row in records):
+            raise ValueError(f'invalid processed product source: {filename}')
+        sources[filename]=digest(sorted(records,key=lambda row: json.dumps(row,ensure_ascii=False,sort_keys=True,default=str)))
+    return digest({'graph':catalog_digest('product',graph_rows),'processed':sources})
+
+
+def processed_policy_source():
+    return read(REPO/'data'/'processed'/'youth_policy.json')
+
+
+def processed_product_sources():
+    return {filename:read(REPO/'data'/'processed'/filename) for filename in PRODUCT_SOURCE_FILES}
+
+
+def scan_catalog(domain):
     if domain not in QUERIES:raise ValueError('domain')
     from dotenv import load_dotenv
     from neo4j import GraphDatabase, READ_ACCESS, unit_of_work
@@ -46,8 +95,21 @@ def export_catalog(domain,path):
         @unit_of_work(timeout=60)
         def scan(tx):return [plain(dict(r)) for r in tx.run(QUERIES[domain])]
         with driver.session(**options) as s:rows=s.execute_read(scan)
+    return rows
+
+
+def live_catalog_digest(domain):
+    rows = scan_catalog(domain)
+    if domain=='policy':return policy_snapshot_digest(rows,processed_policy_source())
+    return product_snapshot_digest(rows,processed_product_sources())
+
+
+def export_catalog(domain,path):
+    rows=scan_catalog(domain)
     stamp=datetime.now(timezone(timedelta(hours=9))).date().isoformat()
-    obj={'domain':domain,'evaluation_as_of':stamp,'data_version':digest(rows),'rows':rows,'note':'Raw full scan, not relevance judgments. Eligibility/availability/options require independent review.'}
+    version=(policy_snapshot_digest(rows,processed_policy_source()) if domain=='policy'
+             else product_snapshot_digest(rows,processed_product_sources()))
+    obj={'domain':domain,'evaluation_as_of':stamp,'data_version':version,'rows':rows,'note':'Raw full scan, not relevance judgments. Eligibility/availability/options require independent review.'}
     if Path(path).exists():raise FileExistsError('export would overwrite an existing snapshot')
     write(path,obj);return {'rows':len(rows),'data_version':obj['data_version'],'path':str(path)}
 

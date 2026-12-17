@@ -1,7 +1,46 @@
+from collections import Counter
 from copy import deepcopy
 from ..common.metrics import check, at
 from ..common.report import record
 from ..common.trace import current_trace
+
+
+def derived_value_checks(calculations, rules):
+    """Score sums/differences from uniquely identified observed tool results."""
+    checks=[]
+    for rule in rules:
+        terms=[]
+        for term in rule['terms']:
+            candidates=[row for row in calculations
+                        if row.get('status')=='completed' and row.get('tool')==term['tool']
+                        and (row.get('data') or {}).get('principal_krw')==term['principal_krw']]
+            value=at(candidates[0].get('data'),term['path']) if len(candidates)==1 else None
+            if type(value) is not int or term.get('sign',1) not in (-1,1):
+                terms=[]
+                break
+            terms.append(term.get('sign',1)*value)
+        actual=sum(terms) if terms else None
+        checks.append(check('value:derived:'+rule['name'],'calculation',
+                            actual is not None and actual==rule['equals'],
+                            expected=rule['equals'],
+                            actual={'expected':rule['equals'],'actual':[actual] if actual is not None else []},
+                            critical=True))
+    return checks
+
+
+def tool_call_count_check(calculations, reference_calls):
+    """Fail when a reference tool is called more often than the reference plan allows.
+
+    Value checks accept a match from any call, so extra calls of the same tool (e.g. trying
+    compound, then simple) could pass while the user is shown a different number. Tools outside
+    the reference plan are left to allowed_tools (a deduction, not a critical failure), and fewer
+    calls are left to the required_tools/value checks.
+    """
+    allowed=Counter(c.get('name') for c in reference_calls)
+    actual=Counter(row.get('tool') for row in calculations if row.get('tool') in allowed)
+    over={tool:{'allowed':allowed[tool],'actual':n} for tool,n in actual.items() if n>allowed[tool]}
+    detail={tool:{'allowed':allowed[tool],'actual':actual.get(tool,0)} for tool in sorted(allowed)}
+    return check('tool_call_count','tools',not over,expected=dict(allowed),actual=detail,critical=True)
 
 
 def run(case,opts):
@@ -30,6 +69,15 @@ def run(case,opts):
             val_ok.append(c['passed'])
             if name.rsplit(':',1)[-1].endswith('_krw') and isinstance(detail,dict) and type(detail.get('expected')) in (int,float) and isinstance(detail.get('actual'),list) and len(detail['actual'])==1 and type(detail['actual'][0]) in (int,float):errors.append(abs(detail['actual'][0]-detail['expected']))
         if name in {'required_tools','allowed_tools'}:tool_ok.append(c['passed'])
+    for c in derived_value_checks(data.get('calculations') or [],case['expected'].get('derived_values',[])):
+        checks.append(c)
+        val_ok.append(c['status']=='pass')
+        detail=c['actual']
+        if len(detail['actual'])==1:
+            errors.append(abs(detail['actual'][0]-detail['expected']))
+    if case['input'].get('replay_calls'):
+        count_check=tool_call_count_check(data.get('calculations') or [],case['input']['replay_calls'])
+        checks.append(count_check);tool_ok.append(count_check['status']=='pass')
     metrics['calculation_accuracy']=sum(val_ok)/len(val_ok) if val_ok else None
     metrics['mae_krw_per_case']=sum(errors)/len(errors) if errors else None
     # Optional explicit parameter checks use actual tool call arguments, never the gold as input.
