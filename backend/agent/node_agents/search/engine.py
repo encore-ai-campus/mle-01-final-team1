@@ -446,7 +446,9 @@ class SearchAgent:
                 made=self.planner(self.domain,question,objective=objective,request=public or None,feedback=feedback)
             except Exception as exc:
                 code=str(exc) if isinstance(exc,ValueError) and str(exc).startswith('PLAN_') else 'PLAN_FAILED'
-                out['errors'].append(code.split(':',1)[0])
+                # 'PLAN_CONTRACT_INVALID:SEARCH_RETRIEVAL_...'처럼 고정 코드로만 된 상세 사유는 진단용으로 유지한다.
+                if len(code)>120 or not all(c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789:' for c in code): code=code.split(':',1)[0]
+                out['errors'].append(code)
             else:
                 for raw in made.get('search_specs') or []:
                     try: spec=merge_delegated(self.domain,request,raw,upstream)

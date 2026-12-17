@@ -158,9 +158,10 @@ def _validate_auto_plan(domain, data, props):
     try:
         specs = [normalize_spec(domain, _remove_empty_optional_fields(sp)) for sp in specs]
     except SearchSpecError as exc:
-        # SearchSpecError의 공용 검증기는 고정 SEARCH_SPEC_* 코드만 생성한다.
+        # 공용 검증기는 고정 코드(SEARCH_SPEC_*, SEARCH_RETRIEVAL_*, SEARCH_PLAN_*)만 생성한다.
+        # 재시도 프롬프트가 무엇을 고칠지 알 수 있도록 구체 코드를 그대로 전달한다.
         reason = str(exc)
-        if not reason.startswith('SEARCH_SPEC_') or not all(c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789' for c in reason):
+        if not reason.startswith(('SEARCH_SPEC_', 'SEARCH_RETRIEVAL_', 'SEARCH_PLAN_')) or not all(c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789' for c in reason):
             reason = 'SEARCH_SPEC_INVALID'
         raise PlanContractIssue(reason) from None
     except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
