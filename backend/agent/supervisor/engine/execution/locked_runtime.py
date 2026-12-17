@@ -111,10 +111,11 @@ def _ask_missing(question, source, missing, selection):
     return decision
 
 
-def _public_facts(choice):
+def _public_facts(choice, public_scope=None):
     tid = choice.template_id
     if tid in INFO:
-        verified = verify_info(choice.quote, {'template_id': tid, **(choice.info or {})})
+        verified = verify_info(public_scope if public_scope is not None else choice.quote,
+                               {'template_id': tid, **(choice.info or {})})
     elif tid in LOOKUPS:
         verified = parse_lookup(choice.quote)
     else:
@@ -212,7 +213,12 @@ def compile_selection(selection, source, question, validator):
             if loan_scope and ('전세' not in choice.quote or re.search(r'신용대출|주택담보|주담대|자동차대출|사업자대출', choice.quote)):
                 fail('LOCKED_LOAN_CATALOG_SCOPE_UNSUPPORTED')
         facts = facts_for(choice, selection.request, rows, selection)
-        public = _public_facts(choice)
+        # A single public request owns the whole current question. Do not
+        # broaden a multi-purpose/branch/historical selection's quote.
+        public_scope = (question if len(choices) == 1 and tid in INFO
+                        and not choice.reference and not selection.route.reference
+                        else choice.quote)
+        public = _public_facts(choice, public_scope)
         if public is not None:
             facts = public
         if tid in CALCULATIONS:
@@ -234,7 +240,11 @@ def compile_selection(selection, source, question, validator):
             fail('LOCKED_NONPOSITIVE_DEPOSIT_AMOUNT')
         if tid == 'public_rate' and not any(x in choice.quote for x in ('적금', '예금')):
             fail('LOCKED_PUBLIC_PRODUCT_TYPE_UNCLEAR')
-        draft = compile_template(tid, choice.quote, facts)
+        try:
+            draft = compile_template(tid, public_scope, facts)
+        except (ValueError, TypeError, KeyError) as exc:
+            exc.diagnostic_context = {'stage': 'compile_template', 'template_id': tid}
+            raise
         # Generic strategy drafts cannot impersonate authenticated holding
         # actions. The existing parent graph validates actual upstream results.
         if draft.get('scenario_state'):
@@ -249,8 +259,13 @@ def compile_selection(selection, source, question, validator):
             # action fields. A common horizon must be explicitly validated.
             if tid != 'liquidity_crisis' and not available(facts, 'horizon_months'):
                 fail('LOCKED_COMPARISON_HORIZON_REQUIRED')
-        adapted = adapt_draft(tid, draft, facts, excluded=excluded, quote=choice.quote,
-                              constraints=tuple(c['quote'] for c in choice.constraints))
+        try:
+            adapted = adapt_draft(tid, draft, facts, excluded=excluded, quote=public_scope,
+                                  constraints=tuple(c['quote'] for c in choice.constraints))
+        except (ValueError, TypeError, KeyError) as exc:
+            exc.diagnostic_context = {'stage': 'adapt_draft', 'template_id': tid,
+                                      'field': 'resolved_targets' if draft.get('execution_blocker') == 'FOLLOWUP_TARGET_REFERENCE_REQUIRED' else 'execution_contract'}
+            raise
         if not adapted.tasks:
             fail('LOCKED_NO_AUTHORIZED_TASKS')
         scenario = adapted.scenario_state or scenario

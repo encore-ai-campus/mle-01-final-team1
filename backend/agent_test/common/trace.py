@@ -323,6 +323,22 @@ def write_index(report_dir, run_id, summaries):
                              f'- 모델 호출: {usage(summary.get("llm_calls"),recorded)} · 총 토큰: {usage(summary.get("total_tokens"),recorded)}',
                              f'- Judge 호출: {usage(summary.get("judge_calls"),recorded)} · Judge 토큰: {usage(summary.get("judge_total_tokens"),recorded)}',
                              f'- 추적 상태: {cell(info.get("status","not_recorded"))} · 이벤트 {count(info.get("event_count"))}건'])
+            coverage = summary.get('supervisor_observation_coverage')
+            if coverage is not None:
+                sections.extend(['', '### Supervisor 독립 관측 범위 (실행 오류 포함)', '',
+                                 '| 관측 지표 | 건수 |', '|---|---:|'])
+                for key, value in coverage.items():
+                    sections.append(f'| {cell(key)} | {count(value)} |')
+                for key, value in (summary.get('evaluation_issue_counts') or {}).items():
+                    sections.append(f'| {cell(key)} | {count(value)} |')
+                sections.append('- ' + cell(summary.get('observed_metrics_note', '')))
+            coverage = summary.get('final_advice_answer_coverage')
+            if coverage is not None:
+                sections.extend(['', '### Final Advice 답변 생성·품질 측정 범위', '',
+                                 '| 관측 지표 | 건수 / 비율 |', '|---|---:|'])
+                for key, value in coverage.items():
+                    sections.append(f'| {cell(key)} | {percent(value) if key.endswith(("_rate", "_coverage")) else count(value)} |')
+                sections.append('- ' + cell(summary.get('observed_metrics_note', '')))
             subset=summary.get('judged_subset')
             if subset and subset.get('planned_cases'):
                 sections.extend(['','### 정책 부분 검수 ID 채점','',

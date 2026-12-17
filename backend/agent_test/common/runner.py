@@ -9,6 +9,7 @@ from .trace import TraceWriter, write_index
 from dataclasses import replace
 from .mode_policy import resolve_mode, independent_agents
 from .diagnostics import error_details
+from .source_identity import source_identity
 
 _OFFLINE=False
 
@@ -57,7 +58,7 @@ def select_cases(agent,mode,*,ids=None,quick=False,failed_only=False,include_mul
         prior=next(previous(agent,mode),None)
         if not prior:raise ValueError('No previous run for this mode')
         rows=read(prior[0]/'results.json')
-        failed={r['case_id'] for r in rows if r['status'] in {'failed','execution_error'} or r.get('diagnostic_status')=='failed' or r.get('failed_checks')}
+        failed={r['case_id'] for r in rows if r['status'] in {'failed','execution_error'} or r.get('evaluation_issue') == 'fixture_blocked' or r.get('diagnostic_status')=='failed' or r.get('failed_checks') or (r.get('observations') or {}).get('judge_status') in {'review','error','unavailable'}}
         cases=[c for c in cases if c['case_id'] in failed]
     if quick:cases=cases[:3]
     return cases
@@ -106,7 +107,9 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
             summaries[agent]=report(out,[],meta,config);summaries[agent]['run_status']='selection_error';print(f'[{agent}] case selection error: {exc}')
             write(report_dir/'summary.json',{'run_id':run_id,'mode':run_mode,'agent_modes':actual_modes,'commit':sha,'agents':summaries,'requested_agents':list(agents),'interrupted':stopped,'note':'Do not average heterogeneous agent KPIs; E2E is evaluated independently.'})
             write_index(report_dir,run_id,summaries);continue
-        meta={'agent':agent,'mode':opts.mode,'run_id':run_id,'planned_cases':len(cases),'planned_official':sum(c['gold_status'] in {'approved','frozen'} for c in cases),'planned_judged_subset':sum(c['gold_status'] in {'approved','frozen'} and c.get('evaluation',{}).get('judgment_scope')=='judged_subset' for c in cases),'case_ids':[c['case_id'] for c in cases],'gold_hash':digest(cases),'metrics_hash':digest(config),'commit':sha,'baseline_tree':'633b832ba9882dabe07aca72f3a8bd09789a53fa','compatibility_base_commit':'67895d796e9b10297e1d3218addc0d2923528e94','evaluation_contract':{'supervisor':'agent_eval.v7_template_calls','final_advice_agent':'agent_eval.v7_advice'}.get(agent,'agent_eval.v3'),'trace_level':opts.trace_level,'data_version_attestation':opts.data_version,'catalog_fingerprint':opts.catalog_fingerprint,'catalog_fingerprint_error':snapshot_error,'judge_enabled':opts.judge,'judge_model':opts.judge_model,'model_config':{k:os.getenv(k) for k in ('OPENAI_MODEL','SUPERVISOR_DECISION_MODEL','SUPERVISOR_PLANNING_MODEL','FUND_MODEL','FINAL_ADVICE_MODEL','FINAL_ADVICE_OPENAI_MODEL') if os.getenv(k)},'started_at':now(),'status':'running'}
+        meta={'agent':agent,'mode':opts.mode,'run_id':run_id,'planned_cases':len(cases),'planned_official':sum(c['gold_status'] in {'approved','frozen'} for c in cases),'planned_judged_subset':sum(c['gold_status'] in {'approved','frozen'} and c.get('evaluation',{}).get('judgment_scope')=='judged_subset' for c in cases),'case_ids':[c['case_id'] for c in cases],'gold_hash':digest(cases),'metrics_hash':digest(config),'commit':sha,'baseline_tree':'633b832ba9882dabe07aca72f3a8bd09789a53fa','compatibility_base_commit':'67895d796e9b10297e1d3218addc0d2923528e94','evaluation_contract':{'supervisor':'agent_eval.v7_3_semantic_reuse','final_advice_agent':'agent_eval.v7_2_advice'}.get(agent,'agent_eval.v3'),'trace_level':opts.trace_level,'data_version_attestation':opts.data_version,'catalog_fingerprint':opts.catalog_fingerprint,'catalog_fingerprint_error':snapshot_error,'judge_enabled':opts.judge,'judge_model':opts.judge_model,'model_config':{k:os.getenv(k) for k in ('OPENAI_MODEL','SUPERVISOR_DECISION_MODEL','SUPERVISOR_PLANNING_MODEL','FUND_MODEL','FINAL_ADVICE_MODEL','FINAL_ADVICE_OPENAI_MODEL') if os.getenv(k)},'started_at':now(),'status':'running'}
+        if agent == 'supervisor':
+            meta['source_identity'] = source_identity(REPO)
         rows=[];meta['trace']=trace.info();report(out,rows,meta,config)
         print(f'\n[{agent}] {opts.mode} / {len(cases)} cases',flush=True)
         _OFFLINE=opts.mode=='fixture'
@@ -175,6 +178,12 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
                     with trace.bind(c['case_id']) as log:log.emit('case.unfinished','evaluation',data={'status':'not_run','reason':meta['status']},message='평가 결과 미확정',source='evaluation')
             with trace.bind() as log:log.emit('suite.end','end',data={'status':meta['status'],'recorded_cases':len(rows)},message=meta['status'],source='evaluation')
             trace.finish();meta['trace']=trace.info()
+            if agent == 'supervisor':
+                end_identity = source_identity(REPO)
+                meta['source_identity_end'] = end_identity
+                start_digest = (meta.get('source_identity') or {}).get('source_sha256')
+                meta['source_changed_during_run'] = (start_digest != end_identity['source_sha256']
+                    if start_digest and end_identity.get('source_sha256') else None)
             meta['finished_at']=now();summaries[agent]=report(out,rows,meta,config);summaries[agent]['run_status']=meta['status']
             write_index(report_dir,run_id,summaries)
             write(report_dir/'summary.json',{'run_id':run_id,'mode':run_mode,'agent_modes':actual_modes,'commit':sha,'agents':summaries,'note':'Do not average heterogeneous agent KPIs; E2E is evaluated independently.'})

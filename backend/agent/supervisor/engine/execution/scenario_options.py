@@ -60,7 +60,7 @@ def resolve_options(selections, *, excluded_agents=(), reference='', allow=True)
         agent = 'policy' if tid.startswith('policy_') else 'product'
         if agent in excluded:
             raise ContractError('SCENARIO_OPTION_EXCLUDED_AGENT')
-        verified = (parse_lookup(s.quote) if tid.endswith('_facts_lookup') else
+        verified = (parse_lookup(s.quote, scoped=True) if tid.endswith('_facts_lookup') else
                     verify_info(s.quote, {'template_id': tid, **(s.info or {})}))
         if not verified or verified[0] != tid:
             raise ContractError('SCENARIO_OPTION_UNGROUNDED')

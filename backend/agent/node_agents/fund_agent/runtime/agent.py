@@ -9,7 +9,7 @@ from .core import Blocked, json_value
 from .tool_manager import ToolManager
 from .result_view import RESULT_SCHEMA_VERSION
 from agent.consultation.recovery import MATURITY_TOOLS,bind_maturity_candidate,candidate_maturity_call
-from agent.consultation.scope import deterministic_calls, switch_calls, KEEP_MARKER, SWITCH_WARNING
+from agent.consultation.scope import deterministic_calls, switch_calls, trusted_roadmap_call, KEEP_MARKER, SWITCH_WARNING
 
 SYSTEM_PROMPT = '''
 For standalone calculations, search results and a financial profile are optional. If the question contains sufficient amounts and conditions, use quotes from the question and compute directly; do not request a product or policy candidate. For principal-only questions, no interest rate or product is required. When only interest/fees/tax or other optional details are missing, preserve valid partial calculations and report the applicable limitations. Never infer an unstated required rate, debt payment, or expense as zero.
@@ -183,7 +183,8 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
                 expected_tools=tuple(c['name'] for c in scoped_calls), trusted=True, as_of=as_of)
         direct = deterministic_calls(request)
         if direct:
-            output=run_calculations(request,direct,expected_tools=expected_tools,as_of=as_of)
+            output=run_calculations(request,direct,expected_tools=expected_tools,
+                                    trusted=trusted_roadmap_call(request, direct),as_of=as_of)
             if request['objective'].startswith(KEEP_MARKER):
                 output['warnings'].append('사용자 진술 기반 조건부 계산; 단리·월초 납입 가정이며 실제 해지 환급액/은행 약관/세후 금액이 아님.')
             return output

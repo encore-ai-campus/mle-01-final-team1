@@ -271,6 +271,9 @@ class _ValueValidator:
             domain, name = field.split('.', 1)
             validate_profile(domain, {name: value})
             return deepcopy(value)
+        if field == 'goals':
+            from agent.consultation.scope import validate_roadmap_goals
+            return validate_roadmap_goals(value)
         answer = checked_answer(field, value)
         if field.startswith('scoped_'):
             from agent.supervisor.planning.scoped_execution import SUPPORTED, registered_fields, normalize
@@ -524,6 +527,26 @@ def enter(supervisor, source, question, selection):
         selection.template_context = resolve_template_context(
             selection, prior_source, work, prior_port=prior_port,
             allow_reads=allow_reads and (supervisor.budget is None or supervisor.budget.can_work(min_seconds=4, min_calls=1)))
+    if (getattr(supervisor, 'strict_runtime', False) and not historical
+            and len(selection.route.selections) == 1
+            and selection.route.selections[0].template_id in {'product_based_calculation', 'product_eligibility'}):
+        from agent.supervisor.context.continuity.session import context_for_choice
+        choice = selection.route.selections[0]
+        target_context = context_for_choice(choice, selection)
+        if not any(t.get('kind', '').startswith('product_') for t in target_context['targets']):
+            from agent.supervisor.engine.contracts import validate_questions
+            pending = validate_questions([{'question': '상품의 정확한 이름과 이번에 확인할 금액·기간 또는 가입 조건을 함께 알려주세요.',
+                                           'fields': ['intended_subject'], 'target': 'supervisor'}])
+            selection.resolved_guidance = {**(selection.resolved_guidance or {}), 'pending_questions': pending}
+            context = deepcopy(work['source'].get('consultation_context') or {})
+            context.pop('profile_preparation', None)
+            context['target_restatement'] = {'consultation_id': source['consultation_id'], 'turn_id': source['turn_id']}
+            work['source']['consultation_context'] = context
+            work['prepared_context_verified'] = True
+            decision = {'kind': 'ask_user', 'reason': '지정 상품의 확인 가능한 이름 필요',
+                        'intent': {'purpose': question, 'operation': 'new', 'supplied_values': {}}, 'pending_input': pending}
+            _bind_locked(supervisor, selection, decision, {'paths': [{'template_id': choice.template_id, 'path': 'target_held'}], 'waves': []})
+            return work
     try:
         decision, diagnostics = compile_selection(selection, source_with_reads(work), question, _ValueValidator())
         _bind_locked(supervisor, selection, decision, diagnostics)
@@ -541,7 +564,8 @@ def enter(supervisor, source, question, selection):
         supervisor._note('LOCKED_TEMPLATE_BLOCKED', template_ids=selection.request['template_ids'])
         raise
     except (ValueError, TypeError, KeyError) as exc:
-        supervisor._note('LOCKED_TEMPLATE_BLOCKED', template_ids=selection.request['template_ids'], error_type=type(exc).__name__)
+        supervisor._note('LOCKED_TEMPLATE_BLOCKED', template_ids=selection.request['template_ids'], error_type=type(exc).__name__,
+                         failure_category='execution_contract', stage='compile_or_bind')
         raise SupervisorContractError('LOCKED_TEMPLATE_VALIDATION_FAILED') from exc
     return work
 

@@ -72,7 +72,7 @@ class ModelSettingsTests(TestCase):
             'route': 'template',
             'selections': [{'template_id': 'product_lookup', 'quote': question,
                             'purpose': 'Public lookup', 'constraints': [], 'reference': '',
-                            'memory_policy': 'none', 'scenario_branch': '',
+                            'memory_policy': 'none',
                             'info': {'targets': [], 'product_types': [],
                             'institution_name': '', 'aspects': [], 'requested_limit': 0}}],
             'excluded_agents': [], 'reference': '', 'memory_opt_out': '', 'ambiguity': '',
