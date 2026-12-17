@@ -2,7 +2,7 @@
   {
     "case_id": "SUP-SMOKE-V7-01",
     "gold_status": "review_required",
-    "data_version": "synthetic_template_calls_v7_2da26db8",
+    "data_version": "synthetic_compact_v7_d3064b04",
     "expected": {
       "template_sets": [
         [
@@ -29,9 +29,1086 @@
     }
   },
   {
+    "case_id": "SUP-COMPACT-V7-02",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "general"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "general"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 0,
+        "primary_decision_calls": 0,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-03",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "public_rate"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "public_rate"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 0,
+        "primary_decision_calls": 0,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-04",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "product_facts_lookup"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "product_facts_lookup"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 0,
+        "primary_decision_calls": 0,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-05",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "policy_facts_lookup"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "policy_facts_lookup"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 0,
+        "primary_decision_calls": 0,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-06",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "simple_calculation"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "simple_calculation"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 0,
+        "primary_decision_calls": 0,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-07",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "loan_payment_calculation"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "loan_payment_calculation"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 0,
+        "primary_decision_calls": 0,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-08",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "cashflow_calculation"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "cashflow_calculation"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 0,
+        "primary_decision_calls": 0,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-09",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "fixed_rate_comparison"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "fixed_rate_comparison",
+        "selection_sets": [
+          [
+            "fixed_rate_comparison"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 0,
+        "primary_decision_calls": 0,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-10",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "deposit_allocation_calculation"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "deposit_allocation_calculation"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 0,
+        "primary_decision_calls": 0,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-11",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "net_worth_calculation"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "net_worth_calculation"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 0,
+        "primary_decision_calls": 0,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-12",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "debt_burden_calculation"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "debt_burden_calculation"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 0,
+        "primary_decision_calls": 0,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-13",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "housing_gap_calculation"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "housing_gap_calculation"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 0,
+        "primary_decision_calls": 0,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-14",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "goal_gap_calculation"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "goal_gap_calculation"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 0,
+        "primary_decision_calls": 0,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-15",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "product_lookup"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "product_lookup"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-16",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "product_search"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "product_search"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-17",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "policy_search"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "policy_search"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-18",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "saving_recommendation"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "saving_recommendation"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-19",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "product_eligibility"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "product_eligibility"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-20",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "product_based_calculation"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "product_based_calculation"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-21",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "policy_eligibility"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "policy_eligibility"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-22",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "loan_eligibility"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "loan_eligibility"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-23",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "savings_capacity_planning"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "savings_capacity_planning"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-24",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "financial_goal"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "financial_goal"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-25",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "multi_goal_planning"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "multi_goal_planning"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-26",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "saving_recommendation",
+          "policy_eligibility"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "saving_recommendation",
+            "policy_eligibility"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-27",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "saving_recommendation",
+          "deposit_allocation"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "saving_recommendation",
+            "deposit_allocation"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-28",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "existing_contract_projection"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "existing_contract_projection"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-29",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "loan_prepayment_calculation"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "loan_prepayment_calculation"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-30",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "loan_capacity_calculation"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "loan_capacity_calculation"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-31",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "asset_projection"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "PASS",
+        "selection_sets": [
+          [
+            "asset_projection"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-32",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "contract_switch"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "contract_switch",
+        "selection_sets": [
+          [
+            "contract_switch"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-33",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "loan_refinance"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "loan_refinance",
+        "selection_sets": [
+          [
+            "loan_refinance"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-34",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "goal_debt_allocation"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "goal_debt_allocation",
+        "selection_sets": [
+          [
+            "goal_debt_allocation"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-35",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "goal_funding_comparison"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "goal_funding_comparison",
+        "selection_sets": [
+          [
+            "goal_funding_comparison"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-36",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "savings_plan_comparison"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "savings_plan_comparison",
+        "selection_sets": [
+          [
+            "savings_plan_comparison"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-37",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "housing_cost_comparison"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "housing_cost_comparison",
+        "selection_sets": [
+          [
+            "housing_cost_comparison"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-38",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "multi_contract_reallocation"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "multi_contract_reallocation",
+        "selection_sets": [
+          [
+            "multi_contract_reallocation"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 1,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 0,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
     "case_id": "SUP-SMOKE-V7-02",
     "gold_status": "review_required",
-    "data_version": "synthetic_template_calls_v7_2da26db8",
+    "data_version": "synthetic_compact_v7_d3064b04",
     "expected": {
       "template_sets": [
         [
@@ -48,6 +1125,39 @@
           [
             "housing_cost_comparison",
             "policy_search@rent"
+          ]
+        ]
+      },
+      "call_oracle": {
+        "decision_api_attempts": 2,
+        "primary_decision_calls": 1,
+        "additional_decision_calls": 1,
+        "planner_calls": 0
+      }
+    }
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-40",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "template_sets": [
+        [
+          "deposit_switch",
+          "product_facts_lookup",
+          "policy_facts_lookup"
+        ]
+      ],
+      "decision_oracle": {
+        "routes": [
+          "template"
+        ],
+        "scenario": "deposit_switch",
+        "selection_sets": [
+          [
+            "deposit_switch",
+            "product_facts_lookup@keep",
+            "policy_facts_lookup@switch"
           ]
         ]
       },

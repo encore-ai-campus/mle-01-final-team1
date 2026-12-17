@@ -11,10 +11,403 @@
     "input": {}
   },
   {
+    "case_id": "SUP-COMPACT-V7-02",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "적금이 뭐야?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-03",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "12개월 적금 중 기본금리가 높은 3개를 보여줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-04",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "상품 \"카카오뱅크 자유적금\"의 금리와 가입조건 알려줘",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-05",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "정책 \"국민취업지원제도\"의 신청기간과 신청방법 알려줘",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-06",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "900만원을 연 3.2%에 18개월 예금하면 이자는 얼마야?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-07",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "대출 1800만원 연 5.2% 4년 원리금균등 상환하면 월 상환액 얼마야?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-08",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "월 실수령액 320만원 생활비 160만원 월 대출상환액 40만원이면 월 여유자금 얼마야?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-09",
+    "kind": "scenario_gold_v3",
+    "category": "scenario",
+    "question": "매달 25만원씩 18개월 적금 연 3.2%와 4.1% 만기금 비교해줘",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-10",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "보유자금 1500만원에서 비상금 400만원 빼면 예치금 얼마야?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-11",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "총자산 4200만원 총부채 1300만원이면 순자산 얼마야?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-12",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "월 실수령액 280만원 월 대출상환액 55만원이면 부채 부담률 얼마야?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-13",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "전세보증금 9000만원 자기자금 3500만원이면 부족액 얼마야?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-14",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "목표금액 2500만원 현재자금 900만원이면 부족액 얼마야?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-15",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "카카오뱅크 자유적금이 무슨 상품인지 알려줄래?",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-16",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "개인 상황 고려하지 말고 자유적립식 적금 상품 목록만 보여줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-17",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "청년 자격증 응시료 지원 정책 종류만 찾아줘. 내 조건은 고려하지 마.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-18",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "매달 55만원씩 30개월 동안 넣을 내게 맞는 적금을 추천해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-19",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "만 27세 직장인인데 카카오뱅크 자유적금에 내가 가입할 수 있는지 확인해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-20",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "카카오뱅크 자유적금에 월 45만원씩 18개월 넣으면 실제 상품 금리 기준 만기금이 얼마야?",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-21",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "부산 사는 25세 미취업 청년인데 신청할 만한 구직 지원 정책 찾아줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-22",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "전세보증금 9500만원이고 자기자금 3800만원이야. 나에게 맞는 전세자금대출을 찾아줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-23",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "세후 월급 290만원, 생활비 140만원, 월 의무상환액 35만원이야. 지속 가능한 저축액을 정하고 적금도 추천해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-24",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "초기 저축 600만원과 월 저축 75만원으로 3년 뒤 3500만원을 모을 수 있는지 계획을 세워줘. 상품 검색은 하지 마.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-25",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "월 90만원 저축 가능하고 초기저축은 200만원이야. 1년 뒤 여행 300만원, 3년 뒤 독립자금 2500만원을 같이 준비할 계획을 짜줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-26",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "매달 45만원씩 18개월 적금을 추천하고 내게 맞는 청년 지원 정책도 같이 찾아줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-27",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "월 25만원으로 12개월 적금 추천과 별도 현금 700만원 중 비상금 200만원을 뺀 6개월 예금 추천을 모두 받고 싶어.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-28",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "기존 적금 하나를 지금 해지할 때 실제 받을 순정산금만 계산해줘. 해지 대상 납입 원금 100만원, 비용 차감 전 확정 해지 정산금 110만원, 별도 해지 수수료 0원, 별도 환수금 5만원이야. 유지하거나 다른 상품과 비교하지 마.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-29",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "기존 대출의 조기상환 후 이자와 월 상환액을 계산해줘. 현재 잔여 원금 1000만원, 명목 연이율 5%, 잔여 기간 24개월, 원리금균등, 고정금리, 즉시 상환할 원금 200만원, 중도상환 수수료 0원, 조기상환 후 잔여 기간 12개월이야. 다른 대출 추천은 필요 없어.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-30",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "월 상환 가능 예산 50만원, 명목 연이율 5%, 기간 24개월, 원리금균등, 고정금리, 계산 상한 원금 1000만원으로 가정할 때 예산 안에서 빌릴 수 있는 원금을 역산해줘. 실제 대출 상품이나 승인 한도는 조회하지 마.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-31",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "전망 기간 24개월, 현재 총자산 1000만원, 현재 가용자산 800만원, 현재 총부채 0원, 월 실수령액 250만원, 월 생활비 150만원, 월 의무상환액 0원, 기존 월 납입액 20만원, 세후 기준, 다른 자산 가격 일정 가정에 동의해. 이 조건의 미래 자산을 전망해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-32",
+    "kind": "scenario_gold_v3",
+    "category": "scenario",
+    "question": "가상 정기적금에 월 35만원씩 10개월 넣었고 전체 계약은 24개월, 원금 350만원, 약정 연 4%야. 앞으로 14개월 유지할지 해지 후 새 상품에 재운용할지 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-33",
+    "kind": "scenario_gold_v3",
+    "category": "scenario",
+    "question": "기존 대출 잔액 1700만원, 연 7.1%, 잔여기간 30개월이야. 대환으로 갈아탈지 기존 대출을 유지할지 30개월 총비용으로 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-34",
+    "kind": "scenario_gold_v3",
+    "category": "scenario",
+    "question": "생활비 및 기존 의무상환 이후 월 여유예산 50만원, 목표에만 쓸 초기자금 100만원, 24개월 뒤 순저축 목표 1000만원이야. 기존 대출 잔여원금 500만원, 기존 대출 확정 고정 연금리 5%, 기존 대출 남은 기간 24개월, 기존 상환 방식 원리금균등, 매회 추가상환 수수료 0원, 매월 추가상환 허용. 여유예산을 저축 우선, 반반 병행, 추가상환 우선 세 가지로 배분하여 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-35",
+    "kind": "scenario_gold_v3",
+    "category": "scenario",
+    "question": "12개월 뒤 실제 지출할 독립 비용 1000만원이 필요해. 목표에만 쓸 초기자금 100만원, 생활비 및 기존 의무상환 이후 월 여유예산 50만원이야. 부족분 대출 가정 연금리 3%, 가정 대출 상환기간 24개월, 원리금균등, 가정 대출 별도 총수수료 0원, 목표 지출 후 월 상환 가능 예산 50만원. 자기자금 저축만 하는 안과 부족분만 대출로 조달하는 안을 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-36",
+    "kind": "scenario_gold_v3",
+    "category": "scenario",
+    "question": "저축안 A는 월 납입액 10만원, 납입 기간 12개월이고 저축안 B는 월 납입액 20만원, 납입 기간 24개월이야. 이자 제외하고 각 저축안의 원금만 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-37",
+    "kind": "scenario_gold_v3",
+    "category": "scenario",
+    "question": "주거비 비교 기간 12개월, 두 대안에 공통으로 사용할 가용 현금 3000만원, 월세 보증금 500만원, 월세 월 납부액 40만원, 월세안의 비환급 기타 총비용 0원, 전세 보증금 2000만원, 전세안의 비환급 기타 총비용 0원. 월세 유지와 전세 전환 비용을 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-38",
+    "kind": "scenario_gold_v3",
+    "category": "scenario",
+    "question": "계약 운용안 공통 비교 기간 12개월, 계약 밖 공통 가용 현금 100만원, 두 계약에 배정하기 전 공통 월 가용예산 50만원. 계약 A 비교 종료일 확인된 순수령액 350만원, 지금 해지하면 받는 비용 차감 후 순환급금 100만원, 유지에 필요한 월 납입액 20만원. 계약 B 비교 종료일 확인된 순수령액 480만원, 지금 해지하면 받는 비용 차감 후 순환급금 100만원, 유지에 필요한 월 납입액 30만원. 운용안 A는 계약 A 유지와 계약 B 해지, 운용안 B는 계약 A 해지와 계약 B 유지야. 두 운용안을 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
     "case_id": "SUP-SMOKE-V7-02",
     "kind": "scenario_gold_v3",
     "category": "scenario_option",
     "question": "주거비 비교 기간 12개월, 두 대안에 공통으로 사용할 가용 현금 3000만원, 월세 보증금 500만원, 월세 월 납부액 40만원, 월세안의 비환급 기타 총비용 0원, 전세 보증금 2000만원, 전세안의 비환급 기타 총비용 0원. 월세 유지와 전세 전환 비용을 비교해줘. 월세 유지 분기에서만 별도로 청년 주거비 지원 정책 종류를 찾아줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-COMPACT-V7-40",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_option",
+    "question": "기존 예금 유지와 해지 후 재운용을 비교해줘. 유지 쪽은 별도로 상품 \"가상 기존 예금\"의 가입조건 알려줘. 해지 후 재운용 쪽은 별도로 정책 \"가상 청년 지원사업\"의 지원내용 알려줘.",
     "modes": [
       "live"
     ],

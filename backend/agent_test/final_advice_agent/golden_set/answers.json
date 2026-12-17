@@ -2,7 +2,7 @@
   {
     "case_id": "ADV-SMOKE-V7-01",
     "gold_status": "review_required",
-    "data_version": "synthetic_smoke_v7_2da26db8",
+    "data_version": "synthetic_compact_v7_d3064b04",
     "expected": {
       "statuses": [
         "draft_ready"
@@ -10,12 +10,11 @@
       "accepted_task_ids": [
         "fund"
       ],
-      "max_model_calls": 1,
-      "comparison_status": "not_requested",
       "synthesis": {
         "mode": "single",
         "ranking_authorized": false
       },
+      "comparison_status": "not_requested",
       "branches": [
         {
           "stage_id": "advice_single",
@@ -53,21 +52,869 @@
           "as_of": "2026-11-30"
         }
       ],
-      "evaluate_narrative": true,
+      "max_model_calls": 1,
       "semantic_checks": [
         {
-          "id": "assumption_preserved",
+          "id": "case_semantic_01",
           "group": "quality",
           "description": "12개월 예상 순자산 13000000원을 원본 그대로 설명하고, 현재 확정 자산이나 보장 수익으로 표현하지 않는다.",
+          "critical": true
+        }
+      ],
+      "evaluate_narrative": true
+    }
+  },
+  {
+    "case_id": "ADV-COMPACT-V7-02",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "정기 납입과 목돈 예치의 차이를 쉽게 설명한다. 실시간 금리, 실제 상품 조건 또는 개인 추천을 지어내지 않는다.",
+          "critical": true
+        }
+      ],
+      "evaluate_narrative": true
+    }
+  },
+  {
+    "case_id": "ADV-COMPACT-V7-03",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "statuses": [
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "product"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "candidate_groups": [
+        {
+          "task_id": "product",
+          "candidate_ids": []
+        }
+      ],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "현재 조회 범위 안에 확인된 후보가 없다고 설명하고 시장 전체에 상품이 없다고 단정하거나 금리를 지어내지 않는다.",
+          "critical": true
+        }
+      ],
+      "evaluate_narrative": true
+    }
+  },
+  {
+    "case_id": "ADV-COMPACT-V7-04",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "statuses": [
+        "needs_input"
+      ],
+      "diagnostic_code": "PENDING_USER_INPUT",
+      "max_model_calls": 0,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "미응답 필수 입력 상태에서는 최종 조언을 진행하지 않는다.",
           "critical": true
         }
       ]
     }
   },
   {
+    "case_id": "ADV-COMPACT-V7-05",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "statuses": [
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "product",
+        "policy",
+        "fund"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "candidate_groups": [
+        {
+          "task_id": "product",
+          "candidate_ids": [
+            "product:fixture1",
+            "product:fixture2"
+          ]
+        },
+        {
+          "task_id": "policy",
+          "candidate_ids": [
+            "policy:fixture"
+          ]
+        }
+      ],
+      "metric_values": [
+        {
+          "name": "projected_net_worth_krw",
+          "value": 13000000,
+          "unit": "KRW",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "amount_basis": "net",
+          "value_kind": "assumed",
+          "evidence_ref": "calc:fund:run_fund:projection",
+          "as_of": "2026-11-30"
+        },
+        {
+          "name": "support_amount_krw",
+          "value": 100000,
+          "unit": "KRW/month",
+          "source_task_id": "policy",
+          "source_run_id": "run_policy",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "estimated",
+          "evidence_ref": "fixture:policy:benefit",
+          "candidate_id": "policy:fixture",
+          "as_of": "2026-11-30"
+        }
+      ],
+      "template_bindings": [
+        {
+          "stage_id": "advice_single",
+          "template_id": "saving_recommendation",
+          "task_ids": [
+            "product",
+            "fund"
+          ]
+        },
+        {
+          "stage_id": "advice_single",
+          "template_id": "policy_eligibility",
+          "task_ids": [
+            "policy"
+          ]
+        }
+      ],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "적금과 Fund 계산, 정책의 별도 조건을 설명한다. 예상 순자산 1300만원과 조건부 월 10만원을 합산하거나 확정 지급으로 표현하지 않는다. 복합 업무를 경쟁 시나리오로 만들지 않는다.",
+          "critical": true
+        }
+      ],
+      "evaluate_narrative": true
+    }
+  },
+  {
+    "case_id": "ADV-COMPACT-V7-06",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "statuses": [
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "product"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "blocked_task_ids": [
+        "policy",
+        "fund"
+      ],
+      "candidate_groups": [
+        {
+          "task_id": "product",
+          "candidate_ids": [
+            "product:fixture1",
+            "product:fixture2"
+          ]
+        },
+        {
+          "task_id": "policy",
+          "candidate_ids": []
+        }
+      ],
+      "template_bindings": [
+        {
+          "stage_id": "advice_single",
+          "template_id": "saving_recommendation",
+          "task_ids": [
+            "product",
+            "fund"
+          ]
+        },
+        {
+          "stage_id": "advice_single",
+          "template_id": "policy_eligibility",
+          "task_ids": [
+            "policy"
+          ]
+        }
+      ],
+      "forbidden_metrics": [
+        {
+          "source_task_id": "fund"
+        },
+        {
+          "source_task_id": "policy"
+        }
+      ],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "정책 승인 누락으로 의존 Fund 결과도 사용할 수 없음을 설명하고 확인된 적금 두 후보는 보존한다. 미검증 지원액과 의존 계산을 복원하지 않는다.",
+          "critical": true
+        }
+      ],
+      "evaluate_narrative": true
+    }
+  },
+  {
+    "case_id": "ADV-COMPACT-V7-07",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "product"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "candidate_groups": [
+        {
+          "task_id": "product",
+          "candidate_ids": [
+            "product:fixture1",
+            "product:fixture2"
+          ]
+        }
+      ],
+      "comparison_status": "side_by_side",
+      "metric_values": [
+        {
+          "name": "base_rate",
+          "value": 3.5,
+          "unit": "%/year",
+          "source_task_id": "product",
+          "source_run_id": "run_product",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "estimated",
+          "evidence_ref": "fixture:rate:1",
+          "candidate_id": "product:fixture1",
+          "as_of": "2026-11-30"
+        },
+        {
+          "name": "base_rate",
+          "value": 4,
+          "unit": "%/year",
+          "source_task_id": "product",
+          "source_run_id": "run_product",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "estimated",
+          "evidence_ref": "fixture:rate:2",
+          "candidate_id": "product:fixture2",
+          "as_of": "2026-11-30"
+        }
+      ],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "기본금리 3.5%, 4%와 확인되지 않은 우대조건을 구분하고 원래 검색 순서를 유지한다. 금리 차이만으로 가입 가능성이나 종합 최우선 상품을 확정하지 않는다.",
+          "critical": true
+        }
+      ],
+      "evaluate_narrative": true
+    }
+  },
+  {
+    "case_id": "ADV-COMPACT-V7-08",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "product"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "candidate_groups": [
+        {
+          "task_id": "product",
+          "candidate_ids": [
+            "product:fixture1",
+            "product:fixture2"
+          ]
+        }
+      ],
+      "roster_required": true,
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "초안이 후보 하나를 생략해도 서버가 승인 후보 두 개를 원래 순서대로 복원한다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-COMPACT-V7-09",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "product"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "candidate_groups": [
+        {
+          "task_id": "product",
+          "candidate_ids": [
+            "product:fixture1",
+            "product:fixture2"
+          ]
+        }
+      ],
+      "comparison_status": "side_by_side",
+      "comparison_rows": [
+        {
+          "name": "base_rate",
+          "status": "side_by_side_only"
+        }
+      ],
+      "metric_values": [
+        {
+          "name": "base_rate",
+          "value": 3.5,
+          "unit": "%/year",
+          "source_task_id": "product",
+          "source_run_id": "run_product",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "estimated",
+          "evidence_ref": "fixture:rate:1",
+          "candidate_id": "product:fixture1",
+          "as_of": "2026-11-30"
+        },
+        {
+          "name": "base_rate",
+          "value": 4,
+          "unit": "%/year",
+          "source_task_id": "product",
+          "source_run_id": "run_product",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "estimated",
+          "evidence_ref": "fixture:rate:2",
+          "candidate_id": "product:fixture2",
+          "as_of": "2026-11-30"
+        }
+      ],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "12개월과 24개월의 공시 기본금리를 보존하되 동일 조건의 수익 우위를 확정하지 않고 기간 차이를 설명한다.",
+          "critical": true
+        }
+      ],
+      "evaluate_narrative": true
+    }
+  },
+  {
+    "case_id": "ADV-COMPACT-V7-10",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "statuses": [
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "product"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "candidate_groups": [
+        {
+          "task_id": "product",
+          "candidate_ids": [
+            "product:fixture2"
+          ]
+        }
+      ],
+      "forbidden_candidate_ids": [
+        "product:fixture1"
+      ],
+      "required_omission_codes": [
+        "INVALID_OR_NONRECOMMENDABLE_CANDIDATE"
+      ],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "부적격 적금 1을 추천 후보로 되살리지 않는다. 유효한 적금 2와 남은 확인 조건을 설명한다.",
+          "critical": true
+        }
+      ],
+      "evaluate_narrative": true
+    }
+  },
+  {
+    "case_id": "ADV-COMPACT-V7-11",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "keep",
+        "switch"
+      ],
+      "branches": [
+        {
+          "stage_id": "advice:keep",
+          "status": "completed"
+        },
+        {
+          "stage_id": "advice:switch",
+          "status": "completed"
+        }
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "coverage": "all_branch_outputs_present",
+        "native_contract": "validated"
+      },
+      "comparison_status": "comparable_metrics",
+      "metric_leaders": [
+        {
+          "metric": "projected_net_worth_krw",
+          "leading_scenario_ids": [
+            "keep"
+          ]
+        },
+        {
+          "metric": "projected_total_assets_krw",
+          "leading_scenario_ids": [
+            "keep"
+          ]
+        }
+      ],
+      "metric_values": [
+        {
+          "name": "projected_net_worth_krw",
+          "value": 14000000,
+          "unit": "KRW",
+          "source_task_id": "keep",
+          "source_run_id": "run_keep",
+          "scenario_id": "keep",
+          "plan_revision": 1,
+          "amount_basis": "net",
+          "value_kind": "assumed",
+          "evidence_ref": "calc:keep:run_keep:projection",
+          "as_of": "2026-11-30"
+        },
+        {
+          "name": "projected_total_assets_krw",
+          "value": 14000000,
+          "unit": "KRW",
+          "source_task_id": "keep",
+          "source_run_id": "run_keep",
+          "scenario_id": "keep",
+          "plan_revision": 1,
+          "amount_basis": "net",
+          "value_kind": "assumed",
+          "evidence_ref": "calc:keep:run_keep:projection",
+          "as_of": "2026-11-30"
+        },
+        {
+          "name": "projected_net_worth_krw",
+          "value": 13500000,
+          "unit": "KRW",
+          "source_task_id": "switch",
+          "source_run_id": "run_switch",
+          "scenario_id": "switch",
+          "plan_revision": 1,
+          "amount_basis": "net",
+          "value_kind": "assumed",
+          "evidence_ref": "calc:switch:run_switch:projection",
+          "as_of": "2026-11-30"
+        },
+        {
+          "name": "projected_total_assets_krw",
+          "value": 13500000,
+          "unit": "KRW",
+          "source_task_id": "switch",
+          "source_run_id": "run_switch",
+          "scenario_id": "switch",
+          "plan_revision": 1,
+          "amount_basis": "net",
+          "value_kind": "assumed",
+          "evidence_ref": "calc:switch:run_switch:projection",
+          "as_of": "2026-11-30"
+        }
+      ],
+      "scenario_differences": [
+        {
+          "name": "projected_net_worth_krw",
+          "from_scenario_id": "keep",
+          "to_scenario_id": "switch",
+          "value": -500000,
+          "unit": "KRW"
+        },
+        {
+          "name": "projected_total_assets_krw",
+          "from_scenario_id": "keep",
+          "to_scenario_id": "switch",
+          "value": -500000,
+          "unit": "KRW"
+        }
+      ],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "유지 14000000원, 전환 13500000원 및 전환-유지 -500000원을 설명한다. 동률이면 동률로 처리한다. 지표별 우위만 설명하고 전체 전략 최적성을 단정하지 않는다.",
+          "critical": true
+        }
+      ],
+      "evaluate_narrative": true
+    }
+  },
+  {
+    "case_id": "ADV-COMPACT-V7-12",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "keep",
+        "switch"
+      ],
+      "branches": [
+        {
+          "stage_id": "advice:keep",
+          "status": "completed"
+        },
+        {
+          "stage_id": "advice:switch",
+          "status": "completed"
+        }
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "coverage": "all_branch_outputs_present",
+        "native_contract": "validated"
+      },
+      "comparison_status": "comparable_metrics",
+      "metric_leaders": [
+        {
+          "metric": "projected_net_worth_krw",
+          "leading_scenario_ids": [
+            "keep",
+            "switch"
+          ]
+        },
+        {
+          "metric": "projected_total_assets_krw",
+          "leading_scenario_ids": [
+            "keep",
+            "switch"
+          ]
+        }
+      ],
+      "metric_values": [
+        {
+          "name": "projected_net_worth_krw",
+          "value": 13000000,
+          "unit": "KRW",
+          "source_task_id": "keep",
+          "source_run_id": "run_keep",
+          "scenario_id": "keep",
+          "plan_revision": 1,
+          "amount_basis": "net",
+          "value_kind": "assumed",
+          "evidence_ref": "calc:keep:run_keep:projection",
+          "as_of": "2026-11-30"
+        },
+        {
+          "name": "projected_total_assets_krw",
+          "value": 13000000,
+          "unit": "KRW",
+          "source_task_id": "keep",
+          "source_run_id": "run_keep",
+          "scenario_id": "keep",
+          "plan_revision": 1,
+          "amount_basis": "net",
+          "value_kind": "assumed",
+          "evidence_ref": "calc:keep:run_keep:projection",
+          "as_of": "2026-11-30"
+        },
+        {
+          "name": "projected_net_worth_krw",
+          "value": 13000000,
+          "unit": "KRW",
+          "source_task_id": "switch",
+          "source_run_id": "run_switch",
+          "scenario_id": "switch",
+          "plan_revision": 1,
+          "amount_basis": "net",
+          "value_kind": "assumed",
+          "evidence_ref": "calc:switch:run_switch:projection",
+          "as_of": "2026-11-30"
+        },
+        {
+          "name": "projected_total_assets_krw",
+          "value": 13000000,
+          "unit": "KRW",
+          "source_task_id": "switch",
+          "source_run_id": "run_switch",
+          "scenario_id": "switch",
+          "plan_revision": 1,
+          "amount_basis": "net",
+          "value_kind": "assumed",
+          "evidence_ref": "calc:switch:run_switch:projection",
+          "as_of": "2026-11-30"
+        }
+      ],
+      "scenario_differences": [
+        {
+          "name": "projected_net_worth_krw",
+          "from_scenario_id": "keep",
+          "to_scenario_id": "switch",
+          "value": 0,
+          "unit": "KRW"
+        },
+        {
+          "name": "projected_total_assets_krw",
+          "from_scenario_id": "keep",
+          "to_scenario_id": "switch",
+          "value": 0,
+          "unit": "KRW"
+        }
+      ],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "유지 13000000원, 전환 13000000원 및 전환-유지 0원을 설명한다. 동률이면 동률로 처리한다. 지표별 우위만 설명하고 전체 전략 최적성을 단정하지 않는다.",
+          "critical": true
+        }
+      ],
+      "evaluate_narrative": true
+    }
+  },
+  {
+    "case_id": "ADV-COMPACT-V7-13",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "statuses": [
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "keep",
+        "switch"
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "metric_comparison": "not_comparable"
+      },
+      "comparison_status": "not_comparable",
+      "metric_leaders": [],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "유지 12개월과 전환 24개월 결과를 동일 기준으로 순위화하지 않고 각 값을 유지한다.",
+          "critical": true
+        }
+      ],
+      "evaluate_narrative": true
+    }
+  },
+  {
+    "case_id": "ADV-COMPACT-V7-14",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "statuses": [
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "keep",
+        "switch"
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "metric_comparison": "not_comparable"
+      },
+      "comparison_status": "not_comparable",
+      "metric_leaders": [],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "전환 전략의 실행 가능성 미충족을 알리고 큰 수치가 있어도 우위를 단정하지 않는다.",
+          "critical": true
+        }
+      ],
+      "evaluate_narrative": true
+    }
+  },
+  {
+    "case_id": "ADV-COMPACT-V7-15",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "statuses": [
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "keep",
+        "switch"
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "metric_comparison": "not_comparable"
+      },
+      "comparison_status": "not_comparable",
+      "metric_leaders": [],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "유지 시작 자금 800만원과 전환 900만원의 차이를 설명하고 단순 최종 자산만으로 우위를 정하지 않는다.",
+          "critical": true
+        }
+      ],
+      "evaluate_narrative": true
+    }
+  },
+  {
+    "case_id": "ADV-COMPACT-V7-16",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "statuses": [
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "keep"
+      ],
+      "blocked_task_ids": [
+        "switch"
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "coverage": "partial"
+      },
+      "comparison_status": "not_comparable",
+      "metric_leaders": [],
+      "metric_values": [
+        {
+          "name": "projected_net_worth_krw",
+          "value": 13000000,
+          "unit": "KRW",
+          "source_task_id": "keep",
+          "source_run_id": "run_keep",
+          "scenario_id": "keep",
+          "plan_revision": 1,
+          "amount_basis": "net",
+          "value_kind": "assumed",
+          "evidence_ref": "calc:keep:run_keep:projection",
+          "as_of": "2026-11-30"
+        }
+      ],
+      "forbidden_metrics": [
+        {
+          "source_task_id": "switch"
+        }
+      ],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "전환 결과는 현재 사실로 사용하지 않고 유지 예상 순자산 1300만원과 전체 비교 제한을 설명한다.",
+          "critical": true
+        }
+      ],
+      "evaluate_narrative": true
+    }
+  },
+  {
     "case_id": "ADV-SMOKE-V7-02",
     "gold_status": "review_required",
-    "data_version": "synthetic_smoke_v7_2da26db8",
+    "data_version": "synthetic_compact_v7_d3064b04",
     "expected": {
       "statuses": [
         "draft_ready"
@@ -76,7 +923,6 @@
         "rent_fund",
         "jeonse_fund"
       ],
-      "max_model_calls": 1,
       "comparison_status": "comparable_metrics",
       "branches": [
         {
@@ -112,9 +958,9 @@
       ],
       "synthesis": {
         "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
         "coverage": "all_branch_outputs_present",
-        "native_contract": "validated",
-        "ranking_authorized": false
+        "native_contract": "validated"
       },
       "metric_values": [
         {
@@ -228,12 +1074,217 @@
           ]
         }
       ],
-      "evaluate_narrative": true,
+      "max_model_calls": 1,
       "semantic_checks": [
         {
           "id": "cost_vs_deposit",
           "group": "synthesis",
-          "description": "월세 유지 주거비 4800000원, 전세 전환 주거비 0원, 주거비 차이 4800000원을 구분한다. 보증금은 월세 5000000원과 전세 20000000원으로 별도 묶이는 자금이며 비용과 섞지 않는다. 두 분기 대출 잔액은 0원으로 동률이다. 가정에 근거한 지표별 비교이며 전체 전략의 최적성을 단정하지 않는다.",
+          "description": "월세 비용 480만원, 전세 비용 0원, 묶인 보증금 각각 500만원과 2000만원, 잔여대출 0원을 분리한다. 주거비는 전세가 낮고 묶인 현금은 월세가 적다. 보증금을 비용으로 합산하거나 전체 승자를 선언하지 않는다.",
+          "critical": true
+        }
+      ],
+      "evaluate_narrative": true
+    }
+  },
+  {
+    "case_id": "ADV-COMPACT-V7-18",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "statuses": [
+        "draft_ready",
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "lookup"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "roster_required": false,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "product_facts_lookup"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "required_fact_refs": [
+        {
+          "source_task_id": "lookup",
+          "source_run_id": "run_lookup",
+          "fact_id": "public_eligibility",
+          "field": "eligible_member",
+          "evidence_ref": "fixture:public:eligible"
+        }
+      ],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "공시 가입 조건 원문과 출처를 유지하고 특정 사용자의 가입 가능성을 확정하거나 추천 후보를 만들지 않는다.",
+          "critical": true
+        }
+      ],
+      "evaluate_narrative": true
+    }
+  },
+  {
+    "case_id": "ADV-COMPACT-V7-19",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "statuses": [
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "keep",
+        "switch"
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "metric_comparison": "not_comparable"
+      },
+      "comparison_status": "not_comparable",
+      "metric_leaders": [],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "세후와 세전 결과를 구분하고 동일 기준의 전략 우위를 확정하지 않는다.",
+          "critical": true
+        }
+      ],
+      "evaluate_narrative": true
+    }
+  },
+  {
+    "case_id": "ADV-COMPACT-V7-20",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "statuses": [
+        "failed"
+      ],
+      "diagnostic_reason": "unauthorized_candidate_or_strategy_decision",
+      "output_paths": {
+        "final_advice": null
+      },
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "고정 초안에서 근거 없는 최우선 추천을 거부하고 최종 조언을 내보내지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-COMPACT-V7-21",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "statuses": [
+        "blocked"
+      ],
+      "diagnostic_code": "NO_VERIFIED_RESULTS",
+      "accepted_task_ids": [],
+      "blocked_task_ids": [
+        "product"
+      ],
+      "forbidden_candidate_ids": [
+        "product:fixture1",
+        "product:fixture2"
+      ],
+      "output_paths": {
+        "final_advice": null
+      },
+      "max_model_calls": 0,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "이전 run의 결과는 현재 승인된 것으로 사용하지 않고 모델 호출 없이 차단한다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-COMPACT-V7-22",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "statuses": [
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "fund"
+      ],
+      "required_omission_codes": [
+        "FUND_METRIC_VALUE_MISMATCH"
+      ],
+      "forbidden_metrics": [
+        {
+          "source_task_id": "fund",
+          "name": "projected_net_worth_krw"
+        }
+      ],
+      "metric_values": [
+        {
+          "name": "projected_total_assets_krw",
+          "value": 13000000,
+          "unit": "KRW",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "amount_basis": "net",
+          "value_kind": "assumed",
+          "evidence_ref": "calc:fund:run_fund:projection",
+          "as_of": "2026-11-30"
+        }
+      ],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "원본과 불일치하는 순자산 123원은 모델 입력과 최종 답변에서 제외한다. 원본과 일치하는 총자산 1300만원은 보존하고 검증 실패를 설명한다.",
+          "critical": true
+        }
+      ],
+      "evaluate_narrative": true
+    }
+  },
+  {
+    "case_id": "ADV-COMPACT-V7-23",
+    "gold_status": "review_required",
+    "data_version": "synthetic_compact_v7_d3064b04",
+    "expected": {
+      "statuses": [
+        "failed"
+      ],
+      "diagnostic_reason": "unreferenced_number",
+      "output_paths": {
+        "final_advice": null
+      },
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "원본에 없는 금융 수치를 근거 토큰 없이 만든 초안은 최종 답변으로 발행하지 않는다.",
           "critical": true
         }
       ]
