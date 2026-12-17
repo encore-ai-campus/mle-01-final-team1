@@ -19,10 +19,11 @@ def recipe_product_based_calculation(b, tid, question, facts, v, term, h, amount
     term_text = f'{term}개월' if term is not None else '미확인'
     inputs = (f'계산 대상 금액 {amount_text}, 기간 {term_text}. '
               '미확인 금액/기간은 확정하지 않음.')
+    from agent.supervisor.planning.tasks.command_policy import PRODUCT_CALCULATION_FIELDS
     for i, target in enumerate(targets, 1):
         upstream = facts_task(b, f'calculation_product_{i}', 'product', [target],
             '지정 상품의 실제 공시 금리 옵션·기간·가입/납입 조건 확인. '
-            '기본/우대금리 및 이자방식을 구분하고 옵션 일치 확인. 사용자 요청: ' + question)
+            '기본/우대금리 및 이자방식을 구분하고 옵션 일치 확인. 사용자 요청: ' + question, fields=PRODUCT_CALCULATION_FIELDS)
         # facts-mode results are not recommendation fanout candidates.
         # Normal verified upstream result dependency is the existing contract.
         b.fund(f'product_calculation_{i}', inputs + ' 선행 조회의 해당 상품과 일치하는 옵션만 계산. '

@@ -104,6 +104,13 @@ def _build_input(binding: AgentBinding, state: WorkflowState, task: dict, *, req
     upstream = required_upstream(plan, state.get("agent_results") or {}, task,
                                  reviews=(state.get("review_results") or {}) if require_acceptance else None)
     validate_dispatch_scope(task, plan, upstream, state.get("scenario_state"))
+    from agent.supervisor.engine.execution.scoped_runtime import reserved, project_input
+    if reserved(task):
+        # A fixed scoped job carries only its server-verified inputs. It never
+        # falls through to global profile or another scenario's input projection.
+        return project_input(state, task, {"task_id": task["task_id"], "run_id": task["run_id"],
+            "plan_revision": plan["revision"], "scenario_id": task.get("scenario_id"),
+            "objective": task["objective"], "user_query": task["objective"]})
     upstream = project_candidate_input(task, upstream, plan["revision"])
     upstream = without_display_details(upstream)
     answers = scoped_answers(state, task, resolved_task_answers(state, task))
@@ -275,7 +282,8 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         update=dict(command.update)
         intake=getattr(instance,"phase2_context",None)
         if isinstance(intake,dict):
-            ctx=deepcopy(state.get("consultation_context") or {})
+            # Preserve the verified Supervisor patch before adding contract facts.
+            ctx=deepcopy(update.get("consultation_context",state.get("consultation_context")) or {})
             ctx.pop("reported_contracts_v2",None)
             if intake.get("records"):ctx["reported_contracts_v2"]=deepcopy(intake)
             update["consultation_context"]=ctx
@@ -309,7 +317,8 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
             lambda binding, snapshot, task: _build_input(binding, snapshot, task, require_acceptance=complete))
         plan, results, reviews = normalize_current(plan, resume_results, state.get("review_results") or {})
         independent = []
-        if complete:
+        from agent.supervisor.engine.execution.scoped_runtime import has_scoped_plan, advice_bindings
+        if complete and not has_scoped_plan(state, plan):
             plan, independent = add_independent_work(plan, state, scenario, validate_candidate_limits)
         acceptance_counts = {}
         if complete:
@@ -333,6 +342,12 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
             report["tasks"][task["task_id"]] = {**kept, "status": task["status"], "agent": task["agent"],
                                                   "run_id": task.get("run_id")}
         record_expansions(report, plan, scenario, expansions)
+        if has_scoped_plan(state, plan):
+            bindings = advice_bindings(state, plan)
+            if bindings is not None:
+                report["advice_template_bindings"] = bindings
+            else:
+                report.pop("advice_template_bindings", None)
         return {"execution_plan": plan, "agent_results": results, "review_results": reviews,
                 "superseded_results": archived, "phase": "executing", "workflow_report": report}
 

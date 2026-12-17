@@ -137,7 +137,7 @@ class PlanningEngine:
             result['direct_template_match']=bool(match and match[0]==selected)
             if not result['direct_template_match']:
                 result['control_flow']['runtime_mode']='recipe_guided_only_for_this_input'
-        if compiled.get('scenario_execution_policy')=='guidance_only':
+        if compiled.get('scenario_execution_policy')=='guidance_only' or compiled.get('execution_blocker'):
             result['execution_allowed']=False
             if not pending:result['next_node']='review_or_adaptive'
         result['template_sources']={'scenario':'scenario_planning/registry.py','node':'node_planning/compiler.py','recipe':'node_planning/recipes/'}

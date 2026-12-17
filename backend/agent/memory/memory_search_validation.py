@@ -1,4 +1,4 @@
-﻿from .memory_record_validation import MEMORY_TYPES
+from .memory_record_validation import MEMORY_TYPES
 
 
 SEARCH_MODES = frozenset({
@@ -19,6 +19,8 @@ OPTIONAL_FIELDS = {
     "event_id",
     "memory_types",
     "limit",
+    "recommendation_category",
+    "decision",
 }
 
 
@@ -90,6 +92,32 @@ def validate_memory_search_request(request):
         raise ValueError("Duplicate memory types")
 
     normalized["memory_types"] = list(memory_types)
+
+    if "recommendation_category" in request:
+        category = request["recommendation_category"]
+
+        if category not in (
+            "savings", "deposit", "loan", "youth_policy",
+        ):
+            raise ValueError("Invalid recommendation category")
+
+        if memory_types != ["recommendation"]:
+            raise ValueError("Recommendation memory type required")
+
+        normalized["recommendation_category"] = category
+
+    if "decision" in request:
+        decision = request["decision"]
+
+        if decision not in (
+            "accepted", "rejected", "deferred", "enrolled",
+        ):
+            raise ValueError("Invalid decision filter")
+
+        if memory_types != ["user_decision"]:
+            raise ValueError("User decision memory type required")
+
+        normalized["decision"] = decision
 
     limit = request.get("limit", DEFAULT_LIMIT)
 

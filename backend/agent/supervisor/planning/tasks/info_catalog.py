@@ -18,10 +18,7 @@ import json
 import os
 import re
 from urllib.request import Request, urlopen
-from agent.graph.execution_policy import model_open
-from agent.supervisor.services.llm.model_settings import model_for
 
-from agent.contracts.search_spec import FACT_FIELDS
 from agent.supervisor.planning.tasks.lookup_catalog import LOOKUPS
 
 
@@ -61,8 +58,8 @@ def _grounded(value, question, *, low=2, high=80):
 
 
 def _stated_count(question):
-    m = re.search(r'(\d|한|하나|두|세)\s*(?:개|가지|곳)', question)
-    return _COUNT.get(m.group(1)) if m else None
+    counts = re.findall(r'(?<![\d])(\d+|한|하나|두|세)\s*(?:개|가지|곳)', question)
+    return _COUNT.get(counts[0]) if len(set(counts)) == 1 else None
 
 
 def verify_info(question, raw):
@@ -97,6 +94,8 @@ def verify_info(question, raw):
     known = set(ASPECTS['product']) | set(ASPECTS['policy'])
     if any(a not in known for a in aspects):
         return None
+    from agent.supervisor.planning.tasks.command_policy import grounded_aspects
+    aspects = grounded_aspects(question, aspects)
     limit = raw.get('requested_limit') or 0
     stated = _stated_count(question)
     limit = limit if type(limit) is int and 1 <= limit <= 3 and limit == stated else None
@@ -122,6 +121,7 @@ def verify_info(question, raw):
 
 
 def fact_fields(domain, aspects):
+    from agent.contracts.search_spec import FACT_FIELDS
     fields = [f for a in aspects for f in ASPECTS[domain].get(a, ()) if f in FACT_FIELDS[domain]]
     return list(dict.fromkeys(fields))
 
@@ -155,6 +155,7 @@ class LiveInfoClassifier:
     """One structured classification call; it proposes, verify_info decides."""
 
     def __init__(self, model=None, timeout=15):
+        from agent.supervisor.services.llm.model_settings import model_for
         # Legacy info schema is not the fine-tuned route schema.
         self.model = (model or '').strip() or model_for('planning')
         self.key = os.getenv('OPENAI_API_KEY')
@@ -163,6 +164,7 @@ class LiveInfoClassifier:
             raise ValueError('INFO_CLASSIFIER_UNAVAILABLE')
 
     def __call__(self, question):
+        from agent.graph.execution_policy import model_open
         body = {'model': self.model, 'store': False, 'instructions': INSTRUCTIONS,
                 'input': json.dumps({'question': question}, ensure_ascii=False),
                 'text': {'format': {'type': 'json_schema', 'name': 'info_route', 'strict': True, 'schema': _schema()}},

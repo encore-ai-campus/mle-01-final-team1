@@ -300,3 +300,23 @@ uv run python -m agent_test.run --agent fund_agent --mode fixture --trace-level 
 보안: 새 추적에서 API 키, 인증 토큰, 비밀번호, 인증 헤더, 임베딩 등 대표 민감 필드를 마스킹한다. 예외는 기본적으로 유형만 남긴다. 자동 마스킹은 완전한 개인정보 익명화를 보장하지 않으며 기존 결과 JSON에는 전체 입력/출력이 남을 수 있으므로 합성 사용자만 사용하고 외부 공유 전 검사한다. 기존 `.gitignore`의 `results/`, `reports/` 제외 규칙이 새 로그에도 적용된다.
 
 검증: 기존 평가기 14개 단위 테스트 및 신규 trace 테스트에서 이벤트 연결·병렬 기록·예외·중단·마스킹·기록 수준·기록 실패 시 평가 지속·기존 점수 보존을 확인했다. 실제 운영 API/Neo4j와 Windows에서의 전체 실연동은 사용자 환경에서 별도 확인한다. 전체 추적 로그의 성공은 에이전트의 정답률을 의미하지 않는다.
+
+## V7 template/call-only evaluation (Supervisor) and independent Final Advice quality
+
+Reference main: `2da26db8f72fde18ced24f189ace8ee68e9c9b0e`.
+
+- Supervisor runs the strict production entry with synthetic Profile/Memory ports. Scores only the Decision stage selections (including scenario and branch template identity), observed Decision API attempts, Planner count, and the actual bound template identities. Direct deterministic templates use the runtime gate; semantic templates use `template_recipe_bound` plus the locked template gate. A proposal without a load record is not a successful load. No task IDs, DAG, downstream agent selection, command/instruction content, Fund wire, or Profile request quality is graded. The live runner does not invoke an LLM Judge for Supervisor. Raw trace remains for troubleshooting only. Runtime errors are still recorded as errors, not passed cases. Budget counts and actual API attempts are separate. Zero-call paths are N/A for Decision accuracy, not 100% Decision accuracy.
+- Supervisor weights: Decision 40, template load 40, call efficiency 20. Applicable checks are critical; historical plan/requirements scores are intentionally not comparable. Historical v3 helpers remain only for compatibility with existing offline unit tests, not in the `run` grading path.
+- Final Advice retains independent synthetic accepted-state fixtures, candidate/evidence integrity, individual/scenario synthesis, numeric comparison basis and metric-only leaders, and single-model invocation. It does not run Supervisor, retrieval, or Fund. Live Judge is used for natural-language quality when requested. Fixture/replay is not a natural-language quality assessment.
+- The installed compact golden pairs contain 2 cases per agent. Supervisor: direct savings principal (0 Decision), housing scenario with branch option (2 Decision, 0 Planner). Final Advice: single asset projection and scoped housing comparison. The Supervisor sample oracle has no downstream agent, plan, instruction or Profile requirements. Gold status remains `review_required`; diagnostic results are separate from official approved/frozen KPIs. Existing CSV files and CI are not changed. Older golden JSON is backed up and can be restored; the new evaluator intentionally ignores the old connection/instruction oracle fields. Sample cases are not 54-template coverage or a full performance evaluation.
+
+From `backend`:
+
+```powershell
+uv run --no-sync python -m pytest agent_test/tests agent_test/final_advice_agent -q
+uv run --no-sync python -m agent_test.run --agent supervisor --mode live
+uv run --no-sync python -m agent_test.run --agent final_advice_agent --mode fixture
+uv run --no-sync python -m agent_test.run --agent final_advice_agent --mode live --judge
+```
+
+Live calls use the configured model API. No Judge is necessary for Supervisor. Fixture Supervisor can only measure direct deterministic paths (semantic paths require live Decision). Previous reports are not overwritten.

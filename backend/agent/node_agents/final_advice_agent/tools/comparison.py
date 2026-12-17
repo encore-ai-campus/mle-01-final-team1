@@ -10,11 +10,34 @@ _RULES = {
         {'projected_net_worth_krw','projected_total_assets_krw','projected_total_debt_krw','ending_cash_krw','total_product_interest_krw','total_loan_interest_krw','total_cash_support_krw','total_expense_offset_krw'}),
     'calculate_deposit_maturity': ('term_months', ('principal_krw',), {'gross_maturity_krw','net_maturity_krw','gross_interest_krw','net_interest_krw'}),
     'calculate_savings_maturity': ('term_months', ('monthly_contribution_krw','contribution_timing'), {'gross_maturity_krw','net_maturity_krw','gross_interest_krw','net_interest_krw'}),
+    # Scoped calculations compare only identical, explicitly verified starting conditions.
+    'calculate_scoped_housing_cost': ('horizon_months', ('available_cash_krw',),
+        {'housing_total_cost_krw','monthly_housing_cost_krw','locked_own_deposit_krw','remaining_loan_principal_krw'}),
+    'calculate_scoped_reallocation': ('horizon_months', ('available_cash_krw','monthly_free_budget_krw',
+        'a_keep_value_krw','a_net_refund_krw','a_monthly_due_krw','b_keep_value_krw','b_net_refund_krw','b_monthly_due_krw'),
+        {'comparison_assets_krw','remaining_cash_krw','retained_contract_value_krw','monthly_required_krw'}),
+    'calculate_scoped_goal_debt': ('horizon_months', ('target_amount_krw','initial_goal_assets_krw','monthly_free_budget_krw',
+        'loan_balance_krw','loan_annual_rate_pct','loan_term_months','loan_repayment_method','extra_repayment_fee_krw','extra_repayment_permission'),
+        {'projected_goal_amount_krw','funding_gap_krw','remaining_debt_krw','net_position_krw','total_interest_krw','total_prepayment_fees_krw'}),
     # Same horizon and same total invested principal: strategy totals are directly comparable.
     'calculate_strategy_assets': ('horizon_months', ('principal_krw',), {'projected_total_assets_krw','total_product_interest_krw'}),
     'calculate_goal_amount': ('months', ('target_amount_krw','initial_goal_assets_krw'), {'projected_goal_amount_krw','funding_gap_krw','achievement_pct','required_monthly_contribution_krw'}),
     'solve_savings_goal': ('term_months', ('target_amount_krw','initial_goal_assets_krw'), {'projected_goal_amount_krw','funding_gap_krw','achievement_pct','required_monthly_contribution_krw'}),
 }
+
+
+_MATURITY_CONVENTIONS = ('interest_type', 'compounding', 'compounding_period', 'compounds_per_year', 'tax_rate_pct')
+
+
+def comparison_input_fields(tool):
+    """Internal-only original evidence fields needed by the comparison rule."""
+    rule = _RULES.get(tool)
+    if rule is None:
+        return ()
+    period, common, _ = rule
+    extra = _MATURITY_CONVENTIONS if tool in (
+        'calculate_deposit_maturity', 'calculate_savings_maturity') else ()
+    return tuple(dict.fromkeys((period, *common, *extra)))
 
 
 def _decimal_value(d):
@@ -38,6 +61,7 @@ def _compatible_metrics(group, resolved):
         if len(set(vals))!=1: return False
     if not text(payloads[0].get('as_of')) or payloads[0]['value_kind']!='assumed': return False
     if any(p.get('feasible') is False for p in payloads): return False
+    if tool == 'calculate_scoped_reallocation' and any(p.get('feasible') is not True for p in payloads): return False
     # A common declared horizon must actually match the calculation input, not just a scenario label.
     expected=[s.get('horizon_months') for s in resolved.scenarios]
     if not expected or any(type(x) is not int or x<=0 for x in expected) or len(set(expected))!=1: return False
@@ -51,7 +75,7 @@ def _compatible_metrics(group, resolved):
     # interest assumptions. Legacy results lacking the optional fields retain
     # existing behavior, but an asymmetrically missing value is not compatible.
     if tool in ('calculate_deposit_maturity', 'calculate_savings_maturity'):
-        for field in ('interest_type','compounding','compounding_period','tax_rate_pct'):
+        for field in _MATURITY_CONVENTIONS:
             if any(field in x for x in inputs):
                 if not all(field in x for x in inputs) or any(x[field] != inputs[0][field] for x in inputs[1:]):
                     return False

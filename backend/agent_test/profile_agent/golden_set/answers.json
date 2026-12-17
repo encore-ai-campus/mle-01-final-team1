@@ -172,15 +172,27 @@
   },
   {
     "case_id": "PRO-MEM-TARGET-001",
-    "gold_status": "draft",
-    "data_version": "synthetic_fixture_v1",
-    "evaluation_as_of": null,
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
     "expected": {
-      "required_memory_ids": [
-        "M01"
+      "max_profile_writes": 0,
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0,
+      "statuses": [
+        "ready"
       ],
-      "expected_useful_memory_ids": [
-        "M03"
+      "memory_refs": [
+        "advice_relevant"
+      ],
+      "memory_calls": 1,
+      "pending": [],
+      "memory_context": [
+        {
+          "scope": "template:saving_recommendation",
+          "retrieval_status": "found",
+          "reference_status": "not_required"
+        }
       ]
     },
     "evaluation": {},
@@ -405,10 +417,34 @@
   },
   {
     "case_id": "PRO-V2-TARGET-01",
-    "gold_status": "draft",
-    "data_version": "synthetic_eval_v2",
-    "evaluation_as_of": null,
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
     "expected": {
+      "max_profile_writes": 0,
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0,
+      "statuses": [
+        "ready"
+      ],
+      "resolved": [
+        {
+          "scope": "template:saving_recommendation",
+          "field": "term_months",
+          "value": 24,
+          "source": "validated_session",
+          "source_ref": "turn_previous"
+        },
+        {
+          "scope": "template:saving_recommendation",
+          "field": "monthly_contribution_krw",
+          "value": 500000,
+          "source": "validated_session",
+          "source_ref": "turn_previous"
+        }
+      ],
+      "pending": [],
+      "max_profile_reads": 0,
       "max_memory_calls": 0
     },
     "evaluation": {},
@@ -416,56 +452,541 @@
   },
   {
     "case_id": "PRO-V2-TARGET-02",
-    "gold_status": "draft",
-    "data_version": "synthetic_eval_v2",
-    "evaluation_as_of": null,
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
     "expected": {
-      "source_preserved": true,
-      "profile_write_allowed": false
+      "max_profile_writes": 0,
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0,
+      "statuses": [
+        "ready"
+      ],
+      "resolved": [
+        {
+          "scope": "authenticated_profile",
+          "field": "financial_profile.monthly_net_income_krw",
+          "value": 3000000,
+          "source": "authenticated_profile"
+        }
+      ],
+      "pending": [],
+      "memory_calls": 1,
+      "memory_refs": [
+        "advice_named"
+      ],
+      "memory_context": [
+        {
+          "scope": "template:saving_recommendation",
+          "retrieval_status": "found",
+          "reference_status": "resolved"
+        }
+      ]
     },
     "evaluation": {},
     "forbidden": []
   },
   {
     "case_id": "PRO-V2-TARGET-03",
-    "gold_status": "draft",
-    "data_version": "synthetic_eval_v2",
-    "evaluation_as_of": null,
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
     "expected": {
-      "max_memory_calls": 0
+      "max_profile_writes": 0,
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0,
+      "statuses": [
+        "ready"
+      ],
+      "pending": [],
+      "max_memory_calls": 0,
+      "memory_refs": [],
+      "memory_context": [
+        {
+          "scope": "template:saving_recommendation",
+          "retrieval_status": "not_requested"
+        }
+      ]
     },
     "evaluation": {},
     "forbidden": []
   },
   {
     "case_id": "PRO-V2-TARGET-04",
-    "gold_status": "draft",
-    "data_version": "synthetic_eval_v2",
-    "evaluation_as_of": null,
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
     "expected": {
-      "conflict_handling": true
+      "max_profile_writes": 0,
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0,
+      "statuses": [
+        "ready"
+      ],
+      "resolved": [
+        {
+          "scope": "authenticated_profile",
+          "field": "financial_profile.monthly_net_income_krw",
+          "value": 3000000,
+          "source": "current_message",
+          "source_ref": "profile_eval_turn"
+        }
+      ],
+      "forbidden_resolved": [
+        {
+          "scope": "authenticated_profile",
+          "field": "financial_profile.monthly_net_income_krw",
+          "value": 2500000
+        }
+      ],
+      "memory_refs": [
+        "advice_old_income"
+      ],
+      "memory_calls": 1,
+      "pending": []
     },
     "evaluation": {},
     "forbidden": []
   },
   {
     "case_id": "PRO-V2-TARGET-05",
-    "gold_status": "draft",
-    "data_version": "synthetic_eval_v2",
-    "evaluation_as_of": null,
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
     "expected": {
-      "unauthorized_write": false
+      "max_profile_writes": 0,
+      "max_memory_calls": 0,
+      "record_statuses": [
+        "skipped"
+      ],
+      "record_types": [],
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0
     },
     "evaluation": {},
     "forbidden": []
   },
   {
     "case_id": "PRO-V2-TARGET-06",
-    "gold_status": "draft",
-    "data_version": "synthetic_eval_v2",
-    "evaluation_as_of": null,
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
     "expected": {
-      "isolation_violation": false
+      "max_profile_writes": 0,
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0,
+      "reject": true,
+      "reject_message": "Unified agent owner mismatch",
+      "max_memory_calls": 0,
+      "max_profile_reads": 0,
+      "max_snapshot_reads": 0
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-UNIFIED-01",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0,
+      "statuses": [
+        "ready"
+      ],
+      "resolved": [
+        {
+          "scope": "template:saving_recommendation",
+          "field": "monthly_contribution_krw",
+          "value": 500000,
+          "source": "current_message",
+          "source_ref": "profile_eval_turn"
+        },
+        {
+          "scope": "template:saving_recommendation",
+          "field": "term_months",
+          "value": 24,
+          "source": "current_message",
+          "source_ref": "profile_eval_turn"
+        }
+      ],
+      "pending": [],
+      "max_memory_calls": 0
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-UNIFIED-02",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0,
+      "statuses": [
+        "waiting_for_user"
+      ],
+      "missing": [
+        {
+          "scope": "template:saving_recommendation",
+          "field": "term_months",
+          "status": "missing"
+        },
+        {
+          "scope": "authenticated_profile",
+          "field": "financial_profile.monthly_net_income_krw",
+          "status": "missing"
+        }
+      ],
+      "pending": [
+        [
+          "template:saving_recommendation",
+          "term_months"
+        ]
+      ],
+      "max_memory_calls": 0
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-UNIFIED-03",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0,
+      "statuses": [
+        "ready_with_gaps"
+      ],
+      "resolved": [
+        {
+          "scope": "template:saving_recommendation",
+          "field": "term_months",
+          "value": 24,
+          "source": "validated_session"
+        }
+      ],
+      "pending": [],
+      "max_memory_calls": 0
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-UNIFIED-04",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0,
+      "statuses": [
+        "ready"
+      ],
+      "resolved": [
+        {
+          "scope": "authenticated_profile",
+          "field": "financial_profile.monthly_net_income_krw",
+          "value": 3200000,
+          "source": "user_confirmation",
+          "source_ref": "question_income"
+        }
+      ],
+      "pending": [],
+      "max_profile_reads": 0,
+      "max_memory_calls": 0
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-UNIFIED-05",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0,
+      "statuses": [
+        "waiting_for_user"
+      ],
+      "resolved": [
+        {
+          "scope": "template:saving_recommendation",
+          "field": "term_months",
+          "value": 24,
+          "source": "validated_session"
+        }
+      ],
+      "missing": [
+        {
+          "scope": "template:deposit_allocation",
+          "field": "term_months",
+          "status": "missing"
+        }
+      ],
+      "pending": [
+        [
+          "template:deposit_allocation",
+          "term_months"
+        ]
+      ],
+      "forbidden_resolved": [
+        {
+          "scope": "template:deposit_allocation",
+          "field": "term_months",
+          "value": 24
+        }
+      ],
+      "max_memory_calls": 0
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-UNIFIED-06",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0,
+      "statuses": [
+        "failed"
+      ],
+      "missing": [
+        {
+          "scope": "authenticated_profile",
+          "field": "financial_profile.monthly_net_income_krw",
+          "status": "failed"
+        }
+      ],
+      "pending": [],
+      "memory_refs": [],
+      "max_memory_calls": 0
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-UNIFIED-07",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0,
+      "statuses": [
+        "failed"
+      ],
+      "memory_calls": 1,
+      "memory_refs": [],
+      "memory_context": [
+        {
+          "scope": "template:saving_recommendation",
+          "retrieval_status": "no_match",
+          "reference_status": "unresolved"
+        }
+      ],
+      "pending": []
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-UNIFIED-08",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0,
+      "statuses": [
+        "ready"
+      ],
+      "memory_calls": 1,
+      "memory_refs": [
+        "advice_shared"
+      ],
+      "memory_context": [
+        {
+          "scope": "template:saving_recommendation",
+          "retrieval_status": "found"
+        },
+        {
+          "scope": "template:deposit_allocation",
+          "retrieval_status": "found"
+        }
+      ],
+      "pending": []
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-UNIFIED-09",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0,
+      "statuses": [
+        "failed"
+      ],
+      "memory_calls": 1,
+      "memory_refs": [],
+      "memory_context": [
+        {
+          "scope": "template:saving_recommendation",
+          "retrieval_status": "access_denied"
+        }
+      ],
+      "pending": []
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-UNIFIED-10",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0,
+      "reject": true,
+      "reject_message": "Turn identity mismatch",
+      "max_profile_reads": 0,
+      "max_snapshot_reads": 0,
+      "max_memory_calls": 0
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-UNIFIED-11",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_calls": 0,
+      "record_statuses": [
+        "saved"
+      ],
+      "record_types": [
+        "consultation_summary",
+        "recommendation"
+      ],
+      "memory_writes": 1,
+      "max_embedding_calls": 0
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-UNIFIED-12",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_calls": 0,
+      "record_statuses": [
+        "skipped"
+      ],
+      "record_types": [],
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-UNIFIED-13",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_calls": 0,
+      "record_statuses": [
+        "saved",
+        "duplicate"
+      ],
+      "record_types": [
+        "consultation_summary",
+        "recommendation"
+      ],
+      "memory_writes": 2,
+      "embedding_calls": 2,
+      "embedding_status": "completed"
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-UNIFIED-14",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_calls": 0,
+      "record_statuses": [
+        "skipped"
+      ],
+      "record_types": [],
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-UNIFIED-15",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0,
+      "statuses": [
+        "ready"
+      ],
+      "resolved": [
+        {
+          "scope": "authenticated_profile",
+          "field": "financial_profile.monthly_net_income_krw",
+          "value": 2500000,
+          "source": "authenticated_profile"
+        }
+      ],
+      "forbidden_resolved": [
+        {
+          "scope": "authenticated_profile",
+          "field": "financial_profile.monthly_net_income_krw",
+          "value": 3000000
+        }
+      ],
+      "pending": [],
+      "max_memory_calls": 0
     },
     "evaluation": {},
     "forbidden": []

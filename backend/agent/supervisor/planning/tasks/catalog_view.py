@@ -11,6 +11,13 @@ from agent.supervisor.planning.scenarios.registry import scenario_recipe
 
 EXAMPLES={
  'general':'예금과 적금의 차이가 뭐야?',
+ 'existing_contract_projection':'납입 원금 100만원, 비용 차감 전 확정 해지 정산금 105만원, 수수료 1만원, 환수금 0원이면 실제 계산상 받을 돈은?',
+ 'loan_prepayment_calculation':'잔여 원금 1000만원, 연 5% 고정금리, 잔여 24개월 원리금균등 대출을 100만원 조기상환하고 수수료 1만원, 상환 후 24개월이면 절감 이자는?',
+ 'loan_capacity_calculation':'월 상환 예산 50만원, 연 4% 고정금리, 24개월 원리금균등, 계산 상한 3000만원일 때 감당할 수 있는 원금은?',
+ 'asset_projection':'총자산 1200만원, 가용자산 800만원, 부채 및 월상환액 0원, 월 실수령액 250만원, 생활비 150만원, 기존 월 저축 20만원, 세후 기준, 다른 자산 가격 일정 가정에 동의. 2년 후 자산은?',
+ 'savings_plan_comparison':'월 50만원 12개월 적금과 24개월 적금의 수령액을 비교해줘.',
+ 'housing_cost_comparison':'월세 유지와 전세 전환 비용을 비교해줘.',
+ 'multi_contract_reallocation':'보유 예금 A와 적금 B의 서로 다른 운용안 두 가지를 비교해줘.',
  'public_rate':'금리 높은 적금 3개 추천해줘',
  'saving_recommendation':'매달 30만원씩 1년 동안 저축하고 싶어. 적금 추천해줘.',
  'deposit_allocation':'보유자금 1000만원, 비상금 300만원, 1년 동안 예치할 계획이야. 예금 추천해줘.',

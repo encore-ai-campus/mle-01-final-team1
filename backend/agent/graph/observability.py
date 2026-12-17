@@ -277,42 +277,39 @@ def _status_counts(rows):
 
 
 def observe_profile_port(ports):
-    """Profile is a real Supervisor port, not a fake top-level graph node.
-
-    Capture the parent invocation here; nested Supervisor graphs need not propagate
-    the observer config to the Profile callable. Do not instrument raw DB reads.
-    """
+    """Observe actual Profile calls, including the integrated v1 port."""
     run = _current_run()
     if run is None:
         return ports
     try:
         from dataclasses import is_dataclass, replace
-        original = getattr(ports, 'profile_agent', None)
-        if not is_dataclass(ports) or not callable(original):
+        if not is_dataclass(ports):
             return ports
 
-        @wraps(original)
-        def observed(*args, **kwargs):
-            identity = {'node': 'supervisor.profile_agent', 'agent': 'profile',
-                        'execution_id': 'exec_' + uuid4().hex}
-            started = monotonic()
-            run.emit('agent.started', public=True, status='running', **identity)
-            status = 'failed'
-            try:
-                result = original(*args, **kwargs)
-                # This marks the actual agent call, not the Supervisor's later
-                # validation/approval decision about its returned profile.
-                status = 'completed'
-                return result
-            except BaseException as exc:
-                if not isinstance(exc, Exception):
-                    status = 'cancelled'
-                raise
-            finally:
-                run.emit('agent.' + status, public=True, status=status,
-                         duration_ms=max(0, round((monotonic() - started) * 1000)), **identity)
+        def wrap(original):
+            @wraps(original)
+            def observed(*args, **kwargs):
+                identity = {'node': 'supervisor.profile_agent', 'agent': 'profile',
+                            'execution_id': 'exec_' + uuid4().hex}
+                started = monotonic()
+                run.emit('agent.started', public=True, status='running', **identity)
+                status = 'failed'
+                try:
+                    result = original(*args, **kwargs)
+                    status = 'completed'
+                    return result
+                except BaseException as exc:
+                    if not isinstance(exc, Exception):
+                        status = 'cancelled'
+                    raise
+                finally:
+                    run.emit('agent.' + status, public=True, status=status,
+                             duration_ms=max(0, round((monotonic() - started) * 1000)), **identity)
+            return observed
 
-        return replace(ports, profile_agent=observed)
+        changes = {name: wrap(fn) for name in ('profile_agent', 'prepare_context')
+                   if callable(fn := getattr(ports, name, None))}
+        return replace(ports, **changes) if changes else ports
     except Exception:
         return ports
 

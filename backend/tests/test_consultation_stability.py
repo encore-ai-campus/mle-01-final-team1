@@ -190,9 +190,10 @@ def _actual_chat(monkeypatch):
     import api.contract_suggestions as suggestions
     monkeypatch.setattr(suggestions, 'collect_suggestions', lambda *a, **kw: [])
     seen = []
+    real_prepare_turn = chat.prepare_turn
     def prepare(session, question, **kw):
         seen.append(question)
-        return {'phase': 'planning', 'pending_input': []}, {}
+        return real_prepare_turn(session, question, **kw)
     monkeypatch.setattr(chat, 'prepare_turn', prepare)
     completed = {'workflow_report': {'status': 'completed', 'response': {'answer': 'verified', 'candidate_cards': [], 'comparisons': [], 'dashboard': None}},
                  'final_advice': {'validation': 'passed', 'advice_id': 'advice_1'}}

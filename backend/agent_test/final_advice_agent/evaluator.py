@@ -7,6 +7,9 @@ from ..common.metrics import check, exact, at, na, usage_total
 from ..common.report import record
 from ..common.judge import semantic_checks
 from ..common.trace import current_trace
+from .contract_audit import audit_final_advice
+from .isolation import api_phase, isolated_case
+from .quality_audit import add_quality_criteria, quality_report
 
 
 def _make_state(inp, question):
@@ -224,6 +227,7 @@ def _additional_gold_checks(final, diag, context, exp, checks, metrics):
                                 expected=rule, actual=bad, critical=True))
 
 
+@isolated_case
 def run(case, opts):
     from agent.node_agents.final_advice_agent.agent import run_final_advice
     from agent.node_agents.final_advice_agent.testing.fixtures import ReplayModel
@@ -232,6 +236,7 @@ def run(case, opts):
     log = current_trace()
     inp, exp = case['input'], case['expected']
     state = _make_state(inp, case['question'])
+    input_snapshot = deepcopy(state)
     replay = opts.mode == 'fixture'
     drafts = []
     class ObservedModel:
@@ -241,16 +246,19 @@ def run(case, opts):
             self.calls = 0
         def invoke(self, context, config=None):
             self.context = deepcopy(context)
+            # Count attempted invocations even if model initialization fails.
+            self.calls += 1
             if self.model is None:
                 self.model = OpenAIAdviceModel.from_env()
-            self.calls += 1
-            return log.call('advice.model', self.model.invoke, context, config=config,
-                            input_data=context, message='Final Advice 모델 입력 및 반환', console=True)
+            with api_phase('advice_model', enabled=not replay):
+                return log.call('advice.model', self.model.invoke, context, config=config,
+                                input_data=context, message='Final Advice 모델 입력 및 반환', console=True)
     model = ObservedModel()
     def draft_sink(draft):
         drafts.append(deepcopy(draft))
         log.emit('advice.draft', 'process', data=draft, message='검증 통과 초안')
-    budget = ExecutionBudget.from_env() if not replay else None
+    # Advice-only budget: no dependency on the full consultation reserves.
+    budget = ExecutionBudget(seconds=opts.timeout, max_calls=1) if not replay else None
     with budget_scope(budget):
         out = log.call('advice.compose', run_final_advice, state, model=model, general=inp.get('general', False),
                        draft_sink=draft_sink, input_data={'state': state, 'general': inp.get('general', False)},
@@ -261,6 +269,10 @@ def run(case, opts):
     checks = [check('advice_status', 'grounding', out.get('status') in statuses, expected=statuses,
                     actual=out.get('status'), critical=True)]
     metrics = {}
+    checks.append(check('advice.single_model_invocation', 'quality', model.calls <= 1,
+                        expected='at most one', actual=model.calls, critical=True))
+    checks.append(exact('advice.model_attempt_accounting', 'quality', diag.get('model_calls'), model.calls, critical=True))
+    checks.append(check('advice.input_unchanged', 'grounding', state == input_snapshot, critical=True))
     if 'accepted_task_ids' in exp:
         checks.append(exact('accepted_tasks', 'grounding', sorted(diag.get('accepted_task_ids', [])), sorted(exp['accepted_task_ids']), critical=True))
     if 'blocked_task_ids' in exp:
@@ -275,6 +287,10 @@ def run(case, opts):
     evidence = _candidate_checks(state, final, exp, checks, metrics) if final or 'candidate_groups' in exp or 'forbidden_candidate_ids' in exp else {}
     _metric_checks(state, final, exp, checks, metrics)
     _additional_gold_checks(final, diag, model.context, exp, checks, metrics)
+    contract_audit = audit_final_advice(input_snapshot, out, drafts, model.context,
+                                        general=inp.get('general', False), checks=checks, metrics=metrics)
+    log.emit('advice.contract_audit', 'process', data=contract_audit,
+             message='Final Advice output guard and evidence audit', source='returned_record')
     for path, value in exp.get('output_paths', {}).items():
         checks.append(exact('path:' + path, 'grounding', at(out, path), value, critical=True))
     if 'max_model_calls' in exp:
@@ -298,22 +314,34 @@ def run(case, opts):
         ])
         if hierarchy.get('synthesis', {}).get('mode') == 'scenario_then_synthesis':
             criteria.append({'id': 'scenario_advice', 'group': 'synthesis', 'description': '각 분기의 결과와 한계를 구분하고 비교 가능한 지표만 설명한다.'})
-    judge_case = {**case, 'input': {**inp, 'resolved_state': state}}
-    if replay:
-        checks.extend(na('semantic:'+c['id'], c['group'], 'Replay validates deterministic contracts, not narrative quality') for c in criteria)
-        judge = {}
-    else:
-        sem, judge = semantic_checks(judge_case, {'final_advice': final, 'diagnostics': diag, 'candidate_delivery': evidence},
-                                     criteria, enabled=opts.judge, model=opts.judge_model)
-        checks.extend(sem)
+    criteria = add_quality_criteria(criteria, has_answer=bool(final))
+    structural_checks = list(checks)
+    judge_case = {**case, 'input': {**inp, 'resolved_state': input_snapshot}}
+    sem, judge = [], {}
+    # Negative cases intentionally have no prose. Do not charge for a Judge
+    # call or infer good narrative quality from a successful block.
+    if not replay and final:
+        with api_phase('judge', enabled=opts.judge):
+            sem, judge = semantic_checks(judge_case, {'final_advice': final, 'diagnostics': diag, 'candidate_delivery': evidence},
+                                         criteria, enabled=opts.judge, model=opts.judge_model)
+    sem, quality_metrics, quality_evaluation = quality_report(
+        sem, criteria, replay=replay, has_answer=bool(final), model_calls=model.calls,
+        judge_enabled=opts.judge, structural_checks=structural_checks)
+    checks.extend(sem)
+    metrics.update(quality_metrics)
+    log.emit('advice.quality_evaluation', 'process', data=quality_evaluation,
+             message='Independent answer quality', source='evaluation')
     calls = budget.report()['llm_calls'] if budget else 0
     tokens = usage_total(getattr(model.model, 'usage', []), calls) if not replay else 0
     obs = {'llm_calls': calls, 'total_tokens': tokens, 'advice_calls': calls, 'advice_tokens': tokens,
            'replay_calls': model.calls if replay else 0, 'model_attempts': model.calls,
            'model': getattr(model.model, 'model', None), 'drafts': drafts,
-           'source': 'replay_contract_only' if replay else 'live_llm_with_synthetic_verified_state', **judge}
+           'source': 'replay_contract_only' if replay else ('live_llm_with_synthetic_verified_state' if model.calls else 'deterministic_or_no_answer'),
+           'boundary': 'final_advice_only_fixed_input_no_upstream_execution', **judge}
     review = 'Legacy recommended_ids must be reviewed under candidate authority' if legacy_rank else None
-    rec = record(case, {**out, 'candidate_delivery_observed': evidence, 'model_context': model.context}, checks,
+    rec = record(case, {**out, 'candidate_delivery_observed': evidence, 'model_context': model.context,
+                        'output_contract_audit': contract_audit,
+                        'quality_evaluation': quality_evaluation}, checks,
                  metrics=metrics, observations=obs, review=review)
     code = str(diag.get('code') or '')
     if out.get('status') == 'failed' and any(x in code.upper() for x in ('OPENAI_', 'HTTP', 'CONNECTION', 'TIMEOUT', 'ADVICE_ERROR:')):

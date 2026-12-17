@@ -259,8 +259,6 @@ def test_missing_event_id(setup):
 def test_read_transaction_closed_before_embedding(setup):
     connect, reader, writer, embedding = setup
 
-    read_connection = connect.side_effect
-
     def generate(content):
         assert connect.call_count == 1
         return {

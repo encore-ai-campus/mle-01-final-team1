@@ -1,7 +1,7 @@
 """Active template-first Supervisor under the original production import paths.
 
-The original adaptive support is retained as a bounded fallback and the original
-Reason/Tools/Plan/Finalize nodes remain the only publishers of MainState patches.
+Production uses the strict staged selector and deterministic compiler.
+Legacy injected test fixtures and native Reason/Tools/Plan/Finalize publishers remain.
 No parallel v2 application, no extra MainState keys, no DB writes here.
 """
 from copy import deepcopy
@@ -32,15 +32,32 @@ class TemplateSupervisor(ContractSupport):
     info_classifier: optional semantic classifier for simple information templates
     (info_catalog). None keeps the rule routes only (tests, no model configured).
     """
-    def __init__(self,decide=None,ports=None,*,budget=None,context_model=None,adaptive=None,info_classifier=None,semantic_selector=None,semantic_enabled=None,**kwargs):
+    def __init__(self,decide=None,ports=None,*,budget=None,context_model=None,adaptive=None,info_classifier=None,semantic_selector=None,semantic_enabled=None,strict_runtime=None,**kwargs):
+        self.strict_runtime = (decide is None) if strict_runtime is None else bool(strict_runtime)
+        if self.strict_runtime:
+            from agent.supervisor.engine.execution.strict_runtime import disabled_planner
+            # Strict mode never creates a planning model. Explicitly injected
+            # compatibility fixtures may still opt into the historical engine.
+            if decide is None:
+                decide = disabled_planner
+                if semantic_enabled is None:
+                    semantic_enabled = True
+            kwargs['max_repairs'] = 0
+            context_model = None
+            info_classifier = None
+            adaptive = True
         super().__init__(decide=decide,ports=ports,budget=budget,context_model=context_model,adaptive=adaptive,**kwargs)
         self.info_classifier=info_classifier
         self.semantic_selection=None
+        self.locked_active=False
         self.continuity_guidance=None
         self.semantic_selector=semantic_runtime.configured_selector(self,semantic_selector,semantic_enabled,decide is not None)
         self.last_template_id=None;self.last_template_preview=None;self.template_gate=None
         real=self.decider
         def guided(context):
+            if self.strict_runtime or self.locked_active:
+                from agent.supervisor.engine.contracts import SupervisorContractError
+                raise SupervisorContractError('LOCKED_PLAN_REPAIR_FORBIDDEN')
             if self.semantic_selection is not None:
                 context={**context,"semantic_selection":self.semantic_selection.guidance()}
             if self.continuity_guidance is not None:
@@ -76,22 +93,18 @@ class TemplateSupervisor(ContractSupport):
     def from_env(cls, *, ports=None, budget=None, planner=None, **kwargs):
         """Shared real web/CLI factory; direct injected constructors remain offline.
 
-        Load the existing dotenv via the real planner before resolving settings.
+        Load the existing dotenv directly before resolving settings.
         No model name or extra deployment flag is required by this factory.
         """
-        from agent.graph.execution_policy import enabled
-        from agent.supervisor.services.llm.openai_api import OpenAIDecider
-        from agent.supervisor.services.llm.model_settings import semantic_routing_enabled
-        from agent.supervisor.planning.tasks.info_catalog import live_info_classifier
-
-        planner = OpenAIDecider.from_env() if planner is None else planner
-        if kwargs.get('adaptive') is None:
-            kwargs['adaptive'] = enabled('SUPERVISOR_ADAPTIVE_ENABLED', True)
-        if kwargs.get('semantic_enabled') is None:
-            kwargs['semantic_enabled'] = kwargs['adaptive'] and semantic_routing_enabled()
-        if 'info_classifier' not in kwargs:
-            kwargs['info_classifier'] = live_info_classifier() if kwargs['adaptive'] else None
-        return cls(decide=planner, ports=ports, budget=budget, **kwargs)
+        from pathlib import Path
+        from dotenv import load_dotenv
+        from agent.supervisor.engine.execution.strict_runtime import disabled_planner
+        load_dotenv(Path(__file__).resolve().parents[3] / '.env', override=False)
+        kwargs['strict_runtime'] = True
+        kwargs['adaptive'] = True
+        kwargs['semantic_enabled'] = True
+        kwargs['info_classifier'] = None
+        return cls(decide=planner or disabled_planner, ports=ports, budget=budget, **kwargs)
 
     def _preview(self,work,question,tid):
         """Generate only local guidance using already obtained observations."""
@@ -168,16 +181,28 @@ class TemplateSupervisor(ContractSupport):
             if ids and outcome.next_node=='plan_validator':
                 self.template_gate={**(self.template_gate or {'template_id':ids[0],'decision':'guided'}),
                                     'continuity_template_ids':list(ids)}
-            return outcome
+            from agent.supervisor.context.memory_metadata import attach_memory_candidates
+            return attach_memory_candidates(outcome, main_state, self.semantic_selection)
         finally:
             self.ports=original_ports
+            self.locked_active=False
             self.semantic_selection=None
             self.continuity_guidance=None
 
+    def reason(self, state):
+        if (self.strict_runtime or self.locked_active) and self._first_decision is None:
+            from agent.supervisor.engine.contracts import SupervisorContractError
+            raise SupervisorContractError('LOCKED_PLAN_REPAIR_FORBIDDEN')
+        return super().reason(state)
+
     def initial(self,main_state):
         self.semantic_selection=None
+        self.locked_active=False
         self.continuity_guidance=None
         self.last_template_id=None;self.last_template_preview=None;self.phase2_context=None;self._first_decision=None;self.template_gate=None
+        if self.strict_runtime:
+            from agent.supervisor.engine.execution.strict_runtime import initial
+            return initial(self, main_state)
         if not self.adaptive:return super().initial(main_state)
         source=copy_main_source(main_state)
         latest=latest_user_text(source) or '';ctx=source.get('consultation_context') or {}
@@ -203,6 +228,12 @@ class TemplateSupervisor(ContractSupport):
                     return self._direct_public(tid,d,source,continuing,(LOOKUPS[tid].agent,) if tid in LOOKUPS else ('fund',))
             except Exception:self._note('CALCULATION_PROMOTION_REJECTED')
         # General/public direct only under the original exact-match safe boundary.
+        from agent.supervisor.engine.execution.prepared_resume import restore_selection
+        selected=restore_selection(self,source,question,busy=busy) if continuing else None
+        if selected is not None:
+            self.semantic_selection=selected
+            self._note('PROFILE_CONTEXT_RESUMED', template_ids=selected.request['template_ids'])
+            return semantic_runtime.enter(self,source,question,selected)
         fast_route,fast=fast_decision(source,latest)
         selected=semantic_runtime.choose(self,source,question,tid,busy=busy,continuing=continuing,fast=fast,scenario_aware=True)
         if selected is not None:

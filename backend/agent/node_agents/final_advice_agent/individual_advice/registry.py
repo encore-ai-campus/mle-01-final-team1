@@ -42,8 +42,28 @@ _GROUPS = {
     'control': ('profile_update',),
     'neutral': ('custom',),
 }
+_GROUPS['contract'] += ('existing_contract_projection', 'multi_contract_reallocation')
+_GROUPS['liability'] += ('loan_prepayment_calculation', 'loan_capacity_calculation')
+_GROUPS['calculation'] += ('asset_projection', 'savings_plan_comparison', 'housing_cost_comparison')
 REGISTRY = {tid: STRATEGIES[group] for group, ids in _GROUPS.items() for tid in ids}
 assert len(REGISTRY) == sum(map(len, _GROUPS.values()))
+
+# Template-specific guidance refines the existing strategy, without adding a
+# second classifier or changing the established strategy IDs.
+_TEMPLATE_GUIDANCE = {
+    'existing_contract_projection': '기존 예적금의 만기 추정과 중도해지 정산을 구분한다. 확인된 환급액에서 비용·환수액을 차감한 결과와 원금 대비 손익을 설명한다. 기존 약정금리를 해지율로 대체하거나 실제 수령액을 보장하지 않는다.',
+    'loan_prepayment_calculation': '즉시 상환액·수수료·잔여 원금·이자 절감액·순절감액을 구분한다. 기존 및 변경 후 상환 기간을 고려하고 실제 약정 변경이나 조기상환 실행을 주장하지 않는다.',
+    'loan_capacity_calculation': '월 상환 예산 기준 감당 가능한 원금과 이론 상한을 분리한다. 만기 원금 상환과 비용을 포함한 가정을 확인하며 금융기관 승인 한도·규제 DSR·실제 금리로 해석하지 않는다.',
+    'asset_projection': '기준일·평가 기간·현금흐름·기존 부채·세전/세후 가정을 보존한다. 총자산과 순자산, 가용 현금과 잠긴 자산을 분리한다. 실행 불가능 또는 미확인 전망을 실현 가능한 수익으로 단정하지 않는다.',
+    'savings_plan_comparison': '각 저축안의 기간·월 납입액·총 납입원금·이자·만기액을 각각 설명한다. 원금만 계산한 안에 이자나 세후 금액을 만들지 않는다. 기간·원금·과세·복리·납입 시점이 다르면 동일 수익 비교나 전체 순위를 단정하지 않는다.',
+    'housing_cost_comparison': '월세와 전세의 비환급 비용, 월 주거비, 묶이는 자기자금, 반환 가정 보증금, 잔여 대출 원금을 분리한다. 보증금 원금을 비용으로 더하지 않는다. 고정금리 만기일시 대출은 가정이고 기회비용 및 미확인 추가비용은 제외된 범위임을 명시한다.',
+    'multi_contract_reallocation': '운용안별 유지·해지 대상, 즉시 순환급금, 종료일 계약 가치, 월 필요 납입액, 가용 현금과 비교 자산을 구분한다. 유지 수령액에 포함된 납입 원금을 중복 합산하지 않고, 예산 부족 안은 실행 가능하다고 표현하지 않는다.',
+    'goal_debt_allocation': '동일한 의무상환 이후 여유예산으로 비교한 저축·추가상환 표본을 설명한다. 목표 달성액·부족액·잔여부채·순포지션·이자·추가상환 수수료를 분리하고 표본 비율을 최적 비율로 확정하지 않는다.',
+    'goal_funding_comparison': '자기자금 분기와 지출 목표 부족분 대출 가정 분기를 구분한다. 대출 원금을 순저축 성과로 합산하지 않는다. 목표 지출 후 월 상환 부족액과 선납 수수료 부족액을 설명한다. 서로 다른 계산 도구의 지표는 동일 비교 기준이 확인되지 않으면 나란히 설명하고 승인이나 전체 우열을 단정하지 않는다.',
+}
+for _tid, _guidance in _TEMPLATE_GUIDANCE.items():
+    _base = REGISTRY[_tid]
+    REGISTRY[_tid] = AdviceStrategy(_base.id, _guidance)
 
 
 def strategy_for(template_id):

@@ -432,9 +432,11 @@ def test_chat_waits_for_supervisor_confirmation_before_workflow(monkeypatch):
 
     seen_questions = []
 
+    real_prepare_turn = chat_module.prepare_turn
+
     def prepare_turn(session, question, **kwargs):
         seen_questions.append(question)
-        return ({"phase": "planning", "pending_input": []}, {})
+        return real_prepare_turn(session, question, **kwargs)
 
     monkeypatch.setattr(chat_module, "prepare_turn", prepare_turn)
     monkeypatch.setattr(

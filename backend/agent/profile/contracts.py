@@ -71,6 +71,8 @@ class InformationResult(TypedDict):
     status: InformationStatus
     value: NotRequired[Any]
     source: NotRequired[InformationSource]
+    source_ref: NotRequired[str]
+    quote: NotRequired[str]
     reason: NotRequired[str]
 
 

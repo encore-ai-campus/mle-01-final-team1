@@ -706,7 +706,7 @@ def trace_ports(ports, trace=None):
         parent = _PARENT.get()
         changes = {}
         for name in ('profile_agent', 'get_profile_fields', 'get_profile_change_snapshot',
-                     'retrieve_memory', 'load_memory_context', 'load_advice_snapshot'):
+                     'retrieve_memory', 'load_memory_context', 'load_advice_snapshot', 'prepare_context'):
             fn = getattr(ports, name, None)
             if not callable(fn):
                 continue

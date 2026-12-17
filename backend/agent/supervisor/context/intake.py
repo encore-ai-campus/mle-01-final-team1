@@ -106,9 +106,23 @@ def extract(text, template_id):
         if v:out[key]=v
     if re.search(r'(?:기존\s*대출|대출)(?:은|는|이|가)?\s*없',text):out['financial_profile.liabilities']=fact([],'기존 대출 없음')
     if re.search(r'무주택|집(?:은|을)?\s*소유하고\s*있지\s*않',text):out['basic_profile.owns_home']=fact(False,'무주택 진술')
+    from agent.supervisor.planning.scoped_execution import SUPPORTED, extract_scoped
+    if template_id in SUPPORTED:
+        return extract_scoped(template_id, text)
     return out
 
 def check_value(req,value):
+    if req.field.startswith('scoped_'):
+        from agent.supervisor.planning.scoped_execution import SUPPORTED, registered_fields, normalize
+        for tid in SUPPORTED:
+            f = dict(registered_fields(tid)).get(req.field)
+            if f is not None:
+                try:
+                    normalize(f, value)
+                    return True
+                except ValueError:
+                    return False
+        return False
     if req.kind=='money':return type(value) is int and 0<=value<=10**15
     if req.kind=='months':return type(value) is int and 1<=value<=600
     if req.kind=='rate':return type(value) in (int,float) and 0<=value<=100

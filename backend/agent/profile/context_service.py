@@ -1,4 +1,4 @@
-﻿from copy import deepcopy
+from copy import deepcopy
 from uuid import UUID
 
 from agent.profile.contract_validation import (
@@ -12,6 +12,9 @@ from agent.profile.information_projection import (
     project_information,
 )
 from agent.profile.prepare_context import prepare_context
+from agent.profile.information_priority import (
+    protect_validated_answers,
+)
 
 
 def collect_profile_updates(persistence_result):
@@ -131,6 +134,12 @@ def run_prepare_context(
             turn_id=turn_id,
             consultation_id=consultation_id,
         )
+    )
+
+    # Protect structured answers before final context resolution.
+    observations = protect_validated_answers(
+        observations,
+        answer_observations or [],
     )
 
     # 6. Return actual save receipts, never inferred success.

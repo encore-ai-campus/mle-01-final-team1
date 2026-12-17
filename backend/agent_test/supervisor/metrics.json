@@ -1,34 +1,21 @@
 {
-  "schema_version": 3,
+  "schema_version": 7,
   "weights": {
     "decision": 40,
-    "plan": 35,
-    "requirements": 25
+    "template": 40,
+    "efficiency": 20
   },
   "pass_threshold": 80,
   "must_pass": [
-    "route",
-    "required_agents",
-    "allowed_agents",
-    "branch_count",
-    "template_selection",
-    "decision_templates",
-    "decision_observed",
-    "decision_route",
-    "clarification_fields",
-    "memory_request_presence",
-    "oracle.initial_decision",
-    "oracle.selection_contract",
-    "oracle.applied_templates",
-    "oracle.publish_policy",
-    "oracle.published_branch_layout",
-    "oracle.required_branch_roles",
-    "oracle.published_options",
-    "oracle.required_information",
-    "oracle.conditional_information",
-    "oracle.pending_input",
-    "max_memory_calls",
-    "max_profile_calls"
+    "decision.primary",
+    "decision.additional",
+    "decision.merged",
+    "template.loaded",
+    "template.selection_identity",
+    "template.scenario",
+    "calls.stage_order",
+    "calls.bounded_decision",
+    "calls.no_planner"
   ],
-  "note": "V3 evaluation: decision 40, plan 35, requirements 25; old scores not comparable. Context and efficiency are diagnostic/mandatory boundary checks."
+  "note": "V7 template/call-only evaluation. No plan, task, dependency, instruction, scoped manifest or Profile request scoring; no Supervisor Judge. All applicable new checks are critical. Earlier scores are not comparable."
 }
