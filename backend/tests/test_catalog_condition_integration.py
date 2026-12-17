@@ -80,7 +80,10 @@ class MainCatalogIntegrationTests(unittest.TestCase):
         spec={'review_constraints':[{'kind':'require_text','value':'개인 가입 가능','required':True}]}
         item={'constraint_checks':[{'index':0,'status':'matched','quote':'개인 가입 가능','evidence_ref':ref}]}
         self.assertEqual(validate_constraint_checks(h,item,spec,'product'),(True,[]))
-        self.assertFalse(validate_constraint_checks(h,{'constraint_checks':[]},spec,'product')[0])
+        # Unconfirmed required text is conditional, not excluded; contrary evidence excludes.
+        self.assertEqual(validate_constraint_checks(h,{'constraint_checks':[]},spec,'product'),(True,['필수 조건 확인 필요: 개인 가입 가능']))
+        contrary={'constraint_checks':[{'index':0,'status':'not_matched','quote':'','evidence_ref':ref}]}
+        self.assertFalse(validate_constraint_checks(h,contrary,spec,'product')[0])
 
     def test_fund_warning_removed_but_arithmetic_and_tax_assumption_remain(self):
         c=candidate(product(member='제한 없음',special='없음'))

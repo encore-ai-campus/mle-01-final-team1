@@ -175,6 +175,24 @@ def test_policy_review_uses_citable_refs_without_losing_output_provenance():
     assert len(result['data']['candidates'][0]['evidence_refs'])>3000
 
 
+def test_unconfirmable_required_constraint_returns_conditional_candidate():
+    # 예: 전세대출 '1억 대출 가능'은 공시 자료에 한도가 없어 확인할 수 없다. 전부 버리지 않고 확인 필요로 남긴다.
+    db=FakeNeo4j([product('loan-a','savings',4.0),product('loan-b','savings',3.9)])
+    spec={'mode':'recommendations','product_types':['savings'],
+          'review_constraints':[{'kind':'contract_condition','value':'필요 대출금 1억 원','required':True}]}
+    def review(ctx):
+        status={'loan-a':'unknown','loan-b':'not_matched'}
+        return {'mode':'recommendations','needed_fields':[],'selected':[
+            {'source_id':h['source_id'],'reason':'fixture','review_checks':[],
+             'constraint_checks':[{'index':0,'status':status[h['source_id']],'quote':'','evidence_ref':h['evidence_refs'][0]}]}
+            for h in ctx['hits']]}
+    r=fixed_agent(build_financial_product_agent,db,review).invoke(payload('product',spec))
+    assert r['status']=='completed',r
+    assert [c['product_id'] for c in r['data']['candidates']]==['loan-a']
+    e=r['data']['candidates'][0]['eligibility']
+    assert e['status']=='needs_check' and '필수 조건 확인 필요: 필요 대출금 1억 원' in e['unverified_conditions']
+
+
 def test_policy_review_compacts_nationwide_region_labels_but_output_keeps_them():
     # 전국 정책의 대상 지역 이름 수백 개가 판단 입력 크기 초과(SEARCH_CONTEXT_TOO_LARGE)를 일으켰다.
     db=FakeNeo4j(policies=[policy('policy-a',0.9,'local-a')],book=BOOK)

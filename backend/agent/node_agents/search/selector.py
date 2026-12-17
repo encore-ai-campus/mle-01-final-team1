@@ -15,7 +15,7 @@ key_attributes.catalog_conditions는 성공한 상세 조회에서 서버가 판
 consultation_inputs는 현재 상담의 사용자 진술(source=derived는 진술값에서 서버가 산출한 값)이며 DB 검증값이 아니다. 해당 작업과 관련된 월 납입액/예치금액(deposit_principal_krw)/기간/근속기간 등만 활용하고, 이 값이 있으면 그 금액으로 가입 한도를 판단하며 보유 자산을 묻지 않는다. 원문 또는 검증 근거의 한도·조건 불충족은 제외하고 미확인은 조건부로 표시한다. 추천에서는 ineligible 및 expired 자료를 선택하지 않는다. needs_check는 조건부 후보이며 확정 자격이라고 표현하지 않는다.
 후보 전체를 검토하고 적합한 모든 ID를 review_limit 이내로 선별한다. 서버가 정렬하여 candidate_limit 이내로 자른다. 최대한 채우라는 뜻이 아니다. 조회된 근거가 부족하면 no_match.
 사실 조회 및 mixed의 facts는 서버가 처리한다. 추천 판단에서 mode는 recommendations/no_match/needs_input만 허용한다.
-search_spec.review_constraints의 각 필수 조건을 확인한다. constraint_checks에 index(0부터), status, evidence_ref, quote를 반환한다. matched에는 실제 review_text의 정확한 부분 인용을 넣는다. 확인되지 않으면 unknown, 반대이면 not_matched. 필수 조건의 미확인/불충족은 선택하지 않는다.
+search_spec.review_constraints의 각 필수 조건을 확인한다. constraint_checks에 index(0부터), status, evidence_ref, quote를 반환한다. matched에는 실제 review_text의 정확한 부분 인용을 넣는다. 확인되지 않으면 unknown, 반대이면 not_matched. 기관명·상품 유형·금리·기간처럼 후보 데이터로 판단할 수 있는 조건은 unknown으로 두지 않는다(예: 은행 상품만 원하면 저축은행·신협 등 다른 기관 상품은 not_matched). unknown은 공시 자료에 해당 정보가 없을 때만 쓴다. 필수 조건이 not_matched(원문이나 데이터에 반대 근거)인 후보는 선택하지 않는다. 공시 자료에 해당 정보가 없어 unknown인 필수 조건만으로는 제외하지 않고, 다른 조건이 맞으면 조건부 후보로 선택한다. 서버가 확인 필요로 표시한다.
 정렬이 명시된 경우 Python의 정렬 순서에 맞춰 적합한 상위 후보를 선택한다. 동일 옵션에서 검증된 조건을 임의로 변경하지 않는다.
 공시 조건에 맞는 후보 비교·추천 자체는 개인 자격이 미확인이어도 기존 needs_check와 실제 근거를 사용해 조건부로 진행한다. 명시적인 확정 자격/승인 판단 또는 요구 필수 조건 때문에 실제로 유의미한 후보를 제공할 수 없는 경우에만 needs_input 및 비어 있는 허용 프로필 필드를 최대 3개 반환한다. 이미 제공된 상담 값이나 조회된 프로필을 다시 묻지 않는다. 필수 조건 검증과 ineligible 제외는 그대로 유지한다. 나이 확인이 정말 필수이고 age가 없다면 basic_profile.birth_date를 요청한다. age는 View 전용이다.
 reason은 해당 자료와 목적의 관련성만 350자 이내로 설명한다. 새 수치·자격 보장·계산 결과를 쓰지 않는다.

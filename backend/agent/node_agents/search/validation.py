@@ -171,8 +171,10 @@ def validate_constraint_checks(hit,item,spec,domain):
     """Structured conflicts take precedence; a text match needs a grounded quote.
 
     A malformed, duplicate or ungrounded model check is ignored (the constraint stays
-    'unknown'); it never invalidates the whole selection. Required constraints that
-    are not matched still exclude the candidate.
+    'unknown'); it never invalidates the whole selection. A required constraint with
+    contrary evidence (not_matched) excludes the candidate. One the catalog cannot
+    confirm (unknown, e.g. a loan limit the disclosure does not publish) keeps the
+    candidate as conditional: the returned note makes the caller mark it needs_check.
     """
     constraints=spec.get('review_constraints',[])
     checks=item.get('constraint_checks',[])
@@ -190,11 +192,12 @@ def validate_constraint_checks(hit,item,spec,domain):
     for i,c in enumerate(constraints):
         k=c['kind']; v=c['value']; decision=idx.get(i,{}).get('status','unknown')
         if k=='require_benefit_type' and v in types: decision='matched'
+        if k=='require_benefit_type' and v not in types and hit['key_attributes'].get('benefits_complete') is True: decision='not_matched'
         if k=='exclude_benefit_type' and v in types: decision='not_matched'
         if k=='exclude_benefit_type' and v not in types and hit['key_attributes'].get('benefits_complete') is True: decision='matched'
-        if c['required'] and decision!='matched': return False,notes
+        if c['required'] and decision=='not_matched': return False,notes
         if decision!='matched':
-            notes.append(f'텍스트 조건 검토: {k} / {v} ({decision})')
+            notes.append(f'필수 조건 확인 필요: {v}' if c['required'] else f'텍스트 조건 검토: {k} / {v} ({decision})')
     return True,notes
 
 
