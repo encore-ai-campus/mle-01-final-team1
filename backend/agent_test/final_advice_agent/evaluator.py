@@ -246,9 +246,10 @@ def run(case, opts):
             self.calls = 0
         def invoke(self, context, config=None):
             self.context = deepcopy(context)
+            # Count attempted invocations even if model initialization fails.
+            self.calls += 1
             if self.model is None:
                 self.model = OpenAIAdviceModel.from_env()
-            self.calls += 1
             with api_phase('advice_model', enabled=not replay):
                 return log.call('advice.model', self.model.invoke, context, config=config,
                                 input_data=context, message='Final Advice 모델 입력 및 반환', console=True)
@@ -268,6 +269,10 @@ def run(case, opts):
     checks = [check('advice_status', 'grounding', out.get('status') in statuses, expected=statuses,
                     actual=out.get('status'), critical=True)]
     metrics = {}
+    checks.append(check('advice.single_model_invocation', 'quality', model.calls <= 1,
+                        expected='at most one', actual=model.calls, critical=True))
+    checks.append(exact('advice.model_attempt_accounting', 'quality', diag.get('model_calls'), model.calls, critical=True))
+    checks.append(check('advice.input_unchanged', 'grounding', state == input_snapshot, critical=True))
     if 'accepted_task_ids' in exp:
         checks.append(exact('accepted_tasks', 'grounding', sorted(diag.get('accepted_task_ids', [])), sorted(exp['accepted_task_ids']), critical=True))
     if 'blocked_task_ids' in exp:

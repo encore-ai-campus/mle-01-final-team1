@@ -84,7 +84,7 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
     summaries={}; stopped=False; sha=commit()
     for agent in agents:
         mode=actual_modes[agent]
-        opts=replace(requested_opts,mode=mode,judge=requested_opts.judge and mode=='live')
+        opts=replace(requested_opts,mode=mode,judge=requested_opts.judge and mode=='live' and agent!='supervisor')
         out=report_dir/agent;out.mkdir(parents=True,exist_ok=False)
         config=load_metrics(agent)
         trace=TraceWriter(out,agent=agent,run_id=run_id,mode=opts.mode,level=opts.trace_level)
@@ -98,7 +98,7 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
             summaries[agent]=report(out,[],meta,config);summaries[agent]['run_status']='selection_error';print(f'[{agent}] case selection error: {exc}')
             write(report_dir/'summary.json',{'run_id':run_id,'mode':run_mode,'agent_modes':actual_modes,'commit':sha,'agents':summaries,'requested_agents':list(agents),'interrupted':stopped,'note':'Do not average heterogeneous agent KPIs; E2E is evaluated independently.'})
             write_index(report_dir,run_id,summaries);continue
-        meta={'agent':agent,'mode':opts.mode,'run_id':run_id,'planned_cases':len(cases),'planned_official':sum(c['gold_status'] in {'approved','frozen'} for c in cases),'case_ids':[c['case_id'] for c in cases],'gold_hash':digest(cases),'metrics_hash':digest(config),'commit':sha,'baseline_tree':'633b832ba9882dabe07aca72f3a8bd09789a53fa','compatibility_base_commit':'67895d796e9b10297e1d3218addc0d2923528e94','evaluation_contract':'agent_eval.v3','trace_level':opts.trace_level,'data_version_attestation':opts.data_version,'judge_enabled':opts.judge,'judge_model':opts.judge_model,'model_config':{k:os.getenv(k) for k in ('OPENAI_MODEL','SUPERVISOR_DECISION_MODEL','SUPERVISOR_PLANNING_MODEL','FUND_MODEL','FINAL_ADVICE_MODEL','FINAL_ADVICE_OPENAI_MODEL') if os.getenv(k)},'started_at':now(),'status':'running'}
+        meta={'agent':agent,'mode':opts.mode,'run_id':run_id,'planned_cases':len(cases),'planned_official':sum(c['gold_status'] in {'approved','frozen'} for c in cases),'case_ids':[c['case_id'] for c in cases],'gold_hash':digest(cases),'metrics_hash':digest(config),'commit':sha,'baseline_tree':'633b832ba9882dabe07aca72f3a8bd09789a53fa','compatibility_base_commit':'67895d796e9b10297e1d3218addc0d2923528e94','evaluation_contract':{'supervisor':'agent_eval.v7_template_calls','final_advice_agent':'agent_eval.v7_advice'}.get(agent,'agent_eval.v3'),'trace_level':opts.trace_level,'data_version_attestation':opts.data_version,'judge_enabled':opts.judge,'judge_model':opts.judge_model,'model_config':{k:os.getenv(k) for k in ('OPENAI_MODEL','SUPERVISOR_DECISION_MODEL','SUPERVISOR_PLANNING_MODEL','FUND_MODEL','FINAL_ADVICE_MODEL','FINAL_ADVICE_OPENAI_MODEL') if os.getenv(k)},'started_at':now(),'status':'running'}
         rows=[];meta['trace']=trace.info();report(out,rows,meta,config)
         print(f'\n[{agent}] {opts.mode} / {len(cases)} cases',flush=True)
         _OFFLINE=opts.mode=='fixture'

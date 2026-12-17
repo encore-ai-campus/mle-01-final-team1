@@ -81,6 +81,8 @@ def report(out, rows, metadata, config):
         known=[r['observations'][key] for r in rows if type(r.get('observations',{}).get(key)) is int]
         summary[key]={'sum':sum(known),'n':len(known)} if known else None
     roles=('decision_calls','planner_calls','profile_calls','memory_calls','advice_snapshot_calls','advice_calls','decision_tokens','planner_tokens','advice_tokens','replay_calls','context_prepare_calls','legacy_profile_calls','legacy_memory_calls','integrated_memory_requests','classification_calls','fallback_calls','profile_reads','snapshot_reads','profile_writes','memory_writes','embedding_calls')
+    if metadata['agent'] == 'supervisor':
+        roles += ('decision_api_attempts', 'decision_invocations', 'primary_decision_calls', 'additional_decision_calls', 'decision_budget_events')
     summary['role_observations']={}
     for key in roles:
         known=[r['observations'][key] for r in rows if type(r.get('observations',{}).get(key)) is int]
@@ -88,7 +90,13 @@ def report(out, rows, metadata, config):
     summary['diagnostic_status_counts']=dict(Counter(r.get('diagnostic_status',r['status']) for r in rows))
     summary['decision_status_counts']=dict(Counter(r['observations']['decision_status'] for r in rows if r.get('observations',{}).get('decision_status')))
     summary['decision_diagnostics']={}
-    for key in ('decision_observed_exact_match','decision_attempt_exact_match','decision_contract_error'):
+    decision_keys = ('decision_observed_exact_match', 'decision_attempt_exact_match', 'decision_contract_error')
+    if metadata['agent'] == 'supervisor':
+        decision_keys += ('primary_decision_exact_match', 'additional_decision_exact_match',
+                          'second_stage_necessity_accuracy', 'strict_no_planner', 'applied_template_exact_match',
+                          'loaded_selection_exact_match', 'scenario_selection_accuracy', 'decision_api_attempts_exact_match',
+                          'primary_decision_calls_exact_match', 'additional_decision_calls_exact_match', 'planner_calls_exact_match')
+    for key in decision_keys:
         known=[r.get('case_metrics',{}).get(key) for r in rows if type(r.get('case_metrics',{}).get(key)) in (int,float)]
         summary['decision_diagnostics'][key]={'mean':mean(known) if known else None,'correct_or_count':sum(known),'n':len(known)}
     summary['timings_seconds']={}
