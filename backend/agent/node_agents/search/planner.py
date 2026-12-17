@@ -22,6 +22,7 @@ from .engine import CLARIFICATION_FIELDS, korea_today
 from .profile_context import project_profile
 
 EMPTY_PROFILE = {"basic_profile": {}, "financial_profile": {}}
+EMPLOYMENT_STATUSES = ("employed", "self_employed", "student", "job_seeking", "unemployed", "other")
 
 def parse_value(path, raw):
     """Parse typed answers without an LLM; blank/unknown stays unknown."""
@@ -43,7 +44,7 @@ def parse_value(path, raw):
         if raw.lower() in {"true", "yes", "y", "1"}: return True
         if raw.lower() in {"false", "no", "n", "0"}: return False
         raise ValueError("Enter true/false")
-    if key == "employment_status" and raw not in {"employed", "self_employed", "student", "job_seeking", "unemployed", "other"}:
+    if key == "employment_status" and raw not in EMPLOYMENT_STATUSES:
         raise ValueError("Use employed/self_employed/student/job_seeking/unemployed/other")
     return raw
 
@@ -73,6 +74,33 @@ def load_profile(domain, raw):
 
 class PlanContractIssue(ValueError):
     """개인정보/원문 응답을 노출하지 않는 독립 실행 계획 오류."""
+
+
+_PROFILE_ERRORS = (ValueError, TypeError, KeyError, AttributeError, OverflowError)
+
+
+def _clean_supplied_profile(domain, raw, props):
+    """supplied_profile은 독립 실행 콘솔 전용 임시 값이다(invoke는 사용하지 않음).
+    형식이 틀린 필드만 버리고 검색 계획은 유지한다. 중첩 출력({"basic_profile": {...}})은 평면 경로로 읽는다."""
+    flat = {}
+    for key, value in raw.items():
+        if key in EMPTY_PROFILE and isinstance(value, dict):
+            flat.update({f"{key}.{k}": v for k, v in value.items()})
+        else:
+            flat[key] = value
+    patch = deepcopy(EMPTY_PROFILE)
+    for path, value in flat.items():
+        if path not in props:
+            continue
+        section, key = path.split(".")
+        trial = deepcopy(patch)
+        trial[section][key] = value
+        try:
+            load_profile(domain, trial)
+        except _PROFILE_ERRORS:
+            continue
+        patch = trial
+    return load_profile(domain, patch)
 
 
 def _standalone_spec_schema(domain):
@@ -158,25 +186,17 @@ def _validate_auto_plan(domain, data, props):
     try:
         specs = [normalize_spec(domain, _remove_empty_optional_fields(sp)) for sp in specs]
     except SearchSpecError as exc:
-        # SearchSpecError의 공용 검증기는 고정 SEARCH_SPEC_* 코드만 생성한다.
+        # 공용 검증기는 고정 코드(SEARCH_SPEC_*, SEARCH_RETRIEVAL_*, SEARCH_PLAN_*)만 생성한다.
+        # 재시도 프롬프트가 무엇을 고칠지 알 수 있도록 구체 코드를 그대로 전달한다.
         reason = str(exc)
-        if not reason.startswith('SEARCH_SPEC_') or not all(c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789' for c in reason):
+        if not reason.startswith(('SEARCH_SPEC_', 'SEARCH_RETRIEVAL_', 'SEARCH_PLAN_')) or not all(c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789' for c in reason):
             reason = 'SEARCH_SPEC_INVALID'
         raise PlanContractIssue(reason) from None
     except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
         raise PlanContractIssue('SEARCH_SPEC_INVALID_TYPE') from None
     if len({json.dumps(sp, sort_keys=True, ensure_ascii=False) for sp in specs}) != len(specs):
         raise PlanContractIssue('PLAN_DUPLICATE_SPEC')
-    if set(plan['supplied_profile']) - set(props):
-        raise PlanContractIssue('PLAN_PROFILE_FIELD_INVALID')
-    patch = deepcopy(EMPTY_PROFILE)
-    for path, value in plan['supplied_profile'].items():
-        section, key = path.split('.')
-        patch[section][key] = value
-    try:
-        patch = load_profile(domain, patch)
-    except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
-        raise PlanContractIssue('PLAN_PROFILE_VALUE_INVALID') from None
+    patch = _clean_supplied_profile(domain, plan['supplied_profile'], props)
     return {'search_specs': specs, 'supplied_profile': patch, 'clarification': plan['clarification'][:500]}
 
 
@@ -200,6 +220,7 @@ class AutoPlanner:
             "검색에 필요한 명시적 조건을 빠짐없이 구조화하고 존재하지 않는 ID나 조건을 만들지 않는다. 불필요한 선택 필드는 null로 반환하지 말고 생략한다. "
             "상품 종류는 deposit=예금, savings=적금, loan=대출. 현재 대출 카탈로그는 전세자금대출(rent_loan)만 있다. "
             "신용대출, 주택담보대출 등 구체적 유형 요청은 loan_subtype eq credit_loan/mortgage 등 명시하여 지원 범위 오류를 구별한다. "
+            "금융기관 권역은 institution_group(bank=은행, savings_bank=저축은행, insurance=보험사) 필터로 표현한다. '은행 적금/예금', '저축은행 제외'처럼 은행만 원하면 institution_group eq bank, 저축은행만 원하면 eq savings_bank. 권역을 institution_id로 표현하지 않는다(institution_id는 실제 기관 코드). "
             "별도 요청 없이 상품의 평가 기간을 계약기간으로 간주하지 않는다. "
             "'금리가 제일 높은 적금/예금'처럼 기본금리 지정 없는 최고금리 질문은 max_rate desc, 기본금리 명시는 base_rate desc. "
             "대출 이자 부담이 낮은 상품처럼 일반적인 저금리 대출은 min_rate asc(공시 하단금리 비교, 개인 적용금리 아님). 평균금리 명시는 average_rate asc, 상단금리 명시는 max_rate asc. "
@@ -237,6 +258,8 @@ class AutoPlanner:
                     props[path]['maximum'] = 120
             elif k == 'owns_home':
                 props[path] = {'type': 'boolean'}
+            elif k == 'employment_status':
+                props[path] = {'type': 'string', 'enum': list(EMPLOYMENT_STATUSES)}
             else:
                 props[path] = {'type': 'string'}
         example = ({'search_specs': [{'mode': 'recommendations', 'product_types': ['loan'],

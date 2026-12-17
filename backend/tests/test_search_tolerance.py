@@ -53,7 +53,13 @@ class SelectionToleranceTests(unittest.TestCase):
         # Whitespace-normalized quote grounds the required check; the ungrounded one stays 'unknown'.
         self.assertTrue(ok)
         self.assertEqual(notes, ['텍스트 조건 검토: text / 소득 (unknown)'])
-        ok, _ = validate_constraint_checks(target, {'constraint_checks':checks[1:]}, spec, 'product')
+        # An ungrounded required check stays 'unknown': conditional (needs_check note), not excluded.
+        ok, notes = validate_constraint_checks(target, {'constraint_checks':checks[1:]}, spec, 'product')
+        self.assertTrue(ok)
+        self.assertIn('필수 조건 확인 필요: 무주택', notes)
+        # Contrary evidence still excludes the candidate.
+        contrary = [{'index':0,'status':'not_matched','quote':'','evidence_ref':ref}]
+        ok, _ = validate_constraint_checks(target, {'constraint_checks':contrary}, spec, 'product')
         self.assertFalse(ok)
 
 def source_hit(sid, **extra):

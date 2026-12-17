@@ -207,6 +207,15 @@ def test_plan_must_preserve_passed_conditions():
         executed_for('product', request, {'mode': 'recommendations', 'product_types': ['savings'], 'requested_limit': 2})
 
 
+def test_plan_cannot_undercut_supervisor_candidate_budget():
+    # "금리 제일 높은 것" is an order, not a count: the dispatched budget stays.
+    plan = {'mode': 'recommendations', 'product_types': ['savings'], 'requested_limit': 1}
+    budgeted = delegate_spec('product', {'mode': 'recommendations', 'product_types': ['savings']})
+    assert 'requested_limit' not in merge_delegated('product', budgeted, plan)
+    # Without a Supervisor mode the plan sets the budget, so its count is kept.
+    assert merge_delegated('product', {}, plan)['requested_limit'] == 1
+
+
 # --- standalone == production ------------------------------------------------
 
 def test_standalone_console_and_supervisor_issue_the_same_search():

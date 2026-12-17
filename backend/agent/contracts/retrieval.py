@@ -61,6 +61,14 @@ def fact_matches_target(target, fact):
         return entity.get('kind')==kind.removesuffix('_name')+'_id' and bool(entity.get('id')) and name_matches(target,fact)
     return entity.get('kind')==kind and bool(target.get('id')) and entity.get('id')==target['id']
 
+# 상품 종류·적립 방식·기관 권역은 product_types/filters가 표현한다. 이름 키워드로
+# 쓰면 "JB 다이렉트예금통장"처럼 이름에 '정기예금'이 없는 예금이 검색에서 빠진다.
+PRODUCT_CATEGORY_TERMS = frozenset(normal_name(t) for t in (
+    '예금', '정기예금', '예금상품', '적금', '정기적금', '자유적금', '적금상품', '예적금', '예·적금',
+    '정액적립식', '자유적립식', '대출', '전세대출', '전세자금대출', '대출상품',
+    '은행', '시중은행', '저축은행', '인터넷은행', '상품', '금융상품'))
+
+
 def _terms(value, *, cap, size, error):
     if not isinstance(value, list) or len(value) > cap: raise error('SEARCH_RETRIEVAL_INVALID_LIST')
     out=[]
@@ -91,6 +99,11 @@ def normalize_retrieval(agent, spec, error):
     if not isinstance(groups,dict) or set(groups)-{'required','preferred','excluded'}: raise error('SEARCH_RETRIEVAL_INVALID_KEYWORDS')
     keywords={k:_terms(groups.get(k,[]),cap=6,size=60,error=error) for k in ('required','preferred','excluded')}
     if set(map(normal_name,keywords['required'])) & set(map(normal_name,keywords['excluded'])): raise error('SEARCH_RETRIEVAL_CONFLICT')
+    if agent=='product':
+        before=any(keywords.values())
+        keywords={k:[t for t in v if normal_name(t) not in PRODUCT_CATEGORY_TERMS] for k,v in keywords.items()}
+        # 종류 단어만 있던 키워드 검색은 조건 검색과 같다.
+        if before and not any(keywords.values()) and strategy=='keyword': strategy='auto'
     regions=_terms(r.get('target_regions',[]),cap=3,size=60,error=error)
     if agent=='product' and regions: raise error('SEARCH_RETRIEVAL_WRONG_DOMAIN')
     lexical=bool(keywords['required'] or keywords['preferred'] or regions)
