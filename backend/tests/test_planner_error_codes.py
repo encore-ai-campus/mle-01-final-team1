@@ -10,8 +10,8 @@ from agent.node_agents.search.engine import FACT_LIMIT
 from agent.node_agents.search.planner import PlanContractIssue, _validate_auto_plan
 
 
-def _response(spec):
-    plan = {'search_specs': [spec], 'supplied_profile': {}, 'clarification': ''}
+def _response(spec, profile=None):
+    plan = {'search_specs': [spec], 'supplied_profile': profile or {}, 'clarification': ''}
     return {'status': 'completed', 'output': [{'type': 'function_call', 'name': 'build_search_plan', 'arguments': json.dumps(plan, ensure_ascii=False)}]}
 
 
@@ -23,6 +23,30 @@ def test_retrieval_contract_violation_keeps_its_specific_code():
     with pytest.raises(PlanContractIssue) as exc:
         _validate_auto_plan('product', _response(spec), {})
     assert str(exc.value).startswith('SEARCH_RETRIEVAL_')
+
+
+POLICY_SPEC = {'mode': 'recommendations', 'semantic_query': '연수구 청년 창업 지원 정책'}
+PROPS = {'basic_profile.age': {}, 'basic_profile.employment_status': {}, 'basic_profile.region_sido': {}}
+
+
+@pytest.mark.parametrize('profile', [
+    {'basic_profile': {'age': 30, 'employment_status': '직장인', 'region_sido': '인천광역시'}},   # 중첩 + 허용되지 않는 값
+    {'basic_profile.age': 30, 'basic_profile.employment_status': '직장인', 'basic_profile.region_sido': '인천광역시'},
+    {'basic_profile.age': 30, 'basic_profile.region_sido': '인천광역시', 'basic_profile.nickname': 'x'},  # 허용되지 않는 필드
+])
+def test_invalid_supplied_profile_fields_are_dropped_without_discarding_the_plan(profile):
+    # supplied_profile은 invoke가 쓰지 않는 콘솔 전용 값이다. 필드 하나 때문에 검색 계획 전체를 버리지 않는다.
+    out = _validate_auto_plan('policy', _response(POLICY_SPEC, profile), PROPS)
+    assert out['search_specs'][0]['semantic_query'] == POLICY_SPEC['semantic_query']
+    assert out['supplied_profile']['basic_profile'].get('age') == 30
+    assert out['supplied_profile']['basic_profile'].get('region_sido') == '인천광역시'
+    assert 'employment_status' not in out['supplied_profile']['basic_profile']
+
+
+def test_valid_employment_status_is_kept():
+    profile = {'basic_profile.employment_status': 'employed'}
+    out = _validate_auto_plan('policy', _response(POLICY_SPEC, profile), PROPS)
+    assert out['supplied_profile']['basic_profile']['employment_status'] == 'employed'
 
 
 class _Planner:
