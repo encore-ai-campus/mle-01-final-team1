@@ -10,6 +10,7 @@ from ..common.trace import current_trace
 from .contract_audit import audit_final_advice
 from .isolation import api_phase, isolated_case
 from .quality_audit import add_quality_criteria, quality_report
+from .roadmap_metric_sources import fund_metric_source_rows
 from .evaluation_contract import JUDGE_GUIDANCE
 
 
@@ -102,7 +103,7 @@ def _metric_checks(state, final, exp, checks, metrics):
     # Check each expected metric separately: one matching metric cannot hide
     # another missing metric. Scope disambiguates the same name across branches.
     for idx, rule in enumerate(rules):
-        identity = [k for k in ('name', 'candidate_id', 'scenario_id', 'source_task_id', 'source_run_id') if k in rule]
+        identity = [k for k in ('name', 'candidate_id', 'scenario_id', 'source_task_id', 'source_run_id', 'goal_ref', 'source_path') if k in rule]
         matches = [m for m in returned if all(m.get(k) == rule[k] for k in identity)]
         present = bool(matches)
         found += present
@@ -116,12 +117,14 @@ def _metric_checks(state, final, exp, checks, metrics):
     # the supplied envelope, even when that metric was not a required gold fact.
     source = {}
     for tid, out in (state.get('agent_results') or {}).items():
-        for m in (out.get('data') or {}).get('metrics', []):
-            key = (tid, out.get('run_id'), m.get('scenario_id'), m.get('name'), m.get('evidence_ref'))
+        for m in fund_metric_source_rows(out):
+            key = (tid, out.get('run_id'), m.get('scenario_id'), m.get('name'), m.get('evidence_ref'),
+                   m.get('goal_ref'), m.get('source_path'))
             source.setdefault(key, []).append(m)
     fund_tasks = {t['task_id'] for t in (state.get('execution_plan') or {}).get('tasks', []) if t.get('agent') == 'fund'}
     for m in returned:
-        key = (m.get('source_task_id'), m.get('source_run_id'), m.get('scenario_id'), m.get('name'), m.get('evidence_ref'))
+        key = (m.get('source_task_id'), m.get('source_run_id'), m.get('scenario_id'), m.get('name'), m.get('evidence_ref'),
+               m.get('goal_ref'), m.get('source_path'))
         if key in source or m.get('source_task_id') in fund_tasks:
             ok = any(all(m.get(k) == orig.get(k) for k in ('value', 'unit', 'value_kind', 'amount_basis', 'as_of')) for orig in source.get(key, []))
             checks.append(check('source_metric:' + str(m.get('name')), 'grounding', ok, actual=m, critical=True))

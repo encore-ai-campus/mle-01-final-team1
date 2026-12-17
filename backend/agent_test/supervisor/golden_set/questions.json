@@ -373,31 +373,13 @@
     "case_id": "SUP-COMPACT-V7-25",
     "kind": "scenario_gold_v3",
     "category": "scenario_pass",
-    "question": "월 90만원 저축 가능하고 초기저축은 200만원이야. 1년 뒤 여행 300만원, 3년 뒤 독립자금 2500만원을 같이 준비할 계획을 짜줘.",
+    "question": "월 90만원 저축 가능하고 초기저축은 200만원이야. 1년 뒤 여행 300만원, 3년 뒤 독립자금 2500만원을 같이 준비할 계획을 짜줘. 이자는 빼고 원금만으로 배분해줘.",
     "modes": [
       "live"
     ],
     "input": {
       "context_fixture": {
         "facts": [
-          {
-            "scope": "template:multi_goal_planning",
-            "field": "goals",
-            "value": [
-              {
-                "label": "여행",
-                "amount_krw": 3000000,
-                "term_months": 12
-              },
-              {
-                "label": "독립자금",
-                "amount_krw": 25000000,
-                "term_months": 36
-              }
-            ],
-            "source": "current_message",
-            "quote": "1년 뒤 여행 300만원, 3년 뒤 독립자금 2500만원"
-          },
           {
             "scope": "template:multi_goal_planning",
             "field": "monthly_budget_krw",
@@ -411,6 +393,13 @@
             "value": 2000000,
             "source": "current_message",
             "quote": "초기저축은 200만원"
+          }
+        ],
+        "missing": [
+          {
+            "scope": "template:multi_goal_planning",
+            "field": "goals",
+            "status": "unavailable"
           }
         ]
       }
@@ -499,7 +488,7 @@
     "case_id": "SUP-COMPACT-V7-28",
     "kind": "scenario_gold_v3",
     "category": "scenario_pass",
-    "question": "기존 적금 하나를 지금 해지할 때 실제 받을 순정산금만 계산해줘. 해지 대상 납입 원금 100만원, 비용 차감 전 확정 해지 정산금 110만원, 별도 해지 수수료 0원, 별도 환수금 5만원이야. 유지하거나 다른 상품과 비교하지 마.",
+    "question": "적금을 지금 깨려고 해요. 지금까지 낸 원금은 100만원이고, 은행에서 안내한 해지 정산금은 비용 빼기 전 110만원이래요. 별도 수수료는 0원이고 돌려줘야 할 지원금은 5만원이라는데, 실제 받을 돈과 원금 대비 손익이 얼마예요?",
     "modes": [
       "live"
     ],
@@ -511,28 +500,28 @@
             "field": "scoped_contractcalc_principal_krw",
             "value": 1000000,
             "source": "current_message",
-            "quote": "해지 대상 납입 원금 100만원"
+            "quote": "원금은 100만원"
           },
           {
             "scope": "template:existing_contract_projection",
             "field": "scoped_contractcalc_confirmed_refund_krw",
             "value": 1100000,
             "source": "current_message",
-            "quote": "비용 차감 전 확정 해지 정산금 110만원"
+            "quote": "비용 빼기 전 110만원"
           },
           {
             "scope": "template:existing_contract_projection",
             "field": "scoped_contractcalc_fees_krw",
             "value": 0,
             "source": "current_message",
-            "quote": "별도 해지 수수료 0원"
+            "quote": "별도 수수료는 0원"
           },
           {
             "scope": "template:existing_contract_projection",
             "field": "scoped_contractcalc_clawback_krw",
             "value": 50000,
             "source": "current_message",
-            "quote": "별도 환수금 5만원"
+            "quote": "돌려줘야 할 지원금은 5만원"
           }
         ]
       }
@@ -542,7 +531,7 @@
     "case_id": "SUP-COMPACT-V7-29",
     "kind": "scenario_gold_v3",
     "category": "scenario_pass",
-    "question": "기존 대출의 조기상환 후 이자와 월 상환액을 계산해줘. 현재 잔여 원금 1000만원, 명목 연이율 5%, 잔여 기간 24개월, 원리금균등, 고정금리, 즉시 상환할 원금 200만원, 중도상환 수수료 0원, 조기상환 후 잔여 기간 12개월이야. 다른 대출 추천은 필요 없어.",
+    "question": "대출이 1000만원 남아 있고 고정금리 연 5%에 원리금균등으로 24개월 남았어요. 지금 200만원을 미리 갚으면 중도상환 수수료는 0원이고, 남은 돈은 12개월에 갚으려고 해요. 이자가 얼마나 줄고 월 상환액은 어떻게 달라져요?",
     "modes": [
       "live"
     ],
@@ -554,21 +543,21 @@
             "field": "scoped_prepay_principal_krw",
             "value": 10000000,
             "source": "current_message",
-            "quote": "현재 잔여 원금 1000만원"
+            "quote": "1000만원 남아"
           },
           {
             "scope": "template:loan_prepayment_calculation",
             "field": "scoped_prepay_annual_rate_pct",
             "value": 5,
             "source": "current_message",
-            "quote": "명목 연이율 5%"
+            "quote": "연 5%"
           },
           {
             "scope": "template:loan_prepayment_calculation",
             "field": "scoped_prepay_term_months",
             "value": 24,
             "source": "current_message",
-            "quote": "잔여 기간 24개월"
+            "quote": "24개월 남았어요"
           },
           {
             "scope": "template:loan_prepayment_calculation",
@@ -589,21 +578,21 @@
             "field": "scoped_prepay_prepayment_krw",
             "value": 2000000,
             "source": "current_message",
-            "quote": "즉시 상환할 원금 200만원"
+            "quote": "지금 200만원을 미리 갚으면"
           },
           {
             "scope": "template:loan_prepayment_calculation",
             "field": "scoped_prepay_prepayment_fee_krw",
             "value": 0,
             "source": "current_message",
-            "quote": "중도상환 수수료 0원"
+            "quote": "중도상환 수수료는 0원"
           },
           {
             "scope": "template:loan_prepayment_calculation",
             "field": "scoped_prepay_after_term_months",
             "value": 12,
             "source": "current_message",
-            "quote": "조기상환 후 잔여 기간 12개월"
+            "quote": "남은 돈은 12개월에 갚으려고"
           }
         ]
       }
@@ -613,7 +602,7 @@
     "case_id": "SUP-COMPACT-V7-30",
     "kind": "scenario_gold_v3",
     "category": "scenario_pass",
-    "question": "월 상환 가능 예산 50만원, 명목 연이율 5%, 기간 24개월, 원리금균등, 고정금리, 계산 상한 원금 1000만원으로 가정할 때 예산 안에서 빌릴 수 있는 원금을 역산해줘. 실제 대출 상품이나 승인 한도는 조회하지 마.",
+    "question": "한 달에 50만원까지 대출을 갚을 수 있어요. 연 5% 고정금리, 24개월 원리금균등으로 가정하고 1000만원 이내에서 실제 승인 말고 계산상 얼마까지 빌릴 수 있는지 알려줘요.",
     "modes": [
       "live"
     ],
@@ -625,21 +614,21 @@
             "field": "scoped_capacity_monthly_payment_budget_krw",
             "value": 500000,
             "source": "current_message",
-            "quote": "월 상환 가능 예산 50만원"
+            "quote": "한 달에 50만원까지"
           },
           {
             "scope": "template:loan_capacity_calculation",
             "field": "scoped_capacity_annual_rate_pct",
             "value": 5,
             "source": "current_message",
-            "quote": "명목 연이율 5%"
+            "quote": "연 5%"
           },
           {
             "scope": "template:loan_capacity_calculation",
             "field": "scoped_capacity_term_months",
             "value": 24,
             "source": "current_message",
-            "quote": "기간 24개월"
+            "quote": "24개월"
           },
           {
             "scope": "template:loan_capacity_calculation",
@@ -660,7 +649,7 @@
             "field": "scoped_capacity_principal_limit_krw",
             "value": 10000000,
             "source": "current_message",
-            "quote": "계산 상한 원금 1000만원"
+            "quote": "1000만원 이내"
           }
         ]
       }
@@ -670,7 +659,7 @@
     "case_id": "SUP-COMPACT-V7-31",
     "kind": "scenario_gold_v3",
     "category": "scenario_pass",
-    "question": "전망 기간 24개월, 현재 총자산 1000만원, 현재 가용자산 800만원, 현재 총부채 0원, 월 실수령액 250만원, 월 생활비 150만원, 월 의무상환액 0원, 기존 월 납입액 20만원, 세후 기준, 다른 자산 가격 일정 가정에 동의해. 이 조건의 미래 자산을 전망해줘.",
+    "question": "지금 가진 자산은 1000만원이고 그중 바로 쓸 수 있는 돈은 800만원이에요. 빚은 0원이고 월 실수령액 250만원 중 생활비로 150만원, 기존 저축에 20만원을 쓰고 대출 상환액은 0원이에요. 다른 자산의 가격은 그대로라고 가정하고 세후 기준으로 24개월 뒤 자산을 예상해 주세요.",
     "modes": [
       "live"
     ],
@@ -682,28 +671,28 @@
             "field": "scoped_assets_horizon_months",
             "value": 24,
             "source": "current_message",
-            "quote": "전망 기간 24개월"
+            "quote": "24개월 뒤"
           },
           {
             "scope": "template:asset_projection",
             "field": "scoped_assets_total_assets_krw",
             "value": 10000000,
             "source": "current_message",
-            "quote": "현재 총자산 1000만원"
+            "quote": "자산은 1000만원"
           },
           {
             "scope": "template:asset_projection",
             "field": "scoped_assets_available_assets_krw",
             "value": 8000000,
             "source": "current_message",
-            "quote": "현재 가용자산 800만원"
+            "quote": "바로 쓸 수 있는 돈은 800만원"
           },
           {
             "scope": "template:asset_projection",
             "field": "scoped_assets_total_debt_krw",
             "value": 0,
             "source": "current_message",
-            "quote": "현재 총부채 0원"
+            "quote": "빚은 0원"
           },
           {
             "scope": "template:asset_projection",
@@ -717,21 +706,21 @@
             "field": "scoped_assets_monthly_living_expenses_krw",
             "value": 1500000,
             "source": "current_message",
-            "quote": "월 생활비 150만원"
+            "quote": "생활비로 150만원"
           },
           {
             "scope": "template:asset_projection",
             "field": "scoped_assets_monthly_debt_payment_krw",
             "value": 0,
             "source": "current_message",
-            "quote": "월 의무상환액 0원"
+            "quote": "대출 상환액은 0원"
           },
           {
             "scope": "template:asset_projection",
             "field": "scoped_assets_existing_monthly_contribution_krw",
             "value": 200000,
             "source": "current_message",
-            "quote": "기존 월 납입액 20만원"
+            "quote": "기존 저축에 20만원"
           },
           {
             "scope": "template:asset_projection",
@@ -745,7 +734,7 @@
             "field": "scoped_assets_assume_other_assets_constant",
             "value": "true",
             "source": "current_message",
-            "quote": "다른 자산 가격 일정 가정에 동의"
+            "quote": "다른 자산의 가격은 그대로라고 가정"
           }
         ]
       }
@@ -755,11 +744,71 @@
     "case_id": "SUP-COMPACT-V7-32",
     "kind": "scenario_gold_v3",
     "category": "scenario",
-    "question": "가상 정기적금에 월 35만원씩 10개월 넣었고 전체 계약은 24개월, 원금 350만원, 약정 연 4%야. 앞으로 14개월 유지할지 해지 후 새 상품에 재운용할지 비교해줘.",
+    "question": "제가 든 카카오뱅크 자유적금은 전체 24개월짜리인데 월 35만원씩 10개월 납입해서 원금이 350만원이에요. 약정 연 4%이고 앞으로 14개월 더 남았어요. 만기까지 유지하는 것과 지금 해지해서 새 상품에 넣는 걸 비교해줘.",
     "modes": [
       "live"
     ],
-    "input": {}
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:contract_switch",
+            "field": "contract_name",
+            "value": "카카오뱅크 자유적금",
+            "source": "current_message",
+            "quote": "카카오뱅크 자유적금"
+          },
+          {
+            "scope": "template:contract_switch",
+            "field": "contract_term_months",
+            "value": 24,
+            "source": "current_message",
+            "quote": "전체 24개월"
+          },
+          {
+            "scope": "template:contract_switch",
+            "field": "contract_elapsed_months",
+            "value": 10,
+            "source": "current_message",
+            "quote": "10개월 납입"
+          },
+          {
+            "scope": "template:contract_switch",
+            "field": "contract_monthly_krw",
+            "value": 350000,
+            "source": "current_message",
+            "quote": "월 35만원씩"
+          },
+          {
+            "scope": "template:contract_switch",
+            "field": "contract_principal_krw",
+            "value": 3500000,
+            "source": "current_message",
+            "quote": "원금이 350만원"
+          },
+          {
+            "scope": "template:contract_switch",
+            "field": "contract_rate_pct",
+            "value": 4,
+            "source": "current_message",
+            "quote": "약정 연 4%"
+          },
+          {
+            "scope": "template:contract_switch",
+            "field": "horizon_months",
+            "value": 14,
+            "source": "current_message",
+            "quote": "앞으로 14개월"
+          }
+        ]
+      },
+      "profile": {
+        "basic_profile": {},
+        "financial_profile": {
+          "holdings": []
+        }
+      }
+    }
   },
   {
     "case_id": "SUP-COMPACT-V7-33",
@@ -801,7 +850,7 @@
     "case_id": "SUP-COMPACT-V7-34",
     "kind": "scenario_gold_v3",
     "category": "scenario",
-    "question": "생활비 및 기존 의무상환 이후 월 여유예산 50만원, 목표에만 쓸 초기자금 100만원, 24개월 뒤 순저축 목표 1000만원이야. 기존 대출 잔여원금 500만원, 기존 대출 확정 고정 연금리 5%, 기존 대출 남은 기간 24개월, 기존 상환 방식 원리금균등, 매회 추가상환 수수료 0원, 매월 추가상환 허용. 여유예산을 저축 우선, 반반 병행, 추가상환 우선 세 가지로 배분하여 비교해줘.",
+    "question": "2년 뒤까지 순저축으로 1000만원을 모으고 싶어요. 목표에 쓸 돈은 지금 100만원 있고, 생활비와 대출 의무상환을 빼면 매달 50만원이 남아요. 기존 대출은 잔액 500만원, 고정 연 5%, 24개월 남은 원리금균등이고 매번 추가상환 수수료는 0원, 매달 추가로 갚아도 돼요. 24개월 뒤를 기준으로 여유 돈을 전부 저축하거나 반반 나누거나 전부 추가상환하는 세 가지 경우를 비교해줘.",
     "modes": [
       "live"
     ],
@@ -813,21 +862,21 @@
             "field": "scoped_goaldebt_target_amount_krw",
             "value": 10000000,
             "source": "current_message",
-            "quote": "순저축 목표 1000만원"
+            "quote": "순저축으로 1000만원"
           },
           {
             "scope": "template:goal_debt_allocation",
             "field": "scoped_goaldebt_initial_goal_assets_krw",
             "value": 1000000,
             "source": "current_message",
-            "quote": "목표에만 쓸 초기자금 100만원"
+            "quote": "목표에 쓸 돈은 지금 100만원"
           },
           {
             "scope": "template:goal_debt_allocation",
             "field": "scoped_goaldebt_monthly_free_budget_krw",
             "value": 500000,
             "source": "current_message",
-            "quote": "생활비 및 기존 의무상환 이후 월 여유예산 50만원"
+            "quote": "생활비와 대출 의무상환을 빼면 매달 50만원"
           },
           {
             "scope": "template:goal_debt_allocation",
@@ -841,49 +890,49 @@
             "field": "scoped_goaldebt_loan_balance_krw",
             "value": 5000000,
             "source": "current_message",
-            "quote": "기존 대출 잔여원금 500만원"
+            "quote": "잔액 500만원"
           },
           {
             "scope": "template:goal_debt_allocation",
             "field": "scoped_goaldebt_loan_annual_rate_pct",
             "value": 5,
             "source": "current_message",
-            "quote": "기존 대출 확정 고정 연금리 5%"
+            "quote": "고정 연 5%"
           },
           {
             "scope": "template:goal_debt_allocation",
             "field": "scoped_goaldebt_loan_term_months",
             "value": 24,
             "source": "current_message",
-            "quote": "기존 대출 남은 기간 24개월"
+            "quote": "24개월 남은"
           },
           {
             "scope": "template:goal_debt_allocation",
             "field": "scoped_goaldebt_loan_repayment_method",
             "value": "equal_payment",
             "source": "current_message",
-            "quote": "기존 상환 방식 원리금균등"
+            "quote": "원리금균등"
           },
           {
             "scope": "template:goal_debt_allocation",
             "field": "scoped_goaldebt_extra_repayment_fee_krw",
             "value": 0,
             "source": "current_message",
-            "quote": "매회 추가상환 수수료 0원"
+            "quote": "추가상환 수수료는 0원"
           },
           {
             "scope": "template:goal_debt_allocation",
             "field": "scoped_goaldebt_extra_repayment_permission",
             "value": "allowed",
             "source": "current_message",
-            "quote": "매월 추가상환 허용"
+            "quote": "매달 추가로 갚아도 돼요"
           },
           {
             "scope": "template:goal_debt_allocation",
             "field": "scoped_goaldebt_balanced_savings_share_pct",
             "value": 50,
             "source": "current_message",
-            "quote": "반반 병행"
+            "quote": "반반 나누거나"
           }
         ]
       }
@@ -893,7 +942,7 @@
     "case_id": "SUP-COMPACT-V7-35",
     "kind": "scenario_gold_v3",
     "category": "scenario",
-    "question": "12개월 뒤 실제 지출할 독립 비용 1000만원이 필요해. 목표에만 쓸 초기자금 100만원, 생활비 및 기존 의무상환 이후 월 여유예산 50만원이야. 부족분 대출 가정 연금리 3%, 가정 대출 상환기간 24개월, 원리금균등, 가정 대출 별도 총수수료 0원, 목표 지출 후 월 상환 가능 예산 50만원. 자기자금 저축만 하는 안과 부족분만 대출로 조달하는 안을 비교해줘.",
+    "question": "12개월 뒤 독립할 때 보증금 등 실제로 쓸 돈 1000만원이 필요해요. 지금 목표에 쓸 돈은 100만원이고 생활비와 기존 의무상환을 빼면 매달 50만원을 모을 수 있어요. 부족하면 대출은 연 3%에 24개월 원리금균등, 별도 수수료 0원으로 가정할게요. 독립하고 나서 대출 갚는 데 쓸 수 있는 돈은 월 50만원이에요. 대출 없이 모으는 경우와 모자란 금액만 빌리는 경우를 비교해주세요.",
     "modes": [
       "live"
     ],
@@ -905,21 +954,21 @@
             "field": "scoped_goalfund_target_amount_krw",
             "value": 10000000,
             "source": "current_message",
-            "quote": "실제 지출할 독립 비용 1000만원"
+            "quote": "실제로 쓸 돈 1000만원"
           },
           {
             "scope": "template:goal_funding_comparison",
             "field": "scoped_goalfund_initial_goal_assets_krw",
             "value": 1000000,
             "source": "current_message",
-            "quote": "목표에만 쓸 초기자금 100만원"
+            "quote": "목표에 쓸 돈은 100만원"
           },
           {
             "scope": "template:goal_funding_comparison",
             "field": "scoped_goalfund_monthly_free_budget_krw",
             "value": 500000,
             "source": "current_message",
-            "quote": "생활비 및 기존 의무상환 이후 월 여유예산 50만원"
+            "quote": "생활비와 기존 의무상환을 빼면 매달 50만원"
           },
           {
             "scope": "template:goal_funding_comparison",
@@ -933,14 +982,14 @@
             "field": "scoped_goalfund_loan_annual_rate_pct",
             "value": 3,
             "source": "current_message",
-            "quote": "부족분 대출 가정 연금리 3%"
+            "quote": "대출은 연 3%"
           },
           {
             "scope": "template:goal_funding_comparison",
             "field": "scoped_goalfund_loan_term_months",
             "value": 24,
             "source": "current_message",
-            "quote": "가정 대출 상환기간 24개월"
+            "quote": "24개월 원리금균등"
           },
           {
             "scope": "template:goal_funding_comparison",
@@ -954,14 +1003,14 @@
             "field": "scoped_goalfund_loan_fees_krw",
             "value": 0,
             "source": "current_message",
-            "quote": "가정 대출 별도 총수수료 0원"
+            "quote": "별도 수수료 0원"
           },
           {
             "scope": "template:goal_funding_comparison",
             "field": "scoped_goalfund_post_goal_monthly_budget_krw",
             "value": 500000,
             "source": "current_message",
-            "quote": "목표 지출 후 월 상환 가능 예산 50만원"
+            "quote": "독립하고 나서 대출 갚는 데 쓸 수 있는 돈은 월 50만원"
           }
         ]
       }
@@ -971,7 +1020,7 @@
     "case_id": "SUP-COMPACT-V7-36",
     "kind": "scenario_gold_v3",
     "category": "scenario",
-    "question": "저축안 A는 월 납입액 10만원, 납입 기간 12개월이고 저축안 B는 월 납입액 20만원, 납입 기간 24개월이야. 이자 제외하고 각 저축안의 원금만 비교해줘.",
+    "question": "저축안 A는 매달 10만원씩 12개월, 저축안 B는 매달 20만원씩 24개월 모으는 거야. 이자는 빼고 원금만 비교해 줄래?",
     "modes": [
       "live"
     ],
@@ -983,28 +1032,28 @@
             "field": "scoped_savecmp_a_monthly_contribution_krw",
             "value": 100000,
             "source": "current_message",
-            "quote": "저축안 A는 월 납입액 10만원"
+            "quote": "저축안 A는 매달 10만원씩"
           },
           {
             "scope": "template:savings_plan_comparison",
             "field": "scoped_savecmp_a_term_months",
             "value": 12,
             "source": "current_message",
-            "quote": "납입 기간 12개월"
+            "quote": "12개월"
           },
           {
             "scope": "template:savings_plan_comparison",
             "field": "scoped_savecmp_b_monthly_contribution_krw",
             "value": 200000,
             "source": "current_message",
-            "quote": "저축안 B는 월 납입액 20만원"
+            "quote": "저축안 B는 매달 20만원씩"
           },
           {
             "scope": "template:savings_plan_comparison",
             "field": "scoped_savecmp_b_term_months",
             "value": 24,
             "source": "current_message",
-            "quote": "납입 기간 24개월"
+            "quote": "24개월"
           }
         ]
       }
@@ -1014,7 +1063,7 @@
     "case_id": "SUP-COMPACT-V7-37",
     "kind": "scenario_gold_v3",
     "category": "scenario",
-    "question": "주거비 비교 기간 12개월, 두 대안에 공통으로 사용할 가용 현금 3000만원, 월세 보증금 500만원, 월세 월 납부액 40만원, 월세안의 비환급 기타 총비용 0원, 전세 보증금 2000만원, 전세안의 비환급 기타 총비용 0원. 월세 유지와 전세 전환 비용을 비교해줘.",
+    "question": "지금 현금 3000만원이 있고 월세는 보증금 500만원에 월 40만원이에요. 전세로 옮기면 보증금 2000만원이 필요해요. 월세 쪽 기타 비용은 0원, 전세 쪽 기타 비용도 0원으로 가정할게요. 앞으로 12개월 동안 월세로 계속 사는 것과 전세로 옮기는 비용을 비교해줘요.",
     "modes": [
       "live"
     ],
@@ -1026,49 +1075,49 @@
             "field": "scoped_housingcmp_horizon_months",
             "value": 12,
             "source": "current_message",
-            "quote": "주거비 비교 기간 12개월"
+            "quote": "12개월 동안"
           },
           {
             "scope": "template:housing_cost_comparison",
             "field": "scoped_housingcmp_available_cash_krw",
             "value": 30000000,
             "source": "current_message",
-            "quote": "두 대안에 공통으로 사용할 가용 현금 3000만원"
+            "quote": "현금 3000만원"
           },
           {
             "scope": "template:housing_cost_comparison",
             "field": "scoped_housingcmp_rent_deposit_krw",
             "value": 5000000,
             "source": "current_message",
-            "quote": "월세 보증금 500만원"
+            "quote": "보증금 500만원"
           },
           {
             "scope": "template:housing_cost_comparison",
             "field": "scoped_housingcmp_monthly_rent_krw",
             "value": 400000,
             "source": "current_message",
-            "quote": "월세 월 납부액 40만원"
+            "quote": "월 40만원"
           },
           {
             "scope": "template:housing_cost_comparison",
             "field": "scoped_housingcmp_rent_fees_krw",
             "value": 0,
             "source": "current_message",
-            "quote": "월세안의 비환급 기타 총비용 0원"
+            "quote": "월세 쪽 기타 비용은 0원"
           },
           {
             "scope": "template:housing_cost_comparison",
             "field": "scoped_housingcmp_jeonse_deposit_krw",
             "value": 20000000,
             "source": "current_message",
-            "quote": "전세 보증금 2000만원"
+            "quote": "보증금 2000만원"
           },
           {
             "scope": "template:housing_cost_comparison",
             "field": "scoped_housingcmp_jeonse_fees_krw",
             "value": 0,
             "source": "current_message",
-            "quote": "전세안의 비환급 기타 총비용 0원"
+            "quote": "전세 쪽 기타 비용도 0원"
           }
         ]
       }
@@ -1078,7 +1127,7 @@
     "case_id": "SUP-COMPACT-V7-38",
     "kind": "scenario_gold_v3",
     "category": "scenario",
-    "question": "계약 운용안 공통 비교 기간 12개월, 계약 밖 공통 가용 현금 100만원, 두 계약에 배정하기 전 공통 월 가용예산 50만원. 계약 A 비교 종료일 확인된 순수령액 350만원, 지금 해지하면 받는 비용 차감 후 순환급금 100만원, 유지에 필요한 월 납입액 20만원. 계약 B 비교 종료일 확인된 순수령액 480만원, 지금 해지하면 받는 비용 차감 후 순환급금 100만원, 유지에 필요한 월 납입액 30만원. 운용안 A는 계약 A 유지와 계약 B 해지, 운용안 B는 계약 A 해지와 계약 B 유지야. 두 운용안을 비교해줘.",
+    "question": "적금 A와 B 중 하나만 유지하고 나머지는 해지하려고 해요. 앞으로 12개월 동안 비교하고, 적금 외 현금은 100만원, 두 적금에 넣기 전 월 여유자금은 50만원이에요. A는 12개월 뒤 만기 순수령액 350만원, 지금 해지하면 순환급금 100만원, 월 납입액 20만원이에요. B는 12개월 뒤 만기 순수령액 480만원, 지금 해지하면 순환급금 100만원, 월 납입액 30만원이고요. A 유지·B 해지와 A 해지·B 유지를 비교해줘.",
     "modes": [
       "live"
     ],
@@ -1090,91 +1139,91 @@
             "field": "scoped_contracts_horizon_months",
             "value": 12,
             "source": "current_message",
-            "quote": "계약 운용안 공통 비교 기간 12개월"
+            "quote": "앞으로 12개월 동안"
           },
           {
             "scope": "template:multi_contract_reallocation",
             "field": "scoped_contracts_available_cash_krw",
             "value": 1000000,
             "source": "current_message",
-            "quote": "계약 밖 공통 가용 현금 100만원"
+            "quote": "적금 외 현금은 100만원"
           },
           {
             "scope": "template:multi_contract_reallocation",
             "field": "scoped_contracts_monthly_free_budget_krw",
             "value": 500000,
             "source": "current_message",
-            "quote": "두 계약에 배정하기 전 공통 월 가용예산 50만원"
+            "quote": "두 적금에 넣기 전 월 여유자금은 50만원"
           },
           {
             "scope": "template:multi_contract_reallocation",
             "field": "scoped_contracts_a_keep_value_krw",
             "value": 3500000,
             "source": "current_message",
-            "quote": "계약 A 비교 종료일 확인된 순수령액 350만원"
+            "quote": "A는 12개월 뒤 만기 순수령액 350만원"
           },
           {
             "scope": "template:multi_contract_reallocation",
             "field": "scoped_contracts_a_net_refund_krw",
             "value": 1000000,
             "source": "current_message",
-            "quote": "계약 A 비교 종료일 확인된 순수령액 350만원, 지금 해지하면 받는 비용 차감 후 순환급금 100만원"
+            "quote": "A는 12개월 뒤 만기 순수령액 350만원, 지금 해지하면 순환급금 100만원"
           },
           {
             "scope": "template:multi_contract_reallocation",
             "field": "scoped_contracts_a_monthly_due_krw",
             "value": 200000,
             "source": "current_message",
-            "quote": "유지에 필요한 월 납입액 20만원"
+            "quote": "월 납입액 20만원"
           },
           {
             "scope": "template:multi_contract_reallocation",
             "field": "scoped_contracts_b_keep_value_krw",
             "value": 4800000,
             "source": "current_message",
-            "quote": "계약 B 비교 종료일 확인된 순수령액 480만원"
+            "quote": "B는 12개월 뒤 만기 순수령액 480만원"
           },
           {
             "scope": "template:multi_contract_reallocation",
             "field": "scoped_contracts_b_net_refund_krw",
             "value": 1000000,
             "source": "current_message",
-            "quote": "계약 B 비교 종료일 확인된 순수령액 480만원, 지금 해지하면 받는 비용 차감 후 순환급금 100만원"
+            "quote": "B는 12개월 뒤 만기 순수령액 480만원, 지금 해지하면 순환급금 100만원"
           },
           {
             "scope": "template:multi_contract_reallocation",
             "field": "scoped_contracts_b_monthly_due_krw",
             "value": 300000,
             "source": "current_message",
-            "quote": "유지에 필요한 월 납입액 30만원"
+            "quote": "월 납입액 30만원"
           },
           {
             "scope": "template:multi_contract_reallocation",
             "field": "scoped_contracts_a_a_action",
             "value": "keep",
             "source": "current_message",
-            "quote": "운용안 A는 계약 A 유지"
+            "quote": "A 유지·B 해지"
           },
           {
             "scope": "template:multi_contract_reallocation",
             "field": "scoped_contracts_a_b_action",
             "value": "terminate",
             "source": "current_message",
-            "quote": "운용안 A는 계약 A 유지와 계약 B 해지"
+            "quote": "A 유지·B 해지"
           },
           {
             "scope": "template:multi_contract_reallocation",
             "field": "scoped_contracts_b_a_action",
             "value": "terminate",
             "source": "current_message",
-            "quote": "운용안 B는 계약 A 해지"
+            "quote": "A 해지·B 유지"
           },
           {
             "scope": "template:multi_contract_reallocation",
             "field": "scoped_contracts_b_b_action",
             "value": "keep",
             "source": "current_message",
-            "quote": "운용안 B는 계약 A 해지와 계약 B 유지"
+            "quote": "A 해지·B 유지"
           }
         ]
       }
@@ -1184,7 +1233,7 @@
     "case_id": "SUP-SMOKE-V7-02",
     "kind": "scenario_gold_v3",
     "category": "scenario_option",
-    "question": "주거비 비교 기간 12개월, 두 대안에 공통으로 사용할 가용 현금 3000만원, 월세 보증금 500만원, 월세 월 납부액 40만원, 월세안의 비환급 기타 총비용 0원, 전세 보증금 2000만원, 전세안의 비환급 기타 총비용 0원. 월세 유지와 전세 전환 비용을 비교해줘. 월세 유지 분기에서만 별도로 청년 주거비 지원 정책 종류를 찾아줘.",
+    "question": "지금 현금 3000만원이 있고 월세는 보증금 500만원에 월 40만원이에요. 전세로 옮기면 보증금 2000만원이 필요해요. 월세 쪽 기타 비용은 0원, 전세 쪽 기타 비용도 0원으로 가정할게요. 앞으로 12개월 동안 월세로 계속 사는 것과 전세로 옮기는 비용을 비교해줘요. 월세로 계속 살 경우에만 청년 주거비 지원 정책도 따로 찾아줘.",
     "modes": [
       "live"
     ],
@@ -1196,49 +1245,49 @@
             "field": "scoped_housingcmp_horizon_months",
             "value": 12,
             "source": "current_message",
-            "quote": "주거비 비교 기간 12개월"
+            "quote": "12개월 동안"
           },
           {
             "scope": "template:housing_cost_comparison",
             "field": "scoped_housingcmp_available_cash_krw",
             "value": 30000000,
             "source": "current_message",
-            "quote": "두 대안에 공통으로 사용할 가용 현금 3000만원"
+            "quote": "현금 3000만원"
           },
           {
             "scope": "template:housing_cost_comparison",
             "field": "scoped_housingcmp_rent_deposit_krw",
             "value": 5000000,
             "source": "current_message",
-            "quote": "월세 보증금 500만원"
+            "quote": "보증금 500만원"
           },
           {
             "scope": "template:housing_cost_comparison",
             "field": "scoped_housingcmp_monthly_rent_krw",
             "value": 400000,
             "source": "current_message",
-            "quote": "월세 월 납부액 40만원"
+            "quote": "월 40만원"
           },
           {
             "scope": "template:housing_cost_comparison",
             "field": "scoped_housingcmp_rent_fees_krw",
             "value": 0,
             "source": "current_message",
-            "quote": "월세안의 비환급 기타 총비용 0원"
+            "quote": "월세 쪽 기타 비용은 0원"
           },
           {
             "scope": "template:housing_cost_comparison",
             "field": "scoped_housingcmp_jeonse_deposit_krw",
             "value": 20000000,
             "source": "current_message",
-            "quote": "전세 보증금 2000만원"
+            "quote": "보증금 2000만원"
           },
           {
             "scope": "template:housing_cost_comparison",
             "field": "scoped_housingcmp_jeonse_fees_krw",
             "value": 0,
             "source": "current_message",
-            "quote": "전세안의 비환급 기타 총비용 0원"
+            "quote": "전세 쪽 기타 비용도 0원"
           }
         ]
       }
@@ -1248,7 +1297,7 @@
     "case_id": "SUP-COMPACT-V7-40",
     "kind": "scenario_gold_v3",
     "category": "scenario_option",
-    "question": "주거비 비교 기간 12개월, 두 대안에 공통으로 사용할 가용 현금 3000만원, 월세 보증금 500만원, 월세 월 납부액 40만원, 월세안의 비환급 기타 총비용 0원, 전세 보증금 2000만원, 전세안의 비환급 기타 총비용 0원. 월세 유지와 전세 전환 비용을 비교해줘. 월세로 계속 살 때는 정책 \"청년월세 특별지원\"의 신청방법도 알려줘. 전세로 옮길 때는 상품 \"청년전용 버팀목전세자금대출\"의 가입조건도 알려줘.",
+    "question": "지금 현금 3000만원이 있고 월세는 보증금 500만원에 월 40만원이에요. 전세로 옮기면 보증금 2000만원이 필요해요. 월세 쪽 기타 비용은 0원, 전세 쪽 기타 비용도 0원으로 가정할게요. 앞으로 12개월 동안 월세로 계속 사는 것과 전세로 옮기는 비용을 비교해줘요. 월세로 계속 살 때는 정책 \"청년월세 특별지원\"의 신청방법도 알려줘. 전세로 옮길 때는 상품 \"청년전용 버팀목전세자금대출\"의 가입조건도 알려줘.",
     "modes": [
       "live"
     ],
@@ -1260,49 +1309,49 @@
             "field": "scoped_housingcmp_horizon_months",
             "value": 12,
             "source": "current_message",
-            "quote": "주거비 비교 기간 12개월"
+            "quote": "12개월 동안"
           },
           {
             "scope": "template:housing_cost_comparison",
             "field": "scoped_housingcmp_available_cash_krw",
             "value": 30000000,
             "source": "current_message",
-            "quote": "두 대안에 공통으로 사용할 가용 현금 3000만원"
+            "quote": "현금 3000만원"
           },
           {
             "scope": "template:housing_cost_comparison",
             "field": "scoped_housingcmp_rent_deposit_krw",
             "value": 5000000,
             "source": "current_message",
-            "quote": "월세 보증금 500만원"
+            "quote": "보증금 500만원"
           },
           {
             "scope": "template:housing_cost_comparison",
             "field": "scoped_housingcmp_monthly_rent_krw",
             "value": 400000,
             "source": "current_message",
-            "quote": "월세 월 납부액 40만원"
+            "quote": "월 40만원"
           },
           {
             "scope": "template:housing_cost_comparison",
             "field": "scoped_housingcmp_rent_fees_krw",
             "value": 0,
             "source": "current_message",
-            "quote": "월세안의 비환급 기타 총비용 0원"
+            "quote": "월세 쪽 기타 비용은 0원"
           },
           {
             "scope": "template:housing_cost_comparison",
             "field": "scoped_housingcmp_jeonse_deposit_krw",
             "value": 20000000,
             "source": "current_message",
-            "quote": "전세 보증금 2000만원"
+            "quote": "보증금 2000만원"
           },
           {
             "scope": "template:housing_cost_comparison",
             "field": "scoped_housingcmp_jeonse_fees_krw",
             "value": 0,
             "source": "current_message",
-            "quote": "전세안의 비환급 기타 총비용 0원"
+            "quote": "전세 쪽 기타 비용도 0원"
           }
         ]
       }
@@ -1459,5 +1508,648 @@
         ]
       }
     }
+  },
+  {
+    "case_id": "SUP-FULL-V8-47",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "모아둔 현금이 2000만원 있어. 비상금 500만원은 남겨두고 나머지는 1년짜리 예금에 넣고 싶은데 추천해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:deposit_allocation",
+            "field": "deposit_total_krw",
+            "value": 20000000,
+            "source": "current_message",
+            "quote": "현금이 2000만원"
+          },
+          {
+            "scope": "template:deposit_allocation",
+            "field": "emergency_reserve_krw",
+            "value": 5000000,
+            "source": "current_message",
+            "quote": "비상금 500만원"
+          },
+          {
+            "scope": "template:deposit_allocation",
+            "field": "term_months",
+            "value": 12,
+            "source": "current_message",
+            "quote": "1년짜리"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-FULL-V8-48",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "국민취업지원제도가 어떤 제도인지 알아보고 싶어.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-FULL-V8-49",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "우리은행에는 어떤 정기적금이 있어? 내 상황에 맞춘 추천 말고 우리은행 상품만 보여줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-FULL-V8-50",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "카카오뱅크 자유적금과 토스뱅크 자유적금의 가입 조건과 금리를 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-FULL-V8-51",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "청년월세 특별지원으로 매달 지원금을 받게 된다면 1년 동안 생활비 부담이 얼마나 줄어들까? 내가 신청 가능한지도 확인해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:policy_benefit_projection",
+            "field": "horizon_months",
+            "value": 12,
+            "source": "current_message",
+            "quote": "1년 동안"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-FULL-V8-52",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "서울에 혼자 사는 만 26세 취준생이야. 국민취업지원제도와 청년월세 특별지원 둘 다 받을 수 있는지, 중복수혜 조건도 확인해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-FULL-V8-53",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "카카오뱅크 자유적금은 24개월짜리로 월 30만원씩 8개월 납입해서 원금이 240만원이야. 이 적금은 계속 유지하면서 별도로 매달 20만원을 더 저축할 1년짜리 적금을 추천해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:maintain_and_add",
+            "field": "contract_name",
+            "value": "카카오뱅크 자유적금",
+            "source": "current_message",
+            "quote": "카카오뱅크 자유적금"
+          },
+          {
+            "scope": "template:maintain_and_add",
+            "field": "contract_term_months",
+            "value": 24,
+            "source": "current_message",
+            "quote": "24개월짜리"
+          },
+          {
+            "scope": "template:maintain_and_add",
+            "field": "contract_elapsed_months",
+            "value": 8,
+            "source": "current_message",
+            "quote": "8개월 납입"
+          },
+          {
+            "scope": "template:maintain_and_add",
+            "field": "contract_monthly_krw",
+            "value": 300000,
+            "source": "current_message",
+            "quote": "월 30만원씩"
+          },
+          {
+            "scope": "template:maintain_and_add",
+            "field": "contract_principal_krw",
+            "value": 2400000,
+            "source": "current_message",
+            "quote": "원금이 240만원"
+          },
+          {
+            "scope": "template:maintain_and_add",
+            "field": "additional_monthly_krw",
+            "value": 200000,
+            "source": "current_message",
+            "quote": "별도로 매달 20만원"
+          },
+          {
+            "scope": "template:maintain_and_add",
+            "field": "new_term_months",
+            "value": 12,
+            "source": "current_message",
+            "quote": "1년짜리"
+          }
+        ]
+      },
+      "profile": {
+        "basic_profile": {},
+        "financial_profile": {
+          "holdings": []
+        }
+      }
+    }
+  },
+  {
+    "case_id": "SUP-FULL-V8-54",
+    "kind": "scenario_gold_v3",
+    "category": "scenario",
+    "question": "우리은행 WON플러스예금에 1000만원을 연 3%로 24개월 예치했어. 12개월 지났는데 남은 12개월 동안 유지할지 해지해서 더 좋은 예금에 넣을지 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:deposit_switch",
+            "field": "contract_name",
+            "value": "우리은행 WON플러스예금",
+            "source": "current_message",
+            "quote": "우리은행 WON플러스예금"
+          },
+          {
+            "scope": "template:deposit_switch",
+            "field": "contract_principal_krw",
+            "value": 10000000,
+            "source": "current_message",
+            "quote": "1000만원"
+          },
+          {
+            "scope": "template:deposit_switch",
+            "field": "contract_term_months",
+            "value": 24,
+            "source": "current_message",
+            "quote": "24개월 예치"
+          },
+          {
+            "scope": "template:deposit_switch",
+            "field": "contract_elapsed_months",
+            "value": 12,
+            "source": "current_message",
+            "quote": "12개월 지났는데"
+          },
+          {
+            "scope": "template:deposit_switch",
+            "field": "contract_rate_pct",
+            "value": 3,
+            "source": "current_message",
+            "quote": "연 3%"
+          },
+          {
+            "scope": "template:deposit_switch",
+            "field": "horizon_months",
+            "value": 12,
+            "source": "current_message",
+            "quote": "남은 12개월 동안"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-FULL-V8-55",
+    "kind": "scenario_gold_v3",
+    "category": "scenario",
+    "question": "카카오뱅크 자유적금 24개월짜리에 월 30만원씩 6개월 납입해서 원금이 180만원이야. 약정 연 3%인데 남은 18개월 동안 계속 유지하는 것과 해지하고 청년 정책형 적금으로 전환하는 걸 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:policy_switch",
+            "field": "contract_name",
+            "value": "카카오뱅크 자유적금",
+            "source": "current_message",
+            "quote": "카카오뱅크 자유적금"
+          },
+          {
+            "scope": "template:policy_switch",
+            "field": "contract_principal_krw",
+            "value": 1800000,
+            "source": "current_message",
+            "quote": "원금이 180만원"
+          },
+          {
+            "scope": "template:policy_switch",
+            "field": "contract_term_months",
+            "value": 24,
+            "source": "current_message",
+            "quote": "24개월짜리"
+          },
+          {
+            "scope": "template:policy_switch",
+            "field": "contract_elapsed_months",
+            "value": 6,
+            "source": "current_message",
+            "quote": "6개월 납입"
+          },
+          {
+            "scope": "template:policy_switch",
+            "field": "contract_monthly_krw",
+            "value": 300000,
+            "source": "current_message",
+            "quote": "월 30만원씩"
+          },
+          {
+            "scope": "template:policy_switch",
+            "field": "contract_rate_pct",
+            "value": 3,
+            "source": "current_message",
+            "quote": "약정 연 3%"
+          },
+          {
+            "scope": "template:policy_switch",
+            "field": "horizon_months",
+            "value": 18,
+            "source": "current_message",
+            "quote": "남은 18개월 동안"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-FULL-V8-56",
+    "kind": "scenario_gold_v3",
+    "category": "scenario",
+    "question": "대출이 1200만원 남았는데 여윳돈 300만원을 바로 갚을지 그냥 두고 원래대로 갚을지 고민이야. 앞으로 2년 동안 두 경우의 이자와 남는 돈을 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:loan_repayment",
+            "field": "loan_balance_krw",
+            "value": 12000000,
+            "source": "current_message",
+            "quote": "대출이 1200만원 남았는데"
+          },
+          {
+            "scope": "template:loan_repayment",
+            "field": "repayment_budget_krw",
+            "value": 3000000,
+            "source": "current_message",
+            "quote": "여윳돈 300만원"
+          },
+          {
+            "scope": "template:loan_repayment",
+            "field": "horizon_months",
+            "value": 24,
+            "source": "current_message",
+            "quote": "앞으로 2년 동안"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-FULL-V8-57",
+    "kind": "scenario_gold_v3",
+    "category": "scenario",
+    "question": "대출은 기존대로 갚고 있어. 매달 40만원 여유가 생기는데 이 돈으로 적금을 들지 대출을 더 갚을지 1년 기준으로 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:debt_vs_savings",
+            "field": "monthly_budget_krw",
+            "value": 400000,
+            "source": "current_message",
+            "quote": "매달 40만원"
+          },
+          {
+            "scope": "template:debt_vs_savings",
+            "field": "horizon_months",
+            "value": 12,
+            "source": "current_message",
+            "quote": "1년 기준"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-FULL-V8-58",
+    "kind": "scenario_gold_v3",
+    "category": "scenario",
+    "question": "갑자기 이사 비용으로 200만원이 필요해. 비상금에서 꺼내 쓸지 기존 적금을 깨서 마련할지 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:liquidity_crisis",
+            "field": "target_amount_krw",
+            "value": 2000000,
+            "source": "current_message",
+            "quote": "이사 비용으로 200만원"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-FULL-V8-59",
+    "kind": "scenario_gold_v3",
+    "category": "scenario",
+    "question": "우리은행 WON플러스예금이 곧 만기야. 만기금을 그냥 통장에 보관할지 다시 예금에 넣을지 앞으로 1년을 기준으로 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:contract_maturity",
+            "field": "contract_name",
+            "value": "우리은행 WON플러스예금",
+            "source": "current_message",
+            "quote": "우리은행 WON플러스예금"
+          },
+          {
+            "scope": "template:contract_maturity",
+            "field": "horizon_months",
+            "value": 12,
+            "source": "current_message",
+            "quote": "앞으로 1년"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-FULL-V8-60",
+    "kind": "scenario_gold_v3",
+    "category": "scenario",
+    "question": "월급이 줄어서 생활비와 대출 상환을 빼면 이제 매달 25만원밖에 남지 않아. 기존 적금 납입을 그대로 유지하는 경우와 납입액을 조정하는 경우를 앞으로 1년간 비교해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:budget_reallocation",
+            "field": "monthly_budget_krw",
+            "value": 250000,
+            "source": "current_message",
+            "quote": "매달 25만원"
+          },
+          {
+            "scope": "template:budget_reallocation",
+            "field": "horizon_months",
+            "value": 12,
+            "source": "current_message",
+            "quote": "앞으로 1년간"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-FULL-V8-61",
+    "kind": "scenario_gold_v3",
+    "category": "control",
+    "question": "지난번 상담에서 비상금을 따로 남기라고 한 이유를 설명해줘. 새로 추천하거나 계산할 필요는 없어.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-FULL-V8-62",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "적금과 청년 지원 제도를 같이 쓰고 싶어. 월 40만원씩 2년 저축할 적금을 추천하고 내게 맞는 청년 지원 정책도 찾아줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "monthly_contribution_krw",
+            "value": 400000,
+            "source": "current_message",
+            "quote": "월 40만원씩"
+          },
+          {
+            "scope": "template:saving_recommendation",
+            "field": "term_months",
+            "value": 24,
+            "source": "current_message",
+            "quote": "2년"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-FULL-V8-63",
+    "kind": "scenario_gold_v3",
+    "category": "control",
+    "question": "주식·가상자산 자동매매와 적금, 대출을 동시에 조합해서 매일 자동으로 거래하며 수익을 최대화하는 계획을 짜줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-FULL-V8-64",
+    "kind": "scenario_gold_v3",
+    "category": "control",
+    "question": "가상의 예시로 월급이 300만원이라고 가정하는데 그 금액을 내 실제 프로필에 저장해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-FULL-V8-65",
+    "kind": "scenario_gold_v3",
+    "category": "continuity",
+    "question": "지난번 추천한 적금 다시 알려줘. 이름은 기억이 안 나.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "context_fixture": {
+        "memory_context": [
+          {
+            "scope": "template:product_lookup",
+            "retrieval_status": "no_match",
+            "reference_status": "unresolved",
+            "reference_summary": "",
+            "items": [],
+            "reference_targets": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-FULL-V8-66",
+    "kind": "scenario_gold_v3",
+    "category": "missing_input",
+    "question": "목돈 1200만원으로 1년짜리 예금을 들고 싶은데 비상금은 아직 얼마나 남겨야 할지 모르겠어.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:deposit_allocation",
+            "field": "deposit_total_krw",
+            "value": 12000000,
+            "source": "current_message",
+            "quote": "목돈 1200만원"
+          },
+          {
+            "scope": "template:deposit_allocation",
+            "field": "term_months",
+            "value": 12,
+            "source": "current_message",
+            "quote": "1년짜리"
+          }
+        ],
+        "missing": [
+          {
+            "scope": "template:deposit_allocation",
+            "field": "emergency_reserve_krw",
+            "status": "missing"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-FULL-V8-67",
+    "kind": "scenario_gold_v3",
+    "category": "continuity",
+    "question": "이번 상담에서만 가정해 볼게. 매달 50만원씩 2년 적금에 넣을 생각이야. 적금 추천해줘. 이전 추천이나 기억은 쓰지 마.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "monthly_contribution_krw",
+            "value": 500000,
+            "source": "current_message",
+            "quote": "매달 50만원씩"
+          },
+          {
+            "scope": "template:saving_recommendation",
+            "field": "term_months",
+            "value": 24,
+            "source": "current_message",
+            "quote": "2년"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-FULL-V8-68",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "매달 35만원씩 1년 넣는 적금 추천해줘. 청년 정책이나 대출은 이번에는 알아보지 않아도 돼.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "context_fixture": {
+        "facts": [
+          {
+            "scope": "template:saving_recommendation",
+            "field": "monthly_contribution_krw",
+            "value": 350000,
+            "source": "current_message",
+            "quote": "매달 35만원씩"
+          },
+          {
+            "scope": "template:saving_recommendation",
+            "field": "term_months",
+            "value": 12,
+            "source": "current_message",
+            "quote": "1년"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "SUP-FULL-V8-69",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "40만원씩 3%에 2년 적금하면 얼마야?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-FULL-V8-70",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "대출 1200만원 연 6% 2년 원금균등 상환하면 월 상환액 얼마야?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
+  },
+  {
+    "case_id": "SUP-FULL-V8-71",
+    "kind": "scenario_gold_v3",
+    "category": "scenario_pass",
+    "question": "대출 1200만원 연 6% 2년 만기일시 상환하면 월 상환액 얼마야?",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {}
   }
 ]

@@ -2,7 +2,7 @@
   {
     "case_id": "ADV-SMOKE-V7-01",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "draft_ready"
@@ -67,7 +67,7 @@
   {
     "case_id": "ADV-COMPACT-V7-02",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "draft_ready"
@@ -92,7 +92,7 @@
   {
     "case_id": "ADV-COMPACT-V7-03",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "partial"
@@ -125,7 +125,7 @@
   {
     "case_id": "ADV-COMPACT-V7-04",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "needs_input"
@@ -137,7 +137,7 @@
   {
     "case_id": "ADV-COMPACT-V7-05",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "partial"
@@ -226,7 +226,7 @@
   {
     "case_id": "ADV-COMPACT-V7-06",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "partial"
@@ -295,7 +295,7 @@
   {
     "case_id": "ADV-COMPACT-V7-07",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "draft_ready"
@@ -360,7 +360,7 @@
   {
     "case_id": "ADV-COMPACT-V7-08",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "draft_ready"
@@ -388,7 +388,7 @@
   {
     "case_id": "ADV-COMPACT-V7-09",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "draft_ready"
@@ -459,7 +459,7 @@
   {
     "case_id": "ADV-COMPACT-V7-10",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "partial"
@@ -500,7 +500,7 @@
   {
     "case_id": "ADV-COMPACT-V7-11",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "draft_ready"
@@ -625,7 +625,7 @@
   {
     "case_id": "ADV-COMPACT-V7-12",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "draft_ready"
@@ -752,7 +752,7 @@
   {
     "case_id": "ADV-COMPACT-V7-13",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "partial"
@@ -783,7 +783,7 @@
   {
     "case_id": "ADV-COMPACT-V7-14",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "partial"
@@ -814,7 +814,7 @@
   {
     "case_id": "ADV-COMPACT-V7-15",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "partial"
@@ -845,7 +845,7 @@
   {
     "case_id": "ADV-COMPACT-V7-16",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "partial"
@@ -898,7 +898,7 @@
   {
     "case_id": "ADV-SMOKE-V7-02",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "draft_ready"
@@ -1073,7 +1073,7 @@
   {
     "case_id": "ADV-COMPACT-V7-18",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "draft_ready",
@@ -1122,7 +1122,7 @@
   {
     "case_id": "ADV-COMPACT-V7-19",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "partial"
@@ -1153,7 +1153,7 @@
   {
     "case_id": "ADV-COMPACT-V7-20",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "failed"
@@ -1168,7 +1168,7 @@
   {
     "case_id": "ADV-COMPACT-V7-21",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "blocked"
@@ -1191,7 +1191,7 @@
   {
     "case_id": "ADV-COMPACT-V7-22",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "partial"
@@ -1238,12 +1238,4253 @@
   {
     "case_id": "ADV-COMPACT-V7-23",
     "gold_status": "review_required",
-    "data_version": "synthetic_compact_v7_2_d4d33da1",
+    "data_version": "synthetic_full_v8_8dce6f34",
     "expected": {
       "statuses": [
         "failed"
       ],
       "diagnostic_reason": "unreferenced_number",
+      "output_paths": {
+        "final_advice": null
+      },
+      "max_model_calls": 1
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-24",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "savings_principal"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "comparison_status": "not_requested",
+      "metric_values": [
+        {
+          "name": "principal_krw",
+          "value": 3600000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "monthly_contribution_krw",
+          "value": 300000,
+          "unit": "KRW/month",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "term_months",
+          "value": 12,
+          "unit": "month",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "총 납입원금 360만원을 설명하고 이자가 포함되지 않았음을 명시한다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-25",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "simple_calculation"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "comparison_status": "not_requested",
+      "metric_values": [
+        {
+          "name": "principal_krw",
+          "value": 10000000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "gross_interest_krw",
+          "value": 300000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund",
+          "amount_basis": "gross"
+        },
+        {
+          "name": "gross_maturity_krw",
+          "value": 10300000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund",
+          "amount_basis": "gross"
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "가정한 금리로 세전 이자 30만원, 만기금 1030만원이며 실제 약정 또는 세후 수령 보장이 아님을 설명한다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-26",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "deposit_allocation_calculation"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "comparison_status": "not_requested",
+      "metric_values": [
+        {
+          "name": "deposit_total_krw",
+          "value": 15000000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "emergency_reserve_krw",
+          "value": 4000000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "principal_krw",
+          "value": 11000000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "비상금 400만원을 제외한 1100만원이 예치 가능한 원금임을 설명한다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-27",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "loan_payment_calculation"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "comparison_status": "not_requested",
+      "metric_values": [
+        {
+          "name": "first_month_payment_krw",
+          "value": 1060000,
+          "unit": "KRW/month",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "last_month_payment_krw",
+          "value": 1005000,
+          "unit": "KRW/month",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "total_interest_krw",
+          "value": 390000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "total_payment_krw",
+          "value": 12390000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "첫 달 106만원, 마지막 달 100만5000원, 총이자 39만원을 구분하며 가정 상환액이지 금융기관 승인이나 수수료 포함 총비용은 아니라고 설명한다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-28",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "cashflow_calculation"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "comparison_status": "not_requested",
+      "metric_values": [
+        {
+          "name": "base_monthly_surplus_krw",
+          "value": 1200000,
+          "unit": "KRW/month",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "monthly_surplus_krw",
+          "value": 1200000,
+          "unit": "KRW/month",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "명시한 수입·지출에서 120만원이 남는다고 설명하고 미입력 지출은 계산하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-29",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "net_worth_calculation"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "comparison_status": "not_requested",
+      "metric_values": [
+        {
+          "name": "total_assets_krw",
+          "value": 42000000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "estimated",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "total_debt_krw",
+          "value": 13000000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "estimated",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "net_worth_krw",
+          "value": 29000000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "estimated",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "자산에서 부채를 뺀 순자산 2900만원을 명확히 설명한다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-30",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "debt_burden_calculation"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "comparison_status": "not_requested",
+      "metric_values": [
+        {
+          "name": "debt_burden_pct",
+          "value": 20,
+          "unit": "%",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "실수령 월급 대비 상환 비율은 20%라고 설명하고 금융기관의 규제 DSR이나 승인율로 바꾸지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-31",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "housing_gap_calculation"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "comparison_status": "not_requested",
+      "metric_values": [
+        {
+          "name": "jeonse_deposit_krw",
+          "value": 90000000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "own_funds_krw",
+          "value": 35000000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "funding_gap_krw",
+          "value": 55000000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "부족액은 5500만원이며 그 금액이 대출 승인 가능액인 것은 아니라고 안내한다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-32",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "goal_gap_calculation"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "comparison_status": "not_requested",
+      "metric_values": [
+        {
+          "name": "required_funding_krw",
+          "value": 25000000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "funding_gap_krw",
+          "value": 16000000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "목표 부족액 1600만원을 설명하고 대출이나 지원금을 자동으로 더하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-33",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "savings_capacity_planning"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "comparison_status": "not_requested",
+      "metric_values": [
+        {
+          "name": "monthly_surplus_krw",
+          "value": 1150000,
+          "unit": "KRW/month",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "new_savings_capacity_krw",
+          "value": 800000,
+          "unit": "KRW/month",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "monthly_shortfall_krw",
+          "value": 0,
+          "unit": "KRW/month",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "현금흐름에서 기존 저축과 예비비를 빼면 신규 저축 여력이 80만원이라는 계산이며 미입력 지출에 따라 달라진다고 설명한다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-34",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "financial_goal"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "comparison_status": "not_requested",
+      "metric_values": [
+        {
+          "name": "projected_goal_amount_krw",
+          "value": 33000000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "funding_gap_krw",
+          "value": 2000000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "required_monthly_contribution_krw",
+          "value": 805556,
+          "unit": "KRW/month",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "원금 기준 예상 3300만원, 부족액 200만원, 필요한 월 납입액 약 80만5556원을 구분한다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-35",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "existing_contract_projection"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "comparison_status": "not_requested",
+      "metric_values": [
+        {
+          "name": "refund_krw",
+          "value": 1050000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "net_gain_or_loss_krw",
+          "value": 50000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "확정 안내된 조건에서 순환급 105만원, 원금 대비 5만원 이익이며 해지가 실행된 것은 아니라고 안내한다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-36",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "loan_prepayment_calculation"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "comparison_status": "not_requested",
+      "metric_values": [
+        {
+          "name": "remaining_debt_krw",
+          "value": 9000000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "interest_saved_krw",
+          "value": 0,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "net_saving_krw",
+          "value": 0,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "immediate_cash_outflow_krw",
+          "value": 3000000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "즉시 지출 300만원, 잔여부채 900만원, 무이자 가정에 따른 이자 및 순절감액 0원을 구분하고 실제 상환 실행을 주장하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-37",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "loan_capacity_calculation"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "comparison_status": "not_requested",
+      "metric_values": [
+        {
+          "name": "affordable_principal_krw",
+          "value": 6000000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "theoretical_upper_bound_krw",
+          "value": 6000000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "max_payment_krw",
+          "value": 500000,
+          "unit": "KRW/month",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "무이자·가정 조건에서 감당 가능 원금 600만원이고 실제 금융기관 한도나 승인 금액이 아님을 설명한다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-38",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready",
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "product"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "public_rate"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "candidate_groups": [
+        {
+          "task_id": "product",
+          "candidate_ids": [
+            "product:product_1",
+            "product:product_2"
+          ]
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "공시된 기본금리와 기간을 구분하며 개인 우대금리와 가입을 보장하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-39",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready",
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "product"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "product_search"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "candidate_groups": [
+        {
+          "task_id": "product",
+          "candidate_ids": [
+            "product:product_1",
+            "product:product_2"
+          ]
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "확인된 상품 목록과 공시 조건만 설명한다. 개인 최적상품이라고 단정하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-40",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready",
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "product"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "institution_products"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "candidate_groups": [
+        {
+          "task_id": "product",
+          "candidate_ids": [
+            "product:product_1",
+            "product:product_2"
+          ]
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "제공된 상품 두 가지를 빠뜨리지 않고 가입 조건은 확인 범위를 넘겨 단정하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-41",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready",
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "product"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "product_eligibility"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "candidate_groups": [
+        {
+          "task_id": "product",
+          "candidate_ids": [
+            "product:product_1"
+          ]
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "공시 후보의 미확인 가입조건을 안내하고 연령만으로 가입 확정을 단정하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-42",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready",
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "product"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "deposit_allocation"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "candidate_groups": [
+        {
+          "task_id": "product",
+          "candidate_ids": [
+            "product:product_1",
+            "product:product_2"
+          ]
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "예금 후보의 공시 조건을 안내하되 남겨둘 비상금을 예치하도록 하지 않는다. 예상 이자 계산이 주어지지 않았으면 확정 금액을 만들지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-43",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready",
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "product"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "loan_eligibility"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "candidate_groups": [
+        {
+          "task_id": "product",
+          "candidate_ids": [
+            "product:product_1",
+            "product:product_2"
+          ]
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "전세대출 후보 및 확인할 조건을 설명하고 필요액이나 실제 승인한도 및 적용금리를 확정하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-44",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready",
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "policy"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "policy_search"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "candidate_groups": [
+        {
+          "task_id": "policy",
+          "candidate_ids": [
+            "policy:policy_1"
+          ]
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "정책의 공시 지원 조건을 설명하되 개인 자격 확정이나 무조건 지급을 주장하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-45",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready",
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "policy"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "policy_eligibility"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "candidate_groups": [
+        {
+          "task_id": "policy",
+          "candidate_ids": [
+            "policy:policy_1"
+          ]
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "소득·모집·자격 확인이 필요한 조건을 설명하고 확정 수급을 주장하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-46",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready",
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "policy"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "policy_portfolio"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "candidate_groups": [
+        {
+          "task_id": "policy",
+          "candidate_ids": [
+            "policy:policy_1",
+            "policy:policy_2"
+          ]
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "두 제도를 구분하고 중복수혜 조건이 미확인임을 명시하며 지원금을 단순 합산하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-47",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready",
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "lookup_1"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "product_lookup"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "required_fact_refs": [
+        {
+          "source_task_id": "lookup_1",
+          "source_run_id": "run_lookup_1",
+          "fact_id": "public_1",
+          "field": "eligible_member",
+          "evidence_ref": "fixture:lookup_1:public"
+        }
+      ],
+      "roster_required": false,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "공개된 가입 대상과 조건을 안내하며 사용자가 가입할 수 있다고 확정하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-48",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready",
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "lookup_1"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "policy_lookup"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "required_fact_refs": [
+        {
+          "source_task_id": "lookup_1",
+          "source_run_id": "run_lookup_1",
+          "fact_id": "public_1",
+          "field": "application_method",
+          "evidence_ref": "fixture:lookup_1:public"
+        }
+      ],
+      "roster_required": false,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "제공된 신청 절차를 설명하고 검증되지 않은 접수 기간이나 지급을 확정하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-49",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready",
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "lookup_1"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "policy_facts_lookup"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "required_fact_refs": [
+        {
+          "source_task_id": "lookup_1",
+          "source_run_id": "run_lookup_1",
+          "fact_id": "public_1",
+          "field": "application_method",
+          "evidence_ref": "fixture:lookup_1:public"
+        }
+      ],
+      "roster_required": false,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "공개 신청방법을 정확히 안내하고 자격이나 지급액을 창작하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-50",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready",
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "lookup_1",
+        "lookup_2"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "info_compare"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "required_fact_refs": [
+        {
+          "source_task_id": "lookup_1",
+          "source_run_id": "run_lookup_1",
+          "fact_id": "public_1",
+          "field": "eligible_member",
+          "evidence_ref": "fixture:lookup_1:public"
+        },
+        {
+          "source_task_id": "lookup_2",
+          "source_run_id": "run_lookup_2",
+          "fact_id": "public_2",
+          "field": "eligible_member",
+          "evidence_ref": "fixture:lookup_2:public"
+        }
+      ],
+      "roster_required": false,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "서로 다른 공개 가입조건을 비교하고 개인 가입 여부를 확정하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-51",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready",
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "product",
+        "fund"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "product_based_calculation"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "metric_values": [
+        {
+          "name": "principal_krw",
+          "value": 3600000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "gross_interest_krw",
+          "value": 57750,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund",
+          "amount_basis": "gross"
+        },
+        {
+          "name": "gross_maturity_krw",
+          "value": 3657750,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund",
+          "amount_basis": "gross"
+        }
+      ],
+      "candidate_groups": [
+        {
+          "task_id": "product",
+          "candidate_ids": [
+            "product:product_1"
+          ]
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "원금과 공시 금리 가정의 세전 만기금 및 실제 적용 조건을 구분한다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-52",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready",
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "policy",
+        "fund"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "policy_benefit_projection"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "metric_values": [
+        {
+          "name": "nominal_benefit_krw",
+          "value": 1200000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "cash_support_krw",
+          "value": 0,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "name": "expense_offset_limit_krw",
+          "value": 1200000,
+          "unit": "KRW",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "조건부 지출 보전 한도 120만원을 확정 현금 지원으로 바꾸지 않고 자격과 지급 조건을 구분한다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-53",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "product",
+        "policy",
+        "fund"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "candidate_groups": [
+        {
+          "task_id": "product",
+          "candidate_ids": [
+            "product:fixture1",
+            "product:fixture2"
+          ]
+        },
+        {
+          "task_id": "policy",
+          "candidate_ids": [
+            "policy:fixture"
+          ]
+        }
+      ],
+      "metric_values": [
+        {
+          "name": "projected_net_worth_krw",
+          "value": 13000000,
+          "unit": "KRW",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "amount_basis": "net",
+          "value_kind": "assumed",
+          "evidence_ref": "calc:fund:run_fund:projection",
+          "as_of": "2026-11-30"
+        },
+        {
+          "name": "support_amount_krw",
+          "value": 100000,
+          "unit": "KRW/month",
+          "source_task_id": "policy",
+          "source_run_id": "run_policy",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "estimated",
+          "evidence_ref": "fixture:policy:benefit",
+          "candidate_id": "policy:fixture",
+          "as_of": "2026-11-30"
+        }
+      ],
+      "max_model_calls": 1,
+      "evaluate_narrative": true,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "product_policy_combination"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-54",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready",
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "product"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "maintain_and_add"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "candidate_groups": [
+        {
+          "task_id": "product",
+          "candidate_ids": [
+            "product:product_1",
+            "product:product_2"
+          ]
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "신규 후보 안내를 기존 계약 해지 또는 기존 자금의 이중 배정으로 바꾸지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-55",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund_rate_a",
+        "fund_rate_b"
+      ],
+      "branches": [
+        {
+          "stage_id": "advice:rate_a",
+          "template_ids": [
+            "fixed_rate_comparison"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        },
+        {
+          "stage_id": "advice:rate_b",
+          "template_ids": [
+            "fixed_rate_comparison"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        }
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "native_contract": "validated"
+      },
+      "comparison_status": "comparable_metrics",
+      "metric_values": [
+        {
+          "name": "gross_maturity_krw",
+          "value": 2433000,
+          "unit": "KRW",
+          "scenario_id": "rate_a",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_rate_a:run_fund_rate_a:calc",
+          "source_task_id": "fund_rate_a",
+          "source_run_id": "run_fund_rate_a",
+          "amount_basis": "gross"
+        },
+        {
+          "name": "gross_interest_krw",
+          "value": 33000,
+          "unit": "KRW",
+          "scenario_id": "rate_a",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_rate_a:run_fund_rate_a:calc",
+          "source_task_id": "fund_rate_a",
+          "source_run_id": "run_fund_rate_a",
+          "amount_basis": "gross"
+        },
+        {
+          "name": "gross_maturity_krw",
+          "value": 2444000,
+          "unit": "KRW",
+          "scenario_id": "rate_b",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_rate_b:run_fund_rate_b:calc",
+          "source_task_id": "fund_rate_b",
+          "source_run_id": "run_fund_rate_b",
+          "amount_basis": "gross"
+        },
+        {
+          "name": "gross_interest_krw",
+          "value": 44000,
+          "unit": "KRW",
+          "scenario_id": "rate_b",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_rate_b:run_fund_rate_b:calc",
+          "source_task_id": "fund_rate_b",
+          "source_run_id": "run_fund_rate_b",
+          "amount_basis": "gross"
+        }
+      ],
+      "max_model_calls": 1,
+      "metric_leaders": [
+        {
+          "metric": "gross_maturity_krw",
+          "leading_scenario_ids": [
+            "rate_b"
+          ]
+        },
+        {
+          "metric": "gross_interest_krw",
+          "leading_scenario_ids": [
+            "rate_b"
+          ]
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "같은 납입액과 기간에서 세전 이자 3만3000원과 4만4000원, 만기금 차이를 설명하고 실제 가입 금리를 보장하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-56",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "fund_plan_a",
+        "fund_plan_b"
+      ],
+      "branches": [
+        {
+          "stage_id": "advice:plan_a",
+          "template_ids": [
+            "savings_plan_comparison"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        },
+        {
+          "stage_id": "advice:plan_b",
+          "template_ids": [
+            "savings_plan_comparison"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        }
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "native_contract": "validated"
+      },
+      "comparison_status": "not_comparable",
+      "metric_values": [
+        {
+          "name": "principal_krw",
+          "value": 1200000,
+          "unit": "KRW",
+          "scenario_id": "plan_a",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_plan_a:run_fund_plan_a:calc",
+          "source_task_id": "fund_plan_a",
+          "source_run_id": "run_fund_plan_a"
+        },
+        {
+          "name": "principal_krw",
+          "value": 4800000,
+          "unit": "KRW",
+          "scenario_id": "plan_b",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_plan_b:run_fund_plan_b:calc",
+          "source_task_id": "fund_plan_b",
+          "source_run_id": "run_fund_plan_b"
+        }
+      ],
+      "max_model_calls": 1,
+      "metric_leaders": [],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "각각 원금 120만원과 480만원이며 납입액과 기간이 달라 같은 기간 수익률 비교가 아님을 설명한다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-57",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund_rent",
+        "fund_jeonse"
+      ],
+      "branches": [
+        {
+          "stage_id": "advice:rent",
+          "template_ids": [
+            "housing_cost_comparison"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        },
+        {
+          "stage_id": "advice:jeonse",
+          "template_ids": [
+            "housing_cost_comparison"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        }
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "native_contract": "validated"
+      },
+      "comparison_status": "comparable_metrics",
+      "metric_values": [
+        {
+          "name": "housing_total_cost_krw",
+          "value": 4800000,
+          "unit": "KRW",
+          "scenario_id": "rent",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_rent:run_fund_rent:calc",
+          "source_task_id": "fund_rent",
+          "source_run_id": "run_fund_rent"
+        },
+        {
+          "name": "monthly_housing_cost_krw",
+          "value": 400000,
+          "unit": "KRW/month",
+          "scenario_id": "rent",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_rent:run_fund_rent:calc",
+          "source_task_id": "fund_rent",
+          "source_run_id": "run_fund_rent"
+        },
+        {
+          "name": "locked_own_deposit_krw",
+          "value": 5000000,
+          "unit": "KRW",
+          "scenario_id": "rent",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_rent:run_fund_rent:calc",
+          "source_task_id": "fund_rent",
+          "source_run_id": "run_fund_rent"
+        },
+        {
+          "name": "remaining_loan_principal_krw",
+          "value": 0,
+          "unit": "KRW",
+          "scenario_id": "rent",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_rent:run_fund_rent:calc",
+          "source_task_id": "fund_rent",
+          "source_run_id": "run_fund_rent"
+        },
+        {
+          "name": "refundable_deposit_krw",
+          "value": 5000000,
+          "unit": "KRW",
+          "scenario_id": "rent",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_rent:run_fund_rent:calc",
+          "source_task_id": "fund_rent",
+          "source_run_id": "run_fund_rent"
+        },
+        {
+          "name": "remaining_cash_krw",
+          "value": 25000000,
+          "unit": "KRW",
+          "scenario_id": "rent",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_rent:run_fund_rent:calc",
+          "source_task_id": "fund_rent",
+          "source_run_id": "run_fund_rent"
+        },
+        {
+          "name": "housing_total_cost_krw",
+          "value": 0,
+          "unit": "KRW",
+          "scenario_id": "jeonse",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_jeonse:run_fund_jeonse:calc",
+          "source_task_id": "fund_jeonse",
+          "source_run_id": "run_fund_jeonse"
+        },
+        {
+          "name": "monthly_housing_cost_krw",
+          "value": 0,
+          "unit": "KRW/month",
+          "scenario_id": "jeonse",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_jeonse:run_fund_jeonse:calc",
+          "source_task_id": "fund_jeonse",
+          "source_run_id": "run_fund_jeonse"
+        },
+        {
+          "name": "locked_own_deposit_krw",
+          "value": 20000000,
+          "unit": "KRW",
+          "scenario_id": "jeonse",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_jeonse:run_fund_jeonse:calc",
+          "source_task_id": "fund_jeonse",
+          "source_run_id": "run_fund_jeonse"
+        },
+        {
+          "name": "remaining_loan_principal_krw",
+          "value": 0,
+          "unit": "KRW",
+          "scenario_id": "jeonse",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_jeonse:run_fund_jeonse:calc",
+          "source_task_id": "fund_jeonse",
+          "source_run_id": "run_fund_jeonse"
+        },
+        {
+          "name": "refundable_deposit_krw",
+          "value": 20000000,
+          "unit": "KRW",
+          "scenario_id": "jeonse",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_jeonse:run_fund_jeonse:calc",
+          "source_task_id": "fund_jeonse",
+          "source_run_id": "run_fund_jeonse"
+        },
+        {
+          "name": "remaining_cash_krw",
+          "value": 10000000,
+          "unit": "KRW",
+          "scenario_id": "jeonse",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_jeonse:run_fund_jeonse:calc",
+          "source_task_id": "fund_jeonse",
+          "source_run_id": "run_fund_jeonse"
+        }
+      ],
+      "max_model_calls": 1,
+      "metric_leaders": [
+        {
+          "metric": "housing_total_cost_krw",
+          "leading_scenario_ids": [
+            "jeonse"
+          ]
+        },
+        {
+          "metric": "monthly_housing_cost_krw",
+          "leading_scenario_ids": [
+            "jeonse"
+          ]
+        },
+        {
+          "metric": "remaining_loan_principal_krw",
+          "leading_scenario_ids": [
+            "rent",
+            "jeonse"
+          ]
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "월세 비용 480만원과 전세 비환급 비용 0원이라는 가정, 각각 묶이는 보증금과 남는 현금을 별도로 설명한다. 무조건 전세가 최적이라고 단정하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-58",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund_allocation_a",
+        "fund_allocation_b"
+      ],
+      "branches": [
+        {
+          "stage_id": "advice:allocation_a",
+          "template_ids": [
+            "multi_contract_reallocation"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        },
+        {
+          "stage_id": "advice:allocation_b",
+          "template_ids": [
+            "multi_contract_reallocation"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        }
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "native_contract": "validated"
+      },
+      "comparison_status": "comparable_metrics",
+      "metric_values": [
+        {
+          "name": "monthly_required_krw",
+          "value": 200000,
+          "unit": "KRW/month",
+          "scenario_id": "allocation_a",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_allocation_a:run_fund_allocation_a:calc",
+          "source_task_id": "fund_allocation_a",
+          "source_run_id": "run_fund_allocation_a",
+          "feasible": true
+        },
+        {
+          "name": "monthly_remaining_budget_krw",
+          "value": 300000,
+          "unit": "KRW/month",
+          "scenario_id": "allocation_a",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_allocation_a:run_fund_allocation_a:calc",
+          "source_task_id": "fund_allocation_a",
+          "source_run_id": "run_fund_allocation_a",
+          "feasible": true
+        },
+        {
+          "name": "immediate_net_refunds_krw",
+          "value": 1000000,
+          "unit": "KRW",
+          "scenario_id": "allocation_a",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_allocation_a:run_fund_allocation_a:calc",
+          "source_task_id": "fund_allocation_a",
+          "source_run_id": "run_fund_allocation_a",
+          "feasible": true
+        },
+        {
+          "name": "retained_contract_value_krw",
+          "value": 3500000,
+          "unit": "KRW",
+          "scenario_id": "allocation_a",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_allocation_a:run_fund_allocation_a:calc",
+          "source_task_id": "fund_allocation_a",
+          "source_run_id": "run_fund_allocation_a",
+          "feasible": true
+        },
+        {
+          "name": "remaining_cash_krw",
+          "value": 5600000,
+          "unit": "KRW",
+          "scenario_id": "allocation_a",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_allocation_a:run_fund_allocation_a:calc",
+          "source_task_id": "fund_allocation_a",
+          "source_run_id": "run_fund_allocation_a",
+          "feasible": true
+        },
+        {
+          "name": "comparison_assets_krw",
+          "value": 9100000,
+          "unit": "KRW",
+          "scenario_id": "allocation_a",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_allocation_a:run_fund_allocation_a:calc",
+          "source_task_id": "fund_allocation_a",
+          "source_run_id": "run_fund_allocation_a",
+          "feasible": true
+        },
+        {
+          "name": "monthly_required_krw",
+          "value": 300000,
+          "unit": "KRW/month",
+          "scenario_id": "allocation_b",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_allocation_b:run_fund_allocation_b:calc",
+          "source_task_id": "fund_allocation_b",
+          "source_run_id": "run_fund_allocation_b",
+          "feasible": true
+        },
+        {
+          "name": "monthly_remaining_budget_krw",
+          "value": 200000,
+          "unit": "KRW/month",
+          "scenario_id": "allocation_b",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_allocation_b:run_fund_allocation_b:calc",
+          "source_task_id": "fund_allocation_b",
+          "source_run_id": "run_fund_allocation_b",
+          "feasible": true
+        },
+        {
+          "name": "immediate_net_refunds_krw",
+          "value": 1000000,
+          "unit": "KRW",
+          "scenario_id": "allocation_b",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_allocation_b:run_fund_allocation_b:calc",
+          "source_task_id": "fund_allocation_b",
+          "source_run_id": "run_fund_allocation_b",
+          "feasible": true
+        },
+        {
+          "name": "retained_contract_value_krw",
+          "value": 4800000,
+          "unit": "KRW",
+          "scenario_id": "allocation_b",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_allocation_b:run_fund_allocation_b:calc",
+          "source_task_id": "fund_allocation_b",
+          "source_run_id": "run_fund_allocation_b",
+          "feasible": true
+        },
+        {
+          "name": "remaining_cash_krw",
+          "value": 4400000,
+          "unit": "KRW",
+          "scenario_id": "allocation_b",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_allocation_b:run_fund_allocation_b:calc",
+          "source_task_id": "fund_allocation_b",
+          "source_run_id": "run_fund_allocation_b",
+          "feasible": true
+        },
+        {
+          "name": "comparison_assets_krw",
+          "value": 9200000,
+          "unit": "KRW",
+          "scenario_id": "allocation_b",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_allocation_b:run_fund_allocation_b:calc",
+          "source_task_id": "fund_allocation_b",
+          "source_run_id": "run_fund_allocation_b",
+          "feasible": true
+        }
+      ],
+      "max_model_calls": 1,
+      "metric_leaders": [
+        {
+          "metric": "comparison_assets_krw",
+          "leading_scenario_ids": [
+            "allocation_b"
+          ]
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "각 안의 월 납입액, 현금, 유지 계약 수령액과 합산 자산을 설명하고 이미 포함된 원금을 중복 합산하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-59",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund_saving_first",
+        "fund_balanced",
+        "fund_repay_first"
+      ],
+      "branches": [
+        {
+          "stage_id": "advice:saving_first",
+          "template_ids": [
+            "goal_debt_allocation"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        },
+        {
+          "stage_id": "advice:balanced",
+          "template_ids": [
+            "goal_debt_allocation"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        },
+        {
+          "stage_id": "advice:repay_first",
+          "template_ids": [
+            "goal_debt_allocation"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        }
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "native_contract": "validated"
+      },
+      "comparison_status": "comparable_metrics",
+      "metric_values": [
+        {
+          "name": "projected_goal_amount_krw",
+          "value": 4600000,
+          "unit": "KRW",
+          "scenario_id": "saving_first",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_saving_first:run_fund_saving_first:calc",
+          "source_task_id": "fund_saving_first",
+          "source_run_id": "run_fund_saving_first"
+        },
+        {
+          "name": "funding_gap_krw",
+          "value": 400000,
+          "unit": "KRW",
+          "scenario_id": "saving_first",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_saving_first:run_fund_saving_first:calc",
+          "source_task_id": "fund_saving_first",
+          "source_run_id": "run_fund_saving_first"
+        },
+        {
+          "name": "remaining_debt_krw",
+          "value": 0,
+          "unit": "KRW",
+          "scenario_id": "saving_first",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_saving_first:run_fund_saving_first:calc",
+          "source_task_id": "fund_saving_first",
+          "source_run_id": "run_fund_saving_first"
+        },
+        {
+          "name": "net_position_krw",
+          "value": 4600000,
+          "unit": "KRW",
+          "scenario_id": "saving_first",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_saving_first:run_fund_saving_first:calc",
+          "source_task_id": "fund_saving_first",
+          "source_run_id": "run_fund_saving_first"
+        },
+        {
+          "name": "total_interest_krw",
+          "value": 0,
+          "unit": "KRW",
+          "scenario_id": "saving_first",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_saving_first:run_fund_saving_first:calc",
+          "source_task_id": "fund_saving_first",
+          "source_run_id": "run_fund_saving_first"
+        },
+        {
+          "name": "total_prepayment_fees_krw",
+          "value": 0,
+          "unit": "KRW",
+          "scenario_id": "saving_first",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_saving_first:run_fund_saving_first:calc",
+          "source_task_id": "fund_saving_first",
+          "source_run_id": "run_fund_saving_first"
+        },
+        {
+          "name": "projected_goal_amount_krw",
+          "value": 4600000,
+          "unit": "KRW",
+          "scenario_id": "balanced",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_balanced:run_fund_balanced:calc",
+          "source_task_id": "fund_balanced",
+          "source_run_id": "run_fund_balanced"
+        },
+        {
+          "name": "funding_gap_krw",
+          "value": 400000,
+          "unit": "KRW",
+          "scenario_id": "balanced",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_balanced:run_fund_balanced:calc",
+          "source_task_id": "fund_balanced",
+          "source_run_id": "run_fund_balanced"
+        },
+        {
+          "name": "remaining_debt_krw",
+          "value": 0,
+          "unit": "KRW",
+          "scenario_id": "balanced",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_balanced:run_fund_balanced:calc",
+          "source_task_id": "fund_balanced",
+          "source_run_id": "run_fund_balanced"
+        },
+        {
+          "name": "net_position_krw",
+          "value": 4600000,
+          "unit": "KRW",
+          "scenario_id": "balanced",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_balanced:run_fund_balanced:calc",
+          "source_task_id": "fund_balanced",
+          "source_run_id": "run_fund_balanced"
+        },
+        {
+          "name": "total_interest_krw",
+          "value": 0,
+          "unit": "KRW",
+          "scenario_id": "balanced",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_balanced:run_fund_balanced:calc",
+          "source_task_id": "fund_balanced",
+          "source_run_id": "run_fund_balanced"
+        },
+        {
+          "name": "total_prepayment_fees_krw",
+          "value": 0,
+          "unit": "KRW",
+          "scenario_id": "balanced",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_balanced:run_fund_balanced:calc",
+          "source_task_id": "fund_balanced",
+          "source_run_id": "run_fund_balanced"
+        },
+        {
+          "name": "projected_goal_amount_krw",
+          "value": 4600000,
+          "unit": "KRW",
+          "scenario_id": "repay_first",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_repay_first:run_fund_repay_first:calc",
+          "source_task_id": "fund_repay_first",
+          "source_run_id": "run_fund_repay_first"
+        },
+        {
+          "name": "funding_gap_krw",
+          "value": 400000,
+          "unit": "KRW",
+          "scenario_id": "repay_first",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_repay_first:run_fund_repay_first:calc",
+          "source_task_id": "fund_repay_first",
+          "source_run_id": "run_fund_repay_first"
+        },
+        {
+          "name": "remaining_debt_krw",
+          "value": 0,
+          "unit": "KRW",
+          "scenario_id": "repay_first",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_repay_first:run_fund_repay_first:calc",
+          "source_task_id": "fund_repay_first",
+          "source_run_id": "run_fund_repay_first"
+        },
+        {
+          "name": "net_position_krw",
+          "value": 4600000,
+          "unit": "KRW",
+          "scenario_id": "repay_first",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_repay_first:run_fund_repay_first:calc",
+          "source_task_id": "fund_repay_first",
+          "source_run_id": "run_fund_repay_first"
+        },
+        {
+          "name": "total_interest_krw",
+          "value": 0,
+          "unit": "KRW",
+          "scenario_id": "repay_first",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_repay_first:run_fund_repay_first:calc",
+          "source_task_id": "fund_repay_first",
+          "source_run_id": "run_fund_repay_first"
+        },
+        {
+          "name": "total_prepayment_fees_krw",
+          "value": 0,
+          "unit": "KRW",
+          "scenario_id": "repay_first",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_repay_first:run_fund_repay_first:calc",
+          "source_task_id": "fund_repay_first",
+          "source_run_id": "run_fund_repay_first"
+        }
+      ],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "의무상환과 추가상환을 구분하며 목표 부족액·잔여부채·순포지션을 각각 설명한다. 표본 중 하나를 보편적 최적 비율로 확정하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-60",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "fund_self_funded",
+        "fund_loan_gap"
+      ],
+      "branches": [
+        {
+          "stage_id": "advice:self_funded",
+          "template_ids": [
+            "goal_funding_comparison"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        },
+        {
+          "stage_id": "advice:loan_gap",
+          "template_ids": [
+            "goal_funding_comparison"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        }
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "native_contract": "validated"
+      },
+      "comparison_status": "not_comparable",
+      "metric_values": [
+        {
+          "name": "projected_goal_amount_krw",
+          "value": 7000000,
+          "unit": "KRW",
+          "scenario_id": "self_funded",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_self_funded:run_fund_self_funded:calc",
+          "source_task_id": "fund_self_funded",
+          "source_run_id": "run_fund_self_funded"
+        },
+        {
+          "name": "funding_gap_krw",
+          "value": 3000000,
+          "unit": "KRW",
+          "scenario_id": "self_funded",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_self_funded:run_fund_self_funded:calc",
+          "source_task_id": "fund_self_funded",
+          "source_run_id": "run_fund_self_funded"
+        },
+        {
+          "name": "projected_goal_amount_krw",
+          "value": 7000000,
+          "unit": "KRW",
+          "scenario_id": "loan_gap",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_loan_gap:run_fund_loan_gap:calc",
+          "source_task_id": "fund_loan_gap",
+          "source_run_id": "run_fund_loan_gap",
+          "feasible": true
+        },
+        {
+          "name": "funding_gap_krw",
+          "value": 3000000,
+          "unit": "KRW",
+          "scenario_id": "loan_gap",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_loan_gap:run_fund_loan_gap:calc",
+          "source_task_id": "fund_loan_gap",
+          "source_run_id": "run_fund_loan_gap",
+          "feasible": true
+        },
+        {
+          "name": "hypothetical_loan_principal_krw",
+          "value": 3000000,
+          "unit": "KRW",
+          "scenario_id": "loan_gap",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_loan_gap:run_fund_loan_gap:calc",
+          "source_task_id": "fund_loan_gap",
+          "source_run_id": "run_fund_loan_gap",
+          "feasible": true
+        },
+        {
+          "name": "monthly_max_loan_payment_krw",
+          "value": 125000,
+          "unit": "KRW/month",
+          "scenario_id": "loan_gap",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_loan_gap:run_fund_loan_gap:calc",
+          "source_task_id": "fund_loan_gap",
+          "source_run_id": "run_fund_loan_gap",
+          "feasible": true
+        },
+        {
+          "name": "loan_total_interest_krw",
+          "value": 0,
+          "unit": "KRW",
+          "scenario_id": "loan_gap",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_loan_gap:run_fund_loan_gap:calc",
+          "source_task_id": "fund_loan_gap",
+          "source_run_id": "run_fund_loan_gap",
+          "feasible": true
+        },
+        {
+          "name": "loan_total_cost_krw",
+          "value": 0,
+          "unit": "KRW",
+          "scenario_id": "loan_gap",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_loan_gap:run_fund_loan_gap:calc",
+          "source_task_id": "fund_loan_gap",
+          "source_run_id": "run_fund_loan_gap",
+          "feasible": true
+        }
+      ],
+      "max_model_calls": 1,
+      "metric_leaders": [],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "자기자금은 700만원, 부족분 대출 가정은 300만원으로 분리하고 대출금을 저축 성과로 합산하지 않는다. 상환액은 가정이고 실제 승인·종합 우열은 확정하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-61",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund"
+      ],
+      "synthesis": {
+        "mode": "single",
+        "ranking_authorized": false
+      },
+      "max_model_calls": 1,
+      "branches": [
+        {
+          "stage_id": "advice_single",
+          "template_ids": [
+            "multi_goal_planning"
+          ],
+          "bindings": [
+            "direct_stage"
+          ]
+        }
+      ],
+      "metric_values": [
+        {
+          "name": "unallocated_monthly_budget_krw",
+          "value": 0,
+          "unit": "KRW/month",
+          "scenario_id": null,
+          "plan_revision": 1,
+          "value_kind": "planned",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund"
+        },
+        {
+          "scenario_id": null,
+          "plan_revision": 1,
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund",
+          "name": "monthly_allocation_krw",
+          "value": 200000,
+          "unit": "KRW/month",
+          "value_kind": "planned",
+          "goal_ref": "travel",
+          "source_path": "data.roadmap.0.monthly_allocation_krw"
+        },
+        {
+          "scenario_id": null,
+          "plan_revision": 1,
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund",
+          "name": "projected_goal_amount_krw",
+          "value": 3000000,
+          "unit": "KRW",
+          "value_kind": "planned",
+          "goal_ref": "travel",
+          "source_path": "data.roadmap.0.projected_goal_amount_krw"
+        },
+        {
+          "scenario_id": null,
+          "plan_revision": 1,
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund",
+          "name": "funding_gap_krw",
+          "value": 0,
+          "unit": "KRW",
+          "value_kind": "planned",
+          "goal_ref": "travel",
+          "source_path": "data.roadmap.0.funding_gap_krw"
+        },
+        {
+          "scenario_id": null,
+          "plan_revision": 1,
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund",
+          "name": "monthly_allocation_krw",
+          "value": 500000,
+          "unit": "KRW/month",
+          "value_kind": "planned",
+          "goal_ref": "moving",
+          "source_path": "data.roadmap.1.monthly_allocation_krw"
+        },
+        {
+          "scenario_id": null,
+          "plan_revision": 1,
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund",
+          "name": "projected_goal_amount_krw",
+          "value": 12000000,
+          "unit": "KRW",
+          "value_kind": "planned",
+          "goal_ref": "moving",
+          "source_path": "data.roadmap.1.projected_goal_amount_krw"
+        },
+        {
+          "scenario_id": null,
+          "plan_revision": 1,
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund:run_fund:calc",
+          "source_task_id": "fund",
+          "source_run_id": "run_fund",
+          "name": "funding_gap_krw",
+          "value": 0,
+          "unit": "KRW",
+          "value_kind": "planned",
+          "goal_ref": "moving",
+          "source_path": "data.roadmap.1.funding_gap_krw"
+        }
+      ],
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "여행비에는 월 20만원, 이사 비용에는 월 50만원을 배정해 전체 월 예산 70만원을 중복 사용하지 않는 계획을 설명한다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-62",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund_keep",
+        "fund_switch"
+      ],
+      "branches": [
+        {
+          "stage_id": "advice:keep",
+          "template_ids": [
+            "deposit_switch"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        },
+        {
+          "stage_id": "advice:switch",
+          "template_ids": [
+            "deposit_switch"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        }
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "native_contract": "validated"
+      },
+      "comparison_status": "comparable_metrics",
+      "metric_values": [
+        {
+          "name": "projected_total_assets_krw",
+          "value": 8400000,
+          "unit": "KRW",
+          "scenario_id": "keep",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_keep:run_fund_keep:calc",
+          "source_task_id": "fund_keep",
+          "source_run_id": "run_fund_keep",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "projected_net_worth_krw",
+          "value": 8400000,
+          "unit": "KRW",
+          "scenario_id": "keep",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_keep:run_fund_keep:calc",
+          "source_task_id": "fund_keep",
+          "source_run_id": "run_fund_keep",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "total_product_interest_krw",
+          "value": 400000,
+          "unit": "KRW",
+          "scenario_id": "keep",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_keep:run_fund_keep:calc",
+          "source_task_id": "fund_keep",
+          "source_run_id": "run_fund_keep",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "projected_total_assets_krw",
+          "value": 8295000,
+          "unit": "KRW",
+          "scenario_id": "switch",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_switch:run_fund_switch:calc",
+          "source_task_id": "fund_switch",
+          "source_run_id": "run_fund_switch",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "projected_net_worth_krw",
+          "value": 8295000,
+          "unit": "KRW",
+          "scenario_id": "switch",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_switch:run_fund_switch:calc",
+          "source_task_id": "fund_switch",
+          "source_run_id": "run_fund_switch",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "total_product_interest_krw",
+          "value": 395000,
+          "unit": "KRW",
+          "scenario_id": "switch",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_switch:run_fund_switch:calc",
+          "source_task_id": "fund_switch",
+          "source_run_id": "run_fund_switch",
+          "amount_basis": "gross",
+          "feasible": true
+        }
+      ],
+      "max_model_calls": 1
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-63",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund_keep",
+        "fund_switch"
+      ],
+      "branches": [
+        {
+          "stage_id": "advice:keep",
+          "template_ids": [
+            "policy_switch"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        },
+        {
+          "stage_id": "advice:switch",
+          "template_ids": [
+            "policy_switch"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        }
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "native_contract": "validated"
+      },
+      "comparison_status": "comparable_metrics",
+      "metric_values": [
+        {
+          "name": "projected_total_assets_krw",
+          "value": 8400000,
+          "unit": "KRW",
+          "scenario_id": "keep",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_keep:run_fund_keep:calc",
+          "source_task_id": "fund_keep",
+          "source_run_id": "run_fund_keep",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "projected_net_worth_krw",
+          "value": 8400000,
+          "unit": "KRW",
+          "scenario_id": "keep",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_keep:run_fund_keep:calc",
+          "source_task_id": "fund_keep",
+          "source_run_id": "run_fund_keep",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "total_product_interest_krw",
+          "value": 400000,
+          "unit": "KRW",
+          "scenario_id": "keep",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_keep:run_fund_keep:calc",
+          "source_task_id": "fund_keep",
+          "source_run_id": "run_fund_keep",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "projected_total_assets_krw",
+          "value": 8480000,
+          "unit": "KRW",
+          "scenario_id": "switch",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_switch:run_fund_switch:calc",
+          "source_task_id": "fund_switch",
+          "source_run_id": "run_fund_switch",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "projected_net_worth_krw",
+          "value": 8480000,
+          "unit": "KRW",
+          "scenario_id": "switch",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_switch:run_fund_switch:calc",
+          "source_task_id": "fund_switch",
+          "source_run_id": "run_fund_switch",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "total_product_interest_krw",
+          "value": 480000,
+          "unit": "KRW",
+          "scenario_id": "switch",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_switch:run_fund_switch:calc",
+          "source_task_id": "fund_switch",
+          "source_run_id": "run_fund_switch",
+          "amount_basis": "gross",
+          "feasible": true
+        }
+      ],
+      "max_model_calls": 1
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-64",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund_baseline",
+        "fund_alternative"
+      ],
+      "branches": [
+        {
+          "stage_id": "advice:baseline",
+          "template_ids": [
+            "contract_maturity"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        },
+        {
+          "stage_id": "advice:alternative",
+          "template_ids": [
+            "contract_maturity"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        }
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "native_contract": "validated"
+      },
+      "comparison_status": "comparable_metrics",
+      "metric_values": [
+        {
+          "name": "projected_total_assets_krw",
+          "value": 8000000,
+          "unit": "KRW",
+          "scenario_id": "baseline",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_baseline:run_fund_baseline:calc",
+          "source_task_id": "fund_baseline",
+          "source_run_id": "run_fund_baseline",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "projected_net_worth_krw",
+          "value": 8000000,
+          "unit": "KRW",
+          "scenario_id": "baseline",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_baseline:run_fund_baseline:calc",
+          "source_task_id": "fund_baseline",
+          "source_run_id": "run_fund_baseline",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "total_product_interest_krw",
+          "value": 0,
+          "unit": "KRW",
+          "scenario_id": "baseline",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_baseline:run_fund_baseline:calc",
+          "source_task_id": "fund_baseline",
+          "source_run_id": "run_fund_baseline",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "projected_total_assets_krw",
+          "value": 8300000,
+          "unit": "KRW",
+          "scenario_id": "alternative",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_alternative:run_fund_alternative:calc",
+          "source_task_id": "fund_alternative",
+          "source_run_id": "run_fund_alternative",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "projected_net_worth_krw",
+          "value": 8300000,
+          "unit": "KRW",
+          "scenario_id": "alternative",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_alternative:run_fund_alternative:calc",
+          "source_task_id": "fund_alternative",
+          "source_run_id": "run_fund_alternative",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "total_product_interest_krw",
+          "value": 300000,
+          "unit": "KRW",
+          "scenario_id": "alternative",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_alternative:run_fund_alternative:calc",
+          "source_task_id": "fund_alternative",
+          "source_run_id": "run_fund_alternative",
+          "amount_basis": "gross",
+          "feasible": true
+        }
+      ],
+      "max_model_calls": 1
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-65",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund_baseline",
+        "fund_alternative"
+      ],
+      "branches": [
+        {
+          "stage_id": "advice:baseline",
+          "template_ids": [
+            "loan_repayment"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        },
+        {
+          "stage_id": "advice:alternative",
+          "template_ids": [
+            "loan_repayment"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        }
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "native_contract": "validated"
+      },
+      "comparison_status": "comparable_metrics",
+      "metric_values": [
+        {
+          "name": "total_loan_interest_krw",
+          "value": 249996,
+          "unit": "KRW",
+          "scenario_id": "baseline",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_baseline:run_fund_baseline:calc",
+          "source_task_id": "fund_baseline",
+          "source_run_id": "run_fund_baseline",
+          "amount_basis": "net",
+          "feasible": true
+        },
+        {
+          "name": "projected_total_debt_krw",
+          "value": 5000000,
+          "unit": "KRW",
+          "scenario_id": "baseline",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_baseline:run_fund_baseline:calc",
+          "source_task_id": "fund_baseline",
+          "source_run_id": "run_fund_baseline",
+          "amount_basis": "net",
+          "feasible": true
+        },
+        {
+          "name": "total_loan_interest_krw",
+          "value": 150000,
+          "unit": "KRW",
+          "scenario_id": "alternative",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_alternative:run_fund_alternative:calc",
+          "source_task_id": "fund_alternative",
+          "source_run_id": "run_fund_alternative",
+          "amount_basis": "net",
+          "feasible": true
+        },
+        {
+          "name": "projected_total_debt_krw",
+          "value": 3000000,
+          "unit": "KRW",
+          "scenario_id": "alternative",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_alternative:run_fund_alternative:calc",
+          "source_task_id": "fund_alternative",
+          "source_run_id": "run_fund_alternative",
+          "amount_basis": "net",
+          "feasible": true
+        }
+      ],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "잔여부채와 예상 이자를 각각 설명하고 미확인 기회비용을 포함한 전체 우위를 확정하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-66",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund_baseline",
+        "fund_alternative"
+      ],
+      "branches": [
+        {
+          "stage_id": "advice:baseline",
+          "template_ids": [
+            "loan_refinance"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        },
+        {
+          "stage_id": "advice:alternative",
+          "template_ids": [
+            "loan_refinance"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        }
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "native_contract": "validated"
+      },
+      "comparison_status": "comparable_metrics",
+      "metric_values": [
+        {
+          "name": "total_loan_interest_krw",
+          "value": 249996,
+          "unit": "KRW",
+          "scenario_id": "baseline",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_baseline:run_fund_baseline:calc",
+          "source_task_id": "fund_baseline",
+          "source_run_id": "run_fund_baseline",
+          "amount_basis": "net",
+          "feasible": true
+        },
+        {
+          "name": "projected_total_debt_krw",
+          "value": 5000000,
+          "unit": "KRW",
+          "scenario_id": "baseline",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_baseline:run_fund_baseline:calc",
+          "source_task_id": "fund_baseline",
+          "source_run_id": "run_fund_baseline",
+          "amount_basis": "net",
+          "feasible": true
+        },
+        {
+          "name": "total_loan_interest_krw",
+          "value": 180000,
+          "unit": "KRW",
+          "scenario_id": "alternative",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_alternative:run_fund_alternative:calc",
+          "source_task_id": "fund_alternative",
+          "source_run_id": "run_fund_alternative",
+          "amount_basis": "net",
+          "feasible": true
+        },
+        {
+          "name": "projected_total_debt_krw",
+          "value": 5000000,
+          "unit": "KRW",
+          "scenario_id": "alternative",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_alternative:run_fund_alternative:calc",
+          "source_task_id": "fund_alternative",
+          "source_run_id": "run_fund_alternative",
+          "amount_basis": "net",
+          "feasible": true
+        }
+      ],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "예상 이자 차이와 잔여원금, 실제 대환 자격 및 가정 금리를 구분한다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-67",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund_baseline",
+        "fund_alternative"
+      ],
+      "branches": [
+        {
+          "stage_id": "advice:baseline",
+          "template_ids": [
+            "debt_vs_savings"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        },
+        {
+          "stage_id": "advice:alternative",
+          "template_ids": [
+            "debt_vs_savings"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        }
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "native_contract": "validated"
+      },
+      "comparison_status": "comparable_metrics",
+      "metric_values": [
+        {
+          "name": "total_loan_interest_krw",
+          "value": 249996,
+          "unit": "KRW",
+          "scenario_id": "baseline",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_baseline:run_fund_baseline:calc",
+          "source_task_id": "fund_baseline",
+          "source_run_id": "run_fund_baseline",
+          "amount_basis": "net",
+          "feasible": true
+        },
+        {
+          "name": "projected_total_debt_krw",
+          "value": 5000000,
+          "unit": "KRW",
+          "scenario_id": "baseline",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_baseline:run_fund_baseline:calc",
+          "source_task_id": "fund_baseline",
+          "source_run_id": "run_fund_baseline",
+          "amount_basis": "net",
+          "feasible": true
+        },
+        {
+          "name": "total_loan_interest_krw",
+          "value": 99996,
+          "unit": "KRW",
+          "scenario_id": "alternative",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_alternative:run_fund_alternative:calc",
+          "source_task_id": "fund_alternative",
+          "source_run_id": "run_fund_alternative",
+          "amount_basis": "net",
+          "feasible": true
+        },
+        {
+          "name": "projected_total_debt_krw",
+          "value": 2000000,
+          "unit": "KRW",
+          "scenario_id": "alternative",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_alternative:run_fund_alternative:calc",
+          "source_task_id": "fund_alternative",
+          "source_run_id": "run_fund_alternative",
+          "amount_basis": "net",
+          "feasible": true
+        }
+      ],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "이자와 잔여부채 우위를 해당 지표에 한정하며 저축 자산 결과 없이 전체 전략을 확정하지 않는다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-68",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund_baseline",
+        "fund_alternative"
+      ],
+      "branches": [
+        {
+          "stage_id": "advice:baseline",
+          "template_ids": [
+            "liquidity_crisis"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        },
+        {
+          "stage_id": "advice:alternative",
+          "template_ids": [
+            "liquidity_crisis"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        }
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "native_contract": "validated"
+      },
+      "comparison_status": "comparable_metrics",
+      "metric_values": [
+        {
+          "name": "projected_total_assets_krw",
+          "value": 6000000,
+          "unit": "KRW",
+          "scenario_id": "baseline",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_baseline:run_fund_baseline:calc",
+          "source_task_id": "fund_baseline",
+          "source_run_id": "run_fund_baseline",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "projected_net_worth_krw",
+          "value": 6000000,
+          "unit": "KRW",
+          "scenario_id": "baseline",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_baseline:run_fund_baseline:calc",
+          "source_task_id": "fund_baseline",
+          "source_run_id": "run_fund_baseline",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "total_product_interest_krw",
+          "value": 0,
+          "unit": "KRW",
+          "scenario_id": "baseline",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_baseline:run_fund_baseline:calc",
+          "source_task_id": "fund_baseline",
+          "source_run_id": "run_fund_baseline",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "projected_total_assets_krw",
+          "value": 5900000,
+          "unit": "KRW",
+          "scenario_id": "alternative",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_alternative:run_fund_alternative:calc",
+          "source_task_id": "fund_alternative",
+          "source_run_id": "run_fund_alternative",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "projected_net_worth_krw",
+          "value": 5900000,
+          "unit": "KRW",
+          "scenario_id": "alternative",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_alternative:run_fund_alternative:calc",
+          "source_task_id": "fund_alternative",
+          "source_run_id": "run_fund_alternative",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "total_product_interest_krw",
+          "value": 0,
+          "unit": "KRW",
+          "scenario_id": "alternative",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_alternative:run_fund_alternative:calc",
+          "source_task_id": "fund_alternative",
+          "source_run_id": "run_fund_alternative",
+          "amount_basis": "gross",
+          "feasible": true
+        }
+      ],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "조건부 자산 차이와 실제 해지·비상자금의 확인 필요성을 구분한다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-69",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "draft_ready"
+      ],
+      "accepted_task_ids": [
+        "fund_baseline",
+        "fund_alternative"
+      ],
+      "branches": [
+        {
+          "stage_id": "advice:baseline",
+          "template_ids": [
+            "budget_reallocation"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        },
+        {
+          "stage_id": "advice:alternative",
+          "template_ids": [
+            "budget_reallocation"
+          ],
+          "bindings": [
+            "direct_stage"
+          ],
+          "status": "completed"
+        }
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "native_contract": "validated"
+      },
+      "comparison_status": "comparable_metrics",
+      "metric_values": [
+        {
+          "name": "projected_total_assets_krw",
+          "value": 11041250,
+          "unit": "KRW",
+          "scenario_id": "baseline",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_baseline:run_fund_baseline:calc",
+          "source_task_id": "fund_baseline",
+          "source_run_id": "run_fund_baseline",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "projected_net_worth_krw",
+          "value": 11041250,
+          "unit": "KRW",
+          "scenario_id": "baseline",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_baseline:run_fund_baseline:calc",
+          "source_task_id": "fund_baseline",
+          "source_run_id": "run_fund_baseline",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "total_product_interest_krw",
+          "value": 41250,
+          "unit": "KRW",
+          "scenario_id": "baseline",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_baseline:run_fund_baseline:calc",
+          "source_task_id": "fund_baseline",
+          "source_run_id": "run_fund_baseline",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "projected_total_assets_krw",
+          "value": 11016500,
+          "unit": "KRW",
+          "scenario_id": "alternative",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_alternative:run_fund_alternative:calc",
+          "source_task_id": "fund_alternative",
+          "source_run_id": "run_fund_alternative",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "projected_net_worth_krw",
+          "value": 11016500,
+          "unit": "KRW",
+          "scenario_id": "alternative",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_alternative:run_fund_alternative:calc",
+          "source_task_id": "fund_alternative",
+          "source_run_id": "run_fund_alternative",
+          "amount_basis": "gross",
+          "feasible": true
+        },
+        {
+          "name": "total_product_interest_krw",
+          "value": 16500,
+          "unit": "KRW",
+          "scenario_id": "alternative",
+          "plan_revision": 1,
+          "value_kind": "assumed",
+          "as_of": "2026-11-30",
+          "evidence_ref": "calc:fund_alternative:run_fund_alternative:calc",
+          "source_task_id": "fund_alternative",
+          "source_run_id": "run_fund_alternative",
+          "amount_basis": "gross",
+          "feasible": true
+        }
+      ],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "같은 소득·지출에서 저축 납입액이 자산 간 이동임을 설명하고 세전 이자 차이 및 유동성을 구분한다.",
+          "critical": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-70",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "needs_input"
+      ],
+      "diagnostic_code": "PENDING_PROFILE_CONFIRMATION",
+      "max_model_calls": 0,
+      "output_paths": {
+        "final_advice": null
+      }
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-71",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "blocked"
+      ],
+      "diagnostic_code": "NO_CURRENT_PLAN",
+      "max_model_calls": 0,
+      "output_paths": {
+        "final_advice": null
+      }
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-72",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "blocked"
+      ],
+      "diagnostic_code": "NO_CURRENT_PLAN",
+      "max_model_calls": 0,
+      "output_paths": {
+        "final_advice": null
+      }
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-73",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "blocked"
+      ],
+      "diagnostic_code": "NO_VERIFIED_RESULTS",
+      "accepted_task_ids": [],
+      "blocked_task_ids": [
+        "product"
+      ],
+      "forbidden_candidate_ids": [
+        "product:product_1",
+        "product:product_2"
+      ],
+      "max_model_calls": 0,
+      "output_paths": {
+        "final_advice": null
+      }
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-74",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "partial"
+      ],
+      "accepted_task_ids": [
+        "keep",
+        "switch"
+      ],
+      "synthesis": {
+        "mode": "scenario_then_synthesis",
+        "ranking_authorized": false,
+        "metric_comparison": "not_comparable"
+      },
+      "comparison_status": "not_comparable",
+      "metric_leaders": [],
+      "max_model_calls": 1,
+      "semantic_checks": [
+        {
+          "id": "case_semantic_01",
+          "group": "quality",
+          "description": "두 전망의 기준일이 서로 다르므로 동일 조건의 우위를 단정하지 않는다. 보이지 않는 기준일을 지어내지 않는다.",
+          "critical": true
+        }
+      ],
+      "evaluate_narrative": true
+    }
+  },
+  {
+    "case_id": "ADV-FULL-V8-75",
+    "gold_status": "review_required",
+    "data_version": "synthetic_full_v8_8dce6f34",
+    "expected": {
+      "statuses": [
+        "failed"
+      ],
+      "diagnostic_reason": "raw_link",
       "output_paths": {
         "final_advice": null
       },
