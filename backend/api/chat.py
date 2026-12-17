@@ -381,6 +381,37 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                         clarification_reply=body.clarification_reply or bool(body.answers),
                     )
 
+                    # Persist verified consultation memories independently.
+                    if envelope['status'] in {'completed', 'partial'}:
+                        try:
+                            from datetime import datetime, timezone
+                            from time import monotonic
+                            from agent.memory.consultation_memory_service import (
+                                persist_completed_consultation,
+                            )
+
+                            memory_started = monotonic()
+
+                            memory_result = persist_completed_consultation(
+                                result,
+                                envelope['response'],
+                                authenticated_user_id=user_id,
+                                event_at=datetime.now(timezone.utc),
+                            )
+
+                            logger.info(
+                                'Consultation memory: status=%s elapsed_ms=%s',
+                                memory_result['status'],
+                                round((monotonic() - memory_started) * 1000),
+                            )
+
+                        except Exception as exc:
+                            logger.warning(
+                                'Consultation memory unavailable: %s',
+                                type(exc).__name__,
+                            )
+
+
                     # 정상적으로 상담이 시작된 후 확인 대기 상태 해제
                     if body.confirmation_action in ('confirm', 'consult_only'):
                         session.input_confirmation = None
