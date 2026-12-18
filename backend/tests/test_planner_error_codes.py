@@ -7,7 +7,7 @@ import pytest
 from agent.contracts.search_spec import delegate_spec
 from agent.node_agents.financial_product_agent.financial_product_agent_main import build_financial_product_agent
 from agent.node_agents.search.engine import FACT_LIMIT
-from agent.node_agents.search.planner import PlanContractIssue, _validate_auto_plan
+from agent.node_agents.search.planner import PlanContractIssue, _standalone_spec_schema, _validate_auto_plan
 
 
 def _response(spec, profile=None):
@@ -64,6 +64,39 @@ def test_verified_id_targets_are_not_repaired():
             'retrieval': {'strategy': 'exact', 'temporal_scope': 'current'}}
     with pytest.raises(PlanContractIssue):
         _validate_auto_plan('product', _response(spec), {})
+
+
+def test_retrieval_schema_offers_only_the_domain_strategies():
+    product = _standalone_spec_schema('product')['properties']['retrieval']['properties']
+    policy = _standalone_spec_schema('policy')['properties']['retrieval']['properties']
+    assert not {'semantic', 'hybrid', 'graph'} & set(product['strategy']['enum']) and 'target_regions' not in product
+    assert 'structured' not in policy['strategy']['enum'] and 'target_regions' in policy
+    assert {'semantic', 'hybrid', 'graph', 'keyword'} <= set(policy['strategy']['enum'])
+
+
+@pytest.mark.parametrize('retrieval', [
+    # P-010: 목적 질문("결혼 자금")을 의미 검색으로 계획 — 검색어는 상품명이 아니다
+    {'strategy': 'semantic', 'purpose': 'recommendation', 'keywords': {'preferred': ['결혼 자금 마련', '36개월 적금']}},
+    # P-047: 전세 지역을 상품 검색의 지역 조건으로 계획
+    {'strategy': 'structured', 'purpose': 'recommendation', 'target_regions': ['서울']},
+])
+def test_policy_only_retrieval_in_product_plan_falls_back_to_auto(retrieval):
+    spec = {'mode': 'recommendations', 'product_types': ['savings'],
+            'filters': [{'field': 'term_months', 'op': 'eq', 'value': 36}], 'retrieval': retrieval}
+    repairs = []
+    out = _validate_auto_plan('product', _response(spec), {}, repairs)['search_specs'][0]
+    assert out['filters'] == spec['filters']
+    assert 'keywords' not in out['retrieval'] and 'target_regions' not in out['retrieval']
+    assert out['retrieval']['strategy'] in {'auto', 'structured'}
+    assert repairs == ['PLAN_REPAIRED:POLICY_RETRIEVAL_IN_PRODUCT']
+
+
+def test_policy_plan_keeps_its_semantic_retrieval():
+    spec = {'mode': 'recommendations', 'semantic_query': '서울 청년 월세 지원',
+            'retrieval': {'strategy': 'hybrid', 'target_regions': ['서울']}}
+    repairs = []
+    out = _validate_auto_plan('policy', _response(spec), {}, repairs)['search_specs'][0]
+    assert out['retrieval']['strategy'] == 'hybrid' and out['retrieval']['target_regions'] == ['서울'] and repairs == []
 
 
 class _RepairingPlanner:

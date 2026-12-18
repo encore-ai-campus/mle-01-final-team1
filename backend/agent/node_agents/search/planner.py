@@ -18,6 +18,7 @@ from agent.contracts.search_spec import (
     FACT_FIELDS, POLICY_FIELDS, POLICY_SORT, PRODUCT_FIELDS, PRODUCT_SORT,
     TARGETS, KEYS, REF_FIELDS, SearchSpecError, normalize_spec, spec_schema,
 )
+from agent.contracts.retrieval import STRATEGIES
 from .engine import CLARIFICATION_FIELDS, korea_today
 from .profile_context import project_profile
 
@@ -103,10 +104,21 @@ def _clean_supplied_profile(domain, raw, props):
     return load_profile(domain, patch)
 
 
+# 검색 방식도 도메인별로 나눈다. 상품에는 벡터 색인과 지역 구분이 없고,
+# 조건 검색(structured)은 상품 카탈로그 전용이다.
+PRODUCT_ONLY_STRATEGIES = frozenset({'structured'})
+POLICY_ONLY_STRATEGIES = frozenset({'semantic', 'hybrid', 'graph'})
+
+
 def _standalone_spec_schema(domain):
     """공용 스키마의 정본은 유지하되 독립 실행에 불필요한 교차 도메인 필드를 제거."""
     schema = spec_schema()
     p = schema['properties']
+    retrieval = p['retrieval']['properties']
+    other = POLICY_ONLY_STRATEGIES if domain == 'product' else PRODUCT_ONLY_STRATEGIES
+    retrieval['strategy']['enum'] = sorted(STRATEGIES - other)
+    if domain == 'product':
+        retrieval.pop('target_regions')
     target = p['targets']['items']['properties']
     target['kind']['enum'] = sorted(TARGETS[domain])
     p['fact_fields']['items']['enum'] = sorted(FACT_FIELDS[domain])
@@ -170,15 +182,24 @@ def _repair_known_slips(domain, raw, repairs):
 
     ① 이름 지정 대상 + 추천 모드 → 사실 조회(추천용 필드 제거, 기본 사실 필드 보충)
     ② 이름 지정 대상 + 키워드/지역 → 키워드·지역 제거(정확 조회가 탐색 검색으로 바뀌지 않음)
+    ③ 상품 계획의 정책 전용 검색 방식(의미 검색·지역) → 자동 선택, 그 키워드·지역 제거
+       (스키마에서 이미 빠져 있으나 엄격 모드가 아니라 드물게 들어올 수 있다)
     """
     if not isinstance(raw, dict):
         return raw
-    targets = raw.get('targets')
-    if not (isinstance(targets, list) and targets and all(
-            isinstance(t, dict) and isinstance(t.get('kind'), str) and t['kind'].endswith('_name') for t in targets)):
-        return raw
     spec = deepcopy(raw)
     retrieval = spec.get('retrieval') if isinstance(spec.get('retrieval'), dict) else None
+    if domain == 'product' and retrieval and (retrieval.get('strategy') in POLICY_ONLY_STRATEGIES or 'target_regions' in retrieval):
+        if retrieval.get('strategy') in POLICY_ONLY_STRATEGIES:
+            # "결혼 자금 마련" 같은 의미 검색어는 상품명이 아니다. 남기면 이름 키워드 검색이 된다.
+            retrieval['strategy'] = 'auto'
+            retrieval.pop('keywords', None)
+        retrieval.pop('target_regions', None)
+        repairs.append('PLAN_REPAIRED:POLICY_RETRIEVAL_IN_PRODUCT')
+    targets = spec.get('targets')
+    if not (isinstance(targets, list) and targets and all(
+            isinstance(t, dict) and isinstance(t.get('kind'), str) and t['kind'].endswith('_name') for t in targets)):
+        return spec
     if spec.get('mode') == 'recommendations':
         for key in _FACTS_FORBIDDEN:
             spec.pop(key, None)
