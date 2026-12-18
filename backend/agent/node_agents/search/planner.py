@@ -11,6 +11,7 @@ from __future__ import annotations
 from copy import deepcopy
 from datetime import date
 import json
+import re
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -243,6 +244,42 @@ def _repair_known_slips(domain, raw, repairs):
     return spec
 
 
+# ASCII 따옴표는 앞뒤가 영문·숫자면 축약형(I'm, it's)이라 이름으로 보지 않는다.
+_QUOTE_PAIRS = re.compile(r"(?<![A-Za-z0-9])'([^'\n]{2,60})'(?![A-Za-z0-9])|\"([^\"\n]{2,60})\"|‘([^’\n]{2,60})’|“([^”\n]{2,60})”|「([^」\n]{2,60})」|『([^』\n]{2,60})』")
+
+
+def quoted_names(text):
+    """질문에서 따옴표로 묶어 지정한 이름(최대 3개). 숫자·기호만 있는 구절은 이름이 아니다."""
+    names = []
+    for match in _QUOTE_PAIRS.finditer(text if isinstance(text, str) else ''):
+        name = ' '.join(next(g for g in match.groups() if g).split())
+        if len(name) >= 2 and any(ch.isalpha() for ch in name) and name not in names:
+            names.append(name)
+    return names[:3]
+
+
+def _target_quoted_names(domain, question, request, specs, repairs):
+    """따옴표로 지정한 이름이 있는데 계획에 대상이 없으면 첫 계획을 그 이름의 사실 조회로 바꾼다.
+
+    Supervisor가 모드나 대상을 정해 보낸 요청은 그대로 둔다. 실행은 첫 계획만 하므로
+    첫 계획을 바꾸고, 바꾼 결과가 계약을 통과하지 못하면 원래 계획을 유지한다.
+    """
+    names = quoted_names(question)
+    if (not names or not specs or (request or {}).get('mode') or (request or {}).get('targets')
+            or any(sp.get('targets') for sp in specs)):
+        return specs
+    named = deepcopy(specs[0])
+    named['targets'] = [{'kind': f'{domain}_name', 'name': name} for name in names]
+    if named.get('mode') != 'facts':
+        named['mode'] = 'recommendations'  # 이름 지정 대상 + 추천 → 사실 조회로 바로잡는다.
+    try:
+        named = normalize_spec(domain, _repair_known_slips(domain, named, []))
+    except SearchSpecError:
+        return specs
+    repairs.append('PLAN_REPAIRED:QUOTED_NAME_TO_TARGET')
+    return [named, *[sp for sp in specs[1:] if sp != named]]
+
+
 def _validate_auto_plan(domain, data, props, repairs=None):
     if not isinstance(data, dict):
         raise PlanContractIssue('PLAN_RESPONSE_INVALID')
@@ -397,6 +434,7 @@ class AutoPlanner:
                             self.usage[k] = self.usage.get(k, 0) + v
                 repairs = []
                 plan = _validate_auto_plan(domain, data, props, repairs)
+                plan['search_specs'] = _target_quoted_names(domain, question, request, plan['search_specs'], repairs)
                 self.last_repairs = repairs
                 return {**plan, 'repairs': repairs}
             except HTTPError as exc:

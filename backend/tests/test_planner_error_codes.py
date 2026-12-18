@@ -7,7 +7,9 @@ import pytest
 from agent.contracts.search_spec import delegate_spec
 from agent.node_agents.financial_product_agent.financial_product_agent_main import build_financial_product_agent
 from agent.node_agents.search.engine import FACT_LIMIT
-from agent.node_agents.search.planner import PlanContractIssue, _standalone_spec_schema, _validate_auto_plan
+from agent.node_agents.search.planner import (
+    PlanContractIssue, _standalone_spec_schema, _target_quoted_names, _validate_auto_plan, quoted_names,
+)
 
 
 def _response(spec, profile=None):
@@ -174,6 +176,37 @@ def test_amount_limit_equality_becomes_a_bound():
     assert [(f['field'], f['op']) for f in out['filters']] == [
         ('monthly_limit_krw', 'gte'), ('min_subscription_amount_krw', 'lte'), ('term_months', 'eq')]
     assert repairs == ['PLAN_REPAIRED:AMOUNT_LIMIT_EQ_TO_BOUND']
+
+
+@pytest.mark.parametrize('text, names', [
+    ("'청년 희망옷장'을 신청할 수 있어요?", ['청년 희망옷장']),
+    ('“청년드림은행(청년재무상담소)”과 「청년  월세」', ['청년드림은행(청년재무상담소)', '청년 월세']),
+    ("I'm 25 and it's my first job", []),
+    ("'123' 원", []),
+])
+def test_quoted_names_are_names_not_contractions_or_numbers(text, names):
+    assert quoted_names(text) == names
+
+
+def test_quoted_name_without_target_becomes_named_facts_lookup():
+    specs = [{'mode': 'recommendations', 'semantic_query': '청년 월세 지원', 'requested_limit': 3},
+             {'mode': 'recommendations', 'semantic_query': '신혼부부 주거 지원'}]
+    repairs = []
+    out = _target_quoted_names('policy', "28살 직장인이에요. '청년 월세지원' 신청할 수 있어요?", None, specs, repairs)
+    assert out[0]['mode'] == 'facts' and out[0]['targets'] == [{'kind': 'policy_name', 'name': '청년 월세지원'}]
+    assert 'semantic_query' not in out[0] and 'requested_limit' not in out[0]
+    assert out[1] == specs[1] and repairs == ['PLAN_REPAIRED:QUOTED_NAME_TO_TARGET']
+
+
+@pytest.mark.parametrize('request_, specs', [
+    ({'mode': 'recommendations'}, [{'mode': 'recommendations', 'semantic_query': '청년 월세'}]),   # Supervisor가 모드를 정함
+    (None, [{'mode': 'facts', 'targets': [{'kind': 'policy_name', 'name': '청년 월세'}],
+             'fact_fields': ['benefits']}]),                                                   # 이미 대상이 있음
+])
+def test_quoted_name_repair_keeps_given_mode_and_existing_targets(request_, specs):
+    repairs = []
+    assert _target_quoted_names('policy', "'청년 월세지원' 알려줘", request_, specs, repairs) == specs
+    assert repairs == []
 
 
 class _RepairingPlanner:
