@@ -422,7 +422,7 @@ class SearchAgent:
                 return self._bare(payload,request,'needs_input',plan['clarification'],outcome='insufficient_input',
                                   warnings=['SEARCH_PLAN_CLARIFICATION'],plan=plan)
             return self._bare(payload,request,'failed','검색 실행 계획을 만들지 못했습니다.',warnings=['SEARCH_PLAN_UNAVAILABLE'],plan=plan)
-        return self.run_planned(payload,request,plan['specs'][0],plan['source'],config,plan_errors=plan['errors'])
+        return self.run_planned(payload,request,plan['specs'][0],plan['source'],config,plan_errors=plan['errors'],plan_repairs=plan['repairs'])
 
     def plan(self,payload:dict,*,feedback:dict|None=None)->dict:
         """The agent's own execution plan for a delegated request.
@@ -436,7 +436,7 @@ class SearchAgent:
         request=normalize_spec(self.domain,payload['search_spec'],upstream)
         public={k:v for k,v in request.items() if k!=PLANNING}
         objective=payload['objective']; question=(payload.get('user_query') or '').strip() or objective
-        out={'request':request,'specs':[],'source':None,'clarification':'','supplied_profile':{},'errors':[]}
+        out={'request':request,'specs':[],'source':None,'clarification':'','supplied_profile':{},'errors':[],'repairs':[]}
         ready=executable_request(self.domain,request,upstream)
         # Without a planning model the complete request runs as given. With one, only an
         # exact verified-ID lookup skips planning; names and recommendations are planned.
@@ -456,7 +456,8 @@ class SearchAgent:
                     except SearchSpecError as exc: out['errors'].append(str(exc)); continue
                     if spec not in out['specs']: out['specs'].append(spec)
                 if out['specs']:
-                    out.update(source='agent_model',supplied_profile=deepcopy(made.get('supplied_profile') or {}))
+                    out.update(source='agent_model',supplied_profile=deepcopy(made.get('supplied_profile') or {}),
+                               repairs=[r for r in made.get('repairs') or [] if isinstance(r,str)][:4])
                     return out
                 out['clarification']=str(made.get('clarification') or '')[:500]
         if feedback is not None: return out
@@ -468,7 +469,7 @@ class SearchAgent:
             except SearchSpecError as exc: out['errors'].append(str(exc))
         return out
 
-    def run_planned(self,payload:dict,request:dict,spec:dict,source:str,config:Any=None,*,plan_errors=())->dict:
+    def run_planned(self,payload:dict,request:dict,spec:dict,source:str,config:Any=None,*,plan_errors=(),plan_repairs=())->dict:
         """Execute one planned spec; replan once from the result when nothing was found."""
         result=self._execute(_planned_payload(payload,request,spec),config)
         executed=spec; warnings=[]
@@ -492,6 +493,7 @@ class SearchAgent:
             data['search_meta']['plan_source']=source
             data['search_meta']['executed_spec']=deepcopy(executed)
             if plan_errors: data['search_meta']['plan_errors']=list(plan_errors)[:4]
+            if plan_repairs: data['search_meta']['plan_repairs']=list(plan_repairs)[:4]
         result['warnings']=list(dict.fromkeys([*result.get('warnings',[]),*warnings]))
         return result
 

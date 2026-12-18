@@ -16,13 +16,68 @@ def _response(spec, profile=None):
 
 
 def test_retrieval_contract_violation_keeps_its_specific_code():
-    # 추천 모드에서 exact 전략은 검색 계약 위반이다. 예전에는 SEARCH_SPEC_INVALID로 뭉개져 재시도 프롬프트가 원인을 알 수 없었다.
+    # 대상 없는 추천 모드의 exact 전략은 검색 계약 위반이다. 예전에는 SEARCH_SPEC_INVALID로 뭉개져 재시도 프롬프트가 원인을 알 수 없었다.
     spec = {'mode': 'recommendations', 'product_types': ['savings'],
-            'targets': [{'kind': 'product_name', 'name': 'IBK중기근로자우대적금'}],
             'retrieval': {'strategy': 'exact', 'purpose': 'qualification', 'temporal_scope': 'current'}}
     with pytest.raises(PlanContractIssue) as exc:
         _validate_auto_plan('product', _response(spec), {})
     assert str(exc.value).startswith('SEARCH_RETRIEVAL_')
+
+
+def test_named_targets_planned_as_recommendations_become_facts():
+    # P-026 "청포도 청년적금이랑 애큐온 청년플랜적금 중에 어디가 나아요?" — 이름 지정 비교는 사실 조회다.
+    spec = {'mode': 'recommendations', 'product_types': ['savings'],
+            'targets': [{'kind': 'product_name', 'name': '청포도 청년적금'}, {'kind': 'product_name', 'name': '애큐온 청년플랜적금'}],
+            'filters': [{'field': 'term_months', 'op': 'eq', 'value': 6}], 'sort': [{'field': 'max_rate', 'direction': 'desc'}],
+            'review_focus': ['6개월 납입 기준 금리 비교'], 'requested_limit': 2,
+            'retrieval': {'strategy': 'exact', 'purpose': 'recommendation', 'temporal_scope': 'current'}}
+    repairs = []
+    out = _validate_auto_plan('product', _response(spec), {}, repairs)['search_specs'][0]
+    assert out['mode'] == 'facts' and out['targets'] == spec['targets']
+    assert not any(k in out for k in ('filters', 'sort', 'requested_limit', 'product_types'))
+    assert {'rate_options', 'eligible_member'} <= set(out['fact_fields'])
+    assert out['review_focus'] == spec['review_focus']
+    assert out['retrieval']['strategy'] == 'exact' and 'purpose' not in out['retrieval']
+    assert repairs == ['PLAN_REPAIRED:NAMED_TARGET_TO_FACTS']
+
+
+@pytest.mark.parametrize('mode,retrieval', [
+    # P-022: 정확 조회에 상품명·질문 항목을 키워드로 덧붙임
+    ('facts', {'strategy': 'exact', 'purpose': 'qualification', 'keywords': {'required': ['NH1934월복리적금', '가입 대상']}}),
+    # P-024: 이름 지정 대상을 키워드 검색 + 추천 모드로 계획
+    ('recommendations', {'strategy': 'keyword', 'purpose': 'qualification', 'keywords': {'required': ['NH1934월복리적금']}}),
+])
+def test_named_targets_drop_keywords_and_stay_exact(mode, retrieval):
+    spec = {'mode': mode, 'targets': [{'kind': 'product_name', 'name': 'NH1934월복리적금'}], 'retrieval': retrieval}
+    if mode == 'facts': spec['fact_fields'] = ['eligible_member']
+    else: spec['product_types'] = ['savings']
+    repairs = []
+    out = _validate_auto_plan('product', _response(spec), {}, repairs)['search_specs'][0]
+    assert out['mode'] == 'facts' and out['retrieval']['strategy'] == 'exact' and 'keywords' not in out['retrieval']
+    assert 'PLAN_REPAIRED:NAMED_TARGET_LEXICAL_DROPPED' in repairs
+
+
+def test_verified_id_targets_are_not_repaired():
+    # 사용자·Supervisor가 준 ID 지정은 해석 대상이 아니므로 바로잡지 않고 계약 오류로 남긴다.
+    spec = {'mode': 'recommendations', 'product_types': ['savings'],
+            'targets': [{'kind': 'product_id', 'id': 'fss:saving:0010001:WR0001F'}],
+            'retrieval': {'strategy': 'exact', 'temporal_scope': 'current'}}
+    with pytest.raises(PlanContractIssue):
+        _validate_auto_plan('product', _response(spec), {})
+
+
+class _RepairingPlanner:
+    def __call__(self, domain, question, **kwargs):
+        return {'search_specs': [{'mode': 'facts', 'targets': [{'kind': 'product_name', 'name': 'NH1934월복리적금'}],
+                                  'fact_fields': ['eligible_member']}],
+                'supplied_profile': {}, 'clarification': '', 'repairs': ['PLAN_REPAIRED:NAMED_TARGET_TO_FACTS']}
+
+
+def test_plan_reports_repairs_separately_from_errors():
+    agent = build_financial_product_agent(lambda req: [], selector=lambda c: {}, planner=_RepairingPlanner())
+    plan = agent.plan(_unmoded_payload())
+    assert plan['source'] == 'agent_model' and plan['errors'] == []
+    assert plan['repairs'] == ['PLAN_REPAIRED:NAMED_TARGET_TO_FACTS']
 
 
 POLICY_SPEC = {'mode': 'recommendations', 'semantic_query': '연수구 청년 창업 지원 정책'}
@@ -62,6 +117,12 @@ def _payload():
     return {'task_id': 't', 'run_id': 'r', 'plan_revision': 1, 'scenario_id': None, 'objective': '적금 추천',
             'user_query': '적금 추천', 'profile_view': {'basic_profile': {}, 'financial_profile': {}},
             'search_spec': spec, 'candidate_limit': 3, 'fact_limit': deepcopy(FACT_LIMIT)}
+
+
+def _unmoded_payload():
+    # Supervisor가 목적(mode)을 정하지 않은 단독 질문: 계획의 facts 모드가 그대로 쓰인다.
+    return {**_payload(), 'search_spec': {'planning': 'agent'}, 'objective': 'NH1934월복리적금 가입할 수 있어요?',
+            'user_query': 'NH1934월복리적금 가입할 수 있어요?'}
 
 
 @pytest.mark.parametrize('error,expected', [

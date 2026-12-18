@@ -159,7 +159,46 @@ def _remove_empty_optional_fields(raw):
     return spec
 
 
-def _validate_auto_plan(domain, data, props):
+# 이름으로 지정한 대상(product_name/policy_name)은 사실 조회(facts)로만 가져온다.
+# 모델이 "어디가 나아요?", "들 수 있어요?"를 추천으로 읽어 반복하는 형식 실수만 고친다.
+_FACTS_FORBIDDEN = ('filters', 'sort', 'requested_limit', 'product_types', 'semantic_query')
+_LEXICAL_STRATEGIES = {'keyword', 'graph', 'hybrid', 'semantic'}
+
+
+def _repair_known_slips(domain, raw, repairs):
+    """알려진 계획 형식 실수만 결정적으로 바로잡는다. 그 외는 검증 실패로 둔다.
+
+    ① 이름 지정 대상 + 추천 모드 → 사실 조회(추천용 필드 제거, 기본 사실 필드 보충)
+    ② 이름 지정 대상 + 키워드/지역 → 키워드·지역 제거(정확 조회가 탐색 검색으로 바뀌지 않음)
+    """
+    if not isinstance(raw, dict):
+        return raw
+    targets = raw.get('targets')
+    if not (isinstance(targets, list) and targets and all(
+            isinstance(t, dict) and isinstance(t.get('kind'), str) and t['kind'].endswith('_name') for t in targets)):
+        return raw
+    spec = deepcopy(raw)
+    retrieval = spec.get('retrieval') if isinstance(spec.get('retrieval'), dict) else None
+    if spec.get('mode') == 'recommendations':
+        for key in _FACTS_FORBIDDEN:
+            spec.pop(key, None)
+        spec['mode'] = 'facts'
+        fields = spec.get('fact_fields') if isinstance(spec.get('fact_fields'), list) else []
+        spec['fact_fields'] = list(dict.fromkeys([*fields, *DEFAULT_FACT_FIELDS[domain]]))[:30]
+        if retrieval and retrieval.get('purpose') == 'recommendation':
+            retrieval.pop('purpose')
+        repairs.append('PLAN_REPAIRED:NAMED_TARGET_TO_FACTS')
+    if retrieval and (retrieval.get('keywords') or retrieval.get('target_regions')
+                      or retrieval.get('strategy') in _LEXICAL_STRATEGIES):
+        retrieval.pop('keywords', None)
+        retrieval.pop('target_regions', None)
+        if retrieval.get('strategy') in _LEXICAL_STRATEGIES:
+            retrieval['strategy'] = 'exact' if spec['mode'] == 'facts' else 'auto'
+        repairs.append('PLAN_REPAIRED:NAMED_TARGET_LEXICAL_DROPPED')
+    return spec
+
+
+def _validate_auto_plan(domain, data, props, repairs=None):
     if not isinstance(data, dict):
         raise PlanContractIssue('PLAN_RESPONSE_INVALID')
     if data.get('status') != 'completed':
@@ -183,8 +222,9 @@ def _validate_auto_plan(domain, data, props):
         raise PlanContractIssue('PLAN_EMPTY')
     if specs and plan['clarification'].strip():
         raise PlanContractIssue('PLAN_AMBIGUOUS')
+    fixed = []
     try:
-        specs = [normalize_spec(domain, _remove_empty_optional_fields(sp)) for sp in specs]
+        specs = [normalize_spec(domain, _repair_known_slips(domain, _remove_empty_optional_fields(sp), fixed)) for sp in specs]
     except SearchSpecError as exc:
         # 공용 검증기는 고정 코드(SEARCH_SPEC_*, SEARCH_RETRIEVAL_*, SEARCH_PLAN_*)만 생성한다.
         # 재시도 프롬프트가 무엇을 고칠지 알 수 있도록 구체 코드를 그대로 전달한다.
@@ -197,6 +237,8 @@ def _validate_auto_plan(domain, data, props):
     if len({json.dumps(sp, sort_keys=True, ensure_ascii=False) for sp in specs}) != len(specs):
         raise PlanContractIssue('PLAN_DUPLICATE_SPEC')
     patch = _clean_supplied_profile(domain, plan['supplied_profile'], props)
+    if repairs is not None:
+        repairs.extend(dict.fromkeys(fixed))
     return {'search_specs': specs, 'supplied_profile': patch, 'clarification': plan['clarification'][:500]}
 
 
@@ -211,6 +253,7 @@ class AutoPlanner:
         self.calls = 0
         self.last_calls = 0
         self.last_error_codes = []
+        self.last_repairs = []
         self.usage = {}
 
     def __call__(self, domain, question, *, objective=None, request=None, feedback=None):
@@ -274,6 +317,7 @@ class AutoPlanner:
             'clarification': {'type': 'string'}}, 'required': ['search_specs', 'supplied_profile', 'clarification']}
         self.last_calls = 0
         self.last_error_codes = []
+        self.last_repairs = []
         self.usage = {}
         for attempt in range(2):
             context = {'domain': domain, 'question': question}
@@ -306,7 +350,10 @@ class AutoPlanner:
                     for k, v in usage.items():
                         if type(v) is int and k in {'input_tokens', 'output_tokens', 'total_tokens'}:
                             self.usage[k] = self.usage.get(k, 0) + v
-                return _validate_auto_plan(domain, data, props)
+                repairs = []
+                plan = _validate_auto_plan(domain, data, props, repairs)
+                self.last_repairs = repairs
+                return {**plan, 'repairs': repairs}
             except HTTPError as exc:
                 raise ValueError('PLAN_OPENAI_HTTP_' + str(exc.code)) from None
             except (URLError, TimeoutError, OSError):
