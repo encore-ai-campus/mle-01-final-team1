@@ -7,7 +7,7 @@ import pytest
 from agent.contracts.search_spec import delegate_spec
 from agent.node_agents.financial_product_agent.financial_product_agent_main import build_financial_product_agent
 from agent.node_agents.search.engine import FACT_LIMIT
-from agent.node_agents.search.planner import PlanContractIssue, _validate_auto_plan
+from agent.node_agents.search.planner import PlanContractIssue, _standalone_spec_schema, _validate_auto_plan
 
 
 def _response(spec, profile=None):
@@ -16,13 +16,178 @@ def _response(spec, profile=None):
 
 
 def test_retrieval_contract_violation_keeps_its_specific_code():
-    # 추천 모드에서 exact 전략은 검색 계약 위반이다. 예전에는 SEARCH_SPEC_INVALID로 뭉개져 재시도 프롬프트가 원인을 알 수 없었다.
+    # 대상 없는 추천 모드의 exact 전략은 검색 계약 위반이다. 예전에는 SEARCH_SPEC_INVALID로 뭉개져 재시도 프롬프트가 원인을 알 수 없었다.
     spec = {'mode': 'recommendations', 'product_types': ['savings'],
-            'targets': [{'kind': 'product_name', 'name': 'IBK중기근로자우대적금'}],
             'retrieval': {'strategy': 'exact', 'purpose': 'qualification', 'temporal_scope': 'current'}}
     with pytest.raises(PlanContractIssue) as exc:
         _validate_auto_plan('product', _response(spec), {})
     assert str(exc.value).startswith('SEARCH_RETRIEVAL_')
+
+
+def test_named_targets_planned_as_recommendations_become_facts():
+    # P-026 "청포도 청년적금이랑 애큐온 청년플랜적금 중에 어디가 나아요?" — 이름 지정 비교는 사실 조회다.
+    spec = {'mode': 'recommendations', 'product_types': ['savings'],
+            'targets': [{'kind': 'product_name', 'name': '청포도 청년적금'}, {'kind': 'product_name', 'name': '애큐온 청년플랜적금'}],
+            'filters': [{'field': 'term_months', 'op': 'eq', 'value': 6}], 'sort': [{'field': 'max_rate', 'direction': 'desc'}],
+            'review_focus': ['6개월 납입 기준 금리 비교'], 'requested_limit': 2,
+            'retrieval': {'strategy': 'exact', 'purpose': 'recommendation', 'temporal_scope': 'current'}}
+    repairs = []
+    out = _validate_auto_plan('product', _response(spec), {}, repairs)['search_specs'][0]
+    assert out['mode'] == 'facts' and out['targets'] == spec['targets']
+    assert not any(k in out for k in ('filters', 'sort', 'requested_limit', 'product_types'))
+    assert {'rate_options', 'eligible_member'} <= set(out['fact_fields'])
+    assert out['review_focus'] == spec['review_focus']
+    assert out['retrieval']['strategy'] == 'exact' and 'purpose' not in out['retrieval']
+    assert repairs == ['PLAN_REPAIRED:NAMED_TARGET_TO_FACTS']
+
+
+@pytest.mark.parametrize('mode,retrieval', [
+    # P-022: 정확 조회에 상품명·질문 항목을 키워드로 덧붙임
+    ('facts', {'strategy': 'exact', 'purpose': 'qualification', 'keywords': {'required': ['NH1934월복리적금', '가입 대상']}}),
+    # P-024: 이름 지정 대상을 키워드 검색 + 추천 모드로 계획
+    ('recommendations', {'strategy': 'keyword', 'purpose': 'qualification', 'keywords': {'required': ['NH1934월복리적금']}}),
+])
+def test_named_targets_drop_keywords_and_stay_exact(mode, retrieval):
+    spec = {'mode': mode, 'targets': [{'kind': 'product_name', 'name': 'NH1934월복리적금'}], 'retrieval': retrieval}
+    if mode == 'facts': spec['fact_fields'] = ['eligible_member']
+    else: spec['product_types'] = ['savings']
+    repairs = []
+    out = _validate_auto_plan('product', _response(spec), {}, repairs)['search_specs'][0]
+    assert out['mode'] == 'facts' and out['retrieval']['strategy'] == 'exact' and 'keywords' not in out['retrieval']
+    assert 'PLAN_REPAIRED:NAMED_TARGET_LEXICAL_DROPPED' in repairs
+
+
+def test_verified_id_targets_are_not_repaired():
+    # 사용자·Supervisor가 준 ID 지정은 해석 대상이 아니므로 바로잡지 않고 계약 오류로 남긴다.
+    spec = {'mode': 'recommendations', 'product_types': ['savings'],
+            'targets': [{'kind': 'product_id', 'id': 'fss:saving:0010001:WR0001F'}],
+            'retrieval': {'strategy': 'exact', 'temporal_scope': 'current'}}
+    with pytest.raises(PlanContractIssue):
+        _validate_auto_plan('product', _response(spec), {})
+
+
+def test_retrieval_schema_offers_only_the_domain_strategies():
+    product = _standalone_spec_schema('product')['properties']['retrieval']['properties']
+    policy = _standalone_spec_schema('policy')['properties']['retrieval']['properties']
+    assert not {'semantic', 'hybrid', 'graph'} & set(product['strategy']['enum']) and 'target_regions' not in product
+    assert 'structured' not in policy['strategy']['enum'] and 'target_regions' in policy
+    assert {'semantic', 'hybrid', 'graph', 'keyword'} <= set(policy['strategy']['enum'])
+
+
+@pytest.mark.parametrize('retrieval', [
+    # P-010: 목적 질문("결혼 자금")을 의미 검색으로 계획 — 검색어는 상품명이 아니다
+    {'strategy': 'semantic', 'purpose': 'recommendation', 'keywords': {'preferred': ['결혼 자금 마련', '36개월 적금']}},
+    # P-047: 전세 지역을 상품 검색의 지역 조건으로 계획
+    {'strategy': 'structured', 'purpose': 'recommendation', 'target_regions': ['서울']},
+])
+def test_policy_only_retrieval_in_product_plan_falls_back_to_auto(retrieval):
+    spec = {'mode': 'recommendations', 'product_types': ['savings'],
+            'filters': [{'field': 'term_months', 'op': 'eq', 'value': 36}], 'retrieval': retrieval}
+    repairs = []
+    out = _validate_auto_plan('product', _response(spec), {}, repairs)['search_specs'][0]
+    assert out['filters'] == spec['filters']
+    assert 'keywords' not in out['retrieval'] and 'target_regions' not in out['retrieval']
+    assert out['retrieval']['strategy'] in {'auto', 'structured'}
+    assert repairs == ['PLAN_REPAIRED:POLICY_RETRIEVAL_IN_PRODUCT']
+
+
+def test_policy_plan_keeps_its_semantic_retrieval():
+    spec = {'mode': 'recommendations', 'semantic_query': '서울 청년 월세 지원',
+            'retrieval': {'strategy': 'hybrid', 'target_regions': ['서울']}}
+    repairs = []
+    out = _validate_auto_plan('policy', _response(spec), {}, repairs)['search_specs'][0]
+    assert out['retrieval']['strategy'] == 'hybrid' and out['retrieval']['target_regions'] == ['서울'] and repairs == []
+
+
+def test_policy_semantic_with_region_becomes_hybrid():
+    # Y-018: "의미로 찾되 관악구 정책" — 의미 검색 + 지역은 hybrid다.
+    spec = {'mode': 'recommendations', 'semantic_query': '관악구 대학 졸업 청년 취업 준비 지원 정책',
+            'retrieval': {'strategy': 'semantic', 'purpose': 'recommendation', 'target_regions': ['서울특별시 관악구']}}
+    repairs = []
+    out = _validate_auto_plan('policy', _response(spec), {}, repairs)['search_specs'][0]
+    assert out['retrieval']['strategy'] == 'hybrid' and out['retrieval']['target_regions'] == ['서울특별시 관악구']
+    assert out['semantic_query'] == spec['semantic_query']
+    assert repairs == ['PLAN_REPAIRED:SEMANTIC_WITH_LEXICAL_TO_HYBRID']
+
+
+def test_policy_semantic_without_region_is_unchanged():
+    spec = {'mode': 'recommendations', 'semantic_query': '청년 창업 지원', 'retrieval': {'strategy': 'semantic'}}
+    repairs = []
+    out = _validate_auto_plan('policy', _response(spec), {}, repairs)['search_specs'][0]
+    assert out['retrieval']['strategy'] == 'semantic' and repairs == []
+
+
+def test_named_policy_in_mixed_mode_becomes_facts():
+    # Y-029: "'부산 청년 중개보수 및 이사비 지원' 신청할 수 있어요?" — 이름 지정 자격 확인은 사실 조회다.
+    spec = {'mode': 'mixed', 'targets': [{'kind': 'policy_name', 'name': '부산 청년 중개보수 및 이사비 지원'}],
+            'fact_fields': ['policy_name', 'eligibility_conditions'], 'semantic_query': '부산 청년 이사비 지원',
+            'review_focus': ['사하구 거주자의 거주요건 충족 여부'],
+            'retrieval': {'strategy': 'exact', 'purpose': 'qualification', 'temporal_scope': 'current',
+                          'target_regions': ['부산광역시', '부산광역시 사하구']}}
+    repairs = []
+    out = _validate_auto_plan('policy', _response(spec), {}, repairs)['search_specs'][0]
+    assert out['mode'] == 'facts' and out['targets'] == spec['targets'] and 'semantic_query' not in out
+    assert {'policy_name', 'eligibility_conditions', 'application_status'} <= set(out['fact_fields'])
+    assert out['retrieval']['strategy'] == 'exact' and 'target_regions' not in out['retrieval']
+    assert repairs == ['PLAN_REPAIRED:NAMED_TARGET_TO_FACTS', 'PLAN_REPAIRED:NAMED_TARGET_LEXICAL_DROPPED']
+
+
+@pytest.mark.parametrize('domain,extra', [
+    # 이름 지정 사실 조회에 상품 종류·필터를 덧붙여 SEARCH_SPEC_FACTS_ONLY로 반복 실패
+    ('product', {'product_types': ['savings'], 'filters': [{'field': 'term_months', 'op': 'eq', 'value': 12}]}),
+    # 정책 사실 조회에 의미 검색어를 덧붙임
+    ('policy', {'semantic_query': '청년 재무상담 지원'}),
+])
+def test_named_facts_plan_drops_recommendation_fields(domain, extra):
+    kind = 'product_name' if domain == 'product' else 'policy_name'
+    spec = {'mode': 'facts', 'targets': [{'kind': kind, 'name': '이름 지정 대상'}], 'fact_fields': [f'{domain}_name'], **extra}
+    repairs = []
+    out = _validate_auto_plan(domain, _response(spec), {}, repairs)['search_specs'][0]
+    assert out['mode'] == 'facts' and out['targets'] == spec['targets']
+    assert not set(extra) & set(out)
+    assert repairs == ['PLAN_REPAIRED:NAMED_TARGET_FACTS_EXTRA_DROPPED']
+
+
+def test_named_target_with_unknown_mode_becomes_facts():
+    # 허용 목록 밖의 모드(SEARCH_SPEC_INVALID_MODE)도 이름 지정 대상이면 사실 조회다.
+    spec = {'mode': 'eligibility', 'targets': [{'kind': 'policy_name', 'name': '청년드림은행'}], 'fact_fields': ['policy_name']}
+    repairs = []
+    out = _validate_auto_plan('policy', _response(spec), {}, repairs)['search_specs'][0]
+    assert out['mode'] == 'facts' and {'policy_name', 'application_status'} <= set(out['fact_fields'])
+    assert repairs == ['PLAN_REPAIRED:NAMED_TARGET_TO_FACTS']
+
+
+def test_unknown_mode_without_named_target_still_fails():
+    spec = {'mode': 'eligibility', 'semantic_query': '청년 재무상담'}
+    with pytest.raises(PlanContractIssue):
+        _validate_auto_plan('policy', _response(spec), {})
+
+
+def test_amount_limit_equality_becomes_a_bound():
+    # P-004: "매달 10만 원씩 넣으려면"을 월 납입 한도 = 10만 원으로 계획해 0건이 됐다.
+    spec = {'mode': 'recommendations', 'product_types': ['savings'], 'filters': [
+        {'field': 'monthly_limit_krw', 'op': 'eq', 'value': 100000},
+        {'field': 'min_subscription_amount_krw', 'op': 'eq', 'value': 100000},
+        {'field': 'term_months', 'op': 'eq', 'value': 6}]}
+    repairs = []
+    out = _validate_auto_plan('product', _response(spec), {}, repairs)['search_specs'][0]
+    assert [(f['field'], f['op']) for f in out['filters']] == [
+        ('monthly_limit_krw', 'gte'), ('min_subscription_amount_krw', 'lte'), ('term_months', 'eq')]
+    assert repairs == ['PLAN_REPAIRED:AMOUNT_LIMIT_EQ_TO_BOUND']
+
+
+class _RepairingPlanner:
+    def __call__(self, domain, question, **kwargs):
+        return {'search_specs': [{'mode': 'facts', 'targets': [{'kind': 'product_name', 'name': 'NH1934월복리적금'}],
+                                  'fact_fields': ['eligible_member']}],
+                'supplied_profile': {}, 'clarification': '', 'repairs': ['PLAN_REPAIRED:NAMED_TARGET_TO_FACTS']}
+
+
+def test_plan_reports_repairs_separately_from_errors():
+    agent = build_financial_product_agent(lambda req: [], selector=lambda c: {}, planner=_RepairingPlanner())
+    plan = agent.plan(_unmoded_payload())
+    assert plan['source'] == 'agent_model' and plan['errors'] == []
+    assert plan['repairs'] == ['PLAN_REPAIRED:NAMED_TARGET_TO_FACTS']
 
 
 POLICY_SPEC = {'mode': 'recommendations', 'semantic_query': '연수구 청년 창업 지원 정책'}
@@ -62,6 +227,12 @@ def _payload():
     return {'task_id': 't', 'run_id': 'r', 'plan_revision': 1, 'scenario_id': None, 'objective': '적금 추천',
             'user_query': '적금 추천', 'profile_view': {'basic_profile': {}, 'financial_profile': {}},
             'search_spec': spec, 'candidate_limit': 3, 'fact_limit': deepcopy(FACT_LIMIT)}
+
+
+def _unmoded_payload():
+    # Supervisor가 목적(mode)을 정하지 않은 단독 질문: 계획의 facts 모드가 그대로 쓰인다.
+    return {**_payload(), 'search_spec': {'planning': 'agent'}, 'objective': 'NH1934월복리적금 가입할 수 있어요?',
+            'user_query': 'NH1934월복리적금 가입할 수 있어요?'}
 
 
 @pytest.mark.parametrize('error,expected', [

@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from time import perf_counter
 
 from .contracts import AdviceResult, AdviceContractError, AdviceBlocked
 from .tools.response_builder import build_advice
 from .tools.draft_recovery import compose_with_recovery
 from .llm.openai_api import OpenAIAdviceModel, AdviceAPIError
 from .tools.safe_fallback import fallback_draft
+from .tools.transport import can_degrade
+from .tools.semantic_contract import diagnostics as semantic_diagnostics
 from .orchestration.preparation import resolve_for_advice, prepare_advice, validate_context_size
 
 
@@ -18,6 +21,15 @@ def _diagnostics(resolved=None, *, code=None, model_calls=0, comparison=None):
               'omissions': list(resolved.omissions) if resolved else [],
               'reference_count': len(resolved.items) if resolved else 0,
               'comparison_status': comparison['status'] if comparison else 'not_requested'}
+    if resolved is not None and hasattr(resolved, 'model_context_bytes'):
+        result['model_context_bytes'] = resolved.model_context_bytes
+    if resolved is not None and hasattr(resolved, 'model_invoke_seconds'):
+        result['model_invoke_seconds'] = resolved.model_invoke_seconds
+    contract = getattr(resolved, 'semantic_contract', None)
+    if contract is not None:
+        result['semantic_contract'] = semantic_diagnostics(contract)
+        if getattr(resolved, 'semantic_delivery', None) is not None:
+            result['semantic_contract']['delivery'] = resolved.semantic_delivery
     hierarchy = getattr(resolved, 'advice_hierarchy', None)
     if hierarchy:
         result['advice_hierarchy'] = {
@@ -41,11 +53,11 @@ def _result(status, advice, resolved=None, *, code=None, calls=0, comparison=Non
 def _repair_feedback(context, code, details):
     if code is None:
         return
-    instruction = ('실패한 필드에서 원본 C/M/F/T/D 토큰을 사용하고 해당 refs에 선언하세요. '
+    instruction = ('실패한 필드에서 원본 C/M/F/T/D 또는 입력 조건 I 토큰을 사용하고 해당 refs에 선언하세요. '
                    '자료의 숫자를 직접 복사하거나 근거 없는 수치·링크를 넣지 마세요. '
                    'summary는 실제 토큰을 summary_refs에 선언하고 warnings는 정성적인 문장만 작성하세요.')
     if code == 'UNVERIFIED_POLICY_BENEFIT_ORDER':
-        instruction = '순위·우열을 삭제하고 각 후보의 공시 금액과 지급 조건을 참조로 설명하세요. 검증된 비교는 서버가 붙입니다.'
+        instruction = '순위·우열을 삭제하고 각 후보의 자료상 금액과 지급 조건을 참조로 설명하세요. 검증된 비교는 서버가 붙입니다.'
     if (details or {}).get('reason') == 'unauthorized_candidate_or_strategy_decision':
         instruction = '서버가 검증한 후보 및 비교 기준을 유지하세요. 새 순위, 탈락, 전체 전략 승자를 단정하지 말고 근거와 조건을 설명하세요.'
     context['repair_feedback'] = {'code': str(code)[:120], 'instruction': instruction, 'details': details or {}}
@@ -66,11 +78,33 @@ def run_final_advice(state, *, model=None, config=None, general=False, draft_sin
         if draft is None:
             if resolved.info_template:
                 context['response_instruction'] = '사용자가 물은 상품이나 정책이 무엇이고 어떤 조건이 있는지 소개하세요. 목록은 항목별로 짧게 설명하세요.'
-            validate_context_size(context)
+            resolved.model_context_bytes = validate_context_size(context)
             if model is None:
                 model = OpenAIAdviceModel.from_env()
             calls = 1
-            draft = model.invoke(context, config=config)
+            try:
+                started = perf_counter()
+                try:
+                    draft = model.invoke(context, config=config)
+                finally:
+                    resolved.model_invoke_seconds = round(perf_counter() - started, 6)
+            except AdviceAPIError as exc:
+                if general or not can_degrade(exc):
+                    raise
+                try:
+                    draft = fallback_draft(resolved)
+                    if draft is None:
+                        raise exc
+                    advice = build_advice(resolved, draft, comparison)
+                except AdviceContractError:
+                    # Preserve original transport diagnosis if no verified
+                    # fallback can be built. Never send an unvalidated draft.
+                    raise exc from None
+                if draft_sink is not None:
+                    draft_sink(deepcopy(draft))
+                return _result('partial', advice, resolved, calls=calls, comparison=comparison,
+                               composition_mode='transport_fallback', transport_error=str(exc),
+                               transport_details=getattr(exc, 'details', {}))
         advice, draft, repairs = compose_with_recovery(resolved, draft, comparison)
         if draft_sink is not None:
             draft_sink(deepcopy(draft))
@@ -84,7 +118,7 @@ def run_final_advice(state, *, model=None, config=None, general=False, draft_sin
     except AdviceBlocked as exc:
         return _result('needs_input' if exc.needs_input else 'blocked', None, resolved, code=exc.code, calls=calls, comparison=comparison)
     except (AdviceContractError, AdviceAPIError) as exc:
-        extra = {'error_details': exc.details} if isinstance(exc, AdviceContractError) and exc.details else {}
+        extra = {'error_details': exc.details} if getattr(exc, 'details', None) else {}
         return _result('failed', None, resolved, code=str(exc), calls=calls, comparison=comparison, **extra)
     except Exception as exc:
         return _result('failed', None, resolved, code='ADVICE_ERROR:' + type(exc).__name__, calls=calls, comparison=comparison)

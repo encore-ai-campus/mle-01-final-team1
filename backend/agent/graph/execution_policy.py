@@ -51,12 +51,14 @@ class ExecutionBudget:
     constructor arguments are retained for callers but no longer reserve capacity.
     """
     def __init__(self, *, seconds: int = 120, max_calls: int = 18, terminal_seconds: int = 0, terminal_calls: int = 0,
-                 review_seconds: int = 0, review_calls: int = 0):
+                 review_seconds: int = 0, review_calls: int = 0, policy: str = "custom"):
         if seconds <= 0 or max_calls <= 0:
             raise ValueError("Execution budget must be positive")
         self.start = monotonic()
         self.deadline = self.start + seconds
         self.max_calls = max_calls
+        self.max_seconds = seconds
+        self.policy = policy
         self.terminal_seconds = max(0, min(terminal_seconds, seconds // 3))
         self.terminal_calls = max(0, min(terminal_calls, max_calls - 1))
         self.review_seconds = 0
@@ -64,6 +66,9 @@ class ExecutionBudget:
         self._notes = []
         self._lock = Lock()
         self._calls = 0
+        self._calls_by_role = {}
+        self._denied_by_role = {}
+        self._task_costs = {}
         self._events = []
         self._route = "advanced"
         self._reason = "default"
@@ -75,7 +80,7 @@ class ExecutionBudget:
                    max_calls=env_int("CONSULTATION_MAX_LLM_CALLS", 18, 1, 100),
                    terminal_seconds=env_int("CONSULTATION_TERMINAL_RESERVE_SECONDS", 15, 0, 120),
                    terminal_calls=env_int("CONSULTATION_TERMINAL_RESERVE_CALLS", 1, 0, 4),
-                   review_seconds=0, review_calls=0)
+                   review_seconds=0, review_calls=0, policy="production")
 
     def reserved_for(self, role):
         """(seconds, calls) that `role` must leave for the stages after it."""
@@ -145,23 +150,37 @@ class ExecutionBudget:
             if len(self._notes)<100:
                 self._notes.append({'code':code,**fields})
 
+    def _deny_reservation(self, role, code):
+        # Called only while holding the budget lock. A denied attempt does not
+        # consume an LLM slot and is distinguished from provider failures.
+        self._exhausted = code
+        key = (role, code)
+        self._denied_by_role[key] = self._denied_by_role.get(key, 0) + 1
+        raise BudgetExceeded(code)
+
     def reserve(self, role, timeout):
         with self._lock:
             remaining = self.remaining()
             if remaining < 1:
-                self._exhausted = "DEADLINE_EXCEEDED"
-                raise BudgetExceeded(self._exhausted)
+                self._deny_reservation(role, "DEADLINE_EXCEEDED")
             if self._calls >= self.max_calls:
-                self._exhausted = "LLM_BUDGET_EXCEEDED"
-                raise BudgetExceeded(self._exhausted)
+                self._deny_reservation(role, "LLM_BUDGET_EXCEEDED")
             seconds, calls = self.reserved_for(role)
             if seconds or calls:
                 remaining -= seconds
                 if remaining < 1 or self._calls >= self.max_calls-calls:
-                    self._exhausted = 'WORK_BUDGET_RESERVED'
-                    raise BudgetExceeded(self._exhausted)
+                    self._deny_reservation(role, 'WORK_BUDGET_RESERVED')
             self._calls += 1
+            self._calls_by_role[role] = self._calls_by_role.get(role, 0) + 1
+            run = _CURRENT_TASK.get()
+            if run is not None:
+                self._task_costs.setdefault(run, {"llm_calls": 0, "elapsed_ms": 0})["llm_calls"] += 1
             return min(float(timeout), remaining)
+
+    def task_elapsed(self, run, start):
+        with self._lock:
+            row = self._task_costs.setdefault(run, {"llm_calls": 0, "elapsed_ms": 0})
+            row["elapsed_ms"] += round((monotonic()-start)*1000)
 
     def event(self, name, start, status):
         with self._lock:
@@ -172,6 +191,12 @@ class ExecutionBudget:
         with self._lock:
             return {"route": self._route, "route_reason": self._reason,
                     "llm_calls": self._calls, "max_llm_calls": self.max_calls,
+                    "budget_policy": self.policy, "max_seconds": self.max_seconds,
+                    "llm_calls_by_role": dict(self._calls_by_role),
+                    "denied_reservations": [{"role": role, "code": code, "count": n}
+                                            for (role, code), n in sorted(self._denied_by_role.items())],
+                    "terminal_reserve_calls": self.terminal_calls,
+                    "task_costs": {k: dict(v) for k, v in self._task_costs.items()},
                     "elapsed_ms": round((monotonic()-self.start)*1000),
                     "budget_error": self._exhausted, "events": list(self._events),
                     "diagnostics": list(self._notes), "terminal_reserve_seconds": self.terminal_seconds,
@@ -179,6 +204,20 @@ class ExecutionBudget:
 
 
 _CURRENT = ContextVar("consultation_execution_budget", default=None)
+_CURRENT_TASK = ContextVar("consultation_execution_task", default=None)
+
+
+@contextmanager
+def task_scope(budget, run_id):
+    """Observe a specialist's actual attempt independently of parallel workers."""
+    token = _CURRENT_TASK.set(run_id)
+    started = monotonic()
+    try:
+        yield
+    finally:
+        _CURRENT_TASK.reset(token)
+        if budget is not None:
+            budget.task_elapsed(run_id, started)
 
 
 def current_budget():

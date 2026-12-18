@@ -14,10 +14,13 @@ import json
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from agent.graph.execution_policy import BudgetExceeded, model_open
+
 from agent.contracts.search_spec import (
-    FACT_FIELDS, POLICY_FIELDS, POLICY_SORT, PRODUCT_FIELDS, PRODUCT_SORT,
+    FACT_FIELDS, MODES, POLICY_FIELDS, POLICY_SORT, PRODUCT_FIELDS, PRODUCT_SORT,
     TARGETS, KEYS, REF_FIELDS, SearchSpecError, normalize_spec, spec_schema,
 )
+from agent.contracts.retrieval import STRATEGIES
 from .engine import CLARIFICATION_FIELDS, korea_today
 from .profile_context import project_profile
 
@@ -103,10 +106,21 @@ def _clean_supplied_profile(domain, raw, props):
     return load_profile(domain, patch)
 
 
+# 검색 방식도 도메인별로 나눈다. 상품에는 벡터 색인과 지역 구분이 없고,
+# 조건 검색(structured)은 상품 카탈로그 전용이다.
+PRODUCT_ONLY_STRATEGIES = frozenset({'structured'})
+POLICY_ONLY_STRATEGIES = frozenset({'semantic', 'hybrid', 'graph'})
+
+
 def _standalone_spec_schema(domain):
     """공용 스키마의 정본은 유지하되 독립 실행에 불필요한 교차 도메인 필드를 제거."""
     schema = spec_schema()
     p = schema['properties']
+    retrieval = p['retrieval']['properties']
+    other = POLICY_ONLY_STRATEGIES if domain == 'product' else PRODUCT_ONLY_STRATEGIES
+    retrieval['strategy']['enum'] = sorted(STRATEGIES - other)
+    if domain == 'product':
+        retrieval.pop('target_regions')
     target = p['targets']['items']['properties']
     target['kind']['enum'] = sorted(TARGETS[domain])
     p['fact_fields']['items']['enum'] = sorted(FACT_FIELDS[domain])
@@ -159,7 +173,79 @@ def _remove_empty_optional_fields(raw):
     return spec
 
 
-def _validate_auto_plan(domain, data, props):
+# 이름으로 지정한 대상(product_name/policy_name)은 사실 조회(facts)로만 가져온다.
+# 모델이 "어디가 나아요?", "들 수 있어요?"를 추천으로 읽어 반복하는 형식 실수만 고친다.
+_FACTS_FORBIDDEN = ('filters', 'sort', 'requested_limit', 'product_types', 'semantic_query')
+_LEXICAL_STRATEGIES = {'keyword', 'graph', 'hybrid', 'semantic'}
+# 금액 한도·최소 금액 필드의 '같음'은 사용자 금액을 담는 방향의 범위 조건으로 바꾼다.
+_AMOUNT_EQ_BOUND = {'monthly_limit_krw': 'gte', 'principal_limit_krw': 'gte', 'min_subscription_amount_krw': 'lte'}
+
+
+def _repair_known_slips(domain, raw, repairs):
+    """알려진 계획 형식 실수만 결정적으로 바로잡는다. 그 외는 검증 실패로 둔다.
+
+    ① 이름 지정 대상 + 추천·혼합 모드 → 사실 조회(추천용 필드 제거, 기본 사실 필드 보충)
+    ② 이름 지정 대상 + 키워드/지역 → 키워드·지역 제거(정확 조회가 탐색 검색으로 바뀌지 않음)
+    ③ 상품 계획의 정책 전용 검색 방식(의미 검색·지역) → 자동 선택, 그 키워드·지역 제거
+       (스키마에서 이미 빠져 있으나 엄격 모드가 아니라 드물게 들어올 수 있다)
+    ④ 정책 계획의 의미 검색(semantic) + 지역/키워드 → hybrid
+    ⑤ 상품 금액 한도 eq → 한도 gte / 최소 가입금액 lte
+    """
+    if not isinstance(raw, dict):
+        return raw
+    spec = deepcopy(raw)
+    retrieval = spec.get('retrieval') if isinstance(spec.get('retrieval'), dict) else None
+    if domain == 'product' and retrieval and (retrieval.get('strategy') in POLICY_ONLY_STRATEGIES or 'target_regions' in retrieval):
+        if retrieval.get('strategy') in POLICY_ONLY_STRATEGIES:
+            # "결혼 자금 마련" 같은 의미 검색어는 상품명이 아니다. 남기면 이름 키워드 검색이 된다.
+            retrieval['strategy'] = 'auto'
+            retrieval.pop('keywords', None)
+        retrieval.pop('target_regions', None)
+        repairs.append('PLAN_REPAIRED:POLICY_RETRIEVAL_IN_PRODUCT')
+    if (domain == 'policy' and retrieval and retrieval.get('strategy') == 'semantic'
+            and (retrieval.get('keywords') or retrieval.get('target_regions'))):
+        # 의미 검색 + 지역/키워드는 hybrid다. 전략을 비워 두면 자동으로 고르는 것과 같은 결과.
+        retrieval['strategy'] = 'hybrid'
+        repairs.append('PLAN_REPAIRED:SEMANTIC_WITH_LEXICAL_TO_HYBRID')
+    if domain == 'product' and isinstance(spec.get('filters'), list):
+        # "매달 10만 원 넣으려면"을 `monthly_limit_krw eq 100000`으로 옮기면 한도가 정확히
+        # 10만 원인 상품만 남는다. 사용자 금액은 한도 이상(최소 가입금액은 이하)이면 된다.
+        for f in spec['filters']:
+            bound = _AMOUNT_EQ_BOUND.get(f.get('field')) if isinstance(f, dict) and f.get('op') == 'eq' else None
+            if bound:
+                f['op'] = bound
+                repairs.append('PLAN_REPAIRED:AMOUNT_LIMIT_EQ_TO_BOUND')
+    targets = spec.get('targets')
+    if not (isinstance(targets, list) and targets and all(
+            isinstance(t, dict) and isinstance(t.get('kind'), str) and t['kind'].endswith('_name') for t in targets)):
+        return spec
+    if spec.get('mode') in ('recommendations', 'mixed') or spec.get('mode') not in MODES:
+        # 허용 목록 밖의 모드('eligibility' 등)도 이름 지정 대상이면 사실 조회다.
+        for key in _FACTS_FORBIDDEN:
+            spec.pop(key, None)
+        spec['mode'] = 'facts'
+        fields = spec.get('fact_fields') if isinstance(spec.get('fact_fields'), list) else []
+        spec['fact_fields'] = list(dict.fromkeys([*fields, *DEFAULT_FACT_FIELDS[domain]]))[:30]
+        if retrieval and retrieval.get('purpose') == 'recommendation':
+            retrieval.pop('purpose')
+        repairs.append('PLAN_REPAIRED:NAMED_TARGET_TO_FACTS')
+    elif any(key in spec for key in _FACTS_FORBIDDEN):
+        # 사실 조회인데 추천용 필드(상품 종류·필터·정렬·의미 검색어)가 섞이면 검증에서
+        # SEARCH_SPEC_FACTS_ONLY로 반복 실패한다. 대상은 이름으로 정해져 있으니 지운다.
+        for key in _FACTS_FORBIDDEN:
+            spec.pop(key, None)
+        repairs.append('PLAN_REPAIRED:NAMED_TARGET_FACTS_EXTRA_DROPPED')
+    if retrieval and (retrieval.get('keywords') or retrieval.get('target_regions')
+                      or retrieval.get('strategy') in _LEXICAL_STRATEGIES):
+        retrieval.pop('keywords', None)
+        retrieval.pop('target_regions', None)
+        if retrieval.get('strategy') in _LEXICAL_STRATEGIES:
+            retrieval['strategy'] = 'exact' if spec['mode'] == 'facts' else 'auto'
+        repairs.append('PLAN_REPAIRED:NAMED_TARGET_LEXICAL_DROPPED')
+    return spec
+
+
+def _validate_auto_plan(domain, data, props, repairs=None):
     if not isinstance(data, dict):
         raise PlanContractIssue('PLAN_RESPONSE_INVALID')
     if data.get('status') != 'completed':
@@ -183,8 +269,9 @@ def _validate_auto_plan(domain, data, props):
         raise PlanContractIssue('PLAN_EMPTY')
     if specs and plan['clarification'].strip():
         raise PlanContractIssue('PLAN_AMBIGUOUS')
+    fixed = []
     try:
-        specs = [normalize_spec(domain, _remove_empty_optional_fields(sp)) for sp in specs]
+        specs = [normalize_spec(domain, _repair_known_slips(domain, _remove_empty_optional_fields(sp), fixed)) for sp in specs]
     except SearchSpecError as exc:
         # 공용 검증기는 고정 코드(SEARCH_SPEC_*, SEARCH_RETRIEVAL_*, SEARCH_PLAN_*)만 생성한다.
         # 재시도 프롬프트가 무엇을 고칠지 알 수 있도록 구체 코드를 그대로 전달한다.
@@ -197,6 +284,8 @@ def _validate_auto_plan(domain, data, props):
     if len({json.dumps(sp, sort_keys=True, ensure_ascii=False) for sp in specs}) != len(specs):
         raise PlanContractIssue('PLAN_DUPLICATE_SPEC')
     patch = _clean_supplied_profile(domain, plan['supplied_profile'], props)
+    if repairs is not None:
+        repairs.extend(dict.fromkeys(fixed))
     return {'search_specs': specs, 'supplied_profile': patch, 'clarification': plan['clarification'][:500]}
 
 
@@ -211,6 +300,7 @@ class AutoPlanner:
         self.calls = 0
         self.last_calls = 0
         self.last_error_codes = []
+        self.last_repairs = []
         self.usage = {}
 
     def __call__(self, domain, question, *, objective=None, request=None, feedback=None):
@@ -274,7 +364,15 @@ class AutoPlanner:
             'clarification': {'type': 'string'}}, 'required': ['search_specs', 'supplied_profile', 'clarification']}
         self.last_calls = 0
         self.last_error_codes = []
+        self.last_repairs = []
         self.usage = {}
+
+        def open_attempt(req, *, timeout):
+            # Count a transport attempt only after the shared budget admits it.
+            self.calls += 1
+            self.last_calls += 1
+            return urlopen(req, timeout=timeout)
+
         for attempt in range(2):
             context = {'domain': domain, 'question': question}
             if objective and objective.strip() != question.strip():
@@ -293,10 +391,9 @@ class AutoPlanner:
                     'tool_choice': {'type': 'function', 'name': 'build_search_plan'}, 'parallel_tool_calls': False, 'store': False}
             req = Request('https://api.openai.com/v1/responses', data=json.dumps(body, ensure_ascii=False).encode('utf-8'),
                           headers={'Authorization': 'Bearer ' + self.selector.api_key, 'Content-Type': 'application/json'}, method='POST')
-            self.calls += 1
-            self.last_calls += 1
             try:
-                with urlopen(req, timeout=self.selector.timeout) as response:
+                with model_open(req, timeout=self.selector.timeout, role=domain + '_planner',
+                                opener=open_attempt) as response:
                     try:
                         data = json.load(response)
                     except (ValueError, TypeError):
@@ -306,7 +403,12 @@ class AutoPlanner:
                     for k, v in usage.items():
                         if type(v) is int and k in {'input_tokens', 'output_tokens', 'total_tokens'}:
                             self.usage[k] = self.usage.get(k, 0) + v
-                return _validate_auto_plan(domain, data, props)
+                repairs = []
+                plan = _validate_auto_plan(domain, data, props, repairs)
+                self.last_repairs = repairs
+                return {**plan, 'repairs': repairs}
+            except BudgetExceeded as exc:
+                raise ValueError('PLAN_' + str(exc)) from None
             except HTTPError as exc:
                 raise ValueError('PLAN_OPENAI_HTTP_' + str(exc.code)) from None
             except (URLError, TimeoutError, OSError):

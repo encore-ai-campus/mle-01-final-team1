@@ -119,15 +119,17 @@ _COMPARISON_REASON = {
     'AMOUNT_BASIS_MISMATCH': '세전·세후 등 금액 기준이 서로 다릅니다.',
     'DATE_MISMATCH': '계산 기준일이 서로 다릅니다.',
     'MISSING_DATE': '계산 기준일을 확인할 수 없습니다.',
-    'UNVERIFIED_COMPARISON_ASSUMPTION': '비교에 필요한 가정 기준이 확인되지 않았습니다.',
+    'UNVERIFIED_COMPARISON_ASSUMPTION': '개별 계산의 값은 전달하되 동일한 가정 비교를 위한 결과 유형 조건을 충족하지 않습니다.',
     'FEASIBILITY_FAILED': '일부 전략은 현재 입력 조건에서 실행 불가로 계산되었습니다.',
     'FEASIBILITY_UNCONFIRMED': '일부 전략의 실행 가능성이 확인되지 않았습니다.',
     'MISSING_HORIZON': '공통 평가 기간을 확인할 수 없습니다.',
     'HORIZON_MISMATCH': '전략별 평가 기간이 서로 다릅니다.',
     'MISSING_CALCULATION_PERIOD': '원본 계산 기간이 확인되지 않았습니다.',
     'CALCULATION_PERIOD_MISMATCH': '원본 계산 기간이 공통 평가 기간과 일치하지 않습니다.',
-    'MISSING_AMOUNT_BASIS': '세전·세후 등 금액 기준이 확인되지 않았습니다.',
-    'MISSING_UNIQUE_METRIC': '각 전략에 동일한 고유 계산 지표가 확인되지 않았습니다.',
+    'MISSING_AMOUNT_BASIS': '해당 지표의 동일 금액 기준을 확인할 수 없어 비교를 보류합니다. 개별 지표에 명시된 세전·세후 기준은 유지합니다.',
+    'MISSING_UNIQUE_METRIC': '일부 전략의 해당 지표가 누락되었거나 중복되어 일대일 비교할 수 없습니다.',
+    'NO_COMMON_METRIC': '모든 전략에서 공통으로 확인된 계산 지표가 없습니다.',
+    'COMMON_METRIC_UNSUPPORTED': '공통 지표는 있으나 같은 조건으로 산출된 차액을 확인할 수 없어 개별 결과를 나란히 안내합니다.',
 }
 _INPUT_LABELS = {
     'principal_krw': '납입 원금', 'monthly_contribution_krw': '월 납입액',
@@ -222,11 +224,32 @@ def _scenario_comparison(resolved):
             result['warnings'].append('그 밖의 비교 제한: ' + ' '.join(
                 dict.fromkeys(_comparison_reason_text(r) for r in reasons)))
     else:
+        # Inventory of actual accepted result names, independent of whether
+        # the current tool/name combination permits an arithmetic difference.
+        names_by_scenario = {sid: set() for sid in scenario_ids}
+        for item in resolved.items.values():
+            p = item['payload']
+            if item['kind'] == 'M' and item['internal'].get('tool') and p.get('scenario_id') in names_by_scenario:
+                names_by_scenario[p['scenario_id']].add(p['name'])
+        common = set.intersection(*names_by_scenario.values()) if names_by_scenario else set()
+        if not reasons or set(reasons) == {'MISSING_UNIQUE_METRIC'}:
+            complete_native_group = any(all(len(mapping[sid]) == 1 for sid in scenario_ids)
+                                        for mapping in by_metric.values())
+            duplicate_native_group = any(all(mapping[sid] for sid in scenario_ids)
+                                         for mapping in by_metric.values())
+            if common and not complete_native_group and not duplicate_native_group:
+                reasons = ['COMMON_METRIC_UNSUPPORTED']
+            elif not common:
+                reasons = ['NO_COMMON_METRIC']
         reasons = list(dict.fromkeys(reasons or ['MISSING_UNIQUE_METRIC']))
         # Give the actual observed condition, not a guessed cash-flow cause.
         concrete = [r for r in reasons if r != 'MISSING_UNIQUE_METRIC'] or reasons
         result['warnings'].append('정량 비교 보류: ' + ' '.join(
             dict.fromkeys(_comparison_reason_text(r) for r in concrete)))
+        from .semantic_contract import observed_comparison_conditions
+        actual_differences = observed_comparison_conditions(resolved)
+        if actual_differences:
+            result['warnings'].append('실제 계산 조건의 차이: ' + ', '.join(actual_differences) + '.')
     return result
 
 
@@ -278,7 +301,8 @@ def _candidate_comparison(resolved):
         output['groups'].append(table)
     if output['groups']:
         output['status']='side_by_side'
-        output['warnings'].append('후보별 자료상 조건과 자격을 나란히 표시합니다. 최고금리를 실제 적용금리로 보거나 서로 다른 정책 혜택을 합산하지 않습니다.')
+        from .text_display import candidate_comparison_warnings
+        output['warnings'].extend(candidate_comparison_warnings(output['groups']))
     else:
         output['warnings'].append('같은 유형과 시나리오에 비교 가능한 후보가 충분하지 않습니다.')
     return output

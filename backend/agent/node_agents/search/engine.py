@@ -243,8 +243,17 @@ def _selected_item(item: Any, hits: dict, seen: set, mode: str) -> dict | None:
     return clean
 
 
+_CONFIRMED_ORDER = {'eligible': 0, 'needs_check': 1}
+
+
+def _confirmed_first(candidate: dict) -> int:
+    """같은 정렬 값 안에서 '가능' → '확인 필요' → 그 밖의 순서."""
+    return _CONFIRMED_ORDER.get((candidate.get('eligibility') or {}).get('status'), 2)
+
+
 LIMIT_NOTES = {'monthly_limit_krw': '월 납입 한도는 상품 공시에서 추가 확인이 필요합니다.',
-               'principal_limit_krw': '예치 한도는 상품 공시에서 추가 확인이 필요합니다.'}
+               'principal_limit_krw': '예치 한도는 상품 공시에서 추가 확인이 필요합니다.',
+               'min_subscription_amount_krw': '최소 가입 금액은 상품 공시에서 추가 확인이 필요합니다.'}
 
 
 def _validate_decision(decision: Any, hits: dict, limit: int, domain: Domain, profile: dict) -> tuple[str, list[dict], list[str], int]:
@@ -422,7 +431,7 @@ class SearchAgent:
                 return self._bare(payload,request,'needs_input',plan['clarification'],outcome='insufficient_input',
                                   warnings=['SEARCH_PLAN_CLARIFICATION'],plan=plan)
             return self._bare(payload,request,'failed','검색 실행 계획을 만들지 못했습니다.',warnings=['SEARCH_PLAN_UNAVAILABLE'],plan=plan)
-        return self.run_planned(payload,request,plan['specs'][0],plan['source'],config,plan_errors=plan['errors'])
+        return self.run_planned(payload,request,plan['specs'][0],plan['source'],config,plan_errors=plan['errors'],plan_repairs=plan['repairs'])
 
     def plan(self,payload:dict,*,feedback:dict|None=None)->dict:
         """The agent's own execution plan for a delegated request.
@@ -436,7 +445,7 @@ class SearchAgent:
         request=normalize_spec(self.domain,payload['search_spec'],upstream)
         public={k:v for k,v in request.items() if k!=PLANNING}
         objective=payload['objective']; question=(payload.get('user_query') or '').strip() or objective
-        out={'request':request,'specs':[],'source':None,'clarification':'','supplied_profile':{},'errors':[]}
+        out={'request':request,'specs':[],'source':None,'clarification':'','supplied_profile':{},'errors':[],'repairs':[]}
         ready=executable_request(self.domain,request,upstream)
         # Without a planning model the complete request runs as given. With one, only an
         # exact verified-ID lookup skips planning; names and recommendations are planned.
@@ -456,7 +465,8 @@ class SearchAgent:
                     except SearchSpecError as exc: out['errors'].append(str(exc)); continue
                     if spec not in out['specs']: out['specs'].append(spec)
                 if out['specs']:
-                    out.update(source='agent_model',supplied_profile=deepcopy(made.get('supplied_profile') or {}))
+                    out.update(source='agent_model',supplied_profile=deepcopy(made.get('supplied_profile') or {}),
+                               repairs=[r for r in made.get('repairs') or [] if isinstance(r,str)][:4])
                     return out
                 out['clarification']=str(made.get('clarification') or '')[:500]
         if feedback is not None: return out
@@ -468,7 +478,7 @@ class SearchAgent:
             except SearchSpecError as exc: out['errors'].append(str(exc))
         return out
 
-    def run_planned(self,payload:dict,request:dict,spec:dict,source:str,config:Any=None,*,plan_errors=())->dict:
+    def run_planned(self,payload:dict,request:dict,spec:dict,source:str,config:Any=None,*,plan_errors=(),plan_repairs=())->dict:
         """Execute one planned spec; replan once from the result when nothing was found."""
         result=self._execute(_planned_payload(payload,request,spec),config)
         executed=spec; warnings=[]
@@ -480,7 +490,11 @@ class SearchAgent:
                       'warnings':[w for w in result.get('warnings',[]) if w.isupper()][:8]}
             try: retry=self.plan({**payload,'search_spec':request},feedback=feedback)
             except (SearchSpecError,ValueError,TypeError,KeyError): retry={'specs':[]}
-            alternative=next((s for s in retry['specs'] if s!=spec and s['mode']==spec['mode']),None)
+            # 요청이 모드를 정하지 않았고 첫 결과가 비었으면 모드가 달라도 받는다. 첫 계획이
+            # 실패해 규칙 기본 계획(추천)으로 갔을 때, 재계획이 낸 이름 지정 사실 조회를 버리지 않는다.
+            empty=not (result['data'].get('candidates') or result['data'].get('facts'))
+            mode_free=not request.get('mode') and empty
+            alternative=next((s for s in retry['specs'] if s!=spec and (mode_free or s['mode']==spec['mode'])),None)
             if alternative is None: warnings.append('SEARCH_SELF_RECOVERY_NO_ALTERNATIVE')
             else:
                 second=self._execute(_planned_payload(payload,request,alternative),config)
@@ -492,6 +506,7 @@ class SearchAgent:
             data['search_meta']['plan_source']=source
             data['search_meta']['executed_spec']=deepcopy(executed)
             if plan_errors: data['search_meta']['plan_errors']=list(plan_errors)[:4]
+            if plan_repairs: data['search_meta']['plan_repairs']=list(plan_repairs)[:4]
         result['warnings']=list(dict.fromkeys([*result.get('warnings',[]),*warnings]))
         return result
 
@@ -701,12 +716,14 @@ class SearchAgent:
                     eligibility['unverified_conditions']=list(dict.fromkeys([*eligibility['unverified_conditions'],*(x['condition'] for x in checks),*notes]))
                     eligibility['status']='needs_check'
                 chosen.append((h,c))
+            # 정렬 값(금리 등)이 같으면 조건이 확인된 후보('가능')를 '확인 필요'보다 앞에 둔다.
+            # 같은 금리에서 상품 ID 순으로 정하면 미확인 조건이 있는 상품이 1위가 될 수 있었다.
             if spec.get('sort') or (self.domain=='product' and len(spec.get('product_types',[]))==1):
-                chosen.sort(key=lambda x:(x[0]['_rank_key'],x[0]['source_id']))
+                chosen.sort(key=lambda x:(x[0]['_rank_key'],_confirmed_first(x[1]),x[0]['source_id']))
             elif self.domain=='product':
                 # Re-balance only LLM-accepted candidates; never revive rejected items.
                 from .retrieval_stability import balanced_pool
-                ordered=sorted(chosen,key=lambda x:(x[0]['category'],x[0]['_rank_key'],x[0]['source_id']))
+                ordered=sorted(chosen,key=lambda x:(x[0]['category'],x[0]['_rank_key'],_confirmed_first(x[1]),x[0]['source_id']))
                 candidates_by_id={h['source_id']:c for h,c in ordered}
                 chosen=[(h,candidates_by_id[h['source_id']]) for h in balanced_pool([h for h,c in ordered],spec,'product')]
             else:

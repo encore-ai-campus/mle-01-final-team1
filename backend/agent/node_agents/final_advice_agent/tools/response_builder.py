@@ -10,13 +10,23 @@ from ..individual_advice.candidate_authority import append_candidate_sections, v
 from ..scenario_synthesis.metrics import append_metric_summary
 from .source_text import RAW_LINK, safe_source_text
 from .evidence_retention import append_verified_evidence_sections, is_rate_option_payload
+from .input_conditions import (draft_item, has_draft_ref, context_view as input_context_view,
+                               validate_input_usage)
+from .text_display import (candidate_caveats, candidate_comparison_body, final_warnings,
+                           qualify_fact, render_reference_text, fact_label)
 from .metric_display import (label_for, metric_label, metric_relevance,
                              normalize_metric_labels, render_metric)
 from agent.node_agents.search.retrieval_stability import policy_amount_order_requested
 
-TOKEN = re.compile(r'\[\[([CMFDTSGAR][0-9]{4})\]\]')
-TEXT_KINDS = frozenset('CMFDT')
-SUMMARY_KINDS = frozenset('CMFD')
+from .reference_forms import TOKEN, canonical_tokens, compact_requested
+from .tie_display import compact_zero_lines, tied_rows, zero_difference_keys
+from .semantic_contract import Contract, append_contract, compact_common_lines, summary_addition
+from .semantic_delivery import ProseUnit, compact_reference_clauses
+from .goal_targets import goal_label, goal_qualified_label, validate_goal_usage
+from .authority_prose import validate_comparison_prose, repair_comparison_warning
+from .input_conditions import candidate_request_condition
+TEXT_KINDS = frozenset('CMFDTI')
+SUMMARY_KINDS = frozenset('CMFDI')
 LIST_MARKER = re.compile(r'(?m)^([ \t]*)[1-9][0-9]?[.)][ \t]+(?=[가-힣A-Za-z\[])')
 # Detect common Korean written-out monetary/rate values, not ordinary words.
 KOREAN_FINANCIAL_NUMBER = re.compile(r'(?<![가-힣])(?:[영공일이삼사오육칠팔구십백천만억조]+[십백천만억조]|[십백천만억조])\s*원|(?<![가-힣])[영공일이삼사오육칠팔구십백천만억조]{2,}\s*(?:퍼센트|프로)(?![가-힣])')
@@ -64,6 +74,8 @@ def _literal_refs(resolved, value, keys, *, title=False):
     """
     alternatives={}
     for key in keys:
+        if key not in resolved.items:
+            continue
         item=resolved.items[key]; kind=item['kind']
         if kind=='C': phrase=item['context']['name']
         elif kind=='T' and not title and item['payload']['field'] in ('benefit_description','income_condition_note','application_method','application_period','eligible_member','special_condition','additional_note','join_method'):
@@ -81,8 +93,9 @@ def _literal_refs(resolved, value, keys, *, title=False):
 
 def _section_text(resolved, value, keys, *, field, max_len, title=False,
                   kinds=None, literal_refs=True, seen_candidates=None):
-    accepted_kinds = kinds if kinds is not None else ({'C'} if title else TEXT_KINDS)
-    allowed = [key for key in keys if resolved.items[key]['kind'] in accepted_kinds]
+    accepted_kinds = kinds if kinds is not None else ({'C', 'I'} if title else TEXT_KINDS)
+    allowed = [key for key in keys if has_draft_ref(resolved, key)
+               and draft_item(resolved, key)['kind'] in accepted_kinds]
     if not text(value) or len(value) > max_len:
         _invalid('INVALID_DRAFT_TEXT', field, 'empty_or_too_long', allowed)
     # Numbered headings/lists are formatting only, not financial values.
@@ -94,28 +107,32 @@ def _section_text(resolved, value, keys, *, field, max_len, title=False,
         _invalid('UNDECLARED_TEXT_REFERENCE', field, 'unknown_or_undeclared_token', allowed)
     # Reject URLs, raw numbers and unsafe prose before semantic normalization.
     _plain(TOKEN.sub('참조값', value), max_len, field, allowed)
+    semantic_text = canonical_tokens(value)
+    validate_input_usage(resolved, semantic_text, field=field)
+    validate_goal_usage(resolved, semantic_text, field=field)
+    validate_comparison_prose(resolved, semantic_text, field=field)
     if not title:
-        value = normalize_metric_labels(value, resolved.items, field=field)
+        normalize_metric_labels(semantic_text, resolved.items, field=field, keep_matching=True)
     # Preserve the legacy condition caveat at the first body mention of
     # each candidate. Titles/summary and subsequent mentions stay concise.
     seen = seen_candidates if seen_candidates is not None else set()
 
     def render(match):
         key = match.group(1)
-        item = resolved.items[key]
+        item = draft_item(resolved, key)
         result = _resolve_token(item)
-        if not title and field != 'summary' and item['kind'] == 'C' and key not in seen:
+        if not title and field != 'summary' and item['kind'] == 'C' and key not in seen and not compact_requested(match):
             from agent.node_agents.search.catalog_conditions import catalog_records
             seen.add(key)
             candidate = item.get('internal', {}).get('candidate', {})
             context = item['context']
-            if (catalog_records(candidate) is None
-                    and (context['eligibility']['status'] != 'eligible'
-                         or context['availability'] != 'active')):
-                result += ' (자격·모집 상태 확인 필요)'
+            caveats = candidate_caveats(context) if catalog_records(candidate) is None else []
+            if caveats:
+                result += ' (' + ' · '.join(caveats) + ')'
         return result
 
-    rendered = TOKEN.sub(render, value).strip()
+    rendered = render_reference_text(value, TOKEN, resolved, draft_item, render, _format_number,
+                                     title=title).strip()
     rendered_limit = 1200 if field == 'summary' else (600 if title else 24000)
     if len(rendered) > rendered_limit:
         _invalid('INVALID_DRAFT_TEXT', field, 'expanded_text_too_long', allowed)
@@ -160,6 +177,8 @@ def _render_rate_option(option):
 def _resolve_token(item):
     p = item['payload']
     kind = item['kind']
+    if kind == 'I':
+        return item['context']['display_text']
     if kind == 'C':
         # Identity only. Conditions/availability remain in authoritative cards,
         # candidate rosters and resolved warnings, not every mention of a name.
@@ -173,12 +192,12 @@ def _resolve_token(item):
         unit = p.get('unit')
         suffix = ' (사용자 진술, 별도 확인 필요)' if p['status'] == 'user_reported' else ''
         if unit and number(value) is not None:
-            return _format_number(value, unit) + suffix
+            return qualify_fact(item, _format_number(value, unit) + suffix)
         require(type(value) in (bool, int, float) or isinstance(value, str) and len(value) <= 1200
                 and safe_source_text(value), 'COMPLEX_FACT_TOKEN')
         if type(value) is bool:
-            return ('예' if value else '아니오') + suffix
-        return str(value) + suffix
+            return qualify_fact(item, ('예' if value else '아니오') + suffix)
+        return qualify_fact(item, str(value) + suffix)
     if kind == 'T':
         suffix = ' (반환 자료 길이 제한 가능성: 전체 원문 확인 필요)' if p.get('may_be_truncated') else ''
         return p['candidate_name'] + ' — ' + p['label'] + ': ' + p['value'] + suffix
@@ -243,14 +262,16 @@ def make_context(resolved, comparison):
         elif kind=='M':
             selected={k:p[k] for k in ('name','value','unit','value_kind','scenario_id','as_of','amount_basis','feasible','rate_basis','goal_ref') if k in p}
             internal=item['internal']; ck=internal.get('candidate_key')
-            selected['display_label'] = metric_label(item)
+            selected['display_label'] = goal_qualified_label(item, metric_label(item))
+            if goal_label(item):
+                selected['goal_label'] = goal_label(item)
             if internal.get('source_agent'):
                 selected['source_agent'] = internal['source_agent']
             if internal.get('feasibility_reason'):
                 selected['feasibility_reason'] = internal['feasibility_reason']
             if ck: selected['candidate_key']=ck
             else:
-                selected['calculation_tool']=internal.get('tool'); selected['calculation_alias']=internal.get('alias'); selected['source_task_id']=p['source_task_id']
+                selected['calculation_tool']=internal.get('tool') or ('allocate_goal_budget' if goal_label(item) else None); selected['calculation_alias']=internal.get('alias'); selected['source_task_id']=p['source_task_id']
                 for ref_field in ('candidate_ref','candidate_refs'):
                     if ref_field in p: selected[ref_field]=p[ref_field]
                 refs=p.get('candidate_refs') or ([p['candidate_ref']] if isinstance(p.get('candidate_ref'),str) else [])
@@ -267,7 +288,8 @@ def make_context(resolved, comparison):
     if comparison:
         compact_comparison={'kind':comparison['kind'],'status':comparison['status'],'warnings':comparison['warnings']}
         if comparison['kind']=='scenario':
-            compact_comparison['rows']=[{'name':r['name'],'unit':r['unit'],'difference_refs':[d['difference_ref'] for d in r['differences']]} for r in comparison['rows']]
+            compact_comparison['rows']=[{'name':r['name'],'unit':r['unit'],'difference_refs':[d['difference_ref'] for d in r['differences']],
+                                         'all_values_equal': bool(r['differences']) and all(number(d['value']) == 0 for d in r['differences'])} for r in comparison['rows']]
         else:
             compact_comparison['groups']=[{'agent':g['agent'],'category':g['category'],'scenario_id':g['scenario_id'],
                 'rows':[{'name':r['name'],'status':r['status']} for r in g['rows']]} for g in comparison['groups']]
@@ -275,6 +297,10 @@ def make_context(resolved, comparison):
              'scenarios':resolved.scenarios,'references':items,'comparison':compact_comparison,
              'search_outcomes':resolved.outcomes,'blocked_tasks':resolved.blocked,'omissions':resolved.omissions,
              'warnings':unique(resolved.warnings)}
+    # Avoid repeating the entire question as intent.purpose. Keep the native intent untouched.
+    if context['intent'].get('purpose') == resolved.question:
+        context['intent'] = {key: value for key, value in context['intent'].items() if key != 'purpose'}
+    context['input_conditions'] = input_context_view(resolved)
     if server_orders_policy_benefits(resolved):
         context['policy_amount_order'] = 'server_verified_groups'
     # Fail clearly instead of silently dropping relevant evidence. Schedules never enter this context.
@@ -286,6 +312,9 @@ def _section_refs(resolved, keys):
     groups={'candidate_refs':[],'metrics':[],'fact_refs':[],'series_refs':[],'goal_result_refs':[],'asset_snapshot_refs':[],'roadmap_refs':[],'difference_refs':[],'source_text_refs':[],'evidence_refs':[]}
     mapping={'C':'candidate_refs','M':'metrics','F':'fact_refs','S':'series_refs','G':'goal_result_refs','A':'asset_snapshot_refs','R':'roadmap_refs','D':'difference_refs','T':'source_text_refs'}
     for key in keys:
+        # I references are input quotations, never result evidence or metrics.
+        if key not in resolved.items and has_draft_ref(resolved, key):
+            continue
         item=resolved.items[key]; kind=item['kind']; p=deepcopy(item['payload'])
         groups[mapping[kind]].append(p)
         if kind=='C': groups['evidence_refs'].extend(item['internal']['candidate']['evidence_refs'])
@@ -304,8 +333,8 @@ def _summary_keys(resolved, draft):
         return []
     refs = draft['summary_refs']
     if (not isinstance(refs, list) or len(refs) > 8
-            or not all(isinstance(key, str) and key in resolved.items
-                       and resolved.items[key]['kind'] in SUMMARY_KINDS for key in refs)):
+            or not all(has_draft_ref(resolved, key)
+                       and draft_item(resolved, key)['kind'] in SUMMARY_KINDS for key in refs)):
         _invalid('INVALID_SUMMARY_REFERENCES', 'summary', 'unknown_or_invalid_summary_reference')
     keys = unique(refs)
     value = draft['summary']
@@ -339,12 +368,19 @@ def _retain_summary_refs(resolved, sections, section_keys, summary_keys):
                  resolved.items[k]['kind'] != 'D'
                  and not is_rate_option_payload(resolved.items[k]['payload'])
                  and _reference_scope(resolved.items[k]) == scope for k in keys)), None)
+        if index is None and not is_rate_option_payload(resolved.items[key]['payload']):
+            scopes = {_reference_scope(item) for item in resolved.items.values() if item['kind'] != 'D'}
+            if scopes == {scope}:
+                index = next((i for i, keys in enumerate(section_keys) if not keys), None)
         if index is not None:
             section_keys[index].append(key)
             sections[index].update(_section_refs(resolved, section_keys[index]))
         else:
             section_keys.append([key])
-            sections.append({'title': '핵심 결론 근거', 'body': '핵심 결론에 사용한 검증 근거입니다.',
+            # The source is already narrated in summary. Label this retained
+            # structured evidence accurately rather than adding empty prose.
+            from .text_display import evidence_body
+            sections.append({'title': '핵심 결론 근거', 'body': evidence_body(resolved, [key]),
                              **_section_refs(resolved, [key])})
         present.add(key)
 
@@ -360,6 +396,7 @@ def build_advice(resolved, draft, comparison):
     # Authority violations must not be masked by an earlier presentation repair.
     validate_authority_claims(resolved, draft)
     server_order = server_orders_policy_benefits(resolved)
+    semantic = getattr(resolved, 'semantic_contract', Contract())
     raw_summary = draft['summary']
     if server_order and isinstance(raw_summary, str) and _POLICY_RANK_CLAIM.search(raw_summary):
         _invalid('UNVERIFIED_POLICY_BENEFIT_ORDER', 'summary', 'unverified_policy_benefit_order')
@@ -371,16 +408,25 @@ def build_advice(resolved, draft, comparison):
         # Legacy replay, deterministic lookup and existing fallback formats.
         summary_keys = []
         summary = _plain(raw_summary, 1200, 'summary')
+        validate_comparison_prose(resolved, raw_summary, field='summary')
+    # Keep declarations but track only the text actually delivered.
+    summary_display = compact_zero_lines(raw_summary, TOKEN, comparison, summary_keys)
+    if summary_display != raw_summary:
+        summary = _section_text(resolved, summary_display, summary_keys, field='summary', max_len=1200,
+                                kinds=SUMMARY_KINDS, literal_refs=False)
+    visible_summary = [key for key in TOKEN.findall(summary_display) if key in summary_keys]
+    units = [ProseUnit(summary_display, tuple(summary_keys))]
     sections = []
     section_keys = []
     visible_keys = []
     seen_candidates = set()
+    seen_results = set(key for key in visible_summary if key in resolved.items)
     for i, section in enumerate(raw_sections):
         require(isinstance(section, dict) and set(section) == {'title', 'body', 'refs'},
                 'INVALID_SECTION_FIELDS')
         field = f'sections[{i}]'
         if (not isinstance(section['refs'], list) or len(section['refs']) > 80
-                or not all(isinstance(k, str) and k in resolved.items for k in section['refs'])):
+                or not all(has_draft_ref(resolved, k) for k in section['refs'])):
             _invalid('INVALID_SECTION_REFERENCES', field + '.refs', 'unknown_or_invalid_reference')
         keys = unique(section['refs'])
         if server_order:
@@ -389,22 +435,65 @@ def build_advice(resolved, draft, comparison):
                     _invalid('UNVERIFIED_POLICY_BENEFIT_ORDER', field + '.' + part,
                              'unverified_policy_benefit_order', keys)
         title = _section_text(resolved, section['title'], keys, field=field + '.title', max_len=160, title=True)
-        body = _section_text(resolved, section['body'], keys, field=field + '.body', max_len=6000,
+        output_keys = [key for key in keys if key in resolved.items]
+        # Only previously validated, declared bare result bullets may be
+        # suppressed. Invalid text/unknown refs remain visible to validation.
+        # Only pure reference-only sentences qualify. No invalid/raw
+        # prose, wrong scope, URL, or unregistered ref can be hidden.
+        repeated = {key for key in seen_results if resolved.items[key]['kind'] in ('M', 'F', 'D')
+                    and (not resolved.scenarios or resolved.items[key]['kind'] == 'D')
+                    and not is_rate_option_payload(resolved.items[key]['payload'])}
+        facts = [fact_label(resolved.items[key]) for key in output_keys
+                 if resolved.items[key]['kind'] == 'F']
+        fallback = ('조회 항목: ' + ' · '.join(unique(facts)) if facts and resolved.info_template
+                    else '앞서 안내한 결과의 근거를 함께 제공합니다.')
+        raw_body = compact_reference_clauses(section['body'], output_keys, repeated, fallback=fallback)
+        raw_body = compact_zero_lines(raw_body, TOKEN, comparison, keys)
+        raw_body = compact_common_lines(raw_body, keys, semantic)
+        body = _section_text(resolved, raw_body, keys, field=field + '.body', max_len=6000,
                              seen_candidates=seen_candidates)
-        sections.append({'title': title, 'body': body, **_section_refs(resolved, keys)})
-        section_keys.append(keys)
-        for part in ('title', 'body'):
-            visible_keys.extend(TOKEN.findall(_literal_refs(resolved, section[part], keys, title=part == 'title')))
-    _retain_summary_refs(resolved, sections, section_keys, summary_keys)
-    all_keys = unique([*summary_keys, *(key for keys in section_keys for key in keys)])
+        sections.append({'title': title, 'body': body, **_section_refs(resolved, output_keys)})
+        section_keys.append(output_keys)
+        units.append(ProseUnit(raw_body, tuple(keys), title))
+        for part, value in (('title', section['title']), ('body', raw_body)):
+            found = [key for key in TOKEN.findall(_literal_refs(resolved, value, output_keys, title=part == 'title'))
+                     if key in resolved.items]
+            visible_keys.extend(found)
+            seen_results.update(found)
+    result_summary_keys = [key for key in summary_keys if key in resolved.items]
+    _retain_summary_refs(resolved, sections, section_keys, result_summary_keys)
+    all_keys = unique([*result_summary_keys, *(key for keys in section_keys for key in keys)])
     if not resolved.general and resolved.items:
         require(bool(all_keys), 'DRAFT_IGNORED_VERIFIED_REFERENCES')
-    warnings = unique([*resolved.warnings, *[_plain(w, 500, f'warnings[{i}]') for i, w in enumerate(raw_warnings)]])
+    # Keep a verified model conclusion. The server supplies a missing
+    # core result independently of the model's choices.
+    request_text, request_keys = candidate_request_condition(resolved, visible_summary)
+    if request_text:
+        request_lead = _section_text(resolved, request_text, request_keys, field='request_condition.summary', max_len=1200, literal_refs=False)
+        if request_lead not in summary and len(request_lead) + len(summary) + 1 <= 1200:
+            summary = request_lead + ' ' + summary
+    lead, lead_keys = summary_addition(resolved, semantic, visible_summary, _section_text)
+    if lead and lead not in summary and len(lead) + len(summary) + 1 <= 1200:
+        summary = lead + ' ' + summary
+        units.append(ProseUnit(lead, tuple(lead_keys), server_refs=tuple(lead_keys),
+                               common=lead.startswith('모든 전략의 공통 결과')))
+        _retain_summary_refs(resolved, sections, section_keys, lead_keys)
+        result_summary_keys = unique([*result_summary_keys, *lead_keys])
+        all_keys = unique([*all_keys, *lead_keys])
+    model_warnings = [repair_comparison_warning(resolved, _plain(w, 500, f'warnings[{i}]'), field=f'warnings[{i}]')
+                      for i, w in enumerate(raw_warnings)]
+    warnings = list(resolved.warnings)
+    if any(item['kind'] == 'M' and item['internal'].get('source_agent') == 'product'
+           and item['payload']['name'] in RATE_LABELS for item in resolved.items.values()):
+        warnings.append('상품의 자료상 금리는 실제 개인별 적용금리와 다를 수 있습니다.')
     if resolved.blocked or resolved.omissions:
         warnings.append('일부 작업 또는 참조가 검증되지 않아 제외되었습니다. 아래 안내는 확인된 범위의 결과입니다.')
+    narrated = unique([*(key for key in visible_summary if key in resolved.items), *visible_keys])
+    narrated, semantic_keys = append_contract(resolved, semantic, sections, section_keys, narrated,
+                                              _section_refs, _section_text, units=units)
+    all_keys = unique([*all_keys, *semantic_keys])
     append_candidate_sections(resolved, sections, _section_refs, _resolve_token, all_keys, visible_keys=visible_keys)
     synthesis_index = len(sections)
-    narrated = unique([*summary_keys, *visible_keys])
     append_metric_summary(resolved, sections, _section_refs, _resolve_token, visible_keys=narrated)
     append_verified_evidence_sections(resolved, sections, _section_refs, _resolve_token,
                                       insert_at=synthesis_index, visible_keys=narrated)
@@ -418,14 +507,19 @@ def build_advice(resolved, draft, comparison):
             if comparison['status'] == 'comparable_metrics':
                 # Keep all D refs in this section, but speak only the most
                 # relevant signed differences not already expressed by the model.
-                unspoken = [key for key in differences if key not in narrated]
+                zero = zero_difference_keys(comparison)
+                if tied_rows(comparison):
+                    if not any(sec['title'] in ('시나리오별 지표 비교 요약', '모든 전략의 공통 결과') for sec in sections):
+                        body += '\n동일 기준에서 값이 같은 지표는 차이가 없습니다.'
+                unspoken = [key for key in differences if key not in narrated and key not in zero]
                 unspoken.sort(key=lambda key: -metric_relevance(
                     resolved.items[key]['context']['name'], resolved.question))
                 for key in unspoken[:2]:
                     body += '\n- ' + _resolve_token(resolved.items[key])
         else:
-            body = '후보별 자료상 조건을 나란히 표시합니다. 검증되지 않은 순위나 실제 적용금리는 확정하지 않습니다.'
+            body = candidate_comparison_body(comparison)
         sections.append({'title': '비교 기준 및 결과', 'body': body,
                          'comparison': deepcopy(comparison), **_section_refs(resolved, differences)})
     return {'advice_id': 'advice_' + uuid4().hex, 'summary': summary, 'sections': sections,
-            'warnings': unique(warnings), 'validation': 'pending'}
+            'warnings': final_warnings(resolved, warnings, model_warnings, sections, summary),
+            'validation': 'pending'}

@@ -417,3 +417,35 @@ def test_policy_metadata_uses_only_the_matching_checked_in_snapshot():
     assert 'application_url' not in hit
     detail['benefits'][0]['benefit']['description'] = '다른 공고 버전'
     assert 'source_updated_on' not in n.policy_hit(row, AS_OF, detail)['key_attributes']
+
+
+def test_same_rate_puts_confirmed_candidate_before_conditional_one():
+    # 라이브: 6개월 4.00% 동률에서 '가입플랜별 금액 확인 필요' 상품이 ID 순으로 1위가 되어
+    # 조건이 확인된 같은 금리 상품이 밀렸다. 같은 정렬 값이면 '가능'을 앞에 둔다.
+    db=FakeNeo4j([product('a-plan',rate=4.0),product('b-confirmed',rate=4.0),product('c-lower',rate=3.9)])
+    spec={'mode':'recommendations','product_types':['savings'],'sort':[{'field':'base_rate','direction':'desc'}],
+          'review_constraints':[{'kind':'contract_condition','value':'월 50만 원 납입','required':True}]}
+    note='월 최대 50만 원까지 납입 가능'
+    def search_with(store):
+        def search(req):
+            found=store(req)
+            for h in found['hits']:
+                h.setdefault('review_text',[]).append({'field':'additional_note','text':note,'evidence_ref':h['evidence_refs'][0]})
+            return found
+        return search
+    def review(ctx):
+        # a-plan만 필수 조건을 공시 자료로 확인할 수 없다 → '확인 필요'
+        return {'mode':'recommendations','needed_fields':[],'selected':[
+            {'source_id':h['source_id'],'reason':'fixture','review_checks':[],
+             'constraint_checks':[{'index':0,'status':'unknown','quote':'','evidence_ref':h['evidence_refs'][0]} if h['source_id']=='a-plan'
+                                  else {'index':0,'status':'matched','quote':note,'evidence_ref':h['evidence_refs'][0]}]}
+            for h in ctx['hits']]}
+    r=fixed_agent(build_financial_product_agent,search_with(db),review).invoke(payload('product',spec))
+    assert r['status']=='completed',r
+    cands=r['data']['candidates']
+    assert [c['product_id'] for c in cands]==['b-confirmed','a-plan','c-lower']
+    assert [c['eligibility']['status'] for c in cands[:2]]==['eligible','needs_check']
+    # 금리가 더 높으면 '확인 필요'여도 앞에 둔다(동률일 때만 상태로 가른다).
+    db=FakeNeo4j([product('a-plan',rate=4.1),product('b-confirmed',rate=4.0)])
+    r=fixed_agent(build_financial_product_agent,search_with(db),review).invoke(payload('product',spec))
+    assert [c['product_id'] for c in r['data']['candidates']]==['a-plan','b-confirmed']

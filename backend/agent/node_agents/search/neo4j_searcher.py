@@ -71,6 +71,17 @@ POLICY_PREVIEW_FIELDS = ('name', 'age_limit_flag', 'min_age', 'max_age', *POLICY
                          *POLICY_SCHEDULE_FIELDS)
 _ROLLING_PERIODS = {'상시', '상시접수', '상시신청', '상시모집', '연중', '연중접수', '연중신청', '수시접수', '수시신청'}
 _SCHEDULE_LINE = re.compile(r'(?:신청|모집|접수)\s*(?:기간|일정|일시)[ \t]*[:：]?[ \t]*([^\r\n]*)')
+_PERIOD_YEAR = re.compile(r'(?<!\d)(20\d{2})(?!\d)')
+# "2019년~계속", "2024. 11.~"처럼 끝이 열린 기간은 지난 연도가 적혀 있어도 마감이 아니다.
+_OPEN_PERIOD = re.compile(r'계속|이후|부터|현재|지속|상시|연중|[~∼]\s*$')
+
+
+def _period_text_ended(note, as_of):
+    """사업 기간이 글로만 있을 때("2025. 1. ~ 12.") 가장 늦은 연도가 기준 연도보다 이전인지."""
+    if not isinstance(note, str) or _OPEN_PERIOD.search(note.strip()):
+        return False
+    years = _PERIOD_YEAR.findall(note)
+    return bool(years) and max(years) < str(as_of)[:4]
 
 POLICY_VECTOR = '''
 CALL db.index.vector.queryNodes($index, $pool, $vector) YIELD node, score
@@ -82,6 +93,25 @@ RETURN node.policy_id AS id, node.policy_name AS name, node.age_limit_flag AS ag
        node.application_period AS application_period,node.application_method AS application_method,
        node.business_period_note AS business_period_note,
        score ORDER BY score DESC, id
+'''
+# 사용자 지역에 걸린 정책 중 전국형(지역 코드가 매우 많은 정책)을 빼고 의미 유사도로 정렬한다.
+# 전체 ANN 상위 후보는 전국 정책이 차지해, 지역 정책은 지역 확인 전에 이미 밀려난다.
+# vector.similarity.cosine은 ANN 인덱스 score와 같은 0~1 값을 돌려준다.
+POLICY_LOCAL_VECTOR = '''
+MATCH (r:Region) WHERE r.region_code IN $codes
+MATCH (p:YouthPolicy)-[:APPLIES_TO]->(r)
+WITH DISTINCT p
+WHERE p.semantic_embedding IS NOT NULL
+  AND COUNT { (p)-[:APPLIES_TO]->(:Region) } < $nationwide_min
+WITH p, vector.similarity.cosine(p.semantic_embedding, $vector) AS score
+RETURN p.policy_id AS id, p.policy_name AS name, p.age_limit_flag AS age_limit_flag,
+       p.min_age AS min_age, p.max_age AS max_age,
+       p.application_start_date AS application_start_date, p.application_end_date AS application_end_date,
+       p.application_period_code AS application_period_code,
+       p.business_start_date AS business_start_date, p.business_end_date AS business_end_date,
+       p.application_period AS application_period,p.application_method AS application_method,
+       p.business_period_note AS business_period_note,
+       score ORDER BY score DESC, id LIMIT $pool
 '''
 POLICY_TARGET = '''
 MATCH (p:YouthPolicy)
@@ -169,7 +199,17 @@ def policy_availability(record, as_of):
     """Return the snapshot's application state and the field that supports it."""
     code = record.get('application_period_code')
     start_field, end_field = 'application_start_date', 'application_end_date'
+    # 종료일이 하나도 없고 사업 기간이 글로만 지난 연도를 가리키면 마감으로 본다.
+    # (2026년판이 따로 있는 2025년 정책이 '확인 불가'로 남아 추천되던 문제)
+    if (record.get(end_field) is None and record.get('business_end_date') is None
+            and _period_text_ended(record.get('business_period_note'), as_of)):
+        return 'expired', 'business_period_note'
     if code != '0057002':
+        # 신청 종료일이 없는 정책은 사업 종료일이 지났으면 마감으로 본다.
+        # (지난 연도 정책이 '확인 불가'로 남아 추천 후보에 섞이던 문제)
+        business_end = _date(record.get('business_end_date'))
+        if record.get(end_field) is None and business_end and business_end < as_of:
+            return 'expired', 'business_end_date'
         status = availability(record.get(start_field), record.get(end_field), as_of)
         return status, start_field if status == 'upcoming' else end_field
 

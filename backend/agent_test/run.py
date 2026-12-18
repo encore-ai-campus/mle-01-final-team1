@@ -61,10 +61,11 @@ def menu(trace_level='detail'):
                 load_env()
                 judge=input('별도 LLM 의미 채점 사용? (y/N): ').strip().lower()=='y'
                 version=input('진단용 데이터 버전 표기 (정책 지문은 자동 검증, 없으면 Enter): ').strip() or None
-                if 'e2e' in targets:allow=input('localhost 전용 합성 계정 테스트 서버를 준비했습니까? E2E 실행 허용 (y/N): ').strip().lower()=='y'
+                if 'e2e' in targets:allow=input('합성 사용자 Graph E2E의 실제 모델/검색 호출을 허용합니까? (기존 API E2E는 별도 격리 검증 필요) (y/N): ').strip().lower()=='y'
             scope=input('범위: 1=전체, 2=앞 3개, 3=이전 오답만 [1]: ').strip() or '1'
             if scope not in ('1','2','3'):print('잘못된 범위');continue
-            include_multi = 'e2e' in targets and allow and input('E2E 복수 전략 사례 포함? (y/N): ').strip().lower()=='y'
+            graph_e2e = 'e2e' in targets and all(c['kind']=='graph_e2e' for c in load_cases('e2e'))
+            include_multi = graph_e2e or ('e2e' in targets and allow and input('기존 API E2E 복수 전략 사례 포함? (y/N): ').strip().lower()=='y')
             execute(targets,Options(mode=mode,judge=judge,data_version=version,allow_e2e=allow,trace_level=trace_level),quick=scope=='2',failed_only=scope=='3',include_multi=include_multi)
         except (EOFError,KeyboardInterrupt):print('\n취소');continue
         except Exception as exc:print('실행 준비 오류:',type(exc).__name__)
@@ -77,6 +78,7 @@ def main(argv=None):
     action=p.add_mutually_exclusive_group();action.add_argument('--check',action='store_true');action.add_argument('--init',action='store_true');action.add_argument('--list',action='store_true');action.add_argument('--compare',action='store_true');action.add_argument('--export-catalog',choices=['product','policy']);action.add_argument('--build-gold',type=Path);action.add_argument('--rescore-supervisor',type=Path)
     p.add_argument('--out',type=Path)
     p.add_argument('--trace-level',choices=LEVELS,default='detail',help='detail: 입력/반환/처리 로그, summary: 이벤트만, off: 추가 로그 끔')
+    p.add_argument('--graph-budget', choices=['production','expanded'], help='Graph E2E only: operational or expanded diagnostic budget')
     args=p.parse_args(argv)
     if args.judge and args.mode=='fixture':p.error('--judge requires a Live evaluation')
     if args.case and not args.agent:p.error('--case requires --agent')
@@ -110,7 +112,7 @@ def main(argv=None):
         return 0
     if args.compare:print_json([compare(a,resolve_mode(a,args.mode)) for a in targets]);return 0
     if any(resolve_mode(a,args.mode)=='live' for a in targets):load_env()
-    opts=Options(mode=args.mode,judge=args.judge,judge_model=args.judge_model,base_url=args.base_url,timeout=args.timeout,data_version=args.data_version,max_reason_calls=args.max_reason_calls,allow_e2e=args.allow_e2e,trace_level=args.trace_level)
+    opts=Options(mode=args.mode,judge=args.judge,judge_model=args.judge_model,base_url=args.base_url,timeout=args.timeout,data_version=args.data_version,max_reason_calls=args.max_reason_calls,allow_e2e=args.allow_e2e,trace_level=args.trace_level,graph_budget_mode=args.graph_budget)
     summary=execute(targets,opts,ids=args.case,quick=args.quick,failed_only=args.failed_only,include_multi=args.include_multi)
     # 0 only when all selected suites actually passed. Review/not_run is not success.
     return 0 if summary and all(s.get('run_status')=='finished' and s.get('planned_cases',0)>0 and s.get('status_counts',{}).get('passed',0)==s['planned_cases'] for s in summary.values()) else 1

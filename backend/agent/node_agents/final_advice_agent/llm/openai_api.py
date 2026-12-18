@@ -4,13 +4,17 @@ import json
 import os
 from pathlib import Path
 from urllib.error import HTTPError, URLError
+from http.client import HTTPException
 from urllib.request import Request, urlopen
 from agent.graph.execution_policy import model_open, apply_reasoning, env_int
 from .prompts import SYSTEM_PROMPT, DRAFT_SCHEMA
+from ..tools.transport import transport_details
 
 
 class AdviceAPIError(RuntimeError):
-    pass
+    def __init__(self, code, *, details=None):
+        super().__init__(code)
+        self.details = details or {}
 
 
 class OpenAIAdviceModel:
@@ -37,6 +41,7 @@ class OpenAIAdviceModel:
         apply_reasoning(payload, 'FINAL_ADVICE')
         req=Request('https://api.openai.com/v1/responses',data=json.dumps(payload,ensure_ascii=False,separators=(',',':')).encode(),
                     headers={'Authorization':'Bearer '+self._api_key,'Content-Type':'application/json'},method='POST')
+        phase = 'connect_or_request'
         try:
             from contextlib import nullcontext
             try:
@@ -47,14 +52,19 @@ class OpenAIAdviceModel:
                 def record_usage(span,raw): pass
             with observation as span:
                 with model_open(req,timeout=self.timeout,role='final_advice',opener=urlopen) as response:
-                    raw=json.loads(response.read().decode('utf-8'))
+                    phase = 'read_response'
+                    data = response.read()
+                    phase = 'decode_response'
+                    raw=json.loads(data.decode('utf-8'))
                 record_usage(span,raw)
                 if isinstance(raw, dict) and isinstance(raw.get('usage'), dict):
                     self.usage.append({k: raw['usage'][k] for k in ('input_tokens', 'output_tokens', 'total_tokens') if type(raw['usage'].get(k)) is int})
         except HTTPError as exc:
-            raise AdviceAPIError(f'OPENAI_HTTP_{exc.code}') from None
-        except (URLError,TimeoutError,OSError,ValueError):
-            raise AdviceAPIError('OPENAI_TRANSPORT_ERROR') from None
+            raise AdviceAPIError(f'OPENAI_HTTP_{exc.code}', details=transport_details(exc, phase)) from None
+        except (URLError, TimeoutError, OSError, HTTPException) as exc:
+            raise AdviceAPIError('OPENAI_TRANSPORT_ERROR', details=transport_details(exc, phase)) from None
+        except ValueError as exc:
+            raise AdviceAPIError('OPENAI_INVALID_RESPONSE_JSON', details=transport_details(exc, phase)) from None
         if not isinstance(raw,dict) or raw.get('status')!='completed' or not isinstance(raw.get('output'),list):
             raise AdviceAPIError('OPENAI_INCOMPLETE_RESPONSE')
         calls=[x for x in raw['output'] if isinstance(x,dict) and x.get('type')=='function_call']

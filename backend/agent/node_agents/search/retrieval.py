@@ -8,6 +8,7 @@ from __future__ import annotations
 from contextvars import ContextVar
 from copy import deepcopy
 from functools import lru_cache
+from itertools import zip_longest
 import json
 import re
 from threading import Lock
@@ -19,11 +20,15 @@ from agent.contracts.search_spec import normalize_spec, RECORDS, number
 import agent.node_agents.search.neo4j_searcher as base
 from agent.node_agents.search.validation import filter_and_order, validate_facts, enrich_policy_benefits
 from agent.node_agents.search.retrieval_stability import (
-    VERIFIED_NATIONWIDE_POLICIES, _SIDO, known_benefit_conflict, parent_city, region_info, region_sido,
+    POLICY_NATIONWIDE_REGION_MIN, VERIFIED_NATIONWIDE_POLICIES, _SIDO, known_benefit_conflict, parent_city, region_info, region_sido,
 )
 
 SCAN_CAP=5001
 KEYWORD_POOL=40
+# 지역 정책 채널: 사용자 지역에 걸린 정책 중 전국형을 빼고 의미 순으로 뽑는 후보 수.
+LOCAL_VECTOR_POOL=20
+# 필수 키워드 문구별 재검색은 문구 4개까지만 한다(비교 질문도 보통 2~3개).
+REQUIRED_PHRASE_RETRY_MAX=4
 DISCOVERY_LIMIT=3
 CACHE_TTL=300
 PRODUCT_IDS=ContextVar('phase2_product_ids', default=None)
@@ -37,6 +42,13 @@ def _compact(expr):
     return result
 
 
+def _without_note(expr):
+    # 이름 끝이 ')'이면 마지막 '(' 앞까지(끝 괄호 표기 제거). name_matches의 규칙과 같다.
+    t=f'trim(coalesce({expr}, ""))'
+    return (f'CASE WHEN {t} ENDS WITH ")" AND {t} CONTAINS "(" '
+            f'THEN left({t}, size({t})-size(last(split({t}, "(")))-1) ELSE {t} END')
+
+
 # Label-bounded, read-only fallback: limit nodes BEFORE text/relationship work.
 # Always expose limited coverage. No claim of exhaustive absence or auto-link if capped.
 NAME_QUERIES={
@@ -44,16 +56,16 @@ NAME_QUERIES={
 WITH collect(p) AS pool
 CALL {{ WITH pool UNWIND pool AS p
  MATCH (p)-[:OFFERED_BY]->(i:Institution)
- WITH p,i,{_compact('p.product_name')} AS n,{_compact('i.institution_name')} AS inst
- WHERE n<>'' AND (n CONTAINS $name OR $name CONTAINS n)
+ WITH p,i,{_compact('p.product_name')} AS n,{_compact(_without_note('p.product_name'))} AS b,{_compact('i.institution_name')} AS inst
+ WHERE n<>'' AND (n CONTAINS $name OR $name CONTAINS n OR (b<>'' AND $name CONTAINS b))
  AND ($institution='' OR inst CONTAINS $institution OR $institution CONTAINS inst)
  RETURN collect(DISTINCT {{id:p.product_id,name:p.product_name,institution_name:i.institution_name}})[..4] AS rows }}
 RETURN size(pool) AS scanned,rows''',
     'policy': f'''MATCH (p:YouthPolicy) WITH p LIMIT $scan_cap
 WITH collect(p) AS pool
 CALL {{ WITH pool UNWIND pool AS p
- WITH p,{_compact('p.policy_name')} AS n
- WHERE n<>'' AND (n CONTAINS $name OR $name CONTAINS n)
+ WITH p,{_compact('p.policy_name')} AS n,{_compact(_without_note('p.policy_name'))} AS b
+ WHERE n<>'' AND (n CONTAINS $name OR $name CONTAINS n OR (b<>'' AND $name CONTAINS b))
  RETURN collect(DISTINCT {{id:p.policy_id,name:p.policy_name}})[..4] AS rows }}
 RETURN size(pool) AS scanned,rows''',
 }
@@ -193,6 +205,29 @@ def _keywords(spec, domain=None):
     return result
 
 
+def _required_phrase_words(spec):
+    """필수 키워드 문구마다 띄어쓰기 단위 단어 목록을 돌려준다.
+
+    키워드 검색은 공백을 지운 원문에 문구가 통째로 들어 있어야 맞는다. 사람이 쓰는
+    "애큐온 처음만난예금"은 카탈로그에 "처음만난예금 / 애큐온저축은행" 순서로 있어
+    붙인 문구로는 맞지 않는다. 단어 단위로 나눠야 순서·띄어쓰기 차이를 넘는다.
+    """
+    groups=((spec.get('retrieval') or {}).get('keywords') or {}).get('required',[])
+    phrases=[]
+    for term in groups:
+        words=list(dict.fromkeys(w for w in (normal_name(x) for x in str(term).split()) if w))
+        if words and words not in phrases:phrases.append(words)
+    return phrases
+
+
+def _interleave(*lists):
+    """여러 결과 목록을 번갈아 합친다. 비교 대상마다 후보가 앞쪽에 오게 한다."""
+    out=[]
+    for row in (r for group in zip_longest(*lists) for r in group if r is not None):
+        if row not in out:out.append(row)
+    return out
+
+
 def _policy_boost(spec):
     """Rank explicit housing intent without making it an eligibility filter."""
     query=normal_name(spec.get('semantic_query'))
@@ -267,7 +302,10 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         if len(rows)!=1 or type(rows[0].get('scanned')) is not int or not isinstance(rows[0].get('rows'),list):
             return [],'unavailable'
         candidates=[r for r in rows[0]['rows'] if isinstance(r,dict) and isinstance(r.get('id'),str) and isinstance(r.get('name'),str)]
-        exact=[r for r in candidates if name_matches(target,{'target_name':r['name'],'institution_name':r.get('institution_name')})]
+        # 이름이 그대로 같은 레코드를 먼저 고른다("3-UP정기예금"이 "…(모바일)"과 모호해지지 않게).
+        # 없을 때만 끝의 괄호 표기를 뺀 이름으로 고른다("처음만난예금" → "처음만난예금(모바일전용)").
+        found=lambda strict:[r for r in candidates if name_matches(target,{'target_name':r['name'],'institution_name':r.get('institution_name')},strict=strict)]
+        exact=found(True) or found(False)
         if rows[0]['scanned']>=SCAN_CAP:return candidates[:3],'unavailable'
         if len(exact)==1 and len(candidates)<4:return exact,'matched'
         if candidates:return candidates[:3],'ambiguous'
@@ -315,6 +353,21 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         if len(result)!=1 or not isinstance(result[0].get('rows'),list) or type(result[0].get('scanned')) is not int:
             raise base.LiveSearchError('KEYWORD_RESPONSE_INVALID')
         rows,conflict=_dedup(result[0]['rows']);warnings=['KEYWORD_LABEL_SCAN_BOUNDED']
+        # 정책의 지역명 제외 등 기존 키워드 정규화를 단어 목록에도 똑같이 적용한다.
+        phrases=[]
+        for words in _required_phrase_words(spec):
+            kept=_keywords({**spec,'retrieval':{**r,'keywords':{'required':words}}},domain)['required']
+            if kept and kept not in phrases:phrases.append(kept)
+        if not rows and params['required'] and phrases and phrases!=[[w] for w in params['required']]:
+            # 붙인 문구가 맞지 않으면 문구별로 "단어가 모두 들어 있는" 조건으로 다시 찾는다.
+            # 문구가 여럿이면(비교 질문) 모두 만족(AND)이 아니라 어느 한 문구(OR)로 찾는다.
+            found=[]
+            for words in phrases[:REQUIRED_PHRASE_RETRY_MAX]:
+                retry=self._run(KEYWORD_QUERIES[domain],**{**params,'required':words})
+                if len(retry)==1 and isinstance(retry[0].get('rows'),list) and type(retry[0].get('scanned')) is int:
+                    part,more_conflict=_dedup(retry[0]['rows']);conflict|=more_conflict;found.append(part)
+            rows=_interleave(*found)[:KEYWORD_POOL+1]
+            if rows:warnings.append('KEYWORD_REQUIRED_MATCHED_BY_WORDS' if len(phrases)==1 else 'KEYWORD_REQUIRED_ANY_PHRASE')
         if domain=='policy' and not rows and params['required']:
             # Discovery may recover from an overly literal planner phrase. The
             # recovered pool remains unverified until normal detail/review gates.
@@ -341,7 +394,16 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
                     self._embedding_checked=True
         _ensure_time();self.last_embedding_calls+=1;vector=self.embed(spec['semantic_query'])
         if not isinstance(vector,list) or len(vector)!=base.DIMENSIONS or not all(number(v) for v in vector) or not any(vector):raise base.LiveSearchError('INVALID_POLICY_QUERY_VECTOR')
+        self._stats.query_vector=vector  # 지역 정책 채널이 같은 질의 임베딩을 다시 쓴다.
         rows,conflict=_dedup(self._run(base.POLICY_VECTOR,index=base.VECTOR_INDEX,pool=50,vector=vector))
+        return [r for r in rows if number(r.get('score'))],conflict
+
+    def _local_vector_rows(self,codes):
+        """사용자 지역의 지역 정책(전국형 제외)을 질의 임베딩 유사도 순으로 돌려준다."""
+        vector=getattr(self._stats,'query_vector',None)
+        if not codes or not vector:return [],False
+        rows,conflict=_dedup(self._run(base.POLICY_LOCAL_VECTOR,codes=list(codes),vector=vector,
+                                       nationwide_min=POLICY_NATIONWIDE_REGION_MIN,pool=LOCAL_VECTOR_POOL))
         return [r for r in rows if number(r.get('score'))],conflict
 
     def _policy_lexical(self,request,route):
@@ -358,6 +420,7 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         else:
             try:kw,partial,warnings=self._lexical_rows(request)
             except Exception:errors+=1;partial=True;warnings=['KEYWORD_CHANNEL_FAILED']
+        self._stats.query_vector=None  # 이전 요청의 임베딩을 지역 채널이 쓰지 않게 비운다.
         if route=='hybrid':
             try:
                 vector,conflict=self._vector_rows(spec);partial|=conflict
@@ -367,13 +430,28 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         target_regions = (spec.get('retrieval') or {}).get('target_regions') or []
         _, local_codes, national_codes = region_terms(target_regions, self.region_codebook)
         allowed_codes = set(local_codes) | set(national_codes)
+        # 전체 ANN 상위 50개는 전국 정책이 차지해 지역 정책이 후보에 오르지 못한다.
+        # 지역이 코드로 확인되면 그 지역의 지역 정책을 따로 의미 순으로 뽑아 합친다.
+        local=[]
+        if route=='hybrid' and local_codes:
+            try:
+                local,conflict=self._local_vector_rows(local_codes);partial|=conflict
+            except Exception:partial=True;warnings.append('POLICY_LOCAL_VECTOR_CHANNEL_FAILED')
 
         ids = fuse_rankings(
             [r['id'] for r in kw],
             [r['id'] for r in vector],
+            [r['id'] for r in local],
         )
         kwmap = {r['id']: r for r in kw}
         vecmap = {r['id']: r for r in vector}
+        localmap = {r['id']: r for r in local}
+        for pid, row in localmap.items():
+            vecmap.setdefault(pid, row)
+        # 지역 정책 채널 후보는 그래프에서 지역 일치가 확인된 정책이라 지역 일치(area 0)로 본다.
+        def area(pid, default):
+            if pid in kwmap: return kwmap[pid].get('area', default)
+            return 0 if pid in localmap else default
 
         # 필수 키워드는 기존처럼 유지한다.
         # 지역 조건만으로 벡터 후보를 제거하지 않는다.
@@ -381,7 +459,7 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         if required_keywords:
             ids = [pid for pid in ids if pid in kwmap]
         if (spec.get('retrieval') or {}).get('target_regions'):
-            ids.sort(key=lambda x:kwmap.get(x,{}).get('area',3))
+            ids.sort(key=lambda x:area(x,3))
         if not ids:return [],partial,False,warnings
         fields=base.POLICY_PREVIEW_FIELDS
         valid=[]
@@ -417,8 +495,8 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
             if info:hit['key_attributes']['region_match']=info
             hit['key_attributes']['retrieval_rank']=rank
             if target_regions:
-                area = kwmap.get(pid, {}).get('area', 2 if verified_nationwide else None)
-                hit['key_attributes']['retrieval_target_area']={0:'graph_local',1:'text_hint',2:'graph_nationwide'}.get(area,'unverified')
+                target_area = area(pid, 2 if verified_nationwide else None)
+                hit['key_attributes']['retrieval_target_area']={0:'graph_local',1:'text_hint',2:'graph_nationwide'}.get(target_area,'unverified')
             hit['eligibility']=base._eligibility(hit,request['profile_view']);hits.append(base._clean(hit))
         ordered,unknown,_=filter_and_order(hits,spec,'policy');partial|=bool(unknown)
         if len(ordered)>limit or len(valid)>len(ids):warnings.append('POLICY_REVIEW_POOL_LIMITED');partial=True

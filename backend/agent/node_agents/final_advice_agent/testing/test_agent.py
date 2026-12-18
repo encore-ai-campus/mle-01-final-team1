@@ -48,7 +48,8 @@ class FinalAdviceTests(unittest.TestCase):
         rate=next(r for r in cmp['groups'][0]['rows'] if r['name']=='base_rate')
         self.assertEqual(rate['status'],'same_rate_basis')
         self.assertEqual(rate['cells'][0]['metric']['value'],3.5)
-        self.assertIn('자격·모집 상태 확인 필요',out['final_advice']['sections'][0]['body'])
+        self.assertIn('가입·신청 자격 추가 확인 필요',out['final_advice']['sections'][0]['body'])
+        self.assertNotIn('판매·모집 상태 확인 필요',out['final_advice']['sections'][0]['body'])
 
     def test_candidate_rate_mismatch(self):
         s=case('candidate'); s['agent_results']['product']['data']['candidates'][1]['key_attributes']['rate_options'][0]['base_rate_basis']='advertised_max_rate'
