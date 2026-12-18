@@ -332,6 +332,62 @@ class AdapterAndAgentTests(unittest.TestCase):
     def test_quote_suffix_rejected(self):
         x=run_calculations(req(user_query='월 50만 원 24개월'),[call('calculate_savings_principal',{'monthly_contribution_krw':{'quote':'0만 원'},'term_months':{'quote':'24개월'}})])
         self.assertEqual(x['status'],'needs_input')
+    def test_monthly_amount_with_prefix_keeps_its_source_quote(self):
+        for quote in ("월 30만 원", "매달 300,000원", "monthly_krw=300000원"):
+            with self.subTest(quote=quote):
+                request = req(source_quotes=[f"{quote} (24개월)"])
+                result = run_calculations(request, [call("calculate_savings_principal", {
+                    "monthly_contribution_krw": {"quote": quote},
+                    "term_months": {"quote": "24개월"},
+                })])
+                self.assertEqual(result["status"], "completed")
+                calculation = result["data"]["calculations"][0]
+                self.assertEqual(calculation["data"]["principal_krw"], 7_200_000)
+                evidence = result["data"]["calculation_evidence"][calculation["evidence_ref"]]
+                self.assertIn({"field": "monthly_contribution_krw", "quote": quote}, evidence["provenance"])
+
+    def test_truncated_amount_or_prefix_is_rejected(self):
+        quotes = (
+            ("월 1억 30만 원", "30만 원"),
+            ("격월 30만 원", "월 30만 원"),
+            ("other_monthly_krw=300000원", "monthly_krw=300000원"),
+        )
+        for source, quote in quotes:
+            with self.subTest(source=source, quote=quote):
+                request = req(source_quotes=[f"{source} (24개월)"])
+                result = run_calculations(request, [call("calculate_savings_principal", {
+                    "monthly_contribution_krw": {"quote": quote},
+                    "term_months": {"quote": "24개월"},
+                })])
+                self.assertEqual(result["status"], "needs_input")
+                self.assertIn("monthly_contribution_krw", result["needed_fields"])
+
+    def test_monthly_amount_label_does_not_supply_a_deposit_principal(self):
+        result = run_calculations(
+            req(source_quotes=["monthly_krw=300000원, 12개월, 3%"]),
+            [call("calculate_deposit_maturity", {
+                "principal_krw": {"quote": "monthly_krw=300000원"},
+                "term_months": {"quote": "12개월"},
+                "annual_rate_pct": {"quote": "3%"},
+                "interest_type": "simple",
+            })],
+        )
+        self.assertEqual(result["status"], "needs_input")
+        self.assertIn("principal_krw", result["needed_fields"])
+
+    def test_complete_compound_amount_is_accepted(self):
+        result = run_calculations(
+            req(source_quotes=["예금 원금 1억 30만 원, 12개월, 3%"]),
+            [call("calculate_deposit_maturity", {
+                "principal_krw": {"quote": "1억 30만 원"},
+                "term_months": {"quote": "12개월"},
+                "annual_rate_pct": {"quote": "3%"},
+                "interest_type": "simple",
+            })],
+        )
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["data"]["calculations"][0]["data"]["principal_krw"], 100_300_000)
+
     def test_disclosure_month_mismatch(self):
         c=deposit_candidate();c['rate_options'][0]['disclosure_month']='202509'
         with self.assertRaises(Blocked):candidate_terms(candidate_index(req(upstream_results=candidate_result([c])))['product/r_product/c1'],kind='deposit',principal_krw=5000000)

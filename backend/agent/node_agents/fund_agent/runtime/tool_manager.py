@@ -6,6 +6,9 @@ from decimal import Decimal
 from datetime import date
 from typing import Any
 from pydantic import ValidationError
+
+from agent.consultation.amounts import MONEY, parse_money
+
 from .core import Blocked, json_value, stated_key, validate
 from ..inputs.adapters import profile_fields, candidate_index, candidate_terms, candidate_benefit, get_path
 from ..inputs.search_adapter import fact_index, resolve_fact, metric
@@ -13,14 +16,40 @@ from ..tools import discover_tools
 from .result_view import enrich_result, metric_unit
 
 
-def quote_value(quote: str, key: str, texts: tuple[str,...]):
+_MONEY_IN_SOURCE = re.compile(rf'{MONEY}(?![0-9])')
+_MONTHLY_CONTRIBUTION_PREFIX = re.compile(r'(?:한\s*달에|매달|매월|월|monthly_krw\s*=)\s*')
+
+
+def quote_value(quote: str, key: str, texts: tuple[str, ...]):
     """LLM이 추출한 수치를 원질문/상위 지시의 실제 문자열과 대조하고 코드로 단위를 환산."""
-    if not isinstance(quote,str) or not quote or not any(re.search(r'(?<![0-9.,])'+re.escape(quote)+r'(?![0-9])', t) for t in texts):
-        raise Blocked([key],'원질문 또는 상위 지시에서 수치의 인용문을 확인할 수 없습니다.')
-    from agent.consultation.context import parse_money, parse_duration
+    unverified = '원질문 또는 상위 지시에서 수치의 인용문을 확인할 수 없습니다.'
+    invalid_format = '인용문의 수치 단위 또는 형식이 연산 필드와 일치하지 않습니다.'
+    if not isinstance(quote, str) or not quote:
+        raise Blocked([key], unverified)
+
+    stripped = quote.strip()
+    prefix = _MONTHLY_CONTRIBUTION_PREFIX.match(stripped) if key == 'monthly_contribution_krw' else None
+    boundary = r'(?<!\w)' if prefix and not quote[0].isspace() else r'(?<![0-9.,])'
+    quoted = re.compile(boundary + re.escape(quote) + r'(?![0-9])')
+    if not any(quoted.search(text) for text in texts):
+        raise Blocked([key], unverified)
+
     if key.endswith('_krw'):
-        amount=parse_money(quote)
-        if amount is not None:return amount
+        amount_text = stripped[prefix.end():] if prefix else stripped
+        amount = parse_money(amount_text)
+        if amount is None:
+            raise Blocked([key], invalid_format)
+        amount_offset = quote.index(amount_text)
+        for text in texts:
+            # Compare spans so an occurrence inside a compound amount cannot supply its suffix.
+            amount_spans = {match.span() for match in _MONEY_IN_SOURCE.finditer(text)}
+            for match in quoted.finditer(text):
+                start = match.start() + amount_offset
+                if (start, start + len(amount_text)) in amount_spans:
+                    return amount
+        raise Blocked([key], unverified)
+
+    from agent.consultation.context import parse_duration
     if key.endswith('_months') or key=='months':
         duration=parse_duration(quote)
         if duration is not None:return duration
@@ -31,11 +60,6 @@ def quote_value(quote: str, key: str, texts: tuple[str,...]):
     if key=='compounds_per_year':
         freq={'월복리':12,'분기복리':4,'반기복리':2,'연복리':1}
         if q in freq:return freq[q]
-    m=re.fullmatch(r'(\d+(?:\.\d+)?)(억|천만|백만|십만|만|천|백|십)?원',q)
-    if key.endswith('_krw') and m:
-        factor={None:1,'억':10**8,'천만':10**7,'백만':10**6,'십만':10**5,'만':10**4,'천':1000,'백':100,'십':10}[m[2]]
-        x=Decimal(m[1])*factor
-        if x==x.to_integral_value():return int(x)
     if key.endswith('_pct'):
         m=re.fullmatch(r'(\d+(?:\.\d+)?)%',q)
         if m:return Decimal(m[1])
@@ -45,7 +69,7 @@ def quote_value(quote: str, key: str, texts: tuple[str,...]):
     if key in {'month','start_month','payment_count','priority','compounds_per_year'}:
         m=re.fullmatch(r'(\d+)(회|개월|달|월|순위)?',q)
         if m:return int(m[1])
-    raise Blocked([key],'인용문의 수치 단위 또는 형식이 연산 필드와 일치하지 않습니다.')
+    raise Blocked([key], invalid_format)
 
 
 class ToolManager:
