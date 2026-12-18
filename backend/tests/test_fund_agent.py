@@ -601,11 +601,14 @@ class AdapterAndAgentTests(unittest.TestCase):
 
     def test_switch_recovers_new_savings_when_model_omits_it(self):
         class Model:
+            def __init__(self, include_keep=True):
+                self.include_keep = include_keep
+
             def bind_tools(self, tools, tool_choice):
                 return self
 
             def invoke(self, messages, **kwargs):
-                return SimpleNamespace(tool_calls=[
+                calls = [
                     {'name': 'estimate_savings_termination', 'args': {
                         'alias': 'refund', 'arguments': {
                             'monthly_contribution_krw': {'quote': '300000원'},
@@ -621,7 +624,8 @@ class AdapterAndAgentTests(unittest.TestCase):
                             'interest_type': 'simple',
                             'contribution_timing': 'beginning',
                         }}},
-                ], invalid_tool_calls=[])
+                ]
+                return SimpleNamespace(tool_calls=calls if self.include_keep else calls[:1], invalid_tool_calls=[])
 
         source = ('월 30만 원, 24개월 중 12개월 납입, 약정 4.2%. '
                   '해지 후 재운용, 신규 적금 6.0%. 계산 입력: monthly_krw=300000원, '
@@ -645,6 +649,27 @@ class AdapterAndAgentTests(unittest.TestCase):
                 savings = [c for c in result['data']['calculations']
                            if c['tool'] == 'calculate_savings_maturity']
                 self.assertEqual(len(savings), 1)
+
+        comparison = source.replace('해지 후 재운용', '유지 vs 해지 후 재운용')
+        result = run_fund_agent(req(user_query=comparison, objective=comparison), model=Model(include_keep=False))
+        self.assertEqual(result['status'], 'completed')
+        calculations = result['data']['calculations']
+        savings = [c for c in calculations if c['tool'] == 'calculate_savings_maturity']
+        self.assertEqual(len(savings), 2)
+        self.assertEqual([c['data']['gross_maturity_krw'] for c in savings], [7_515_000, 3_717_000])
+        redeposit = next(c for c in calculations if c['tool'] == 'calculate_deposit_maturity')
+        self.assertEqual(redeposit['data']['gross_maturity_krw'] + savings[1]['data']['gross_maturity_krw'], 7_515_298)
+        self.assertIn('신규 적금에도 기존과 같은 월 납입액을 적용한 가정입니다.', result['warnings'])
+
+        for changed in (
+            source,
+            comparison.replace('paid_months=12개월', 'paid_months=9개월'),
+            comparison.replace('et_rate_pct=2.3%', 'et_rate_pct=5%'),
+            comparison.replace('contract_rate_pct=4.2%', 'contract_rate_pct=4.2%, contract_rate_pct=5%'),
+        ):
+            with self.subTest(refund_only=changed):
+                result = run_fund_agent(req(user_query=changed, objective=changed), model=Model(include_keep=False))
+                self.assertFalse(any(c['tool'] == 'calculate_savings_maturity' for c in result['data']['calculations']))
 
     def test_quote_parses_stated_switch_rates_and_comparison_horizon(self):
         from agent.node_agents.fund_agent.runtime.tool_manager import quote_value

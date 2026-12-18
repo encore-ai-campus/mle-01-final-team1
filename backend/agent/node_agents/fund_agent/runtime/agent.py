@@ -361,6 +361,7 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
                     if stated != old and chosen == stated and horizon == selected_horizon:
                         selected['arguments'] = {**args, 'term_months': {'quote': horizons[0]}}
                         horizon_assumed = True
+        redeposit_added = False
         if (len(prepared) < 32 and not manager.candidates and not request.get('candidate_scope')
                 and re.search(r'해지\s*후\s*(?:재예치|재운용)', objective)
                 and re.search(r'세전\s*단리\s*가정', objective)
@@ -384,6 +385,7 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
                         'interest_type': 'simple',
                     },
                 })
+                redeposit_added = True
         same_contribution_assumed = False
         if (len(prepared) < 32 and not manager.candidates and not request.get('candidate_scope')
                 and re.search(r'해지\s*후\s*재운용', objective)
@@ -396,35 +398,65 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
             old_rates = re.findall(r'contract_rate_pct\s*=\s*(\d+(?:\.\d+)?\s*%)', objective)
             horizons = re.findall(r'남은\s*기간\s*(\d+\s*개월)', objective)
             old_terms = re.findall(r'기존\s*적금\s*총\s*(\d+\s*개월)', objective)
-            if all(len(items) == 1 for items in (refunds, savings, amounts, rates, old_rates, horizons, old_terms)):
+            refund_only = (
+                not savings and len(prepared) == 2 and request.get('scenario_id') is None
+                and objective in manager.texts
+                and re.search(r'유지\s*(?:vs\.?|와|과|또는)\s*해지\s*후\s*재운용', objective, re.I)
+                and redeposit_added
+            )
+            if ((len(savings) == 1 or refund_only)
+                    and all(len(items) == 1 for items in (refunds, amounts, rates, old_rates, horizons, old_terms))):
+                savings_args = {
+                    'monthly_contribution_krw': {'quote': amounts[0]},
+                    'interest_type': 'simple',
+                    'contribution_timing': 'beginning',
+                }
+                keep_args = {**savings_args, 'annual_rate_pct': {'quote': old_rates[0]},
+                             'term_months': {'quote': old_terms[0]}}
+                new_args = {**savings_args, 'annual_rate_pct': {'quote': rates[0]},
+                            'term_months': {'quote': horizons[0]}}
                 try:
-                    _, model, issues, _ = manager.prepare('calculate_savings_maturity', savings[0]['arguments'])
-                    monthly = manager.resolve({'quote': amounts[0]}, 'monthly_contribution_krw', [])
-                    old_rate = manager.resolve({'quote': old_rates[0]}, 'annual_rate_pct', [])
-                    new_rate = manager.resolve({'quote': rates[0]}, 'annual_rate_pct', [])
-                    old_term = manager.resolve({'quote': old_terms[0]}, 'term_months', [])
-                    horizon = manager.resolve({'quote': horizons[0]}, 'term_months', [])
+                    _, model, issues, _ = manager.prepare(
+                        'calculate_savings_maturity', keep_args if refund_only else savings[0]['arguments']
+                    )
+                    monthly = manager.resolve(savings_args['monthly_contribution_krw'], 'monthly_contribution_krw', [])
+                    old_rate = manager.resolve(keep_args['annual_rate_pct'], 'annual_rate_pct', [])
+                    new_rate = manager.resolve(new_args['annual_rate_pct'], 'annual_rate_pct', [])
+                    old_term = manager.resolve(keep_args['term_months'], 'term_months', [])
+                    horizon = manager.resolve(new_args['term_months'], 'term_months', [])
+                    if refund_only and not issues:
+                        paid = re.findall(r'\bpaid_months\s*=\s*(\d+\s*개월)', objective)
+                        early_rates = re.findall(r'\bet_rate_pct\s*=\s*(\d+(?:\.\d+)?\s*%)', objective)
+                        _, refund, refund_issues, _ = manager.prepare(
+                            'estimate_savings_termination', refunds[0]['arguments']
+                        )
+                        if (len(paid) != 1 or len(early_rates) != 1 or refund_issues
+                                or refund.monthly_contribution_krw != monthly
+                                or refund.contribution_timing != 'beginning'
+                                or refund.paid_months != manager.resolve({'quote': paid[0]}, 'paid_months', [])
+                                or refund.paid_months + horizon != old_term
+                                or refund.assumed_early_termination_rate_pct != manager.resolve(
+                                    {'quote': early_rates[0]}, 'assumed_early_termination_rate_pct', []
+                                )):
+                            issues = [True]
                 except (Blocked, ValueError, TypeError, KeyError):
                     issues = [True]
                 if (not issues and model.monthly_contribution_krw == monthly
                         and model.annual_rate_pct == old_rate and old_rate != new_rate
                         and model.term_months == old_term and horizon < old_term
                         and model.interest_type == 'simple' and model.contribution_timing == 'beginning'):
+                    additions = [('new_savings', new_args)]
+                    if refund_only:
+                        additions.insert(0, ('keep_maturity', keep_args))
+                        horizon_assumed = True
                     aliases = {c.get('alias') for c in prepared}
-                    alias = 'new_savings'
-                    while alias in aliases:
-                        alias += '_next'
-                    prepared.append({
-                        'name': 'calculate_savings_maturity',
-                        'alias': alias,
-                        'arguments': {
-                            'monthly_contribution_krw': {'quote': amounts[0]},
-                            'annual_rate_pct': {'quote': rates[0]},
-                            'term_months': {'quote': horizons[0]},
-                            'interest_type': 'simple',
-                            'contribution_timing': 'beginning',
-                        },
-                    })
+                    for alias, arguments in additions:
+                        while alias in aliases:
+                            alias += '_next'
+                        aliases.add(alias)
+                        prepared.append({
+                            'name': 'calculate_savings_maturity', 'alias': alias, 'arguments': arguments,
+                        })
                     same_contribution_assumed = True
         output = run_calculations(request,prepared,expected_tools=expected_tools,as_of=as_of)
         if same_contribution_assumed:
