@@ -20,15 +20,13 @@ from agent.contracts.search_spec import normalize_spec, RECORDS, number
 import agent.node_agents.search.neo4j_searcher as base
 from agent.node_agents.search.validation import filter_and_order, validate_facts, enrich_policy_benefits
 from agent.node_agents.search.retrieval_stability import (
-    VERIFIED_NATIONWIDE_POLICIES, _SIDO, known_benefit_conflict, parent_city, region_info, region_sido,
+    POLICY_NATIONWIDE_REGION_MIN, VERIFIED_NATIONWIDE_POLICIES, _SIDO, known_benefit_conflict, parent_city, region_info, region_sido,
 )
 
 SCAN_CAP=5001
 KEYWORD_POOL=40
 # 지역 정책 채널: 사용자 지역에 걸린 정책 중 전국형을 빼고 의미 순으로 뽑는 후보 수.
 LOCAL_VECTOR_POOL=20
-# 지역 코드가 이 수 이상이면 사실상 전국 시군구 전체에 걸린 전국형 정책으로 본다.
-POLICY_NATIONWIDE_REGION_MIN=200
 # 필수 키워드 문구별 재검색은 문구 4개까지만 한다(비교 질문도 보통 2~3개).
 REQUIRED_PHRASE_RETRY_MAX=4
 DISCOVERY_LIMIT=3

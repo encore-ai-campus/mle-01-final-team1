@@ -440,6 +440,37 @@ class SearchRetrievalTests(unittest.TestCase):
         def h(pid,rank,target,residence):return {'source_id':pid,'key_attributes':{'benefits':[],'retrieval_rank':rank,'retrieval_target_area':target,'region_match':{'status':residence}}}
         self.assertLess(policy_priority(h('local',2,'graph_local','different_area'),{}),policy_priority(h('national',0,'graph_nationwide','matched_area'),{}))
 
+    def test_unknown_residence_puts_nationwide_policy_first(self):
+        # Y-031/033/035: 사는 곳을 모르는데 평택시·부산 한정 정책이 전국 정책보다 앞에 왔다.
+        nationwide=[f'r{i}' for i in range(r.POLICY_NATIONWIDE_REGION_MIN)]
+        def h(pid,codes,rank,region=None):
+            attrs={'benefits':[],'retrieval_rank':rank,'region_codes':codes}
+            if region: attrs['region_match']={'status':region}
+            return {'source_id':pid,'key_attributes':attrs}
+        local,national=h('local',['pyeongtaek'],0),h('national',nationwide,5)
+        self.assertLess(policy_priority(national,{}),policy_priority(local,{}))
+        # 지역 판정이 있으면 지금처럼 판정을 따른다(사용자 지역의 지역 정책이 먼저).
+        self.assertLess(policy_priority(h('local',['pyeongtaek'],0,'matched_area'),{}),
+                        policy_priority(h('national',nationwide,5,'possible_area'),{}))
+        # 지역 코드가 없으면 지역 한정과 같은 순위(의미 순서 유지).
+        self.assertLess(policy_priority(h('no-codes',[],0),{}),policy_priority(h('local',['pyeongtaek'],1),{}))
+
+    def test_unknown_residence_local_active_does_not_outrank_nationwide_rolling(self):
+        # Y-035: 지역 정책은 신청 기간이 있어 '신청 중', 전국 정책은 상시라 신청 상태 미확인.
+        # 사는 곳을 모르면 지역 정책도 해당 여부가 미확인이므로 전국 정책을 앞에 둔다.
+        from agent.node_agents.search.retrieval_stability import order_policy_hits
+        nationwide=[f'r{i}' for i in range(r.POLICY_NATIONWIDE_REGION_MIN)]
+        def h(pid,codes,availability,region=None):
+            attrs={'benefits':[],'region_codes':codes,'semantic_score':0.8 if pid=='local' else 0.7}
+            if region: attrs['region_match']={'status':region}
+            return {'source_id':pid,'name':pid,'availability':availability,'eligibility':{'status':'eligible'},'key_attributes':attrs}
+        spec={'mode':'recommendations','semantic_query':'재무상담'}
+        hits=[h('local',['gwangju'],'active'),h('national',nationwide,'unknown')]
+        self.assertEqual([x['source_id'] for x in order_policy_hits(hits,spec)],['national','local'])
+        # 사는 곳이 같은 지역이면 신청 중인 지역 정책이 앞이다(기존 규칙).
+        hits=[h('local',['gwangju'],'active','matched_area'),h('national',nationwide,'unknown','matched_area')]
+        self.assertEqual([x['source_id'] for x in order_policy_hits(hits,spec)],['local','national'])
+
     def test_exact_id_no_name_fallback(self):
         s=r.Phase2Neo4jSearcher(None);req=request({'kind':'product_id','id':'p1'})
         with patch.object(r.base.Neo4jSearcher,'_facts',return_value=([fact()],False,[])) as base_facts,patch.object(s,'_identify') as identify:
