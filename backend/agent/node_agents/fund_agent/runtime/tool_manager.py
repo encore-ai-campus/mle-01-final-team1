@@ -30,9 +30,11 @@ def quote_value(quote: str, key: str, texts: tuple[str, ...]):
     stripped = quote.strip()
     prefix = _MONTHLY_CONTRIBUTION_PREFIX.match(stripped) if key == 'monthly_contribution_krw' else None
     if key == 'annual_rate_pct':
-        prefix = re.match(r'(?:연|rate_pct\s*=)\s*', stripped)
+        prefix = re.match(r'(?:연|약정|신규\s*적금|rate_pct\s*=)\s*', stripped)
     elif key in {'term_months', 'months'}:
         prefix = re.match(r'months\s*=\s*', stripped)
+    elif key in {'horizon_months', 'after_term_months'}:
+        prefix = re.match(r'남은\s*기간\s*', stripped)
     elif key == 'tax_rate_pct':
         prefix = re.match(r'(?:이자소득세|세율)\s*', stripped)
     boundary = r'(?<!\w)' if prefix and not quote[0].isspace() else r'(?<![0-9.,])'
@@ -59,6 +61,8 @@ def quote_value(quote: str, key: str, texts: tuple[str, ...]):
     numeric_quote = stripped[prefix.end():] if prefix else quote
     if key == 'tax_rate_pct' and prefix:
         numeric_quote = re.sub(r'\s*가정\s*$', '', numeric_quote)
+    if key in {'horizon_months', 'after_term_months'}:
+        numeric_quote = re.sub(r'\s*뒤\s*$', '', numeric_quote)
     if key.endswith('_months') or key=='months':
         duration=parse_duration(numeric_quote)
         if duration is not None:return duration

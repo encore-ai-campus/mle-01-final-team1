@@ -646,6 +646,38 @@ class AdapterAndAgentTests(unittest.TestCase):
                            if c['tool'] == 'calculate_savings_maturity']
                 self.assertEqual(len(savings), 1)
 
+    def test_quote_parses_stated_switch_rates_and_comparison_horizon(self):
+        from agent.node_agents.fund_agent.runtime.tool_manager import quote_value
+
+        source = '약정 4.2%, 신규 적금 6.00%, 남은 기간 12개월, 12개월 뒤'
+        for quote, key, expected in (
+            ('약정 4.2%', 'annual_rate_pct', D('4.2')),
+            ('신규 적금 6.00%', 'annual_rate_pct', D('6.00')),
+            ('남은 기간 12개월', 'horizon_months', 12),
+            ('12개월 뒤', 'horizon_months', 12),
+        ):
+            with self.subTest(quote=quote):
+                self.assertEqual(quote_value(quote, key, (source,)), expected)
+
+    def test_comparison_horizon_cannot_be_used_as_contract_duration(self):
+        from agent.node_agents.fund_agent.runtime.tool_manager import quote_value
+
+        source = '기존 적금 24개월, 남은 기간 12개월, 12개월 뒤'
+        for quote in ('남은 기간 12개월', '12개월 뒤'):
+            with self.subTest(quote=quote), self.assertRaises(Blocked):
+                quote_value(quote, 'term_months', (source,))
+
+    def test_switch_rate_labels_require_exact_source(self):
+        from agent.node_agents.fund_agent.runtime.tool_manager import quote_value
+
+        for quote, source in (
+            ('약정 4.2%', '약정 14.2%'),
+            ('신규 적금 6.00%', '기존 적금 6.00%'),
+            ('이자소득세 15.4%', '이자소득세 15.4%'),
+        ):
+            with self.subTest(quote=quote), self.assertRaises(Blocked):
+                quote_value(quote, 'annual_rate_pct', (source,))
+
     def test_quote_suffix_rejected(self):
         x=run_calculations(req(user_query='월 50만 원 24개월'),[call('calculate_savings_principal',{'monthly_contribution_krw':{'quote':'0만 원'},'term_months':{'quote':'24개월'}})])
         self.assertEqual(x['status'],'needs_input')
