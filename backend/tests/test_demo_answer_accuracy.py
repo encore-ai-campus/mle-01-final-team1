@@ -44,6 +44,14 @@ AS_OF = "2026-12-04"
     ({"application_period_code": "0057003", "application_method": "추후 모집 예정"}, "unknown"),
     ({"application_period_code": "0057003", "application_start_date": "2026-12-01",
       "application_end_date": "2026-12-31"}, "active"),
+    # 신청 종료일이 없으면 지난 사업 종료일로 마감을 판단한다.
+    ({"application_period_code": "0057003", "business_start_date": "2025-01-01",
+      "business_end_date": "2025-12-31"}, "expired"),
+    ({"application_period_code": "0057003", "business_end_date": "2026-12-31"}, "unknown"),
+    # 신청 종료일이 있으면 그 날짜가 우선한다.
+    ({"application_period_code": "0057001", "application_start_date": "2026-01-01",
+      "application_end_date": "2026-12-31", "business_end_date": "2025-12-31"}, "active"),
+    ({"application_period_code": "0057003", "business_end_date": "invalid"}, "unknown"),
     ({}, "unknown"),
 ])
 def test_policy_application_status_uses_source_code_and_dates(record, expected):

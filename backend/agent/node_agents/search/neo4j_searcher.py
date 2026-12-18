@@ -189,6 +189,11 @@ def policy_availability(record, as_of):
     code = record.get('application_period_code')
     start_field, end_field = 'application_start_date', 'application_end_date'
     if code != '0057002':
+        # 신청 종료일이 없는 정책은 사업 종료일이 지났으면 마감으로 본다.
+        # (지난 연도 정책이 '확인 불가'로 남아 추천 후보에 섞이던 문제)
+        business_end = _date(record.get('business_end_date'))
+        if record.get(end_field) is None and business_end and business_end < as_of:
+            return 'expired', 'business_end_date'
         status = availability(record.get(start_field), record.get(end_field), as_of)
         return status, start_field if status == 'upcoming' else end_field
 
