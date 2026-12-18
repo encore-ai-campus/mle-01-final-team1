@@ -71,6 +71,17 @@ POLICY_PREVIEW_FIELDS = ('name', 'age_limit_flag', 'min_age', 'max_age', *POLICY
                          *POLICY_SCHEDULE_FIELDS)
 _ROLLING_PERIODS = {'상시', '상시접수', '상시신청', '상시모집', '연중', '연중접수', '연중신청', '수시접수', '수시신청'}
 _SCHEDULE_LINE = re.compile(r'(?:신청|모집|접수)\s*(?:기간|일정|일시)[ \t]*[:：]?[ \t]*([^\r\n]*)')
+_PERIOD_YEAR = re.compile(r'(?<!\d)(20\d{2})(?!\d)')
+# "2019년~계속", "2024. 11.~"처럼 끝이 열린 기간은 지난 연도가 적혀 있어도 마감이 아니다.
+_OPEN_PERIOD = re.compile(r'계속|이후|부터|현재|지속|상시|연중|[~∼]\s*$')
+
+
+def _period_text_ended(note, as_of):
+    """사업 기간이 글로만 있을 때("2025. 1. ~ 12.") 가장 늦은 연도가 기준 연도보다 이전인지."""
+    if not isinstance(note, str) or _OPEN_PERIOD.search(note.strip()):
+        return False
+    years = _PERIOD_YEAR.findall(note)
+    return bool(years) and max(years) < str(as_of)[:4]
 
 POLICY_VECTOR = '''
 CALL db.index.vector.queryNodes($index, $pool, $vector) YIELD node, score
@@ -188,6 +199,11 @@ def policy_availability(record, as_of):
     """Return the snapshot's application state and the field that supports it."""
     code = record.get('application_period_code')
     start_field, end_field = 'application_start_date', 'application_end_date'
+    # 종료일이 하나도 없고 사업 기간이 글로만 지난 연도를 가리키면 마감으로 본다.
+    # (2026년판이 따로 있는 2025년 정책이 '확인 불가'로 남아 추천되던 문제)
+    if (record.get(end_field) is None and record.get('business_end_date') is None
+            and _period_text_ended(record.get('business_period_note'), as_of)):
+        return 'expired', 'business_period_note'
     if code != '0057002':
         # 신청 종료일이 없는 정책은 사업 종료일이 지났으면 마감으로 본다.
         # (지난 연도 정책이 '확인 불가'로 남아 추천 후보에 섞이던 문제)
