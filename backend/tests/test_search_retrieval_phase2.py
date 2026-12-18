@@ -329,6 +329,56 @@ class SearchRetrievalTests(unittest.TestCase):
         self.assertEqual(params['nationwide_min'], r.POLICY_NATIONWIDE_REGION_MIN)
         self.assertEqual(params['pool'], r.LOCAL_VECTOR_POOL)
 
+    # 카탈로그 원문(공백 제거)을 흉내 내는 키워드 조회: 필수 키워드가 모두 들어 있는 상품만 돌려준다.
+    _CATALOG = {'acuon-first': '처음만난예금애큐온저축은행', 'kakao-term': '정기예금카카오뱅크',
+                'kbank-codek': '코드k정기예금케이뱅크', 'other': '자유적금토스뱅크'}
+
+    def _keyword_searcher(self, seen):
+        searcher = r.Phase2Neo4jSearcher(None)
+        def run(query, **params):
+            seen.append(list(params['required']))
+            rows = [{'id': pid, 'name': pid} for pid, txt in self._CATALOG.items()
+                    if all(k in txt for k in params['required'])]
+            return [{'scanned': len(self._CATALOG), 'rows': rows}]
+        searcher._run = run
+        return searcher
+
+    def _product_keyword_request(self, *required):
+        spec = normalize_spec('product', {'mode': 'recommendations', 'product_types': ['deposit'],
+                                          'retrieval': {'strategy': 'keyword', 'keywords': {'required': list(required)}}})
+        return {'domain': 'product', 'search_spec': spec}
+
+    def test_required_phrase_matches_words_in_any_order(self):
+        # "애큐온 처음만난예금"은 원문에 "처음만난예금…애큐온저축은행" 순서라 붙인 문구로는 맞지 않았다.
+        seen = []
+        rows, _, warnings = self._keyword_searcher(seen)._lexical_rows(self._product_keyword_request('애큐온 처음만난예금'))
+        self.assertEqual([row['id'] for row in rows], ['acuon-first'])
+        self.assertEqual(seen, [['애큐온처음만난예금'], ['애큐온', '처음만난예금']])
+        self.assertIn('KEYWORD_REQUIRED_MATCHED_BY_WORDS', warnings)
+
+    def test_compared_products_are_found_by_any_phrase(self):
+        # 비교할 두 상품을 모두 필수(AND)로 넣으면 두 이름을 함께 가진 상품이 없어 항상 0건이었다.
+        seen = []
+        rows, _, warnings = self._keyword_searcher(seen)._lexical_rows(
+            self._product_keyword_request('카카오뱅크 정기예금', '케이뱅크 코드K 정기예금'))
+        self.assertEqual([row['id'] for row in rows], ['kakao-term', 'kbank-codek'])
+        self.assertIn('KEYWORD_REQUIRED_ANY_PHRASE', warnings)
+
+    def test_matching_phrase_does_not_trigger_word_retry(self):
+        seen = []
+        rows, _, warnings = self._keyword_searcher(seen)._lexical_rows(self._product_keyword_request('처음만난예금'))
+        self.assertEqual([row['id'] for row in rows], ['acuon-first'])
+        self.assertEqual(len(seen), 1)
+        self.assertNotIn('KEYWORD_REQUIRED_MATCHED_BY_WORDS', warnings)
+
+    def test_single_word_miss_is_not_retried_and_unknown_words_still_miss(self):
+        seen = []
+        rows, _, _ = self._keyword_searcher(seen)._lexical_rows(self._product_keyword_request('없는상품'))
+        self.assertEqual((rows, len(seen)), ([], 1))  # 나눌 단어가 없으면 같은 조회를 반복하지 않는다.
+        seen.clear()
+        rows, _, _ = self._keyword_searcher(seen)._lexical_rows(self._product_keyword_request('애큐온 없는예금'))
+        self.assertEqual(rows, [])  # 단어가 하나라도 없으면 여전히 맞지 않는다.
+
     def test_normalized_identity_single_match(self):
         s=r.Phase2Neo4jSearcher(None)
         with patch.object(s,'_run',return_value=[{'scanned':30,'rows':[{'id':'p1','name':'푸른 적금'}]}]):

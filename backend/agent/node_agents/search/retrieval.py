@@ -8,6 +8,7 @@ from __future__ import annotations
 from contextvars import ContextVar
 from copy import deepcopy
 from functools import lru_cache
+from itertools import zip_longest
 import json
 import re
 from threading import Lock
@@ -28,6 +29,8 @@ KEYWORD_POOL=40
 LOCAL_VECTOR_POOL=20
 # 지역 코드가 이 수 이상이면 사실상 전국 시군구 전체에 걸린 전국형 정책으로 본다.
 POLICY_NATIONWIDE_REGION_MIN=200
+# 필수 키워드 문구별 재검색은 문구 4개까지만 한다(비교 질문도 보통 2~3개).
+REQUIRED_PHRASE_RETRY_MAX=4
 DISCOVERY_LIMIT=3
 CACHE_TTL=300
 PRODUCT_IDS=ContextVar('phase2_product_ids', default=None)
@@ -197,6 +200,29 @@ def _keywords(spec, domain=None):
     return result
 
 
+def _required_phrase_words(spec):
+    """필수 키워드 문구마다 띄어쓰기 단위 단어 목록을 돌려준다.
+
+    키워드 검색은 공백을 지운 원문에 문구가 통째로 들어 있어야 맞는다. 사람이 쓰는
+    "애큐온 처음만난예금"은 카탈로그에 "처음만난예금 / 애큐온저축은행" 순서로 있어
+    붙인 문구로는 맞지 않는다. 단어 단위로 나눠야 순서·띄어쓰기 차이를 넘는다.
+    """
+    groups=((spec.get('retrieval') or {}).get('keywords') or {}).get('required',[])
+    phrases=[]
+    for term in groups:
+        words=list(dict.fromkeys(w for w in (normal_name(x) for x in str(term).split()) if w))
+        if words and words not in phrases:phrases.append(words)
+    return phrases
+
+
+def _interleave(*lists):
+    """여러 결과 목록을 번갈아 합친다. 비교 대상마다 후보가 앞쪽에 오게 한다."""
+    out=[]
+    for row in (r for group in zip_longest(*lists) for r in group if r is not None):
+        if row not in out:out.append(row)
+    return out
+
+
 def _policy_boost(spec):
     """Rank explicit housing intent without making it an eligibility filter."""
     query=normal_name(spec.get('semantic_query'))
@@ -319,6 +345,21 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         if len(result)!=1 or not isinstance(result[0].get('rows'),list) or type(result[0].get('scanned')) is not int:
             raise base.LiveSearchError('KEYWORD_RESPONSE_INVALID')
         rows,conflict=_dedup(result[0]['rows']);warnings=['KEYWORD_LABEL_SCAN_BOUNDED']
+        # 정책의 지역명 제외 등 기존 키워드 정규화를 단어 목록에도 똑같이 적용한다.
+        phrases=[]
+        for words in _required_phrase_words(spec):
+            kept=_keywords({**spec,'retrieval':{**r,'keywords':{'required':words}}},domain)['required']
+            if kept and kept not in phrases:phrases.append(kept)
+        if not rows and params['required'] and phrases and phrases!=[[w] for w in params['required']]:
+            # 붙인 문구가 맞지 않으면 문구별로 "단어가 모두 들어 있는" 조건으로 다시 찾는다.
+            # 문구가 여럿이면(비교 질문) 모두 만족(AND)이 아니라 어느 한 문구(OR)로 찾는다.
+            found=[]
+            for words in phrases[:REQUIRED_PHRASE_RETRY_MAX]:
+                retry=self._run(KEYWORD_QUERIES[domain],**{**params,'required':words})
+                if len(retry)==1 and isinstance(retry[0].get('rows'),list) and type(retry[0].get('scanned')) is int:
+                    part,more_conflict=_dedup(retry[0]['rows']);conflict|=more_conflict;found.append(part)
+            rows=_interleave(*found)[:KEYWORD_POOL+1]
+            if rows:warnings.append('KEYWORD_REQUIRED_MATCHED_BY_WORDS' if len(phrases)==1 else 'KEYWORD_REQUIRED_ANY_PHRASE')
         if domain=='policy' and not rows and params['required']:
             # Discovery may recover from an overly literal planner phrase. The
             # recovered pool remains unverified until normal detail/review gates.
