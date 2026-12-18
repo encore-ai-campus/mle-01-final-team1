@@ -243,6 +243,14 @@ def _selected_item(item: Any, hits: dict, seen: set, mode: str) -> dict | None:
     return clean
 
 
+_CONFIRMED_ORDER = {'eligible': 0, 'needs_check': 1}
+
+
+def _confirmed_first(candidate: dict) -> int:
+    """같은 정렬 값 안에서 '가능' → '확인 필요' → 그 밖의 순서."""
+    return _CONFIRMED_ORDER.get((candidate.get('eligibility') or {}).get('status'), 2)
+
+
 LIMIT_NOTES = {'monthly_limit_krw': '월 납입 한도는 상품 공시에서 추가 확인이 필요합니다.',
                'principal_limit_krw': '예치 한도는 상품 공시에서 추가 확인이 필요합니다.',
                'min_subscription_amount_krw': '최소 가입 금액은 상품 공시에서 추가 확인이 필요합니다.'}
@@ -704,12 +712,14 @@ class SearchAgent:
                     eligibility['unverified_conditions']=list(dict.fromkeys([*eligibility['unverified_conditions'],*(x['condition'] for x in checks),*notes]))
                     eligibility['status']='needs_check'
                 chosen.append((h,c))
+            # 정렬 값(금리 등)이 같으면 조건이 확인된 후보('가능')를 '확인 필요'보다 앞에 둔다.
+            # 같은 금리에서 상품 ID 순으로 정하면 미확인 조건이 있는 상품이 1위가 될 수 있었다.
             if spec.get('sort') or (self.domain=='product' and len(spec.get('product_types',[]))==1):
-                chosen.sort(key=lambda x:(x[0]['_rank_key'],x[0]['source_id']))
+                chosen.sort(key=lambda x:(x[0]['_rank_key'],_confirmed_first(x[1]),x[0]['source_id']))
             elif self.domain=='product':
                 # Re-balance only LLM-accepted candidates; never revive rejected items.
                 from .retrieval_stability import balanced_pool
-                ordered=sorted(chosen,key=lambda x:(x[0]['category'],x[0]['_rank_key'],x[0]['source_id']))
+                ordered=sorted(chosen,key=lambda x:(x[0]['category'],x[0]['_rank_key'],_confirmed_first(x[1]),x[0]['source_id']))
                 candidates_by_id={h['source_id']:c for h,c in ordered}
                 chosen=[(h,candidates_by_id[h['source_id']]) for h in balanced_pool([h for h,c in ordered],spec,'product')]
             else:
