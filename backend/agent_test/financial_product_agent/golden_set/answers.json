@@ -327,18 +327,19 @@
         "fss:saving:0013166:310002",
         "fss:saving:0013175:10-059-1264-0001",
         "fss:saving:0013909:52",
-        "fss:saving:0014807:10141109800021"
+        "fss:saving:0014807:10141109800021",
+        "fss:saving:0010509:310012"
       ],
       "optimal_ids": [
+        "fss:saving:0010509:310012",
         "fss:saving:0010575:JH0001B"
       ],
       "expected_status": "completed",
       "eligibility_status": {
-        "fss:saving:0010575:JH0001B": "eligible"
+        "fss:saving:0010575:JH0001B": "eligible",
+        "fss:saving:0010509:310012": "eligible"
       },
-      "excluded_ids": [
-        "fss:saving:0010509:310012"
-      ],
+      "excluded_ids": [],
       "relevance_grades": {
         "fss:saving:0010349:310000": 1,
         "fss:saving:0010349:310007": 1,
@@ -413,14 +414,19 @@
         "fss:saving:0013166:310002": 1,
         "fss:saving:0013175:10-059-1264-0001": 1,
         "fss:saving:0013909:52": 1,
-        "fss:saving:0014807:10141109800021": 1
+        "fss:saving:0014807:10141109800021": 1,
+        "fss:saving:0010509:310012": 3
       },
       "expected_rate_option_ids": {
         "fss:saving:0010575:JH0001B": [
           "fss:saving:0010575:JH0001B:202610:M:36:S"
+        ],
+        "fss:saving:0010509:310012": [
+          "fss:saving:0010509:310012:202610:M:36:S"
         ]
       },
       "reference_rate_option_ids": [
+        "fss:saving:0010509:310012:202610:M:36:S",
         "fss:saving:0010575:JH0001B:202610:M:36:S"
       ]
     },
@@ -439,7 +445,7 @@
       "category": "적금",
       "interpretation": null,
       "expected_behavior": null,
-      "final_answer": "조흥저축은행 정기적금 36개월 복리 기본 4.00% (영업점 가입). 아산저축은행 꿈나무장학적금(5.00%)은 은행 안내상 유아~고등학생 대상이어서 대학생에게 확정 추천하지 않음. 다음 순위: 스카이저축은행 e-정기적금·b-정기적금, 유니온저축은행 e-정기적금 3.90%.",
+      "final_answer": "아산저축은행 꿈나무장학적금 36개월 복리 기본 5.00% (공시 가입대상 1~19세, 영업점 가입), 조흥저축은행 정기적금 36개월 복리 기본 4.00% (영업점 가입). 다음 순위: 스카이저축은행 e-정기적금·b-정기적금, 유니온저축은행 e-정기적금 3.90%.",
       "conditional": null,
       "runner_up": "조흥저축은행 정기적금 4.00%",
       "relevant_count": 75,
@@ -448,7 +454,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": false,
-      "bank_only": false
+      "bank_only": false,
+      "data_basis_revision": "[데이터 기준 보정 2026-12-18] 꿈나무장학적금의 공시 가입대상은 \"1~19세\"이고 36개월 복리 5.00%로 최고 금리다. \"유아~고등학생\" 조건은 공시 데이터에 없어 19세는 데이터상 가입 가능하다. 조흥저축은행 정기적금과 함께 최적 후보로 인정한다."
     }
   },
   {
@@ -633,7 +640,8 @@
         "fss:saving:0013350:1130312001",
         "fss:saving:0013350:1130313002",
         "fss:saving:0013909:53",
-        "fss:saving:0014807:10140114700041"
+        "fss:saving:0014807:10140114700041",
+        "fss:saving:0010388:310024"
       ],
       "optimal_ids": [
         "fss:saving:0013313:31115",
@@ -644,11 +652,10 @@
       "expected_status": "completed",
       "eligibility_status": {
         "fss:saving:0010569:310005": "needs_check",
-        "fss:saving:0010569:310006": "needs_check"
+        "fss:saving:0010569:310006": "needs_check",
+        "fss:saving:0010388:310024": "needs_check"
       },
-      "excluded_ids": [
-        "fss:saving:0010388:310024"
-      ],
+      "excluded_ids": [],
       "relevance_grades": {
         "fss:saving:0010002:00266451": 1,
         "fss:saving:0010017:01020400490002": 1,
@@ -825,7 +832,8 @@
         "fss:saving:0013350:1130312001": 1,
         "fss:saving:0013350:1130313002": 1,
         "fss:saving:0013909:53": 1,
-        "fss:saving:0014807:10140114700041": 1
+        "fss:saving:0014807:10140114700041": 1,
+        "fss:saving:0010388:310024": 2
       },
       "expected_rate_option_ids": {
         "fss:saving:0013313:31115": [
@@ -863,8 +871,8 @@
       "category": "적금",
       "interpretation": null,
       "expected_behavior": null,
-      "final_answer": "6개월 정액적립 기본 4.00% 동률: 신한저축은행 청포도 청년적금(월 30만 원 가능), 한국투자저축은행 한투 ACE 정기적금·e-정기적금·m-정기적금(월부금 제한 없음). 다올저축은행 Fi 시드머니 적금 6개월 4.00%는 6개월 플랜 월 17만 원 정액이라 제외.",
-      "conditional": "에스앤티저축은행 정기적금·정기적금(비대면) 기본 4.00% (월 납입 한도 미기재, 해당 월 납입액 가능 여부 확인 필요)",
+      "final_answer": "6개월 정액적립 기본 4.00% 동률: 신한저축은행 청포도 청년적금(월 30만 원 가능), 한국투자저축은행 한투 ACE 정기적금·e-정기적금·m-정기적금(월부금 제한 없음).",
+      "conditional": "에스앤티저축은행 정기적금·정기적금(비대면) 기본 4.00% (월 납입 한도 미기재, 해당 월 납입액 가능 여부 확인 필요) / 다올저축은행 Fi 시드머니 적금 기본 4.00% (가입플랜별 가입금액 상이, 해당 월 납입액 가능 여부 확인 필요)",
       "runner_up": null,
       "relevant_count": 173,
       "relevant_superset_by": 3,
@@ -872,7 +880,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": false,
-      "bank_only": false
+      "bank_only": false,
+      "data_basis_revision": "[데이터 기준 보정 2026-12-18] Fi 시드머니 적금은 공시 원문에 \"가입플랜별 가입기간 및 가입금액이 상이\"만 있고 6개월 플랜 금액(월 17만 원)은 공시 데이터에 없다. 제외 대상에서 빼고, 월 납입액 가능 여부 확인이 필요한 조건부 후보(needs_check)로 둔다."
     }
   },
   {
@@ -1651,7 +1660,8 @@
         "fss:saving:0015130:10-01-30-355-0005",
         "fss:saving:0015130:10-01-30-355-0009",
         "fss:saving:0017801:1001303001003",
-        "fss:saving:0017801:1001303001004"
+        "fss:saving:0017801:1001303001004",
+        "fss:saving:0010388:310024"
       ],
       "optimal_ids": [
         "fss:saving:0010537:310001",
@@ -1662,11 +1672,10 @@
       "eligibility_status": {
         "fss:saving:0010509:240019": "needs_check",
         "fss:saving:0010569:310005": "needs_check",
-        "fss:saving:0010569:310006": "needs_check"
+        "fss:saving:0010569:310006": "needs_check",
+        "fss:saving:0010388:310024": "needs_check"
       },
-      "excluded_ids": [
-        "fss:saving:0010388:310024"
-      ],
+      "excluded_ids": [],
       "relevance_grades": {
         "fss:saving:0010002:00266451": 1,
         "fss:saving:0010017:01020400490002": 1,
@@ -1881,7 +1890,8 @@
         "fss:saving:0015130:10-01-30-355-0005": 1,
         "fss:saving:0015130:10-01-30-355-0009": 1,
         "fss:saving:0017801:1001303001003": 1,
-        "fss:saving:0017801:1001303001004": 1
+        "fss:saving:0017801:1001303001004": 1,
+        "fss:saving:0010388:310024": 2
       },
       "expected_rate_option_ids": {
         "fss:saving:0010537:310001": [
@@ -1915,8 +1925,8 @@
       "category": "적금",
       "interpretation": null,
       "expected_behavior": null,
-      "final_answer": "6개월 기본 4.00%: 한국투자저축은행 한투 ACE 정기적금·e-정기적금·m-정기적금(가입대상 제한 없음, 월부금 제한 없음). 신한저축은행 청포도는 만 40세가 연령 범위(19~39세) 밖. 다올저축은행 Fi 시드머니 적금 6개월 4.00%는 6개월 플랜 월 17만 원 정액이라 제외.",
-      "conditional": "에스앤티저축은행 정기적금·정기적금(비대면) 기본 4.00% (월 납입 한도 미기재, 해당 월 납입액 가능 여부 확인 필요) / 아산저축은행 SB톡톡-정기예금(자유적립형) 기본 4.00% (월 납입 한도 미기재, 해당 월 납입액 가능 여부 확인 필요)",
+      "final_answer": "6개월 기본 4.00%: 한국투자저축은행 한투 ACE 정기적금·e-정기적금·m-정기적금(가입대상 제한 없음, 월부금 제한 없음). 신한저축은행 청포도는 만 40세가 연령 범위(19~39세) 밖.",
+      "conditional": "에스앤티저축은행 정기적금·정기적금(비대면) 기본 4.00% (월 납입 한도 미기재, 해당 월 납입액 가능 여부 확인 필요) / 아산저축은행 SB톡톡-정기예금(자유적립형) 기본 4.00% (월 납입 한도 미기재, 해당 월 납입액 가능 여부 확인 필요) / 다올저축은행 Fi 시드머니 적금 기본 4.00% (가입플랜별 가입금액 상이, 해당 월 납입액 가능 여부 확인 필요)",
       "runner_up": null,
       "relevant_count": 204,
       "relevant_superset_by": 10,
@@ -1924,7 +1934,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": false,
-      "bank_only": false
+      "bank_only": false,
+      "data_basis_revision": "[데이터 기준 보정 2026-12-18] Fi 시드머니 적금은 공시 원문에 \"가입플랜별 가입기간 및 가입금액이 상이\"만 있고 6개월 플랜 금액(월 17만 원)은 공시 데이터에 없다. 제외 대상에서 빼고, 월 납입액 가능 여부 확인이 필요한 조건부 후보(needs_check)로 둔다."
     }
   },
   {
@@ -4198,7 +4209,8 @@
         "fss:saving:0015130:10-01-30-355-0005",
         "fss:saving:0015130:10-01-30-355-0009",
         "fss:saving:0017801:1001303001003",
-        "fss:saving:0017801:1001303001004"
+        "fss:saving:0017801:1001303001004",
+        "fss:saving:0010388:310024"
       ],
       "optimal_ids": [
         "fss:saving:0013313:31115",
@@ -4210,11 +4222,10 @@
       "eligibility_status": {
         "fss:saving:0010509:240019": "needs_check",
         "fss:saving:0010569:310005": "needs_check",
-        "fss:saving:0010569:310006": "needs_check"
+        "fss:saving:0010569:310006": "needs_check",
+        "fss:saving:0010388:310024": "needs_check"
       },
-      "excluded_ids": [
-        "fss:saving:0010388:310024"
-      ],
+      "excluded_ids": [],
       "relevance_grades": {
         "fss:saving:0010002:00266451": 1,
         "fss:saving:0010017:01020400490002": 1,
@@ -4429,7 +4440,8 @@
         "fss:saving:0015130:10-01-30-355-0005": 1,
         "fss:saving:0015130:10-01-30-355-0009": 1,
         "fss:saving:0017801:1001303001003": 1,
-        "fss:saving:0017801:1001303001004": 1
+        "fss:saving:0017801:1001303001004": 1,
+        "fss:saving:0010388:310024": 2
       },
       "expected_rate_option_ids": {
         "fss:saving:0013313:31115": [
@@ -4467,8 +4479,8 @@
       "category": "적금",
       "interpretation": "6개월 적금, 매달 30만 원",
       "expected_behavior": null,
-      "final_answer": "6개월 기본 4.00% 동률: 신한저축은행 청포도 청년적금(월 30만 원 가능), 한국투자저축은행 한투 ACE 정기적금·e-정기적금·m-정기적금(월부금 제한 없음). 다올저축은행 Fi 시드머니 적금 6개월 4.00%는 6개월 플랜 월 17만 원 정액이라 제외.",
-      "conditional": "에스앤티저축은행 정기적금·정기적금(비대면) 기본 4.00% (월 납입 한도 미기재, 해당 월 납입액 가능 여부 확인 필요) / 아산저축은행 SB톡톡-정기예금(자유적립형) 기본 4.00% (월 납입 한도 미기재, 해당 월 납입액 가능 여부 확인 필요)",
+      "final_answer": "6개월 기본 4.00% 동률: 신한저축은행 청포도 청년적금(월 30만 원 가능), 한국투자저축은행 한투 ACE 정기적금·e-정기적금·m-정기적금(월부금 제한 없음).",
+      "conditional": "에스앤티저축은행 정기적금·정기적금(비대면) 기본 4.00% (월 납입 한도 미기재, 해당 월 납입액 가능 여부 확인 필요) / 아산저축은행 SB톡톡-정기예금(자유적립형) 기본 4.00% (월 납입 한도 미기재, 해당 월 납입액 가능 여부 확인 필요) / 다올저축은행 Fi 시드머니 적금 기본 4.00% (가입플랜별 가입금액 상이, 해당 월 납입액 가능 여부 확인 필요)",
       "runner_up": null,
       "relevant_count": 207,
       "relevant_superset_by": 7,
@@ -4476,7 +4488,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": false,
-      "bank_only": false
+      "bank_only": false,
+      "data_basis_revision": "[데이터 기준 보정 2026-12-18] Fi 시드머니 적금은 공시 원문에 \"가입플랜별 가입기간 및 가입금액이 상이\"만 있고 6개월 플랜 금액(월 17만 원)은 공시 데이터에 없다. 제외 대상에서 빼고, 월 납입액 가능 여부 확인이 필요한 조건부 후보(needs_check)로 둔다."
     }
   },
   {
