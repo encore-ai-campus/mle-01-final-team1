@@ -282,7 +282,52 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
                         'interest_type': 'simple',
                     },
                 })
-        return run_calculations(request,prepared,expected_tools=expected_tools,as_of=as_of)
+        same_contribution_assumed = False
+        if (len(prepared) < 32 and not manager.candidates and not request.get('candidate_scope')
+                and re.search(r'해지\s*후\s*재운용', objective)
+                and re.search(r'세전\s*단리\s*가정', objective)
+                and re.search(r'납입은\s*매월\s*초', objective)):
+            refunds = [c for c in prepared if c['name'] == 'estimate_savings_termination']
+            savings = [c for c in prepared if c['name'] == 'calculate_savings_maturity']
+            amounts = re.findall(r'monthly_krw\s*=\s*(\d+\s*원)', objective)
+            rates = re.findall(r'new_savings_rate_pct\s*=\s*(\d+(?:\.\d+)?\s*%)', objective)
+            old_rates = re.findall(r'contract_rate_pct\s*=\s*(\d+(?:\.\d+)?\s*%)', objective)
+            horizons = re.findall(r'남은\s*기간\s*(\d+\s*개월)', objective)
+            old_terms = re.findall(r'기존\s*적금\s*총\s*(\d+\s*개월)', objective)
+            if all(len(items) == 1 for items in (refunds, savings, amounts, rates, old_rates, horizons, old_terms)):
+                try:
+                    _, model, issues, _ = manager.prepare('calculate_savings_maturity', savings[0]['arguments'])
+                    monthly = manager.resolve({'quote': amounts[0]}, 'monthly_contribution_krw', [])
+                    old_rate = manager.resolve({'quote': old_rates[0]}, 'annual_rate_pct', [])
+                    new_rate = manager.resolve({'quote': rates[0]}, 'annual_rate_pct', [])
+                    old_term = manager.resolve({'quote': old_terms[0]}, 'term_months', [])
+                    horizon = manager.resolve({'quote': horizons[0]}, 'term_months', [])
+                except (Blocked, ValueError, TypeError, KeyError):
+                    issues = [True]
+                if (not issues and model.monthly_contribution_krw == monthly
+                        and model.annual_rate_pct == old_rate and old_rate != new_rate
+                        and model.term_months == old_term and horizon < old_term
+                        and model.interest_type == 'simple' and model.contribution_timing == 'beginning'):
+                    aliases = {c.get('alias') for c in prepared}
+                    alias = 'new_savings'
+                    while alias in aliases:
+                        alias += '_next'
+                    prepared.append({
+                        'name': 'calculate_savings_maturity',
+                        'alias': alias,
+                        'arguments': {
+                            'monthly_contribution_krw': {'quote': amounts[0]},
+                            'annual_rate_pct': {'quote': rates[0]},
+                            'term_months': {'quote': horizons[0]},
+                            'interest_type': 'simple',
+                            'contribution_timing': 'beginning',
+                        },
+                    })
+                    same_contribution_assumed = True
+        output = run_calculations(request,prepared,expected_tools=expected_tools,as_of=as_of)
+        if same_contribution_assumed:
+            output['warnings'].append('신규 적금에도 기존과 같은 월 납입액을 적용한 가정입니다.')
+        return output
     except Blocked as e:return _envelope_error(request,'needs_input',e.reason,e.fields,e.source)
     except Exception as exc:return _envelope_error(request,'failed','Fund 도구 선택 또는 입력 처리 실패',code=_failure_code(exc))
 

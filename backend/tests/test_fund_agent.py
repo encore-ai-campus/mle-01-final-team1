@@ -599,6 +599,53 @@ class AdapterAndAgentTests(unittest.TestCase):
         self.assertEqual(result['status'], 'needs_input')
         self.assertIn('compounds_per_year', result['needed_fields'])
 
+    def test_switch_recovers_new_savings_when_model_omits_it(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                return SimpleNamespace(tool_calls=[
+                    {'name': 'estimate_savings_termination', 'args': {
+                        'alias': 'refund', 'arguments': {
+                            'monthly_contribution_krw': {'quote': '300000원'},
+                            'paid_months': {'quote': '12개월'},
+                            'assumed_early_termination_rate_pct': {'quote': '2.3%'},
+                            'contribution_timing': 'beginning',
+                        }}},
+                    {'name': 'calculate_savings_maturity', 'args': {
+                        'alias': 'keep', 'arguments': {
+                            'monthly_contribution_krw': {'quote': '300000원'},
+                            'annual_rate_pct': {'quote': '4.2%'},
+                            'term_months': {'quote': '24개월'},
+                            'interest_type': 'simple',
+                            'contribution_timing': 'beginning',
+                        }}},
+                ], invalid_tool_calls=[])
+
+        source = ('월 30만 원, 24개월 중 12개월 납입, 약정 4.2%. '
+                  '해지 후 재운용, 신규 적금 6.0%. 계산 입력: monthly_krw=300000원, '
+                  'paid_months=12개월, contract_rate_pct=4.2%, et_rate_pct=2.3%, '
+                  'redeposit_rate_pct=4.21%, new_savings_rate_pct=6.0%. '
+                  '납입은 매월 초. 기존 적금 총 24개월, 남은 기간 12개월. 세전 단리 가정.')
+        result = run_fund_agent(req(user_query=source, objective=source), model=Model())
+        self.assertEqual(result['status'], 'completed')
+        savings = [c for c in result['data']['calculations'] if c['tool'] == 'calculate_savings_maturity']
+        self.assertEqual(len(savings), 2)
+        self.assertEqual(savings[1]['data']['gross_maturity_krw'], 3717000)
+
+        self.assertIn('신규 적금에도 기존과 같은 월 납입액을 적용한 가정입니다.', result['warnings'])
+        for changed in (
+            source.replace('new_savings_rate_pct=6.0%', 'new_savings_rate_pct=4.2%'),
+            source.replace('monthly_krw=300000원', 'monthly_krw=400000원'),
+            source.replace('납입은 매월 초', '납입은 매월 말'),
+        ):
+            with self.subTest(changed=changed):
+                result = run_fund_agent(req(user_query=changed, objective=changed), model=Model())
+                savings = [c for c in result['data']['calculations']
+                           if c['tool'] == 'calculate_savings_maturity']
+                self.assertEqual(len(savings), 1)
+
     def test_quote_suffix_rejected(self):
         x=run_calculations(req(user_query='월 50만 원 24개월'),[call('calculate_savings_principal',{'monthly_contribution_krw':{'quote':'0만 원'},'term_months':{'quote':'24개월'}})])
         self.assertEqual(x['status'],'needs_input')
