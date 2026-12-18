@@ -175,6 +175,8 @@ def _remove_empty_optional_fields(raw):
 # 모델이 "어디가 나아요?", "들 수 있어요?"를 추천으로 읽어 반복하는 형식 실수만 고친다.
 _FACTS_FORBIDDEN = ('filters', 'sort', 'requested_limit', 'product_types', 'semantic_query')
 _LEXICAL_STRATEGIES = {'keyword', 'graph', 'hybrid', 'semantic'}
+# 금액 한도·최소 금액 필드의 '같음'은 사용자 금액을 담는 방향의 범위 조건으로 바꾼다.
+_AMOUNT_EQ_BOUND = {'monthly_limit_krw': 'gte', 'principal_limit_krw': 'gte', 'min_subscription_amount_krw': 'lte'}
 
 
 def _repair_known_slips(domain, raw, repairs):
@@ -185,6 +187,7 @@ def _repair_known_slips(domain, raw, repairs):
     ③ 상품 계획의 정책 전용 검색 방식(의미 검색·지역) → 자동 선택, 그 키워드·지역 제거
        (스키마에서 이미 빠져 있으나 엄격 모드가 아니라 드물게 들어올 수 있다)
     ④ 정책 계획의 의미 검색(semantic) + 지역/키워드 → hybrid
+    ⑤ 상품 금액 한도 eq → 한도 gte / 최소 가입금액 lte
     """
     if not isinstance(raw, dict):
         return raw
@@ -202,6 +205,14 @@ def _repair_known_slips(domain, raw, repairs):
         # 의미 검색 + 지역/키워드는 hybrid다. 전략을 비워 두면 자동으로 고르는 것과 같은 결과.
         retrieval['strategy'] = 'hybrid'
         repairs.append('PLAN_REPAIRED:SEMANTIC_WITH_LEXICAL_TO_HYBRID')
+    if domain == 'product' and isinstance(spec.get('filters'), list):
+        # "매달 10만 원 넣으려면"을 `monthly_limit_krw eq 100000`으로 옮기면 한도가 정확히
+        # 10만 원인 상품만 남는다. 사용자 금액은 한도 이상(최소 가입금액은 이하)이면 된다.
+        for f in spec['filters']:
+            bound = _AMOUNT_EQ_BOUND.get(f.get('field')) if isinstance(f, dict) and f.get('op') == 'eq' else None
+            if bound:
+                f['op'] = bound
+                repairs.append('PLAN_REPAIRED:AMOUNT_LIMIT_EQ_TO_BOUND')
     targets = spec.get('targets')
     if not (isinstance(targets, list) and targets and all(
             isinstance(t, dict) and isinstance(t.get('kind'), str) and t['kind'].endswith('_name') for t in targets)):

@@ -163,6 +163,19 @@ def test_unknown_mode_without_named_target_still_fails():
         _validate_auto_plan('policy', _response(spec), {})
 
 
+def test_amount_limit_equality_becomes_a_bound():
+    # P-004: "매달 10만 원씩 넣으려면"을 월 납입 한도 = 10만 원으로 계획해 0건이 됐다.
+    spec = {'mode': 'recommendations', 'product_types': ['savings'], 'filters': [
+        {'field': 'monthly_limit_krw', 'op': 'eq', 'value': 100000},
+        {'field': 'min_subscription_amount_krw', 'op': 'eq', 'value': 100000},
+        {'field': 'term_months', 'op': 'eq', 'value': 6}]}
+    repairs = []
+    out = _validate_auto_plan('product', _response(spec), {}, repairs)['search_specs'][0]
+    assert [(f['field'], f['op']) for f in out['filters']] == [
+        ('monthly_limit_krw', 'gte'), ('min_subscription_amount_krw', 'lte'), ('term_months', 'eq')]
+    assert repairs == ['PLAN_REPAIRED:AMOUNT_LIMIT_EQ_TO_BOUND']
+
+
 class _RepairingPlanner:
     def __call__(self, domain, question, **kwargs):
         return {'search_specs': [{'mode': 'facts', 'targets': [{'kind': 'product_name', 'name': 'NH1934월복리적금'}],
