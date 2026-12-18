@@ -753,6 +753,40 @@ class AdapterAndAgentTests(unittest.TestCase):
                 self.assertEqual(result['status'], 'needs_input')
                 self.assertIn('term_months', result['needed_fields'])
 
+    def test_missing_maturity_interest_executes_if_source_supplies_it(self):
+        source = '월 50만 원, 24개월, 연 2.4%, 단리 가정, 매월 초, 세율 15.4%'
+        result = run_calculations(req(source_quotes=[source]), [{
+            'name': 'request_missing_inputs',
+            'tool_name': 'calculate_savings_maturity',
+            'arguments': {
+                'monthly_contribution_krw': {'quote': '50만 원'},
+                'annual_rate_pct': {'quote': '2.4%'},
+                'term_months': {'quote': '24개월'},
+                'contribution_timing': 'beginning',
+                'tax_rate_pct': {'quote': '15.4%'},
+            },
+        }])
+        self.assertEqual(result['status'], 'completed')
+        self.assertEqual(result['data']['calculations'][0]['data']['gross_interest_krw'], 300000)
+
+        for other in ('월 50만 원, 24개월, 연 2.4%, 매월 초, 세율 15.4%',
+                      '월 50만 원, 24개월, 연 2.4%, 단리 또는 복리, 매월 초, 세율 15.4%'):
+            with self.subTest(source=other):
+                request = req(source_quotes=[other])
+                result = run_calculations(request, [{
+                    'name': 'request_missing_inputs',
+                    'tool_name': 'calculate_savings_maturity',
+                    'arguments': {
+                        'monthly_contribution_krw': {'quote': '50만 원'},
+                        'annual_rate_pct': {'quote': '2.4%'},
+                        'term_months': {'quote': '24개월'},
+                        'contribution_timing': 'beginning',
+                        'tax_rate_pct': {'quote': '15.4%'},
+                    },
+                }])
+                self.assertEqual(result['status'], 'needs_input')
+                self.assertIn('interest_type', result['needed_fields'])
+
     def test_quote_suffix_rejected(self):
         x=run_calculations(req(user_query='월 50만 원 24개월'),[call('calculate_savings_principal',{'monthly_contribution_krw':{'quote':'0만 원'},'term_months':{'quote':'24개월'}})])
         self.assertEqual(x['status'],'needs_input')

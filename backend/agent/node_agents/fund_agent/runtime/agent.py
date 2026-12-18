@@ -144,6 +144,19 @@ def run_calculations(request:dict,calls:list[dict],*,expected_tools=(),trusted=F
             if name=='request_missing_inputs':
                 tool=call['tool_name']
                 repaired,changed=bind_maturity_candidate(request,m.candidates,tool,args)
+                if (not changed and tool in MATURITY_TOOLS and isinstance(repaired, dict)
+                        and 'interest_type' not in repaired and not m.candidates
+                        and not request.get('candidate_scope')
+                        and not any(record['tool'] == tool for record in m.records)):
+                    try:
+                        _, _, issues, provenance = m.prepare(tool, repaired, trusted=trusted)
+                    except Blocked:
+                        pass
+                    else:
+                        changed = not issues and any(
+                            entry.get('field') == 'interest_type' and 'quote' in entry
+                            for entry in provenance
+                        )
                 if not changed and tool in MATURITY_TOOLS and request.get('candidate_scope') and isinstance(args,dict):unbound.append(args)
                 # Same requested pure maturity tool, exact server-assigned candidate.
                 # Only a proven reconstruction is executed; otherwise keep check_only.
