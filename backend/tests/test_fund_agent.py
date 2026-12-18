@@ -329,9 +329,809 @@ class AdapterAndAgentTests(unittest.TestCase):
             def invoke(self,messages,**kwargs):
                 return SimpleNamespace(tool_calls=[{'name':'calculate_savings_principal','args':{'arguments':{'monthly_contribution_krw':{'quote':'50만 원'},'term_months':{'quote':'24개월'}}}}],invalid_tool_calls=[])
         x=run_fund_agent(req(objective='50만 원, 24개월 원금 계산'),model=MockModel(),expected_tools=['calculate_savings_principal']);self.assertEqual(x['status'],'completed');self.assertEqual(x['data']['calculations'][0]['data']['principal_krw'],12000000)
+    def test_interest_excluded_goal_repairs_wrong_savings_tool(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                return SimpleNamespace(tool_calls=[{
+                    'name': 'solve_savings_goal',
+                    'args': {'arguments': {
+                        'target_amount_krw': {'quote': '20000000원'},
+                        'initial_goal_assets_krw': {'quote': '0원'},
+                        'term_months': {'quote': '24개월'},
+                    }},
+                }], invalid_tool_calls=[])
+
+        request = req(
+            objective='이자 제외 목표 20000000원, 24개월. 초기 목표 자산은 0원, 월 납입액은 0원으로 두고 역산.',
+            user_query='이자 제외 목표를 위해 매달 얼마를 모아야 하나요?',
+        )
+        result = run_fund_agent(request, model=Model())
+        self.assertEqual(result['status'], 'completed')
+        calculation = result['data']['calculations'][0]
+        self.assertEqual(calculation['tool'], 'calculate_goal_amount')
+        self.assertEqual(calculation['data']['required_monthly_contribution_krw'], 833334)
+
+    def test_interest_goal_repair_requires_explicit_zero_contribution(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                return SimpleNamespace(tool_calls=[{
+                    'name': 'solve_savings_goal',
+                    'args': {'arguments': {
+                        'target_amount_krw': {'quote': '20000000원'},
+                        'initial_goal_assets_krw': {'quote': '0원'},
+                        'term_months': {'quote': '24개월'},
+                    }},
+                }], invalid_tool_calls=[])
+
+        for objective in (
+            '이자 제외 목표 20000000원, 24개월, 초기 자산 0원.',
+            '이자 포함 목표 20000000원, 24개월, 초기 자산 0원, 월 납입액은 0원.',
+        ):
+            with self.subTest(objective=objective):
+                result = run_fund_agent(req(objective=objective), model=Model())
+                self.assertEqual(result['status'], 'needs_input')
+                self.assertEqual(result['data']['calculations'][0]['tool'], 'solve_savings_goal')
+
+    def test_maturity_recovers_explicit_interest_terms(self):
+        source = '예금 1000만 원, 12개월, 연 3%, 월복리, 이자소득세 15.4% 가정'
+        result = run_calculations(req(source_quotes=[source]), [call('calculate_deposit_maturity', {
+            'principal_krw': {'quote': '1000만 원'},
+            'term_months': {'quote': '12개월'},
+            'annual_rate_pct': {'quote': '3%'},
+        })])
+        self.assertEqual(result['status'], 'completed')
+        calculation = result['data']['calculations'][0]
+        inputs = result['data']['calculation_evidence'][calculation['evidence_ref']]['inputs']
+        self.assertEqual(inputs['interest_type'], 'compound')
+        self.assertEqual(inputs['compounds_per_year'], 12)
+        self.assertEqual(inputs['tax_rate_pct'], '15.4')
+        self.assertIsNotNone(calculation['data']['net_interest_krw'])
+
+    def test_maturity_does_not_guess_ambiguous_interest_terms(self):
+        source = '예금 1000만 원, 12개월, 연 3%, 단리 또는 월복리, 이자소득세 10% 또는 15.4%'
+        result = run_calculations(req(source_quotes=[source]), [call('calculate_deposit_maturity', {
+            'principal_krw': {'quote': '1000만 원'},
+            'term_months': {'quote': '12개월'},
+            'annual_rate_pct': {'quote': '3%'},
+        })])
+        self.assertEqual(result['status'], 'needs_input')
+        self.assertIn('interest_type', result['needed_fields'])
+
+    def test_maturity_frequency_recovers_matching_direct_or_unquoted_value(self):
+        source = '예금 1000만 원, 12개월, 연 3%, 매월 납입, 월복리'
+        for frequency in (12, {'quote': '12회'}, {'quote': '12'}, {'quote': '매월'}):
+            with self.subTest(frequency=frequency):
+                result = run_calculations(req(source_quotes=[source]), [call('calculate_deposit_maturity', {
+                    'principal_krw': {'quote': '1000만 원'},
+                    'term_months': {'quote': '12개월'},
+                    'annual_rate_pct': {'quote': '3%'},
+                    'interest_type': 'compound',
+                    'compounds_per_year': frequency,
+                })])
+                self.assertEqual(result['status'], 'completed')
+                calculation = result['data']['calculations'][0]
+                evidence = result['data']['calculation_evidence'][calculation['evidence_ref']]
+                self.assertIn({'field': 'compounds_per_year', 'quote': '월복리'}, evidence['provenance'])
+
+    def test_maturity_frequency_rejects_unverified_or_conflicting_values(self):
+        for source, frequency in (
+            ('예금 1000만 원, 12개월, 연 3%, 복리', 12),
+            ('예금 1000만 원, 12개월, 연 3%, 복리', {'quote': '12'}),
+            ('예금 1000만 원, 12개월, 연 3%, 월복리', 4),
+            ('예금 1000만 원, 12개월, 연 3%, 월복리 또는 분기복리', 12),
+            ('예금 1000만 원, 12개월, 연 3%, 매월 납입, 분기복리', {'quote': '매월'}),
+            ('예금 1000만 원, 12개월, 연 3%, 매월 납입, 복리', {'quote': '매월'}),
+        ):
+            with self.subTest(source=source, frequency=frequency):
+                result = run_calculations(req(source_quotes=[source]), [call('calculate_deposit_maturity', {
+                    'principal_krw': {'quote': '1000만 원'},
+                    'term_months': {'quote': '12개월'},
+                    'annual_rate_pct': {'quote': '3%'},
+                    'interest_type': 'compound',
+                    'compounds_per_year': frequency,
+                })])
+                self.assertEqual(result['status'], 'needs_input')
+
+    def test_switch_redeposit_is_added_when_explicit_and_omitted(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                return SimpleNamespace(tool_calls=[{
+                    'name': 'estimate_savings_termination',
+                    'args': {'alias': 'refund', 'arguments': {
+                        'monthly_contribution_krw': {'quote': '30만 원'},
+                        'paid_months': {'quote': '12개월'},
+                        'assumed_early_termination_rate_pct': {'quote': '2.3%'},
+                        'contribution_timing': 'beginning',
+                    }},
+                }], invalid_tool_calls=[])
+
+        objective = ('월 30만 원 12개월 납입, 중도해지이율 2.3%. '
+                     '해지 후 재예치, redeposit_rate_pct=4.21%. '
+                     '남은 기간 12개월. 세전 단리 가정.')
+        result = run_fund_agent(req(objective=objective, user_query=objective), model=Model())
+        self.assertEqual(result['status'], 'completed')
+        self.assertEqual([c['tool'] for c in result['data']['calculations']],
+                         ['estimate_savings_termination', 'calculate_deposit_maturity'])
+        self.assertEqual(result['data']['calculations'][1]['data']['gross_maturity_krw'], 3798298)
+
+    def test_switch_redeposit_requires_unambiguous_conditions(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                return SimpleNamespace(tool_calls=[{
+                    'name': 'estimate_savings_termination',
+                    'args': {'alias': 'refund', 'arguments': {
+                        'monthly_contribution_krw': {'quote': '30만 원'},
+                        'paid_months': {'quote': '12개월'},
+                        'assumed_early_termination_rate_pct': {'quote': '2.3%'},
+                        'contribution_timing': 'beginning',
+                    }},
+                }], invalid_tool_calls=[])
+
+        prefix = '월 30만 원 12개월 납입, 중도해지이율 2.3%. 해지 후 재예치. '
+        for conditions in (
+            '남은 기간 12개월. 세전 단리 가정.',
+            'redeposit_rate_pct=4.21%. 세전 단리 가정.',
+            'redeposit_rate_pct=4.21%. 남은 기간 12개월. 복리 가정.',
+            'redeposit_rate_pct=4.21%, redeposit_rate_pct=5%. 남은 기간 12개월. 세전 단리 가정.',
+        ):
+            with self.subTest(conditions=conditions):
+                objective = prefix + conditions
+                result = run_fund_agent(req(objective=objective, user_query=objective), model=Model())
+                self.assertEqual([c['tool'] for c in result['data']['calculations']],
+                                 ['estimate_savings_termination'])
+
+    def test_maturity_accepts_quoted_rate_and_duration_labels(self):
+        scenarios = (
+            ('매달 50만 원, 24개월, 연 5.00%', '연 5.00%', '24개월'),
+            ('monthly_krw=500000원, months=24개월, rate_pct=5%',
+             'rate_pct=5%', 'months=24개월'),
+        )
+        for source, rate, term in scenarios:
+            with self.subTest(source=source):
+                result = run_calculations(req(source_quotes=[source]), [call('calculate_savings_maturity', {
+                    'monthly_contribution_krw': {'quote': '500000원' if 'monthly_krw' in source else '50만 원'},
+                    'term_months': {'quote': term},
+                    'annual_rate_pct': {'quote': rate},
+                    'interest_type': 'simple',
+                    'contribution_timing': 'beginning',
+                })])
+                self.assertEqual(result['status'], 'completed')
+                self.assertEqual(result['data']['calculations'][0]['data']['gross_interest_krw'], 625000)
+
+    def test_rate_and_duration_labels_reject_unrelated_or_truncated_values(self):
+        for source, field, quote in (
+            ('금리 연 15.00%, 24개월', 'annual_rate_pct', '연 5.00%'),
+            ('금리 연 5%, 124개월', 'term_months', 'months=24개월'),
+            ('세율 5%, 24개월', 'annual_rate_pct', '세율 5%'),
+            ('금리 5%, paid_months=24개월', 'term_months', 'paid_months=24개월'),
+        ):
+            with self.subTest(source=source, field=field):
+                args = {
+                    'monthly_contribution_krw': {'quote': '50만 원'},
+                    'term_months': {'quote': '24개월'},
+                    'annual_rate_pct': {'quote': '5%'},
+                    'interest_type': 'simple',
+                    'contribution_timing': 'beginning',
+                }
+                args[field] = {'quote': quote}
+                result = run_calculations(req(source_quotes=[source + ', 월 50만 원']), [
+                    call('calculate_savings_maturity', args)
+                ])
+                self.assertEqual(result['status'], 'needs_input')
+
+    def test_model_null_maturity_terms_use_explicit_source(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                return SimpleNamespace(tool_calls=[{
+                    'name': 'calculate_savings_maturity',
+                    'args': {'arguments': {
+                        'monthly_contribution_krw': {'quote': '30만 원'},
+                        'term_months': {'quote': '24개월'},
+                        'annual_rate_pct': {'quote': '4%'},
+                        'interest_type': 'compound',
+                        'contribution_timing': 'beginning',
+                        'compounds_per_year': None,
+                        'tax_rate_pct': None,
+                    }},
+                }], invalid_tool_calls=[])
+
+        source = '매달 30만 원, 24개월, 연 4%, 월복리, 이자소득세 15.4%'
+        result = run_fund_agent(req(user_query=source, objective=source), model=Model())
+        self.assertEqual(result['status'], 'completed')
+        calculation = result['data']['calculations'][0]
+        evidence = result['data']['calculation_evidence'][calculation['evidence_ref']]
+        self.assertIn({'field': 'compounds_per_year', 'quote': '월복리'}, evidence['provenance'])
+        self.assertIn({'field': 'tax_rate_pct', 'quote': '15.4%'}, evidence['provenance'])
+        self.assertIsNotNone(calculation['data']['net_interest_krw'])
+
+    def test_model_null_maturity_terms_need_unambiguous_source(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                return SimpleNamespace(tool_calls=[{
+                    'name': 'calculate_savings_maturity',
+                    'args': {'arguments': {
+                        'monthly_contribution_krw': {'quote': '30만 원'},
+                        'term_months': {'quote': '24개월'},
+                        'annual_rate_pct': {'quote': '4%'},
+                        'interest_type': 'compound',
+                        'contribution_timing': 'beginning',
+                        'compounds_per_year': None,
+                        'tax_rate_pct': None,
+                    }},
+                }], invalid_tool_calls=[])
+
+        for terms in ('복리', '월복리 또는 분기복리, 이자소득세 15.4%'):
+            with self.subTest(terms=terms):
+                source = f'매달 30만 원, 24개월, 연 4%, {terms}'
+                result = run_fund_agent(req(user_query=source, objective=source), model=Model())
+                self.assertEqual(result['status'], 'needs_input')
+                self.assertIn('compounds_per_year', result['needed_fields'])
+
+    def test_direct_maturity_call_preserves_explicit_null(self):
+        source = '매달 30만 원, 24개월, 연 4%, 월복리, 이자소득세 15.4%'
+        result = run_calculations(req(source_quotes=[source]), [call('calculate_savings_maturity', {
+            'monthly_contribution_krw': {'quote': '30만 원'},
+            'term_months': {'quote': '24개월'},
+            'annual_rate_pct': {'quote': '4%'},
+            'interest_type': 'compound',
+            'contribution_timing': 'beginning',
+            'compounds_per_year': None,
+            'tax_rate_pct': None,
+        })])
+        self.assertEqual(result['status'], 'needs_input')
+        self.assertIn('compounds_per_year', result['needed_fields'])
+
+    def test_switch_recovers_new_savings_when_model_omits_it(self):
+        class Model:
+            def __init__(self, include_keep=True):
+                self.include_keep = include_keep
+
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                calls = [
+                    {'name': 'estimate_savings_termination', 'args': {
+                        'alias': 'refund', 'arguments': {
+                            'monthly_contribution_krw': {'quote': '300000원'},
+                            'paid_months': {'quote': '12개월'},
+                            'assumed_early_termination_rate_pct': {'quote': '2.3%'},
+                            'contribution_timing': 'beginning',
+                        }}},
+                    {'name': 'calculate_savings_maturity', 'args': {
+                        'alias': 'keep', 'arguments': {
+                            'monthly_contribution_krw': {'quote': '300000원'},
+                            'annual_rate_pct': {'quote': '4.2%'},
+                            'term_months': {'quote': '24개월'},
+                            'interest_type': 'simple',
+                            'contribution_timing': 'beginning',
+                        }}},
+                ]
+                return SimpleNamespace(tool_calls=calls if self.include_keep else calls[:1], invalid_tool_calls=[])
+
+        source = ('월 30만 원, 24개월 중 12개월 납입, 약정 4.2%. '
+                  '해지 후 재운용, 신규 적금 6.0%. 계산 입력: monthly_krw=300000원, '
+                  'paid_months=12개월, contract_rate_pct=4.2%, et_rate_pct=2.3%, '
+                  'redeposit_rate_pct=4.21%, new_savings_rate_pct=6.0%. '
+                  '납입은 매월 초. 기존 적금 총 24개월, 남은 기간 12개월. 세전 단리 가정.')
+        result = run_fund_agent(req(user_query=source, objective=source), model=Model())
+        self.assertEqual(result['status'], 'completed')
+        savings = [c for c in result['data']['calculations'] if c['tool'] == 'calculate_savings_maturity']
+        self.assertEqual(len(savings), 2)
+        self.assertEqual(savings[1]['data']['gross_maturity_krw'], 3717000)
+
+        self.assertIn('신규 적금에도 기존과 같은 월 납입액을 적용한 가정입니다.', result['warnings'])
+        for changed in (
+            source.replace('new_savings_rate_pct=6.0%', 'new_savings_rate_pct=4.2%'),
+            source.replace('monthly_krw=300000원', 'monthly_krw=400000원'),
+            source.replace('납입은 매월 초', '납입은 매월 말'),
+        ):
+            with self.subTest(changed=changed):
+                result = run_fund_agent(req(user_query=changed, objective=changed), model=Model())
+                savings = [c for c in result['data']['calculations']
+                           if c['tool'] == 'calculate_savings_maturity']
+                self.assertEqual(len(savings), 1)
+
+        comparison = source.replace('해지 후 재운용', '유지 vs 해지 후 재운용')
+        result = run_fund_agent(req(user_query=comparison, objective=comparison), model=Model(include_keep=False))
+        self.assertEqual(result['status'], 'completed')
+        calculations = result['data']['calculations']
+        savings = [c for c in calculations if c['tool'] == 'calculate_savings_maturity']
+        self.assertEqual(len(savings), 2)
+        self.assertEqual([c['data']['gross_maturity_krw'] for c in savings], [7_515_000, 3_717_000])
+        redeposit = next(c for c in calculations if c['tool'] == 'calculate_deposit_maturity')
+        self.assertEqual(redeposit['data']['gross_maturity_krw'] + savings[1]['data']['gross_maturity_krw'], 7_515_298)
+        self.assertIn('신규 적금에도 기존과 같은 월 납입액을 적용한 가정입니다.', result['warnings'])
+
+        for changed in (
+            source,
+            comparison.replace('paid_months=12개월', 'paid_months=9개월'),
+            comparison.replace('et_rate_pct=2.3%', 'et_rate_pct=5%'),
+            comparison.replace('contract_rate_pct=4.2%', 'contract_rate_pct=4.2%, contract_rate_pct=5%'),
+        ):
+            with self.subTest(refund_only=changed):
+                result = run_fund_agent(req(user_query=changed, objective=changed), model=Model(include_keep=False))
+                self.assertFalse(any(c['tool'] == 'calculate_savings_maturity' for c in result['data']['calculations']))
+
+        for include_keep in (True, False):
+            with self.subTest(include_keep=include_keep):
+                result = run_fund_agent(req(
+                    user_query=comparison + ' 신규 적금에는 매달 20만 원씩 납입합니다.',
+                    objective=comparison,
+                ), model=Model(include_keep=include_keep))
+                savings = [c for c in result['data']['calculations']
+                           if c['tool'] == 'calculate_savings_maturity']
+                self.assertEqual(len(savings), int(include_keep))
+                self.assertNotIn('신규 적금에도 기존과 같은 월 납입액을 적용한 가정입니다.', result['warnings'])
+
+    def test_quote_parses_stated_switch_rates_and_comparison_horizon(self):
+        from agent.node_agents.fund_agent.runtime.tool_manager import quote_value
+
+        source = '약정 4.2%, 신규 적금 6.00%, 남은 기간 12개월, 12개월 뒤'
+        for quote, key, expected in (
+            ('약정 4.2%', 'annual_rate_pct', D('4.2')),
+            ('신규 적금 6.00%', 'annual_rate_pct', D('6.00')),
+            ('남은 기간 12개월', 'horizon_months', 12),
+            ('12개월 뒤', 'horizon_months', 12),
+        ):
+            with self.subTest(quote=quote):
+                self.assertEqual(quote_value(quote, key, (source,)), expected)
+
+    def test_comparison_horizon_cannot_be_used_as_contract_duration(self):
+        from agent.node_agents.fund_agent.runtime.tool_manager import quote_value
+
+        source = '기존 적금 24개월, 남은 기간 12개월, 12개월 뒤'
+        for quote in ('남은 기간 12개월', '12개월 뒤'):
+            with self.subTest(quote=quote), self.assertRaises(Blocked):
+                quote_value(quote, 'term_months', (source,))
+
+    def test_switch_rate_labels_require_exact_source(self):
+        from agent.node_agents.fund_agent.runtime.tool_manager import quote_value
+
+        for quote, source in (
+            ('약정 4.2%', '약정 14.2%'),
+            ('신규 적금 6.00%', '기존 적금 6.00%'),
+            ('이자소득세 15.4%', '이자소득세 15.4%'),
+        ):
+            with self.subTest(quote=quote), self.assertRaises(Blocked):
+                quote_value(quote, 'annual_rate_pct', (source,))
+
+    def test_termination_accepts_quoted_payment_labels(self):
+        source = ('매달 300,000원씩, paid_months=12개월, '
+                  'early_termination_rate_pct=2.3%, 납입은 매월 초')
+        result = run_calculations(req(source_quotes=[source]), [call('estimate_savings_termination', {
+            'monthly_contribution_krw': {'quote': '매달 300,000원씩'},
+            'paid_months': {'quote': 'paid_months=12개월'},
+            'assumed_early_termination_rate_pct': {'quote': 'early_termination_rate_pct=2.3%'},
+            'contribution_timing': {'quote': '매월 초'},
+        })])
+        self.assertEqual(result['status'], 'completed')
+        self.assertEqual(result['data']['calculations'][0]['data']['estimated_refund_krw'], 3644850)
+
+    def test_termination_rejects_unverified_or_ambiguous_labels(self):
+        from agent.node_agents.fund_agent.runtime.tool_manager import quote_value
+
+        for quote, field, source in (
+            ('매달 30만 원씩', 'monthly_contribution_krw', '매달 130만 원씩'),
+            ('paid_months=12개월', 'term_months', 'paid_months=12개월'),
+            ('매월 초', 'contribution_timing', '매월 초 또는 매월 말'),
+        ):
+            with self.subTest(quote=quote), self.assertRaises(Blocked):
+                quote_value(quote, field, (source,))
+
+    def test_korean_alias_supports_result_references(self):
+        source = '월 50만 원, 24개월, 금리 3%'
+        result = run_calculations(req(source_quotes=[source]), [
+            call('calculate_savings_principal', {
+                'monthly_contribution_krw': {'quote': '50만 원'},
+                'term_months': {'quote': '24개월'},
+            }, '납입원금'),
+            call('calculate_deposit_maturity', {
+                'principal_krw': {'ref': 'result.납입원금.principal_krw'},
+                'term_months': {'quote': '24개월'},
+                'annual_rate_pct': {'quote': '3%'},
+                'interest_type': 'simple',
+            }, '예금만기'),
+        ])
+        self.assertEqual(result['status'], 'completed')
+        self.assertEqual(result['data']['calculations'][1]['data']['principal_krw'], 12000000)
+
+    def test_switch_new_savings_uses_remaining_horizon(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                return SimpleNamespace(tool_calls=[{
+                    'name': 'calculate_savings_maturity',
+                    'args': {'alias': 'new_savings', 'arguments': {
+                        'monthly_contribution_krw': {'quote': '30만 원'},
+                        'annual_rate_pct': {'quote': '신규 적금 6.00%'},
+                        'term_months': {'quote': '남은 기간 12개월'},
+                        'interest_type': 'simple',
+                        'contribution_timing': 'beginning',
+                    }},
+                }], invalid_tool_calls=[])
+
+        source = ('월 30만 원, 약정 4.2%, 신규 적금 6.00%. 해지 후 재운용. '
+                  'contract_rate_pct=4.2%, new_savings_rate_pct=6.0%. '
+                  '기존 적금 총 24개월, 남은 기간 12개월. 세전 단리 가정.')
+        result = run_fund_agent(req(objective=source, user_query=source), model=Model())
+        self.assertEqual(result['status'], 'completed')
+        self.assertEqual(result['data']['calculations'][0]['data']['gross_maturity_krw'], 3717000)
+        self.assertIn('신규 적금의 계산 기간을 남은 기간으로 가정했습니다.', result['warnings'])
+
+        for changed in (
+            source.replace('contract_rate_pct=4.2%', 'contract_rate_pct=6.0%'),
+            source.replace('new_savings_rate_pct=6.0%', 'new_savings_rate_pct=5.0%'),
+            source.replace('new_savings_rate_pct=6.0%', 'new_savings_rate_pct=6.0%, new_savings_rate_pct=7.0%'),
+        ):
+            with self.subTest(changed=changed):
+                result = run_fund_agent(req(objective=changed, user_query=changed), model=Model())
+                self.assertEqual(result['status'], 'needs_input')
+                self.assertIn('term_months', result['needed_fields'])
+
+    def test_missing_maturity_interest_executes_if_source_supplies_it(self):
+        source = '월 50만 원, 24개월, 연 2.4%, 단리 가정, 매월 초, 세율 15.4%'
+        result = run_calculations(req(source_quotes=[source]), [{
+            'name': 'request_missing_inputs',
+            'tool_name': 'calculate_savings_maturity',
+            'arguments': {
+                'monthly_contribution_krw': {'quote': '50만 원'},
+                'annual_rate_pct': {'quote': '2.4%'},
+                'term_months': {'quote': '24개월'},
+                'contribution_timing': 'beginning',
+                'tax_rate_pct': {'quote': '15.4%'},
+            },
+        }])
+        self.assertEqual(result['status'], 'completed')
+        self.assertEqual(result['data']['calculations'][0]['data']['gross_interest_krw'], 300000)
+
+        for other in ('월 50만 원, 24개월, 연 2.4%, 매월 초, 세율 15.4%',
+                      '월 50만 원, 24개월, 연 2.4%, 단리 또는 복리, 매월 초, 세율 15.4%'):
+            with self.subTest(source=other):
+                request = req(source_quotes=[other])
+                result = run_calculations(request, [{
+                    'name': 'request_missing_inputs',
+                    'tool_name': 'calculate_savings_maturity',
+                    'arguments': {
+                        'monthly_contribution_krw': {'quote': '50만 원'},
+                        'annual_rate_pct': {'quote': '2.4%'},
+                        'term_months': {'quote': '24개월'},
+                        'contribution_timing': 'beginning',
+                        'tax_rate_pct': {'quote': '15.4%'},
+                    },
+                }])
+                self.assertEqual(result['status'], 'needs_input')
+                self.assertIn('interest_type', result['needed_fields'])
+
+    def test_goal_and_termination_quotes_accept_field_labels(self):
+        from agent.node_agents.fund_agent.runtime.tool_manager import quote_value
+
+        source = '초기 목표 자산은 0원, 월 납입액은 0원, 중도해지이율 2.3%'
+        for quote, field, expected in (
+            ('초기 목표 자산은 0원', 'initial_goal_assets_krw', 0),
+            ('월 납입액은 0원', 'monthly_contribution_krw', 0),
+            ('중도해지이율 2.3%', 'assumed_early_termination_rate_pct', D('2.3')),
+        ):
+            with self.subTest(quote=quote):
+                self.assertEqual(quote_value(quote, field, (source,)), expected)
+
+    def test_goal_and_termination_labels_reject_other_fields_and_truncated_amounts(self):
+        from agent.node_agents.fund_agent.runtime.tool_manager import quote_value
+
+        cases = (
+            ('초기 목표 자산은 0원', 'target_amount_krw', '초기 목표 자산은 0원'),
+            ('월 납입액은 0원', 'initial_goal_assets_krw', '월 납입액은 0원'),
+            ('초기 목표 자산은 30만 원', 'initial_goal_assets_krw', '초기 목표 자산은 1억 30만 원'),
+            ('중도해지이율 2.3%', 'annual_rate_pct', '중도해지이율 2.3%'),
+            ('중도해지이율 2.3%', 'assumed_early_termination_rate_pct', '중도해지이율 12.3%'),
+        )
+        for quote, field, source in cases:
+            with self.subTest(quote=quote, field=field), self.assertRaises(Blocked):
+                quote_value(quote, field, (source,))
+
+    def test_model_combines_duplicate_gross_and_net_savings_calls(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                args = {
+                    'monthly_contribution_krw': {'quote': '30만 원'},
+                    'annual_rate_pct': {'quote': '4.2%'},
+                    'term_months': {'quote': '24개월'},
+                    'interest_type': 'simple',
+                    'contribution_timing': 'beginning',
+                }
+                return SimpleNamespace(tool_calls=[
+                    {'name': 'calculate_savings_maturity', 'args': {'alias': 'keep_gross', 'arguments': args}},
+                    {'name': 'calculate_savings_maturity', 'args': {
+                        'alias': 'keep_net', 'arguments': {**args, 'tax_rate_pct': {'quote': '15.4%'}}}},
+                ], invalid_tool_calls=[])
+
+        source = '월 30만 원, 24개월, 연 4.2%, 단리, 월초 납입, 세율 15.4%'
+        result = run_fund_agent(req(objective=source, user_query=source), model=Model())
+        self.assertEqual(result['status'], 'completed')
+        calculations = result['data']['calculations']
+        self.assertEqual(len(calculations), 1)
+        self.assertEqual(calculations[0]['data']['gross_maturity_krw'], 7515000)
+        self.assertEqual(calculations[0]['data']['net_maturity_krw'], 7466490)
+
+    def test_model_keeps_distinct_savings_rates(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                args = {
+                    'monthly_contribution_krw': {'quote': '30만 원'},
+                    'term_months': {'quote': '24개월'},
+                    'interest_type': 'simple',
+                    'contribution_timing': 'beginning',
+                }
+                return SimpleNamespace(tool_calls=[
+                    {'name': 'calculate_savings_maturity', 'args': {
+                        'alias': 'keep_gross', 'arguments': {**args, 'annual_rate_pct': {'quote': '4.2%'}}}},
+                    {'name': 'calculate_savings_maturity', 'args': {
+                        'alias': 'keep_net', 'arguments': {**args, 'annual_rate_pct': {'quote': '5%'},
+                                                           'tax_rate_pct': {'quote': '15.4%'}}}},
+                ], invalid_tool_calls=[])
+
+        source = '월 30만 원, 24개월, 단리, 월초 납입, 연 4.2% 또는 5%, 세율 15.4%'
+        result = run_fund_agent(req(objective=source, user_query=source), model=Model())
+        self.assertEqual(result['status'], 'completed')
+        self.assertEqual(len(result['data']['calculations']), 2)
+
+
+    def test_model_does_not_supply_unstated_maturity_interest(self):
+        from agent.node_agents.fund_agent.testing.evaluator import ReplayModel
+
+        calls = [call('calculate_deposit_maturity', {
+            'principal_krw': {'quote': '900만 원'}, 'term_months': {'quote': '6개월'},
+            'annual_rate_pct': {'quote': '연 3%'},
+            'interest_type': 'simple',
+            'tax_rate_pct': {'quote': '세전'},
+            'amount_basis': 'gross',
+        })]
+        question = '900만 원을 연 3%로 6개월 넣을 때 세전 만기금은?'
+        for suffix, expected_status in (
+            ('', 'needs_input'),
+            (' 단리인지 몰라요.', 'needs_input'),
+            (' 단리라고 가정해 주세요.', 'completed'),
+        ):
+            with self.subTest(suffix=suffix):
+                source = question + suffix
+                result = run_fund_agent(req(objective=source, user_query=source), model=ReplayModel(calls))
+                self.assertEqual(result['status'], expected_status)
+                if expected_status == 'needs_input':
+                    self.assertIn('interest_type', result['needed_fields'])
+
+
+    def test_monthly_quotes_include_timing_and_contract_period_labels(self):
+        from agent.node_agents.fund_agent.runtime.tool_manager import quote_value
+
+        source = ('12개월짜리에 매월 말 24만 원씩 납입할게요.',)
+        self.assertEqual(quote_value('매월 말 24만 원씩', 'monthly_contribution_krw', source), 240000)
+        self.assertEqual(quote_value('12개월짜리', 'term_months', source), 12)
+
+    def test_termination_rate_quote_is_bound_to_its_label(self):
+        from agent.node_agents.fund_agent.runtime.tool_manager import quote_value
+
+        source = ('약정 금리는 연 4.2%입니다. 해지 이율은 연 1.7%라고 가정할게요.',)
+        field = 'assumed_early_termination_rate_pct'
+        self.assertEqual(quote_value('연 1.7%', field, source), D('1.7'))
+        for quote in ('연 4.2%', '4.2%'):
+            with self.subTest(quote=quote), self.assertRaises(Blocked):
+                quote_value(quote, field, source)
+
+    def test_model_preserves_paid_principal_when_refund_rate_is_unknown(self):
+        from agent.node_agents.fund_agent.testing.evaluator import ReplayModel
+
+        source = '매월 초에 18만 원씩 4개월 냈어요. 해지하면 받는 총액과 원금은요? 해지 이율은 아직 몰라요.'
+        calls = [call('calculate_savings_principal', {
+            'monthly_contribution_krw': {'quote': '18만 원'}, 'term_months': {'quote': '4개월'},
+        })]
+        result = run_fund_agent(req(objective=source, user_query=source), model=ReplayModel(calls))
+        self.assertEqual(result['status'], 'needs_input')
+        self.assertEqual(result['data']['calculations'][0]['data']['principal_krw'], 720000)
+        self.assertEqual(result['needed_fields'], ['assumed_early_termination_rate_pct'])
+
+    def test_model_recovers_only_a_proven_full_refund_redeposit(self):
+        from agent.node_agents.fund_agent.testing.evaluator import ReplayModel
+
+        contract = '월 20만 원씩 6개월, 매월 초 납입. 중도해지 금리 연 2%라고 가정해요.'
+        calls = [call('estimate_savings_termination', {
+            'monthly_contribution_krw': {'quote': '20만 원'}, 'paid_months': {'quote': '6개월'},
+            'assumed_early_termination_rate_pct': {'quote': '연 2%'}, 'contribution_timing': 'beginning',
+        }, alias='estimated_refund')]
+        for follow_up, expected in (
+            ('환급금 전부를 새 정기예금에 연 3.5% 단리로 6개월 넣을게요.', 1_228_123),
+            ('환급금 일부를 새 정기예금에 연 3.5% 단리로 6개월 넣을게요.', None),
+            ('환급금 전부를 새 정기예금에 연 3.5% 또는 4% 단리로 6개월 넣을게요.', None),
+        ):
+            with self.subTest(follow_up=follow_up):
+                source = contract + ' ' + follow_up
+                result = run_fund_agent(req(objective=source, user_query=source), model=ReplayModel(calls))
+                redeposits = [row for row in result['data']['calculations']
+                              if row['tool'] == 'calculate_deposit_maturity']
+                if expected is None:
+                    self.assertEqual(redeposits, [])
+                else:
+                    deposit, = redeposits
+                    self.assertEqual(deposit['data']['gross_maturity_krw'], expected)
+
+    def test_model_keeps_savings_calls_when_alias_is_referenced(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                args = {
+                    'monthly_contribution_krw': {'quote': '30만 원'},
+                    'annual_rate_pct': {'quote': '4.2%'},
+                    'term_months': {'quote': '24개월'},
+                    'interest_type': 'simple',
+                    'contribution_timing': 'beginning',
+                }
+                return SimpleNamespace(tool_calls=[
+                    {'name': 'calculate_savings_maturity', 'args': {
+                        'alias': 'keep_gross', 'arguments': args}},
+                    {'name': 'calculate_savings_maturity', 'args': {
+                        'alias': 'keep_net', 'arguments': {**args, 'tax_rate_pct': {'quote': '15.4%'}}}},
+                    {'name': 'calculate_deposit_maturity', 'args': {
+                        'alias': 'deposit', 'arguments': {
+                            'principal_krw': {'ref': 'result.keep_net.net_maturity_krw'},
+                            'annual_rate_pct': {'quote': '4.2%'},
+                            'term_months': {'quote': '24개월'},
+                            'interest_type': 'simple',
+                        }}},
+                ], invalid_tool_calls=[])
+
+        source = '월 30만 원, 24개월, 연 4.2%, 단리, 월초 납입, 세율 15.4%'
+        result = run_fund_agent(req(objective=source, user_query=source), model=Model())
+        self.assertEqual(result['status'], 'completed')
+        calculations = result['data']['calculations']
+        self.assertEqual(len(calculations), 3)
+        evidence = result['data']['calculation_evidence'][calculations[2]['evidence_ref']]
+        self.assertEqual(evidence['inputs']['principal_krw'], 7466490)
+
+    def test_model_reconstructs_split_keep_savings_as_full_contract(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                args = {
+                    'monthly_contribution_krw': {'quote': '30만 원'},
+                    'annual_rate_pct': {'quote': '4.2%'},
+                    'term_months': {'quote': '12개월'},
+                    'interest_type': 'simple',
+                    'contribution_timing': 'beginning',
+                    'tax_rate_pct': {'quote': '15.4%'},
+                }
+                return SimpleNamespace(tool_calls=[
+                    {'name': 'calculate_savings_maturity', 'args': {
+                        'alias': 'keep_paid_balance', 'arguments': args}},
+                    {'name': 'calculate_savings_maturity', 'args': {
+                        'alias': 'keep_future_contributions', 'arguments': dict(args)}},
+                ], invalid_tool_calls=[])
+
+        source = ('월 30만 원, 24개월 중 12개월 납입, 약정 4.2%. 해지 후 재운용. '
+                  'monthly_krw=300000원, contract_rate_pct=4.2%. '
+                  '기존 적금 총 24개월, 남은 기간 12개월, paid_months=12개월. '
+                  '납입은 매월 초, 세율 15.4%, 세전 단리 가정.')
+        result = run_fund_agent(req(objective=source, user_query=source), model=Model())
+        self.assertEqual(result['status'], 'completed')
+        calculations = result['data']['calculations']
+        self.assertEqual(len(calculations), 1)
+        self.assertEqual(calculations[0]['data']['principal_krw'], 7200000)
+        self.assertEqual(calculations[0]['data']['gross_maturity_krw'], 7515000)
+
+        for changed in (
+            source.replace('contract_rate_pct=4.2%', 'contract_rate_pct=5%'),
+            source.replace('monthly_krw=300000원', 'monthly_krw=400000원'),
+            source.replace('기존 적금 총 24개월', '기존 적금 총 36개월'),
+        ):
+            with self.subTest(changed=changed):
+                other = run_fund_agent(req(objective=changed, user_query=changed), model=Model())
+                self.assertEqual(len(other['data']['calculations']), 2)
+
+        class ReferencedModel(Model):
+            def invoke(self, messages, **kwargs):
+                result = super().invoke(messages, **kwargs)
+                result.tool_calls.append({
+                    'name': 'calculate_deposit_maturity',
+                    'args': {'alias': 'after_keep', 'arguments': {
+                        'principal_krw': {'ref': 'result.keep_paid_balance.gross_maturity_krw'},
+                        'annual_rate_pct': {'quote': '4.2%'},
+                        'term_months': {'quote': '12개월'},
+                        'interest_type': 'simple',
+                    }},
+                })
+                return result
+
+        referenced = run_fund_agent(req(objective=source, user_query=source), model=ReferencedModel())
+        self.assertEqual(referenced['status'], 'completed')
+        self.assertEqual(len(referenced['data']['calculations']), 3)
+
     def test_quote_suffix_rejected(self):
         x=run_calculations(req(user_query='월 50만 원 24개월'),[call('calculate_savings_principal',{'monthly_contribution_krw':{'quote':'0만 원'},'term_months':{'quote':'24개월'}})])
         self.assertEqual(x['status'],'needs_input')
+    def test_monthly_amount_with_prefix_keeps_its_source_quote(self):
+        for quote in ("월 30만 원", "매달 300,000원", "monthly_krw=300000원"):
+            with self.subTest(quote=quote):
+                request = req(source_quotes=[f"{quote} (24개월)"])
+                result = run_calculations(request, [call("calculate_savings_principal", {
+                    "monthly_contribution_krw": {"quote": quote},
+                    "term_months": {"quote": "24개월"},
+                })])
+                self.assertEqual(result["status"], "completed")
+                calculation = result["data"]["calculations"][0]
+                self.assertEqual(calculation["data"]["principal_krw"], 7_200_000)
+                evidence = result["data"]["calculation_evidence"][calculation["evidence_ref"]]
+                self.assertIn({"field": "monthly_contribution_krw", "quote": quote}, evidence["provenance"])
+
+    def test_truncated_amount_or_prefix_is_rejected(self):
+        quotes = (
+            ("월 1억 30만 원", "30만 원"),
+            ("격월 30만 원", "월 30만 원"),
+            ("other_monthly_krw=300000원", "monthly_krw=300000원"),
+        )
+        for source, quote in quotes:
+            with self.subTest(source=source, quote=quote):
+                request = req(source_quotes=[f"{source} (24개월)"])
+                result = run_calculations(request, [call("calculate_savings_principal", {
+                    "monthly_contribution_krw": {"quote": quote},
+                    "term_months": {"quote": "24개월"},
+                })])
+                self.assertEqual(result["status"], "needs_input")
+                self.assertIn("monthly_contribution_krw", result["needed_fields"])
+
+    def test_monthly_amount_label_does_not_supply_a_deposit_principal(self):
+        result = run_calculations(
+            req(source_quotes=["monthly_krw=300000원, 12개월, 3%"]),
+            [call("calculate_deposit_maturity", {
+                "principal_krw": {"quote": "monthly_krw=300000원"},
+                "term_months": {"quote": "12개월"},
+                "annual_rate_pct": {"quote": "3%"},
+                "interest_type": "simple",
+            })],
+        )
+        self.assertEqual(result["status"], "needs_input")
+        self.assertIn("principal_krw", result["needed_fields"])
+
+    def test_complete_compound_amount_is_accepted(self):
+        result = run_calculations(
+            req(source_quotes=["예금 원금 1억 30만 원, 12개월, 3%"]),
+            [call("calculate_deposit_maturity", {
+                "principal_krw": {"quote": "1억 30만 원"},
+                "term_months": {"quote": "12개월"},
+                "annual_rate_pct": {"quote": "3%"},
+                "interest_type": "simple",
+            })],
+        )
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["data"]["calculations"][0]["data"]["principal_krw"], 100_300_000)
+
     def test_disclosure_month_mismatch(self):
         c=deposit_candidate();c['rate_options'][0]['disclosure_month']='202509'
         with self.assertRaises(Blocked):candidate_terms(candidate_index(req(upstream_results=candidate_result([c])))['product/r_product/c1'],kind='deposit',principal_krw=5000000)

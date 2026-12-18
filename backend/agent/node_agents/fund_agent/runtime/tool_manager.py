@@ -6,46 +6,128 @@ from decimal import Decimal
 from datetime import date
 from typing import Any
 from pydantic import ValidationError
+
+from agent.consultation.amounts import MONEY, parse_money
+
 from .core import Blocked, json_value, stated_key, validate
 from ..inputs.adapters import profile_fields, candidate_index, candidate_terms, candidate_benefit, get_path
 from ..inputs.search_adapter import fact_index, resolve_fact, metric
 from ..tools import discover_tools
 from .result_view import enrich_result, metric_unit
+from .selection import stated_interest_methods
 
 
-def quote_value(quote: str, key: str, texts: tuple[str,...]):
+_MONEY_IN_SOURCE = re.compile(rf'{MONEY}(?![0-9])')
+_MONTHLY_CONTRIBUTION_PREFIX = re.compile(
+    r'(?:월\s*납입액(?:은|이|을|:)?|monthly_krw\s*=|'
+    r'(?:한\s*달에|매달|매월|월)\s*(?:초|말일|말|첫날|마지막\s*날)?)\s*'
+)
+
+_EARLY_RATE_LABEL = r'(?:(?:early_termination_rate_pct|et_rate_pct)\s*=\s*|(?:중도\s*)?해지\s*(?:이율|금리)(?:은|는|이|가|:)?\s*)'
+_EARLY_RATE_IN_SOURCE = re.compile(rf'{_EARLY_RATE_LABEL}(?:연\s*)?(?P<rate>\d+(?:\.\d+)?\s*%)')
+
+
+def quote_value(quote: str, key: str, texts: tuple[str, ...]):
     """LLM이 추출한 수치를 원질문/상위 지시의 실제 문자열과 대조하고 코드로 단위를 환산."""
-    if not isinstance(quote,str) or not quote or not any(re.search(r'(?<![0-9.,])'+re.escape(quote)+r'(?![0-9])', t) for t in texts):
-        raise Blocked([key],'원질문 또는 상위 지시에서 수치의 인용문을 확인할 수 없습니다.')
-    from agent.consultation.context import parse_money, parse_duration
+    unverified = '원질문 또는 상위 지시에서 수치의 인용문을 확인할 수 없습니다.'
+    invalid_format = '인용문의 수치 단위 또는 형식이 연산 필드와 일치하지 않습니다.'
+    if not isinstance(quote, str) or not quote:
+        raise Blocked([key], unverified)
+
+    stripped = quote.strip()
+    prefix = _MONTHLY_CONTRIBUTION_PREFIX.match(stripped) if key == 'monthly_contribution_krw' else None
+    if key == 'initial_goal_assets_krw':
+        prefix = re.match(r'초기\s*목표\s*자산(?:은|이|을|:)?\s*', stripped)
+    elif key == 'annual_rate_pct':
+        prefix = re.match(r'(?:연|약정|신규\s*적금|rate_pct\s*=)\s*', stripped)
+    elif key in {'term_months', 'months'}:
+        prefix = re.match(r'(?:months\s*=|기존\s*적금\s*총)\s*', stripped)
+    elif key == 'paid_months':
+        prefix = re.match(r'paid_months\s*=\s*', stripped)
+    elif key == 'assumed_early_termination_rate_pct':
+        prefix = re.match(rf'(?:{_EARLY_RATE_LABEL}(?:연\s*)?|연\s*)', stripped)
+    elif key in {'horizon_months', 'after_term_months'}:
+        prefix = re.match(r'남은\s*기간\s*', stripped)
+    elif key == 'tax_rate_pct':
+        prefix = re.match(r'(?:이자소득세|세율)\s*', stripped)
+    boundary = r'(?<!\w)' if prefix and not quote[0].isspace() else r'(?<![0-9.,])'
+    quoted = re.compile(boundary + re.escape(quote) + r'(?![0-9])')
+    if not any(quoted.search(text) for text in texts):
+        raise Blocked([key], unverified)
+
     if key.endswith('_krw'):
-        amount=parse_money(quote)
-        if amount is not None:return amount
+        amount_text = stripped[prefix.end():] if prefix else stripped
+        if key == 'monthly_contribution_krw':
+            amount_text = re.sub(r'\s*씩\s*$', '', amount_text)
+        amount = parse_money(amount_text)
+        if amount is None:
+            raise Blocked([key], invalid_format)
+        amount_offset = quote.index(amount_text)
+        for text in texts:
+            # Compare spans so an occurrence inside a compound amount cannot supply its suffix.
+            amount_spans = {match.span() for match in _MONEY_IN_SOURCE.finditer(text)}
+            for match in quoted.finditer(text):
+                start = match.start() + amount_offset
+                if (start, start + len(amount_text)) in amount_spans:
+                    return amount
+        raise Blocked([key], unverified)
+
+    from agent.consultation.context import parse_duration
+    numeric_quote = stripped[prefix.end():] if prefix else quote
+    if key == 'contribution_timing':
+        timing = {'매월초': 'beginning', '월초': 'beginning', '매월말': 'end', '월말': 'end'}
+        stated = re.sub(r'\s', '', quote)
+        if stated in timing:
+            for text in texts:
+                if quote in text and not re.search(r'월\s*초.*월\s*말|월\s*말.*월\s*초', text):
+                    return timing[stated]
+            raise Blocked([key], unverified)
+    if key == 'paid_months':
+        numeric_quote = re.sub(r'\s*납입\s*$', '', numeric_quote)
+    if key in {'term_months', 'months'}:
+        numeric_quote = re.sub(r'\s*(?:짜리|동안|간)\s*$', '', numeric_quote)
+    if key == 'tax_rate_pct' and prefix:
+        numeric_quote = re.sub(r'\s*가정\s*$', '', numeric_quote)
+    if key in {'horizon_months', 'after_term_months'}:
+        numeric_quote = re.sub(r'\s*뒤\s*$', '', numeric_quote)
     if key.endswith('_months') or key=='months':
-        duration=parse_duration(quote)
+        duration=parse_duration(numeric_quote)
         if duration is not None:return duration
-    q=re.sub(r'\s|,','',quote)
+    q=re.sub(r'\s|,','',numeric_quote)
     if key in ('as_of','target_date'):
         try:return date.fromisoformat(q).isoformat()
         except ValueError:pass
     if key=='compounds_per_year':
         freq={'월복리':12,'분기복리':4,'반기복리':2,'연복리':1}
         if q in freq:return freq[q]
-    m=re.fullmatch(r'(\d+(?:\.\d+)?)(억|천만|백만|십만|만|천|백|십)?원',q)
-    if key.endswith('_krw') and m:
-        factor={None:1,'억':10**8,'천만':10**7,'백만':10**6,'십만':10**5,'만':10**4,'천':1000,'백':100,'십':10}[m[2]]
-        x=Decimal(m[1])*factor
-        if x==x.to_integral_value():return int(x)
     if key.endswith('_pct'):
         m=re.fullmatch(r'(\d+(?:\.\d+)?)%',q)
-        if m:return Decimal(m[1])
+        if m:
+            if key == 'assumed_early_termination_rate_pct':
+                labels = [
+                    (text, match.span('rate'))
+                    for text in texts
+                    for match in _EARLY_RATE_IN_SOURCE.finditer(text)
+                ]
+                if labels or (prefix and stripped.startswith('연')):
+                    rate_text = numeric_quote.strip()
+                    rate_offset = quote.index(rate_text)
+                    if not any(
+                            (match.start() + rate_offset, match.start() + rate_offset + len(rate_text)) == span
+                            for text, span in labels
+                            for match in quoted.finditer(text)):
+                        raise Blocked([key], unverified)
+            return Decimal(m[1])
     if key in {'months','term_months','horizon_months','max_months','after_term_months'}:
         m=re.fullmatch(r'(\d+)(년|개월|달)',q)
         if m:return int(m[1])*(12 if m[2]=='년' else 1)
     if key in {'month','start_month','payment_count','priority','compounds_per_year'}:
         m=re.fullmatch(r'(\d+)(회|개월|달|월|순위)?',q)
+        if key == 'compounds_per_year' and m and m[2] is None:
+            if not any(re.search(r'(?<![0-9.,])' + re.escape(quote) + r'(?![0-9개월년달])', text) for text in texts):
+                raise Blocked([key], unverified)
         if m:return int(m[1])
-    raise Blocked([key],'인용문의 수치 단위 또는 형식이 연산 필드와 일치하지 않습니다.')
+    raise Blocked([key], invalid_format)
 
 
 class ToolManager:
@@ -159,6 +241,22 @@ class ToolManager:
         self._stated={k:stated_key(spec.schema,k) for k in spec.schema.model_fields}
         if not isinstance(arguments,dict):raise Blocked(['arguments'],'인자는 객체여야 합니다.')
         provenance=[]
+        if (not trusted and name in {'calculate_deposit_maturity', 'calculate_savings_maturity'}
+                and not self.candidates and arguments.get('interest_type') == 'compound'
+                and (len(self.texts) == 1 or (
+                    'source_quotes' not in self.request and self.request.get('user_query')
+                    and self.request['user_query'] in self.request.get('objective', '')))):
+            text = self.texts[0]
+            frequencies = set(re.findall(r'월복리|분기복리|반기복리|연복리', text))
+            raw = arguments.get('compounds_per_year')
+            if len(frequencies) == 1 and not re.search(r'또는|혹은|아닌|아니|아님|없|불명|미확인|미정|모름|제외|비교|각각', text):
+                quote = next(iter(frequencies))
+                count = {'월복리': 12, '분기복리': 4, '반기복리': 2, '연복리': 1}[quote]
+                equivalent_quotes = ({'quote': str(count)}, {'quote': f'{count}회'})
+                if quote == '월복리':
+                    equivalent_quotes += ({'quote': '매월'},)
+                if (type(raw) is int and raw == count) or raw in equivalent_quotes:
+                    arguments = {**arguments, 'compounds_per_year': {'quote': quote}}
         if name=='solve_savings_goal' and 'candidate_goal_terms' in arguments:
             raw=arguments['candidate_goal_terms']
             if not isinstance(raw,dict) or raw.get('candidate_ref') not in self.candidates:
@@ -207,6 +305,27 @@ class ToolManager:
         for key in spec.schema.model_fields:
             if key not in values and key in self.profile:
                 values[key]=self.profile[key];provenance.append({'field':key,'ref':'profile.financial_profile.'+key})
+        # Recover explicit terms only for a standalone calculation with one source.
+        if (name in {'calculate_deposit_maturity', 'calculate_savings_maturity'}
+                and not self.candidates and (len(self.texts) == 1 or (
+                    'source_quotes' not in self.request and self.request.get('user_query')
+                    and self.request['user_query'] in self.request.get('objective', '')))):
+            text = self.texts[0]
+            if not re.search(r'또는|혹은|아닌|아니|아님|없|불명|미확인|미정|모름|제외|비교|각각', text):
+                kinds = stated_interest_methods(text)
+                if 'interest_type' not in values and len(kinds) == 1:
+                    kind = kinds.pop()
+                    values['interest_type'] = kind
+                    provenance.append({'field': 'interest_type', 'quote': '단리' if kind == 'simple' else '복리'})
+                frequencies = set(re.findall(r'월복리|분기복리|반기복리|연복리', text))
+                if ('compounds_per_year' not in values and values.get('interest_type') == 'compound'
+                        and len(frequencies) == 1):
+                    quote = frequencies.pop()
+                    values['compounds_per_year'] = self.resolve({'quote': quote}, 'compounds_per_year', provenance)
+                tax_quotes = set(re.findall(r'(?:이자소득세|세율)\s*(\d+(?:\.\d+)?\s*%)', text))
+                if 'tax_rate_pct' not in values and len(tax_quotes) == 1:
+                    quote = tax_quotes.pop()
+                    values['tax_rate_pct'] = self.resolve({'quote': quote}, 'tax_rate_pct', provenance)
         if name=='calculate_target_horizon' and 'as_of' not in values and self.as_of is not None:
             values['as_of']=self.as_of;provenance.append({'field':'as_of','ref':'server_evaluation_date'})
         if self.profile_issue and 'existing_monthly_contribution_krw' in spec.schema.model_fields and values.get('existing_monthly_contribution_krw') is None:
@@ -237,7 +356,7 @@ class ToolManager:
 
     def execute(self,name:str,arguments:dict,*,alias:str|None=None,trusted=False,check_only=False)->dict:
         alias=alias or f'call_{len(self.records)+1}'
-        if not isinstance(alias,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,64}',alias) or alias in self.results or any(r['alias']==alias for r in self.records):
+        if not isinstance(alias,str) or not re.fullmatch(r'[A-Za-z0-9_가-힣-]{1,64}',alias) or alias in self.results or any(r['alias']==alias for r in self.records):
             raise Blocked(['alias'],'계산 결과 별칭 중복 또는 형식 오류')
         prov=[]; record={'alias':alias,'tool':name,'candidate_refs':self._candidate_refs(arguments),'fact_refs':self._fact_refs(arguments)}
         try:
