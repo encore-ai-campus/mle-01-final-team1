@@ -718,6 +718,41 @@ class AdapterAndAgentTests(unittest.TestCase):
         self.assertEqual(result['status'], 'completed')
         self.assertEqual(result['data']['calculations'][1]['data']['principal_krw'], 12000000)
 
+    def test_switch_new_savings_uses_remaining_horizon(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                return SimpleNamespace(tool_calls=[{
+                    'name': 'calculate_savings_maturity',
+                    'args': {'alias': 'new_savings', 'arguments': {
+                        'monthly_contribution_krw': {'quote': '30만 원'},
+                        'annual_rate_pct': {'quote': '신규 적금 6.00%'},
+                        'term_months': {'quote': '남은 기간 12개월'},
+                        'interest_type': 'simple',
+                        'contribution_timing': 'beginning',
+                    }},
+                }], invalid_tool_calls=[])
+
+        source = ('월 30만 원, 약정 4.2%, 신규 적금 6.00%. 해지 후 재운용. '
+                  'contract_rate_pct=4.2%, new_savings_rate_pct=6.0%. '
+                  '기존 적금 총 24개월, 남은 기간 12개월. 세전 단리 가정.')
+        result = run_fund_agent(req(objective=source, user_query=source), model=Model())
+        self.assertEqual(result['status'], 'completed')
+        self.assertEqual(result['data']['calculations'][0]['data']['gross_maturity_krw'], 3717000)
+        self.assertIn('신규 적금의 계산 기간을 남은 기간으로 가정했습니다.', result['warnings'])
+
+        for changed in (
+            source.replace('contract_rate_pct=4.2%', 'contract_rate_pct=6.0%'),
+            source.replace('new_savings_rate_pct=6.0%', 'new_savings_rate_pct=5.0%'),
+            source.replace('new_savings_rate_pct=6.0%', 'new_savings_rate_pct=6.0%, new_savings_rate_pct=7.0%'),
+        ):
+            with self.subTest(changed=changed):
+                result = run_fund_agent(req(objective=changed, user_query=changed), model=Model())
+                self.assertEqual(result['status'], 'needs_input')
+                self.assertIn('term_months', result['needed_fields'])
+
     def test_quote_suffix_rejected(self):
         x=run_calculations(req(user_query='월 50만 원 24개월'),[call('calculate_savings_principal',{'monthly_contribution_krw':{'quote':'0만 원'},'term_months':{'quote':'24개월'}})])
         self.assertEqual(x['status'],'needs_input')

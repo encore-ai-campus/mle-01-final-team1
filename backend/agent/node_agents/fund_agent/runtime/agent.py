@@ -259,6 +259,33 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
                     **({'alias': selected['alias']} if 'alias' in selected else {}),
                 }]
         objective = request.get('objective', '')
+        horizon_assumed = False
+        if (not manager.candidates and not request.get('candidate_scope')
+                and re.search(r'해지\s*후\s*재운용', objective)):
+            new_rates = re.findall(r'new_savings_rate_pct\s*=\s*(\d+(?:\.\d+)?\s*%)', objective)
+            old_rates = re.findall(r'contract_rate_pct\s*=\s*(\d+(?:\.\d+)?\s*%)', objective)
+            horizons = re.findall(r'남은\s*기간\s*(\d+\s*개월)', objective)
+            if len(new_rates) == len(old_rates) == len(horizons) == 1:
+                for selected in prepared:
+                    args = selected.get('arguments')
+                    if selected['name'] != 'calculate_savings_maturity' or not isinstance(args, dict):
+                        continue
+                    term = args.get('term_months')
+                    if not isinstance(term, dict) or set(term) != {'quote'} or not isinstance(term['quote'], str):
+                        continue
+                    if not re.fullmatch(r'남은\s*기간\s*\d+\s*개월', term['quote']):
+                        continue
+                    try:
+                        stated = manager.resolve({'quote': new_rates[0]}, 'annual_rate_pct', [])
+                        old = manager.resolve({'quote': old_rates[0]}, 'annual_rate_pct', [])
+                        chosen = manager.resolve(args.get('annual_rate_pct'), 'annual_rate_pct', [])
+                        horizon = manager.resolve({'quote': horizons[0]}, 'horizon_months', [])
+                        selected_horizon = manager.resolve(term, 'horizon_months', [])
+                    except (Blocked, ValueError, TypeError, KeyError):
+                        continue
+                    if stated != old and chosen == stated and horizon == selected_horizon:
+                        selected['arguments'] = {**args, 'term_months': {'quote': horizons[0]}}
+                        horizon_assumed = True
         if (len(prepared) < 32 and not manager.candidates and not request.get('candidate_scope')
                 and re.search(r'해지\s*후\s*(?:재예치|재운용)', objective)
                 and re.search(r'세전\s*단리\s*가정', objective)
@@ -327,6 +354,8 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
         output = run_calculations(request,prepared,expected_tools=expected_tools,as_of=as_of)
         if same_contribution_assumed:
             output['warnings'].append('신규 적금에도 기존과 같은 월 납입액을 적용한 가정입니다.')
+        if horizon_assumed:
+            output['warnings'].append('신규 적금의 계산 기간을 남은 기간으로 가정했습니다.')
         return output
     except Blocked as e:return _envelope_error(request,'needs_input',e.reason,e.fields,e.source)
     except Exception as exc:return _envelope_error(request,'failed','Fund 도구 선택 또는 입력 처리 실패',code=_failure_code(exc))
