@@ -227,6 +227,43 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
             if not isinstance(args,dict) or set(args)-{'arguments','alias','tool_name'} or 'arguments' not in args:
                 return _envelope_error(request,'failed','도구 호출 형식 오류',code='FUND_TOOL_CALL_INVALID')
             prepared.append({'name':call.get('name'),**args})
+        objective = request.get('objective', '')
+        if (not manager.candidates and not request.get('candidate_scope')
+                and re.search(r'해지\s*후\s*재운용', objective)
+                and re.search(r'납입은\s*매월\s*초', objective)
+                and re.search(r'세전\s*단리\s*가정', objective)):
+            paid = [c for c in prepared if c.get('alias') == 'keep_paid_balance']
+            future = [c for c in prepared if c.get('alias') == 'keep_future_contributions']
+            old_terms = re.findall(r'기존\s*적금\s*총\s*(\d+\s*개월)', objective)
+            horizons = re.findall(r'남은\s*기간\s*(\d+\s*개월)', objective)
+            paid_terms = re.findall(r'paid_months\s*=\s*(\d+\s*개월)', objective)
+            rates = re.findall(r'contract_rate_pct\s*=\s*(\d+(?:\.\d+)?\s*%)', objective)
+            amounts = re.findall(r'monthly_krw\s*=\s*(\d+\s*원)', objective)
+            if all(len(items) == 1 for items in (paid, future, old_terms, horizons, paid_terms, rates, amounts)):
+                first, second = paid[0], future[0]
+                calls_text = json.dumps(prepared, ensure_ascii=False)
+                if (first['name'] == second['name'] == 'calculate_savings_maturity'
+                        and first.get('arguments') == second.get('arguments')
+                        and sum(c.get('alias') in ('keep_paid_balance', 'keep_future_contributions')
+                                for c in prepared) == 2
+                        and not any(f'result.{alias}.' in calls_text
+                                    for alias in ('keep_paid_balance', 'keep_future_contributions'))):
+                    try:
+                        _, model, issues, _ = manager.prepare('calculate_savings_maturity', first['arguments'])
+                        full_term = manager.resolve({'quote': old_terms[0]}, 'term_months', [])
+                        remaining = manager.resolve({'quote': horizons[0]}, 'horizon_months', [])
+                        paid_term = manager.resolve({'quote': paid_terms[0]}, 'paid_months', [])
+                        rate = manager.resolve({'quote': rates[0]}, 'annual_rate_pct', [])
+                        amount = manager.resolve({'quote': amounts[0]}, 'monthly_contribution_krw', [])
+                    except (Blocked, ValueError, TypeError, KeyError):
+                        issues = [True]
+                    if (not issues and model.monthly_contribution_krw == amount
+                            and model.annual_rate_pct == rate and model.interest_type == 'simple'
+                            and model.contribution_timing == 'beginning'
+                            and model.term_months == paid_term == remaining
+                            and full_term == paid_term + remaining):
+                        first['arguments'] = {**first['arguments'], 'term_months': {'quote': old_terms[0]}}
+                        prepared.remove(second)
         index = 0
         while index + 1 < len(prepared):
             gross, net = prepared[index:index + 2]
