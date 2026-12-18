@@ -10,6 +10,10 @@ import unicodedata
 
 from .history_reference import relative_lookup_category
 
+from agent.contracts.historical_reference import (
+    latest_recommendation_strategy,
+)
+
 CATEGORIES = {'적금': 'savings', '예금': 'deposit', '전세자금대출': 'loan',
               '전세대출': 'loan', '대출': 'loan', '청년정책': 'youth_policy', '정책': 'youth_policy'}
 DOMAINS = {'savings': 'product', 'deposit': 'product', 'loan': 'product', 'youth_policy': 'policy'}
@@ -28,18 +32,8 @@ def has_historical_reference(text):
 
 
 def latest_strategy(reference):
-    """Recognize relative latest records, not unsupported calendar dates/ordinals."""
-    q = compact(reference)
-    if _NEGATIVE.search(q) or _ORDINAL.search(q):
-        return {}
-    m = re.fullmatch(r'(?:지난번|저번|이전에|전에|예전에|최근에|과거에)(?:추천해준|추천받은|추천했던|추천한|안내한|알려준)?'
-                     r'(적금|예금|전세자금대출|전세대출|대출|청년정책|정책)'
-                     r'(?:알려줘|다시알려줘|과비교|와비교|과비교해줘|와비교해줘)?', q.rstrip('?!.,'))
-    category = m[1] if m else relative_lookup_category(q, CATEGORIES)
-    if not category:
-        return {}
-    return {'kind': 'latest_recommendation', 'recommendation_category': CATEGORIES[category],
-            'memory_types': ['recommendation'], 'latest': True}
+    """Use the shared historical recommendation strategy."""
+    return latest_recommendation_strategy(reference)
 
 
 def latest_lookup_strategy(reference):

@@ -1,3 +1,7 @@
+from agent.contracts.historical_reference import (
+    latest_recommendation_strategy,
+)
+
 import re
 
 from agent.memory.memory_reference_resolver import (
@@ -29,25 +33,9 @@ def select_reference_strategy(reference):
     ):
         return {}
 
-    # Only recognize explicit generic historical references.
-    recommendation = re.fullmatch(
-        r"(?:지난번에?|저번에?|이전에?|전에|최근에?)"
-        r"(?:추천해준|추천했던|추천한|안내한|추천받은|추천받았던)?"
-        r"(적금|예금|대출|청년정책|정책)"
-        r"(?:상품)?(?:이|은|는|을|를)?"
-        r"(?:알려줘|다시알려줘|과비교|와비교|과비교해줘|와비교해줘|뭐였지|뭐였어|뭐였나요)?[?!.]*",
-        text,
-    )
-
-    if recommendation:
-        return {
-            "kind": "latest_recommendation",
-            "recommendation_category": CATEGORY_LABELS[
-                recommendation.group(1)
-            ],
-            "memory_types": ["recommendation"],
-            "latest": True,
-        }
+    strategy = latest_recommendation_strategy(reference)
+    if strategy:
+        return strategy
 
     decisions = (
         (

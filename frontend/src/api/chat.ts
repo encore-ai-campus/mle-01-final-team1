@@ -63,6 +63,11 @@ export type ConsultationResponse = {
   objective_coverage?: unknown
   profile_registration_suggestions?: RegistrationSuggestion[]
   input_confirmation?: InputConfirmation
+  consultation_summary?: {
+    field: string
+    label: string
+    value: Scalar
+  }[]
   profile_save?: ProfileSaveOffer
   profile_saved?: boolean
   profile_save_unavailable?: boolean
@@ -90,9 +95,6 @@ export async function chatApi(
       ...(clarificationReply ? { clarification_reply: true } : {}),
       ...(confirmationAction ? { confirmation_action: confirmationAction } : {}),
       ...(incomeBasis ? { income_basis: incomeBasis } : {}),
-      ...(!consultationId && !clarificationReply && !confirmationAction
-        ? { request_profile_confirmation: true }
-        : {}),
     }),
     signal,
   }

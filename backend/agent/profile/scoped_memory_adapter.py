@@ -110,9 +110,6 @@ def retrieve_scoped_memory(
 
         strategy = select_reference_strategy(reference)
         include_targets = spec.get('include_reference_targets') is True and policy == 'required'
-        if include_targets and not strategy:
-            from agent.supervisor.context.continuity.historical import latest_strategy
-            strategy = latest_strategy(reference)
 
         query = reference.strip() or purpose
 

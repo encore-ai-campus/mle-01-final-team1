@@ -1032,6 +1032,33 @@ export default function Chat() {
                   ) ? (
                     <div>
                       {m === msgs[msgs.length - 1] && <div ref={answerStart} />}
+                      {!!m.result.response.consultation_summary?.length && (
+                        <div
+                          className="card-flat stack profile-confirmation"
+                          style={{ marginBottom: 16 }}
+                        >
+                          <div className="card-title">
+                            \uc785\ub825\ud558\uc2e0 \uc0c1\ub2f4 \uc815\ubcf4
+                          </div>
+
+                          <div className="profile-confirmation-grid">
+                            {m.result.response.consultation_summary.map(item => (
+                              <div
+                                key={item.field}
+                                className="profile-confirmation-item"
+                              >
+                                <span className="small muted">
+                                  {item.label}
+                                </span>
+                                <b>
+                                  {confirmationValue(item.field, item.value)}
+                                </b>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
                       <ConsultationResult
                         result={m.result}
                         busy={busy || !!changes.length}
