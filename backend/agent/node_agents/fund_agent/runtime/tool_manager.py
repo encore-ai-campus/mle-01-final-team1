@@ -77,6 +77,9 @@ def quote_value(quote: str, key: str, texts: tuple[str, ...]):
         if m:return int(m[1])*(12 if m[2]=='년' else 1)
     if key in {'month','start_month','payment_count','priority','compounds_per_year'}:
         m=re.fullmatch(r'(\d+)(회|개월|달|월|순위)?',q)
+        if key == 'compounds_per_year' and m and m[2] is None:
+            if not any(re.search(r'(?<![0-9.,])' + re.escape(quote) + r'(?![0-9개월년달])', text) for text in texts):
+                raise Blocked([key], unverified)
         if m:return int(m[1])
     raise Blocked([key], invalid_format)
 
@@ -203,7 +206,10 @@ class ToolManager:
             if len(frequencies) == 1 and not re.search(r'또는|혹은|아닌|아니|아님|없|불명|미확인|미정|모름|제외|비교|각각', text):
                 quote = next(iter(frequencies))
                 count = {'월복리': 12, '분기복리': 4, '반기복리': 2, '연복리': 1}[quote]
-                if (type(raw) is int and raw == count) or raw == {'quote': f'{count}회'}:
+                equivalent_quotes = ({'quote': str(count)}, {'quote': f'{count}회'})
+                if quote == '월복리':
+                    equivalent_quotes += ({'quote': '매월'},)
+                if (type(raw) is int and raw == count) or raw in equivalent_quotes:
                     arguments = {**arguments, 'compounds_per_year': {'quote': quote}}
         if name=='solve_savings_goal' and 'candidate_goal_terms' in arguments:
             raw=arguments['candidate_goal_terms']
