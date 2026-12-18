@@ -3,6 +3,9 @@ from __future__ import annotations
 import json
 from ..contracts import AdviceBlocked, AdviceContractError
 from ..tools.result_resolver import resolve_state
+from ..tools.input_conditions import collect_input_conditions
+from ..tools.goal_targets import attach_goal_context
+from ..tools.semantic_contract import compile_contract, context_view as semantic_context_view
 from ..tools.comparison import compare_if_needed
 from ..tools.response_builder import MAX_CONTEXT_BYTES, add_difference_refs, make_context
 from ..scenario_synthesis.synthesizer import evaluate, context_view
@@ -44,21 +47,28 @@ def resolve_for_advice(state, *, general=False):
     if synthesis['coverage'] == 'partial' and len(resolved.scenarios) > 1:
         resolved.warnings.append('일부 전략의 결과 또는 조건이 부족하여 전체 전략의 우열을 확정하지 않습니다.')
     add_difference_refs(resolved, comparison)
+    attach_goal_context(resolved)
+    resolved.input_conditions = collect_input_conditions(resolved)
     synthesis['metric_assessments'] = (assess_metrics(resolved, comparison)
                                        if synthesis['coverage'] != 'partial' else [])
+    resolved.semantic_contract = compile_contract(resolved, comparison, state)
     return resolved, comparison
 
 
 def validate_context_size(context):
-    if len(json.dumps(context, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()) > MAX_CONTEXT_BYTES:
+    size = len(json.dumps(context, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode())
+    if size > MAX_CONTEXT_BYTES:
         raise AdviceContractError('CONTEXT_LIMIT_EXCEEDED')
+    return size
 
 
 def prepare_advice(state, *, general=False):
     resolved, comparison = resolve_for_advice(state, general=general)
     context = make_context(resolved, comparison) if general or resolved.accepted else None
     if context is not None:
-        context['advice_hierarchy'] = context_view(resolved.advice_hierarchy)
+        context['advice_hierarchy'] = compact_hierarchy_context(resolved.advice_hierarchy)
+        if resolved.semantic_contract.blocks:
+            context['semantic_contract'] = semantic_context_view(resolved.semantic_contract)
         if not general:
             from agent.nodes.presentation import build_coverage, assessments
             context['objective_coverage'] = build_coverage(state, resolved)
@@ -75,3 +85,31 @@ def prepare_advice(state, *, general=False):
     return resolved, comparison, context
 
 
+def compact_hierarchy_context(analysis):
+    """Deduplicate guidance text without changing the published task partition.
+
+    context_view can share objects with the internal hierarchy; copy before
+    changing only the LLM-facing projection. No source inventory is removed.
+    """
+    from copy import deepcopy
+    view = deepcopy(context_view(analysis))
+    vocabulary, catalog = {}, {}
+
+    def intern(text):
+        if text not in vocabulary:
+            key = f'guidance_{len(vocabulary) + 1}'
+            vocabulary[text] = key
+            catalog[key] = text
+        return vocabulary[text]
+
+    for branch in view['branches']:
+        for hint in branch.get('hint_guidance', []):
+            text = hint.pop('guidance', None)
+            if isinstance(text, str) and text:
+                hint['guidance_id'] = intern(text)
+        for evaluation in branch.get('evaluations', []):
+            text = evaluation.pop('guidance', None)
+            if isinstance(text, str) and text:
+                evaluation['guidance_id'] = intern(text)
+    view['guidance_catalog'] = catalog
+    return view

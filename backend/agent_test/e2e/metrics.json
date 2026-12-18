@@ -2,13 +2,10 @@
   "schema_version": 1,
   "weights": {
     "completion": 25,
-    "outcomes": 50,
-    "integration": 25
+    "outcomes": 25,
+    "integration": 50
   },
-  "pass_threshold": 80,
-  "must_pass": [
-    "completion",
-    "answer_present"
-  ],
-  "note": "Initial proposed threshold/weights; freeze before official benchmark. Scores are within agent only."
+  "pass_threshold": 100,
+  "must_pass": [],
+  "note": "Graph E2E v1: deterministic strict checks. No LLM judge, no dynamic catalog ranking oracle. Approved is an authored structural oracle, not a claim of a passed live baseline. Fault injection is labelled."
 }

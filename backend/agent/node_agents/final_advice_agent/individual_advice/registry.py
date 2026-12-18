@@ -14,16 +14,16 @@ class AdviceStrategy:
 
 STRATEGIES = {
     'explanation': AdviceStrategy('explanation', '질문에 직접 답하고 검증된 정보와 일반 개념을 구분한다.'),
-    'lookup': AdviceStrategy('lookup', '조회 요청 항목 및 공개 조건만 설명한다. 개인 가입이나 실제 적용금리를 보장하지 않는다.'),
+    'lookup': AdviceStrategy('lookup', '조회 요청 항목과 대상 상품·정책을 연결한다. 조회된 자료의 조건, 개인 자격, 실제 적용금리를 구분하고 보장하지 않는다.'),
     'public_rate': AdviceStrategy('public_rate', '서버의 공시 기준과 순서를 유지한다. 서로 다른 공시 옵션의 수익을 동일하게 해석하지 않는다.'),
-    'product': AdviceStrategy('product', '확인된 상품의 조건, 기간, 실제 적용 여부 및 계산 결과를 설명한다. 후보 순서를 변경하지 않는다.'),
+    'product': AdviceStrategy('product', '자료상 상품 조건과 기간, 개인별 실제 적용 여부, 가정 계산 결과를 분리한다. 자격과 판매 상태를 각각 판단하고 후보 순서를 변경하지 않는다.'),
     'policy': AdviceStrategy('policy', '지원 대상, 모집, 신청, 중복수혜 및 미확인 자격을 구분한다. 최대 지원액을 확정 지급액으로 해석하지 않는다.'),
-    'loan': AdviceStrategy('loan', '대출 가능 여부, 필요액, 비용 및 상환 부담을 분리한다. 승인이나 확정 금리를 보장하지 않는다.'),
+    'loan': AdviceStrategy('loan', '필요 자금, 예산으로 계산한 감당 가능액, 의무상환 부담, 실제 심사 승인 여부를 구분한다. 필요 자금과 실제 승인 한도는 별개다. 가정 금리·상환액·비용을 승인이나 실제 약정 수수료로 해석하지 않는다.'),
     'combination': AdviceStrategy('combination', '독립적인 결과를 함께 설명하되 중복 혜택, 자금 이중 배정 및 미확인 병행 가능성을 단정하지 않는다.'),
-    'calculation': AdviceStrategy('calculation', 'Fund의 결과, 입력 조건, 가정과 단위를 보존한다. 새로운 계산을 하지 않는다.'),
+    'calculation': AdviceStrategy('calculation', 'Fund 결과에 해당 입력 조건·기간·가정·단위를 연결한다. 세전/세후, 원금/이자, 순자산/총자산 및 실제 계약과 가정 계산을 구분한다. 현금과 저축 사이의 이동은 새 순자산 증가가 아니다. 비상금은 보유액과 즉시 사용 가능한 금액을 구분한다. 새로운 계산은 하지 않는다.'),
     'goal': AdviceStrategy('goal', '목표 금액·기간·가용 예산·부족액을 구분하고 검증된 실행 계획을 설명한다. 대출을 순저축 성과로 계산하지 않는다.'),
-    'contract': AdviceStrategy('contract', '기존 계약 유지, 변경 및 해지의 가정, 비용, 유동성을 분리한다. 실제 계약 변경을 보장하지 않는다.'),
-    'liability': AdviceStrategy('liability', '의무상환, 잔여부채, 수수료, 이자 및 유동성을 분리하여 설명한다.'),
+    'contract': AdviceStrategy('contract', '유지·변경·해지의 가정, 계산 환급액, 비용, 유동성의 의미를 분리한다. 해지 환급액 추정과 실제 정산·실행 여부를 구분한다.'),
+    'liability': AdviceStrategy('liability', '의무상환과 추가상환을 분리하고, 같은 비교 기간의 잔여부채, 수수료, 이자, 현금 유동성을 각각 설명한다. 자기자금 이동과 실제 순자산 증가를 혼동하지 않는다.'),
     'control': AdviceStrategy('control', '확인된 승인·저장 결과만 설명한다. 실제 저장 또는 실행을 주장하지 않는다.'),
     'neutral': AdviceStrategy('neutral', '확정된 템플릿 매핑이 없는 경우 해당 작업의 검증 결과만 독립적으로 설명한다.'),
 }

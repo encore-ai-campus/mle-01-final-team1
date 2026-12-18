@@ -89,11 +89,12 @@ def is_rate_option_payload(payload):
 
 def _single_scope_target(resolved, sections, scope):
     """Merge only plain single-stage scopes. Preserve explicit child/scenario groups."""
-    if len(resolved.advice_hierarchy['branches']) != 1:
-        return None
-    branch = resolved.advice_hierarchy['branches'][0]
-    evaluations = branch.get('evaluations', [])
-    if len(evaluations) > 1 and any(e.get('binding') == 'explicit' for e in evaluations):
+    branches = resolved.advice_hierarchy['branches']
+    # Preserve explicitly bound child-template sections. Other
+    # branches may merge only into a section with the same source scope.
+    if any(e.get('binding') == 'explicit' for branch in branches
+           for e in branch.get('evaluations', [])) and (len(branches) > 1
+           or len(branches[0].get('evaluations', [])) > 1):
         return None
     for section in sections:
         if ('comparison' in section or section['title'].startswith(('검증 후보 목록', '시나리오별 지표 비교 요약'))):
@@ -120,6 +121,7 @@ def append_verified_evidence_sections(resolved, sections, section_refs, resolve_
         return
     from .safe_fallback import _rate_option_filter
     from .metric_display import primary_metric_keys
+    from .text_display import evidence_body
 
     rate_matches = None
     present = _present_payloads(sections)
@@ -153,8 +155,11 @@ def append_verified_evidence_sections(resolved, sections, section_refs, resolve_
                                    explicit_only=has_metric)
         core = set(core) - narrated
         target = _single_scope_target(resolved, sections, scope)
-        for start in range(0, len(keys), MAX_SECTION_REFS):
-            batch = keys[start:start + MAX_SECTION_REFS]
+        regular = [key for key in keys if not is_rate_option_payload(resolved.items[key]['payload'])]
+        options = [key for key in keys if is_rate_option_payload(resolved.items[key]['payload'])]
+        groups = (regular, options) if target is not None and regular and options else (keys,)
+        for batch in (group[start:start + MAX_SECTION_REFS] for group in groups
+                      for start in range(0, len(group), MAX_SECTION_REFS)):
             lines = ['- ' + resolve_token(resolved.items[key]) for key in batch if key in core]
             refs = section_refs(resolved, batch)
             # Existing output schema is unchanged. Bounded same-scope merge
@@ -167,7 +172,7 @@ def append_verified_evidence_sections(resolved, sections, section_refs, resolve_
                 if lines:
                     target['body'] += '\n' + '\n'.join(lines)
             else:
-                body = '\n'.join(lines) if lines else '세부 검증 근거를 함께 제공합니다.'
+                body = '\n'.join(lines) if lines else evidence_body(resolved, batch)
                 additions.append({'title': title, 'body': body, **refs})
             retained.update(batch)
             narrated.update(key for key in batch if key in core)

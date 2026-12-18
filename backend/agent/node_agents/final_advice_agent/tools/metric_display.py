@@ -213,31 +213,47 @@ def explicit_feasibility_reason(data, tool, number):
     return '·'.join(reasons) or None
 
 
-def render_metric(item, format_number):
-    """A metric token carries its label, value, basis and confirmed status."""
+def render_metric(item, format_number, *, include_label=True):
+    """Keep source meaning without treating a stored option as a prediction."""
     p = item['payload']
     internal = item.get('internal', {})
     name = p['name']
-    label = metric_label(item)
+    from .goal_targets import goal_qualified_label
+    label = goal_qualified_label(item, metric_label(item))
     qualifiers = []
-    value_kind = VALUE_LABEL.get(p.get('value_kind'))
+    kind = p.get('value_kind')
+    value_kind = VALUE_LABEL.get(kind)
     basis = BASIS_LABEL.get(p.get('amount_basis'))
-    if value_kind and value_kind not in label:
+    # Candidate normalization uses estimated for all candidate metrics. The
+    # selected native product option is a source observation, not a computed
+    # prediction. '자료상' does not promote it to an official/current or actual
+    # applied rate. Keep the original payload unchanged.
+    product_record = (p.get('candidate_id') and internal.get('source_agent') == 'product'
+                      and isinstance(p.get('source_path'), str)
+                      and ((p['source_path'].startswith('key_attributes.rate_options.')
+                            and isinstance(internal.get('option'), dict)
+                            and name in (*RATE_NAMES, 'term_months'))
+                           or p['source_path'] in ('key_attributes.min_subscription_amount_krw',
+                                                  'key_attributes.monthly_limit_krw',
+                                                  'key_attributes.max_limit_krw')))
+    if value_kind and value_kind not in label and not (kind == 'estimated' and (
+            product_record or '예상' in label or '추정' in label)):
         qualifiers.append(value_kind)
     if basis and basis not in label:
-        qualifiers.append(basis)
-    if p.get('candidate_id'):
-        if internal.get('source_agent') == 'policy':
-            qualifiers.append('실제 지급 미확정')
-        elif name in RATE_NAMES:
-            qualifiers.append('실제 적용금리 미확정')
+        qualifiers.append(basis + ' 기준')
+    if p.get('candidate_id') and internal.get('source_agent') == 'policy':
+        # Retain the original estimated label; explain its source.
+        if isinstance(p.get('source_path'), str) and p['source_path'].startswith('key_attributes.'):
+            qualifiers.append('자료상 지원 조건')
+        qualifiers.append('실제 지급 미확정')
+    # A single product-rate caveat is emitted by the builder, not one per rate.
     if p.get('feasible') is False:
         qualifiers.append('현재 입력 조건에서 실행 불가')
         reason = internal.get('feasibility_reason')
         if reason:
             qualifiers.append(reason)
     suffix = ' (' + '·'.join(qualifiers) + ')' if qualifiers else ''
-    return label + ' ' + format_number(p['value'], p['unit']) + suffix
+    return (label + ' ' if include_label else '') + format_number(p['value'], p['unit']) + suffix
 
 
 # Only unambiguous, directly attached labels are normalized. Never rewrite
@@ -261,10 +277,25 @@ _LABEL_ALIASES = {
     '최저금리': {'min_rate'},
     '평균금리': {'average_rate'},
 }
+# Reuse the native registry rather than maintaining a second label list.
+# Generic labels such as '기간' are only a rendering hint, not a new semantic
+# rejection rule. Preserve the original explicit conflict boundary.
+_STRICT_LABELS = set(_LABEL_ALIASES)
+for _name, _label in METRIC_LABELS.items():
+    _LABEL_ALIASES.setdefault(_label, set()).add(_name)
+for _name in (*RATE_NAMES, 'term_months', 'min_subscription_amount_krw', 'monthly_limit_krw', 'max_limit_krw'):
+    _label = '자료상 ' + label_for(_name)
+    _LABEL_ALIASES.setdefault(_label, set()).add(_name)
+    if _name in RATE_NAMES:
+        _STRICT_LABELS.add(_label)
+for (_name, _basis), _label in RATE_BASIS_LABEL.items():
+    _LABEL_ALIASES.setdefault(_label, set()).add(_name)
+    _STRICT_LABELS.add(_label)
+
 _LABEL_PATTERN = re.compile(
     r'(?<!\w)(?P<label>'
     + '|'.join(re.escape(label) for label in sorted(_LABEL_ALIASES, key=lambda x: (-len(x), x)))
-    + r')\s*(?:(?:은|는|이|가)\s*|[:：=]\s*)?(?P<token>\[\[(?P<key>M[0-9]{4})\]\])'
+    + r')\s*(?:(?P<joiner>은|는|이|가|[:：=])\s*)?(?P<token>\[\[(?P<key>M[0-9]{4})(?::v)?\]\])'
 )
 
 
@@ -273,13 +304,21 @@ _POLICY_LABEL_PATTERN = re.compile(
     r'\s*(?:(?:은|는|이|가)\s*|[:：=]\s*)?\[\[(?P<key>M[0-9]{4})\]\]'
 )
 
-def normalize_metric_labels(value, items, *, field):
+def attached_metric_labels(value, items):
+    return (match for match in _LABEL_PATTERN.finditer(value)
+            if items.get(match.group("key"), {}).get("payload", {}).get("name")
+            in _LABEL_ALIASES[match.group("label")])
+
+
+def normalize_metric_labels(value, items, *, field, keep_matching=False):
     def replace(match):
         item = items.get(match.group('key'))
         if not item or item['kind'] != 'M':
             return match.group(0)
         name = item['payload']['name']
         label = match.group('label')
+        if name not in _LABEL_ALIASES[label] and label not in _STRICT_LABELS:
+            return match.group(0)
         if name not in _LABEL_ALIASES[label]:
             raise AdviceContractError('METRIC_LABEL_CONFLICT', details={
                 'field': field, 'reason': 'explicit_metric_label_mismatch',
@@ -287,7 +326,7 @@ def normalize_metric_labels(value, items, *, field):
             })
         # The token supplies the canonical label; remove only the redundant
         # directly attached label/particle, not surrounding meaning.
-        return match.group('token')
+        return match.group(0) if keep_matching else match.group('token')
     # Policy estimates are not payment confirmations. The current resolver
     # does not expose an independent verified public-disclosure status for M.
     # Reject only a directly attached affirmative label, not arbitrary prose.

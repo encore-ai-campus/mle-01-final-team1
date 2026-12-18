@@ -294,8 +294,9 @@ def _resolve_search(resolved, out, agent):
         # Canonical condition details are carried to cards and the composer;
         # avoid a second generic warning per candidate. Keep legacy fail-closed.
         from agent.node_agents.search.catalog_conditions import catalog_records
-        if catalog_records(c) is None and (eligibility['status'] != 'eligible' or c['availability'] != 'active'):
-            resolved.warnings.append(f'{c["name"]}: 가입·신청 자격 또는 모집 상태 추가 확인이 필요합니다.')
+        if catalog_records(c) is None:
+            from .text_display import candidate_caveats
+            resolved.warnings.extend(f'{c["name"]}: {caveat}' for caveat in candidate_caveats(context))
         _candidate_metrics(resolved, out, c, cid, key)
         add_source_texts(resolved, out, c, key)
     facts = rows(data.get('facts'))

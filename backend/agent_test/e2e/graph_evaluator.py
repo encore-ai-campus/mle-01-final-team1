@@ -1,0 +1,333 @@
+"""Run the real compiled consultation graph, with synthetic read-only user stores.
+
+Only API transport/authentication and persistence are excluded. No gold answers
+or model-output fixtures are provided to production agents. Fault injection is
+an explicit, separately labelled case kind within the graph suite.
+"""
+from __future__ import annotations
+
+from contextlib import contextmanager
+from contextvars import ContextVar
+from copy import deepcopy
+from dataclasses import replace
+from threading import Lock
+from time import perf_counter
+from unittest.mock import patch
+from uuid import uuid4
+
+from ..common.metrics import check
+from ..common.options import NotSupported
+from ..common.report import record
+from ..common.schema import safe_json
+from ..common.trace import current_trace
+from .graph_checks import SUCCESS, VERSION, grade_turn, pending, validate_case
+
+
+class SyntheticProfileDB:
+    """Read-only, owner-scoped profile fixture. None is known missing, never zero."""
+
+    def __init__(self, owner, profile):
+        self.user_id = owner
+        self.profile = deepcopy(profile)
+        self.reads = []
+
+    def get_profile_fields(self, fields):
+        self.reads.append(list(fields))
+        result = {}
+        for path in fields:
+            domain, field = path.split('.', 1)
+            if domain not in ('basic_profile', 'financial_profile'):
+                raise ValueError('E2E_UNKNOWN_PROFILE_DOMAIN')
+            result.setdefault(domain, {})[field] = deepcopy(self.profile.get(domain, {}).get(field))
+        return result
+
+    def get_profile_save_snapshot(self, fields):
+        return {'user_id': str(self.user_id), 'profiles': self.get_profile_fields(fields)}
+
+    def legacy_read(self, fields):
+        profile = self.get_profile_fields(fields)
+        statuses = {p: 'missing' if profile[p.split('.')[0]][p.split('.', 1)[1]] is None else 'available' for p in fields}
+        return {'profile': profile, 'missing_info': [p for p, s in statuses.items() if s == 'missing'], 'field_status': statuses}
+
+
+class EmptyMemory:
+    """Empty synthetic account memory, not a mock success or real DB service."""
+
+    def __init__(self, owner):
+        self.owner = str(owner)
+        self.reads = []
+
+    def search_consultation_memories(self, request, *, authenticated_user_id, embedding_service=None):
+        if str(authenticated_user_id) != self.owner:
+            return {'retrieval_status': 'access_denied', 'retrieved': []}
+        self.reads.append(deepcopy(request))
+        return {'retrieval_status': 'no_match', 'search_mode': request['search_mode'], 'retrieved': []}
+
+    def legacy_read(self, request):
+        self.reads.append(deepcopy(request))
+        return {'retrieval_status': 'no_match', 'retrieved': []}
+
+
+class PlannerAudit:
+    """Observe this baseline's actual search-planner HTTP attempts and reservations.
+
+    No request contents, headers, API keys or model responses are recorded.
+    Per-call ContextVar plus a lock allows same-instance overlap detection even
+    when LangGraph runs several task_runner threads. This is intentionally scoped
+    to AutoPlanner and is not advertised as a universal network audit.
+    """
+
+    def __init__(self):
+        self.local = ContextVar('graph_e2e_planner_call', default=None)
+        self.lock = Lock()
+        self.active = {}
+        self.records = []
+
+    def budget(self):
+        from agent.graph.execution_policy import ExecutionBudget
+        audit = self
+
+        class ObservedBudget(ExecutionBudget):
+            def reserve(self, role, timeout):
+                result = super().reserve(role, timeout)
+                row = audit.local.get()
+                if row is not None:
+                    with audit.lock:
+                        row['budget_reservations'] += 1
+                return result
+
+        return ObservedBudget.from_env()
+
+    @contextmanager
+    def observe(self):
+        from agent.node_agents.search import planner
+        original_call = planner.AutoPlanner.__call__
+        original_open = planner.urlopen
+        audit = self
+
+        def call(instance, domain, question, **kwargs):
+            row = {'domain': domain, 'http_attempts': 0, 'budget_reservations': 0, 'shared_overlap': False}
+            key = id(instance)
+            with audit.lock:
+                others = audit.active.setdefault(key, [])
+                if others and any(hasattr(instance, field) for field in ('last_calls', 'last_error_codes', 'usage')):
+                    row['shared_overlap'] = True
+                    for other in others:
+                        other['shared_overlap'] = True
+                others.append(row)
+                audit.records.append(row)
+            token = audit.local.set(row)
+            try:
+                return original_call(instance, domain, question, **kwargs)
+            finally:
+                audit.local.reset(token)
+                with audit.lock:
+                    # Identity matters: two concurrent observations can have equal values.
+                    audit.active[key] = [x for x in audit.active[key] if x is not row]
+                    if not audit.active[key]:
+                        audit.active.pop(key)
+
+        def open_request(*args, **kwargs):
+            row = audit.local.get()
+            if row is not None:
+                with audit.lock:
+                    row['http_attempts'] += 1
+            return original_open(*args, **kwargs)
+
+        with patch.object(planner.AutoPlanner, '__call__', call), patch.object(planner, 'urlopen', open_request):
+            yield
+
+
+class BindingAudit:
+    def __init__(self, fault):
+        self.fault = fault or {}
+        self.records = []
+        self.lock = Lock()
+
+    def wrap(self, name, invoke):
+        def observed(payload, config):
+            from agent.graph.control import failed_output
+            row = {'agent': name, 'input': safe_json(payload), 'fault_injected': name == self.fault.get('agent')}
+            with self.lock:
+                self.records.append(row)
+            try:
+                result = failed_output(payload, 'E2E_INJECTED_FAILURE') if row['fault_injected'] else invoke(payload, config)
+                row['output'] = safe_json(result)
+                return result
+            except Exception as exc:
+                row['error_type'] = type(exc).__name__
+                raise
+        return observed
+
+    def compile_graph(self):
+        """Reuse production assembly, not a copied graph or cached global instance."""
+        from agent.graph import runtime
+        original = runtime.build_workflow
+
+        def build(**kwargs):
+            kwargs['agents'] = {name: replace(binding, invoke=self.wrap(name, binding.invoke))
+                                for name, binding in kwargs['agents'].items()}
+            return original(**kwargs)
+
+        # Only compilation is patched. Production node, planner and graph code
+        # run unchanged; no optional Langfuse handler exports test user data.
+        with patch.object(runtime, 'build_workflow', build), patch.object(runtime, 'get_langfuse_handler', return_value=None):
+            return runtime.get_workflow.__wrapped__()
+
+
+def _ports(owner, db, memory, state, session, wires):
+    from agent.profile.context_classification_api import OpenAIContextClassifier
+    from agent.profile.fallback_extraction_api import OpenAIFallbackExtractor
+    from agent.profile.profile_persistence_service import ProfilePersistenceService
+    from agent.profile.unified_profile_agent import UnifiedProfileAgent
+    from agent.supervisor.services.chat_context import bind_chat_context
+    from agent.supervisor.services.ports import SupervisorPorts
+
+    class ReadOnlyPersistence(ProfilePersistenceService):
+        def __init__(self):
+            # Do not initialize real ProfileDBService or approval service.
+            self.user_id = owner
+            self.profile_db = db
+
+        def process(self, *args, **kwargs):
+            if kwargs.get('allow_save') is not False:
+                raise ValueError('E2E_PROFILE_WRITE_FORBIDDEN')
+            return super().process(*args, **kwargs)
+
+    def factory(*, authenticated_user_id):
+        if authenticated_user_id != owner:
+            raise ValueError('E2E_OWNER_MISMATCH')
+        return UnifiedProfileAgent(authenticated_user_id=owner, persistence_service=ReadOnlyPersistence(),
+                                   memory_service=memory, classification_model=OpenAIContextClassifier.from_env(),
+                                   fallback_model=OpenAIFallbackExtractor.from_env(), embedding_service=None)
+
+    base = SupervisorPorts(get_profile_fields=db.legacy_read, retrieve_memory=memory.legacy_read,
+                           load_memory_context=memory.legacy_read, load_advice_snapshot=session.load_advice)
+    ports = bind_chat_context(base, authenticated_user_id=owner, state=state, agent_factory=factory)
+    prepare = ports.prepare_context
+
+    def observed(request):
+        row = {'request': safe_json(request)}
+        wires.append(row)
+        try:
+            response = prepare(request)
+            row['response'] = safe_json(response)
+            return response
+        except Exception as exc:
+            row['error_type'] = type(exc).__name__
+            raise
+
+    return replace(ports, prepare_context=observed)
+
+
+def _script_answers(step, previous):
+    """Use only questions.json values and actual emitted question IDs."""
+    if 'answers' not in step:
+        return None
+    values = step['answers']
+    questions = pending(previous or {})
+    if not questions:
+        raise ValueError('E2E_NO_PENDING_QUESTIONS')
+    answers = {}
+    for q in questions:
+        if not all(f in values for f in q['fields']):
+            raise ValueError('E2E_SCRIPT_MISSING_REQUESTED_FIELD')
+        answers[q['id']] = {f: deepcopy(values[f]) for f in q['fields']}
+    return answers
+
+
+def _state_view(result):
+    keys = ('consultation_id', 'turn_id', 'phase', 'intent', 'execution_plan', 'scenario_state',
+            'pending_input', 'agent_results', 'review_results', 'superseded_results', 'final_advice',
+            'advice_draft', 'workflow_report', 'agent_outbox', 'basic_profile_changes', 'financial_profile_changes')
+    return safe_json({key: result[key] for key in keys if key in result})
+
+
+def run(case, opts):
+    if opts.mode != 'live' or not opts.allow_e2e:
+        raise NotSupported('Graph E2E requires --mode live --allow-e2e; no HTTP server or E2E_SEED_PASSWORD required')
+    validate_case(case)
+    from api.consultation_followup_final import commit_turn, prepare_turn
+    from api.consultation_sessions import ConsultationSessions
+    from agent.supervisor.engine.runtime import as_jsonable
+
+    inp = deepcopy(case['input'])  # No expected data is passed into any service or model.
+    profile = inp.get('profile', {})
+    owner = uuid4()
+    db, memory = SyntheticProfileDB(owner, profile), EmptyMemory(owner)
+    bindings, planner = BindingAudit(inp.get('fault')), PlannerAudit()
+    graph = bindings.compile_graph()
+    sessions = ConsultationSessions()
+    history, checks = [], []
+    execution_error = None
+    sid, prior = None, None
+    start = perf_counter()
+    log = current_trace()
+    with planner.observe():
+        for i, step in enumerate(inp['turns']):
+            first_binding, first_planner = len(bindings.records), len(planner.records)
+            first_db, first_memory = len(db.reads), len(memory.reads)
+            budget, wires = planner.budget(), []
+            try:
+                answers = _script_answers(step, prior)
+            except ValueError as exc:
+                checks.append(check(f'turn_{i+1}:script', 'completion', False, actual=str(exc), critical=True))
+                break
+            with sessions.checkout(str(owner), sid) as session:
+                sid = session.consultation_id
+                state, partial = prepare_turn(session, step['message'], answers=answers, budget=budget,
+                                              clarification_reply=answers is not None)
+                # Match the production intake boundary: unresolved structured
+                # forms must not start the graph or spend a model call.
+                if answers is not None and pending(state):
+                    checks.append(check(f'turn_{i+1}:intake_complete', 'completion', False,
+                                        actual=[q['fields'] for q in pending(state)], critical=True))
+                    break
+                ports = _ports(owner, db, memory, state, session, wires)
+                log.emit('e2e.graph_request', 'input', data={'turn_id': state['turn_id'], 'question': step['message'], 'answer_fields': sorted(step.get('answers', {}))}, message=f'Graph turn {i+1}', console=True)
+                try:
+                    result = graph.invoke(state, config={'configurable': {'supervisor_ports': ports, 'execution_budget': budget}})
+                    report = result.get('workflow_report') or {}
+                    response = report.get('response') or {}
+                    if report.get('status') in SUCCESS | {'waiting_for_user'} and isinstance(response.get('answer'), str) and response['answer']:
+                        commit_turn(session, step['message'], as_jsonable(result), deepcopy(response), partial_answers=partial,
+                                    clarification_reply=answers is not None)
+                except Exception as exc:
+                    execution_error = {'turn_index': i+1, 'error_type': type(exc).__name__,
+                                       'turn_id': state.get('turn_id'), 'invocations': deepcopy(bindings.records[first_binding:]),
+                                       'profile_wires': deepcopy(wires), 'budget': budget.report(),
+                                       'planner_observations': deepcopy(planner.records[first_planner:])}
+                    checks.append(check(f'turn_{i+1}:graph_execution', 'completion', False, actual=type(exc).__name__, critical=True))
+                    log.emit('e2e.graph_exception', 'error', data={'turn_index': i+1, 'error_type': type(exc).__name__}, message='Graph/session execution failed')
+                    break
+                observed = {'state': _state_view(result), 'invocations': deepcopy(bindings.records[first_binding:]),
+                            'profile_wires': deepcopy(wires), 'budget': budget.report(),
+                            'planner_observations': deepcopy(planner.records[first_planner:]),
+                            'profile_storage_reads': len(db.reads) - first_db, 'memory_storage_reads': len(memory.reads) - first_memory,
+                            'session_continuation': bool(session.continuation)}
+                history.append(observed)
+                prior = result
+                log.emit('e2e.graph_return', 'return', data={'turn_id': result.get('turn_id'), 'status': report.get('status'),
+                         'stages': [s.get('stage') for s in report.get('stages', [])],
+                         'tasks': report.get('tasks'), 'llm_calls': observed['budget'].get('llm_calls'),
+                         'planner_observations': observed['planner_observations']}, message=f'Graph turn {i+1} returned', console=True)
+    # Oracle is read only after execution and never used to drive the next turn.
+    for i, observed in enumerate(history):
+        for row in grade_turn(observed, case['expected']['turns'][i], history[i-1] if i else None):
+            row['name'] = f'turn_{i+1}:' + row['name']
+            checks.append(row)
+    checks.append(check('scripted_turn_count', 'completion', len(history) == len(inp['turns']), expected=len(inp['turns']), actual=len(history), critical=True))
+    calls = sum(t['budget']['llm_calls'] for t in history)
+    unaccounted = sum(max(0, r['http_attempts'] - r['budget_reservations']) for t in history for r in t['planner_observations'])
+    metrics = {'turn_coverage': len(history) / len(inp['turns']), 'recorded_llm_calls': calls,
+               'unaccounted_search_planner_http_calls': unaccounted, 'binding_invocations': sum(len(t['invocations']) for t in history),
+               'verified_delivery_rate': sum(t['state'].get('workflow_report', {}).get('status') in SUCCESS and (t['state'].get('final_advice') or {}).get('validation') == 'passed' for t in history) / max(1, len(history))}
+    rec = record(case, {'turns': history, 'boundary': VERSION, 'fault_injection': inp.get('fault'), 'execution_error': execution_error}, checks, metrics=metrics,
+                 observations={'source': 'production_graph_synthetic_readonly_storage', 'boundary': VERSION,
+                               'profile_memory_integration_measured': any(t['profile_wires'] for t in history), 'permanent_db_write_measured': False,
+                               'llm_calls': calls, 'model_calls_scope': 'graph_budget_only', 'total_tokens': None,
+                               'judge_calls': 0, 'turn_count': len(history), 'fault_injection': bool(inp.get('fault'))})
+    rec['elapsed_seconds'] = round(perf_counter() - start, 4)
+    if execution_error:
+        rec.update(status='execution_error', error_type=execution_error['error_type'])
+    return rec
