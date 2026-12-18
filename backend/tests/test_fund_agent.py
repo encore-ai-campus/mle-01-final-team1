@@ -531,6 +531,74 @@ class AdapterAndAgentTests(unittest.TestCase):
                 ])
                 self.assertEqual(result['status'], 'needs_input')
 
+    def test_model_null_maturity_terms_use_explicit_source(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                return SimpleNamespace(tool_calls=[{
+                    'name': 'calculate_savings_maturity',
+                    'args': {'arguments': {
+                        'monthly_contribution_krw': {'quote': '30만 원'},
+                        'term_months': {'quote': '24개월'},
+                        'annual_rate_pct': {'quote': '4%'},
+                        'interest_type': 'compound',
+                        'contribution_timing': 'beginning',
+                        'compounds_per_year': None,
+                        'tax_rate_pct': None,
+                    }},
+                }], invalid_tool_calls=[])
+
+        source = '매달 30만 원, 24개월, 연 4%, 월복리, 이자소득세 15.4%'
+        result = run_fund_agent(req(user_query=source, objective=source), model=Model())
+        self.assertEqual(result['status'], 'completed')
+        calculation = result['data']['calculations'][0]
+        evidence = result['data']['calculation_evidence'][calculation['evidence_ref']]
+        self.assertIn({'field': 'compounds_per_year', 'quote': '월복리'}, evidence['provenance'])
+        self.assertIn({'field': 'tax_rate_pct', 'quote': '15.4%'}, evidence['provenance'])
+        self.assertIsNotNone(calculation['data']['net_interest_krw'])
+
+    def test_model_null_maturity_terms_need_unambiguous_source(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                return SimpleNamespace(tool_calls=[{
+                    'name': 'calculate_savings_maturity',
+                    'args': {'arguments': {
+                        'monthly_contribution_krw': {'quote': '30만 원'},
+                        'term_months': {'quote': '24개월'},
+                        'annual_rate_pct': {'quote': '4%'},
+                        'interest_type': 'compound',
+                        'contribution_timing': 'beginning',
+                        'compounds_per_year': None,
+                        'tax_rate_pct': None,
+                    }},
+                }], invalid_tool_calls=[])
+
+        for terms in ('복리', '월복리 또는 분기복리, 이자소득세 15.4%'):
+            with self.subTest(terms=terms):
+                source = f'매달 30만 원, 24개월, 연 4%, {terms}'
+                result = run_fund_agent(req(user_query=source, objective=source), model=Model())
+                self.assertEqual(result['status'], 'needs_input')
+                self.assertIn('compounds_per_year', result['needed_fields'])
+
+    def test_direct_maturity_call_preserves_explicit_null(self):
+        source = '매달 30만 원, 24개월, 연 4%, 월복리, 이자소득세 15.4%'
+        result = run_calculations(req(source_quotes=[source]), [call('calculate_savings_maturity', {
+            'monthly_contribution_krw': {'quote': '30만 원'},
+            'term_months': {'quote': '24개월'},
+            'annual_rate_pct': {'quote': '4%'},
+            'interest_type': 'compound',
+            'contribution_timing': 'beginning',
+            'compounds_per_year': None,
+            'tax_rate_pct': None,
+        })])
+        self.assertEqual(result['status'], 'needs_input')
+        self.assertIn('compounds_per_year', result['needed_fields'])
+
     def test_quote_suffix_rejected(self):
         x=run_calculations(req(user_query='월 50만 원 24개월'),[call('calculate_savings_principal',{'monthly_contribution_krw':{'quote':'0만 원'},'term_months':{'quote':'24개월'}})])
         self.assertEqual(x['status'],'needs_input')

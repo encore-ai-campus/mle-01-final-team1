@@ -214,6 +214,26 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
             if not isinstance(args,dict) or set(args)-{'arguments','alias','tool_name'} or 'arguments' not in args:
                 return _envelope_error(request,'failed','도구 호출 형식 오류',code='FUND_TOOL_CALL_INVALID')
             prepared.append({'name':call.get('name'),**args})
+        for selected in prepared:
+            args = selected['arguments']
+            if (selected['name'] not in MATURITY_TOOLS or not isinstance(args, dict)
+                    or manager.candidates):
+                continue
+            missing = {key for key in ('compounds_per_year', 'tax_rate_pct')
+                       if key in args and args[key] is None}
+            if not missing:
+                continue
+            trial = {key: value for key, value in args.items() if key not in missing}
+            try:
+                _, _, _, provenance = manager.prepare(selected['name'], trial)
+            except Blocked:
+                continue
+            recovered = {entry['field']: entry['quote'] for entry in provenance
+                         if entry.get('field') in missing and 'quote' in entry}
+            if recovered:
+                selected['arguments'] = {
+                    **args, **{key: {'quote': quote} for key, quote in recovered.items()}
+                }
         if len(prepared) == 1 and prepared[0]['name'] in ('solve_savings_goal', 'request_missing_inputs'):
             selected = prepared[0]
             args = selected.get('arguments')
