@@ -34,17 +34,36 @@ def _core(name, institution):
     return name[len(institution):] if institution and name.startswith(institution) and len(name) > len(institution) else name
 
 
-def name_matches(target, fact):
+# 카탈로그 이름 끝의 괄호 표기("처음만난예금(모바일전용)", "…(비대면)")는 판매 채널·
+# 보증기관 같은 부가 표시다. 사람들은 보통 이 부분을 빼고 부른다.
+_TRAILING_NOTE = re.compile(r'\s*[(（][^()（）]*[)）]\s*$')
+
+
+def without_trailing_note(s):
+    return _TRAILING_NOTE.sub('', s) if isinstance(s, str) else s
+
+
+def name_matches(target, fact, *, strict=False):
     """One name rule for validation, retrieval and completion.
 
     The product/policy name must be the same, compared without spacing and, when
     an institution is known, without the institution prefix the catalogue puts in
     product names. A named institution must be the same institution (legal-form
     words such as 주식회사 ignored). Partial words never match ("자유적금" at another
-    bank, or "적금" for "자유적금").
+    bank, or "적금" for "자유적금"). Unless strict, a trailing parenthesised note in
+    the catalogue name may be left out ("처음만난예금" = "처음만난예금(모바일전용)");
+    callers that choose one record prefer strict matches first.
     """
-    name, found = normal_name(target.get('name')), normal_name(fact.get('target_name'))
-    wanted, actual = institution_key(target.get('institution_name')), institution_key(fact.get('institution_name'))
+    if _name_matches(target, fact.get('target_name'), fact.get('institution_name')): return True
+    found = fact.get('target_name')
+    base = without_trailing_note(found)
+    return (not strict and base != found and not _TRAILING_NOTE.search(target.get('name') or '')
+            and _name_matches(target, base, fact.get('institution_name')))
+
+
+def _name_matches(target, found_name, institution_name):
+    name, found = normal_name(target.get('name')), normal_name(found_name)
+    wanted, actual = institution_key(target.get('institution_name')), institution_key(institution_name)
     if not name or not found: return False
     if wanted and not _same_institution(wanted, actual): return False
     if name == found: return True

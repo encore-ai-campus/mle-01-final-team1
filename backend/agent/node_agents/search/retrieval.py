@@ -44,6 +44,13 @@ def _compact(expr):
     return result
 
 
+def _without_note(expr):
+    # 이름 끝이 ')'이면 마지막 '(' 앞까지(끝 괄호 표기 제거). name_matches의 규칙과 같다.
+    t=f'trim(coalesce({expr}, ""))'
+    return (f'CASE WHEN {t} ENDS WITH ")" AND {t} CONTAINS "(" '
+            f'THEN left({t}, size({t})-size(last(split({t}, "(")))-1) ELSE {t} END')
+
+
 # Label-bounded, read-only fallback: limit nodes BEFORE text/relationship work.
 # Always expose limited coverage. No claim of exhaustive absence or auto-link if capped.
 NAME_QUERIES={
@@ -51,16 +58,16 @@ NAME_QUERIES={
 WITH collect(p) AS pool
 CALL {{ WITH pool UNWIND pool AS p
  MATCH (p)-[:OFFERED_BY]->(i:Institution)
- WITH p,i,{_compact('p.product_name')} AS n,{_compact('i.institution_name')} AS inst
- WHERE n<>'' AND (n CONTAINS $name OR $name CONTAINS n)
+ WITH p,i,{_compact('p.product_name')} AS n,{_compact(_without_note('p.product_name'))} AS b,{_compact('i.institution_name')} AS inst
+ WHERE n<>'' AND (n CONTAINS $name OR $name CONTAINS n OR (b<>'' AND $name CONTAINS b))
  AND ($institution='' OR inst CONTAINS $institution OR $institution CONTAINS inst)
  RETURN collect(DISTINCT {{id:p.product_id,name:p.product_name,institution_name:i.institution_name}})[..4] AS rows }}
 RETURN size(pool) AS scanned,rows''',
     'policy': f'''MATCH (p:YouthPolicy) WITH p LIMIT $scan_cap
 WITH collect(p) AS pool
 CALL {{ WITH pool UNWIND pool AS p
- WITH p,{_compact('p.policy_name')} AS n
- WHERE n<>'' AND (n CONTAINS $name OR $name CONTAINS n)
+ WITH p,{_compact('p.policy_name')} AS n,{_compact(_without_note('p.policy_name'))} AS b
+ WHERE n<>'' AND (n CONTAINS $name OR $name CONTAINS n OR (b<>'' AND $name CONTAINS b))
  RETURN collect(DISTINCT {{id:p.policy_id,name:p.policy_name}})[..4] AS rows }}
 RETURN size(pool) AS scanned,rows''',
 }
@@ -297,7 +304,10 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         if len(rows)!=1 or type(rows[0].get('scanned')) is not int or not isinstance(rows[0].get('rows'),list):
             return [],'unavailable'
         candidates=[r for r in rows[0]['rows'] if isinstance(r,dict) and isinstance(r.get('id'),str) and isinstance(r.get('name'),str)]
-        exact=[r for r in candidates if name_matches(target,{'target_name':r['name'],'institution_name':r.get('institution_name')})]
+        # 이름이 그대로 같은 레코드를 먼저 고른다("3-UP정기예금"이 "…(모바일)"과 모호해지지 않게).
+        # 없을 때만 끝의 괄호 표기를 뺀 이름으로 고른다("처음만난예금" → "처음만난예금(모바일전용)").
+        found=lambda strict:[r for r in candidates if name_matches(target,{'target_name':r['name'],'institution_name':r.get('institution_name')},strict=strict)]
+        exact=found(True) or found(False)
         if rows[0]['scanned']>=SCAN_CAP:return candidates[:3],'unavailable'
         if len(exact)==1 and len(candidates)<4:return exact,'matched'
         if candidates:return candidates[:3],'ambiguous'
