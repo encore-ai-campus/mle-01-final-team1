@@ -32,7 +32,11 @@ def quote_value(quote: str, key: str, texts: tuple[str, ...]):
     if key == 'annual_rate_pct':
         prefix = re.match(r'(?:연|약정|신규\s*적금|rate_pct\s*=)\s*', stripped)
     elif key in {'term_months', 'months'}:
-        prefix = re.match(r'months\s*=\s*', stripped)
+        prefix = re.match(r'(?:months\s*=|기존\s*적금\s*총)\s*', stripped)
+    elif key == 'paid_months':
+        prefix = re.match(r'paid_months\s*=\s*', stripped)
+    elif key == 'assumed_early_termination_rate_pct':
+        prefix = re.match(r'(?:early_termination_rate_pct|et_rate_pct)\s*=\s*', stripped)
     elif key in {'horizon_months', 'after_term_months'}:
         prefix = re.match(r'남은\s*기간\s*', stripped)
     elif key == 'tax_rate_pct':
@@ -44,6 +48,8 @@ def quote_value(quote: str, key: str, texts: tuple[str, ...]):
 
     if key.endswith('_krw'):
         amount_text = stripped[prefix.end():] if prefix else stripped
+        if key == 'monthly_contribution_krw':
+            amount_text = re.sub(r'\s*씩\s*$', '', amount_text)
         amount = parse_money(amount_text)
         if amount is None:
             raise Blocked([key], invalid_format)
@@ -59,6 +65,16 @@ def quote_value(quote: str, key: str, texts: tuple[str, ...]):
 
     from agent.consultation.context import parse_duration
     numeric_quote = stripped[prefix.end():] if prefix else quote
+    if key == 'contribution_timing':
+        timing = {'매월초': 'beginning', '월초': 'beginning', '매월말': 'end', '월말': 'end'}
+        stated = re.sub(r'\s', '', quote)
+        if stated in timing:
+            for text in texts:
+                if quote in text and not re.search(r'월\s*초.*월\s*말|월\s*말.*월\s*초', text):
+                    return timing[stated]
+            raise Blocked([key], unverified)
+    if key == 'paid_months':
+        numeric_quote = re.sub(r'\s*납입\s*$', '', numeric_quote)
     if key == 'tax_rate_pct' and prefix:
         numeric_quote = re.sub(r'\s*가정\s*$', '', numeric_quote)
     if key in {'horizon_months', 'after_term_months'}:

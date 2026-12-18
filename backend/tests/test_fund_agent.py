@@ -678,6 +678,29 @@ class AdapterAndAgentTests(unittest.TestCase):
             with self.subTest(quote=quote), self.assertRaises(Blocked):
                 quote_value(quote, 'annual_rate_pct', (source,))
 
+    def test_termination_accepts_quoted_payment_labels(self):
+        source = ('매달 300,000원씩, paid_months=12개월, '
+                  'early_termination_rate_pct=2.3%, 납입은 매월 초')
+        result = run_calculations(req(source_quotes=[source]), [call('estimate_savings_termination', {
+            'monthly_contribution_krw': {'quote': '매달 300,000원씩'},
+            'paid_months': {'quote': 'paid_months=12개월'},
+            'assumed_early_termination_rate_pct': {'quote': 'early_termination_rate_pct=2.3%'},
+            'contribution_timing': {'quote': '매월 초'},
+        })])
+        self.assertEqual(result['status'], 'completed')
+        self.assertEqual(result['data']['calculations'][0]['data']['estimated_refund_krw'], 3644850)
+
+    def test_termination_rejects_unverified_or_ambiguous_labels(self):
+        from agent.node_agents.fund_agent.runtime.tool_manager import quote_value
+
+        for quote, field, source in (
+            ('매달 30만 원씩', 'monthly_contribution_krw', '매달 130만 원씩'),
+            ('paid_months=12개월', 'term_months', 'paid_months=12개월'),
+            ('매월 초', 'contribution_timing', '매월 초 또는 매월 말'),
+        ):
+            with self.subTest(quote=quote), self.assertRaises(Blocked):
+                quote_value(quote, field, (source,))
+
     def test_quote_suffix_rejected(self):
         x=run_calculations(req(user_query='월 50만 원 24개월'),[call('calculate_savings_principal',{'monthly_contribution_krw':{'quote':'0만 원'},'term_months':{'quote':'24개월'}})])
         self.assertEqual(x['status'],'needs_input')
