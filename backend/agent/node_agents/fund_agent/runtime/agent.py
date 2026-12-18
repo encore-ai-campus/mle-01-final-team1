@@ -227,6 +227,31 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
             if not isinstance(args,dict) or set(args)-{'arguments','alias','tool_name'} or 'arguments' not in args:
                 return _envelope_error(request,'failed','도구 호출 형식 오류',code='FUND_TOOL_CALL_INVALID')
             prepared.append({'name':call.get('name'),**args})
+        index = 0
+        while index + 1 < len(prepared):
+            gross, net = prepared[index:index + 2]
+            gross_alias, net_alias = gross.get('alias'), net.get('alias')
+            gross_args, net_args = gross.get('arguments'), net.get('arguments')
+            if (gross['name'] == net['name'] == 'calculate_savings_maturity'
+                    and isinstance(gross_alias, str) and isinstance(net_alias, str)
+                    and gross_alias.endswith('_gross') and net_alias == gross_alias[:-6] + '_net'
+                    and sum(c.get('alias') in (gross_alias, net_alias) for c in prepared) == 2
+                    and isinstance(gross_args, dict) and isinstance(net_args, dict)
+                    and gross_args.get('tax_rate_pct') is None and net_args.get('tax_rate_pct') is not None
+                    and {k: v for k, v in gross_args.items() if k != 'tax_rate_pct'}
+                        == {k: v for k, v in net_args.items() if k != 'tax_rate_pct'}):
+                calls_text = json.dumps(prepared, ensure_ascii=False)
+                if not any(f'result.{alias}.' in calls_text for alias in (gross_alias, net_alias)):
+                    try:
+                        _, _, issues, _ = manager.prepare('calculate_savings_maturity', net_args)
+                    except Blocked:
+                        pass
+                    else:
+                        if not issues:
+                            gross['arguments'] = net_args
+                            prepared.pop(index + 1)
+                            continue
+            index += 1
         for selected in prepared:
             args = selected['arguments']
             if (selected['name'] not in MATURITY_TOOLS or not isinstance(args, dict)

@@ -813,6 +813,93 @@ class AdapterAndAgentTests(unittest.TestCase):
             with self.subTest(quote=quote, field=field), self.assertRaises(Blocked):
                 quote_value(quote, field, (source,))
 
+    def test_model_combines_duplicate_gross_and_net_savings_calls(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                args = {
+                    'monthly_contribution_krw': {'quote': '30만 원'},
+                    'annual_rate_pct': {'quote': '4.2%'},
+                    'term_months': {'quote': '24개월'},
+                    'interest_type': 'simple',
+                    'contribution_timing': 'beginning',
+                }
+                return SimpleNamespace(tool_calls=[
+                    {'name': 'calculate_savings_maturity', 'args': {'alias': 'keep_gross', 'arguments': args}},
+                    {'name': 'calculate_savings_maturity', 'args': {
+                        'alias': 'keep_net', 'arguments': {**args, 'tax_rate_pct': {'quote': '15.4%'}}}},
+                ], invalid_tool_calls=[])
+
+        source = '월 30만 원, 24개월, 연 4.2%, 단리, 월초 납입, 세율 15.4%'
+        result = run_fund_agent(req(objective=source, user_query=source), model=Model())
+        self.assertEqual(result['status'], 'completed')
+        calculations = result['data']['calculations']
+        self.assertEqual(len(calculations), 1)
+        self.assertEqual(calculations[0]['data']['gross_maturity_krw'], 7515000)
+        self.assertEqual(calculations[0]['data']['net_maturity_krw'], 7466490)
+
+    def test_model_keeps_distinct_savings_rates(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                args = {
+                    'monthly_contribution_krw': {'quote': '30만 원'},
+                    'term_months': {'quote': '24개월'},
+                    'interest_type': 'simple',
+                    'contribution_timing': 'beginning',
+                }
+                return SimpleNamespace(tool_calls=[
+                    {'name': 'calculate_savings_maturity', 'args': {
+                        'alias': 'keep_gross', 'arguments': {**args, 'annual_rate_pct': {'quote': '4.2%'}}}},
+                    {'name': 'calculate_savings_maturity', 'args': {
+                        'alias': 'keep_net', 'arguments': {**args, 'annual_rate_pct': {'quote': '5%'},
+                                                           'tax_rate_pct': {'quote': '15.4%'}}}},
+                ], invalid_tool_calls=[])
+
+        source = '월 30만 원, 24개월, 연 4.2% 또는 5%, 세율 15.4%'
+        result = run_fund_agent(req(objective=source, user_query=source), model=Model())
+        self.assertEqual(result['status'], 'completed')
+        self.assertEqual(len(result['data']['calculations']), 2)
+
+    def test_model_keeps_savings_calls_when_alias_is_referenced(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                args = {
+                    'monthly_contribution_krw': {'quote': '30만 원'},
+                    'annual_rate_pct': {'quote': '4.2%'},
+                    'term_months': {'quote': '24개월'},
+                    'interest_type': 'simple',
+                    'contribution_timing': 'beginning',
+                }
+                return SimpleNamespace(tool_calls=[
+                    {'name': 'calculate_savings_maturity', 'args': {
+                        'alias': 'keep_gross', 'arguments': args}},
+                    {'name': 'calculate_savings_maturity', 'args': {
+                        'alias': 'keep_net', 'arguments': {**args, 'tax_rate_pct': {'quote': '15.4%'}}}},
+                    {'name': 'calculate_deposit_maturity', 'args': {
+                        'alias': 'deposit', 'arguments': {
+                            'principal_krw': {'ref': 'result.keep_net.net_maturity_krw'},
+                            'annual_rate_pct': {'quote': '4.2%'},
+                            'term_months': {'quote': '24개월'},
+                            'interest_type': 'simple',
+                        }}},
+                ], invalid_tool_calls=[])
+
+        source = '월 30만 원, 24개월, 연 4.2%, 단리, 월초 납입, 세율 15.4%'
+        result = run_fund_agent(req(objective=source, user_query=source), model=Model())
+        self.assertEqual(result['status'], 'completed')
+        calculations = result['data']['calculations']
+        self.assertEqual(len(calculations), 3)
+        evidence = result['data']['calculation_evidence'][calculations[2]['evidence_ref']]
+        self.assertEqual(evidence['inputs']['principal_krw'], 7466490)
+
     def test_quote_suffix_rejected(self):
         x=run_calculations(req(user_query='월 50만 원 24개월'),[call('calculate_savings_principal',{'monthly_contribution_krw':{'quote':'0만 원'},'term_months':{'quote':'24개월'}})])
         self.assertEqual(x['status'],'needs_input')
