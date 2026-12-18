@@ -183,6 +183,19 @@ class ToolManager:
         self._stated={k:stated_key(spec.schema,k) for k in spec.schema.model_fields}
         if not isinstance(arguments,dict):raise Blocked(['arguments'],'인자는 객체여야 합니다.')
         provenance=[]
+        if (not trusted and name in {'calculate_deposit_maturity', 'calculate_savings_maturity'}
+                and not self.candidates and arguments.get('interest_type') == 'compound'
+                and (len(self.texts) == 1 or (
+                    'source_quotes' not in self.request and self.request.get('user_query')
+                    and self.request['user_query'] in self.request.get('objective', '')))):
+            text = self.texts[0]
+            frequencies = set(re.findall(r'월복리|분기복리|반기복리|연복리', text))
+            raw = arguments.get('compounds_per_year')
+            if len(frequencies) == 1 and not re.search(r'또는|혹은|아닌|아니|아님|없|불명|미확인|미정|모름|제외|비교|각각', text):
+                quote = next(iter(frequencies))
+                count = {'월복리': 12, '분기복리': 4, '반기복리': 2, '연복리': 1}[quote]
+                if (type(raw) is int and raw == count) or raw == {'quote': f'{count}회'}:
+                    arguments = {**arguments, 'compounds_per_year': {'quote': quote}}
         if name=='solve_savings_goal' and 'candidate_goal_terms' in arguments:
             raw=arguments['candidate_goal_terms']
             if not isinstance(raw,dict) or raw.get('candidate_ref') not in self.candidates:

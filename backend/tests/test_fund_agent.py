@@ -403,6 +403,38 @@ class AdapterAndAgentTests(unittest.TestCase):
         self.assertEqual(result['status'], 'needs_input')
         self.assertIn('interest_type', result['needed_fields'])
 
+    def test_maturity_frequency_recovers_matching_direct_or_unquoted_value(self):
+        source = '예금 1000만 원, 12개월, 연 3%, 월복리'
+        for frequency in (12, {'quote': '12회'}):
+            with self.subTest(frequency=frequency):
+                result = run_calculations(req(source_quotes=[source]), [call('calculate_deposit_maturity', {
+                    'principal_krw': {'quote': '1000만 원'},
+                    'term_months': {'quote': '12개월'},
+                    'annual_rate_pct': {'quote': '3%'},
+                    'interest_type': 'compound',
+                    'compounds_per_year': frequency,
+                })])
+                self.assertEqual(result['status'], 'completed')
+                calculation = result['data']['calculations'][0]
+                evidence = result['data']['calculation_evidence'][calculation['evidence_ref']]
+                self.assertIn({'field': 'compounds_per_year', 'quote': '월복리'}, evidence['provenance'])
+
+    def test_maturity_frequency_rejects_unverified_or_conflicting_values(self):
+        for source, frequency in (
+            ('예금 1000만 원, 12개월, 연 3%, 복리', 12),
+            ('예금 1000만 원, 12개월, 연 3%, 월복리', 4),
+            ('예금 1000만 원, 12개월, 연 3%, 월복리 또는 분기복리', 12),
+        ):
+            with self.subTest(source=source, frequency=frequency):
+                result = run_calculations(req(source_quotes=[source]), [call('calculate_deposit_maturity', {
+                    'principal_krw': {'quote': '1000만 원'},
+                    'term_months': {'quote': '12개월'},
+                    'annual_rate_pct': {'quote': '3%'},
+                    'interest_type': 'compound',
+                    'compounds_per_year': frequency,
+                })])
+                self.assertEqual(result['status'], 'needs_input')
+
     def test_quote_suffix_rejected(self):
         x=run_calculations(req(user_query='월 50만 원 24개월'),[call('calculate_savings_principal',{'monthly_contribution_krw':{'quote':'0만 원'},'term_months':{'quote':'24개월'}})])
         self.assertEqual(x['status'],'needs_input')
