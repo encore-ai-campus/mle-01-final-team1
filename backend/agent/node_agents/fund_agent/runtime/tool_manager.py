@@ -17,7 +17,7 @@ from .result_view import enrich_result, metric_unit
 
 
 _MONEY_IN_SOURCE = re.compile(rf'{MONEY}(?![0-9])')
-_MONTHLY_CONTRIBUTION_PREFIX = re.compile(r'(?:한\s*달에|매달|매월|월|monthly_krw\s*=)\s*')
+_MONTHLY_CONTRIBUTION_PREFIX = re.compile(r'(?:월\s*납입액(?:은|이|을|:)?|한\s*달에|매달|매월|월|monthly_krw\s*=)\s*')
 
 
 def quote_value(quote: str, key: str, texts: tuple[str, ...]):
@@ -29,14 +29,16 @@ def quote_value(quote: str, key: str, texts: tuple[str, ...]):
 
     stripped = quote.strip()
     prefix = _MONTHLY_CONTRIBUTION_PREFIX.match(stripped) if key == 'monthly_contribution_krw' else None
-    if key == 'annual_rate_pct':
+    if key == 'initial_goal_assets_krw':
+        prefix = re.match(r'초기\s*목표\s*자산(?:은|이|을|:)?\s*', stripped)
+    elif key == 'annual_rate_pct':
         prefix = re.match(r'(?:연|약정|신규\s*적금|rate_pct\s*=)\s*', stripped)
     elif key in {'term_months', 'months'}:
         prefix = re.match(r'(?:months\s*=|기존\s*적금\s*총)\s*', stripped)
     elif key == 'paid_months':
         prefix = re.match(r'paid_months\s*=\s*', stripped)
     elif key == 'assumed_early_termination_rate_pct':
-        prefix = re.match(r'(?:early_termination_rate_pct|et_rate_pct)\s*=\s*', stripped)
+        prefix = re.match(r'(?:(?:early_termination_rate_pct|et_rate_pct)\s*=|중도\s*해지\s*이율)\s*', stripped)
     elif key in {'horizon_months', 'after_term_months'}:
         prefix = re.match(r'남은\s*기간\s*', stripped)
     elif key == 'tax_rate_pct':

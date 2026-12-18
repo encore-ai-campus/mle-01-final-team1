@@ -787,6 +787,32 @@ class AdapterAndAgentTests(unittest.TestCase):
                 self.assertEqual(result['status'], 'needs_input')
                 self.assertIn('interest_type', result['needed_fields'])
 
+    def test_goal_and_termination_quotes_accept_field_labels(self):
+        from agent.node_agents.fund_agent.runtime.tool_manager import quote_value
+
+        source = '초기 목표 자산은 0원, 월 납입액은 0원, 중도해지이율 2.3%'
+        for quote, field, expected in (
+            ('초기 목표 자산은 0원', 'initial_goal_assets_krw', 0),
+            ('월 납입액은 0원', 'monthly_contribution_krw', 0),
+            ('중도해지이율 2.3%', 'assumed_early_termination_rate_pct', D('2.3')),
+        ):
+            with self.subTest(quote=quote):
+                self.assertEqual(quote_value(quote, field, (source,)), expected)
+
+    def test_goal_and_termination_labels_reject_other_fields_and_truncated_amounts(self):
+        from agent.node_agents.fund_agent.runtime.tool_manager import quote_value
+
+        cases = (
+            ('초기 목표 자산은 0원', 'target_amount_krw', '초기 목표 자산은 0원'),
+            ('월 납입액은 0원', 'initial_goal_assets_krw', '월 납입액은 0원'),
+            ('초기 목표 자산은 30만 원', 'initial_goal_assets_krw', '초기 목표 자산은 1억 30만 원'),
+            ('중도해지이율 2.3%', 'annual_rate_pct', '중도해지이율 2.3%'),
+            ('중도해지이율 2.3%', 'assumed_early_termination_rate_pct', '중도해지이율 12.3%'),
+        )
+        for quote, field, source in cases:
+            with self.subTest(quote=quote, field=field), self.assertRaises(Blocked):
+                quote_value(quote, field, (source,))
+
     def test_quote_suffix_rejected(self):
         x=run_calculations(req(user_query='월 50만 원 24개월'),[call('calculate_savings_principal',{'monthly_contribution_krw':{'quote':'0만 원'},'term_months':{'quote':'24개월'}})])
         self.assertEqual(x['status'],'needs_input')
