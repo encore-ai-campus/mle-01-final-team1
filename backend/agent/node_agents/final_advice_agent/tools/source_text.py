@@ -14,7 +14,7 @@ LABELS = {
     'min_age': '자료상 최소 연령',
     'max_age': '자료상 최대 연령',
     'benefit_description': '자료상 지원 내용 및 조건',
-    'policy_description': '정책 공시 설명',
+    'policy_description': '정책 자료 설명',
     'eligible_member': '공시상 가입 대상',
     'special_condition': '공시상 우대 및 특별 조건',
     'additional_note': '공시상 추가 유의사항',

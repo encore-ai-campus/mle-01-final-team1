@@ -34,3 +34,8 @@ def semantic_routing_enabled(environ: Mapping[str, str] | None = None) -> bool:
     return source.get('SUPERVISOR_SEMANTIC_ROUTING_ENABLED', '').strip().lower() not in {
         '0', 'false', 'no', 'off',
     }
+
+
+def decision_mode() -> str:
+    """Fixed production Decision mode; no environment override."""
+    return 'structured'

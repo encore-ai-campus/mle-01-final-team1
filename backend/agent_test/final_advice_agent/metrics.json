@@ -16,5 +16,6 @@
     "metric_leaders",
     "template_bindings"
   ],
-  "note": "Final Advice v7 isolated evaluation; v3 gold, weights and threshold unchanged. Independent scoped comparison basis, metric-only leaders, partial conditional safety and single-model invocation are audited. Prior composite scores are not directly comparable."
+  "evaluation_contract": "agent_eval.v7_3_advice",
+  "note": "Final Advice isolated evaluation. Existing weights and threshold retained; critical answer presence gate, strict prose evidence and delivery-conditioned diagnostics added. Gold semantic criteria clarified; compare only matching gold, metrics and contract versions."
 }

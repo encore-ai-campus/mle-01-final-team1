@@ -4,6 +4,8 @@ from collections import Counter
 from ..common.metrics import check
 from .strict_observation import loaded_templates
 from .reuse_evaluation import first_ids_match, RUNTIME_VERSION
+from .split_evaluation import RUNTIME_VERSION as SPLIT_RUNTIME_VERSION
+from .structured_evaluation import RUNTIME_VERSION as STRUCTURED_RUNTIME_VERSION, raw_ids_match
 
 FIXTURE_BLOCKING_CODES = frozenset({
     'LOCKED_REQUIRED_CONTEXT_UNAVAILABLE', 'SCOPED_CONTEXT_NOT_AVAILABLE',
@@ -27,7 +29,10 @@ def observe_primary_ids(expected, actual, metrics):
     choices = raw.get('selections') if isinstance(raw, dict) else None
     if not isinstance(choices, list) or any(not isinstance(c, dict) or not isinstance(c.get('template_id'), str) for c in choices):
         return
-    if actual.get('runtime_version') == RUNTIME_VERSION:
+    if actual.get('runtime_version') == STRUCTURED_RUNTIME_VERSION:
+        metrics['primary_template_id_exact_match'] = float(raw_ids_match(alternatives, [c['template_id'] for c in choices]))
+        return
+    if actual.get('runtime_version') in {RUNTIME_VERSION, SPLIT_RUNTIME_VERSION}:
         metrics['primary_template_id_exact_match'] = float(first_ids_match(
             alternatives, [c['template_id'] for c in choices], actual.get('semantic_reuse')))
         return

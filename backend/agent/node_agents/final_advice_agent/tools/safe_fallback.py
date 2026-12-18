@@ -4,28 +4,12 @@ import re
 
 from agent.contracts.search_spec import compare
 from .response_builder import _resolve_token
-from ..scenario_synthesis.metrics import SCOPED_METRIC_LABELS
+from .metric_display import METRIC_LABELS as METRIC_LABELS
 from .source_text import safe_source_text
 from agent.node_agents.search.catalog_conditions import catalog_records, public_condition_summary
 
-METRIC_LABELS={
-    'principal_krw':'원금','monthly_contribution_krw':'월 납입액','gross_interest_krw':'세전 이자',
-    'net_interest_krw':'세후 이자','gross_maturity_krw':'세전 만기액','net_maturity_krw':'세후 만기액',
-    'projected_net_worth_krw':'예상 순자산','projected_total_assets_krw':'예상 총자산',
-    'projected_total_debt_krw':'예상 부채','net_worth_krw':'순자산','ending_cash_krw':'예상 가용 현금',
-    'total_assets_krw':'총자산','total_debt_krw':'총부채','monthly_surplus_krw':'월 잉여액',
-    'monthly_deficit_krw':'월 부족액','new_savings_capacity_krw':'신규 저축 가능액',
-    'projected_goal_amount_krw':'예상 목표 금액','funding_gap_krw':'목표 부족액',
-    'required_monthly_contribution_krw':'필요 월 납입액','achievement_pct':'예상 달성률',
-    'total_product_interest_krw':'예상 상품 이자','total_loan_interest_krw':'예상 대출 이자',
-    'total_cash_support_krw':'예상 현금 지원','base_rate':'기본금리','max_rate':'최고금리',
-    'min_rate':'최저금리','average_rate':'평균금리','term_months':'상품 기간',
-    'horizon_months':'평가 기간','months':'기간','support_amount_krw':'자료상 지원액',
-    'monthly_limit_krw':'월 한도','min_subscription_amount_krw':'최소 가입 금액',
-}
 
 
-METRIC_LABELS.update(SCOPED_METRIC_LABELS)
 
 RATE_TERM = re.compile(r'(?<![\d.])([1-9][0-9]{0,2})\s*개월(?:\s*(이상|이하|초과|미만))?')
 RATE_TERM_RANGE = re.compile(r'(?<![\d.])([1-9][0-9]{0,2})\s*(?:개월\s*)?[~∼～–-]\s*([1-9][0-9]{0,2})\s*개월')
@@ -149,7 +133,7 @@ def fallback_draft(resolved, *, lookup=False):
         # Prefer exact policy details and known financial metrics. Full descriptions, never truncated.
         chosen=related[:8]; limited=limited or len(related)>len(chosen)
         lines=[public_condition_summary(item.get('internal',{}).get('candidate',{}))]
-        lines.extend('- [['+k+']]' if items[k]['kind']=='T' else '- '+METRIC_LABELS.get(items[k]['payload']['name'],'자료상 지표')+': [['+k+']]' for k in chosen)
+        lines.extend('- [['+k+']]' for k in chosen)
         append('[['+key+']]',lines,[key,*chosen])
     # Other accepted metrics/facts and their display-only references, separated by task/scenario.
     for tid in resolved.accepted:
@@ -176,7 +160,7 @@ def fallback_draft(resolved, *, lookup=False):
                 if lookup:
                     label = LOOKUP_LABELS.get(p.get('field'), label)
                     lookup_groups.setdefault(label, []).append(key)
-                lines.append('- '+label+': [['+key+']]');keys.append(key)
+                lines.append('- [['+key+']]' if kind == 'M' else '- '+label+': [['+key+']]');keys.append(key)
             elif kind in ('S','G','A','R'):
                 keys.append(key)
         if len(keys)>80: limited=True;keys=keys[:80]
@@ -207,7 +191,7 @@ def fallback_draft(resolved, *, lookup=False):
     if any(v['kind']=='C' and v['context']['agent']=='policy' and catalog_records(v.get('internal',{}).get('candidate',{})) is None for v in items.values()):
         warnings.append('정책의 미확인 항목은 공식 안내를 참고해 주세요.')
     if lookup:
-        message = '공개 자료에서 확인한 내용입니다.' if used else '조회한 자료에서 요청하신 정보를 찾지 못했습니다.'
+        message = '조회 자료에서 확인한 내용입니다.' if used else '조회한 자료에서 요청하신 정보를 찾지 못했습니다.'
         return {'summary':message,'sections':sections,'warnings':warnings}
     return {'summary':'검수된 후보와 계산 결과를 정리했습니다.',
             'sections':sections,'warnings':warnings}
