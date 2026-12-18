@@ -143,7 +143,7 @@ def run(case, opts):
     from agent.supervisor.engine.runtime import as_jsonable
     from agent.supervisor.supervisor_main import Supervisor
     from agent.supervisor.services.ports import SupervisorPorts
-    from agent.graph.execution_policy import ExecutionBudget
+    from ..common.evaluation_budget import standalone_budget
 
     log = current_trace()
     inp = deepcopy(case['input'])
@@ -213,7 +213,7 @@ def run(case, opts):
     model = OfflineDecider()
     offline_selector = OfflineSelector() if opts.mode == 'fixture' else None
     decision_stages = []
-    budget = ExecutionBudget.from_env() if opts.mode == 'live' else None
+    budget = standalone_budget(opts) if opts.mode == 'live' else None
     def decide(context):
         planner_contexts.append(deepcopy(context.get('semantic_selection') or context.get('template_guidance') or {}))
         return log.call('supervisor.planner', model, context, input_data=planner_contexts[-1],

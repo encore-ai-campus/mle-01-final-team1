@@ -197,6 +197,15 @@ def grade_record(results, expected, memory, checks):
 
 
 def run(case, opts):
+    """Each live evaluation has its own budget; fixtures never borrow one."""
+    from agent.graph.execution_policy import budget_scope
+    from ..common.evaluation_budget import standalone_budget
+    budget = standalone_budget(opts) if opts.mode == 'live' else None
+    with budget_scope(budget):
+        return _run(case, opts, budget=budget)
+
+
+def _run(case, opts, *, budget):
     """No golden answer is passed into a production model, adapter or I/O double."""
     from agent.supervisor.services.unified_context_adapter import bind_supervisor_context_port
     log = current_trace()
@@ -259,6 +268,8 @@ def run(case, opts):
            'postgres_isolation_measured': False, 'storage': 'synthetic_owner_scoped'}
     metrics = {**{k: float(v) for k, v in counts.items()},
                'contract_check_accuracy': sum(c['status'] == 'pass' for c in checks) / len(checks) if checks else None}
+    if budget is not None:
+        obs['execution_budget'] = budget.report()
     rec = record(case, actual, checks, metrics=metrics, observations=obs)
     if models.errors:
         rec.update(status='execution_error', error_stage='profile_model', error_type='ProfileModelFailure')

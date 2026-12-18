@@ -14,6 +14,8 @@ import json
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from agent.graph.execution_policy import BudgetExceeded, model_open
+
 from agent.contracts.search_spec import (
     FACT_FIELDS, MODES, POLICY_FIELDS, POLICY_SORT, PRODUCT_FIELDS, PRODUCT_SORT,
     TARGETS, KEYS, REF_FIELDS, SearchSpecError, normalize_spec, spec_schema,
@@ -364,6 +366,13 @@ class AutoPlanner:
         self.last_error_codes = []
         self.last_repairs = []
         self.usage = {}
+
+        def open_attempt(req, *, timeout):
+            # Count a transport attempt only after the shared budget admits it.
+            self.calls += 1
+            self.last_calls += 1
+            return urlopen(req, timeout=timeout)
+
         for attempt in range(2):
             context = {'domain': domain, 'question': question}
             if objective and objective.strip() != question.strip():
@@ -382,10 +391,9 @@ class AutoPlanner:
                     'tool_choice': {'type': 'function', 'name': 'build_search_plan'}, 'parallel_tool_calls': False, 'store': False}
             req = Request('https://api.openai.com/v1/responses', data=json.dumps(body, ensure_ascii=False).encode('utf-8'),
                           headers={'Authorization': 'Bearer ' + self.selector.api_key, 'Content-Type': 'application/json'}, method='POST')
-            self.calls += 1
-            self.last_calls += 1
             try:
-                with urlopen(req, timeout=self.selector.timeout) as response:
+                with model_open(req, timeout=self.selector.timeout, role=domain + '_planner',
+                                opener=open_attempt) as response:
                     try:
                         data = json.load(response)
                     except (ValueError, TypeError):
@@ -399,6 +407,8 @@ class AutoPlanner:
                 plan = _validate_auto_plan(domain, data, props, repairs)
                 self.last_repairs = repairs
                 return {**plan, 'repairs': repairs}
+            except BudgetExceeded as exc:
+                raise ValueError('PLAN_' + str(exc)) from None
             except HTTPError as exc:
                 raise ValueError('PLAN_OPENAI_HTTP_' + str(exc.code)) from None
             except (URLError, TimeoutError, OSError):

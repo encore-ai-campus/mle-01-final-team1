@@ -109,11 +109,14 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
             write_index(report_dir,run_id,summaries);continue
         graph_suite = agent == 'e2e' and bool(cases) and all(c['kind'] == 'graph_e2e' for c in cases)
         if graph_suite:
-            opts = replace(opts, judge=False)
+            from .evaluation_budget import graph_budget_mode
+            opts = replace(opts, judge=False, graph_budget_mode=graph_budget_mode(opts.graph_budget_mode))
         meta={'agent':agent,'mode':opts.mode,'run_id':run_id,'planned_cases':len(cases),'planned_official':sum(c['gold_status'] in {'approved','frozen'} for c in cases),'planned_judged_subset':sum(c['gold_status'] in {'approved','frozen'} and c.get('evaluation',{}).get('judgment_scope')=='judged_subset' for c in cases),'case_ids':[c['case_id'] for c in cases],'gold_hash':digest(cases),'metrics_hash':digest(config),'commit':sha,'baseline_tree':'633b832ba9882dabe07aca72f3a8bd09789a53fa','compatibility_base_commit':'67895d796e9b10297e1d3218addc0d2923528e94','evaluation_contract':{'supervisor':'agent_eval.v7_3_semantic_reuse','final_advice_agent':'agent_eval.v7_2_advice'}.get(agent,'agent_eval.v3'),'trace_level':opts.trace_level,'data_version_attestation':opts.data_version,'catalog_fingerprint':opts.catalog_fingerprint,'catalog_fingerprint_error':snapshot_error,'judge_enabled':opts.judge,'judge_model':opts.judge_model,'model_config':{k:os.getenv(k) for k in ('OPENAI_MODEL','SUPERVISOR_DECISION_MODEL','SUPERVISOR_PLANNING_MODEL','FUND_MODEL','FINAL_ADVICE_MODEL','FINAL_ADVICE_OPENAI_MODEL') if os.getenv(k)},'started_at':now(),'status':'running'}
         if graph_suite:
             from ..e2e.graph_checks import VERSION
+            from .evaluation_budget import graph_budget_settings
             meta['evaluation_contract'] = VERSION
+            meta['graph_budget'] = graph_budget_settings(opts.graph_budget_mode)
             meta['source_identity'] = source_identity(REPO)
         if agent == 'supervisor':
             from agent.supervisor.services.llm.model_settings import decision_mode
@@ -222,5 +225,7 @@ def compare(agent,mode):
     if len(runs)<2:return {'agent':agent,'status':'not_enough_runs'}
     (new,nm),(old,om)=runs; a=read(new/'metrics.json');b=read(old/'metrics.json')
     same=all(nm.get(k)==om.get(k) for k in ('gold_hash','metrics_hash','data_version_attestation','judge_enabled','judge_model','mode','evaluation_contract','trace_level'))
+    if agent == 'e2e':
+        same = same and all(nm.get(k) == om.get(k) for k in ('graph_budget', 'catalog_fingerprint', 'model_config'))
     common=set(a.get('metrics',{}))&set(b.get('metrics',{}));deltas={k:{'old':b['metrics'][k],'new':a['metrics'][k],'delta':a['metrics'][k]['mean']-b['metrics'][k]['mean']} for k in sorted(common) if a['metrics'][k]['n']==b['metrics'][k]['n']} if same else {}
     return {'agent':agent,'old':om['run_id'],'new':nm['run_id'],'comparable':same,'metric_deltas':deltas,'note':'Only equal golden, metric policy, mode, snapshot and judge settings can be compared. Equal per-metric n is required.'}
