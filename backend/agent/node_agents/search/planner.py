@@ -15,7 +15,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from agent.contracts.search_spec import (
-    FACT_FIELDS, POLICY_FIELDS, POLICY_SORT, PRODUCT_FIELDS, PRODUCT_SORT,
+    FACT_FIELDS, MODES, POLICY_FIELDS, POLICY_SORT, PRODUCT_FIELDS, PRODUCT_SORT,
     TARGETS, KEYS, REF_FIELDS, SearchSpecError, normalize_spec, spec_schema,
 )
 from agent.contracts.retrieval import STRATEGIES
@@ -206,7 +206,8 @@ def _repair_known_slips(domain, raw, repairs):
     if not (isinstance(targets, list) and targets and all(
             isinstance(t, dict) and isinstance(t.get('kind'), str) and t['kind'].endswith('_name') for t in targets)):
         return spec
-    if spec.get('mode') in ('recommendations', 'mixed'):
+    if spec.get('mode') in ('recommendations', 'mixed') or spec.get('mode') not in MODES:
+        # 허용 목록 밖의 모드('eligibility' 등)도 이름 지정 대상이면 사실 조회다.
         for key in _FACTS_FORBIDDEN:
             spec.pop(key, None)
         spec['mode'] = 'facts'
@@ -215,6 +216,12 @@ def _repair_known_slips(domain, raw, repairs):
         if retrieval and retrieval.get('purpose') == 'recommendation':
             retrieval.pop('purpose')
         repairs.append('PLAN_REPAIRED:NAMED_TARGET_TO_FACTS')
+    elif any(key in spec for key in _FACTS_FORBIDDEN):
+        # 사실 조회인데 추천용 필드(상품 종류·필터·정렬·의미 검색어)가 섞이면 검증에서
+        # SEARCH_SPEC_FACTS_ONLY로 반복 실패한다. 대상은 이름으로 정해져 있으니 지운다.
+        for key in _FACTS_FORBIDDEN:
+            spec.pop(key, None)
+        repairs.append('PLAN_REPAIRED:NAMED_TARGET_FACTS_EXTRA_DROPPED')
     if retrieval and (retrieval.get('keywords') or retrieval.get('target_regions')
                       or retrieval.get('strategy') in _LEXICAL_STRATEGIES):
         retrieval.pop('keywords', None)

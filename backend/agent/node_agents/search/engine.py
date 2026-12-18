@@ -490,7 +490,11 @@ class SearchAgent:
                       'warnings':[w for w in result.get('warnings',[]) if w.isupper()][:8]}
             try: retry=self.plan({**payload,'search_spec':request},feedback=feedback)
             except (SearchSpecError,ValueError,TypeError,KeyError): retry={'specs':[]}
-            alternative=next((s for s in retry['specs'] if s!=spec and s['mode']==spec['mode']),None)
+            # 요청이 모드를 정하지 않았고 첫 결과가 비었으면 모드가 달라도 받는다. 첫 계획이
+            # 실패해 규칙 기본 계획(추천)으로 갔을 때, 재계획이 낸 이름 지정 사실 조회를 버리지 않는다.
+            empty=not (result['data'].get('candidates') or result['data'].get('facts'))
+            mode_free=not request.get('mode') and empty
+            alternative=next((s for s in retry['specs'] if s!=spec and (mode_free or s['mode']==spec['mode'])),None)
             if alternative is None: warnings.append('SEARCH_SELF_RECOVERY_NO_ALTERNATIVE')
             else:
                 second=self._execute(_planned_payload(payload,request,alternative),config)

@@ -187,6 +187,39 @@ def test_agent_recovers_once_from_its_own_failed_plan():
     assert 'SEARCH_SELF_RECOVERED' in out['warnings']
 
 
+class FailingFirstPlanner(Planner):
+    """첫 계획은 검증에 실패하고(규칙 기본 계획으로 감), 재계획은 이름 지정 사실 조회를 낸다."""
+    def __call__(self, domain, question, *, objective=None, request=None, feedback=None):
+        if feedback is None:
+            self.calls.append({'question': question, 'request': deepcopy(request), 'feedback': None})
+            raise ValueError('PLAN_CONTRACT_INVALID:SEARCH_SPEC_FACTS_ONLY')
+        return super().__call__(domain, question, objective=objective, request=request, feedback=feedback)
+
+
+def _unmoded(question=KAKAO):
+    return {**_payload({'planning': 'agent'}, question), 'candidate_limit': 3}
+
+
+def test_recovery_accepts_named_facts_after_rules_fallback_found_nothing():
+    # P-023: 첫 계획 실패 → 규칙 기본 계획(추천)이 0건 → 재계획의 이름 지정 사실 조회가
+    # 모드가 다르다는 이유로 버려졌다. 요청이 모드를 정하지 않았으면 받아서 비교한다.
+    searcher, planner = Searcher(), FailingFirstPlanner()
+    out = _agent(searcher, planner).invoke(_unmoded())
+    assert len(searcher.requests) == 2
+    assert searcher.requests[0]['search_spec']['mode'] == 'recommendations'
+    assert out['data']['search_meta']['plan_source'] == 'agent_recovery'
+    assert out['data']['search_meta']['executed_spec']['mode'] == 'facts'
+    assert 'SEARCH_SELF_RECOVERED' in out['warnings'] and out['data']['facts']
+
+
+def test_recovery_keeps_supervisor_mode():
+    # Supervisor가 추천 모드를 정했으면 모드가 다른 재계획은 여전히 쓰지 않는다.
+    searcher, planner = Searcher(), FailingFirstPlanner()
+    request = delegate_spec('product', {'mode': 'recommendations', 'product_types': ['savings']})
+    out = _agent(searcher, planner).invoke({**_payload(request), 'candidate_limit': 3})
+    assert len(searcher.requests) == 1 and 'SEARCH_SELF_RECOVERED' not in out['warnings']
+
+
 def test_without_a_planning_model_the_agent_uses_its_rules_plan():
     searcher = Searcher()
     out = _agent(searcher, None).invoke(_payload(DELEGATED))

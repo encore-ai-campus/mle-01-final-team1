@@ -132,6 +132,37 @@ def test_named_policy_in_mixed_mode_becomes_facts():
     assert repairs == ['PLAN_REPAIRED:NAMED_TARGET_TO_FACTS', 'PLAN_REPAIRED:NAMED_TARGET_LEXICAL_DROPPED']
 
 
+@pytest.mark.parametrize('domain,extra', [
+    # 이름 지정 사실 조회에 상품 종류·필터를 덧붙여 SEARCH_SPEC_FACTS_ONLY로 반복 실패
+    ('product', {'product_types': ['savings'], 'filters': [{'field': 'term_months', 'op': 'eq', 'value': 12}]}),
+    # 정책 사실 조회에 의미 검색어를 덧붙임
+    ('policy', {'semantic_query': '청년 재무상담 지원'}),
+])
+def test_named_facts_plan_drops_recommendation_fields(domain, extra):
+    kind = 'product_name' if domain == 'product' else 'policy_name'
+    spec = {'mode': 'facts', 'targets': [{'kind': kind, 'name': '이름 지정 대상'}], 'fact_fields': [f'{domain}_name'], **extra}
+    repairs = []
+    out = _validate_auto_plan(domain, _response(spec), {}, repairs)['search_specs'][0]
+    assert out['mode'] == 'facts' and out['targets'] == spec['targets']
+    assert not set(extra) & set(out)
+    assert repairs == ['PLAN_REPAIRED:NAMED_TARGET_FACTS_EXTRA_DROPPED']
+
+
+def test_named_target_with_unknown_mode_becomes_facts():
+    # 허용 목록 밖의 모드(SEARCH_SPEC_INVALID_MODE)도 이름 지정 대상이면 사실 조회다.
+    spec = {'mode': 'eligibility', 'targets': [{'kind': 'policy_name', 'name': '청년드림은행'}], 'fact_fields': ['policy_name']}
+    repairs = []
+    out = _validate_auto_plan('policy', _response(spec), {}, repairs)['search_specs'][0]
+    assert out['mode'] == 'facts' and {'policy_name', 'application_status'} <= set(out['fact_fields'])
+    assert repairs == ['PLAN_REPAIRED:NAMED_TARGET_TO_FACTS']
+
+
+def test_unknown_mode_without_named_target_still_fails():
+    spec = {'mode': 'eligibility', 'semantic_query': '청년 재무상담'}
+    with pytest.raises(PlanContractIssue):
+        _validate_auto_plan('policy', _response(spec), {})
+
+
 class _RepairingPlanner:
     def __call__(self, domain, question, **kwargs):
         return {'search_specs': [{'mode': 'facts', 'targets': [{'kind': 'product_name', 'name': 'NH1934월복리적금'}],
