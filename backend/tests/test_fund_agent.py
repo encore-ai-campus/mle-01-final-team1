@@ -671,6 +671,17 @@ class AdapterAndAgentTests(unittest.TestCase):
                 result = run_fund_agent(req(user_query=changed, objective=changed), model=Model(include_keep=False))
                 self.assertFalse(any(c['tool'] == 'calculate_savings_maturity' for c in result['data']['calculations']))
 
+        for include_keep in (True, False):
+            with self.subTest(include_keep=include_keep):
+                result = run_fund_agent(req(
+                    user_query=comparison + ' 신규 적금에는 매달 20만 원씩 납입합니다.',
+                    objective=comparison,
+                ), model=Model(include_keep=include_keep))
+                savings = [c for c in result['data']['calculations']
+                           if c['tool'] == 'calculate_savings_maturity']
+                self.assertEqual(len(savings), int(include_keep))
+                self.assertNotIn('신규 적금에도 기존과 같은 월 납입액을 적용한 가정입니다.', result['warnings'])
+
     def test_quote_parses_stated_switch_rates_and_comparison_horizon(self):
         from agent.node_agents.fund_agent.runtime.tool_manager import quote_value
 

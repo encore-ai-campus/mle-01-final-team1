@@ -9,6 +9,7 @@ from typing import Any, Callable
 from .core import Blocked, json_value
 from .tool_manager import ToolManager
 from .result_view import RESULT_SCHEMA_VERSION
+from agent.consultation.amounts import MONEY, parse_money
 from agent.consultation.recovery import MATURITY_TOOLS,bind_maturity_candidate,candidate_maturity_call
 from agent.consultation.scope import deterministic_calls, switch_calls, trusted_roadmap_call, KEEP_MARKER, SWITCH_WARNING
 
@@ -424,6 +425,12 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
                     new_rate = manager.resolve(new_args['annual_rate_pct'], 'annual_rate_pct', [])
                     old_term = manager.resolve(keep_args['term_months'], 'term_months', [])
                     horizon = manager.resolve(new_args['term_months'], 'term_months', [])
+                    # A second amount can belong to the new savings plan.
+                    same_amount_supported = all(
+                        parse_money(match[0]) == monthly
+                        for text in manager.texts
+                        for match in re.finditer(MONEY, text)
+                    )
                     if refund_only and not issues:
                         paid = re.findall(r'\bpaid_months\s*=\s*(\d+\s*개월)', objective)
                         early_rates = re.findall(r'\bet_rate_pct\s*=\s*(\d+(?:\.\d+)?\s*%)', objective)
@@ -441,7 +448,7 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
                             issues = [True]
                 except (Blocked, ValueError, TypeError, KeyError):
                     issues = [True]
-                if (not issues and model.monthly_contribution_krw == monthly
+                if (not issues and same_amount_supported and model.monthly_contribution_krw == monthly
                         and model.annual_rate_pct == old_rate and old_rate != new_rate
                         and model.term_months == old_term and horizon < old_term
                         and model.interest_type == 'simple' and model.contribution_timing == 'beginning'):
