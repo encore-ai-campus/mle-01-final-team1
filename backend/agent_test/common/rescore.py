@@ -31,6 +31,8 @@ def rescore(source, out=None):
         if any(old.get(key) != case[key] for key in ('question', 'input', 'expected')):
             raise ValueError('Source question/input/answer mismatch: ' + cid + '; run the current gold again')
         actual = deepcopy(old.get('actual'))
+        if isinstance(actual, dict) and actual.get('runtime_version') in {'strict_v7_4_split_extraction', 'strict_v7_5_structured_input', 'strict_v7_6_stability'}:
+            raise ValueError('Split/structured results require their original versioned evaluator; legacy v7.2 rescore is not comparable')
         obs = deepcopy(old.get('observations') or {})
         obs.update(source='historical_record', original_mode=old.get('mode'), judge_calls=0)
         checks, metrics, issue = [], {}, None

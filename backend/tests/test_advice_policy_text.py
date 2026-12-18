@@ -149,9 +149,31 @@ class PolicyTextTests(unittest.TestCase):
     def test_t_token_must_be_declared(self):
         r,_=compose(policy_state(),draft('[[T0001]]',['C0001']));self.assertEqual(r['diagnostics']['code'],'UNDECLARED_TEXT_REFERENCE')
 
-    def test_summary_and_warning_raw_numbers_rejected(self):
-        for d,field in ((draft('[[C0001]]',['C0001'],summary='20만원 지원'),'summary'),(draft('[[C0001]]',['C0001'],warnings=['24개월 지원']),'warnings[0]')):
-            r,_=compose(policy_state(),d);self.assertEqual(r['diagnostics']['error_details']['field'],field)
+    def test_summary_raw_number_recovered(self):
+        s = policy_state()
+        d = draft('[[C0001]]', ['C0001'], summary='20만원 지원')
+        r, capture = compose(s, d)
+
+        self.assertEqual(r['status'], POLICY_STATUS)
+        self.assertNotIn('20만원', r['final_advice']['summary'])
+        self.assertEqual(
+            r['diagnostics']['draft_recovery'][0]['field'],
+            'summary',
+        )
+        self.assertEqual(len(capture), 1)
+        self.assertEqual(capture[0]['sections'], d['sections'])
+        verified_view(s, r, capture)
+
+    def test_warning_raw_number_rejected(self):
+        d = draft('[[C0001]]', ['C0001'], warnings=['24개월 지원'])
+        r, _ = compose(policy_state(), d)
+
+        self.assertEqual(r['status'], 'failed')
+        self.assertIsNone(r['final_advice'])
+        self.assertEqual(
+            r['diagnostics']['error_details']['field'],
+            'warnings[0]',
+        )
 
     def test_raw_link_and_written_money_still_rejected(self):
         for body in ('https://example.invalid/policy','이십만원 지원 확정','[[T1234]]'):

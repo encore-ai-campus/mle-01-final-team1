@@ -8,6 +8,8 @@ from datetime import datetime
 import re
 import unicodedata
 
+from .history_reference import relative_lookup_category
+
 CATEGORIES = {'적금': 'savings', '예금': 'deposit', '전세자금대출': 'loan',
               '전세대출': 'loan', '대출': 'loan', '청년정책': 'youth_policy', '정책': 'youth_policy'}
 DOMAINS = {'savings': 'product', 'deposit': 'product', 'loan': 'product', 'youth_policy': 'policy'}
@@ -33,10 +35,19 @@ def latest_strategy(reference):
     m = re.fullmatch(r'(?:지난번|저번|이전에|전에|예전에|최근에|과거에)(?:추천해준|추천받은|추천했던|추천한|안내한|알려준)?'
                      r'(적금|예금|전세자금대출|전세대출|대출|청년정책|정책)'
                      r'(?:알려줘|다시알려줘|과비교|와비교|과비교해줘|와비교해줘)?', q.rstrip('?!.,'))
-    if not m:
+    category = m[1] if m else relative_lookup_category(q, CATEGORIES)
+    if not category:
         return {}
-    return {'kind': 'latest_recommendation', 'recommendation_category': CATEGORIES[m[1]],
+    return {'kind': 'latest_recommendation', 'recommendation_category': CATEGORIES[category],
             'memory_types': ['recommendation'], 'latest': True}
+
+
+def latest_lookup_strategy(reference):
+    """Complete relative public lookup, not a partial span or new advice."""
+    q = compact(reference)
+    if not relative_lookup_category(q, CATEGORIES, lookup_only=True):
+        return {}
+    return latest_strategy(reference)
 
 
 def _safe_text(value, maximum):

@@ -50,75 +50,183 @@ def _eq_value(v):
     return n if n is not None else v if isinstance(v,str) else None
 
 
-def _compatible_metrics(group, resolved):
+def _metric_compatibility_reason(group, resolved):
+    """Explain the same compatibility gates; do not authorize new comparisons."""
     items = [resolved.items[key] for key in group]
-    payloads = [x['payload'] for x in items]
+    payloads = [item['payload'] for item in items]
     tool = items[0]['internal']['tool']
     period_key, base_fields, allowed = _RULES[tool]
-    if payloads[0]['name'] not in allowed: return False
-    for field in ('name','unit','value_kind','amount_basis','as_of'):
-        vals=[m.get(field) for m in payloads]
-        if len(set(vals))!=1: return False
-    if not text(payloads[0].get('as_of')) or payloads[0]['value_kind']!='assumed': return False
-    if any(p.get('feasible') is False for p in payloads): return False
-    if tool == 'calculate_scoped_reallocation' and any(p.get('feasible') is not True for p in payloads): return False
-    # A common declared horizon must actually match the calculation input, not just a scenario label.
-    expected=[s.get('horizon_months') for s in resolved.scenarios]
-    if not expected or any(type(x) is not int or x<=0 for x in expected) or len(set(expected))!=1: return False
-    inputs=[i['internal']['inputs'] for i in items]
-    if any(number(x.get(period_key))!=number(expected[0]) for x in inputs): return False
+    if payloads[0]['name'] not in allowed:
+        return 'UNSUPPORTED_METRIC'
+    reason_by_field = {
+        'name': 'METRIC_MISMATCH', 'unit': 'UNIT_MISMATCH',
+        'value_kind': 'VALUE_KIND_MISMATCH', 'amount_basis': 'AMOUNT_BASIS_MISMATCH',
+        'as_of': 'DATE_MISMATCH',
+    }
+    for field, reason in reason_by_field.items():
+        if len(set(m.get(field) for m in payloads)) != 1:
+            return reason
+    if not text(payloads[0].get('as_of')):
+        return 'MISSING_DATE'
+    if payloads[0]['value_kind'] != 'assumed':
+        return 'UNVERIFIED_COMPARISON_ASSUMPTION'
+    if any(p.get('feasible') is False for p in payloads):
+        return 'FEASIBILITY_FAILED'
+    if tool == 'calculate_scoped_reallocation' and any(p.get('feasible') is not True for p in payloads):
+        return 'FEASIBILITY_UNCONFIRMED'
+    expected = [s.get('horizon_months') for s in resolved.scenarios]
+    if not expected or any(type(x) is not int or x <= 0 for x in expected):
+        return 'MISSING_HORIZON'
+    if len(set(expected)) != 1:
+        return 'HORIZON_MISMATCH'
+    inputs = [item['internal']['inputs'] for item in items]
+    if any(number(x.get(period_key)) is None for x in inputs):
+        return 'MISSING_CALCULATION_PERIOD'
+    if any(number(x.get(period_key)) != number(expected[0]) for x in inputs):
+        return 'CALCULATION_PERIOD_MISMATCH'
     for field in base_fields:
-        values=[_eq_value(x.get(field)) for x in inputs]
-        if any(v is None for v in values) or len(set(values))!=1: return False
-    # If a maturity convention is present, all branches must disclose the
-    # same convention. Never compare fixed-rate results using mixed tax or
-    # interest assumptions. Legacy results lacking the optional fields retain
-    # existing behavior, but an asymmetrically missing value is not compatible.
+        values = [_eq_value(x.get(field)) for x in inputs]
+        if any(v is None for v in values):
+            return 'MISSING_COMMON_INPUT:' + field
+        if len(set(values)) != 1:
+            return 'COMMON_INPUT_MISMATCH:' + field
     if tool in ('calculate_deposit_maturity', 'calculate_savings_maturity'):
         for field in _MATURITY_CONVENTIONS:
             if any(field in x for x in inputs):
-                if not all(field in x for x in inputs) or any(x[field] != inputs[0][field] for x in inputs[1:]):
-                    return False
-    # Even when no saved baseline_ref exists, compare same-turn explicit starting inputs only.
-    # Net/gross mixing is disallowed; projections must have an explicit tax basis.
-    if tool=='project_future_assets' and (payloads[0].get('amount_basis') not in ('gross','net') or any(p.get('feasible') is not True for p in payloads)): return False
-    if tool=='solve_savings_goal' and payloads[0].get('amount_basis') not in ('gross','net'): return False
-    return True
+                if not all(field in x for x in inputs):
+                    return 'MISSING_CONVENTION:' + field
+                if any(x[field] != inputs[0][field] for x in inputs[1:]):
+                    return 'CONVENTION_MISMATCH:' + field
+    if tool == 'project_future_assets':
+        if payloads[0].get('amount_basis') not in ('gross', 'net'):
+            return 'MISSING_AMOUNT_BASIS'
+        if any(p.get('feasible') is not True for p in payloads):
+            return 'FEASIBILITY_UNCONFIRMED'
+    if tool == 'solve_savings_goal' and payloads[0].get('amount_basis') not in ('gross', 'net'):
+        return 'MISSING_AMOUNT_BASIS'
+    return None
+
+
+def _compatible_metrics(group, resolved):
+    return _metric_compatibility_reason(group, resolved) is None
+
+
+_COMPARISON_REASON = {
+    'UNSUPPORTED_METRIC': '현재 비교 계약이 해당 지표의 차액을 허용하지 않습니다.',
+    'METRIC_MISMATCH': '계산 지표의 종류가 서로 다릅니다.',
+    'UNIT_MISMATCH': '비교 단위가 서로 다릅니다.',
+    'VALUE_KIND_MISMATCH': '실제·가정·추정 등 결과의 기준이 서로 다릅니다.',
+    'AMOUNT_BASIS_MISMATCH': '세전·세후 등 금액 기준이 서로 다릅니다.',
+    'DATE_MISMATCH': '계산 기준일이 서로 다릅니다.',
+    'MISSING_DATE': '계산 기준일을 확인할 수 없습니다.',
+    'UNVERIFIED_COMPARISON_ASSUMPTION': '비교에 필요한 가정 기준이 확인되지 않았습니다.',
+    'FEASIBILITY_FAILED': '일부 전략은 현재 입력 조건에서 실행 불가로 계산되었습니다.',
+    'FEASIBILITY_UNCONFIRMED': '일부 전략의 실행 가능성이 확인되지 않았습니다.',
+    'MISSING_HORIZON': '공통 평가 기간을 확인할 수 없습니다.',
+    'HORIZON_MISMATCH': '전략별 평가 기간이 서로 다릅니다.',
+    'MISSING_CALCULATION_PERIOD': '원본 계산 기간이 확인되지 않았습니다.',
+    'CALCULATION_PERIOD_MISMATCH': '원본 계산 기간이 공통 평가 기간과 일치하지 않습니다.',
+    'MISSING_AMOUNT_BASIS': '세전·세후 등 금액 기준이 확인되지 않았습니다.',
+    'MISSING_UNIQUE_METRIC': '각 전략에 동일한 고유 계산 지표가 확인되지 않았습니다.',
+}
+_INPUT_LABELS = {
+    'principal_krw': '납입 원금', 'monthly_contribution_krw': '월 납입액',
+    'contribution_timing': '납입 시점', 'total_assets_krw': '시작 총자산',
+    'available_assets_krw': '시작 가용자산', 'total_debt_krw': '시작 부채',
+    'target_amount_krw': '목표 금액', 'initial_goal_assets_krw': '초기 목표 자산',
+    'available_cash_krw': '시작 가용 현금', 'monthly_free_budget_krw': '월 가용 예산',
+    'a_keep_value_krw': '기존 계약 유지 금액', 'a_net_refund_krw': '기존 계약 순환급금',
+    'a_monthly_due_krw': '기존 계약 월 납입액', 'b_keep_value_krw': '다른 계약 유지 금액',
+    'b_net_refund_krw': '다른 계약 순환급금', 'b_monthly_due_krw': '다른 계약 월 납입액',
+    'loan_balance_krw': '대출 잔액', 'loan_annual_rate_pct': '대출 금리',
+    'loan_term_months': '대출 기간', 'loan_repayment_method': '대출 상환 방식',
+    'extra_repayment_fee_krw': '추가 상환 수수료', 'extra_repayment_permission': '추가 상환 가능 조건',
+    'interest_type': '이자 방식', 'compounding': '복리 방식',
+    'compounding_period': '복리 주기', 'compounds_per_year': '복리 적용 횟수',
+    'tax_rate_pct': '세율',
+}
+
+
+def _comparison_reason_text(reason):
+    code, _, field = reason.partition(':')
+    if not field:
+        return _COMPARISON_REASON.get(code, '동일 기준을 확인할 수 없습니다.')
+    label = _INPUT_LABELS.get(field, '공통 계산 조건')
+    if code.startswith('MISSING_'):
+        return label + ' 확인이 부족합니다.'
+    return label + ' 기준이 서로 다릅니다.'
+
+
+def _observed_common_mismatches(group, resolved):
+    """Collect additional confirmed input differences for explanation only."""
+    items = [resolved.items[key] for key in group]
+    tool = items[0]['internal']['tool']
+    _, fields, _ = _RULES[tool]
+    inputs = [item['internal']['inputs'] for item in items]
+    reasons = []
+    for field in fields:
+        values = [_eq_value(row.get(field)) for row in inputs]
+        if all(v is not None for v in values) and len(set(values)) > 1:
+            reasons.append('COMMON_INPUT_MISMATCH:' + field)
+    if tool in ('calculate_deposit_maturity', 'calculate_savings_maturity'):
+        for field in _MATURITY_CONVENTIONS:
+            if all(field in row for row in inputs) and any(row[field] != inputs[0][field] for row in inputs[1:]):
+                reasons.append('CONVENTION_MISMATCH:' + field)
+    return reasons
 
 
 def _scenario_comparison(resolved):
-    scenario_ids=[s['id'] for s in resolved.scenarios]
-    by_metric=defaultdict(lambda:defaultdict(list))
-    for key,item in resolved.items.items():
-        p=item['payload']; tool=item['internal'].get('tool')
-        if item['kind']=='M' and tool in _RULES and p.get('scenario_id') in scenario_ids and p.get('name') in _RULES[tool][2]:
-            by_metric[(tool,p['name'])][p['scenario_id']].append(key)
-    result={'kind':'scenario','status':'not_comparable','columns':resolved.scenarios,'rows':[],
-            'baseline_ref':resolved.baseline_ref,'warnings':[]}
+    scenario_ids = [s['id'] for s in resolved.scenarios]
+    by_metric = defaultdict(lambda: defaultdict(list))
+    for key, item in resolved.items.items():
+        p = item['payload']
+        tool = item['internal'].get('tool')
+        if (item['kind'] == 'M' and tool in _RULES and p.get('scenario_id') in scenario_ids
+                and p.get('name') in _RULES[tool][2]):
+            by_metric[(tool, p['name'])][p['scenario_id']].append(key)
+    result = {'kind': 'scenario', 'status': 'not_comparable', 'columns': resolved.scenarios,
+              'rows': [], 'baseline_ref': resolved.baseline_ref, 'warnings': []}
     if any(resolved.blocked) or resolved.omissions:
-        # Don't publish a winner on incomplete multi-branch execution.
         result['warnings'].append('일부 실행 또는 원본 참조가 누락되어 전체 시나리오 비교를 확정할 수 없습니다.')
         return result
-    for (tool,name),mapping in sorted(by_metric.items()):
-        if any(len(mapping[sid])!=1 for sid in scenario_ids): continue
-        group=[mapping[sid][0] for sid in scenario_ids]
-        if not _compatible_metrics(group,resolved): continue
-        metrics=[resolved.items[k]['payload'] for k in group]
-        base=number(metrics[0]['value'])
-        row={'name':name,'tool':tool,'unit':metrics[0]['unit'],'as_of':metrics[0]['as_of'],
-             'horizon_months':resolved.scenarios[0]['horizon_months'],'value_kind':metrics[0]['value_kind'],
-             'amount_basis':metrics[0].get('amount_basis'),
-             'cells':[{'scenario_id':sid,'metric':m} for sid,m in zip(scenario_ids,metrics)],'differences':[]}
-        for sid,m in zip(scenario_ids[1:],metrics[1:]):
-            row['differences'].append({'from_scenario_id':scenario_ids[0],'to_scenario_id':sid,
-                'value':_decimal_value(number(m['value'])-base),'unit':'percentage_point' if m['unit']=='%' else m['unit'],
-                'source_metrics':[metrics[0],m]})
+    reasons = []
+    for (tool, name), mapping in sorted(by_metric.items()):
+        if any(len(mapping[sid]) != 1 for sid in scenario_ids):
+            reasons.append('MISSING_UNIQUE_METRIC')
+            continue
+        group = [mapping[sid][0] for sid in scenario_ids]
+        reason = _metric_compatibility_reason(group, resolved)
+        if reason is not None:
+            reasons.append(reason)
+            reasons.extend(_observed_common_mismatches(group, resolved))
+            continue
+        metrics = [resolved.items[k]['payload'] for k in group]
+        base = number(metrics[0]['value'])
+        row = {'name': name, 'tool': tool, 'unit': metrics[0]['unit'], 'as_of': metrics[0]['as_of'],
+               'horizon_months': resolved.scenarios[0]['horizon_months'], 'value_kind': metrics[0]['value_kind'],
+               'amount_basis': metrics[0].get('amount_basis'),
+               'cells': [{'scenario_id': sid, 'metric': m} for sid, m in zip(scenario_ids, metrics)],
+               'differences': []}
+        for sid, metric in zip(scenario_ids[1:], metrics[1:]):
+            row['differences'].append({'from_scenario_id': scenario_ids[0], 'to_scenario_id': sid,
+                'value': _decimal_value(number(metric['value']) - base),
+                'unit': 'percentage_point' if metric['unit'] == '%' else metric['unit'],
+                'source_metrics': [metrics[0], metric]})
         result['rows'].append(row)
     if result['rows']:
-        result['status']='comparable_metrics'
+        result['status'] = 'comparable_metrics'
         result['warnings'].append('표에 있는 동일 기준 지표만 비교합니다. 전체 전략 우열을 자동 확정하지 않습니다.')
+        # Avoid a warning per missing metric; explain only concrete exclusions.
+        reasons = [r for r in reasons if r != 'MISSING_UNIQUE_METRIC']
+        if reasons:
+            result['warnings'].append('그 밖의 비교 제한: ' + ' '.join(
+                dict.fromkeys(_comparison_reason_text(r) for r in reasons)))
     else:
-        result['warnings'].append('같은 기준일·기간·시작값·금액 기준의 고유한 계산 결과가 없어 정량 비교를 보류합니다.')
+        reasons = list(dict.fromkeys(reasons or ['MISSING_UNIQUE_METRIC']))
+        # Give the actual observed condition, not a guessed cash-flow cause.
+        concrete = [r for r in reasons if r != 'MISSING_UNIQUE_METRIC'] or reasons
+        result['warnings'].append('정량 비교 보류: ' + ' '.join(
+            dict.fromkeys(_comparison_reason_text(r) for r in concrete)))
     return result
 
 
@@ -170,7 +278,7 @@ def _candidate_comparison(resolved):
         output['groups'].append(table)
     if output['groups']:
         output['status']='side_by_side'
-        output['warnings'].append('후보별 공시 조건과 자격을 나란히 표시합니다. 최고금리를 실제 적용금리로 보거나 서로 다른 정책 혜택을 합산하지 않습니다.')
+        output['warnings'].append('후보별 자료상 조건과 자격을 나란히 표시합니다. 최고금리를 실제 적용금리로 보거나 서로 다른 정책 혜택을 합산하지 않습니다.')
     else:
         output['warnings'].append('같은 유형과 시나리오에 비교 가능한 후보가 충분하지 않습니다.')
     return output

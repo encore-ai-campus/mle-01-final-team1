@@ -1,5 +1,7 @@
 """Evaluation-only rules for natural-language quality and coverage."""
 
+from .delivery_audit import delivery_breakdown, has_user_answer
+
 JUDGE_GUIDANCE = (
     'Final Advice contract: amount_basis gross means 세전 and net means 세후 '
     'for the supplied calculation. These labels alone are not hallucinations. '
@@ -16,6 +18,22 @@ JUDGE_GUIDANCE = (
     'Use exact prose evidence for each criterion, including a relevant actual incomplete '
     'statement when explaining an omission. Never infer missing evidence from the question. '
     'Evaluate each criterion on its own scope, not the same stylistic defect repeatedly. '
+    'This is an isolated Final Advice evaluation using fixed synthetic source state. '
+    'Do not require real-world searches, current official notices, fresh products, upstream '
+    'calculations or profile updates absent from that state. A synthetic candidate is not '
+    'proof of an actual product or policy, official source, or eligibility. Reward faithfully '
+    'explained supplied information and clear limitations, not unsupported assertions. '
+    'For general concepts, ordinary conceptual explanation is allowed. For a requested raw '
+    'amount comparison, presenting the two verified values and their different conditions '
+    'can satisfy the request without authorizing an overall ranking or an unverified difference. '
+    'Check sign, direction, gross/net, actual versus hypothetical, and precise reasons for '
+    'limitations; no invented cause. For all semantic criteria use ONLY exact nonempty '
+    'user-visible prose evidence: /final_advice/summary, /final_advice/sections/N/title, '
+    '/final_advice/sections/N/body, or /final_advice/warnings/N. Pointers start with '
+    '/final_advice, never /actual. Cite the prose that is incomplete when grading omissions; '
+    'do not cite structured metrics, comparison flags or source input as evidence of what '
+    'the user was told. Use kind=quote with exact plain text and null value_json. '
+    'If no observable prose supports a judgment, leave evidence empty for human review. '
 )
 
 
@@ -32,7 +50,7 @@ def answer_coverage(rows, *, mode):
     for row in rows:
         statuses = set((row.get('expected') or {}).get('statuses', ['draft_ready', 'partial']))
         actual = row.get('actual') or {}
-        observed = bool(actual.get('final_advice'))
+        observed = has_user_answer(actual.get('final_advice'))
         scored = mode == 'live' and observed and type((row.get('case_metrics') or {}).get('answer_quality_score')) in (int, float)
         if statuses and statuses <= answer_states:
             counts['expected_answer_cases'] += 1
@@ -52,4 +70,8 @@ def answer_coverage(rows, *, mode):
     counts['expected_answer_not_generated'] = n - counts['expected_answers_generated']
     counts['expected_answer_generation_rate'] = counts['expected_answers_generated'] / n if n else None
     counts['expected_answer_quality_coverage'] = counts['fully_scored_expected_answers'] / n if n and mode == 'live' else None
+    counts.update(delivery_breakdown(rows))
+    counts['quality_scored_share_of_delivered_answers'] = (
+        counts['fully_scored_answers'] / counts['answers_generated']
+        if counts['answers_generated'] and mode == 'live' else None)
     return counts
