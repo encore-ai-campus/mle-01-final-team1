@@ -118,7 +118,8 @@ def report(out, rows, metadata, config):
         summary[key]={'sum':sum(known),'n':len(known)} if known else None
     roles=('decision_calls','planner_calls','profile_calls','memory_calls','advice_snapshot_calls','advice_calls','decision_tokens','planner_tokens','advice_tokens','replay_calls','context_prepare_calls','legacy_profile_calls','legacy_memory_calls','integrated_memory_requests','classification_calls','fallback_calls','profile_reads','snapshot_reads','profile_writes','memory_writes','embedding_calls')
     if metadata['agent'] == 'supervisor':
-        roles += ('decision_api_attempts', 'decision_invocations', 'primary_decision_calls', 'additional_decision_calls', 'decision_budget_events')
+        roles += ('decision_api_attempts', 'decision_invocations', 'primary_decision_calls', 'additional_decision_calls', 'decision_budget_events',
+                  'information_extraction_calls', 'combined_extraction_additions_calls', 'semantic_selection_calls')
     summary['role_observations']={}
     for key in roles:
         known=[r['observations'][key] for r in rows if type(r.get('observations',{}).get(key)) is int]
@@ -133,7 +134,8 @@ def report(out, rows, metadata, config):
                           'primary_decision_exact_match', 'additional_decision_exact_match',
                           'second_stage_necessity_accuracy', 'strict_no_planner', 'applied_template_exact_match',
                           'loaded_selection_exact_match', 'scenario_selection_accuracy', 'decision_api_attempts_exact_match',
-                          'primary_decision_calls_exact_match', 'additional_decision_calls_exact_match', 'planner_calls_exact_match')
+                          'primary_decision_calls_exact_match', 'additional_decision_calls_exact_match', 'planner_calls_exact_match',
+                          'extraction_contract_match')
     for key in decision_keys:
         known=[r.get('case_metrics',{}).get(key) for r in rows if type(r.get('case_metrics',{}).get(key)) in (int,float)]
         summary['decision_diagnostics'][key]={'mean':mean(known) if known else None,'correct_or_count':sum(known),'n':len(known)}

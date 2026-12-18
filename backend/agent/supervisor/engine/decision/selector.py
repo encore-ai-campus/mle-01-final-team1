@@ -40,7 +40,7 @@ def schema(catalog, active_context=None, *, include_branch=True):
     return _obj(props)
 
 
-def validate(raw, question, catalog, active_context=None):
+def validate(raw, question, catalog, active_context=None, *, _routing_preflight=False):
     fields=set(schema(catalog, active_context)['properties'])
     storage_fields={'consultation_reality','reality_quote','memory_storage_opt_out'}
     # Old fixtures/serialized Decision output remain valid, but cannot authorize memory storage.
@@ -105,8 +105,11 @@ def validate(raw, question, catalog, active_context=None):
     if kind=='resolve_reference' and not reference:
         raise ContractError('REFERENCE_REQUIRED')
     continuity=validate_relation(raw['continuity'],question,active_context,[s.template_id for s in choices],kind) if active_context is not None else None
-    resolve_options(choices, excluded_agents=ex, reference=reference,
-                    allow=continuity is None or continuity.get('kind') == 'new')
+    # Preflight is internal and never publishes a Route to the runtime.
+    # Split extraction still performs the full option/target validation before return.
+    if not _routing_preflight:
+        resolve_options(choices, excluded_agents=ex, reference=reference,
+                        allow=continuity is None or continuity.get('kind') == 'new')
     reality=raw.get('consultation_reality','unknown')
     # Optional storage metadata cannot invalidate an otherwise valid consultation route.
     try:
@@ -143,11 +146,15 @@ info는 원문에 명시된 이름·기관·종류·항목·개수만 담는다.
 route가 template이 아니면 selections는 빈 배열이다.'''
 
 class OpenAIDecision:
-    def __init__(self, model=None, key=None, *, timeout=20, opener=None, apply_reasoning=None, budget=None):
+    def __init__(self, model=None, key=None, *, timeout=20, opener=None, apply_reasoning=None, budget=None, mode="integrated"):
         self.model=(model or '').strip() or model_for('decision')
         self.key=key or os.getenv('OPENAI_API_KEY','').strip()
         if not self.model or not self.key:
             raise ContractError('DECISION_MODEL_NOT_CONFIGURED')
+        if mode not in {'integrated', 'split', 'structured'}:
+            raise ContractError('INVALID_SUPERVISOR_DECISION_MODE')
+        self.mode = mode
+        self.extraction_observation = None
         self.timeout=timeout
         self.opener=opener or urlopen
         self.apply_reasoning=apply_reasoning
@@ -196,10 +203,18 @@ class OpenAIDecision:
         self.usage.clear()
         self.request_sizes.clear()
         self.reuse_observation = None
+        self.extraction_observation = None
         recent = [{'role': r.get('role', r.get('type', 'unknown')), 'content': str(r.get('content', ''))[:1500]}
                   for r in turn.recent[-6:] if isinstance(r, dict)]
         if recent and recent[-1]['role'] in {'human', 'user'} and recent[-1]['content'] == turn.question:
             recent.pop()  # current question is already present in full
+        if self.mode == 'structured':
+            from .structured_decision import run_structured
+            active = turn.active_context
+            data = {'recent': recent[-4:] if active is not None else recent}
+            if reference_context:
+                data['reference_context'] = reference_context
+            return run_structured(self, turn, catalog, data, active)
         data = {'question': turn.question, 'recent': recent, 'templates': [compact_template_view(t) for t in catalog.values()]}
         data['scenario_core_candidate_kinds'] = core_purpose_view(catalog)
         from agent.supervisor.planning.scenarios.registry import scenario_recipe
@@ -213,6 +228,9 @@ class OpenAIDecision:
             data['recent'] = recent[-4:]
         if reference_context:
             data['reference_context'] = reference_context
+        if self.mode == 'split':
+            from .split_extraction import run_split
+            return run_split(self, turn, catalog, data, active)
         # The former one-pass instructions included optional work in the same selection.
         # Remove that instruction rather than supplying contradictory commands.
         base = INSTRUCTIONS

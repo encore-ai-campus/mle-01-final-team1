@@ -5,6 +5,7 @@ from copy import deepcopy
 
 from .contracts import AdviceResult, AdviceContractError, AdviceBlocked
 from .tools.response_builder import build_advice
+from .tools.draft_recovery import compose_with_recovery
 from .llm.openai_api import OpenAIAdviceModel, AdviceAPIError
 from .tools.safe_fallback import fallback_draft
 from .orchestration.preparation import resolve_for_advice, prepare_advice, validate_context_size
@@ -42,7 +43,7 @@ def _repair_feedback(context, code, details):
         return
     instruction = ('실패한 필드에서 원본 C/M/F/T/D 토큰을 사용하고 해당 refs에 선언하세요. '
                    '자료의 숫자를 직접 복사하거나 근거 없는 수치·링크를 넣지 마세요. '
-                   '토큰 없는 summary/warnings는 정성적인 문장만 작성하세요.')
+                   'summary는 실제 토큰을 summary_refs에 선언하고 warnings는 정성적인 문장만 작성하세요.')
     if code == 'UNVERIFIED_POLICY_BENEFIT_ORDER':
         instruction = '순위·우열을 삭제하고 각 후보의 공시 금액과 지급 조건을 참조로 설명하세요. 검증된 비교는 서버가 붙입니다.'
     if (details or {}).get('reason') == 'unauthorized_candidate_or_strategy_decision':
@@ -70,7 +71,7 @@ def run_final_advice(state, *, model=None, config=None, general=False, draft_sin
                 model = OpenAIAdviceModel.from_env()
             calls = 1
             draft = model.invoke(context, config=config)
-        advice = build_advice(resolved, draft, comparison)
+        advice, draft, repairs = compose_with_recovery(resolved, draft, comparison)
         if draft_sink is not None:
             draft_sink(deepcopy(draft))
         partial = bool(resolved.blocked or resolved.omissions or
@@ -78,7 +79,8 @@ def run_final_advice(state, *, model=None, config=None, general=False, draft_sin
                        (context.get('objective_coverage') or {}).get('status') == 'partial' or
                        any(b['status'] != 'completed' for b in resolved.advice_hierarchy['branches']) or
                        resolved.advice_hierarchy['synthesis']['coverage'] == 'partial')
-        return _result('partial' if partial else 'draft_ready', advice, resolved, calls=calls, comparison=comparison)
+        extra = {'draft_recovery': repairs, 'recovered_field_count': len(repairs)} if repairs else {}
+        return _result('partial' if partial else 'draft_ready', advice, resolved, calls=calls, comparison=comparison, **extra)
     except AdviceBlocked as exc:
         return _result('needs_input' if exc.needs_input else 'blocked', None, resolved, code=exc.code, calls=calls, comparison=comparison)
     except (AdviceContractError, AdviceAPIError) as exc:

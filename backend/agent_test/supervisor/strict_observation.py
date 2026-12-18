@@ -5,6 +5,8 @@ from copy import deepcopy
 from ..common.diagnostics import error_details
 from ..common.metrics import check, na
 from .reuse_evaluation import primary_alternatives, reuse_expectations
+from .split_evaluation import EXTRACTION_STAGES, ADDITION_STAGES, extraction_expectation
+from . import structured_evaluation
 
 
 class OfflineSelector:
@@ -58,7 +60,14 @@ class SelectorObserver:
                 before = getattr(selector, 'attempts', None)
                 try:
                     raw = request(data, instructions, response_schema, name)
-                    row.update(status='returned', response=_response_view(raw))
+                    view = raw.get('additions') if name == 'supervisor_extraction_additions' and isinstance(raw, dict) else raw
+                    row.update(status='returned', response=_response_view(view))
+                    if name in EXTRACTION_STAGES and isinstance(raw, dict) and isinstance(raw.get('slots'), dict):
+                        row['extraction_slot_ids'] = sorted(k for k in raw['slots'] if isinstance(k, str))
+                        if isinstance(raw.get('consultation_reality'), str):
+                            # Sanitized shape-only observation, no raw text, values or names.
+                            row['structured_slot_presence'] = [structured_evaluation.slot_presence(k, v)
+                                for k, v in raw['slots'].items() if isinstance(k, str) and isinstance(v, dict)]
                     # Slot presence only, not the user's product name, values or quotes.
                     if isinstance(raw, dict) and isinstance(raw.get('selections'), list):
                         row['slot_presence'] = [{'template_id': s.get('template_id') if isinstance(s.get('template_id'), str) else None,
@@ -99,7 +108,10 @@ def call_observations(selector, stages, attempts, budget, planner_calls):
         'decision_budget_events': sum(e.get('name') == 'llm.decision' for e in execution.get('events', [])),
         'decision_invocations': len(attempts),
         'primary_decision_calls': sum(s.get('name') == 'supervisor_primary' and s.get('api_attempted') is True for s in stages) if known else None,
-        'additional_decision_calls': sum(s.get('name') == 'supervisor_additions' and s.get('api_attempted') is True for s in stages) if known else None,
+        'additional_decision_calls': sum(s.get('name') in ADDITION_STAGES and s.get('api_attempted') is True for s in stages) if known else None,
+        'information_extraction_calls': sum(s.get('name') in EXTRACTION_STAGES and s.get('api_attempted') is True for s in stages) if known else None,
+        'combined_extraction_additions_calls': sum(s.get('name') == 'supervisor_extraction_additions' and s.get('api_attempted') is True for s in stages) if known else None,
+        'semantic_selection_calls': sum((s.get('name') == 'supervisor_primary' or s.get('name') in ADDITION_STAGES) and s.get('api_attempted') is True for s in stages) if known else None,
         'planner_calls': planner_calls,
     }
 
@@ -150,8 +162,10 @@ def _match(keys, alternatives):
     return keys is not None and any(_ids(alt) and Counter(keys) == Counter(alt) for alt in alternatives)
 
 
-def grade_template_calls(expected, actual, calls, *, semantic_reuse=False):
+def grade_template_calls(expected, actual, calls, *, semantic_reuse=False, split_extraction=False, structured_selection=False, structured_question=None):
     """Only Decision selection, call counts and loaded template IDs may affect score."""
+    if structured_selection:
+        semantic_reuse = split_extraction = True
     checks, metrics = [], {}
     def score(name, group, passed, want=None, got=None, metric=None):
         checks.append(check(name, group, passed, expected=want, actual=got, critical=True))
@@ -172,7 +186,8 @@ def grade_template_calls(expected, actual, calls, *, semantic_reuse=False):
     if semantic_reuse:
         primary_stages = [s for s in stages if s.get('name') == 'supervisor_primary' and s.get('api_attempted') is True]
         raw_primary = primary_stages[0].get('response') if len(primary_stages) == 1 and primary_stages[0].get('status') == 'returned' else None
-        reuse = reuse_expectations(gold, _selection_keys(raw_primary), reuse_observation)
+        reuse_fn = structured_evaluation.reuse_expectations if structured_selection else reuse_expectations
+        reuse = reuse_fn(gold, _selection_keys(raw_primary), reuse_observation)
         if reuse is not None and any('@' in key for alt in gold for key in alt) and calls_gold.get('primary_decision_calls') == 1:
             # A full, independently correct first selection requires one call.
             # A genuine residual purpose requires two. Do not accept 1..2 blindly.
@@ -180,9 +195,56 @@ def grade_template_calls(expected, actual, calls, *, semantic_reuse=False):
             for key, value in (('decision_api_attempts', 1 + needed), ('additional_decision_calls', needed)):
                 if key in calls_gold:
                     calls_gold[key] = value
+    if structured_selection and calls_gold.get('primary_decision_calls') == 1:
+        # All semantic choices must be made on the first call in v7.5.
+        calls_gold['additional_decision_calls'] = 0
     expected_orders = [[], ['supervisor_primary'], ['supervisor_primary', 'supervisor_additions']]
+    physical = p + a if p is not None and a is not None else None
+    if split_extraction:
+        expected_orders += [['supervisor_primary', stage] for stage in EXTRACTION_STAGES]
+        e = calls.get('information_extraction_calls')
+        combined = calls.get('combined_extraction_additions_calls')
+        physical = physical + e - combined if physical is not None and type(e) is int and type(combined) is int else None
+        primary_rows = [s for s in stages if s.get('name') == 'supervisor_primary' and s.get('api_attempted') is True]
+        raw_route = primary_rows[0].get('response') if len(primary_rows) == 1 and primary_rows[0].get('status') == 'returned' else None
+        observation = actual.get('information_extraction')
+        expectation = structured_evaluation.extraction_expectation if structured_selection else extraction_expectation
+        if n == 0:
+            needed = 0
+        elif structured_selection:
+            needed = expectation(_selection_keys(raw_route), observation, question=structured_question)
+        else:
+            needed = expectation(_selection_keys(raw_route), observation)
+        if needed is not None and calls_gold.get('primary_decision_calls') == 1:
+            # Only physical attempt counts change. Additional meaning selection
+            # is still scored from the independent v7.3 final template oracle.
+            add_needed = calls_gold.get('additional_decision_calls')
+            if type(add_needed) is int and 'decision_api_attempts' in calls_gold:
+                calls_gold['decision_api_attempts'] = 1 + max(needed, add_needed)
+        slot_rows = [s for s in stages if s.get('name') in EXTRACTION_STAGES and s.get('api_attempted') is True]
+        observed_slots = slot_rows[0].get('extraction_slot_ids') if len(slot_rows) == 1 else None
+        contract_ok = None
+        if (structured_selection and isinstance(observation, dict)
+                and observation.get('skip_reason') == 'exact_historical_lookup'
+                and needed is None and n is not None):
+            contract_ok = False
+        if needed is not None and e is not None:
+            contract_ok = e == needed
+            if needed:
+                contract_ok = (contract_ok and isinstance(observed_slots, list)
+                               and Counter(observed_slots) == Counter(observation['requested_ids'])
+                               and observation['slots_validated'] is True)
+        score('calls.extraction_policy', 'efficiency', contract_ok, needed,
+              {'calls': e, 'observed_slot_ids': observed_slots}, 'extraction_contract_match')
+        if n is not None:
+            score('calls.extraction_overlap', 'efficiency', type(e) is int and type(combined) is int
+                  and 0 <= e <= 1 and combined == int('supervisor_extraction_additions' in order)
+                  and combined <= min(a if a is not None else -1, e), 'at most one shared second request', combined)
+    if structured_selection:
+        expected_orders = [[], ['supervisor_primary'], ['supervisor_primary', 'supervisor_extraction']]
+        score('calls.no_additional_selector', 'efficiency', None if a is None else a == 0, 0, a)
     score('calls.stage_order', 'efficiency', None if n is None else order in expected_orders and len(order) == n, expected_orders, order)
-    score('calls.bounded_decision', 'efficiency', None if n is None else 0 <= n <= 2 and p is not None and a is not None and p+a == n, '0..2', n)
+    score('calls.bounded_decision', 'efficiency', None if n is None else 0 <= n <= 2 and physical == n, '0..2', n)
     score('calls.no_planner', 'efficiency', None if calls.get('planner_calls') is None else calls['planner_calls'] == 0, 0, calls.get('planner_calls'), 'strict_no_planner')
     for key in ('decision_api_attempts', 'primary_decision_calls', 'additional_decision_calls', 'planner_calls'):
         if key not in calls_gold:
@@ -200,12 +262,24 @@ def grade_template_calls(expected, actual, calls, *, semantic_reuse=False):
         checks.append(na('decision.additional', 'decision', 'No additional Decision API call'))
     else:
         primary = [s for s in stages if s.get('name') == 'supervisor_primary' and s.get('api_attempted') is True]
-        extra = [s for s in stages if s.get('name') == 'supervisor_additions' and s.get('api_attempted') is True]
+        extra = [s for s in stages if s.get('name') in ADDITION_STAGES and s.get('api_attempted') is True]
         primary_alts = [[x for x in alt if '@' not in x] for alt in gold]
         raw = primary[0].get('response') if len(primary) == 1 and primary[0].get('status') == 'returned' else None
         keys = _selection_keys(raw)
         if gold:
-            if semantic_reuse:
+            if structured_selection:
+                # First wire cannot author branches, fields or scope. Grade its
+                # own IDs and route before extraction, not a later receipt.
+                primary_alts = [[k.split('@', 1)[0] for k in alt] for alt in gold]
+                primary_ok = (isinstance(raw, dict) and raw.get('route') in oracle.get('routes', ['template'])
+                              and structured_evaluation.raw_ids_match(gold, keys))
+                score('decision.primary', 'decision', primary_ok if raw is not None and n is not None else None,
+                      primary_alts, keys, 'primary_decision_exact_match')
+                additional_alts = [[]]
+                if raw is not None:
+                    score('decision.additional_necessity', 'decision', not bool(extra), False, bool(extra),
+                          'second_stage_necessity_accuracy')
+            elif semantic_reuse:
                 primary_alts = primary_alternatives(gold)
                 keys = reuse['primary_keys'] if reuse is not None else keys
                 primary_ok = (reuse is not None and isinstance(raw, dict)
@@ -238,7 +312,10 @@ def grade_template_calls(expected, actual, calls, *, semantic_reuse=False):
             decisions = actual.get('decisions') or []
             merged = decisions[-1] if len(decisions) == 1 else None
             final_keys = _selection_keys(merged)
-            score('decision.merged', 'decision', (isinstance(merged, dict) and merged.get('kind') in oracle.get('routes', ['template']) and _match(final_keys, gold)) if raw is not None or merged is not None else None, gold, final_keys, 'decision_observed_exact_match')
+            merged_ok = (isinstance(merged, dict) and merged.get('kind') in oracle.get('routes', ['template']) and _match(final_keys, gold))
+            if structured_selection:
+                merged_ok = merged_ok and reuse is not None
+            score('decision.merged', 'decision', merged_ok if raw is not None or merged is not None else None, gold, final_keys, 'decision_observed_exact_match')
             metrics['decision_attempt_exact_match'] = checks[-1]['score']
         else:
             checks.append(check('decision.oracle_available', 'decision', note='No independent Decision oracle'))
