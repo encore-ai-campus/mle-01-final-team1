@@ -180,10 +180,11 @@ _LEXICAL_STRATEGIES = {'keyword', 'graph', 'hybrid', 'semantic'}
 def _repair_known_slips(domain, raw, repairs):
     """알려진 계획 형식 실수만 결정적으로 바로잡는다. 그 외는 검증 실패로 둔다.
 
-    ① 이름 지정 대상 + 추천 모드 → 사실 조회(추천용 필드 제거, 기본 사실 필드 보충)
+    ① 이름 지정 대상 + 추천·혼합 모드 → 사실 조회(추천용 필드 제거, 기본 사실 필드 보충)
     ② 이름 지정 대상 + 키워드/지역 → 키워드·지역 제거(정확 조회가 탐색 검색으로 바뀌지 않음)
     ③ 상품 계획의 정책 전용 검색 방식(의미 검색·지역) → 자동 선택, 그 키워드·지역 제거
        (스키마에서 이미 빠져 있으나 엄격 모드가 아니라 드물게 들어올 수 있다)
+    ④ 정책 계획의 의미 검색(semantic) + 지역/키워드 → hybrid
     """
     if not isinstance(raw, dict):
         return raw
@@ -196,11 +197,16 @@ def _repair_known_slips(domain, raw, repairs):
             retrieval.pop('keywords', None)
         retrieval.pop('target_regions', None)
         repairs.append('PLAN_REPAIRED:POLICY_RETRIEVAL_IN_PRODUCT')
+    if (domain == 'policy' and retrieval and retrieval.get('strategy') == 'semantic'
+            and (retrieval.get('keywords') or retrieval.get('target_regions'))):
+        # 의미 검색 + 지역/키워드는 hybrid다. 전략을 비워 두면 자동으로 고르는 것과 같은 결과.
+        retrieval['strategy'] = 'hybrid'
+        repairs.append('PLAN_REPAIRED:SEMANTIC_WITH_LEXICAL_TO_HYBRID')
     targets = spec.get('targets')
     if not (isinstance(targets, list) and targets and all(
             isinstance(t, dict) and isinstance(t.get('kind'), str) and t['kind'].endswith('_name') for t in targets)):
         return spec
-    if spec.get('mode') == 'recommendations':
+    if spec.get('mode') in ('recommendations', 'mixed'):
         for key in _FACTS_FORBIDDEN:
             spec.pop(key, None)
         spec['mode'] = 'facts'

@@ -99,6 +99,39 @@ def test_policy_plan_keeps_its_semantic_retrieval():
     assert out['retrieval']['strategy'] == 'hybrid' and out['retrieval']['target_regions'] == ['서울'] and repairs == []
 
 
+def test_policy_semantic_with_region_becomes_hybrid():
+    # Y-018: "의미로 찾되 관악구 정책" — 의미 검색 + 지역은 hybrid다.
+    spec = {'mode': 'recommendations', 'semantic_query': '관악구 대학 졸업 청년 취업 준비 지원 정책',
+            'retrieval': {'strategy': 'semantic', 'purpose': 'recommendation', 'target_regions': ['서울특별시 관악구']}}
+    repairs = []
+    out = _validate_auto_plan('policy', _response(spec), {}, repairs)['search_specs'][0]
+    assert out['retrieval']['strategy'] == 'hybrid' and out['retrieval']['target_regions'] == ['서울특별시 관악구']
+    assert out['semantic_query'] == spec['semantic_query']
+    assert repairs == ['PLAN_REPAIRED:SEMANTIC_WITH_LEXICAL_TO_HYBRID']
+
+
+def test_policy_semantic_without_region_is_unchanged():
+    spec = {'mode': 'recommendations', 'semantic_query': '청년 창업 지원', 'retrieval': {'strategy': 'semantic'}}
+    repairs = []
+    out = _validate_auto_plan('policy', _response(spec), {}, repairs)['search_specs'][0]
+    assert out['retrieval']['strategy'] == 'semantic' and repairs == []
+
+
+def test_named_policy_in_mixed_mode_becomes_facts():
+    # Y-029: "'부산 청년 중개보수 및 이사비 지원' 신청할 수 있어요?" — 이름 지정 자격 확인은 사실 조회다.
+    spec = {'mode': 'mixed', 'targets': [{'kind': 'policy_name', 'name': '부산 청년 중개보수 및 이사비 지원'}],
+            'fact_fields': ['policy_name', 'eligibility_conditions'], 'semantic_query': '부산 청년 이사비 지원',
+            'review_focus': ['사하구 거주자의 거주요건 충족 여부'],
+            'retrieval': {'strategy': 'exact', 'purpose': 'qualification', 'temporal_scope': 'current',
+                          'target_regions': ['부산광역시', '부산광역시 사하구']}}
+    repairs = []
+    out = _validate_auto_plan('policy', _response(spec), {}, repairs)['search_specs'][0]
+    assert out['mode'] == 'facts' and out['targets'] == spec['targets'] and 'semantic_query' not in out
+    assert {'policy_name', 'eligibility_conditions', 'application_status'} <= set(out['fact_fields'])
+    assert out['retrieval']['strategy'] == 'exact' and 'target_regions' not in out['retrieval']
+    assert repairs == ['PLAN_REPAIRED:NAMED_TARGET_TO_FACTS', 'PLAN_REPAIRED:NAMED_TARGET_LEXICAL_DROPPED']
+
+
 class _RepairingPlanner:
     def __call__(self, domain, question, **kwargs):
         return {'search_specs': [{'mode': 'facts', 'targets': [{'kind': 'product_name', 'name': 'NH1934월복리적금'}],
