@@ -24,6 +24,10 @@ from agent.node_agents.search.retrieval_stability import (
 
 SCAN_CAP=5001
 KEYWORD_POOL=40
+# 지역 정책 채널: 사용자 지역에 걸린 정책 중 전국형을 빼고 의미 순으로 뽑는 후보 수.
+LOCAL_VECTOR_POOL=20
+# 지역 코드가 이 수 이상이면 사실상 전국 시군구 전체에 걸린 전국형 정책으로 본다.
+POLICY_NATIONWIDE_REGION_MIN=200
 DISCOVERY_LIMIT=3
 CACHE_TTL=300
 PRODUCT_IDS=ContextVar('phase2_product_ids', default=None)
@@ -341,7 +345,16 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
                     self._embedding_checked=True
         _ensure_time();self.last_embedding_calls+=1;vector=self.embed(spec['semantic_query'])
         if not isinstance(vector,list) or len(vector)!=base.DIMENSIONS or not all(number(v) for v in vector) or not any(vector):raise base.LiveSearchError('INVALID_POLICY_QUERY_VECTOR')
+        self._stats.query_vector=vector  # 지역 정책 채널이 같은 질의 임베딩을 다시 쓴다.
         rows,conflict=_dedup(self._run(base.POLICY_VECTOR,index=base.VECTOR_INDEX,pool=50,vector=vector))
+        return [r for r in rows if number(r.get('score'))],conflict
+
+    def _local_vector_rows(self,codes):
+        """사용자 지역의 지역 정책(전국형 제외)을 질의 임베딩 유사도 순으로 돌려준다."""
+        vector=getattr(self._stats,'query_vector',None)
+        if not codes or not vector:return [],False
+        rows,conflict=_dedup(self._run(base.POLICY_LOCAL_VECTOR,codes=list(codes),vector=vector,
+                                       nationwide_min=POLICY_NATIONWIDE_REGION_MIN,pool=LOCAL_VECTOR_POOL))
         return [r for r in rows if number(r.get('score'))],conflict
 
     def _policy_lexical(self,request,route):
@@ -358,6 +371,7 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         else:
             try:kw,partial,warnings=self._lexical_rows(request)
             except Exception:errors+=1;partial=True;warnings=['KEYWORD_CHANNEL_FAILED']
+        self._stats.query_vector=None  # 이전 요청의 임베딩을 지역 채널이 쓰지 않게 비운다.
         if route=='hybrid':
             try:
                 vector,conflict=self._vector_rows(spec);partial|=conflict
@@ -367,13 +381,28 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         target_regions = (spec.get('retrieval') or {}).get('target_regions') or []
         _, local_codes, national_codes = region_terms(target_regions, self.region_codebook)
         allowed_codes = set(local_codes) | set(national_codes)
+        # 전체 ANN 상위 50개는 전국 정책이 차지해 지역 정책이 후보에 오르지 못한다.
+        # 지역이 코드로 확인되면 그 지역의 지역 정책을 따로 의미 순으로 뽑아 합친다.
+        local=[]
+        if route=='hybrid' and local_codes:
+            try:
+                local,conflict=self._local_vector_rows(local_codes);partial|=conflict
+            except Exception:partial=True;warnings.append('POLICY_LOCAL_VECTOR_CHANNEL_FAILED')
 
         ids = fuse_rankings(
             [r['id'] for r in kw],
             [r['id'] for r in vector],
+            [r['id'] for r in local],
         )
         kwmap = {r['id']: r for r in kw}
         vecmap = {r['id']: r for r in vector}
+        localmap = {r['id']: r for r in local}
+        for pid, row in localmap.items():
+            vecmap.setdefault(pid, row)
+        # 지역 정책 채널 후보는 그래프에서 지역 일치가 확인된 정책이라 지역 일치(area 0)로 본다.
+        def area(pid, default):
+            if pid in kwmap: return kwmap[pid].get('area', default)
+            return 0 if pid in localmap else default
 
         # 필수 키워드는 기존처럼 유지한다.
         # 지역 조건만으로 벡터 후보를 제거하지 않는다.
@@ -381,7 +410,7 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         if required_keywords:
             ids = [pid for pid in ids if pid in kwmap]
         if (spec.get('retrieval') or {}).get('target_regions'):
-            ids.sort(key=lambda x:kwmap.get(x,{}).get('area',3))
+            ids.sort(key=lambda x:area(x,3))
         if not ids:return [],partial,False,warnings
         fields=base.POLICY_PREVIEW_FIELDS
         valid=[]
@@ -417,8 +446,8 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
             if info:hit['key_attributes']['region_match']=info
             hit['key_attributes']['retrieval_rank']=rank
             if target_regions:
-                area = kwmap.get(pid, {}).get('area', 2 if verified_nationwide else None)
-                hit['key_attributes']['retrieval_target_area']={0:'graph_local',1:'text_hint',2:'graph_nationwide'}.get(area,'unverified')
+                target_area = area(pid, 2 if verified_nationwide else None)
+                hit['key_attributes']['retrieval_target_area']={0:'graph_local',1:'text_hint',2:'graph_nationwide'}.get(target_area,'unverified')
             hit['eligibility']=base._eligibility(hit,request['profile_view']);hits.append(base._clean(hit))
         ordered,unknown,_=filter_and_order(hits,spec,'policy');partial|=bool(unknown)
         if len(ordered)>limit or len(valid)>len(ids):warnings.append('POLICY_REVIEW_POOL_LIMITED');partial=True

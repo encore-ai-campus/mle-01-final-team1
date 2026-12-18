@@ -83,6 +83,25 @@ RETURN node.policy_id AS id, node.policy_name AS name, node.age_limit_flag AS ag
        node.business_period_note AS business_period_note,
        score ORDER BY score DESC, id
 '''
+# 사용자 지역에 걸린 정책 중 전국형(지역 코드가 매우 많은 정책)을 빼고 의미 유사도로 정렬한다.
+# 전체 ANN 상위 후보는 전국 정책이 차지해, 지역 정책은 지역 확인 전에 이미 밀려난다.
+# vector.similarity.cosine은 ANN 인덱스 score와 같은 0~1 값을 돌려준다.
+POLICY_LOCAL_VECTOR = '''
+MATCH (r:Region) WHERE r.region_code IN $codes
+MATCH (p:YouthPolicy)-[:APPLIES_TO]->(r)
+WITH DISTINCT p
+WHERE p.semantic_embedding IS NOT NULL
+  AND COUNT { (p)-[:APPLIES_TO]->(:Region) } < $nationwide_min
+WITH p, vector.similarity.cosine(p.semantic_embedding, $vector) AS score
+RETURN p.policy_id AS id, p.policy_name AS name, p.age_limit_flag AS age_limit_flag,
+       p.min_age AS min_age, p.max_age AS max_age,
+       p.application_start_date AS application_start_date, p.application_end_date AS application_end_date,
+       p.application_period_code AS application_period_code,
+       p.business_start_date AS business_start_date, p.business_end_date AS business_end_date,
+       p.application_period AS application_period,p.application_method AS application_method,
+       p.business_period_note AS business_period_note,
+       score ORDER BY score DESC, id LIMIT $pool
+'''
 POLICY_TARGET = '''
 MATCH (p:YouthPolicy)
 WHERE ($target_id IS NOT NULL AND p.policy_id=$target_id)

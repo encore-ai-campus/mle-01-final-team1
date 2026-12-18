@@ -254,6 +254,81 @@ class SearchRetrievalTests(unittest.TestCase):
         lexical.assert_called_once()
         self.assertNotIn('POLICY_REGION_ONLY_KEYWORD_SKIPPED', warnings)
 
+    def _yeonsu_searcher(self):
+        book = {'regions': {'28185': {'sido': '인천광역시', 'sigungu': '연수구'},
+                            '11440': {'sido': '서울특별시', 'sigungu': '마포구'}}, 'source': 'test', 'nationwide_codes': []}
+        return r.Phase2Neo4jSearcher(None, region_codebook=book)
+
+    def test_local_vector_channel_adds_regional_policy_missing_from_global_ann(self):
+        # 전체 ANN 상위 후보에 지역 정책이 없어도 지역 정책 채널 후보가 앞쪽 후보로 들어온다.
+        searcher = self._yeonsu_searcher()
+        rows, _ = self._policy_rows(('nationwide-1', ['28185', '11440']))
+        local_rows, _ = self._policy_rows(('incheon-startup', ['28185']))
+        _, details = self._policy_rows(('nationwide-1', ['28185', '11440']), ('incheon-startup', ['28185']))
+        with patch.object(searcher, '_vector_rows', return_value=(rows, False)), \
+             patch.object(searcher, '_local_vector_rows', return_value=(local_rows, False)) as local, \
+             patch.object(searcher, '_run', return_value=details):
+            hits, _, _, _ = searcher._policy_lexical(self._hybrid_request(), 'hybrid')
+        local.assert_called_once_with(['28185'])
+        self.assertEqual([h['source_id'] for h in hits], ['incheon-startup', 'nationwide-1'])
+        self.assertEqual(hits[0]['key_attributes']['retrieval_target_area'], 'graph_local')
+
+    def test_local_vector_candidate_is_not_pushed_behind_keyword_area_sort(self):
+        # 키워드 채널 밖 후보는 지역 정렬에서 맨 뒤(area 3)로 밀렸다. 지역 채널 후보는 지역 일치로 본다.
+        searcher = self._yeonsu_searcher()
+        kw_rows, _ = self._policy_rows(('kw-nationwide', ['28185', '11440']))
+        kw_rows[0]['area'] = 2
+        local_rows, _ = self._policy_rows(('incheon-startup', ['28185']))
+        _, details = self._policy_rows(('kw-nationwide', ['28185', '11440']), ('incheon-startup', ['28185']))
+        # 필수 키워드는 키워드 채널 밖 후보를 원래대로 제외하므로 우선 키워드로 검사한다.
+        spec = normalize_spec('policy', {'mode': 'recommendations', 'semantic_query': '연수구 청년 창업 지원',
+                                         'retrieval': {'strategy': 'hybrid', 'target_regions': ['인천 연수구'],
+                                                       'keywords': {'preferred': ['창업']}}})
+        req = {**self._hybrid_request(), 'search_spec': spec}
+        with patch.object(searcher, '_lexical_rows', return_value=(kw_rows, False, [])), \
+             patch.object(searcher, '_vector_rows', return_value=([], False)), \
+             patch.object(searcher, '_local_vector_rows', return_value=(local_rows, False)), \
+             patch.object(searcher, '_run', return_value=details):
+            hits, _, _, _ = searcher._policy_lexical(req, 'hybrid')
+        self.assertEqual([h['source_id'] for h in hits], ['incheon-startup', 'kw-nationwide'])
+
+    def test_local_vector_channel_failure_keeps_other_results(self):
+        searcher = self._yeonsu_searcher()
+        rows, details = self._policy_rows(('startup-yeonsu', ['28185']))
+        with patch.object(searcher, '_vector_rows', return_value=(rows, False)), \
+             patch.object(searcher, '_local_vector_rows', side_effect=RuntimeError('neo4j')), \
+             patch.object(searcher, '_run', return_value=details):
+            hits, partial, _, warnings = searcher._policy_lexical(self._hybrid_request(), 'hybrid')
+        self.assertEqual([h['source_id'] for h in hits], ['startup-yeonsu'])
+        self.assertTrue(partial)
+        self.assertIn('POLICY_LOCAL_VECTOR_CHANNEL_FAILED', warnings)
+
+    def test_local_vector_channel_skipped_without_mapped_region(self):
+        searcher = r.Phase2Neo4jSearcher(None)  # 지역 코드표가 없으면 지역 코드로 확인할 수 없다.
+        rows, details = self._policy_rows(('startup-yeonsu', ['28185']))
+        with patch.object(searcher, '_vector_rows', return_value=(rows, False)), \
+             patch.object(searcher, '_local_vector_rows') as local, \
+             patch.object(searcher, '_run', return_value=details):
+            searcher._policy_lexical(self._hybrid_request(), 'hybrid')
+        local.assert_not_called()
+
+    def test_local_vector_rows_reuses_query_vector_and_excludes_nationwide(self):
+        searcher = r.Phase2Neo4jSearcher(None)
+        searcher._stats.query_vector = None
+        with patch.object(searcher, '_run') as run:
+            self.assertEqual(searcher._local_vector_rows(['28185']), ([], False))
+        run.assert_not_called()  # 질의 임베딩이 없으면 이전 요청 값을 쓰지 않고 건너뛴다.
+        searcher._stats.query_vector = [0.1] * r.base.DIMENSIONS
+        rows, _ = self._policy_rows(('incheon-startup', ['28185']))
+        with patch.object(searcher, '_run', return_value=rows) as run:
+            got, _ = searcher._local_vector_rows(['28185'])
+        self.assertEqual([row['id'] for row in got], ['incheon-startup'])
+        query, params = run.call_args.args[0], run.call_args.kwargs
+        self.assertIs(query, r.base.POLICY_LOCAL_VECTOR)
+        self.assertEqual(params['codes'], ['28185'])
+        self.assertEqual(params['nationwide_min'], r.POLICY_NATIONWIDE_REGION_MIN)
+        self.assertEqual(params['pool'], r.LOCAL_VECTOR_POOL)
+
     def test_normalized_identity_single_match(self):
         s=r.Phase2Neo4jSearcher(None)
         with patch.object(s,'_run',return_value=[{'scanned':30,'rows':[{'id':'p1','name':'푸른 적금'}]}]):
