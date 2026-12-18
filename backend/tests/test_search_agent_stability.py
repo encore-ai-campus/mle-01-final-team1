@@ -449,3 +449,27 @@ def test_same_rate_puts_confirmed_candidate_before_conditional_one():
     db=FakeNeo4j([product('a-plan',rate=4.1),product('b-confirmed',rate=4.0)])
     r=fixed_agent(build_financial_product_agent,search_with(db),review).invoke(payload('product',spec))
     assert [c['product_id'] for c in r['data']['candidates']]==['a-plan','b-confirmed']
+
+
+def test_named_policy_facts_always_include_name_and_catalog_eligibility_fields():
+    # Y-023/024: 계획이 'eligibility_conditions'만 요청하면 카탈로그에 그 값이 없어 사실이 0건이 되고
+    # 대상을 못 찾은 것으로 처리됐다. 같은 계획에 policy_name이 있으면 통과했다.
+    row,detail=policy('academy',.9)
+    db=FakeNeo4j(policies=[(row,detail)],book=BOOK)
+    # 에이전트가 세운 계획(위임 경로)에만 적용한다. 호출자가 필드를 지정한 직접 요청은 그대로 실행한다.
+    spec={'planning':'agent','mode':'facts','targets':[{'kind':'policy_name','name':'academy'}],'fact_fields':['eligibility_conditions']}
+    r=fixed_agent(build_policy_agent,db).invoke(payload('policy',spec,limit=0))
+    assert r['status']=='completed',r
+    fields={f['field'] for f in r['data']['facts'] if f['status']=='verified'}
+    assert {'policy_name','min_age','max_age'} <= fields
+    assert r['data']['search_meta']['executed_spec']['fact_fields'][0]=='eligibility_conditions'
+
+
+def test_fact_field_completion_leaves_id_and_record_targets_unchanged():
+    from agent.node_agents.search.engine import _complete_fact_fields
+    spec={'mode':'facts','targets':[{'kind':'product_id','id':'p1'}],'fact_fields':['rate_options']}
+    assert _complete_fact_fields(spec) is spec
+    named={'mode':'facts','targets':[{'kind':'product_name','name':'A'}],'fact_fields':['rate_options']}
+    assert _complete_fact_fields(named)['fact_fields']==['rate_options','product_name']
+    rec={'mode':'recommendations','product_types':['savings']}
+    assert _complete_fact_fields(rec) is rec
