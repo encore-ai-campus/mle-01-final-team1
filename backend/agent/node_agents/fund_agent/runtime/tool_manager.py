@@ -29,6 +29,12 @@ def quote_value(quote: str, key: str, texts: tuple[str, ...]):
 
     stripped = quote.strip()
     prefix = _MONTHLY_CONTRIBUTION_PREFIX.match(stripped) if key == 'monthly_contribution_krw' else None
+    if key == 'annual_rate_pct':
+        prefix = re.match(r'(?:연|rate_pct\s*=)\s*', stripped)
+    elif key in {'term_months', 'months'}:
+        prefix = re.match(r'months\s*=\s*', stripped)
+    elif key == 'tax_rate_pct':
+        prefix = re.match(r'(?:이자소득세|세율)\s*', stripped)
     boundary = r'(?<!\w)' if prefix and not quote[0].isspace() else r'(?<![0-9.,])'
     quoted = re.compile(boundary + re.escape(quote) + r'(?![0-9])')
     if not any(quoted.search(text) for text in texts):
@@ -50,10 +56,13 @@ def quote_value(quote: str, key: str, texts: tuple[str, ...]):
         raise Blocked([key], unverified)
 
     from agent.consultation.context import parse_duration
+    numeric_quote = stripped[prefix.end():] if prefix else quote
+    if key == 'tax_rate_pct' and prefix:
+        numeric_quote = re.sub(r'\s*가정\s*$', '', numeric_quote)
     if key.endswith('_months') or key=='months':
-        duration=parse_duration(quote)
+        duration=parse_duration(numeric_quote)
         if duration is not None:return duration
-    q=re.sub(r'\s|,','',quote)
+    q=re.sub(r'\s|,','',numeric_quote)
     if key in ('as_of','target_date'):
         try:return date.fromisoformat(q).isoformat()
         except ValueError:pass

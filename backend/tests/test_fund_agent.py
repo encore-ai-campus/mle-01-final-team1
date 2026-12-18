@@ -489,6 +489,45 @@ class AdapterAndAgentTests(unittest.TestCase):
                 self.assertEqual([c['tool'] for c in result['data']['calculations']],
                                  ['estimate_savings_termination'])
 
+    def test_maturity_accepts_quoted_rate_and_duration_labels(self):
+        scenarios = (
+            ('매달 50만 원, 24개월, 연 5.00%', '연 5.00%', '24개월'),
+            ('monthly_krw=500000원, months=24개월, rate_pct=5%',
+             'rate_pct=5%', 'months=24개월'),
+        )
+        for source, rate, term in scenarios:
+            with self.subTest(source=source):
+                result = run_calculations(req(source_quotes=[source]), [call('calculate_savings_maturity', {
+                    'monthly_contribution_krw': {'quote': '500000원' if 'monthly_krw' in source else '50만 원'},
+                    'term_months': {'quote': term},
+                    'annual_rate_pct': {'quote': rate},
+                    'interest_type': 'simple',
+                    'contribution_timing': 'beginning',
+                })])
+                self.assertEqual(result['status'], 'completed')
+                self.assertEqual(result['data']['calculations'][0]['data']['gross_interest_krw'], 625000)
+
+    def test_rate_and_duration_labels_reject_unrelated_or_truncated_values(self):
+        for source, field, quote in (
+            ('금리 연 15.00%, 24개월', 'annual_rate_pct', '연 5.00%'),
+            ('금리 연 5%, 124개월', 'term_months', 'months=24개월'),
+            ('세율 5%, 24개월', 'annual_rate_pct', '세율 5%'),
+            ('금리 5%, paid_months=24개월', 'term_months', 'paid_months=24개월'),
+        ):
+            with self.subTest(source=source, field=field):
+                args = {
+                    'monthly_contribution_krw': {'quote': '50만 원'},
+                    'term_months': {'quote': '24개월'},
+                    'annual_rate_pct': {'quote': '5%'},
+                    'interest_type': 'simple',
+                    'contribution_timing': 'beginning',
+                }
+                args[field] = {'quote': quote}
+                result = run_calculations(req(source_quotes=[source + ', 월 50만 원']), [
+                    call('calculate_savings_maturity', args)
+                ])
+                self.assertEqual(result['status'], 'needs_input')
+
     def test_quote_suffix_rejected(self):
         x=run_calculations(req(user_query='월 50만 원 24개월'),[call('calculate_savings_principal',{'monthly_contribution_krw':{'quote':'0만 원'},'term_months':{'quote':'24개월'}})])
         self.assertEqual(x['status'],'needs_input')
