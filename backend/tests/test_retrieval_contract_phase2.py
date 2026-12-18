@@ -67,6 +67,17 @@ class RetrievalContractTests(unittest.TestCase):
         self.assertFalse(name_matches({'name':'적금','institution_name':'카카오뱅크'},db))
         self.assertFalse(name_matches({'name':'자유','institution_name':'카카오뱅크'},db))
 
+    def test_short_institution_prefix_matches_catalogue_institution(self):
+        # P-026: "애큐온 청년플랜적금"은 애큐온저축은행의 "청년플랜적금"이다.
+        db={'target_name':'청년플랜적금','institution_name':'애큐온저축은행'}
+        self.assertTrue(name_matches({'name':'애큐온 청년플랜적금'},db))
+        self.assertTrue(name_matches({'name':'카카오 자유적금'},{'target_name':'카카오뱅크 자유적금','institution_name':'주식회사 카카오뱅크'}))
+        # 다른 기관 이름, 한 글자 줄임말, 상품명 일부만 같은 경우는 인정하지 않는다.
+        self.assertFalse(name_matches({'name':'토스 청년플랜적금'},db))
+        self.assertFalse(name_matches({'name':'애 청년플랜적금'},db))
+        self.assertFalse(name_matches({'name':'애큐온 플랜적금'},db))
+        self.assertFalse(name_matches({'name':'애큐온 청년플랜적금'},{'target_name':'청년플랜적금','institution_name':''}))
+
     def test_identify_finds_split_target_in_catalogue_naming(self):
         from agent.node_agents.search.retrieval import Phase2Neo4jSearcher
         rows=[{'id':'kb-free','name':'카카오뱅크 자유적금','institution_name':'주식회사 카카오뱅크'}]

@@ -48,7 +48,12 @@ def name_matches(target, fact):
     if not name or not found: return False
     if wanted and not _same_institution(wanted, actual): return False
     if name == found: return True
-    return any(_core(name, key) == _core(found, key) for key in {wanted, actual} if key)
+    if any(_core(name, key) == _core(found, key) for key in {wanted, actual} if key): return True
+    # 사람들은 기관을 줄여 부른다("애큐온 청년플랜적금" = 애큐온저축은행의 "청년플랜적금").
+    # 앞부분이 실제 기관 이름에 포함된 2글자 이상의 줄임말이고 나머지가 상품명과 같을 때만 인정한다.
+    core = _core(found, actual)
+    prefix = name[:-len(core)] if core and name.endswith(core) else ''
+    return len(prefix) >= 2 and bool(actual) and prefix in actual
 
 
 
