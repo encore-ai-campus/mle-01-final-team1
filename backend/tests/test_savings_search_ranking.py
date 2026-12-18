@@ -95,3 +95,32 @@ def test_savings_missing_base_rate_is_unknown_when_required():
 
     assert ordered == []
     assert (unknown, excluded) == (1, 1)
+
+
+def test_unlisted_minimum_amount_is_a_condition_to_confirm_not_an_exclusion():
+    # 라이브: "500만 원으로" 질문에 계획이 `min_subscription_amount_krw lte 5000000`을 넣었다.
+    # 최소 가입금액을 싣지 않은 상품(대부분)이 검증 불가로 빠져 최고 금리 상품이 사라졌다.
+    # 공시된 더 큰 최소 금액만 제외하고, 미공시는 확인할 조건으로 남긴다.
+    unlisted = _savings("unlisted", [_rate("unlisted-12", 12, 5.0)])
+    small = _savings("small", [_rate("small-12", 12, 4.0)])
+    small["key_attributes"]["min_subscription_amount_krw"] = {"value": 1_000_000, "unit": "KRW"}
+    large = _savings("large", [_rate("large-12", 12, 6.0)])
+    large["key_attributes"]["min_subscription_amount_krw"] = {"value": 10_000_000, "unit": "KRW"}
+    spec = _spec({"field": "min_subscription_amount_krw", "op": "lte", "value": 5_000_000})
+
+    ordered, unknown, excluded = filter_and_order([unlisted, small, large], spec, "product")
+
+    assert [hit["source_id"] for hit in ordered] == ["unlisted", "small"]
+    assert ordered[0]["_unverified_limits"] == ["min_subscription_amount_krw"]
+    assert "_unverified_limits" not in ordered[1]
+    assert unknown == 0 and excluded == 1
+
+
+def test_minimum_amount_in_the_other_direction_still_fails_closed():
+    # `gte`는 "최소 금액이 X 이상"이라는 다른 조건이라 미공시를 확인 조건으로 바꾸지 않는다.
+    unlisted = _savings("unlisted", [_rate("unlisted-12", 12, 5.0)])
+    spec = _spec({"field": "min_subscription_amount_krw", "op": "gte", "value": 5_000_000})
+
+    ordered, unknown, _ = filter_and_order([unlisted], spec, "product")
+
+    assert ordered == [] and unknown == 1

@@ -244,7 +244,8 @@ def _selected_item(item: Any, hits: dict, seen: set, mode: str) -> dict | None:
 
 
 LIMIT_NOTES = {'monthly_limit_krw': '월 납입 한도는 상품 공시에서 추가 확인이 필요합니다.',
-               'principal_limit_krw': '예치 한도는 상품 공시에서 추가 확인이 필요합니다.'}
+               'principal_limit_krw': '예치 한도는 상품 공시에서 추가 확인이 필요합니다.',
+               'min_subscription_amount_krw': '최소 가입 금액은 상품 공시에서 추가 확인이 필요합니다.'}
 
 
 def _validate_decision(decision: Any, hits: dict, limit: int, domain: Domain, profile: dict) -> tuple[str, list[dict], list[str], int]:

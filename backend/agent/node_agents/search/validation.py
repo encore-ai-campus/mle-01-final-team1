@@ -57,10 +57,15 @@ def sort_for(spec,category):
 # known, smaller limit excludes. An unlisted limit is a condition for the user to
 # confirm (the same rule as monthly_contribution below), not an unverifiable match.
 AMOUNT_LIMIT_FIELDS=frozenset({'monthly_limit_krw','principal_limit_krw'})
+# 최소 가입금액은 반대 방향(`minimum lte amount`)의 같은 조건이다. 공시 상품의 대부분
+# (예금 434개 중 408개)이 값을 싣지 않아, 미공시를 제외하면 후보가 공시된 일부로 줄어든다.
+AMOUNT_MINIMUM_FIELDS=frozenset({'min_subscription_amount_krw'})
+_OPEN_AMOUNT_OPS={**dict.fromkeys(AMOUNT_LIMIT_FIELDS,('gte','gt')),
+                  **dict.fromkeys(AMOUNT_MINIMUM_FIELDS,('lte','lt'))}
 
 
 def _open_limit(hit,condition):
-    return (condition['field'] in AMOUNT_LIMIT_FIELDS and condition['op'] in ('gte','gt')
+    return (condition['op'] in _OPEN_AMOUNT_OPS.get(condition['field'],())
             and _attribute(hit,condition['field']) is None)
 
 
