@@ -63,7 +63,9 @@ class PolicyTextTests(unittest.TestCase):
         view=verified_view(s,result,capture);self.assertEqual(len(view['candidate_cards']),3)
         for expected in ('1인가구','20만원','24개월','100%','60%','2026-12-31','19 ~ 39세'):
             self.assertIn(expected,view['answer'])
-        self.assertIn('자격·모집 상태 확인 필요',view['answer'])
+        self.assertIn('가상 청년 1인가구 안심계약 지원 (지원 자격 추가 확인 필요)', view['answer'])
+        self.assertIn('가상 청년월세 지원 (지원 자격 추가 확인 필요 · 신청·모집 상태 확인 필요)', view['answer'])
+        self.assertIn('가상 지역 월세 지원 (지원 자격 추가 확인 필요 · 신청·모집 상태 확인 필요)', view['answer'])
         self.assertEqual(len(view['sections'][0]['source_text_refs']),8)
 
     def test_policy_description_is_available_as_a_cited_benefit_source(self):
