@@ -49,11 +49,31 @@ def required_benefits_confirmed(hit, spec):
                if r.get('required') and r['kind'] == 'require_benefit_type')
 
 
+# 지역 코드가 이 수 이상이면 사실상 전국 시군구 전체에 걸린 전국형 정책으로 본다.
+POLICY_NATIONWIDE_REGION_MIN = 200
+
+
+def _coverage_area(attrs):
+    """사용자 지역 판정이 없을 때의 순서: 전국형 0, 지역 한정 1.
+
+    사는 곳을 모르면 지역 한정 정책은 해당 여부를 알 수 없다. 전국형을 앞에 둔다
+    (지역 판정이 있으면 이 값은 쓰지 않는다)."""
+    codes = attrs.get('region_codes')
+    if not isinstance(codes, list) or not codes: return 1
+    return 0 if len(set(codes)) >= POLICY_NATIONWIDE_REGION_MIN else 1
+
+
+def _local_with_unknown_residence(attrs):
+    codes = attrs.get('region_codes')
+    return attrs.get('region_match') is None and isinstance(codes, list) and bool(codes) and _coverage_area(attrs) == 1
+
+
 def policy_priority(hit, spec):
     attrs = hit['key_attributes']
     # Do not fabricate a new semantic score; use a separate stable ordering key.
     region = (attrs.get('region_match') or {}).get('status')
-    area = {'matched_area': 0, 'possible_area': 1, 'unverified': 1, 'different_area': 2}.get(region, 1)
+    area = ({'matched_area': 0, 'possible_area': 1, 'unverified': 1, 'different_area': 2}.get(region, 1)
+            if region is not None else _coverage_area(attrs))
     rank=attrs.get('retrieval_rank')
     if type(rank) is int and rank>=0:
         target={'graph_local':0,'text_hint':1,'graph_nationwide':2,'unverified':3}.get(attrs.get('retrieval_target_area'))
@@ -231,7 +251,11 @@ def order_policy_hits(hits, spec):
 
     def applicability(hit):
         eligibility = (hit.get('eligibility') or {}).get('status')
-        return (0 if hit['availability'] == 'active' else 1,
+        # 사는 곳을 모르면 지역 한정 정책은 '신청 중'이어도 해당 여부가 미확인이다.
+        # 그때만 전국형을 신청 상태보다 먼저 본다(상시 사업이라 신청 상태가 미확인인 전국
+        # 정책이 밀리지 않게). 모두 지역 정책이거나 지역 판정이 있으면 기존 순서와 같다.
+        return (1 if _local_with_unknown_residence(hit['key_attributes']) else 0,
+                0 if hit['availability'] == 'active' else 1,
                 0 if eligibility == 'eligible' else 1)
 
     ordered = sorted(hits, key=lambda hit: (*applicability(hit), *policy_priority(hit, spec)))

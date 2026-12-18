@@ -2,6 +2,7 @@
 from __future__ import annotations
 import json
 import os
+import time
 from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
@@ -38,19 +39,53 @@ class LiveReviewError(RuntimeError):
     """Non-sensitive error code for the search engine."""
 
 
+TRANSIENT_HTTP_CODES = frozenset({429, 500, 502, 503, 504})
+RETRY_DELAY_SECONDS = 1.0
+
+
+def _is_timeout(exc):
+    return isinstance(exc, TimeoutError) or isinstance(getattr(exc, 'reason', None), TimeoutError)
+
+
 class OpenAISelector:
     def __init__(self, api_key: str, model: str, *, timeout: float = 60):
         if not api_key.strip() or not model.strip():
             raise ValueError("OPENAI_API_KEY 및 OPENAI_MODEL 또는 SEARCH_AGENT_MODEL 필요")
         self.api_key, self.model, self.timeout = api_key.strip(), model.strip(), timeout
         self.usage = {}
+        self.last_calls = 0
 
     @classmethod
     def from_env(cls):
         from dotenv import load_dotenv
         load_dotenv(Path(__file__).resolve().parents[3] / ".env", override=False)
         return cls(os.getenv("OPENAI_API_KEY", ""), os.getenv("SEARCH_AGENT_MODEL") or os.getenv("OPENAI_MODEL", ""),
-                   timeout=env_int("SEARCH_AGENT_TIMEOUT_SECONDS", 25, 1, 300))
+                   # 후보 10개 검토는 중앙값 9~12초, 상위 10%가 18~24초라 25초에서 끊기는 일이 잦았다.
+                   timeout=env_int("SEARCH_AGENT_TIMEOUT_SECONDS", 45, 1, 300))
+
+    def _send(self, req, domain):
+        """HTTP 호출 1건. 일시적 오류(연결 끊김, 429, 5xx)만 한 번 다시 보낸다.
+
+        시간 초과는 같은 입력이면 다시 느릴 가능성이 커서 재시도하지 않는다.
+        응답 형식 오류의 교정 재시도는 호출한 쪽 반복에서 따로 처리한다.
+        """
+        for retry in range(2):
+            self.last_calls+=1
+            try:
+                with model_open(req, timeout=self.timeout, role=domain+"_selector", opener=urlopen) as response:
+                    return json.load(response)
+            except HTTPError as exc:
+                if retry==0 and exc.code in TRANSIENT_HTTP_CODES:
+                    time.sleep(RETRY_DELAY_SECONDS); continue
+                raise LiveReviewError('REVIEW_OPENAI_HTTP_'+str(exc.code)) from None
+            except (URLError,TimeoutError,OSError) as exc:
+                if _is_timeout(exc):
+                    raise LiveReviewError('REVIEW_OPENAI_TIMEOUT') from None
+                if retry==0:
+                    time.sleep(RETRY_DELAY_SECONDS); continue
+                raise LiveReviewError('REVIEW_OPENAI_CONNECTION_FAILED') from None
+            except (ValueError,TypeError):
+                return None
 
     def __call__(self, context: dict) -> dict:
         from .engine import CLARIFICATION_FIELDS, _validate_decision
@@ -73,16 +108,7 @@ class OpenAISelector:
             apply_reasoning(body, "SEARCH_AGENT")
             req = Request("https://api.openai.com/v1/responses", data=json.dumps(body,ensure_ascii=False).encode(),
                           headers={"Authorization":"Bearer "+self.api_key,"Content-Type":"application/json"}, method="POST")
-            self.last_calls+=1
-            try:
-                with model_open(req, timeout=self.timeout, role=domain+"_selector", opener=urlopen) as response:
-                    raw = json.load(response)
-            except HTTPError as exc:
-                raise LiveReviewError('REVIEW_OPENAI_HTTP_'+str(exc.code)) from None
-            except (URLError,TimeoutError,OSError):
-                raise LiveReviewError('REVIEW_OPENAI_CONNECTION_FAILED') from None
-            except (ValueError,TypeError):
-                raw=None
+            raw=self._send(req, domain)
             usage=raw.get('usage') if isinstance(raw,dict) else None
             if isinstance(usage,dict):
                 for k,v in usage.items():

@@ -254,6 +254,131 @@ class SearchRetrievalTests(unittest.TestCase):
         lexical.assert_called_once()
         self.assertNotIn('POLICY_REGION_ONLY_KEYWORD_SKIPPED', warnings)
 
+    def _yeonsu_searcher(self):
+        book = {'regions': {'28185': {'sido': '인천광역시', 'sigungu': '연수구'},
+                            '11440': {'sido': '서울특별시', 'sigungu': '마포구'}}, 'source': 'test', 'nationwide_codes': []}
+        return r.Phase2Neo4jSearcher(None, region_codebook=book)
+
+    def test_local_vector_channel_adds_regional_policy_missing_from_global_ann(self):
+        # 전체 ANN 상위 후보에 지역 정책이 없어도 지역 정책 채널 후보가 앞쪽 후보로 들어온다.
+        searcher = self._yeonsu_searcher()
+        rows, _ = self._policy_rows(('nationwide-1', ['28185', '11440']))
+        local_rows, _ = self._policy_rows(('incheon-startup', ['28185']))
+        _, details = self._policy_rows(('nationwide-1', ['28185', '11440']), ('incheon-startup', ['28185']))
+        with patch.object(searcher, '_vector_rows', return_value=(rows, False)), \
+             patch.object(searcher, '_local_vector_rows', return_value=(local_rows, False)) as local, \
+             patch.object(searcher, '_run', return_value=details):
+            hits, _, _, _ = searcher._policy_lexical(self._hybrid_request(), 'hybrid')
+        local.assert_called_once_with(['28185'])
+        self.assertEqual([h['source_id'] for h in hits], ['incheon-startup', 'nationwide-1'])
+        self.assertEqual(hits[0]['key_attributes']['retrieval_target_area'], 'graph_local')
+
+    def test_local_vector_candidate_is_not_pushed_behind_keyword_area_sort(self):
+        # 키워드 채널 밖 후보는 지역 정렬에서 맨 뒤(area 3)로 밀렸다. 지역 채널 후보는 지역 일치로 본다.
+        searcher = self._yeonsu_searcher()
+        kw_rows, _ = self._policy_rows(('kw-nationwide', ['28185', '11440']))
+        kw_rows[0]['area'] = 2
+        local_rows, _ = self._policy_rows(('incheon-startup', ['28185']))
+        _, details = self._policy_rows(('kw-nationwide', ['28185', '11440']), ('incheon-startup', ['28185']))
+        # 필수 키워드는 키워드 채널 밖 후보를 원래대로 제외하므로 우선 키워드로 검사한다.
+        spec = normalize_spec('policy', {'mode': 'recommendations', 'semantic_query': '연수구 청년 창업 지원',
+                                         'retrieval': {'strategy': 'hybrid', 'target_regions': ['인천 연수구'],
+                                                       'keywords': {'preferred': ['창업']}}})
+        req = {**self._hybrid_request(), 'search_spec': spec}
+        with patch.object(searcher, '_lexical_rows', return_value=(kw_rows, False, [])), \
+             patch.object(searcher, '_vector_rows', return_value=([], False)), \
+             patch.object(searcher, '_local_vector_rows', return_value=(local_rows, False)), \
+             patch.object(searcher, '_run', return_value=details):
+            hits, _, _, _ = searcher._policy_lexical(req, 'hybrid')
+        self.assertEqual([h['source_id'] for h in hits], ['incheon-startup', 'kw-nationwide'])
+
+    def test_local_vector_channel_failure_keeps_other_results(self):
+        searcher = self._yeonsu_searcher()
+        rows, details = self._policy_rows(('startup-yeonsu', ['28185']))
+        with patch.object(searcher, '_vector_rows', return_value=(rows, False)), \
+             patch.object(searcher, '_local_vector_rows', side_effect=RuntimeError('neo4j')), \
+             patch.object(searcher, '_run', return_value=details):
+            hits, partial, _, warnings = searcher._policy_lexical(self._hybrid_request(), 'hybrid')
+        self.assertEqual([h['source_id'] for h in hits], ['startup-yeonsu'])
+        self.assertTrue(partial)
+        self.assertIn('POLICY_LOCAL_VECTOR_CHANNEL_FAILED', warnings)
+
+    def test_local_vector_channel_skipped_without_mapped_region(self):
+        searcher = r.Phase2Neo4jSearcher(None)  # 지역 코드표가 없으면 지역 코드로 확인할 수 없다.
+        rows, details = self._policy_rows(('startup-yeonsu', ['28185']))
+        with patch.object(searcher, '_vector_rows', return_value=(rows, False)), \
+             patch.object(searcher, '_local_vector_rows') as local, \
+             patch.object(searcher, '_run', return_value=details):
+            searcher._policy_lexical(self._hybrid_request(), 'hybrid')
+        local.assert_not_called()
+
+    def test_local_vector_rows_reuses_query_vector_and_excludes_nationwide(self):
+        searcher = r.Phase2Neo4jSearcher(None)
+        searcher._stats.query_vector = None
+        with patch.object(searcher, '_run') as run:
+            self.assertEqual(searcher._local_vector_rows(['28185']), ([], False))
+        run.assert_not_called()  # 질의 임베딩이 없으면 이전 요청 값을 쓰지 않고 건너뛴다.
+        searcher._stats.query_vector = [0.1] * r.base.DIMENSIONS
+        rows, _ = self._policy_rows(('incheon-startup', ['28185']))
+        with patch.object(searcher, '_run', return_value=rows) as run:
+            got, _ = searcher._local_vector_rows(['28185'])
+        self.assertEqual([row['id'] for row in got], ['incheon-startup'])
+        query, params = run.call_args.args[0], run.call_args.kwargs
+        self.assertIs(query, r.base.POLICY_LOCAL_VECTOR)
+        self.assertEqual(params['codes'], ['28185'])
+        self.assertEqual(params['nationwide_min'], r.POLICY_NATIONWIDE_REGION_MIN)
+        self.assertEqual(params['pool'], r.LOCAL_VECTOR_POOL)
+
+    # 카탈로그 원문(공백 제거)을 흉내 내는 키워드 조회: 필수 키워드가 모두 들어 있는 상품만 돌려준다.
+    _CATALOG = {'acuon-first': '처음만난예금애큐온저축은행', 'kakao-term': '정기예금카카오뱅크',
+                'kbank-codek': '코드k정기예금케이뱅크', 'other': '자유적금토스뱅크'}
+
+    def _keyword_searcher(self, seen):
+        searcher = r.Phase2Neo4jSearcher(None)
+        def run(query, **params):
+            seen.append(list(params['required']))
+            rows = [{'id': pid, 'name': pid} for pid, txt in self._CATALOG.items()
+                    if all(k in txt for k in params['required'])]
+            return [{'scanned': len(self._CATALOG), 'rows': rows}]
+        searcher._run = run
+        return searcher
+
+    def _product_keyword_request(self, *required):
+        spec = normalize_spec('product', {'mode': 'recommendations', 'product_types': ['deposit'],
+                                          'retrieval': {'strategy': 'keyword', 'keywords': {'required': list(required)}}})
+        return {'domain': 'product', 'search_spec': spec}
+
+    def test_required_phrase_matches_words_in_any_order(self):
+        # "애큐온 처음만난예금"은 원문에 "처음만난예금…애큐온저축은행" 순서라 붙인 문구로는 맞지 않았다.
+        seen = []
+        rows, _, warnings = self._keyword_searcher(seen)._lexical_rows(self._product_keyword_request('애큐온 처음만난예금'))
+        self.assertEqual([row['id'] for row in rows], ['acuon-first'])
+        self.assertEqual(seen, [['애큐온처음만난예금'], ['애큐온', '처음만난예금']])
+        self.assertIn('KEYWORD_REQUIRED_MATCHED_BY_WORDS', warnings)
+
+    def test_compared_products_are_found_by_any_phrase(self):
+        # 비교할 두 상품을 모두 필수(AND)로 넣으면 두 이름을 함께 가진 상품이 없어 항상 0건이었다.
+        seen = []
+        rows, _, warnings = self._keyword_searcher(seen)._lexical_rows(
+            self._product_keyword_request('카카오뱅크 정기예금', '케이뱅크 코드K 정기예금'))
+        self.assertEqual([row['id'] for row in rows], ['kakao-term', 'kbank-codek'])
+        self.assertIn('KEYWORD_REQUIRED_ANY_PHRASE', warnings)
+
+    def test_matching_phrase_does_not_trigger_word_retry(self):
+        seen = []
+        rows, _, warnings = self._keyword_searcher(seen)._lexical_rows(self._product_keyword_request('처음만난예금'))
+        self.assertEqual([row['id'] for row in rows], ['acuon-first'])
+        self.assertEqual(len(seen), 1)
+        self.assertNotIn('KEYWORD_REQUIRED_MATCHED_BY_WORDS', warnings)
+
+    def test_single_word_miss_is_not_retried_and_unknown_words_still_miss(self):
+        seen = []
+        rows, _, _ = self._keyword_searcher(seen)._lexical_rows(self._product_keyword_request('없는상품'))
+        self.assertEqual((rows, len(seen)), ([], 1))  # 나눌 단어가 없으면 같은 조회를 반복하지 않는다.
+        seen.clear()
+        rows, _, _ = self._keyword_searcher(seen)._lexical_rows(self._product_keyword_request('애큐온 없는예금'))
+        self.assertEqual(rows, [])  # 단어가 하나라도 없으면 여전히 맞지 않는다.
+
     def test_normalized_identity_single_match(self):
         s=r.Phase2Neo4jSearcher(None)
         with patch.object(s,'_run',return_value=[{'scanned':30,'rows':[{'id':'p1','name':'푸른 적금'}]}]):
@@ -314,6 +439,37 @@ class SearchRetrievalTests(unittest.TestCase):
     def test_target_region_rank_not_residence(self):
         def h(pid,rank,target,residence):return {'source_id':pid,'key_attributes':{'benefits':[],'retrieval_rank':rank,'retrieval_target_area':target,'region_match':{'status':residence}}}
         self.assertLess(policy_priority(h('local',2,'graph_local','different_area'),{}),policy_priority(h('national',0,'graph_nationwide','matched_area'),{}))
+
+    def test_unknown_residence_puts_nationwide_policy_first(self):
+        # Y-031/033/035: 사는 곳을 모르는데 평택시·부산 한정 정책이 전국 정책보다 앞에 왔다.
+        nationwide=[f'r{i}' for i in range(r.POLICY_NATIONWIDE_REGION_MIN)]
+        def h(pid,codes,rank,region=None):
+            attrs={'benefits':[],'retrieval_rank':rank,'region_codes':codes}
+            if region: attrs['region_match']={'status':region}
+            return {'source_id':pid,'key_attributes':attrs}
+        local,national=h('local',['pyeongtaek'],0),h('national',nationwide,5)
+        self.assertLess(policy_priority(national,{}),policy_priority(local,{}))
+        # 지역 판정이 있으면 지금처럼 판정을 따른다(사용자 지역의 지역 정책이 먼저).
+        self.assertLess(policy_priority(h('local',['pyeongtaek'],0,'matched_area'),{}),
+                        policy_priority(h('national',nationwide,5,'possible_area'),{}))
+        # 지역 코드가 없으면 지역 한정과 같은 순위(의미 순서 유지).
+        self.assertLess(policy_priority(h('no-codes',[],0),{}),policy_priority(h('local',['pyeongtaek'],1),{}))
+
+    def test_unknown_residence_local_active_does_not_outrank_nationwide_rolling(self):
+        # Y-035: 지역 정책은 신청 기간이 있어 '신청 중', 전국 정책은 상시라 신청 상태 미확인.
+        # 사는 곳을 모르면 지역 정책도 해당 여부가 미확인이므로 전국 정책을 앞에 둔다.
+        from agent.node_agents.search.retrieval_stability import order_policy_hits
+        nationwide=[f'r{i}' for i in range(r.POLICY_NATIONWIDE_REGION_MIN)]
+        def h(pid,codes,availability,region=None):
+            attrs={'benefits':[],'region_codes':codes,'semantic_score':0.8 if pid=='local' else 0.7}
+            if region: attrs['region_match']={'status':region}
+            return {'source_id':pid,'name':pid,'availability':availability,'eligibility':{'status':'eligible'},'key_attributes':attrs}
+        spec={'mode':'recommendations','semantic_query':'재무상담'}
+        hits=[h('local',['gwangju'],'active'),h('national',nationwide,'unknown')]
+        self.assertEqual([x['source_id'] for x in order_policy_hits(hits,spec)],['national','local'])
+        # 사는 곳이 같은 지역이면 신청 중인 지역 정책이 앞이다(기존 규칙).
+        hits=[h('local',['gwangju'],'active','matched_area'),h('national',nationwide,'unknown','matched_area')]
+        self.assertEqual([x['source_id'] for x in order_policy_hits(hits,spec)],['local','national'])
 
     def test_exact_id_no_name_fallback(self):
         s=r.Phase2Neo4jSearcher(None);req=request({'kind':'product_id','id':'p1'})
