@@ -66,25 +66,22 @@ class ModelSettingsTests(TestCase):
         from agent.supervisor.engine.execution import native_runtime as native
         from agent.supervisor.engine.semantic_contracts import Template, Turn
 
-        question = "Example savings product lookup"
+        question = 'Example savings product lookup'
         catalog = {'product_lookup': Template('product_lookup', 'Product lookup', 'Public product facts')}
-        response = {
-            'route': 'template',
-            'selections': [{'template_id': 'product_lookup', 'quote': question,
-                            'purpose': 'Public lookup', 'constraints': [], 'reference': '',
-                            'memory_policy': 'none',
-                            'info': {'targets': [], 'product_types': [],
-                            'institution_name': '', 'aspects': [], 'requested_limit': 0}}],
-            'excluded_agents': [], 'reference': '', 'memory_opt_out': '', 'ambiguity': '',
-            'consultation_reality': 'unknown', 'reality_quote': '',
-            'memory_storage_opt_out': '', 'additional_work_quote': '',
-        }
+        response = {'route': 'template', 'selections': [{'template_id': 'product_lookup'}]}
+        missing = {'start': -1, 'end': -1}
+        info = {'targets': [{'domain': 'product', 'name': 'Example savings product', 'institution_name': ''}],
+                'product_types': [], 'institution_name': '', 'aspects': []}
+        extraction = {'slots': {'product_lookup': {'constraints': [], 'reference': {'kind': 'none', 'evidence': missing}, 'info': info}},
+                      'excluded_agents': [], 'memory_opt_out': missing, 'consultation_reality': 'unknown',
+                      'reality_evidence': missing, 'memory_storage_opt_out': missing}
+        responses = iter((response, extraction))
         requests = []
 
         def fake_http(request, *, timeout):
             requests.append(json.loads(request.data))
             return io.BytesIO(json.dumps({'status': 'completed', 'output': [
-                {'content': [{'type': 'output_text', 'text': json.dumps(response)}]}
+                {'content': [{'type': 'output_text', 'text': json.dumps(next(responses))}]}
             ]}).encode())
 
         real_open = policy.model_open
@@ -97,16 +94,17 @@ class ModelSettingsTests(TestCase):
             with patch.object(policy, 'model_open', side_effect=counted_open):
                 selector = native.make_selector(budget)
                 route = selector(Turn('consultation_fixture', 'turn_fixture', question), catalog)
+        self.assertEqual(selector.mode, 'structured')
         self.assertEqual(route.selections[0].template_id, 'product_lookup')
-        self.assertEqual(len(requests), 1)
-        self.assertEqual(requests[0]['model'], 'common')
-        self.assertEqual(requests[0]['text']['format']['name'], 'supervisor_primary')
+        self.assertEqual(route.selections[0].info, {**info, 'requested_limit': 0})
+        self.assertEqual(len(requests), 2)
+        self.assertEqual([r['model'] for r in requests], ['common', 'common'])
+        self.assertEqual([r['text']['format']['name'] for r in requests], ['supervisor_primary', 'supervisor_extraction'])
         schema = requests[0]['text']['format']['schema']
         self.assertEqual(set(response), set(schema['required']))
-        self.assertEqual(set(response['selections'][0]),
-                         set(schema['properties']['selections']['items']['required']))
-        self.assertEqual(budget.report()['llm_calls'], 1)
-        self.assertEqual(budget.report()['events'][0]['name'], 'llm.decision')
+        self.assertEqual(set(response['selections'][0]), set(schema['properties']['selections']['items']['required']))
+        self.assertEqual(budget.report()['llm_calls'], 2)
+        self.assertEqual([e['name'] for e in budget.report()['events']].count('llm.decision'), 2)
 
     def test_live_factory_and_offline_constructor(self):
         from agent.supervisor import Supervisor

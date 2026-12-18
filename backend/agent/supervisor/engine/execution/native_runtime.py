@@ -13,7 +13,7 @@ import os
 
 from agent.supervisor.engine.semantic_contracts import ContractError, Route, Turn, Requirement
 from agent.supervisor.engine.decision.selector import OpenAIDecision
-from agent.supervisor.services.llm.model_settings import model_for, semantic_routing_enabled
+from agent.supervisor.services.llm.model_settings import model_for, semantic_routing_enabled, decision_mode
 from agent.supervisor.context.continuity.session import (
     active_snapshot, decision_view, CONTEXTUAL_TEMPLATES, resolve_template_context,
 )
@@ -102,7 +102,7 @@ def make_selector(budget):
                 yield response
     return OpenAIDecision(model=model, key=key,
                          timeout=env_int('SUPERVISOR_DECISION_TIMEOUT_SECONDS', 20, 1, 120),
-                         opener=opener, apply_reasoning=apply_reasoning, budget=budget)
+                         opener=opener, apply_reasoning=apply_reasoning, budget=budget, mode=decision_mode())
 
 
 def configured_selector(supervisor, explicit, enabled, injected_planner):

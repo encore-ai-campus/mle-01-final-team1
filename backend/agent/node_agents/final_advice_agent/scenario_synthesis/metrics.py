@@ -1,6 +1,7 @@
 """Evaluate individual compatible metrics; never optimize a whole financial plan."""
 from __future__ import annotations
 from ..tools.result_resolver import number
+from ..tools.metric_display import SCOPED_METRIC_LABELS as SCOPED_METRIC_LABELS
 
 # Explicit semantics of verified Fund outputs; missing/ambiguous metrics stay
 # side-by-side. A metric leader is not an overall recommendation.
@@ -47,83 +48,50 @@ def assess_metrics(resolved, comparison):
     return assessments
 
 
-_METRIC_LABELS = {
-    'projected_net_worth_krw': '예상 순자산', 'projected_total_assets_krw': '예상 총자산',
-    'projected_total_debt_krw': '예상 잔여부채', 'ending_cash_krw': '예상 가용 현금',
-    'gross_maturity_krw': '세전 만기액', 'net_maturity_krw': '세후 만기액',
-    'gross_interest_krw': '세전 이자', 'net_interest_krw': '세후 이자',
-    'total_product_interest_krw': '예상 상품 이자', 'total_loan_interest_krw': '예상 대출 이자',
-    'projected_goal_amount_krw': '예상 목표 금액', 'funding_gap_krw': '목표 부족액',
-    'achievement_pct': '목표 달성률', 'required_monthly_contribution_krw': '필요 월 납입액',
-    'total_cash_support_krw': '예상 현금 지원', 'total_expense_offset_krw': '예상 지출 절감',
-}
 
 
-SCOPED_METRIC_LABELS = {
-    'housing_total_cost_krw': '비교 기간 주거비 총액',
-    'monthly_housing_cost_krw': '월 주거비',
-    'monthly_loan_interest_krw': '월 대출 이자',
-    'locked_own_deposit_krw': '보증금에 묶인 자기자금',
-    'refundable_deposit_krw': '반환 가정 보증금',
-    'remaining_cash_krw': '가용 현금',
-    'loan_principal_krw': '가정 대출 원금',
-    'remaining_loan_principal_krw': '잔여 대출 원금',
-    'monthly_required_krw': '월 필요 납입액',
-    'monthly_remaining_budget_krw': '월 잔여 예산',
-    'monthly_budget_shortfall_krw': '월 예산 부족액',
-    'immediate_net_refunds_krw': '즉시 순환급금',
-    'retained_contract_value_krw': '유지 계약 종료일 가치',
-    'comparison_assets_krw': '비교 종료일 자산',
-    'remaining_debt_krw': '잔여부채',
-    'net_position_krw': '목표저축에서 잔여부채를 뺀 순포지션',
-    'total_interest_krw': '총 이자',
-    'total_prepayment_fees_krw': '추가상환 수수료 합계',
-    'extra_principal_repaid_krw': '추가상환한 원금',
-    'released_mandatory_cash_krw': '완제 등으로 남은 의무상환 예산',
-    'hypothetical_loan_principal_krw': '부족분 가정 대출 원금',
-    'monthly_max_loan_payment_krw': '최대 월 대출 상환액',
-    'loan_total_interest_krw': '가정 대출 총 이자',
-    'loan_total_cost_krw': '가정 대출 이자 및 수수료',
-    'upfront_fee_shortfall_krw': '선납 수수료 부족액',
-    'monthly_payment_shortfall_krw': '월 상환 예산 부족액',
-    'refund_krw': '비용 차감 후 해지 환급금',
-    'net_gain_or_loss_krw': '원금 대비 순손익',
-    'interest_saved_krw': '조기상환 이자 절감액',
-    'net_saving_krw': '수수료 차감 후 순절감액',
-    'immediate_cash_outflow_krw': '즉시 상환 및 수수료 지출',
-    'affordable_principal_krw': '상환 예산 기준 감당 가능한 원금',
-    'theoretical_upper_bound_krw': '이론적 대출 원금 상한',
-    'max_payment_krw': '최대 월 상환액',
-    'required_months': '필요 기간',
-    'funding_gap_at_horizon_krw': '평가 종료일 목표 부족액',
-    'target_period_months': '목표일까지 남은 기간',
-}
-_METRIC_LABELS.update(SCOPED_METRIC_LABELS)
 
 
-def append_metric_summary(resolved, sections, section_refs, resolve_token):
-    """Server-owned metric-level synthesis, independent of narrative omissions."""
+def append_metric_summary(resolved, sections, section_refs, resolve_token, *, visible_keys=()):
+    """Summarize verified metric directions, preserving every structured ref."""
     hierarchy = getattr(resolved, 'advice_hierarchy', None)
     if not hierarchy:
         return
-    synthesis = hierarchy['synthesis']
-    assessments = synthesis.get('metric_assessments', [])
+    assessments = hierarchy['synthesis'].get('metric_assessments', [])
     if not assessments:
         return
     from ..tools.source_text import safe_source_text
-    labels = {s['id']: s['label'] for s in resolved.scenarios}
-    # Render only safe labels, preserving the plan's branch order otherwise.
-    for idx, (sid, label) in enumerate(labels.items()):
+    from ..tools.metric_display import label_for, metric_relevance
+
+    labels = {}
+    ordinals = ('첫 번째 전략', '두 번째 전략', '세 번째 전략')
+    for idx, scenario in enumerate(resolved.scenarios):
+        label = scenario['label']
         if not safe_source_text(label) or len(label) > 120 or any(ch in label for ch in '\n\r\t'):
-            labels[sid] = ('첫 번째', '두 번째', '세 번째')[idx] + ' 시나리오'
-    lines = ['검증된 동일 기준 지표의 유리한 방향을 비교한 결과입니다. 전체 전략의 우열은 별도로 판단해야 합니다.']
-    keys = []
-    for a in assessments:
-        leaders = [r for r in a['scenario_refs'] if r['scenario_id'] in a['leading_scenario_ids']]
-        label = _METRIC_LABELS.get(a['metric'], '비교 지표')
-        qualifier = '동률' if a['tied'] else '높은 쪽' if a['direction'] == 'higher' else '낮은 쪽'
-        lines.append('- ' + label + ' (' + qualifier + '): ' + ' / '.join(
-            labels[r['scenario_id']] + ' — ' + resolve_token(resolved.items[r['ref']]) for r in leaders))
-        keys.extend(r['ref'] for r in a['scenario_refs'])
-    sections.append({'title': '시나리오별 지표 비교 요약', 'body': '\n'.join(lines),
-                     **section_refs(resolved, list(dict.fromkeys(keys)))})
+            label = ordinals[idx] if idx < len(ordinals) else '비교 전략'
+        labels[scenario['id']] = label
+    # Keep all metric evidence (the comparison table is unchanged), but speak
+    # only the most relevant directions rather than repeat every numeric row.
+    ordered = sorted(enumerate(assessments),
+                     key=lambda row: (-metric_relevance(row[1]['metric'], resolved.question), row[0]))
+    keys = list(dict.fromkeys(r['ref'] for a in assessments for r in a['scenario_refs']))
+    lines = []
+    for _, assessment in ordered[:3]:
+        leaders = [r for r in assessment['scenario_refs']
+                   if r['scenario_id'] in assessment['leading_scenario_ids']]
+        if not leaders:
+            continue
+        label = label_for(assessment['metric'])
+        names = ' / '.join(labels[r['scenario_id']] for r in leaders)
+        if assessment['tied']:
+            direction = '공동으로 가장 높은 값' if assessment['direction'] == 'higher' else '공동으로 가장 낮은 값'
+            if len(leaders) == len(assessment['scenario_refs']):
+                direction = '동률'
+        else:
+            direction = '높은 쪽' if assessment['direction'] == 'higher' else '낮은 쪽'
+        lines.append('- ' + label + ': ' + names + ' (' + direction + ')')
+    if len(assessments) > 3:
+        lines.append('나머지 동일 기준 지표는 비교표에서 확인할 수 있습니다.')
+    sections.append({'title': '시나리오별 지표 비교 요약',
+                     'body': '\n'.join(lines) or '동일 기준으로 확인된 지표를 비교표에 표시합니다.',
+                     **section_refs(resolved, keys)})

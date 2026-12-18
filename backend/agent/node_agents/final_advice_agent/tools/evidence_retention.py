@@ -17,7 +17,6 @@ SECTION_FIELDS = {
     'A': 'asset_snapshot_refs', 'R': 'roadmap_refs', 'D': 'difference_refs',
 }
 MAX_SECTION_REFS = 64
-MAX_BODY_METRICS = 4
 
 
 def _present_payloads(sections):
@@ -75,29 +74,59 @@ def _answer_groups(resolved):
         yield '공통 검증 근거', shared
 
 
-def append_verified_evidence_sections(resolved, sections, section_refs, resolve_token,
-                                      *, insert_at=None):
-    """Attach missing approved analysis references, once and in source order.
+def _merge_section_refs(section, additions):
+    for field, payloads in additions.items():
+        existing = section.setdefault(field, [])
+        for payload in payloads:
+            if payload not in existing:
+                existing.append(payload)
 
-    Exact/public lookup intentionally retains its existing query-aware selection;
-    blindly adding unselected disclosure options would change the answer scope.
-    For analysis, keep all approved references except rate options excluded by the
-    existing query filter. Candidate delivery/order remains candidate_authority's
-    responsibility; D references belong to the separate comparison section.
+
+def is_rate_option_payload(payload):
+    """An individually source-bound rate option, not a whole task result."""
+    return isinstance(payload, dict) and 'rate_option_id' in payload and 'rate_evidence_refs' in payload
+
+
+def _single_scope_target(resolved, sections, scope):
+    """Merge only plain single-stage scopes. Preserve explicit child/scenario groups."""
+    if len(resolved.advice_hierarchy['branches']) != 1:
+        return None
+    branch = resolved.advice_hierarchy['branches'][0]
+    evaluations = branch.get('evaluations', [])
+    if len(evaluations) > 1 and any(e.get('binding') == 'explicit' for e in evaluations):
+        return None
+    for section in sections:
+        if ('comparison' in section or section['title'].startswith(('검증 후보 목록', '시나리오별 지표 비교 요약'))):
+            continue
+        # Keep the exact option/evidence selection of a displayed rate section.
+        if any(is_rate_option_payload(p) for p in section.get('fact_refs', [])):
+            continue
+        tids = {p.get('source_task_id') for kind, field in SECTION_FIELDS.items()
+                if kind != 'D' for p in section.get(field, [])}
+        if tids and tids <= scope:
+            return section
+    return None
+
+
+def append_verified_evidence_sections(resolved, sections, section_refs, resolve_token,
+                                      *, insert_at=None, visible_keys=()):
+    """Retain all approved scoped references; narrate only missing core metrics.
+
+    Lookup keeps its query-aware selection. For analysis, structured evidence
+    remains complete, including display-only refs. Narrative is not a second
+    exhaustive report. Never merge across explicit child or scenario scopes.
     """
     if resolved.general or resolved.info_template or not getattr(resolved, 'advice_hierarchy', None):
         return
-    # Import lazily: safe_fallback imports response_builder, which imports us.
-    from .safe_fallback import METRIC_LABELS, _rate_option_filter
+    from .safe_fallback import _rate_option_filter
+    from .metric_display import primary_metric_keys
 
     rate_matches = None
     present = _present_payloads(sections)
     by_task = defaultdict(list)
     for key, item in resolved.items.items():
         kind, payload = item['kind'], item['payload']
-        if kind not in SECTION_FIELDS or kind in ('C', 'D'):
-            continue
-        if payload in present[kind]:
+        if kind not in SECTION_FIELDS or kind in ('C', 'D') or payload in present[kind]:
             continue
         if kind == 'F' and 'rate_option' in item['internal']:
             if rate_matches is None:
@@ -107,26 +136,41 @@ def append_verified_evidence_sections(resolved, sections, section_refs, resolve_
         by_task[payload.get('source_task_id')].append(key)
 
     additions = []
-    # Stable reference order independent of set order or repeated dependencies.
+    retained = set()
+    narrated = set(visible_keys)
     for title, scope in _answer_groups(resolved):
         scoped_keys = {key for tid in scope for key in by_task.get(tid, ())}
-        keys = [key for key in resolved.items if key in scoped_keys]
+        keys = [key for key in resolved.items if key in scoped_keys and key not in retained]
+        if not keys:
+            continue
+        # Only narrate a missing explicitly requested metric. If the model has
+        # not narrated any result in this scope, supply a small core result.
+        has_metric = any(key in resolved.items and resolved.items[key]['kind'] == 'M'
+                         and not resolved.items[key]['payload'].get('candidate_id')
+                         and resolved.items[key]['payload'].get('source_task_id') in scope
+                         for key in narrated)
+        core = primary_metric_keys(resolved.items, keys, resolved.question, limit=2,
+                                   explicit_only=has_metric)
+        core = set(core) - narrated
+        target = _single_scope_target(resolved, sections, scope)
         for start in range(0, len(keys), MAX_SECTION_REFS):
             batch = keys[start:start + MAX_SECTION_REFS]
-            body = ['답변에 생략된 검증 원본과 계산 근거를 함께 제공합니다.']
-            count = 0
-            for key in batch:
-                item = resolved.items[key]
-                if item['kind'] != 'M' or item['payload'].get('candidate_id'):
-                    continue  # catalog figures and long conditions remain structured
-                name = item['payload'].get('name')
-                label = ('손익분기 금리' if name == 'break_even_rate_pct'
-                         else METRIC_LABELS.get(name))
-                if label and count < MAX_BODY_METRICS:
-                    body.append('- ' + label + ': ' + resolve_token(item))
-                    count += 1
-            additions.append({'title': title, 'body': '\n'.join(body),
-                              **section_refs(resolved, batch)})
+            lines = ['- ' + resolve_token(resolved.items[key]) for key in batch if key in core]
+            refs = section_refs(resolved, batch)
+            # Existing output schema is unchanged. Bounded same-scope merge
+            # avoids an extra generic section for routine single-task answers.
+            if (target is not None
+                    and not any(is_rate_option_payload(resolved.items[key]['payload']) for key in batch)
+                    and sum(len(target.get(field, [])) for field in SECTION_FIELDS.values()) + len(batch) <= 80
+                    and len(target['body']) + len('\n'.join(lines)) + 1 <= 24000):
+                _merge_section_refs(target, refs)
+                if lines:
+                    target['body'] += '\n' + '\n'.join(lines)
+            else:
+                body = '\n'.join(lines) if lines else '세부 검증 근거를 함께 제공합니다.'
+                additions.append({'title': title, 'body': body, **refs})
+            retained.update(batch)
+            narrated.update(key for key in batch if key in core)
     if insert_at is None:
         sections.extend(additions)
     else:

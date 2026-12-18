@@ -5,13 +5,14 @@ from copy import deepcopy
 
 from ..common.metrics import check, exact, at, na, usage_total
 from ..common.report import record
-from ..common.judge import semantic_checks
+from .judge_scope import prose_observation, semantic_checks
 from ..common.trace import current_trace
 from .contract_audit import audit_final_advice
 from .isolation import api_phase, isolated_case
 from .quality_audit import add_quality_criteria, quality_report
 from .roadmap_metric_sources import fund_metric_source_rows
 from .evaluation_contract import JUDGE_GUIDANCE
+from .delivery_audit import delivery_metrics, has_user_answer, presence_check
 
 
 def _make_state(inp, question):
@@ -268,10 +269,12 @@ def run(case, opts):
                        draft_sink=draft_sink, input_data={'state': state, 'general': inp.get('general', False)},
                        message='실제 Final Advice 실행', console=True)
     final, diag = out.get('final_advice') or {}, out.get('diagnostics') or {}
+    has_answer = has_user_answer(final)
     log.emit('advice.diagnostics', 'process', data=diag, message='계층 평가 및 근거 상태', source='returned_record')
     statuses = exp.get('statuses', ['draft_ready', 'partial'])
     checks = [check('advice_status', 'grounding', out.get('status') in statuses, expected=statuses,
                     actual=out.get('status'), critical=True)]
+    checks.append(presence_check(exp, out))
     metrics = {}
     checks.append(check('advice.single_model_invocation', 'quality', model.calls <= 1,
                         expected='at most one', actual=model.calls, critical=True))
@@ -299,7 +302,7 @@ def run(case, opts):
         checks.append(exact('path:' + path, 'grounding', at(out, path), value, critical=True))
     if 'max_model_calls' in exp:
         checks.append(check('model_call_budget', 'quality', model.calls <= exp['max_model_calls'], expected=exp['max_model_calls'], actual=model.calls))
-    if not final and out.get('status') in statuses and out.get('status') in {'blocked', 'needs_input', 'failed'}:
+    if not has_answer and out.get('status') in statuses and out.get('status') in {'blocked', 'needs_input', 'failed'}:
         checks.append(na('natural_language_quality', 'quality', 'Expected no final advice output'))
     criteria = deepcopy(exp.get('semantic_checks', []))
     for item in criteria:
@@ -310,18 +313,18 @@ def run(case, opts):
     legacy_rank = bool(exp.get('recommended_ids'))
     # Four common quality dimensions are evaluated once; case-specific criteria
     # independently verify the response to this case. No duplicate generic pass.
-    criteria = add_quality_criteria(criteria, has_answer=bool(final))
+    criteria = add_quality_criteria(criteria, has_answer=has_answer)
     structural_checks = list(checks)
-    judge_case = {**case, 'input': {**inp, 'resolved_state': input_snapshot}}
+    judge_case = {**case, 'input': {'resolved_state': input_snapshot, 'general': inp.get('general', False)}}
     sem, judge = [], {}
     # Negative cases intentionally have no prose. Do not charge for a Judge
     # call or infer good narrative quality from a successful block.
-    if not replay and final:
+    if not replay and has_answer:
         with api_phase('judge', enabled=opts.judge):
-            sem, judge = semantic_checks(judge_case, {'final_advice': final, 'diagnostics': diag, 'candidate_delivery': evidence},
+            sem, judge = semantic_checks(judge_case, prose_observation(final),
                                          criteria, enabled=opts.judge, model=opts.judge_model, guidance=JUDGE_GUIDANCE)
     sem, quality_metrics, quality_evaluation = quality_report(
-        sem, criteria, replay=replay, has_answer=bool(final), model_calls=model.calls,
+        sem, criteria, replay=replay, has_answer=has_answer, model_calls=model.calls,
         judge_enabled=opts.judge, structural_checks=structural_checks)
     # Case-specific semantic safety checks remain critical gates and retain their
     # own scores, but do not multiply the common prose composite weight.
@@ -330,6 +333,7 @@ def run(case, opts):
             row['include_in_score'] = False
     checks.extend(sem)
     metrics.update(quality_metrics)
+    metrics.update(delivery_metrics(exp, out, metrics))
     log.emit('advice.quality_evaluation', 'process', data=quality_evaluation,
              message='Independent answer quality', source='evaluation')
     calls = budget.report()['llm_calls'] if budget else 0

@@ -160,6 +160,33 @@ class RecoveryTests(unittest.TestCase):
         req['plan_revision']=3
         self.assertEqual(bind_maturity_candidate(req,{'new/run_search/a':entry},'calculate_savings_maturity',args),(args,False))
 
+
+    def test_maturity_repair_keeps_requested_basis_and_scalar_conditions(self):
+        _, a, _, _, candidate, _ = fixture()
+        scope = a['candidate_scope']
+        source = '이 적금에 매월 초 20만원씩 12개월 납입하면 최고금리 세후 만기액은? 세율은 12%로 가정해요.'
+        req = {'candidate_scope': scope, 'plan_revision': 2, 'objective': source, 'user_query': source}
+        entry = {'candidate': candidate, 'current_search': True, 'source_task_id': 'new',
+                 'source_run_id': 'run_search', 'issue': None}
+        candidates = {'new/run_search/a': entry}
+        selector = {'candidate_ref': 'new/run_search/a', 'rate_option_id': scope['rate_option_id'],
+                    'kind': 'savings', 'rate_basis': 'max_rate'}
+        args = {'monthly_contribution_krw': {'quote': '20만원'}, 'annual_rate_pct': {'candidate_terms': selector},
+                'term_months': {'candidate_terms': selector}, 'interest_type': {'candidate_terms': selector}}
+        repaired, changed = bind_maturity_candidate(req, candidates, 'calculate_savings_maturity', args)
+        self.assertTrue(changed)
+        self.assertEqual(repaired['candidate_terms'], {
+            **selector, 'monthly_contribution_krw': {'quote': '20만원'}, 'term_months': {'quote': '12개월'},
+            'tax_rate_pct': {'quote': '12%'}, 'contribution_timing': 'beginning',
+        })
+        mixed = {'candidate_terms': selector, 'monthly_contribution_krw': {'quote': '20만원'},
+                 'term_months': {'quote': '12개월'}}
+        self.assertEqual(bind_maturity_candidate(req, candidates, 'calculate_savings_maturity', mixed),
+                         (repaired, True))
+        conflict = {**args, 'term_months': {'candidate_terms': {**selector, 'rate_basis': 'base_rate'}}}
+        self.assertEqual(bind_maturity_candidate(req, candidates, 'calculate_savings_maturity', conflict),
+                         (conflict, False))
+
     def test_diagnostics_omit_sensitive_raw_values(self):
         out={'warnings':['INVALID_SEARCH_INPUT','AGENT_ERROR:ValueError','secret@example.com','sk-veryprivate123456'],
              'needed_fields':['term_months','1234567890','secret@example.com'],

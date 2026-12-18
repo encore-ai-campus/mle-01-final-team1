@@ -8,6 +8,8 @@ from __future__ import annotations
 from copy import deepcopy
 import re
 
+from .amounts import DURATION, parse_months
+
 # Only these exact scalar inputs can be shared by sibling copies of one template.
 # Do not share term, rate, goal, horizon, private record IDs or arbitrary aliases.
 SHARED_CANDIDATE_QUESTIONS = {
@@ -166,6 +168,49 @@ OPTION_FIELDS = frozenset({'annual_rate_pct', 'interest_type'})
 IDENTITY_FIELDS = frozenset({'candidate_ref', 'rate_option_id', 'kind', 'rate_basis'})
 
 
+
+def _candidate_source_texts(request):
+    texts = request.get('source_quotes')
+    return texts if texts is not None else (request.get('objective', ''), request.get('user_query', ''))
+
+
+def _candidate_rate_bases(request):
+    texts = _candidate_source_texts(request)
+    hints = set()
+    if any(re.search(r'최(?:고|대)\s*금리', text) for text in texts):
+        hints.add('max_rate')
+    if any(re.search(r'기본\s*금리|우대\s*(?:없이|빼고|제외)', text) for text in texts):
+        hints.add('base_rate')
+    return hints
+
+
+
+def _stated_maturity_options(request, kind):
+    texts = _candidate_source_texts(request)
+    options = {}
+    if request.get('scenario_id') is None:
+        periods = {parse_months(quote) for text in texts for quote in re.findall(DURATION, text)} - {None}
+        stated_terms = [match[0] for text in texts for match in re.finditer(
+            rf'{DURATION}(?=\s*(?:동안\s*)?(?:넣|예치|맡기|가입|만기|상품|저축|납입|짜리))', text
+        )]
+        if len(periods) == 1 and stated_terms and parse_months(stated_terms[0]) in periods:
+            options['term_months'] = {'quote': stated_terms[0]}
+    tax = re.compile(r'(?:이자소득세|세율)(?:은|는|이|가|:)?\s*(\d+(?:\.\d+)?\s*%)(?!\s*(?:또는|혹은|부터|~))')
+    quotes = {match[1] for text in texts for match in tax.finditer(text)}
+    if len(quotes) == 1 and not any(re.search(r'비과세|면세', text) for text in texts):
+        options['tax_rate_pct'] = {'quote': next(iter(quotes))}
+    if kind == 'savings':
+        timing = set()
+        for text in texts:
+            if re.search(r'(?:매달|매월|월)\s*(?:초|첫날)', text):
+                timing.add('beginning')
+            if re.search(r'(?:매달|매월|월)\s*(?:말|마지막\s*날)', text):
+                timing.add('end')
+        if len(timing) == 1:
+            options['contribution_timing'] = next(iter(timing))
+    return options
+
+
 def bind_maturity_candidate(request, candidates, tool_name, arguments):
     """Build the assigned candidate's maturity call from evidence.
 
@@ -182,7 +227,7 @@ def bind_maturity_candidate(request, candidates, tool_name, arguments):
     scope = _dict(request.get('candidate_scope'))
     if not kind or not scope or not isinstance(arguments, dict) or not isinstance(candidates, dict) or len(candidates) != 1:
         return arguments, False
-    if 'candidate_terms' in arguments or scope.get('plan_revision') != request.get('plan_revision'):
+    if scope.get('plan_revision') != request.get('plan_revision'):
         return arguments, False
     if not all(isinstance(scope.get(k), str) and scope[k] for k in ('source_task_id', 'source_run_id', 'candidate_id', 'rate_option_id')):
         return arguments, False
@@ -196,18 +241,52 @@ def bind_maturity_candidate(request, candidates, tool_name, arguments):
     expected_types = {'deposit': {'deposit'}, 'savings': {'saving', 'savings', 'installment_savings'}}
     if c.get('product_type') not in expected_types[kind]:
         return arguments, False
+    amount = 'principal_krw' if kind == 'deposit' else 'monthly_contribution_krw'
+    allowed = {amount, 'tax_rate_pct', 'compounds_per_year', 'term_months'} | ({'contribution_timing'} if kind == 'savings' else set())
     args = {k: v for k, v in arguments.items() if v is not None}
-    # Identity restated by the model must be exactly the assigned candidate.
+    canonical = set(args) == {'candidate_terms'}
+    selectors = []
+    if 'candidate_terms' in args:
+        nested = args.pop('candidate_terms')
+        if not isinstance(nested, dict):
+            return arguments, False
+        selectors.append(nested)
+    for key in OPTION_FIELDS | {'term_months'}:
+        value = args.get(key)
+        if isinstance(value, dict) and set(value) == {'candidate_terms'}:
+            if not isinstance(value['candidate_terms'], dict):
+                return arguments, False
+            selectors.append(value['candidate_terms'])
+            del args[key]
+    # A plan may repeat the same selector under several fields. Bind it once;
+    # conflicting selections and inputs must still fail validation.
+    for selector in selectors:
+        if set(selector) - (IDENTITY_FIELDS | allowed):
+            return arguments, False
+        for key, value in selector.items():
+            if value is None:
+                continue
+            if key in args and args[key] != value:
+                return arguments, False
+            args[key] = value
     identity = {k: args.pop(k) for k in list(args) if k in IDENTITY_FIELDS}
     if (identity.get('candidate_ref', ref) != ref or identity.get('rate_option_id', scope['rate_option_id']) != scope['rate_option_id']
             or identity.get('kind', kind) != kind or identity.get('rate_basis', 'base_rate') not in ('base_rate', 'max_rate')):
         return arguments, False
     for k in OPTION_FIELDS:
         args.pop(k, None)
-    amount = 'principal_krw' if kind == 'deposit' else 'monthly_contribution_krw'
-    allowed = {amount, 'tax_rate_pct', 'compounds_per_year', 'term_months'} | ({'contribution_timing'} if kind == 'savings' else set())
     if set(args) - allowed:
         return arguments, False
+    requested_bases = _candidate_rate_bases(request)
+    requested_basis = next(iter(requested_bases)) if len(requested_bases) == 1 else None
+    rate_basis = requested_basis or identity.get('rate_basis', 'base_rate')
+    explicit_options = _stated_maturity_options(request, kind)
+    # A canonical selector already goes through the ordinary adapter. Repair
+    # it only when the request adds or contradicts one of its conditions.
+    if (canonical and rate_basis == identity.get('rate_basis', 'base_rate')
+            and all(args.get(key) == value for key, value in explicit_options.items())):
+        return arguments, False
+    args.update(explicit_options)
     if amount not in args:
         from agent.consultation.clarification import valid_fact
         from agent.node_agents.fund_agent.runtime.core import stated_key
@@ -221,7 +300,7 @@ def bind_maturity_candidate(request, candidates, tool_name, arguments):
     if kind == 'savings' and args.get('contribution_timing', 'end') not in ('beginning', 'end'):
         return arguments, False
     return {'candidate_terms': {'candidate_ref': ref, 'kind': kind, 'rate_option_id': scope['rate_option_id'],
-                                'rate_basis': identity.get('rate_basis', 'base_rate'), **deepcopy(args)}}, True
+                                'rate_basis': rate_basis, **deepcopy(args)}}, True
 
 
 SAVINGS_TYPES = frozenset({'saving', 'savings', 'installment_savings'})
@@ -240,6 +319,13 @@ def candidate_maturity_call(request, candidates):
     tool = ('calculate_savings_maturity' if ptype in SAVINGS_TYPES else
             'calculate_deposit_maturity' if ptype == 'deposit' else None)
     if tool is None:
+        return None
+    texts = _candidate_source_texts(request)
+    # Defer when the question requests choices or tax/period conditions that
+    # the evidence alone may not be sufficient to encode.
+    if len(_candidate_rate_bases(request)) > 1 or any(
+            re.search(r'세후|세율|이자소득세|비과세|(?:매달|매월|월)\s*(?:초|말|첫날|마지막)|분기복리|반기복리|연복리', text)
+            for text in texts):
         return None
     from agent.consultation.clarification import valid_fact
     known = _dict(request.get('consultation_inputs'))

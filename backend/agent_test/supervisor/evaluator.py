@@ -15,6 +15,8 @@ from .context_mock import MockContext, call_counts
 from .observations import decision_status
 from .evaluation_diagnostics import evaluate_boundary
 from .reuse_evaluation import RUNTIME_VERSION
+from .split_evaluation import RUNTIME_VERSION as SPLIT_RUNTIME_VERSION
+from .structured_evaluation import RUNTIME_VERSION as STRUCTURED_RUNTIME_VERSION
 from .strict_observation import OfflineSelector, SelectorObserver, call_observations, grade_template_calls, loaded_templates
 
 
@@ -292,10 +294,13 @@ def run(case, opts):
         if offline_selector is not None and offline_selector.calls:
             raise NeedsLive('Strict runtime requires a real Decision; fixture not scored')
         execution, calls = observed_counts()
+        split_mode = opts.mode == 'live'
+        structured_mode = split_mode and getattr(selector, 'mode', 'structured') == 'structured'
         actual = {'next_node': outcome.next_node if outcome is not None else None,
                   'state_patch': as_jsonable(outcome.update) if outcome is not None else None,
                   'trace': trace, 'decisions': decisions, 'decision_attempts': decision_attempts,
-                  'decision_stages': decision_stages, 'runtime_version': RUNTIME_VERSION,
+                  'decision_stages': decision_stages, 'runtime_version': (STRUCTURED_RUNTIME_VERSION if structured_mode else SPLIT_RUNTIME_VERSION if split_mode else RUNTIME_VERSION),
+                  'information_extraction': deepcopy(getattr(selector, 'extraction_observation', None)),
                   'semantic_reuse': deepcopy(getattr(selector, 'reuse_observation', None)),
                   'runtime_error_details': error_details(error) if error is not None else None,
                   'registered_scenario_templates': sorted(strategy_ids()),
@@ -309,7 +314,7 @@ def run(case, opts):
         loaded = loaded_templates(actual)
         actual['template_load_evidence'] = loaded
         actual['applied_template_ids'] = loaded['template_ids'] if loaded else None
-        checks, metrics = grade_template_calls(exp, actual, calls, semantic_reuse=True)
+        checks, metrics = grade_template_calls(exp, actual, calls, semantic_reuse=True, split_extraction=split_mode, structured_selection=structured_mode, structured_question=case['question'])
         issue = evaluate_boundary(exp, actual, checks, metrics, runtime_error=error is not None)
         decision_usage = getattr(selector, 'usage', []) if selector is not None else []
         dt = usage_total(decision_usage, calls['decision_api_attempts'])
@@ -323,7 +328,8 @@ def run(case, opts):
                'decision_model': getattr(selector, 'model', None), 'planner_model': model.model,
                'decision_usage': decision_usage, 'planner_usage': model.usage,
                'decision_request_sizes': deepcopy(getattr(selector, 'request_sizes', [])) if selector is not None else [],
-               'model_calls_scope': 'observed_decision_api_attempts_and_planner_invocations',
+               'model_calls_scope': 'observed_decision_api_attempts_including_extraction_and_planner_invocations' if split_mode else 'observed_decision_api_attempts_and_planner_invocations',
+               'decision_mode': 'structured' if structured_mode else 'split' if split_mode else 'integrated',
                'profile_memory_integration_measured': False,
                'context_boundary': 'isolated_mock_ports_observation_only',
                'decision_status': decision_status(actual),

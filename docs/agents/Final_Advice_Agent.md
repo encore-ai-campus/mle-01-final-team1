@@ -282,11 +282,12 @@ for each (calculation_tool, metric_name):
 
 ```json
 {
-  "summary": "검수된 결과를 바탕으로 안내합니다.",
+  "summary": "계산 결과: [[M0001]].",
+  "summary_refs": ["M0001"],
   "sections": [
     {
       "title": "확인된 계산 결과",
-      "body": "예상 금액은 [[M0001]]입니다. 확인된 조건을 기준으로 해석합니다.",
+      "body": "확인된 조건을 기준으로 해석한 계산 결과입니다.",
       "refs": ["M0001"]
     }
   ],
@@ -294,14 +295,16 @@ for each (calculation_tool, metric_name):
 }
 ```
 
-`summary`/`warnings`는 정성 설명으로 제한하며 검증되지 않은 직접 숫자·금액·URL을 넣지 않는다. 섹션에서 실제 토큰을 사용할 경우 `refs`에도 선언해야 한다. 후보/원문 참조에 안전하지 않은 텍스트를 넣지 않는다. 원본 시계열·대시보드 데이터는 구조화 참조로 전달한다.
+`summary`는 선언된 C/M/F/D 참조를 `summary_refs`와 함께 사용할 수 있다. `warnings`는 정성 설명으로 제한하며 모든 모델 텍스트에서 검증되지 않은 직접 숫자·금액·URL을 차단한다. `summary_refs`는 내부 초안에서만 사용하고 기존 최종 응답 스키마에는 추가하지 않는다. 기존 정성 summary 형식의 replay 및 결정론적 조회 초안도 허용한다. 섹션에서 실제 토큰을 사용할 경우 `refs`에도 선언해야 한다. 후보/원문 참조에 안전하지 않은 텍스트를 넣지 않는다. 원본 시계열·대시보드 데이터는 구조화 참조로 전달한다.
 
 ### 8.3 Response Builder와 반환
 
+1차 개선: `tools/metric_display.py`가 검증된 지표명·수치·단위·가정·출처·기준·실행 상태를 함께 표현한다. 후보 자료가 있다고 실제 공시·지급을 확정하지 않으며, 실행 불가의 사유는 원본 계산에 확인된 경우에만 전달한다. `tools/draft_recovery.py`는 요약의 숫자/참조 오류 및 한정된 본문 표시 오류만 결정론적으로 복구한다. 수정 초안은 기존 `build_advice`와 Output Guard로 재검증하며 추가 모델 호출은 없다. 임의 후보 제외, URL, 미등록 본문 참조, 미승인 저장 주장은 계속 실패로 처리한다. 진단에는 수정 필드와 코드만 기록한다.
+
 1. 초안의 키, 타입, 섹션/참조 개수 및 길이를 검사한다. 권한을 벗어난 순위·후보 선택 주장을 거부한다.
 2. 원본 토큰을 정확한 승인 값/텍스트로 치환하고 단위·가정·출처를 붙인다. 참조 없는 숫자, 원문이 아닌 링크, 미허용 저장 주장을 차단한다.
-3. 모델이 생략한 검증된 추천 후보 및 업무 근거를 서버에서 보존한다. 각 분기의 자기 근거를 상위 종합 전에 배치하고, 동일 근거의 불필요한 반복을 줄인다.
-4. 검증된 지표별 요약과 비교표/차이 참조를 추가하고 전체 경고를 모은다.
+3. 모델이 생략한 검증된 추천 후보 및 업무 근거를 서버에서 보존한다. 단일 업무의 같은 원본 범위는 기존 섹션에 구조화 참조를 합치고, 복수의 명시적 하위 템플릿과 시나리오별 근거 그룹은 유지한다. 필요한 누락 핵심 지표만 본문에 보충한다.
+4. 기존 비교 허용 기준과 차액 계산은 유지한다. 확인된 기간·원금·기준·가정·실행 제한 사유를 설명하고 개별 결과와 전체 전략 우열을 구분한다. 지표별 요약은 질문 관련 방향 중심으로 작성하고 비교표/차이 참조를 모두 보존한다.
 5. `advice_id`, `summary`, `sections`, `warnings`, `validation='pending'`인 최종 초안과 별도 `diagnostics`를 반환한다. 최종 통과 판정은 상위 Output Guard가 담당한다.
 
 섹션은 `candidate_refs`, `metrics`, `fact_refs`, `source_text_refs`, `series_refs`, `goal_result_refs`, `asset_snapshot_refs`, `roadmap_refs`, `difference_refs`, `evidence_refs` 등 기존 필드를 참조한다. 표현과 원본 데이터가 같은 응답에서 연결되며 새로운 금융 근거를 생성하지 않는다.
@@ -332,7 +335,7 @@ for each (calculation_tool, metric_name):
 
 ## 10. 실행, 검증 및 평가
 
-기존 `backend/.env`와 모델 설정을 사용한다. v7에서 Final Advice의 코드, 모델 호출 방식, Output Guard/Renderer, 환경변수 또는 CI/CD를 변경하지 않았다. 새 템플릿은 Supervisor registry와 Final Advice registry가 일치하고, 실제 task binding 및 원본 결과가 전달되며, 필요한 비교 입력 필드가 보존되는지 확인한다.
+기존 `backend/.env`와 모델 설정을 사용한다. 1차 출력 계층 개선에서도 MainState, 외부 Graph, Output Guard, 평가기와 골든셋, 환경변수 및 CI/CD는 변경하지 않는다. 새 출력 회귀는 `testing/test_output_recovery.py`에서 검사한다. v7에서 Final Advice의 코드, 모델 호출 방식, Output Guard/Renderer, 환경변수 또는 CI/CD를 변경하지 않았다. 새 템플릿은 Supervisor registry와 Final Advice registry가 일치하고, 실제 task binding 및 원본 결과가 전달되며, 필요한 비교 입력 필드가 보존되는지 확인한다.
 
 PowerShell, backend 폴더:
 
