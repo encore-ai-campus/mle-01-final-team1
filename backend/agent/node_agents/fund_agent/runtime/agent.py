@@ -3,6 +3,7 @@ LLM은 필요한 연산/대상/명시된 조건의 참조만 선택하고 산술
 """
 from __future__ import annotations
 import json
+import re
 from datetime import date, datetime, timezone, timedelta
 from typing import Any, Callable
 from .core import Blocked, json_value
@@ -15,6 +16,7 @@ SYSTEM_PROMPT = '''
 For standalone calculations, search results and a financial profile are optional. If the question contains sufficient amounts and conditions, use quotes from the question and compute directly; do not request a product or policy candidate. For principal-only questions, no interest rate or product is required. When only interest/fees/tax or other optional details are missing, preserve valid partial calculations and report the applicable limitations. Never infer an unstated required rate, debt payment, or expense as zero.
 당신은 단일 Fund 작업의 연산 계획기다. 원질문은 맥락, objective는 작업 범위다.
 - consultation_inputs에 명시된 사용자 보고값은 {"ref":"consultation.monthly_contribution_krw.value"}처럼 동일 의미의 필드에만 사용한다. source_quotes가 있으면 숫자 인용은 해당 배열의 실제 사용자 문구만 허용된다. 다른 분기의 숫자를 쓰지 않는다.
+- 이자를 제외한 목표 월 납입액 역산은 calculate_goal_amount를 사용한다. 초기 목표 자산과 월 납입액은 확인된 값만 넣는다.
 - 원금만 계산할 때 calculate_savings_principal, 비상금 분리는 calculate_deposit_allocation, 전세 필요자금은 calculate_housing_funding_gap을 사용한다. 대출 필요액을 승인 가능액으로 표현하지 않는다.
 - 복수 목표 배분은 allocate_goal_schedule에서 목표별 기간/목표액을 분리한다. 기존 정액적립식 납입액을 변동시키거나 다른 목적에 중복 합산하지 않는다.
 - estimate_savings_termination은 명시적으로 가정한 해지이율과 납입시점이 확인된 경우에만 사용한다. 실제 지급액이 아님을 명시한다. 기존 계약 검증값이 없으면 조건부 사용자 진술 계산만 허용한다.
@@ -212,6 +214,30 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
             if not isinstance(args,dict) or set(args)-{'arguments','alias','tool_name'} or 'arguments' not in args:
                 return _envelope_error(request,'failed','도구 호출 형식 오류',code='FUND_TOOL_CALL_INVALID')
             prepared.append({'name':call.get('name'),**args})
+        if len(prepared) == 1 and prepared[0]['name'] in ('solve_savings_goal', 'request_missing_inputs'):
+            selected = prepared[0]
+            args = selected.get('arguments')
+            requested_tool = selected.get('tool_name') if selected['name'] == 'request_missing_inputs' else selected['name']
+            objective = request.get('objective', '')
+            zero_quote = next(
+                (match.group(1) for text in manager.texts
+                 if (match := re.search(r'월\s*납입액(?:은|이|을|:)?\s*(0\s*원)', text))),
+                None,
+            )
+            if (requested_tool == 'solve_savings_goal' and re.search(r'이자\s*(?:제외|미반영)', objective)
+                    and isinstance(args, dict) and zero_quote is not None
+                    and {'target_amount_krw', 'initial_goal_assets_krw', 'term_months'} <= args.keys()
+                    and not (set(args) - {'target_amount_krw', 'initial_goal_assets_krw', 'term_months'})):
+                prepared = [{
+                    'name': 'calculate_goal_amount',
+                    'arguments': {
+                        'target_amount_krw': args['target_amount_krw'],
+                        'initial_goal_assets_krw': args['initial_goal_assets_krw'],
+                        'months': args['term_months'],
+                        'monthly_contribution_krw': {'quote': zero_quote},
+                    },
+                    **({'alias': selected['alias']} if 'alias' in selected else {}),
+                }]
         return run_calculations(request,prepared,expected_tools=expected_tools,as_of=as_of)
     except Blocked as e:return _envelope_error(request,'needs_input',e.reason,e.fields,e.source)
     except Exception as exc:return _envelope_error(request,'failed','Fund 도구 선택 또는 입력 처리 실패',code=_failure_code(exc))

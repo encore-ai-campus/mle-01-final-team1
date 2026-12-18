@@ -329,6 +329,55 @@ class AdapterAndAgentTests(unittest.TestCase):
             def invoke(self,messages,**kwargs):
                 return SimpleNamespace(tool_calls=[{'name':'calculate_savings_principal','args':{'arguments':{'monthly_contribution_krw':{'quote':'50만 원'},'term_months':{'quote':'24개월'}}}}],invalid_tool_calls=[])
         x=run_fund_agent(req(objective='50만 원, 24개월 원금 계산'),model=MockModel(),expected_tools=['calculate_savings_principal']);self.assertEqual(x['status'],'completed');self.assertEqual(x['data']['calculations'][0]['data']['principal_krw'],12000000)
+    def test_interest_excluded_goal_repairs_wrong_savings_tool(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                return SimpleNamespace(tool_calls=[{
+                    'name': 'solve_savings_goal',
+                    'args': {'arguments': {
+                        'target_amount_krw': {'quote': '20000000원'},
+                        'initial_goal_assets_krw': {'quote': '0원'},
+                        'term_months': {'quote': '24개월'},
+                    }},
+                }], invalid_tool_calls=[])
+
+        request = req(
+            objective='이자 제외 목표 20000000원, 24개월. 초기 목표 자산은 0원, 월 납입액은 0원으로 두고 역산.',
+            user_query='이자 제외 목표를 위해 매달 얼마를 모아야 하나요?',
+        )
+        result = run_fund_agent(request, model=Model())
+        self.assertEqual(result['status'], 'completed')
+        calculation = result['data']['calculations'][0]
+        self.assertEqual(calculation['tool'], 'calculate_goal_amount')
+        self.assertEqual(calculation['data']['required_monthly_contribution_krw'], 833334)
+
+    def test_interest_goal_repair_requires_explicit_zero_contribution(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                return SimpleNamespace(tool_calls=[{
+                    'name': 'solve_savings_goal',
+                    'args': {'arguments': {
+                        'target_amount_krw': {'quote': '20000000원'},
+                        'initial_goal_assets_krw': {'quote': '0원'},
+                        'term_months': {'quote': '24개월'},
+                    }},
+                }], invalid_tool_calls=[])
+
+        for objective in (
+            '이자 제외 목표 20000000원, 24개월, 초기 자산 0원.',
+            '이자 포함 목표 20000000원, 24개월, 초기 자산 0원, 월 납입액은 0원.',
+        ):
+            with self.subTest(objective=objective):
+                result = run_fund_agent(req(objective=objective), model=Model())
+                self.assertEqual(result['status'], 'needs_input')
+                self.assertEqual(result['data']['calculations'][0]['tool'], 'solve_savings_goal')
+
     def test_quote_suffix_rejected(self):
         x=run_calculations(req(user_query='월 50만 원 24개월'),[call('calculate_savings_principal',{'monthly_contribution_krw':{'quote':'0만 원'},'term_months':{'quote':'24개월'}})])
         self.assertEqual(x['status'],'needs_input')
