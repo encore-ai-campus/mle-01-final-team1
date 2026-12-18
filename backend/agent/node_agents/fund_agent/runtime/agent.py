@@ -238,6 +238,30 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
                     },
                     **({'alias': selected['alias']} if 'alias' in selected else {}),
                 }]
+        objective = request.get('objective', '')
+        if (len(prepared) < 32 and not manager.candidates and not request.get('candidate_scope')
+                and re.search(r'해지\s*후\s*(?:재예치|재운용)', objective)
+                and re.search(r'세전\s*단리\s*가정', objective)
+                and not any(c['name'] == 'calculate_deposit_maturity' for c in prepared)):
+            refunds = [c for c in prepared if c['name'] == 'estimate_savings_termination'
+                       and isinstance(c.get('alias'), str)]
+            rates = re.findall(r'redeposit_rate_pct\s*=\s*(\d+(?:\.\d+)?\s*%)', objective)
+            horizons = re.findall(r'남은\s*기간\s*(\d+\s*개월)', objective)
+            if len(refunds) == len(rates) == len(horizons) == 1:
+                aliases = {c.get('alias') for c in prepared}
+                alias = 'redeposit'
+                while alias in aliases:
+                    alias += '_next'
+                prepared.append({
+                    'name': 'calculate_deposit_maturity',
+                    'alias': alias,
+                    'arguments': {
+                        'principal_krw': {'ref': f"result.{refunds[0]['alias']}.estimated_refund_krw"},
+                        'annual_rate_pct': {'quote': rates[0]},
+                        'term_months': {'quote': horizons[0]},
+                        'interest_type': 'simple',
+                    },
+                })
         return run_calculations(request,prepared,expected_tools=expected_tools,as_of=as_of)
     except Blocked as e:return _envelope_error(request,'needs_input',e.reason,e.fields,e.source)
     except Exception as exc:return _envelope_error(request,'failed','Fund 도구 선택 또는 입력 처리 실패',code=_failure_code(exc))

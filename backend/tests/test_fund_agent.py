@@ -435,6 +435,60 @@ class AdapterAndAgentTests(unittest.TestCase):
                 })])
                 self.assertEqual(result['status'], 'needs_input')
 
+    def test_switch_redeposit_is_added_when_explicit_and_omitted(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                return SimpleNamespace(tool_calls=[{
+                    'name': 'estimate_savings_termination',
+                    'args': {'alias': 'refund', 'arguments': {
+                        'monthly_contribution_krw': {'quote': '30만 원'},
+                        'paid_months': {'quote': '12개월'},
+                        'assumed_early_termination_rate_pct': {'quote': '2.3%'},
+                        'contribution_timing': 'beginning',
+                    }},
+                }], invalid_tool_calls=[])
+
+        objective = ('월 30만 원 12개월 납입, 중도해지이율 2.3%. '
+                     '해지 후 재예치, redeposit_rate_pct=4.21%. '
+                     '남은 기간 12개월. 세전 단리 가정.')
+        result = run_fund_agent(req(objective=objective, user_query=objective), model=Model())
+        self.assertEqual(result['status'], 'completed')
+        self.assertEqual([c['tool'] for c in result['data']['calculations']],
+                         ['estimate_savings_termination', 'calculate_deposit_maturity'])
+        self.assertEqual(result['data']['calculations'][1]['data']['gross_maturity_krw'], 3798298)
+
+    def test_switch_redeposit_requires_unambiguous_conditions(self):
+        class Model:
+            def bind_tools(self, tools, tool_choice):
+                return self
+
+            def invoke(self, messages, **kwargs):
+                return SimpleNamespace(tool_calls=[{
+                    'name': 'estimate_savings_termination',
+                    'args': {'alias': 'refund', 'arguments': {
+                        'monthly_contribution_krw': {'quote': '30만 원'},
+                        'paid_months': {'quote': '12개월'},
+                        'assumed_early_termination_rate_pct': {'quote': '2.3%'},
+                        'contribution_timing': 'beginning',
+                    }},
+                }], invalid_tool_calls=[])
+
+        prefix = '월 30만 원 12개월 납입, 중도해지이율 2.3%. 해지 후 재예치. '
+        for conditions in (
+            '남은 기간 12개월. 세전 단리 가정.',
+            'redeposit_rate_pct=4.21%. 세전 단리 가정.',
+            'redeposit_rate_pct=4.21%. 남은 기간 12개월. 복리 가정.',
+            'redeposit_rate_pct=4.21%, redeposit_rate_pct=5%. 남은 기간 12개월. 세전 단리 가정.',
+        ):
+            with self.subTest(conditions=conditions):
+                objective = prefix + conditions
+                result = run_fund_agent(req(objective=objective, user_query=objective), model=Model())
+                self.assertEqual([c['tool'] for c in result['data']['calculations']],
+                                 ['estimate_savings_termination'])
+
     def test_quote_suffix_rejected(self):
         x=run_calculations(req(user_query='월 50만 원 24개월'),[call('calculate_savings_principal',{'monthly_contribution_krw':{'quote':'0만 원'},'term_months':{'quote':'24개월'}})])
         self.assertEqual(x['status'],'needs_input')
