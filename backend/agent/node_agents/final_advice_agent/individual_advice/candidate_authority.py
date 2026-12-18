@@ -58,7 +58,7 @@ def append_candidate_sections(resolved, sections, section_refs, resolve_token, d
         # The original resolver bounds total refs; every candidate is retained.
         for start in range(0, len(candidates), 32):
             batch = candidates[start:start + 32]
-            body = ['검색에서 검증된 후보를 원래 반환 순서로 표시합니다. 이 순서는 전체 금융 전략의 우열을 뜻하지 않습니다.']
+            body = ['검증된 후보의 반환 순서이며, 전체 전략 순위는 아닙니다.']
             for c in batch:
                 status = '자료상 자격 충족' if c['eligibility'] == 'eligible' else '자격 추가 확인 필요'
                 availability = '자료상 판매·모집 중' if c['availability'] == 'active' else '판매·모집 상태 확인 필요'

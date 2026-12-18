@@ -177,7 +177,8 @@ def _candidate_metrics(resolved, out, candidate, cid, candidate_key):
                 payload['as_of'] = v.get('as_of') or candidate.get('as_of')
             if text(entry.get(field+'_basis')):
                 payload['rate_basis'] = entry[field+'_basis']
-            resolved.add('M', payload, internal={'candidate_key': candidate_key, **extra})
+            resolved.add('M', payload, internal={'candidate_key': candidate_key,
+                'source_agent': resolved.items[candidate_key]['context']['agent'], **extra})
 
 
 def _resolve_catalog_rate_options(resolved, payload, fact):
@@ -381,7 +382,10 @@ def _resolve_fund(resolved, out):
         # actual comparison rules rather than maintaining two registries.
         from .comparison import comparison_input_fields
         comparison_fields = tuple(dict.fromkeys((*comparison_fields, *comparison_input_fields(r['tool']))))
-        resolved.add('M', p, internal={'tool':r['tool'],'inputs':{k:e['inputs'][k] for k in comparison_fields if k in e['inputs']}, 'alias':alias,'provenance':_provenance(r,e)})
+        from .metric_display import explicit_feasibility_reason
+        reason = explicit_feasibility_reason(r['data'], r['tool'], number)
+        resolved.add('M', p, internal={'tool':r['tool'],'inputs':{k:e['inputs'][k] for k in comparison_fields if k in e['inputs']},
+            'alias':alias,'provenance':_provenance(r,e), 'feasibility_reason': reason})
     series_rows = rows(data.get('series'))
     series_ids = [s.get('series_id') for s in series_rows if isinstance(s,dict) and text(s.get('series_id'))]
     for s in series_rows:
