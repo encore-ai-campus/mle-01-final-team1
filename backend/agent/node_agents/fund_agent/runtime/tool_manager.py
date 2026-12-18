@@ -330,7 +330,7 @@ class ToolManager:
 
     def execute(self,name:str,arguments:dict,*,alias:str|None=None,trusted=False,check_only=False)->dict:
         alias=alias or f'call_{len(self.records)+1}'
-        if not isinstance(alias,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,64}',alias) or alias in self.results or any(r['alias']==alias for r in self.records):
+        if not isinstance(alias,str) or not re.fullmatch(r'[A-Za-z0-9_가-힣-]{1,64}',alias) or alias in self.results or any(r['alias']==alias for r in self.records):
             raise Blocked(['alias'],'계산 결과 별칭 중복 또는 형식 오류')
         prov=[]; record={'alias':alias,'tool':name,'candidate_refs':self._candidate_refs(arguments),'fact_refs':self._fact_refs(arguments)}
         try:

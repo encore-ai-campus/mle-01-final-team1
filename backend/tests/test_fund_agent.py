@@ -701,6 +701,23 @@ class AdapterAndAgentTests(unittest.TestCase):
             with self.subTest(quote=quote), self.assertRaises(Blocked):
                 quote_value(quote, field, (source,))
 
+    def test_korean_alias_supports_result_references(self):
+        source = '월 50만 원, 24개월, 금리 3%'
+        result = run_calculations(req(source_quotes=[source]), [
+            call('calculate_savings_principal', {
+                'monthly_contribution_krw': {'quote': '50만 원'},
+                'term_months': {'quote': '24개월'},
+            }, '납입원금'),
+            call('calculate_deposit_maturity', {
+                'principal_krw': {'ref': 'result.납입원금.principal_krw'},
+                'term_months': {'quote': '24개월'},
+                'annual_rate_pct': {'quote': '3%'},
+                'interest_type': 'simple',
+            }, '예금만기'),
+        ])
+        self.assertEqual(result['status'], 'completed')
+        self.assertEqual(result['data']['calculations'][1]['data']['principal_krw'], 12000000)
+
     def test_quote_suffix_rejected(self):
         x=run_calculations(req(user_query='월 50만 원 24개월'),[call('calculate_savings_principal',{'monthly_contribution_krw':{'quote':'0만 원'},'term_months':{'quote':'24개월'}})])
         self.assertEqual(x['status'],'needs_input')
