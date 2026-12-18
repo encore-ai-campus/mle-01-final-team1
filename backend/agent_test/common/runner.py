@@ -107,7 +107,14 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
             summaries[agent]=report(out,[],meta,config);summaries[agent]['run_status']='selection_error';print(f'[{agent}] case selection error: {exc}')
             write(report_dir/'summary.json',{'run_id':run_id,'mode':run_mode,'agent_modes':actual_modes,'commit':sha,'agents':summaries,'requested_agents':list(agents),'interrupted':stopped,'note':'Do not average heterogeneous agent KPIs; E2E is evaluated independently.'})
             write_index(report_dir,run_id,summaries);continue
+        graph_suite = agent == 'e2e' and bool(cases) and all(c['kind'] == 'graph_e2e' for c in cases)
+        if graph_suite:
+            opts = replace(opts, judge=False)
         meta={'agent':agent,'mode':opts.mode,'run_id':run_id,'planned_cases':len(cases),'planned_official':sum(c['gold_status'] in {'approved','frozen'} for c in cases),'planned_judged_subset':sum(c['gold_status'] in {'approved','frozen'} and c.get('evaluation',{}).get('judgment_scope')=='judged_subset' for c in cases),'case_ids':[c['case_id'] for c in cases],'gold_hash':digest(cases),'metrics_hash':digest(config),'commit':sha,'baseline_tree':'633b832ba9882dabe07aca72f3a8bd09789a53fa','compatibility_base_commit':'67895d796e9b10297e1d3218addc0d2923528e94','evaluation_contract':{'supervisor':'agent_eval.v7_3_semantic_reuse','final_advice_agent':'agent_eval.v7_2_advice'}.get(agent,'agent_eval.v3'),'trace_level':opts.trace_level,'data_version_attestation':opts.data_version,'catalog_fingerprint':opts.catalog_fingerprint,'catalog_fingerprint_error':snapshot_error,'judge_enabled':opts.judge,'judge_model':opts.judge_model,'model_config':{k:os.getenv(k) for k in ('OPENAI_MODEL','SUPERVISOR_DECISION_MODEL','SUPERVISOR_PLANNING_MODEL','FUND_MODEL','FINAL_ADVICE_MODEL','FINAL_ADVICE_OPENAI_MODEL') if os.getenv(k)},'started_at':now(),'status':'running'}
+        if graph_suite:
+            from ..e2e.graph_checks import VERSION
+            meta['evaluation_contract'] = VERSION
+            meta['source_identity'] = source_identity(REPO)
         if agent == 'supervisor':
             from agent.supervisor.services.llm.model_settings import decision_mode
             from ..supervisor.split_evaluation import VERSION as SPLIT_VERSION
@@ -140,7 +147,10 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
                     log.emit('case.start','start',data={'question':case['question'],'kind':case['kind'],'gold_status':case['gold_status']},message='케이스 평가 시작'+(' (API 기록 채점 단계)' if agent=='e2e' else ''),console=True,source='evaluation')
                     try:
                         if agent=='e2e':
-                            if case['kind']=='scripted_api':r=module.run(case,opts)
+                            if case['kind']=='graph_e2e':
+                                from ..e2e.graph_evaluator import run as run_graph_case
+                                r=run_graph_case(case,opts)
+                            elif case['kind']=='scripted_api':r=module.run(case,opts)
                             elif case['kind']!='api':r=failure(case,'not_supported','Cross-session memory/DB trace adapter not implemented in current main')
                             elif batch_error:r=failure(case,*batch_error)
                             else:r=module.grade(case,batch.get(case['case_id']),opts)
@@ -187,7 +197,7 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
                     with trace.bind(c['case_id']) as log:log.emit('case.unfinished','evaluation',data={'status':'not_run','reason':meta['status']},message='평가 결과 미확정',source='evaluation')
             with trace.bind() as log:log.emit('suite.end','end',data={'status':meta['status'],'recorded_cases':len(rows)},message=meta['status'],source='evaluation')
             trace.finish();meta['trace']=trace.info()
-            if agent == 'supervisor':
+            if agent == 'supervisor' or graph_suite:
                 end_identity = source_identity(REPO)
                 meta['source_identity_end'] = end_identity
                 start_digest = (meta.get('source_identity') or {}).get('source_sha256')

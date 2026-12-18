@@ -60,8 +60,9 @@ def append_candidate_sections(resolved, sections, section_refs, resolve_token, d
             batch = candidates[start:start + 32]
             body = ['검증된 후보의 반환 순서이며, 전체 전략 순위는 아닙니다.']
             for c in batch:
-                status = '자료상 자격 충족' if c['eligibility'] == 'eligible' else '자격 추가 확인 필요'
-                availability = '자료상 판매·모집 중' if c['availability'] == 'active' else '판매·모집 상태 확인 필요'
+                policy = resolved.items[c['ref']]['context']['agent'] == 'policy'
+                status = ('자료상 지원 자격 충족' if c['eligibility'] == 'eligible' else '지원 자격 추가 확인 필요') if policy else ('자료상 자격 충족' if c['eligibility'] == 'eligible' else '자격 추가 확인 필요')
+                availability = ('자료상 모집 중' if c['availability'] == 'active' else '신청·모집 상태 확인 필요') if policy else ('자료상 판매 중' if c['availability'] == 'active' else '판매·모집 상태 확인 필요')
                 body.append('- ' + resolve_token(resolved.items[c['ref']]) + ' — ' + status + ', ' + availability)
             title = '검증 후보 목록'
             label = labels.get(group['scenario_id'])
