@@ -378,6 +378,31 @@ class AdapterAndAgentTests(unittest.TestCase):
                 self.assertEqual(result['status'], 'needs_input')
                 self.assertEqual(result['data']['calculations'][0]['tool'], 'solve_savings_goal')
 
+    def test_maturity_recovers_explicit_interest_terms(self):
+        source = '예금 1000만 원, 12개월, 연 3%, 월복리, 이자소득세 15.4% 가정'
+        result = run_calculations(req(source_quotes=[source]), [call('calculate_deposit_maturity', {
+            'principal_krw': {'quote': '1000만 원'},
+            'term_months': {'quote': '12개월'},
+            'annual_rate_pct': {'quote': '3%'},
+        })])
+        self.assertEqual(result['status'], 'completed')
+        calculation = result['data']['calculations'][0]
+        inputs = result['data']['calculation_evidence'][calculation['evidence_ref']]['inputs']
+        self.assertEqual(inputs['interest_type'], 'compound')
+        self.assertEqual(inputs['compounds_per_year'], 12)
+        self.assertEqual(inputs['tax_rate_pct'], '15.4')
+        self.assertIsNotNone(calculation['data']['net_interest_krw'])
+
+    def test_maturity_does_not_guess_ambiguous_interest_terms(self):
+        source = '예금 1000만 원, 12개월, 연 3%, 단리 또는 월복리, 이자소득세 10% 또는 15.4%'
+        result = run_calculations(req(source_quotes=[source]), [call('calculate_deposit_maturity', {
+            'principal_krw': {'quote': '1000만 원'},
+            'term_months': {'quote': '12개월'},
+            'annual_rate_pct': {'quote': '3%'},
+        })])
+        self.assertEqual(result['status'], 'needs_input')
+        self.assertIn('interest_type', result['needed_fields'])
+
     def test_quote_suffix_rejected(self):
         x=run_calculations(req(user_query='월 50만 원 24개월'),[call('calculate_savings_principal',{'monthly_contribution_krw':{'quote':'0만 원'},'term_months':{'quote':'24개월'}})])
         self.assertEqual(x['status'],'needs_input')

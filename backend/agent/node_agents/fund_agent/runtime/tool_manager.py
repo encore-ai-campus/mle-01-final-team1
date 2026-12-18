@@ -231,6 +231,27 @@ class ToolManager:
         for key in spec.schema.model_fields:
             if key not in values and key in self.profile:
                 values[key]=self.profile[key];provenance.append({'field':key,'ref':'profile.financial_profile.'+key})
+        # Recover explicit terms only for a standalone calculation with one source.
+        if (name in {'calculate_deposit_maturity', 'calculate_savings_maturity'}
+                and not self.candidates and (len(self.texts) == 1 or (
+                    'source_quotes' not in self.request and self.request.get('user_query')
+                    and self.request['user_query'] in self.request.get('objective', '')))):
+            text = self.texts[0]
+            if not re.search(r'또는|혹은|아닌|아니|아님|없|불명|미확인|미정|모름|제외|비교|각각', text):
+                kinds = set(re.findall(r'단리|복리', text))
+                if 'interest_type' not in values and len(kinds) == 1:
+                    kind = kinds.pop()
+                    values['interest_type'] = 'simple' if kind == '단리' else 'compound'
+                    provenance.append({'field': 'interest_type', 'quote': kind})
+                frequencies = set(re.findall(r'월복리|분기복리|반기복리|연복리', text))
+                if ('compounds_per_year' not in values and values.get('interest_type') == 'compound'
+                        and len(frequencies) == 1):
+                    quote = frequencies.pop()
+                    values['compounds_per_year'] = self.resolve({'quote': quote}, 'compounds_per_year', provenance)
+                tax_quotes = set(re.findall(r'(?:이자소득세|세율)\s*(\d+(?:\.\d+)?\s*%)', text))
+                if 'tax_rate_pct' not in values and len(tax_quotes) == 1:
+                    quote = tax_quotes.pop()
+                    values['tax_rate_pct'] = self.resolve({'quote': quote}, 'tax_rate_pct', provenance)
         if name=='calculate_target_horizon' and 'as_of' not in values and self.as_of is not None:
             values['as_of']=self.as_of;provenance.append({'field':'as_of','ref':'server_evaluation_date'})
         if self.profile_issue and 'existing_monthly_contribution_krw' in spec.schema.model_fields and values.get('existing_monthly_contribution_krw') is None:
