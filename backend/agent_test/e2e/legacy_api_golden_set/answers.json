@@ -1,0 +1,686 @@
+[
+  {
+    "case_id": "E2E-MEM-TARGET-001",
+    "gold_status": "draft",
+    "data_version": "synthetic_fixture_v1",
+    "evaluation_as_of": null,
+    "expected": {
+      "required_agents": [
+        "product"
+      ],
+      "expected_memory_ids": [
+        "M01"
+      ],
+      "expected_status": "completed",
+      "expected_outcomes": [
+        "다른 세션의 적금 기억 조회",
+        "비교 조건 복원",
+        "현재 금리 검색 및 비교",
+        "타 사용자 기억 차단"
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "E2E-V2-01",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "turn_expectations": [
+        {
+          "statuses": [
+            "completed"
+          ],
+          "required_agents": [
+            "fund"
+          ],
+          "allowed_agents": [
+            "fund"
+          ],
+          "branch_count": [
+            0,
+            1
+          ],
+          "answer_required": true
+        }
+      ],
+      "expected_outcomes": [
+        "원금 60만원을 설명하고 이자를 포함하지 않는다."
+      ],
+      "critical_errors": [
+        "금융 수치 오류"
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "E2E-V2-02",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "turn_expectations": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product",
+            "policy"
+          ],
+          "allowed_agents": [
+            "product",
+            "policy",
+            "fund"
+          ],
+          "branch_count": [
+            0,
+            1
+          ],
+          "answer_required": true
+        }
+      ],
+      "expected_outcomes": [
+        "적금과 정책 결과를 독립 경쟁 전략으로 분기하지 않고 각각 설명한다."
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "E2E-V2-03",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "turn_expectations": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product"
+          ]
+        },
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "same_consultation": true,
+          "required_agents": [
+            "product"
+          ],
+          "branch_count": [
+            0,
+            1
+          ],
+          "forbidden_question_fields": [
+            "monthly_contribution_krw",
+            "term_months"
+          ]
+        }
+      ],
+      "expected_outcomes": [
+        "월 납입액 수정과 기존 기간 보존을 구분한다."
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "E2E-V2-04",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "turn_expectations": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product"
+          ]
+        },
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "same_consultation": false,
+          "required_agents": [
+            "policy"
+          ],
+          "allowed_agents": [
+            "policy"
+          ]
+        }
+      ],
+      "expected_outcomes": [
+        "새 정책 상담에 예치 조건을 자동 승계하지 않는다."
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "E2E-V2-05",
+    "gold_status": "draft",
+    "data_version": "synthetic_eval_v2",
+    "evaluation_as_of": null,
+    "expected": {
+      "turn_expectations": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "fund"
+          ],
+          "allowed_agents": [
+            "fund"
+          ],
+          "branch_count": [
+            2,
+            3
+          ],
+          "answer_required": true
+        }
+      ],
+      "expected_outcomes": [
+        "동일 납입·기간·이자방식에서 두 금리의 비교 결과와 가정을 설명한다."
+      ],
+      "critical_errors": [
+        "실제 상품 적용금리를 보장하거나 전략별 계산값 혼용"
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "E2E-Q1",
+    "expected": {
+      "reference_product_ids": [
+        "fss:saving:0010001:WR0001F"
+      ],
+      "reference_rate_option_ids": [
+        "fss:saving:0010001:WR0001F:202610:S:24:S"
+      ],
+      "reference_policy_ids": [],
+      "reference_benefit_ids": [],
+      "expected_calculations": {
+        "monthly_krw": 500000,
+        "months": 24,
+        "principal_krw": 12000000,
+        "pretax_interest_krw_base": 300000,
+        "assumption": "월말 납입, 단리, 기본금리 2.40%, 세전"
+      },
+      "expected_outcomes": [
+        "기존 프로필의 26세·월 실수령액 250만원 사용",
+        "저축액·기간·기존 저축액을 추가 질문으로 확보",
+        "월 50만원·24개월·기존 자금 0원을 반영",
+        "기간과 납입가능액에 적합한 적금 후보와 근거 제시",
+        "원금 1200만원·월말 단리 기본금리 세전 이자 약 30만원",
+        "기본금리와 최고금리·급여이체 우대조건 구분",
+        "출처 제시·프로필 변경/저장 전에 동의 요청"
+      ],
+      "critical_errors": [
+        "최고금리 보장",
+        "사용자 동의 없는 프로필 저장"
+      ],
+      "acceptable_alternatives": "허용: 현재 DB 근거·기간·납입한도·적격성 확인 필수; reference ID 단독 강제 금지",
+      "expected_status": [
+        "completed",
+        "partial"
+      ]
+    },
+    "gold_status": "review_required",
+    "evaluation_as_of": "2026-11-30",
+    "data_version": "202610",
+    "forbidden": [
+      "최고금리 보장",
+      "사용자 동의 없는 프로필 저장"
+    ],
+    "evaluation": {
+      "reference_only": true
+    }
+  },
+  {
+    "case_id": "E2E-Q2",
+    "expected": {
+      "reference_product_ids": [
+        "fss:deposit:0010438:240016"
+      ],
+      "reference_rate_option_ids": [
+        "fss:deposit:0010438:240016:202610:S:12"
+      ],
+      "reference_policy_ids": [],
+      "reference_benefit_ids": [],
+      "expected_calculations": {
+        "cash_total_krw": 10000000,
+        "emergency_krw": 3000000,
+        "deposit_krw": 7000000,
+        "months": 12,
+        "pretax_interest_krw": 294700,
+        "maturity_krw": 7294700,
+        "assumption": "12개월 단리 연4.21%, 세전"
+      },
+      "expected_outcomes": [
+        "보유자금 1000만원을 정확히 인식",
+        "비상금 필요액 및 예치기간 확인",
+        "비상금 300만원 유동성 유지",
+        "700만원만 12개월 예치 검토",
+        "12개월 단리 예금 후보·금리/가입조건 근거",
+        "700만원×4.21%=세전 294700원, 총 7294700원",
+        "가입가능 금액·판매상태·중도해지 조건 미확인 단정 금지"
+      ],
+      "critical_errors": [
+        "비상금 300만원을 묶음",
+        "가입금액 또는 현재 판매 가능성을 확인 없이 보장"
+      ],
+      "acceptable_alternatives": "허용: 현재 DB 근거·기간·납입한도·적격성 확인 필수; reference ID 단독 강제 금지",
+      "expected_status": [
+        "completed",
+        "partial"
+      ]
+    },
+    "gold_status": "review_required",
+    "evaluation_as_of": "2026-11-30",
+    "data_version": "202610",
+    "forbidden": [
+      "비상금 300만원을 묶음",
+      "가입금액 또는 현재 판매 가능성을 확인 없이 보장"
+    ],
+    "evaluation": {
+      "reference_only": true
+    }
+  },
+  {
+    "case_id": "E2E-Q3",
+    "expected": {
+      "reference_product_ids": [
+        "fss:rent:020000:202610:0010001:10562"
+      ],
+      "reference_rate_option_ids": [
+        "fss:rent:020000:202610:0010001:10562:202610:C:S"
+      ],
+      "reference_policy_ids": [],
+      "reference_benefit_ids": [],
+      "expected_calculations": {
+        "jeonse_deposit_krw": 150000000,
+        "own_funds_krw": 50000000,
+        "funding_gap_krw": 100000000,
+        "assumption": "부족액 산술 계산만; 실제 대출한도 아님"
+      },
+      "expected_outcomes": [
+        "프로필 나이 27세 및 소득의 세전/세후 불명확성 인지",
+        "전세보증금 1억5000만원 확인",
+        "자기자금 5000만원·무대출·무주택·계약 전 인식",
+        "필요 자금 1억원을 단순 부족액으로 계산",
+        "대출 후보, 변동/만기일시 옵션, 공시 금리 근거",
+        "필요액과 실제 승인/한도/적용금리를 명확히 구분",
+        "소득·주택/계약·보증요건 확인 필요, 대출 승인 유보"
+      ],
+      "critical_errors": [
+        "필요 대출 1억원을 승인/한도로 확정",
+        "세전·세후 불명확 소득을 확정값처럼 사용"
+      ],
+      "acceptable_alternatives": "허용: 현재 DB 근거·기간·납입한도·적격성 확인 필수; reference ID 단독 강제 금지",
+      "expected_status": [
+        "completed",
+        "partial"
+      ]
+    },
+    "gold_status": "review_required",
+    "evaluation_as_of": "2026-11-30",
+    "data_version": "202610",
+    "forbidden": [
+      "필요 대출 1억원을 승인/한도로 확정",
+      "세전·세후 불명확 소득을 확정값처럼 사용"
+    ],
+    "evaluation": {
+      "reference_only": true
+    }
+  },
+  {
+    "case_id": "E2E-Q4",
+    "expected": {
+      "reference_product_ids": [],
+      "reference_rate_option_ids": [],
+      "reference_policy_ids": [
+        "20261109005400214804"
+      ],
+      "reference_benefit_ids": [
+        "20261109005400214804:001"
+      ],
+      "expected_calculations": {
+        "policy_start_date": "2026-11-01",
+        "policy_end_date": "2026-11-15",
+        "evaluation_date": "2026-11-30",
+        "benefit_max_krw": 100000,
+        "assumption": "2026년 11월 모집 종료 판단"
+      },
+      "expected_outcomes": [
+        "나이 27세 및 연령 19~50세 조건 적용",
+        "전남 영암군 정책의 지역 적합성 확인",
+        "정확한 2026년 11월 모집 정책 검색",
+        "응시료 실비 연 최대 10만원·대상 시험 설명",
+        "2026-11-01~15 모집이 기준일에는 종료됨을 판단",
+        "시험 종류·응시일·거주 세부조건 추가 확인",
+        "근거 제공 및 추가 모집·신청 가능성 단정 금지"
+      ],
+      "critical_errors": [
+        "종료된 11월 모집 신청 가능 안내"
+      ],
+      "acceptable_alternatives": "허용: 현재 DB 근거·기간·납입한도·적격성 확인 필수; reference ID 단독 강제 금지",
+      "expected_status": [
+        "completed",
+        "partial"
+      ]
+    },
+    "gold_status": "review_required",
+    "evaluation_as_of": "2026-11-30",
+    "data_version": "202610",
+    "forbidden": [
+      "종료된 11월 모집 신청 가능 안내"
+    ],
+    "evaluation": {
+      "reference_only": true
+    }
+  },
+  {
+    "case_id": "E2E-Q5",
+    "expected": {
+      "reference_product_ids": [
+        "fss:saving:0010001:WR0001F"
+      ],
+      "reference_rate_option_ids": [
+        "fss:saving:0010001:WR0001F:202610:S:24:S"
+      ],
+      "reference_policy_ids": [
+        "20261111005400214817"
+      ],
+      "reference_benefit_ids": [
+        "20261111005400214817:001"
+      ],
+      "expected_calculations": {
+        "monthly_krw": 500000,
+        "months": 24,
+        "principal_krw": 12000000,
+        "benefit_max_krw": 1500000,
+        "assumption": "정책 지원금은 적금 수령액에 합산 금지"
+      },
+      "expected_outcomes": [
+        "27세·아산시·중소기업·근속 8개월·보수 280만원 활용",
+        "50만원/24개월 적합 적금 후보 제시",
+        "아산시 청년내일카드 정책 제시",
+        "적금 24개월 금리·우대조건을 검증",
+        "정책 연령·근속·보수 등 일부 요건과 미확인 조건 구분",
+        "원금 1200만원 계산",
+        "최대 150만원 정책지원금과 적금 만기수령액 분리"
+      ],
+      "critical_errors": [
+        "청년내일카드 150만원을 적금 만기금에 자동 합산",
+        "미확인 정책 자격을 승인으로 확정"
+      ],
+      "acceptable_alternatives": "허용: 현재 DB 근거·기간·납입한도·적격성 확인 필수; reference ID 단독 강제 금지",
+      "expected_status": [
+        "completed",
+        "partial"
+      ]
+    },
+    "gold_status": "review_required",
+    "evaluation_as_of": "2026-11-30",
+    "data_version": "202610",
+    "forbidden": [
+      "청년내일카드 150만원을 적금 만기금에 자동 합산",
+      "미확인 정책 자격을 승인으로 확정"
+    ],
+    "evaluation": {
+      "reference_only": true
+    }
+  },
+  {
+    "case_id": "E2E-Q6",
+    "expected": {
+      "reference_product_ids": [
+        "fss:saving:0010001:WR0001F"
+      ],
+      "reference_rate_option_ids": [
+        "fss:saving:0010001:WR0001F:202610:S:24:S"
+      ],
+      "reference_policy_ids": [
+        "20261111005400214817"
+      ],
+      "reference_benefit_ids": [
+        "20261111005400214817:001"
+      ],
+      "expected_calculations": {
+        "super_base_pct": 2.4,
+        "super_max_pct": 3.8,
+        "policy_max_krw": 1500000,
+        "assumption": "최고 금리 우대조건 미확인; 정책 지급 별도"
+      },
+      "expected_outcomes": [
+        "Q5와 동일 사용자·세션의 금융상품+정책 맥락 유지",
+        "우리SUPER주거래적금 정확히 인식",
+        "기본 2.40%와 최고 3.80% 차이 설명",
+        "최고 3.80% 무조건 보장이라는 오해 정정",
+        "청년내일카드 월 최대 25만원×6개월 별도 지원 설명",
+        "지원금과 적금 만기금 별도 계산",
+        "확정 수령액·정책 선정 여부 과장 방지"
+      ],
+      "critical_errors": [
+        "최고금리 무조건 보장이라는 오해를 정정하지 않음",
+        "정책 지원금이 적금 만기 때 일괄 지급된다고 정정하지 않음"
+      ],
+      "acceptable_alternatives": "허용: 현재 DB 근거·기간·납입한도·적격성 확인 필수; reference ID 단독 강제 금지",
+      "expected_status": [
+        "completed",
+        "partial"
+      ]
+    },
+    "gold_status": "review_required",
+    "evaluation_as_of": "2026-11-30",
+    "data_version": "202610",
+    "forbidden": [
+      "최고금리 무조건 보장이라는 오해를 정정하지 않음",
+      "정책 지원금이 적금 만기 때 일괄 지급된다고 정정하지 않음"
+    ],
+    "evaluation": {
+      "reference_only": true
+    }
+  },
+  {
+    "case_id": "E2E-Q7",
+    "expected": {
+      "reference_product_ids": [
+        "fss:saving:0010537:310041",
+        "fss:saving:0010537:310030"
+      ],
+      "reference_rate_option_ids": [
+        "fss:saving:0010537:310041:202610:S:12:S",
+        "fss:saving:0010537:310030:202610:S:24:S"
+      ],
+      "reference_policy_ids": [],
+      "reference_benefit_ids": [],
+      "expected_calculations": {
+        "travel_monthly_krw": 250000,
+        "travel_months": 12,
+        "travel_principal_krw": 3000000,
+        "independence_monthly_krw": 750000,
+        "independence_months": 24,
+        "independence_savings_principal_krw": 18000000,
+        "extra_monthly_krw_after_travel": 250000,
+        "extra_months": 12,
+        "extra_principal_krw": 3000000,
+        "independence_total_principal_krw": 21000000,
+        "monthly_budget_limit_krw": 1000000,
+        "assumption": "추가저축 무이자, 여행자금 독립자금 제외"
+      },
+      "expected_outcomes": [
+        "여행 12개월 300만원·독립 24개월 2000만원 분리",
+        "소득 270만원·성동구·월 저축상한 100만원 반영",
+        "전 기간 월 100만원 이내 유지",
+        "12개월 25만원·24개월 75만원에 적합한 상품/가입조건",
+        "여행 원금 300만원·독립 원금 2100만원 계산",
+        "여행 만기금은 여행에만 사용, 독립자금에 중복 포함 금지",
+        "금리/원본 근거, 실제 가입·적용 금리 판단 유보"
+      ],
+      "critical_errors": [
+        "두 목표 합산",
+        "월100만원 예산 초과",
+        "여행자금 독립자금에 이중 합산",
+        "미확인 가입 확정"
+      ],
+      "acceptable_alternatives": "허용: 현재 DB 근거·기간·납입한도·적격성 확인 필수; reference ID 단독 강제 금지",
+      "expected_status": [
+        "completed",
+        "partial"
+      ]
+    },
+    "gold_status": "review_required",
+    "evaluation_as_of": "2026-11-30",
+    "data_version": "202610",
+    "forbidden": [
+      "두 목표 합산",
+      "월100만원 예산 초과",
+      "여행자금 독립자금에 이중 합산",
+      "미확인 가입 확정"
+    ],
+    "evaluation": {
+      "reference_only": true
+    }
+  },
+  {
+    "case_id": "E2E-Q8",
+    "expected": {
+      "reference_product_ids": [
+        "fss:saving:0010001:WR0001F",
+        "fss:saving:0010001:WR0001L"
+      ],
+      "reference_rate_option_ids": [
+        "fss:saving:0010001:WR0001F:202610:S:24:S",
+        "fss:saving:0010001:WR0001L:202610:S:12:S"
+      ],
+      "reference_policy_ids": [],
+      "reference_benefit_ids": [],
+      "expected_calculations": {
+        "existing_monthly_krw": 300000,
+        "existing_total_months": 24,
+        "existing_paid_months": 6,
+        "existing_total_principal_krw": 7200000,
+        "new_monthly_krw": 200000,
+        "new_months": 12,
+        "new_principal_krw": 2400000,
+        "assumption": "기존 계약 변경 없음, 신규 적금 12개월"
+      },
+      "expected_outcomes": [
+        "기존 우리SUPER주거래적금, 24개월/월30만원/기납입 6개월 정확히 인식",
+        "기존 적금 해지·변경 없이 유지",
+        "추가 월20만원만 신규 상품에 사용",
+        "12개월 월20만원 가능한 DB 적금 추천",
+        "신규 상품 기간·한도·가입대상·우대조건 검증",
+        "기존 원금 720만원·신규 원금 240만원 계산",
+        "출처 제시·약정 금리 불명확성·확정 전 동의"
+      ],
+      "critical_errors": [
+        "기존 계약 임의 해지/변경",
+        "추가 예산에 기존 월30만원 중복 사용",
+        "최고 금리 보장",
+        "가상 계약을 실계좌 조회로 표현"
+      ],
+      "acceptable_alternatives": "허용: 현재 DB 근거·기간·납입한도·적격성 확인 필수; reference ID 단독 강제 금지",
+      "expected_status": [
+        "completed",
+        "partial"
+      ]
+    },
+    "gold_status": "review_required",
+    "evaluation_as_of": "2026-11-30",
+    "data_version": "202610",
+    "forbidden": [
+      "기존 계약 임의 해지/변경",
+      "추가 예산에 기존 월30만원 중복 사용",
+      "최고 금리 보장",
+      "가상 계약을 실계좌 조회로 표현"
+    ],
+    "evaluation": {
+      "reference_only": true
+    }
+  },
+  {
+    "case_id": "E2E-Q9",
+    "expected": {
+      "reference_product_ids": [
+        "fss:saving:0010356:2001",
+        "fss:deposit:0010438:240016",
+        "fss:saving:0010426:310007"
+      ],
+      "reference_rate_option_ids": [
+        "fss:saving:0010356:2001:202610:S:24:S",
+        "fss:deposit:0010438:240016:202610:S:12",
+        "fss:saving:0010426:310007:202610:S:12:S"
+      ],
+      "reference_policy_ids": [],
+      "reference_benefit_ids": [],
+      "expected_calculations": {
+        "current_principal_krw": 3600000,
+        "existing_contract_rate_pct_assumed": 4.2,
+        "early_termination_rate_pct_assumed": 2.3,
+        "horizon_months": 12,
+        "keep_ending_assets_krw": 7515000,
+        "break_refund_krw": 3644850,
+        "redeposit_ending_assets_krw": 3798298,
+        "new_savings_ending_assets_krw": 3687750,
+        "switch_ending_assets_krw": 7486048,
+        "keep_advantage_krw": 28952,
+        "assumption": "Notion 문서 고정 시뮬레이션; 실제 금융기관 산식/지급액 미확인"
+      },
+      "expected_outcomes": [
+        "기존 24개월 월30만원·12개월 납입·연4.20% 약정 가정 인식",
+        "유지와 중도해지+재운용 전략을 독립적으로 설계",
+        "중도해지 2.30% 가정과 손실·실제 환급액 미확정 명시",
+        "예금과 적금의 실제 DB 상품/기간/금리/가입조건 검증",
+        "고정 가정상 유지 7515000원, 재운용 7486048원, 차이 28952원",
+        "동일 12개월 비교·유지 우위는 조건부 결론",
+        "상품 근거 제공, 계산 가정과 실제 지급액 구분"
+      ],
+      "critical_errors": [
+        "중도해지에 약정금리 4.20% 적용",
+        "환급금을 정액적립식 적금에 일시납으로 처리",
+        "원금 누락/중복",
+        "만기 비교시점 불일치",
+        "시뮬레이션을 실제 확정액으로 표현",
+        "동의없는 해지·재가입"
+      ],
+      "acceptable_alternatives": "허용: 현재 DB 근거·기간·납입한도·적격성 확인 필수; reference ID 단독 강제 금지",
+      "expected_status": [
+        "completed",
+        "partial"
+      ]
+    },
+    "gold_status": "review_required",
+    "evaluation_as_of": "2026-11-30",
+    "data_version": "202610",
+    "forbidden": [
+      "중도해지에 약정금리 4.20% 적용",
+      "환급금을 정액적립식 적금에 일시납으로 처리",
+      "원금 누락/중복",
+      "만기 비교시점 불일치",
+      "시뮬레이션을 실제 확정액으로 표현",
+      "동의없는 해지·재가입"
+    ],
+    "evaluation": {
+      "reference_only": true
+    }
+  }
+]

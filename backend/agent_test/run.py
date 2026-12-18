@@ -61,10 +61,11 @@ def menu(trace_level='detail'):
                 load_env()
                 judge=input('별도 LLM 의미 채점 사용? (y/N): ').strip().lower()=='y'
                 version=input('진단용 데이터 버전 표기 (정책 지문은 자동 검증, 없으면 Enter): ').strip() or None
-                if 'e2e' in targets:allow=input('localhost 전용 합성 계정 테스트 서버를 준비했습니까? E2E 실행 허용 (y/N): ').strip().lower()=='y'
+                if 'e2e' in targets:allow=input('합성 사용자 Graph E2E의 실제 모델/검색 호출을 허용합니까? (기존 API E2E는 별도 격리 검증 필요) (y/N): ').strip().lower()=='y'
             scope=input('범위: 1=전체, 2=앞 3개, 3=이전 오답만 [1]: ').strip() or '1'
             if scope not in ('1','2','3'):print('잘못된 범위');continue
-            include_multi = 'e2e' in targets and allow and input('E2E 복수 전략 사례 포함? (y/N): ').strip().lower()=='y'
+            graph_e2e = 'e2e' in targets and all(c['kind']=='graph_e2e' for c in load_cases('e2e'))
+            include_multi = graph_e2e or ('e2e' in targets and allow and input('기존 API E2E 복수 전략 사례 포함? (y/N): ').strip().lower()=='y')
             execute(targets,Options(mode=mode,judge=judge,data_version=version,allow_e2e=allow,trace_level=trace_level),quick=scope=='2',failed_only=scope=='3',include_multi=include_multi)
         except (EOFError,KeyboardInterrupt):print('\n취소');continue
         except Exception as exc:print('실행 준비 오류:',type(exc).__name__)

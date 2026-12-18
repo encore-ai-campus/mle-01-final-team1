@@ -76,7 +76,21 @@ def append_metric_summary(resolved, sections, section_refs, resolve_token, *, vi
                      key=lambda row: (-metric_relevance(row[1]['metric'], resolved.question), row[0]))
     keys = list(dict.fromkeys(r['ref'] for a in assessments for r in a['scenario_refs']))
     lines = []
-    for _, assessment in ordered[:3]:
+    all_tied = [a for a in assessments if a['tied'] and len(a['leading_scenario_ids']) == len(a['scenario_refs'])]
+    covered_common = set(getattr(getattr(resolved, 'semantic_contract', None), 'common_refs', ()))
+    uncovered_tied = [a for a in all_tied if not {r['ref'] for r in a['scenario_refs']} <= covered_common]
+    if uncovered_tied:
+        tied_names = [label_for(a['metric']) for _, a in ordered if a in uncovered_tied]
+        lines.append('- 모든 전략의 공통 지표: ' + ', '.join(tied_names[:3]) + (' 등' if len(tied_names) > 3 else '') + ' (동률)')
+        # One verified common value for the most relevant omitted result,
+        # never repeat a row already narrated in another section.
+        for _, a in ordered:
+            refs = [r['ref'] for r in a['scenario_refs']]
+            if a in uncovered_tied and not set(refs).intersection(visible_keys):
+                lines.append('  ' + resolve_token(resolved.items[refs[0]]))
+                break
+    differing = [(i, a) for i, a in ordered if a not in all_tied]
+    for _, assessment in differing[:3]:
         leaders = [r for r in assessment['scenario_refs']
                    if r['scenario_id'] in assessment['leading_scenario_ids']]
         if not leaders:
@@ -90,7 +104,9 @@ def append_metric_summary(resolved, sections, section_refs, resolve_token, *, vi
         else:
             direction = '높은 쪽' if assessment['direction'] == 'higher' else '낮은 쪽'
         lines.append('- ' + label + ': ' + names + ' (' + direction + ')')
-    if len(assessments) > 3:
+    if not lines and covered_common:
+        return
+    if len(differing) > 3 or len(uncovered_tied) > 3:
         lines.append('나머지 동일 기준 지표는 비교표에서 확인할 수 있습니다.')
     sections.append({'title': '시나리오별 지표 비교 요약',
                      'body': '\n'.join(lines) or '동일 기준으로 확인된 지표를 비교표에 표시합니다.',

@@ -214,9 +214,10 @@ class OutputRecoveryTests(TestCase):
         result, drafts = self.run_draft(state, value)
         self.assertEqual(result['status'], 'draft_ready', result['diagnostics'])
         advice = result['final_advice']
-        caveat = '자격·모집 상태 확인 필요'
+        caveat = '가입·신청 자격 추가 확인 필요'
         self.assertNotIn(caveat, advice['summary'])
         self.assertEqual(advice['sections'][0]['body'].count(caveat), 2)
+        self.assertNotIn('판매·모집 상태 확인 필요', advice['sections'][0]['body'])
         self.assertNotIn(caveat, advice['sections'][1]['body'])
         self.assert_guard(state, result, drafts)
 
