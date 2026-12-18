@@ -14,10 +14,17 @@ from ..inputs.adapters import profile_fields, candidate_index, candidate_terms, 
 from ..inputs.search_adapter import fact_index, resolve_fact, metric
 from ..tools import discover_tools
 from .result_view import enrich_result, metric_unit
+from .selection import stated_interest_methods
 
 
 _MONEY_IN_SOURCE = re.compile(rf'{MONEY}(?![0-9])')
-_MONTHLY_CONTRIBUTION_PREFIX = re.compile(r'(?:월\s*납입액(?:은|이|을|:)?|한\s*달에|매달|매월|월|monthly_krw\s*=)\s*')
+_MONTHLY_CONTRIBUTION_PREFIX = re.compile(
+    r'(?:월\s*납입액(?:은|이|을|:)?|monthly_krw\s*=|'
+    r'(?:한\s*달에|매달|매월|월)\s*(?:초|말일|말|첫날|마지막\s*날)?)\s*'
+)
+
+_EARLY_RATE_LABEL = r'(?:(?:early_termination_rate_pct|et_rate_pct)\s*=\s*|(?:중도\s*)?해지\s*(?:이율|금리)(?:은|는|이|가|:)?\s*)'
+_EARLY_RATE_IN_SOURCE = re.compile(rf'{_EARLY_RATE_LABEL}(?:연\s*)?(?P<rate>\d+(?:\.\d+)?\s*%)')
 
 
 def quote_value(quote: str, key: str, texts: tuple[str, ...]):
@@ -38,7 +45,7 @@ def quote_value(quote: str, key: str, texts: tuple[str, ...]):
     elif key == 'paid_months':
         prefix = re.match(r'paid_months\s*=\s*', stripped)
     elif key == 'assumed_early_termination_rate_pct':
-        prefix = re.match(r'(?:(?:early_termination_rate_pct|et_rate_pct)\s*=|중도\s*해지\s*이율)\s*', stripped)
+        prefix = re.match(rf'(?:{_EARLY_RATE_LABEL}(?:연\s*)?|연\s*)', stripped)
     elif key in {'horizon_months', 'after_term_months'}:
         prefix = re.match(r'남은\s*기간\s*', stripped)
     elif key == 'tax_rate_pct':
@@ -77,6 +84,8 @@ def quote_value(quote: str, key: str, texts: tuple[str, ...]):
             raise Blocked([key], unverified)
     if key == 'paid_months':
         numeric_quote = re.sub(r'\s*납입\s*$', '', numeric_quote)
+    if key in {'term_months', 'months'}:
+        numeric_quote = re.sub(r'\s*(?:짜리|동안|간)\s*$', '', numeric_quote)
     if key == 'tax_rate_pct' and prefix:
         numeric_quote = re.sub(r'\s*가정\s*$', '', numeric_quote)
     if key in {'horizon_months', 'after_term_months'}:
@@ -93,7 +102,22 @@ def quote_value(quote: str, key: str, texts: tuple[str, ...]):
         if q in freq:return freq[q]
     if key.endswith('_pct'):
         m=re.fullmatch(r'(\d+(?:\.\d+)?)%',q)
-        if m:return Decimal(m[1])
+        if m:
+            if key == 'assumed_early_termination_rate_pct':
+                labels = [
+                    (text, match.span('rate'))
+                    for text in texts
+                    for match in _EARLY_RATE_IN_SOURCE.finditer(text)
+                ]
+                if labels or (prefix and stripped.startswith('연')):
+                    rate_text = numeric_quote.strip()
+                    rate_offset = quote.index(rate_text)
+                    if not any(
+                            (match.start() + rate_offset, match.start() + rate_offset + len(rate_text)) == span
+                            for text, span in labels
+                            for match in quoted.finditer(text)):
+                        raise Blocked([key], unverified)
+            return Decimal(m[1])
     if key in {'months','term_months','horizon_months','max_months','after_term_months'}:
         m=re.fullmatch(r'(\d+)(년|개월|달)',q)
         if m:return int(m[1])*(12 if m[2]=='년' else 1)
@@ -288,11 +312,11 @@ class ToolManager:
                     and self.request['user_query'] in self.request.get('objective', '')))):
             text = self.texts[0]
             if not re.search(r'또는|혹은|아닌|아니|아님|없|불명|미확인|미정|모름|제외|비교|각각', text):
-                kinds = set(re.findall(r'단리|복리', text))
+                kinds = stated_interest_methods(text)
                 if 'interest_type' not in values and len(kinds) == 1:
                     kind = kinds.pop()
-                    values['interest_type'] = 'simple' if kind == '단리' else 'compound'
-                    provenance.append({'field': 'interest_type', 'quote': kind})
+                    values['interest_type'] = kind
+                    provenance.append({'field': 'interest_type', 'quote': '단리' if kind == 'simple' else '복리'})
                 frequencies = set(re.findall(r'월복리|분기복리|반기복리|연복리', text))
                 if ('compounds_per_year' not in values and values.get('interest_type') == 'compound'
                         and len(frequencies) == 1):

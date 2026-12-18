@@ -896,10 +896,88 @@ class AdapterAndAgentTests(unittest.TestCase):
                                                            'tax_rate_pct': {'quote': '15.4%'}}}},
                 ], invalid_tool_calls=[])
 
-        source = '월 30만 원, 24개월, 연 4.2% 또는 5%, 세율 15.4%'
+        source = '월 30만 원, 24개월, 단리, 월초 납입, 연 4.2% 또는 5%, 세율 15.4%'
         result = run_fund_agent(req(objective=source, user_query=source), model=Model())
         self.assertEqual(result['status'], 'completed')
         self.assertEqual(len(result['data']['calculations']), 2)
+
+
+    def test_model_does_not_supply_unstated_maturity_interest(self):
+        from agent.node_agents.fund_agent.testing.evaluator import ReplayModel
+
+        calls = [call('calculate_deposit_maturity', {
+            'principal_krw': {'quote': '900만 원'}, 'term_months': {'quote': '6개월'},
+            'annual_rate_pct': {'quote': '연 3%'},
+            'interest_type': 'simple',
+            'tax_rate_pct': {'quote': '세전'},
+            'amount_basis': 'gross',
+        })]
+        question = '900만 원을 연 3%로 6개월 넣을 때 세전 만기금은?'
+        for suffix, expected_status in (
+            ('', 'needs_input'),
+            (' 단리인지 몰라요.', 'needs_input'),
+            (' 단리라고 가정해 주세요.', 'completed'),
+        ):
+            with self.subTest(suffix=suffix):
+                source = question + suffix
+                result = run_fund_agent(req(objective=source, user_query=source), model=ReplayModel(calls))
+                self.assertEqual(result['status'], expected_status)
+                if expected_status == 'needs_input':
+                    self.assertIn('interest_type', result['needed_fields'])
+
+
+    def test_monthly_quotes_include_timing_and_contract_period_labels(self):
+        from agent.node_agents.fund_agent.runtime.tool_manager import quote_value
+
+        source = ('12개월짜리에 매월 말 24만 원씩 납입할게요.',)
+        self.assertEqual(quote_value('매월 말 24만 원씩', 'monthly_contribution_krw', source), 240000)
+        self.assertEqual(quote_value('12개월짜리', 'term_months', source), 12)
+
+    def test_termination_rate_quote_is_bound_to_its_label(self):
+        from agent.node_agents.fund_agent.runtime.tool_manager import quote_value
+
+        source = ('약정 금리는 연 4.2%입니다. 해지 이율은 연 1.7%라고 가정할게요.',)
+        field = 'assumed_early_termination_rate_pct'
+        self.assertEqual(quote_value('연 1.7%', field, source), D('1.7'))
+        for quote in ('연 4.2%', '4.2%'):
+            with self.subTest(quote=quote), self.assertRaises(Blocked):
+                quote_value(quote, field, source)
+
+    def test_model_preserves_paid_principal_when_refund_rate_is_unknown(self):
+        from agent.node_agents.fund_agent.testing.evaluator import ReplayModel
+
+        source = '매월 초에 18만 원씩 4개월 냈어요. 해지하면 받는 총액과 원금은요? 해지 이율은 아직 몰라요.'
+        calls = [call('calculate_savings_principal', {
+            'monthly_contribution_krw': {'quote': '18만 원'}, 'term_months': {'quote': '4개월'},
+        })]
+        result = run_fund_agent(req(objective=source, user_query=source), model=ReplayModel(calls))
+        self.assertEqual(result['status'], 'needs_input')
+        self.assertEqual(result['data']['calculations'][0]['data']['principal_krw'], 720000)
+        self.assertEqual(result['needed_fields'], ['assumed_early_termination_rate_pct'])
+
+    def test_model_recovers_only_a_proven_full_refund_redeposit(self):
+        from agent.node_agents.fund_agent.testing.evaluator import ReplayModel
+
+        contract = '월 20만 원씩 6개월, 매월 초 납입. 중도해지 금리 연 2%라고 가정해요.'
+        calls = [call('estimate_savings_termination', {
+            'monthly_contribution_krw': {'quote': '20만 원'}, 'paid_months': {'quote': '6개월'},
+            'assumed_early_termination_rate_pct': {'quote': '연 2%'}, 'contribution_timing': 'beginning',
+        }, alias='estimated_refund')]
+        for follow_up, expected in (
+            ('환급금 전부를 새 정기예금에 연 3.5% 단리로 6개월 넣을게요.', 1_228_123),
+            ('환급금 일부를 새 정기예금에 연 3.5% 단리로 6개월 넣을게요.', None),
+            ('환급금 전부를 새 정기예금에 연 3.5% 또는 4% 단리로 6개월 넣을게요.', None),
+        ):
+            with self.subTest(follow_up=follow_up):
+                source = contract + ' ' + follow_up
+                result = run_fund_agent(req(objective=source, user_query=source), model=ReplayModel(calls))
+                redeposits = [row for row in result['data']['calculations']
+                              if row['tool'] == 'calculate_deposit_maturity']
+                if expected is None:
+                    self.assertEqual(redeposits, [])
+                else:
+                    deposit, = redeposits
+                    self.assertEqual(deposit['data']['gross_maturity_krw'], expected)
 
     def test_model_keeps_savings_calls_when_alias_is_referenced(self):
         class Model:
