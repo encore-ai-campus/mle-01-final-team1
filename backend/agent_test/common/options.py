@@ -15,6 +15,7 @@ class Options:
     allow_e2e: bool = False
     out: Path | None = None
     trace_level: str = 'detail'
+    graph_budget_mode: str | None = None
 
 class NeedsLive(Exception): pass
 class NotSupported(Exception): pass

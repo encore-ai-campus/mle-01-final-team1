@@ -32,6 +32,11 @@ def _supervisor(config):
     return Supervisor.from_env(ports=bound_ports, budget=budget, **trace_options)
 
 
+def _live_plan(domain, question, **kwargs):
+    """A cached graph must not cache mutable planner call/recovery state."""
+    return LivePlanner()(domain, question, **kwargs)
+
+
 @lru_cache(maxsize=1)
 def get_workflow():
     # Search agents plan their own searches (same planner as the standalone console).
@@ -40,12 +45,13 @@ def get_workflow():
         policy_searcher=trace_callable('search.retrieve', live_search),
         product_selector=trace_callable('search.select', public_selector),
         policy_selector=trace_callable('search.select', live_review),
-        product_planner=trace_callable('search.plan', LivePlanner()),
-        policy_planner=trace_callable('search.plan', LivePlanner()),
+        product_planner=trace_callable('search.plan', _live_plan),
+        policy_planner=trace_callable('search.plan', _live_plan),
     )
     fund = agents["fund"]
     agents["fund"] = AgentBinding(prepare=fund.prepare, invoke=wrap_guided(fund.invoke))
-    graph = build_workflow(configured_supervisor_factory=_supervisor, agents=agents, complete=True)
+    graph = build_workflow(configured_supervisor_factory=_supervisor, agents=agents, complete=True,
+                           fixed_plan_retries=True)
     config = {"run_name": "main_workflow", "recursion_limit": 128,
               "max_concurrency": env_int("CONSULTATION_MAX_CONCURRENCY", 4, 1, 12)}
     handler = get_langfuse_handler()
@@ -54,7 +60,8 @@ def get_workflow():
     return graph.with_config(config)
 
 
-def invoke_consultation(state, *, ports=None, budget=None, evaluation_sink=None, observation=None):
+def invoke_consultation(state, *, ports=None, budget=None, evaluation_sink=None, observation=None,
+                        guardrail_hooks=None):
     """One request, one budget; no user-specific closure in the cached graph."""
     budget = budget or ExecutionBudget.from_env()
     # Development-only evaluation; production graph behavior is unchanged.
@@ -68,5 +75,8 @@ def invoke_consultation(state, *, ports=None, budget=None, evaluation_sink=None,
                                    trace_enabled=trace_enabled)
         return run_graph(execute, state, config, source='invoke_consultation')
 
-    return invoke_with_evaluation(invoke, state, {"configurable": {"supervisor_ports": ports,
-                                                                  "execution_budget": budget}},evaluation_sink=evaluation_sink)
+    configurable = {"supervisor_ports": ports, "execution_budget": budget}
+    if guardrail_hooks is not None:
+        # Trusted server injection only; never copy this from MainState or a browser.
+        configurable["guardrail_hooks"] = guardrail_hooks
+    return invoke_with_evaluation(invoke, state, {"configurable": configurable}, evaluation_sink=evaluation_sink)
