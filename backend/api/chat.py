@@ -367,6 +367,24 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     observation_kwargs={'observation':observation} if observation is not None else {}
                     result=invoke_consultation(state,ports=ports,budget=budget,evaluation_sink=lambda *event:captured.append(event),**observation_kwargs)
                 envelope=response_envelope(result,budget);envelope['consultation_id']=session.consultation_id
+                if envelope['status'] in {'completed', 'partial'}:
+                    try:
+                        from api.consultation_summary import build_consultation_summary
+
+                        summary = build_consultation_summary(
+                            question,
+                            state.get('turn_id', ''),
+                        )
+
+                        if summary:
+                            envelope['response']['consultation_summary'] = summary
+
+                    except Exception as exc:
+                        logger.warning(
+                            'Optional consultation summary unavailable: %s',
+                            type(exc).__name__,
+                        )
+
                 if envelope['pending_input']:
                     for q in envelope['pending_input']:
                         q['partial_values']={f:v for f,v in partial.get(q['id'],{}).items() if f in q['fields']}
@@ -380,6 +398,37 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                         partial_answers=partial,
                         clarification_reply=body.clarification_reply or bool(body.answers),
                     )
+
+                    # Persist verified consultation memories independently.
+                    if envelope['status'] in {'completed', 'partial'}:
+                        try:
+                            from datetime import datetime, timezone
+                            from time import monotonic
+                            from agent.memory.consultation_memory_service import (
+                                persist_completed_consultation,
+                            )
+
+                            memory_started = monotonic()
+
+                            memory_result = persist_completed_consultation(
+                                result,
+                                envelope['response'],
+                                authenticated_user_id=user_id,
+                                event_at=datetime.now(timezone.utc),
+                            )
+
+                            logger.info(
+                                'Consultation memory: status=%s elapsed_ms=%s',
+                                memory_result['status'],
+                                round((monotonic() - memory_started) * 1000),
+                            )
+
+                        except Exception as exc:
+                            logger.warning(
+                                'Consultation memory unavailable: %s',
+                                type(exc).__name__,
+                            )
+
 
                     # 정상적으로 상담이 시작된 후 확인 대기 상태 해제
                     if body.confirmation_action in ('confirm', 'consult_only'):

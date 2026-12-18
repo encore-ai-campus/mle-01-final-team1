@@ -5,7 +5,7 @@ from collections import Counter
 
 from ..common.metrics import check, na
 
-VERSION = 'agent_eval.graph_e2e.v1'
+VERSION = 'agent_eval.graph_e2e.v2'
 IDENTITY = ('task_id', 'run_id', 'plan_revision', 'scenario_id')
 AGENTS = {'product', 'policy', 'fund'}
 SUCCESS = {'completed', 'partial'}
@@ -101,6 +101,17 @@ def grade_turn(turn, rule, previous=None):
     add('response_present', 'completion', bool(isinstance(response.get('answer'), str) and response['answer'].strip()))
     stages = [r.get('stage') for r in rows(report.get('stages'))]
     add('execution_observed', 'completion', bool(stages) and stages[0] == 'entry' and 'supervisor' in stages, actual=stages)
+    guards = obj(report.get('guardrails'))
+    input_guard = obj(guards.get('input'))
+    output_guard = obj(guards.get('output'))
+    add('guardrail_pass_boundary', 'integration',
+        stages.count('input_guardrail') == stages.count('output_guardrail') == 1
+        and 'supervisor' in stages and stages.index('input_guardrail') < stages.index('supervisor')
+        and stages[-1] == 'output_guardrail'
+        and all(g.get('status') == 'pass' and g.get('mode') == 'placeholder'
+                for g in (input_guard, output_guard)), actual=guards)
+    add('no_connection_exception', 'integration', not report.get('connection_failure'),
+        actual=report.get('connection_failure'))
     if status in SUCCESS:
         add('verified_delivery', 'completion', state.get('phase') == 'completed'
             and obj(state.get('final_advice')).get('validation') == 'passed'
@@ -160,6 +171,7 @@ def grade_turn(turn, rule, previous=None):
     # A predecessor can be reused only from actual current State or an earlier
     # recorded invocation. A current task may have been expanded/replaced later.
     known_runs = {identity(r.get('output')): r.get('agent') for r in invocations if isinstance(r.get('output'), dict)}
+    call_by_run = {identity(r.get('input')): r for r in invocations}
     for tid, out in results.items():
         if tid in by_id:
             known_runs[identity(out)] = by_id[tid]['agent']
@@ -180,6 +192,20 @@ def grade_turn(turn, rule, previous=None):
             agent = known_runs.get(identity(dep))
             if agent:
                 observed_edges.add((agent, call['agent']))
+            else:
+                bad.append('unobserved_upstream:' + str(tid))
+            predecessor = call_by_run.get(identity(dep))
+            if (predecessor is not None and type(predecessor.get('finished_ns')) is int
+                    and type(call.get('started_ns')) is int and predecessor['finished_ns'] > call['started_ns']):
+                bad.append('upstream_not_finished:' + str(tid))
+        candidate = obj(payload.get('candidate_scope'))
+        if candidate:
+            source = obj(obj(payload.get('upstream_results')).get(candidate.get('source_task_id')))
+            cs = rows(obj(source.get('data')).get('candidates'))
+            if (source.get('run_id') != candidate.get('source_run_id') or candidate.get('plan_revision') != revision
+                    or len(cs) != 1 or obj(cs[0]).get('candidate_id') != candidate.get('candidate_id')
+                    or obj(cs[0]).get('selected_rate_option_id') != candidate.get('rate_option_id')):
+                bad.append('candidate_scope_mismatch:' + str(tid))
         task = by_id.get(tid)
         if task and task.get('run_id') == run and revision == plan.get('revision'):
             if task.get('scenario_id') != sid or task.get('agent') != call.get('agent') or set(obj(payload.get('upstream_results'))) != set(task.get('depends_on', [])):
@@ -205,12 +231,29 @@ def grade_turn(turn, rule, previous=None):
         add('rendered_advice_identity', 'integration', bool(obj(state.get('final_advice')).get('advice_id'))
             and response.get('advice_id') == obj(state.get('final_advice')).get('advice_id'))
     bindings = report.get('advice_template_bindings')
+    binding_status = obj(report.get('advice_binding_status'))
+    # Explicit maps must cover every branch-local task exactly once. Never infer
+    # ownership from a task's name; use the server compiler's actual paths.
     if isinstance(bindings, dict):
+        records = rows(bindings.get('bindings'))
+        bound = [tid for b in records for tid in rows(b.get('task_ids'))]
+        instances = [b.get('template_instance_id') for b in records]
+        needed = {tid for tid, t in by_id.items() if t.get('scenario_id') is not None or not branches}
+        owners = {tid: p.get('template_id') for p in rows(report.get('recipe_template_paths'))
+                  for tid in rows(p.get('task_ids'))}
+        correct_owner = all(owners.get(obj(by_id.get(tid, {}).get('candidate_scope')).get('template_task_id', tid)) == b.get('template_id')
+                            for b in records for tid in rows(b.get('task_ids'))) if binding_status.get('source') == 'locked_recipe' else True
         add('scoped_advice_binding_identity', 'integration', bindings.get('consultation_id') == state.get('consultation_id')
             and bindings.get('turn_id') == state.get('turn_id') and bindings.get('plan_revision') == plan.get('revision')
+            and bool(records) and len(bound) == len(set(bound)) and needed <= set(bound)
+            and None not in instances and len(instances) == len(set(instances)) and correct_owner
             and all(bool(b.get('template_id')) and bool(b.get('task_ids'))
                     and all(tid in by_id and by_id[tid].get('scenario_id') == b.get('scenario_id') for tid in b['task_ids'])
-                    for b in rows(bindings.get('bindings'))))
+                    for b in records))
+    elif binding_status.get('status') == 'explicit':
+        add('scoped_advice_binding_identity', 'integration', False, actual='missing_explicit_map')
+    elif plan:
+        add('advice_binding_mode_recorded', 'integration', binding_status.get('status') == 'unbound', actual=binding_status)
     add('required_accepted_agents', 'outcomes', set(rule.get('accepted_agents', [])) <= accepted_agents,
         rule.get('accepted_agents', []), sorted(accepted_agents))
     add('forbidden_accepted_agents', 'outcomes', not set(rule.get('forbidden_accepted_agents', [])) & accepted_agents)
@@ -221,8 +264,8 @@ def grade_turn(turn, rule, previous=None):
                           for t in accepted if t in results for m in rows(obj(results[t].get('data')).get('metrics')) if isinstance(m, dict)]
         delivered_metrics = [m for section in rows(response.get('sections')) for m in rows(section.get('metrics')) if isinstance(m, dict)]
         for i, metric in enumerate(rule['metrics']):
-            def matches(a):
-                return all(a.get(k) == v for k, v in metric.items()) and type(a.get('value')) in (int, float)
+            def matches(a, expected=metric):
+                return all(a.get(k) == v for k, v in expected.items()) and type(a.get('value')) in (int, float)
             add(f'accepted_metric_{i+1}', 'outcomes', any(matches(a) for a in actual_metrics), metric, actual_metrics)
             add(f'delivered_metric_{i+1}', 'outcomes', any(matches(a) and a.get('source_task_id') in accepted
                 and a.get('source_run_id') == obj(results.get(a.get('source_task_id'))).get('run_id')
@@ -233,15 +276,61 @@ def grade_turn(turn, rule, previous=None):
             observed = {by_id[t]['agent'] for t in accepted if t in results and t in by_id and any(
                 isinstance(r, dict) and (key != 'facts' or r.get('status') == 'verified') for r in rows(obj(results[t].get('data')).get(key)))}
             add(kind, 'outcomes', set(rule[kind]) <= observed, rule[kind], sorted(observed))
+    # Every delivered fact/candidate/metric must point to an accepted current run.
+    # Candidate cards intentionally omit plan_revision; run and scenario bind them.
+    def current_source(ref, *, require_revision=True):
+        tid = ref.get('source_task_id')
+        out = obj(results.get(tid))
+        return (tid in accepted and tid in by_id and ref.get('source_run_id') == out.get('run_id')
+                and (not require_revision or ref.get('plan_revision') == plan.get('revision')))
+
+    sections = rows(response.get('sections'))
+    delivered_facts = set()
+    bad_facts = []
+    for section in sections:
+        for ref in rows(section.get('fact_refs')):
+            if not isinstance(ref, dict) or not current_source(ref):
+                bad_facts.append('stale_or_unaccepted_fact'); continue
+            tid = ref['source_task_id']
+            matching = [f for f in rows(obj(results[tid].get('data')).get('facts')) if isinstance(f, dict)
+                        and f.get('fact_id') == ref.get('fact_id') and f.get('field') == ref.get('field')
+                        and f.get('status') == ref.get('status') and f.get('evidence_ref') == ref.get('evidence_ref')]
+            if not matching or ref.get('scenario_id') != by_id[tid].get('scenario_id'):
+                bad_facts.append('fact_provenance_mismatch'); continue
+            if ref.get('status') == 'verified':
+                delivered_facts.add(by_id[tid]['agent'])
+    add('delivered_fact_provenance', 'integration', not bad_facts, actual=bad_facts)
+    if 'facts_agents' in rule:
+        add('facts_delivered', 'outcomes', set(rule['facts_agents']) <= delivered_facts,
+            rule['facts_agents'], sorted(delivered_facts))
+    delivered = set()
+    bad_cards = []
+    for card in rows(response.get('candidate_cards')):
+        ref = obj(card.get('ref'))
+        tid = ref.get('source_task_id')
+        if (not current_source(ref, require_revision=False) or by_id[tid].get('agent') != card.get('agent')
+                or card.get('scenario_id') != by_id[tid].get('scenario_id')
+                or not any(obj(c).get('candidate_id') == ref.get('candidate_id')
+                           for c in rows(obj(results[tid].get('data')).get('candidates')))):
+            bad_cards.append('candidate_provenance_mismatch'); continue
+        delivered.add(card['agent'])
+    add('candidate_card_provenance', 'integration', not bad_cards, actual=bad_cards)
     if 'candidate_agents' in rule:
-        delivered = set()
-        for card in rows(response.get('candidate_cards')):
-            ref = obj(card.get('ref'))
-            tid = ref.get('source_task_id')
-            if tid in accepted and tid in by_id and by_id[tid].get('agent') == card.get('agent'):
-                delivered.add(card['agent'])
         add('candidate_cards_delivered', 'outcomes', set(rule['candidate_agents']) <= delivered,
             rule['candidate_agents'], sorted(delivered))
+    bad_metrics = []
+    for section in sections:
+        for metric in rows(section.get('metrics')):
+            if not isinstance(metric, dict) or not current_source(metric):
+                bad_metrics.append('stale_or_unaccepted_metric'); continue
+            tid = metric['source_task_id']
+            if metric.get('scenario_id') != by_id[tid].get('scenario_id'):
+                bad_metrics.append('metric_scenario_mismatch')
+            if by_id[tid]['agent'] == 'fund' and not any(
+                    isinstance(m, dict) and all(m.get(k) == metric.get(k) for k in ('metric_id', 'name', 'value', 'unit'))
+                    for m in rows(obj(results[tid].get('data')).get('metrics'))):
+                bad_metrics.append('fund_metric_source_mismatch')
+    add('delivered_metric_provenance', 'integration', not bad_metrics, actual=bad_metrics)
 
     if 'question_fields' in rule:
         add('required_question_fields', 'integration', set(rule['question_fields']) <= fields, rule['question_fields'], sorted(fields))
@@ -274,11 +363,31 @@ def grade_turn(turn, rule, previous=None):
     retry = Counter(r.get('reason') for r in rows(report.get('replans')))
     add('bounded_recovery', 'integration', all(n <= 1 for n in retry.values()) and report.get('advice_attempts', 0) <= 2 and stages.count('safe_fallback') <= 1,
         actual={'replans': dict(retry), 'advice_attempts': report.get('advice_attempts', 0), 'safe_fallback': stages.count('safe_fallback')})
+    # A same-plan retry may invalidate only explicit roots and their dependency closure.
+    replans = rows(report.get('replans'))
+    permitted = {tid for r in replans for tid in rows(r.get('affected_task_ids'))}
+    permitted.update(tid for e in rows(report.get('candidate_expansions')) for tid in rows(e.get('replaced_task_ids')))
+    counts = Counter((obj(r.get('input')).get('task_id'), obj(r.get('input')).get('plan_revision')) for r in invocations)
+    add('fixed_retry_scope', 'integration', all(r.get('mode') == 'fixed_plan'
+        and set(rows(r.get('task_ids'))) <= set(rows(r.get('affected_task_ids')))
+        and set(obj(r.get('previous_runs'))) == set(rows(r.get('affected_task_ids')))
+        and r.get('plan_revision') == plan.get('revision') for r in replans)
+        and all(n <= 1 or tid in permitted for (tid, _), n in counts.items())
+        and stages.count('supervisor') == 1, actual=replans)
     budget = obj(turn.get('budget'))
     add('recorded_budget_limit', 'integration', type(budget.get('llm_calls')) is int and type(budget.get('max_llm_calls')) is int and 0 <= budget['llm_calls'] <= budget['max_llm_calls'], actual=budget.get('llm_calls'))
+    by_role = obj(budget.get('llm_calls_by_role'))
+    task_costs = obj(budget.get('task_costs'))
+    add('budget_role_and_task_accounting', 'integration',
+        all(type(n) is int and n >= 0 for n in by_role.values())
+        and sum(by_role.values()) == budget.get('llm_calls')
+        and set(runs) <= set(task_costs)
+        and all(type(v.get('llm_calls')) is int and v['llm_calls'] >= 0 and type(v.get('elapsed_ms')) is int and v['elapsed_ms'] >= 0
+                for v in task_costs.values())
+        and sum(v['llm_calls'] for v in task_costs.values()) <= budget.get('llm_calls', -1))
     planner = turn.get('planner_observations', [])
     if planner:
-        add('search_planner_budget_accounted', 'integration', all(r['http_attempts'] <= r['budget_reservations'] for r in planner), actual=planner)
+        add('search_planner_budget_accounted', 'integration', all(r['http_attempts'] == r['budget_reservations'] for r in planner), actual=planner)
         add('search_planner_no_shared_execution', 'integration', not any(r['shared_overlap'] for r in planner), actual=planner)
     else:
         checks.append(na('search_planner_budget_accounted', 'integration', 'No AutoPlanner invocation observed.'))

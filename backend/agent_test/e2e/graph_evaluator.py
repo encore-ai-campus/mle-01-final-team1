@@ -11,11 +11,12 @@ from contextvars import ContextVar
 from copy import deepcopy
 from dataclasses import replace
 from threading import Lock
-from time import perf_counter
+from time import perf_counter, monotonic_ns
 from unittest.mock import patch
 from uuid import uuid4
 
 from ..common.metrics import check
+from ..common.evaluation_budget import graph_budget, graph_budget_mode
 from ..common.options import NotSupported
 from ..common.report import record
 from ..common.schema import safe_json
@@ -38,15 +39,26 @@ class SyntheticProfileDB:
             domain, field = path.split('.', 1)
             if domain not in ('basic_profile', 'financial_profile'):
                 raise ValueError('E2E_UNKNOWN_PROFILE_DOMAIN')
-            result.setdefault(domain, {})[field] = deepcopy(self.profile.get(domain, {}).get(field))
+            if field in self.profile.get(domain, {}):
+                result.setdefault(domain, {})[field] = deepcopy(self.profile[domain][field])
         return result
 
     def get_profile_save_snapshot(self, fields):
-        return {'user_id': str(self.user_id), 'profiles': self.get_profile_fields(fields)}
+        profiles = {}
+        versions = {}
+        for path in fields:
+            domain, field = path.split('.', 1)
+            profiles.setdefault(domain, {})[field] = deepcopy(self.profile.get(domain, {}).get(field))
+            versions[domain] = 1 if domain in self.profile else None
+        self.reads.append(list(fields))
+        return {'user_id': str(self.user_id), 'profiles': profiles, 'versions': versions}
+
+    def save_validated_profile_fields(self, *args, **kwargs):
+        raise AssertionError('E2E_PROFILE_WRITE_FORBIDDEN')
 
     def legacy_read(self, fields):
         profile = self.get_profile_fields(fields)
-        statuses = {p: 'missing' if profile[p.split('.')[0]][p.split('.', 1)[1]] is None else 'available' for p in fields}
+        statuses = {p: 'missing' if profile.get(p.split('.')[0], {}).get(p.split('.', 1)[1]) is None else 'available' for p in fields}
         return {'profile': profile, 'missing_info': [p for p, s in statuses.items() if s == 'missing'], 'field_status': statuses}
 
 
@@ -59,13 +71,19 @@ class EmptyMemory:
 
     def search_consultation_memories(self, request, *, authenticated_user_id, embedding_service=None):
         if str(authenticated_user_id) != self.owner:
-            return {'retrieval_status': 'access_denied', 'retrieved': []}
+            return {'retrieval_status': 'access_denied', 'retrieved': [], 'search_mode': request['search_mode']}
         self.reads.append(deepcopy(request))
         return {'retrieval_status': 'no_match', 'search_mode': request['search_mode'], 'retrieved': []}
 
     def legacy_read(self, request):
         self.reads.append(deepcopy(request))
         return {'retrieval_status': 'no_match', 'retrieved': []}
+
+    def save_memory_records(self, *args, **kwargs):
+        raise AssertionError('E2E_MEMORY_WRITE_FORBIDDEN')
+
+    def ensure_memory_embedding(self, *args, **kwargs):
+        raise AssertionError('E2E_MEMORY_EMBED_WRITE_FORBIDDEN')
 
 
 class PlannerAudit:
@@ -83,7 +101,7 @@ class PlannerAudit:
         self.active = {}
         self.records = []
 
-    def budget(self):
+    def budget(self, mode=None):
         from agent.graph.execution_policy import ExecutionBudget
         audit = self
 
@@ -96,7 +114,7 @@ class PlannerAudit:
                         row['budget_reservations'] += 1
                 return result
 
-        return ObservedBudget.from_env()
+        return graph_budget(ObservedBudget, mode=mode)
 
     @contextmanager
     def observe(self):
@@ -147,7 +165,8 @@ class BindingAudit:
     def wrap(self, name, invoke):
         def observed(payload, config):
             from agent.graph.control import failed_output
-            row = {'agent': name, 'input': safe_json(payload), 'fault_injected': name == self.fault.get('agent')}
+            row = {'agent': name, 'input': safe_json(payload), 'fault_injected': name == self.fault.get('agent'),
+                   'started_ns': monotonic_ns()}
             with self.lock:
                 self.records.append(row)
             try:
@@ -157,6 +176,8 @@ class BindingAudit:
             except Exception as exc:
                 row['error_type'] = type(exc).__name__
                 raise
+            finally:
+                row['finished_ns'] = monotonic_ns()
         return observed
 
     def compile_graph(self):
@@ -247,6 +268,7 @@ def run(case, opts):
     if opts.mode != 'live' or not opts.allow_e2e:
         raise NotSupported('Graph E2E requires --mode live --allow-e2e; no HTTP server or E2E_SEED_PASSWORD required')
     validate_case(case)
+    mode = graph_budget_mode(opts.graph_budget_mode)
     from api.consultation_followup_final import commit_turn, prepare_turn
     from api.consultation_sessions import ConsultationSessions
     from agent.supervisor.engine.runtime import as_jsonable
@@ -267,7 +289,7 @@ def run(case, opts):
         for i, step in enumerate(inp['turns']):
             first_binding, first_planner = len(bindings.records), len(planner.records)
             first_db, first_memory = len(db.reads), len(memory.reads)
-            budget, wires = planner.budget(), []
+            budget, wires = planner.budget(mode), []
             try:
                 answers = _script_answers(step, prior)
             except ValueError as exc:
@@ -275,25 +297,30 @@ def run(case, opts):
                 break
             with sessions.checkout(str(owner), sid) as session:
                 sid = session.consultation_id
-                state, partial = prepare_turn(session, step['message'], answers=answers, budget=budget,
-                                              clarification_reply=answers is not None)
-                # Match the production intake boundary: unresolved structured
-                # forms must not start the graph or spend a model call.
-                if answers is not None and pending(state):
-                    checks.append(check(f'turn_{i+1}:intake_complete', 'completion', False,
-                                        actual=[q['fields'] for q in pending(state)], critical=True))
-                    break
-                ports = _ports(owner, db, memory, state, session, wires)
-                log.emit('e2e.graph_request', 'input', data={'turn_id': state['turn_id'], 'question': step['message'], 'answer_fields': sorted(step.get('answers', {}))}, message=f'Graph turn {i+1}', console=True)
+                state = {}
+                boundary_stage = 'session_prepare'
                 try:
+                    state, partial = prepare_turn(session, step['message'], answers=answers, budget=budget,
+                                                  clarification_reply=answers is not None)
+                    # Match the production intake boundary: unresolved structured
+                    # forms must not start the graph or spend a model call.
+                    if answers is not None and pending(state):
+                        checks.append(check(f'turn_{i+1}:intake_complete', 'completion', False,
+                                            actual=[q['fields'] for q in pending(state)], critical=True))
+                        break
+                    boundary_stage = 'profile_port_bind'
+                    ports = _ports(owner, db, memory, state, session, wires)
+                    log.emit('e2e.graph_request', 'input', data={'turn_id': state['turn_id'], 'question': step['message'], 'answer_fields': sorted(step.get('answers', {}))}, message=f'Graph turn {i+1}', console=True)
+                    boundary_stage = 'graph_invoke'
                     result = graph.invoke(state, config={'configurable': {'supervisor_ports': ports, 'execution_budget': budget}})
                     report = result.get('workflow_report') or {}
                     response = report.get('response') or {}
                     if report.get('status') in SUCCESS | {'waiting_for_user'} and isinstance(response.get('answer'), str) and response['answer']:
+                        boundary_stage = 'session_commit'
                         commit_turn(session, step['message'], as_jsonable(result), deepcopy(response), partial_answers=partial,
                                     clarification_reply=answers is not None)
                 except Exception as exc:
-                    execution_error = {'turn_index': i+1, 'error_type': type(exc).__name__,
+                    execution_error = {'turn_index': i+1, 'error_type': type(exc).__name__, 'stage': boundary_stage,
                                        'turn_id': state.get('turn_id'), 'invocations': deepcopy(bindings.records[first_binding:]),
                                        'profile_wires': deepcopy(wires), 'budget': budget.report(),
                                        'planner_observations': deepcopy(planner.records[first_planner:])}
@@ -328,6 +355,10 @@ def run(case, opts):
                                'llm_calls': calls, 'model_calls_scope': 'graph_budget_only', 'total_tokens': None,
                                'judge_calls': 0, 'turn_count': len(history), 'fault_injection': bool(inp.get('fault'))})
     rec['elapsed_seconds'] = round(perf_counter() - start, 4)
+    rec['observations']['budget_policy'] = mode
+    rec['observations']['budget_denied_attempts'] = sum(sum(d['count'] for d in t['budget'].get('denied_reservations', [])) for t in history)
+    rec['observations']['budget_errors'] = [t['budget']['budget_error'] for t in history if t['budget'].get('budget_error')]
+    rec['observations']['connection_failures'] = [t['state']['workflow_report']['connection_failure'] for t in history if t['state'].get('workflow_report', {}).get('connection_failure')]
     if execution_error:
-        rec.update(status='execution_error', error_type=execution_error['error_type'])
+        rec.update(status='execution_error', error_type=execution_error['error_type'], error_stage=execution_error['stage'])
     return rec

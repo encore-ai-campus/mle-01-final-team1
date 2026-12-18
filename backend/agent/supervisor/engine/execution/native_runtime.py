@@ -526,7 +526,7 @@ def enter(supervisor, source, question, selection):
     if needs_template_context:
         selection.template_context = resolve_template_context(
             selection, prior_source, work, prior_port=prior_port,
-            allow_reads=allow_reads and (supervisor.budget is None or supervisor.budget.can_work(min_seconds=4, min_calls=1)))
+            allow_reads=supervisor.max_tool_calls > 0 and (supervisor.budget is None or supervisor.budget.can_work(min_seconds=1, min_calls=0)))
     if (getattr(supervisor, 'strict_runtime', False) and not historical
             and len(selection.route.selections) == 1
             and selection.route.selections[0].template_id in {'product_based_calculation', 'product_eligibility'}):

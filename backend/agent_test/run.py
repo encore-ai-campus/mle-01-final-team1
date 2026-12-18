@@ -78,6 +78,7 @@ def main(argv=None):
     action=p.add_mutually_exclusive_group();action.add_argument('--check',action='store_true');action.add_argument('--init',action='store_true');action.add_argument('--list',action='store_true');action.add_argument('--compare',action='store_true');action.add_argument('--export-catalog',choices=['product','policy']);action.add_argument('--build-gold',type=Path);action.add_argument('--rescore-supervisor',type=Path)
     p.add_argument('--out',type=Path)
     p.add_argument('--trace-level',choices=LEVELS,default='detail',help='detail: 입력/반환/처리 로그, summary: 이벤트만, off: 추가 로그 끔')
+    p.add_argument('--graph-budget', choices=['production','expanded'], help='Graph E2E only: operational or expanded diagnostic budget')
     args=p.parse_args(argv)
     if args.judge and args.mode=='fixture':p.error('--judge requires a Live evaluation')
     if args.case and not args.agent:p.error('--case requires --agent')
@@ -111,7 +112,7 @@ def main(argv=None):
         return 0
     if args.compare:print_json([compare(a,resolve_mode(a,args.mode)) for a in targets]);return 0
     if any(resolve_mode(a,args.mode)=='live' for a in targets):load_env()
-    opts=Options(mode=args.mode,judge=args.judge,judge_model=args.judge_model,base_url=args.base_url,timeout=args.timeout,data_version=args.data_version,max_reason_calls=args.max_reason_calls,allow_e2e=args.allow_e2e,trace_level=args.trace_level)
+    opts=Options(mode=args.mode,judge=args.judge,judge_model=args.judge_model,base_url=args.base_url,timeout=args.timeout,data_version=args.data_version,max_reason_calls=args.max_reason_calls,allow_e2e=args.allow_e2e,trace_level=args.trace_level,graph_budget_mode=args.graph_budget)
     summary=execute(targets,opts,ids=args.case,quick=args.quick,failed_only=args.failed_only,include_multi=args.include_multi)
     # 0 only when all selected suites actually passed. Review/not_run is not success.
     return 0 if summary and all(s.get('run_status')=='finished' and s.get('planned_cases',0)>0 and s.get('status_counts',{}).get('passed',0)==s['planned_cases'] for s in summary.values()) else 1
