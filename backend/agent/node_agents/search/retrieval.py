@@ -157,6 +157,23 @@ def fuse_rankings(*channels):
     return sorted(scores,key=lambda x:(-scores[x],x))
 
 
+_DISTRICT_SUFFIXES = ('시', '군', '구')
+
+
+def _district_matches(terms, book):
+    """terms가 가리키는 (코드, 시도, 시군구) 목록과 코드별 (시도, 시군구)."""
+    name = normal_name(' '.join(terms))
+    entries = {}
+    matched = []
+    for code,entry in (book or {}).get('regions',{}).items():
+        sido=entry.get('sido','');district=entry.get('sigungu','')
+        sido=region_sido(sido,district,terms[0])
+        entries[code] = (sido, district)
+        if name in (normal_name(sido+' '+district), normal_name(district)) or (len(terms)==1 and normal_name(sido)==name):
+            matched.append((code, sido, district))
+    return matched, entries
+
+
 def region_terms(regions,book):
     labels=set();local=set();national=set((book or {}).get('nationwide_codes',[])) if regions else set()
     for raw in regions:
@@ -164,21 +181,26 @@ def region_terms(regions,book):
         if not terms:
             continue
         terms[0] = _SIDO.get(terms[0], terms[0])
-        name = normal_name(' '.join(terms))
-        labels.add(name)
-        if len(terms)>1 and terms[-1].endswith(('시','군','구')) and len(terms[-1])>=2: labels.add(normal_name(terms[-1]))
-        entries = {}
+        labels.add(normal_name(' '.join(terms)))
+        matched, entries = _district_matches(terms, book)
+        last = terms[-1]
+        if not matched and len(last) >= 2 and not last.endswith(_DISTRICT_SUFFIXES):
+            # "용인"처럼 시·군·구를 뺀 이름. 붙여서 한 시도의 시군구로만 맞으면 그 지역으로 본다.
+            # 여러 시도에 같은 이름이 있으면("고성" → 강원·경남 고성군) 어느 쪽인지 모르므로 맞추지 않는다.
+            for suffix in _DISTRICT_SUFFIXES:
+                found, found_entries = _district_matches([*terms[:-1], last + suffix], book)
+                if found and len({sido for _, sido, _ in found}) == 1:
+                    matched, entries, terms = found, found_entries, [*terms[:-1], last + suffix]
+                    break
+        if len(terms)>1 and terms[-1].endswith(_DISTRICT_SUFFIXES) and len(terms[-1])>=2: labels.add(normal_name(terms[-1]))
+        if terms[-1] != last: labels.add(normal_name(terms[-1]))
         requested_districts = set()
         requested_parents = set()
-        for code,entry in (book or {}).get('regions',{}).items():
-            sido=entry.get('sido','');district=entry.get('sigungu','')
-            sido=region_sido(sido,district,terms[0])
-            entries[code] = (sido, district)
-            if name in (normal_name(sido+' '+district), normal_name(district)) or (len(terms)==1 and normal_name(sido)==name):
-                local.add(code)
-                requested_districts.add((sido, district))
-                if city := parent_city(district):
-                    requested_parents.add((sido, city))
+        for code, sido, district in matched:
+            local.add(code)
+            requested_districts.add((sido, district))
+            if city := parent_city(district):
+                requested_parents.add((sido, city))
         # City searches include their boroughs. Borough searches include city-wide
         # policies without expanding through the parent to sibling boroughs.
         local.update(code for code, (sido, district) in entries.items()

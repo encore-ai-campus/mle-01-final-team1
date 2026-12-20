@@ -68,6 +68,22 @@ class SearchRetrievalTests(unittest.TestCase):
         self.assertNotIn('12800', r.region_terms(['광주'], book)[1])
         self.assertIn('12330', r.region_terms(['광주'], book)[1])
 
+    def test_district_name_without_suffix_matches_when_unambiguous(self):
+        # Y-009: 플래너가 지역을 "용인"으로 써서 지역 코드가 0개가 되고 지역 정책 채널이 꺼졌다.
+        from pathlib import Path
+        from agent.node_agents.search.retrieval_stability import load_region_codebook
+        book = load_region_codebook(Path(__file__).resolve().parents[1] / 'config' / 'policy_regions_seoul_2026.json')
+        full = r.region_terms(['경기도 용인시'], book)[1]
+        self.assertTrue(full)
+        self.assertEqual(r.region_terms(['용인'], book)[1], full)
+        self.assertEqual(r.region_terms(['경기 용인'], book)[1], full)
+        self.assertIn('용인시', r.region_terms(['용인'], book)[0])
+        # 같은 이름이 두 시도에 있으면(강원·경남 고성군) 어느 쪽인지 모르므로 맞추지 않는다.
+        self.assertEqual(r.region_terms(['고성'], book)[1], [])
+        self.assertEqual(r.region_terms(['경남 고성'], book)[1], r.region_terms(['경남 고성군'], book)[1])
+        # 시도 약칭은 지금처럼 시도로 해석한다(광주 → 광주광역시, 경기 광주시 아님).
+        self.assertEqual(r.region_terms(['광주'], book)[1], r.region_terms(['광주광역시'], book)[1])
+
     def test_city_includes_district_codes_used_by_national_policies(self):
         from pathlib import Path
         from agent.node_agents.search.retrieval_stability import load_region_codebook
