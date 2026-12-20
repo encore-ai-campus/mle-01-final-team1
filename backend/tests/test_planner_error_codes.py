@@ -178,6 +178,39 @@ def test_amount_limit_equality_becomes_a_bound():
     assert repairs == ['PLAN_REPAIRED:AMOUNT_LIMIT_EQ_TO_BOUND']
 
 
+def test_invalid_benefit_type_is_dropped_and_the_rest_of_the_plan_is_kept():
+    # Y-010: 혜택 유형 하나가 허용 목록 밖이라 계획 전체가 SEARCH_SPEC_INVALID_BENEFIT로 실패했다.
+    spec = {'mode': 'recommendations', 'semantic_query': '청년 이자 지원',
+            'review_focus': ['기혼'],
+            'review_constraints': [
+                {'kind': 'require_benefit_type', 'value': '금리 지원', 'required': True},
+                {'kind': 'exclude_benefit_type', 'value': 'tax_benefit', 'required': False},
+                {'kind': 'join_condition', 'value': '직장인', 'required': True}]}
+    repairs = []
+    out = _validate_auto_plan('policy', _response(spec), {}, repairs)['search_specs'][0]
+    assert out['semantic_query'] == '청년 이자 지원'
+    assert [(c['kind'], c['value']) for c in out['review_constraints']] == [
+        ('exclude_benefit_type', 'tax_benefit'), ('join_condition', '직장인')]
+    assert out['review_focus'] == ['기혼', '원하는 혜택: 금리 지원']
+    assert repairs == ['PLAN_REPAIRED:INVALID_BENEFIT_TYPE_DROPPED']
+
+
+def test_valid_or_aliased_benefit_types_are_not_repaired():
+    spec = {'mode': 'recommendations', 'semantic_query': '청년 이자 지원', 'review_constraints': [
+        {'kind': 'require_benefit_type', 'value': 'interest_support', 'required': True}]}
+    repairs = []
+    out = _validate_auto_plan('policy', _response(spec), {}, repairs)['search_specs'][0]
+    assert out['review_constraints'][0]['value'] == 'interest_subsidy' and 'review_focus' not in out
+    assert repairs == []
+
+
+def test_only_invalid_benefit_type_leaves_no_empty_constraint_list():
+    spec = {'mode': 'recommendations', 'semantic_query': '청년 지원', 'review_constraints': [
+        {'kind': 'exclude_benefit_type', 'value': '대출', 'required': True}]}
+    out = _validate_auto_plan('policy', _response(spec), {}, [])['search_specs'][0]
+    assert 'review_constraints' not in out and out['review_focus'] == ['제외할 혜택: 대출']
+
+
 @pytest.mark.parametrize('text, names', [
     ("'청년 희망옷장'을 신청할 수 있어요?", ['청년 희망옷장']),
     ('“청년드림은행(청년재무상담소)”과 「청년  월세」', ['청년드림은행(청년재무상담소)', '청년 월세']),

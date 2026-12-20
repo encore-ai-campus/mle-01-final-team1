@@ -19,7 +19,7 @@ from agent.graph.execution_policy import BudgetExceeded, model_open
 
 from agent.contracts.search_spec import (
     FACT_FIELDS, MODES, POLICY_FIELDS, POLICY_SORT, PRODUCT_FIELDS, PRODUCT_SORT,
-    TARGETS, KEYS, REF_FIELDS, SearchSpecError, normalize_spec, spec_schema,
+    BENEFIT_TYPES, TARGETS, KEYS, REF_FIELDS, SearchSpecError, benefit_type, normalize_spec, spec_schema,
 )
 from agent.contracts.retrieval import STRATEGIES
 from .engine import CLARIFICATION_FIELDS, korea_today
@@ -182,6 +182,34 @@ _LEXICAL_STRATEGIES = {'keyword', 'graph', 'hybrid', 'semantic'}
 _AMOUNT_EQ_BOUND = {'monthly_limit_krw': 'gte', 'principal_limit_krw': 'gte', 'min_subscription_amount_krw': 'lte'}
 
 
+def _drop_invalid_benefit_types(domain, spec, repairs):
+    """혜택 유형 조건 하나가 허용 목록 밖이면 계획 전체가 SEARCH_SPEC_INVALID_BENEFIT로 실패한다.
+
+    그 조건만 빼고, 사용자가 말한 내용은 선택기가 볼 수 있게 review_focus 문구로 옮긴다.
+    다른 조건과 검색어는 그대로 둔다. 형식이 깨진 항목은 검증기가 그대로 판단하도록 건드리지 않는다.
+    """
+    reviews = spec.get('review_constraints')
+    if not isinstance(reviews, list):
+        return
+    kept, moved = [], []
+    for c in reviews:
+        if (isinstance(c, dict) and isinstance(c.get('kind'), str) and c['kind'].endswith('_benefit_type')
+                and isinstance(c.get('value'), str) and c['value'].strip()
+                and (domain != 'policy' or benefit_type(c['value']) not in BENEFIT_TYPES)):
+            moved.append(('제외할 혜택: ' if c['kind'].startswith('exclude') else '원하는 혜택: ') + c['value'].strip()[:200])
+        else:
+            kept.append(c)
+    if not moved:
+        return
+    if kept:
+        spec['review_constraints'] = kept
+    else:
+        spec.pop('review_constraints')
+    focus = spec.get('review_focus') if isinstance(spec.get('review_focus'), list) else []
+    spec['review_focus'] = list(dict.fromkeys([*focus, *moved]))[:8]
+    repairs.append('PLAN_REPAIRED:INVALID_BENEFIT_TYPE_DROPPED')
+
+
 def _repair_known_slips(domain, raw, repairs):
     """알려진 계획 형식 실수만 결정적으로 바로잡는다. 그 외는 검증 실패로 둔다.
 
@@ -191,10 +219,12 @@ def _repair_known_slips(domain, raw, repairs):
        (스키마에서 이미 빠져 있으나 엄격 모드가 아니라 드물게 들어올 수 있다)
     ④ 정책 계획의 의미 검색(semantic) + 지역/키워드 → hybrid
     ⑤ 상품 금액 한도 eq → 한도 gte / 최소 가입금액 lte
+    ⑥ 허용 목록 밖의 혜택 유형 조건 → 그 조건만 빼고 값은 검토 참고(review_focus)로 남김
     """
     if not isinstance(raw, dict):
         return raw
     spec = deepcopy(raw)
+    _drop_invalid_benefit_types(domain, spec, repairs)
     retrieval = spec.get('retrieval') if isinstance(spec.get('retrieval'), dict) else None
     if domain == 'product' and retrieval and (retrieval.get('strategy') in POLICY_ONLY_STRATEGIES or 'target_regions' in retrieval):
         if retrieval.get('strategy') in POLICY_ONLY_STRATEGIES:
