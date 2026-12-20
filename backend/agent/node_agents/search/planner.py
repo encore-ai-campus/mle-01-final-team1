@@ -246,6 +246,20 @@ def _repair_known_slips(domain, raw, repairs):
             if bound:
                 f['op'] = bound
                 repairs.append('PLAN_REPAIRED:AMOUNT_LIMIT_EQ_TO_BOUND')
+        # "월 50 안쪽으로"를 `monthly_limit_krw lte 500000`(한도가 50만 원 이하인 상품)으로 옮기면
+        # 한도 미기재 상품이 모두 미확인이 되어 0건이 된다. 금액은 사용자가 넣을 돈이므로
+        # 한도는 그 이상, 최소 가입금액은 그 이하여야 한다. 같은 필드에 이미 반대 방향 조건이
+        # 있으면(범위로 쓴 경우) 건드리지 않는다.
+        for f in spec['filters']:
+            if not isinstance(f, dict):
+                continue
+            bound = _AMOUNT_EQ_BOUND.get(f.get('field'))
+            wrong = {'gte': ('lte', 'lt'), 'lte': ('gte', 'gt')}.get(bound, ())
+            if f.get('op') in wrong and not any(
+                    isinstance(g, dict) and g is not f and g.get('field') == f['field'] and g.get('op') in (bound, bound[:2])
+                    for g in spec['filters']):
+                f['op'] = bound
+                repairs.append('PLAN_REPAIRED:AMOUNT_LIMIT_REVERSED_BOUND')
     targets = spec.get('targets')
     if not (isinstance(targets, list) and targets and all(
             isinstance(t, dict) and isinstance(t.get('kind'), str) and t['kind'].endswith('_name') for t in targets)):

@@ -178,6 +178,28 @@ def test_amount_limit_equality_becomes_a_bound():
     assert repairs == ['PLAN_REPAIRED:AMOUNT_LIMIT_EQ_TO_BOUND']
 
 
+def test_reversed_amount_limit_bound_is_flipped():
+    # P-017: "월 50 안쪽으로"를 월 납입 한도 ≤ 50만 원으로 계획해 한도 미기재 상품이 모두 미확인, 0건이 됐다.
+    spec = {'mode': 'recommendations', 'product_types': ['savings'], 'filters': [
+        {'field': 'monthly_limit_krw', 'op': 'lte', 'value': 500000},
+        {'field': 'min_subscription_amount_krw', 'op': 'gte', 'value': 500000},
+        {'field': 'term_months', 'op': 'lte', 'value': 24}]}
+    repairs = []
+    out = _validate_auto_plan('product', _response(spec), {}, repairs)['search_specs'][0]
+    assert [(f['field'], f['op']) for f in out['filters']] == [
+        ('monthly_limit_krw', 'gte'), ('min_subscription_amount_krw', 'lte'), ('term_months', 'lte')]
+    assert repairs == ['PLAN_REPAIRED:AMOUNT_LIMIT_REVERSED_BOUND']
+
+
+def test_amount_limit_range_is_left_as_written():
+    spec = {'mode': 'recommendations', 'product_types': ['savings'], 'filters': [
+        {'field': 'monthly_limit_krw', 'op': 'gte', 'value': 100000},
+        {'field': 'monthly_limit_krw', 'op': 'lte', 'value': 500000}]}
+    repairs = []
+    out = _validate_auto_plan('product', _response(spec), {}, repairs)['search_specs'][0]
+    assert [f['op'] for f in out['filters']] == ['gte', 'lte'] and repairs == []
+
+
 def test_invalid_benefit_type_is_dropped_and_the_rest_of_the_plan_is_kept():
     # Y-010: 혜택 유형 하나가 허용 목록 밖이라 계획 전체가 SEARCH_SPEC_INVALID_BENEFIT로 실패했다.
     spec = {'mode': 'recommendations', 'semantic_query': '청년 이자 지원',
