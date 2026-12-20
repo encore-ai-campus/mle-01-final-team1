@@ -308,6 +308,23 @@ class SearchRetrievalTests(unittest.TestCase):
             hits, _, _, _ = searcher._policy_lexical(req, 'hybrid')
         self.assertEqual([h['source_id'] for h in hits], ['incheon-startup', 'kw-nationwide'])
 
+    def test_local_vector_candidates_do_not_use_up_the_shared_detail_budget(self):
+        # 지역 채널 후보는 앞에 정렬된다. 공용 상세 조회 상한을 쓰면 채널을 키울수록
+        # 키워드·전국 벡터 후보가 상세 조회에서 통째로 밀려난다.
+        searcher = self._yeonsu_searcher()
+        local_items = [(f'local-{i:02d}', ['28185']) for i in range(r.LOCAL_VECTOR_POOL)]
+        vector_items = [(f'vec-{i:02d}', ['28185', '11440']) for i in range(r.base.POLICY_DETAIL_MAX)]
+        local_rows, _ = self._policy_rows(*local_items)
+        vector_rows, _ = self._policy_rows(*vector_items)
+        _, details = self._policy_rows(*local_items, *vector_items)
+        with patch.object(searcher, '_vector_rows', return_value=(vector_rows, False)), \
+             patch.object(searcher, '_local_vector_rows', return_value=(local_rows, False)), \
+             patch.object(searcher, '_run', return_value=details) as run:
+            searcher._policy_lexical(self._hybrid_request(), 'hybrid')
+        read = run.call_args_list[-1].kwargs['ids']
+        self.assertEqual(len(read), r.LOCAL_VECTOR_POOL + r.base.POLICY_DETAIL_MAX)
+        self.assertEqual(sum(pid.startswith('vec-') for pid in read), r.base.POLICY_DETAIL_MAX)
+
     def test_local_vector_channel_failure_keeps_other_results(self):
         searcher = self._yeonsu_searcher()
         rows, details = self._policy_rows(('startup-yeonsu', ['28185']))

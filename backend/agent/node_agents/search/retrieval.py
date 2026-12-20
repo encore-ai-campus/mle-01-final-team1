@@ -26,7 +26,8 @@ from agent.node_agents.search.retrieval_stability import (
 SCAN_CAP=5001
 KEYWORD_POOL=40
 # 지역 정책 채널: 사용자 지역에 걸린 정책 중 전국형을 빼고 의미 순으로 뽑는 후보 수.
-LOCAL_VECTOR_POOL=20
+# 한 시군구의 지역 정책은 100~170개 정도라 20개로는 관련 정책이 자주 잘렸다.
+LOCAL_VECTOR_POOL=50
 # 필수 키워드 문구별 재검색은 문구 4개까지만 한다(비교 질문도 보통 2~3개).
 REQUIRED_PHRASE_RETRY_MAX=4
 DISCOVERY_LIMIT=3
@@ -489,7 +490,9 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
             a=kwmap.get(pid);b=vecmap.get(pid)
             if a and b and any(a.get(k)!=b.get(k) for k in fields):partial=True;warnings.append('CATALOG_CHANGED_DURING_READ');continue
             valid.append(pid)
-        ids=valid[:base.POLICY_DETAIL_MAX]
+        # 지역 정책 채널 후보는 앞에 정렬되므로 공용 상세 조회 상한을 쓰지 않게 한다.
+        # 그래야 키워드·전국 벡터 후보 자리가 지역 채널 크기와 관계없이 유지된다.
+        ids=valid[:base.POLICY_DETAIL_MAX+len(localmap)]
         details=base._detail_map(self._run(base.POLICY_DETAILS,ids=ids),(('evidence',list),('benefits',list),('regions',list),('institutions',list))) if ids else {}
         hits=[]
         for rank,pid in enumerate(ids):
