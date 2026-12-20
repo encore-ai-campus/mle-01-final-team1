@@ -89,6 +89,9 @@ def _check(condition: dict, profile: dict) -> str:
     return "matched" if (actual >= expected if op == "min" else actual <= expected) else "not_matched"
 
 
+POLICY_OPEN_ENDED_CHECK = "신청 종료일이 공시되지 않아 현재 모집 여부 확인 필요"
+
+
 def _eligibility(hit: dict, profile: dict) -> dict:
     checks = [{**{k: c[k] for k in ("field", "op", "value", "label", "evidence_ref")},
                "status": _check(c, profile)} for c in hit["conditions"]]
@@ -104,6 +107,12 @@ def _eligibility(hit: dict, profile: dict) -> dict:
             unknown.append("현재 신청·판매 여부 확인 필요")
     else:
         unknown.extend(catalog_unknown)  # availability is a separate field
+    if (hit.get("domain") == "policy" and hit["availability"] in ("active", "unknown")
+            and not (hit.get("key_attributes") or {}).get("application_end_date")
+            and "현재 신청·판매 여부 확인 필요" not in unknown):
+        # 신청 종료일이 공시되지 않은 정책(대부분 '상시')은 지금 모집 중인지 근거가 없다.
+        # 나이·지역이 맞아도 '가능'으로 확정하지 않는다.
+        unknown.append(POLICY_OPEN_ENDED_CHECK)
     region = (hit.get("key_attributes") or {}).get("region_match") or {}
     if region.get("status") == "different_area":
         # Coverage outside the user's area is not a proven residence rule: check, never reject.

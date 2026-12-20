@@ -64,11 +64,26 @@ class MainCatalogIntegrationTests(unittest.TestCase):
     def test_policy_explicit_absence_and_real_age_limit(self):
         row={'id':'policy1','name':'fixture policy','score':0.9}
         p={'id':'policy1','name':'fixture policy','age_limit_flag':'N','min_age':0,'max_age':99,
-           'income_condition_note':'소득 조건 없음','evidence':[],'regions':[],'institutions':[],'benefits':[]}
+           'income_condition_note':'소득 조건 없음','evidence':[],'regions':[],'institutions':[],'benefits':[],
+           'application_period_code':'0057001','application_start_date':'2026-01-01','application_end_date':'2026-12-31'}
         h=policy_hit(row,'2026-12-03',p);self.assertEqual(_eligibility(h,{})['status'],'eligible')
         h=policy_hit(row,'2026-12-03',{**p,'age_limit_flag':'Y','min_age':19,'max_age':34})
         self.assertEqual(_eligibility(h,{'basic_profile':{'age':40}})['status'],'ineligible')
         self.assertEqual(_eligibility(h,{})['status'],'needs_check')
+
+    def test_policy_without_application_end_date_is_never_confirmed_eligible(self):
+        # 골든셋은 상시·종료일 없는 정책 152건을 한 번도 '가능'으로 판정하지 않았다(모집 여부 미확인).
+        row={'id':'policy1','name':'fixture policy','score':0.9}
+        base={'id':'policy1','name':'fixture policy','age_limit_flag':'N','income_condition_note':'소득 조건 없음',
+              'evidence':[],'regions':[],'institutions':[],'benefits':[]}
+        for extra in ({'application_period_code':'0057002'},                              # 상시, 기간 문구 없음 → unknown
+                      {'application_period_code':'0057002','application_period':'상시'}):  # 상시 문구 → active
+            e=_eligibility(policy_hit(row,'2026-12-03',{**base,**extra}),{})
+            self.assertEqual(e['status'],'needs_check')
+            self.assertEqual(e['unverified_conditions'].count('신청 종료일이 공시되지 않아 현재 모집 여부 확인 필요'),1)
+        # 종료일이 있으면 지금처럼 판정한다.
+        dated={**base,'application_period_code':'0057001','application_start_date':'2026-01-01','application_end_date':'2026-12-31'}
+        self.assertEqual(_eligibility(policy_hit(row,'2026-12-03',dated),{})['status'],'eligible')
 
     def test_evidence_rejects_forged_assessment_scope(self):
         c=candidate(product());c['key_attributes'].pop(KEY)
