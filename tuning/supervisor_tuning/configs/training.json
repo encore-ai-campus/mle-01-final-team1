@@ -1,0 +1,5 @@
+[
+  {"key":"lora16","quantization":"bf16","rank":16,"alpha":32},
+  {"key":"lora32","quantization":"bf16","rank":32,"alpha":64},
+  {"key":"qlora16","quantization":"nf4","rank":16,"alpha":32}
+]

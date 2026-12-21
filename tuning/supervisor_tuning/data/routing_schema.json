@@ -1,0 +1,91 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "route": {
+      "type": "string",
+      "enum": [
+        "template",
+        "resolve_reference",
+        "clarify",
+        "adaptive",
+        "out_of_scope"
+      ]
+    },
+    "selections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "template_id": {
+            "type": "string",
+            "enum": [
+              "general",
+              "public_rate",
+              "saving_recommendation",
+              "savings_capacity_planning",
+              "deposit_allocation",
+              "product_eligibility",
+              "loan_eligibility",
+              "product_based_calculation",
+              "policy_eligibility",
+              "policy_benefit_projection",
+              "product_policy_combination",
+              "context_correction",
+              "multi_goal_planning",
+              "maintain_and_add",
+              "contract_switch",
+              "deposit_switch",
+              "policy_switch",
+              "loan_repayment",
+              "loan_refinance",
+              "debt_vs_savings",
+              "financial_goal",
+              "goal_debt_allocation",
+              "goal_funding_comparison",
+              "liquidity_crisis",
+              "contract_maturity",
+              "budget_reallocation",
+              "policy_portfolio",
+              "profile_update",
+              "simple_calculation",
+              "savings_principal",
+              "deposit_allocation_calculation",
+              "loan_payment_calculation",
+              "cashflow_calculation",
+              "net_worth_calculation",
+              "debt_burden_calculation",
+              "housing_gap_calculation",
+              "goal_gap_calculation",
+              "fixed_rate_comparison",
+              "product_facts_lookup",
+              "policy_facts_lookup",
+              "product_lookup",
+              "product_search",
+              "institution_products",
+              "policy_lookup",
+              "policy_search",
+              "info_compare",
+              "existing_contract_projection",
+              "loan_prepayment_calculation",
+              "loan_capacity_calculation",
+              "asset_projection",
+              "savings_plan_comparison",
+              "housing_cost_comparison",
+              "multi_contract_reallocation"
+            ]
+          }
+        },
+        "required": [
+          "template_id"
+        ]
+      },
+      "maxItems": 4
+    }
+  },
+  "required": [
+    "route",
+    "selections"
+  ]
+}

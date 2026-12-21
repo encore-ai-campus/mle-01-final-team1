@@ -52,3 +52,11 @@ data/processed/youth_policy_embeddings.db*
 
 # 평가 임시 파일
 /backend/agent_test/**/*.tmp
+
+
+# Local model tuning artifacts
+/tuning/**/.ipynb_checkpoints/
+/tuning/**/runs/
+/tuning/**/hf_cache/
+/tuning/**/checkpoints/
+/tuning/**/wandb/
