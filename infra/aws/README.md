@@ -30,7 +30,7 @@ Vercel 연결을 위해 저장소의 **Settings → Secrets and variables → Ac
 | --- | --- |
 | `VERCEL_TOKEN` | Vercel 계정의 **Settings → Tokens**에서 프로젝트 범위의 토큰 생성 |
 | `VERCEL_ORG_ID` | Vercel 팀/계정 **Settings → General**의 ID 또는 `vercel link` 후 `.vercel/project.json`의 `orgId` |
-| `VERCEL_PROJECT_ID` | `turbo-khaki-ar4hn1m` 프로젝트 **Settings → General**의 Project ID 또는 `.vercel/project.json`의 `projectId` |
+| `VERCEL_PROJECT_ID` | `yfin-cashcatch` 프로젝트 **Settings → General**의 Project ID 또는 `.vercel/project.json`의 `projectId` |
 
 토큰은 프로젝트 배포에 필요한 범위로 만들고, 만료 기간을 설정했다면 만료 전에 갱신한다. 세 값이 등록되지 않으면 프런트엔드 배포 단계가 실패한다.
 
