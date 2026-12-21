@@ -431,6 +431,37 @@ def _score(result):
             len(data.get('candidates') or []) + len(data.get('facts') or []))
 
 
+def _merge_recommendations(first, second, limit):
+    """재계획 전후의 추천 결과를 합친다. 첫 결과를 앞에 두고 재계획에서 새로 찾은 후보만 한도까지 붙인다.
+
+    둘 중 하나만 고르면 버린 쪽에만 있던 후보를 잃는다(정책 평가에서 정답을 잃은 경우가
+    9회 중 6회). 두 결과의 후보는 같은 검증을 거쳤으므로 판정은 그대로 둔다. 붙일 후보가
+    없으면 None.
+    """
+    a, b = first['data'], second['data']
+    seen = {c['candidate_id'] for c in a['candidates']}
+    room = max(limit - len(a['candidates']), 0)
+    added = [deepcopy(c) for c in b['candidates'] if c['candidate_id'] not in seen][:room]
+    if not added:
+        return None
+    out = deepcopy(first); data = out['data']
+    data['candidates'] = [*data['candidates'], *added]
+    for rank, c in enumerate(data['candidates'], 1):
+        c['rank'] = rank
+    display = b.get(DISPLAY_DETAILS) or {}
+    for c in added:
+        if c['candidate_id'] in display:
+            data.setdefault(DISPLAY_DETAILS, {})[c['candidate_id']] = deepcopy(display[c['candidate_id']])
+    out['evidence_refs'] = list(dict.fromkeys([*out['evidence_refs'], *(r for c in added for r in c['evidence_refs'])]))
+    meta = data['search_meta']; count = len(data['candidates'])
+    outcomes = [m.get('outcome') for m in (a['search_meta'], b['search_meta'])]
+    meta['selected_count'] = count
+    meta['outcome'] = 'found' if count >= limit else max(outcomes, key=lambda o: _OUTCOME_RANK.get(o, 0))
+    out['summary'] = f'추천 후보 {count}개 및 조사 사실 {len(data["facts"])}건을 반환했습니다.'
+    out['warnings'] = list(dict.fromkeys([*out['warnings'], *second.get('warnings', [])]))
+    return out
+
+
 def _recoverable(result):
     data = result.get('data') or {}
     outcome = (data.get('search_meta') or {}).get('outcome')
@@ -530,7 +561,14 @@ class SearchAgent:
             if alternative is None: warnings.append('SEARCH_SELF_RECOVERY_NO_ALTERNATIVE')
             else:
                 second=self._execute(_planned_payload(payload,request,alternative),config)
-                if _score(second)>_score(result):
+                # 정책만 합친다. 상품은 금리 등으로 정렬된 결과라 뒤에 붙이면 정렬이 깨진다.
+                both=self.domain=='policy' and spec['mode']==alternative['mode']=='recommendations' and all(
+                    r.get('status')=='completed' and r['data'].get('candidates') for r in (result,second))
+                merged=_merge_recommendations(result,second,payload.get('candidate_limit') or 0) if both else None
+                if merged is not None:
+                    result=merged; warnings.append('SEARCH_SELF_RECOVERY_MERGED')
+                    merged['data']['search_meta']['recovery_spec']=deepcopy(alternative)
+                elif _score(second)>_score(result):
                     result,executed,source=second,alternative,'agent_recovery'; warnings.append('SEARCH_SELF_RECOVERED')
                 else: warnings.append('SEARCH_SELF_RECOVERY_NO_GAIN')
         data=result.get('data')

@@ -521,3 +521,35 @@ def test_local_policies_are_skipped_only_when_residence_is_unknown():
     known=db(request('policy',spec,profile=JONGNO))
     assert {h['source_id'] for h in known['hits']}=={'local','nationwide'}
     assert 'POLICY_LOCAL_SKIPPED_RESIDENCE_UNKNOWN' not in known['warnings']
+
+
+def test_recovery_merges_new_candidates_instead_of_dropping_the_first_result():
+    # 재계획 전후 결과 중 하나만 고르면, 버린 쪽에만 있던 후보(정답 포함)를 잃었다.
+    # 추천 모드에서는 첫 결과를 앞에 두고 재계획에서 새로 찾은 후보만 한도까지 붙인다.
+    from agent.supervisor.candidate_budget import validate_candidate_output
+    from agent.contracts.search_spec import delegate_spec
+    db=FakeNeo4j(policies=[policy('policy-a',0.9),policy('policy-b',0.8),policy('policy-c',0.7)])
+    def search(req):
+        found=db(req); found['outcome']='partial'  # 검토 후보가 잘려 후보가 모자란 상황
+        return found
+    picks=iter([['policy-a'],['policy-a','policy-b']])
+    def review(ctx):
+        chosen=next(picks)
+        return {'mode':'recommendations','needed_fields':[],'selected':[
+            {'source_id':h['source_id'],'reason':'fixture','review_checks':[],'constraint_checks':[]} for h in ctx['hits'] if h['source_id'] in chosen]}
+    def planner(domain,question,*,objective=None,request=None,feedback=None):
+        query='청년 지원' if feedback is None else '청년 지원 정책'
+        return {'search_specs':[{'mode':'recommendations','semantic_query':query}],'supplied_profile':{},'clarification':''}
+    agent=build_policy_agent(search,selector=review,planner=planner); agent.today=lambda:date.fromisoformat(AS_OF)
+    request=delegate_spec('policy',{'mode':'recommendations'})
+    out=agent.invoke({**payload('policy',{'mode':'recommendations','semantic_query':'청년 지원'}),'search_spec':request})
+    assert out['status']=='completed',out
+    assert [c['policy_id'] for c in out['data']['candidates']]==['policy-a','policy-b']
+    assert [c['rank'] for c in out['data']['candidates']]==[1,2]
+    meta=out['data']['search_meta']
+    assert meta['selected_count']==2 and meta['plan_source']=='agent_model' and meta['recovery_spec']['semantic_query']=='청년 지원 정책'
+    assert 'SEARCH_SELF_RECOVERY_MERGED' in out['warnings'] and 'SEARCH_SELF_RECOVERED' not in out['warnings']
+    assert set(out['data']['candidates'][1]['evidence_refs'])<=set(out['evidence_refs'])
+    task={'task_id':'test-task','run_id':'test-run','scenario_id':None,'agent':'policy','depends_on':[],
+          'search_spec':request,'candidate_limit':3,'fact_limit':None}
+    validate_candidate_output(task,out)
