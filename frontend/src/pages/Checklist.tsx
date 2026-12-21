@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { Check, CalendarDays, ExternalLink, Pencil, Trash2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ArrowLeft, Check, CalendarDays, ExternalLink, Pencil, Trash2 } from 'lucide-react'
 import { pct, useStore } from '../store'
 import { Progress, Ring } from '../components/ui'
+import { hasChatSession } from '../chatSession'
 
 // FR-016 목표·상품·정책 신청 준비 체크리스트
 const kindCls = { 자격: 'b-blue', 서류: 'b-purple', 절차: 'b-teal' } as const
@@ -11,7 +13,7 @@ const dday = (d: string) => {
 }
 
 export default function Checklist() {
-  const { checklist, toggleCheck, renameCheck, removeChecklist } = useStore()
+  const { checklist, toggleCheck, renameCheck, removeChecklist, user } = useStore()
   const [editing, setEditing] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
   const saveEdit = (gid: string, iid: string) => {
@@ -28,6 +30,7 @@ export default function Checklist() {
           <h1 className="page-title">신청 체크리스트</h1>
           <p className="page-sub">온통청년 정책 데이터의 자격조건·제출서류·신청방법·마감일로 만든 체크리스트예요.</p>
         </div>
+        {hasChatSession(user?.id) && <Link to="/chat" className="btn"><ArrowLeft size={15} />상담으로 돌아가기</Link>}
       </div>
       <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,2.2fr)' }}>
         <div className="card" style={{ alignSelf: 'start', textAlign: 'center' }}>

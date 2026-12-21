@@ -28,13 +28,21 @@ const insights = [
 ]
 
 const steps = [
-  { n: '01', title: '대화로 프로필 이해', body: '“월급 280에 2년 안에 전세 가고 싶어” 한마디면 소득·지출·목표를 정리하고, 확인받은 정보만 상담에 써요.' },
+  { n: '01', title: '대화로 조건 정리', body: '“월급 300인데 나중에 집 사고 싶어” 한마디에서 소득·목표·금액·기간을 정리하고, 이미 말한 정보는 다시 묻지 않고 부족한 것만 물어봐요.' },
   { n: '02', title: '자격·조건 한 번에 비교', body: '상품·정책·주거금융을 지식 그래프로 연결해 충족 / 추가 확인 / 불충족을 항목별로 보여드려요.' },
-  { n: '03', title: '시뮬레이션과 근거', body: '목표 달성 시점과 만기 수령액을 계산하고, 판단에 쓴 원문 문서와 기준일을 함께 남겨요.' },
+  { n: '03', title: '계산부터 목표까지', body: '원금·이자·만기 금액을 계산하고, 고른 계획을 목표로 저장해 시뮬레이션에서 목표까지 부족한 금액을 확인해요.' },
 ]
 
+// 유지·해지·교체 비교 예시 (기존 적금 월 30만 원 · 6개월 납입 · 남은 18개월 기준, 예시 수치)
+const compare = [
+  { k: '유지', d: '기존 적금을 만기까지 그대로', v: 24, best: true },
+  { k: '교체', d: '해지 후 남은 기간 동안 새 상품', v: 19 },
+  { k: '해지', d: '중도해지 이율 적용 후 보통예금', v: 9 },
+]
+const compareMax = Math.max(...compare.map((c) => c.v))
+
 const notes = [
-  { t: '방금', k: '전략', m: '전세 목표 달성 전략 3개를 찾았어요' },
+  { t: '방금', k: '목표', m: '선택한 적금 계획을 목표에 연결했어요' },
   { t: '2분 전', k: '자격', m: '청년 월세 지원 연령·지역 조건을 충족해요' },
   { t: '오늘', k: '근거', m: '적금 금리가 최신 공시로 갱신되었어요' },
   { t: '어제', k: '체크', m: '신청 서류 3개 중 2개를 준비했어요' },
@@ -122,10 +130,10 @@ export default function Landing() {
           <div className="og-phone rv" aria-label="Y:Fin 상담 화면 예시">
             <div className="og-phone-notch" />
             <div className="og-phone-head"><LogoMark size={22} />Y:Fin 상담<span className="og-live">● 분석 완료</span></div>
-            <div className="og-bubble me">월급 280인데 2년 안에 전세 보증금 모으고 싶어</div>
+            <div className="og-bubble me">세후 월급 300만원인데 나중에 집 사려면 어떻게 모아야 할까?</div>
             <div className="og-answer">
-              <div className="og-mono">AGENT · 3 STRATEGIES</div>
-              <p>유진님 조건으로 <b>가능한 전략 3가지</b>를 찾았어요.</p>
+              <div className="og-mono">AGENT · 주택 마련 적금 상담</div>
+              <p>고객님, <b>월 저축액과 기간</b>만 알려주시면 후보 상품을 만기 금액까지 비교해 드릴게요.</p>
             </div>
             <div className="og-stack">
               {insights.map((c, i) => (
@@ -143,7 +151,7 @@ export default function Landing() {
             <p className="og-p rv">검색으로 찾은 일반론 대신, 내 소득·지출·지역·목표를 기준으로 받을 수 있는 상품과 정책을 골라 드려요. 판단이 어려운 조건은 숨기지 않고 “추가 확인”으로 알려드려요.</p>
             <ul className="og-checks rv">
               <li><BadgeCheck size={16} />공식 출처 기반 답변</li>
-              <li><Sparkles size={16} />목표별 전략 최대 3개</li>
+              <li><Sparkles size={16} />이미 말한 정보는 다시 묻지 않아요</li>
               <li><ShieldCheck size={16} />가입 권유가 아닌 정보 제공</li>
             </ul>
           </div>
@@ -187,7 +195,7 @@ export default function Landing() {
             <h2 className="og-h2 light">목표부터 서류까지,<br /><em>한 화면</em>에서.</h2>
           </div>
           <div className="og-grid">
-            <div className="og-photo g1 rv"><h3>내 목표를<br /><em>숫자</em>로 봐요.</h3><p>전세 보증금, 비상금, 자동차까지 목표별 달성 시점을 계산해요.</p></div>
+            <div className="og-photo g1 rv"><h3>내 목표를<br /><em>숫자</em>로 봐요.</h3><p>상담에서 고른 적금 계획을 목표에 연결하고, 목표까지 부족한 금액을 바로 보여드려요.</p></div>
             <div className="og-ui rv">
               <div className="og-mono">GOAL · 전세 보증금</div>
               <div className="og-ui-ring">
@@ -195,7 +203,7 @@ export default function Landing() {
                 <div>
                   <div className="og-ui-big">3,600만 원</div>
                   <div className="og-ui-dim">목표 5,000만 원 · 예상 달성 2027년 9월</div>
-                  <div className="og-chip">월 120만 원 저축 기준</div>
+                  <div className="og-chip">연결된 적금 계획 · 월 120만 원 기준</div>
                 </div>
               </div>
             </div>
@@ -218,6 +226,24 @@ export default function Landing() {
                 <div key={i!.id} className="og-src"><FileText size={16} /><div><b>{i!.source.name}</b> · {i!.name}<small>{i!.category === 'policy' ? '정책 갱신일' : '공시 시작일'} {i!.baseDate.replace(/-/g, '.')}</small></div></div>
               ))}
             </div>
+
+            <div className="og-ui rv">
+              <div className="og-mono">COMPARE · 기존 적금 월 30만 원 · 6개월째</div>
+              <div className="og-cmp">
+                {compare.map((c) => (
+                  <div key={c.k} className={`og-cmp-row${c.best ? ' best' : ''}`}>
+                    <div className="og-cmp-head">
+                      <b>{c.k}</b>
+                      <span>{c.d}</span>
+                      <strong>+{c.v}만 원</strong>
+                    </div>
+                    <div className="og-cmp-bar"><i style={{ width: `${(c.v / compareMax) * 100}%` }} /></div>
+                  </div>
+                ))}
+              </div>
+              <div className="og-chip">같은 기간 · 세후 예상 이자 기준</div>
+            </div>
+            <div className="og-photo g4 rv"><h3>유지할지, 바꿀지<br /><em>비교</em>해요.</h3><p>이미 가입한 상품을 계속 둘지, 해지하고 갈아탈지 같은 기간 기준으로 예상 수령액을 나란히 보여드려요.</p></div>
           </div>
         </div>
       </section>
@@ -281,7 +307,7 @@ export default function Landing() {
           </div>
           <div className="og-footer-team">
             <div className="og-mono">TEAM 캐시캐치 CASHCATCH</div>
-            <div>MLE 1기 1팀 · 현유진 · 봉기람 · 조자룡 · 이건호</div>
+            <div>MLE 1기 1팀</div>
           </div>
         </div>
         <div className="og-wrap og-disclaimer">본 서비스는 금융상품 정보 제공 목적이며 가입 권유가 아닙니다. 실제 조건은 각 기관의 공식 안내를 확인하세요. 금리·정책 정보는 {DATA_VERSION} 데이터 기준이며, 목표 금액 등 개인 수치는 예시입니다.</div>
