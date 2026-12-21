@@ -1,5 +1,5 @@
 {
-  "run_name": "smoke_01",
+  "run_name": "smoke_v2_01",
   "smoke": true,
   "openai_model": "",
   "openai_reasoning_effort": null,
@@ -20,5 +20,6 @@
   "lora_dropout": 0.05,
   "top_k": 2,
   "gpu_hourly_usd": null,
-  "license_reviewed": []
+  "license_reviewed": [],
+  "checkpoint_steps": 50
 }

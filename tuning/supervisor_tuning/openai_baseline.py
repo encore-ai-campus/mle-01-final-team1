@@ -4,13 +4,13 @@ import json
 import time
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
-from primary_data import primary_input, routing_schema, interpret, evaluate_records, hash_value, read_json, write_json
+from primary_data import record_fields, primary_input, routing_schema, interpret, evaluate_records, hash_value, read_json, write_json
 
 
 def predict_openai(inp, cat, prompt, *, model, api_key, strict=True, max_tokens=2400,
-                   temperature=None, reasoning_effort=None, timeout=120, opener=urlopen):
+                   temperature=None, reasoning_effort=None, timeout=120, opener=urlopen, include_catalog=True):
     if not model.strip() or not api_key.strip(): raise ValueError('OPENAI_MODEL_AND_KEY_REQUIRED')
-    body={'model':model,'instructions':prompt,'input':json.dumps(primary_input(inp,cat),ensure_ascii=False),
+    body={'model':model,'instructions':prompt,'input':json.dumps(primary_input(inp,cat,include_catalog=include_catalog),ensure_ascii=False),
           'max_output_tokens':max_tokens,'store':False,'truncation':'disabled'}
     if strict: body['text']={'format':{'type':'json_schema','name':'supervisor_primary','strict':True,'schema':routing_schema(cat)}}
     if temperature is not None: body['temperature']=temperature
@@ -39,12 +39,12 @@ def predict_openai(inp, cat, prompt, *, model, api_key, strict=True, max_tokens=
 
 def run_openai_eval(rows, cat, prompt, out, tag, *, model, api_key, strict=True,
                     max_tokens=2400, temperature=None, reasoning_effort=None,timeout=120,
-                    progress=lambda x:x,opener=urlopen):
+                    progress=lambda x:x,opener=urlopen,include_catalog=True):
     """Incrementally persist completed calls. Reject cache under changed inputs/settings."""
     out.mkdir(parents=True,exist_ok=True)
     cfg={'requested_model':model,'strict_schema':strict,'max_tokens':max_tokens,'temperature':temperature,
-         'reasoning_effort':reasoning_effort,'store':False,'input_hash':hash_value([r['input'] for r in rows]),
-         'row_ids':[r['id'] for r in rows],'gold_hash':hash_value([r['output'] for r in rows]),
+         'reasoning_effort':reasoning_effort,'store':False,'include_catalog':include_catalog,'input_hash':hash_value([r['input'] for r in rows]),
+         'row_ids':[r['id'] for r in rows],'gold_hash':hash_value([r['output'] for r in rows]),'accepted_hash':hash_value([r.get('accepted_outputs',[r['output']]) for r in rows]),
          'catalog_hash':hash_value(cat),'prompt_hash':hash_value(prompt)}
     state_path=out/f'{tag}_journal.json'
     if state_path.exists():
@@ -56,8 +56,8 @@ def run_openai_eval(rows, cat, prompt, out, tag, *, model, api_key, strict=True,
     if [r['id'] for r in records]!=cfg['row_ids'][:n]: raise ValueError('API_CACHE_ROW_ORDER')
     for row in progress(rows[n:]):
         result=predict_openai(row['input'],cat,prompt,model=model,api_key=api_key,strict=strict,max_tokens=max_tokens,
-                    temperature=temperature,reasoning_effort=reasoning_effort,timeout=timeout,opener=opener)
-        records.append({'id':row['id'],'kind':row['kind'],'question':row['input']['question'],'expected':row['output'],**result})
+                    temperature=temperature,reasoning_effort=reasoning_effort,timeout=timeout,opener=opener,include_catalog=include_catalog)
+        records.append({**record_fields(row),**result})
         write_json(state_path,state)
         if len({r['resolved_model'] for r in records})!=1: raise RuntimeError('MIXED_API_MODEL_REVISIONS')
     if len(records)!=len(rows) or len({r['resolved_model'] for r in records})!=1: raise RuntimeError('INCOMPLETE_OR_MIXED_API_EVAL')

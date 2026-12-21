@@ -1,0 +1,420 @@
+[
+  {
+    "id": "COMP-dev-001",
+    "group_id": "comp-dev-000",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 현시점의 총자산 24500만원 대비 부채 970만원을 차감한 금액을 알려줘.\n별도 요청: 전세 계약 보증금 전체가 13200만원이야. 내가 부담할 수 있는 4800만원을 제외하면 얼마나 더 필요한지 알려줘.\n별도 요청: 이사비 분야의 청년정책을 지역 경기 성남 기준으로 나열해줘. 나는 자료만 조사 중이야.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "net_worth_calculation"
+        },
+        {
+          "template_id": "housing_gap_calculation"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-dev-002",
+    "group_id": "comp-dev-000",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 지금 내가 가진 순재산을 확인하려고 해. 총자산이 17300만원이고 갚을 빚 전체가 2950만원이야.\n별도 요청: 전세 계약 보증금 전체가 9700만원이야. 내가 부담할 수 있는 6550만원을 제외하면 얼마나 더 필요한지 알려줘.\n별도 요청: 이사비 분야의 청년정책을 지역 경기 성남 기준으로 나열해줘. 나는 자료만 조사 중이야.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "net_worth_calculation"
+        },
+        {
+          "template_id": "housing_gap_calculation"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-dev-003",
+    "group_id": "comp-dev-001",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 8개월 정기 납입 예정인데 월 73만원이야. 이자 제외한 누적 납입금만 산출해줘.\n별도 요청: 내 월 순소득에서 채무 납입에 사용되는 퍼센트만 알고 싶어. 각각 348만원, 43만원.\n별도 요청: 다른 은행 말고 IBK기업은행의 공개 적금 라인업을 조회해줘.\n별도 요청: 이전에 추천했던 정책을 다시 보여줄래? 그때 안내받은 제도 내용이 궁금해.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "debt_burden_calculation"
+        },
+        {
+          "template_id": "institution_products"
+        },
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-dev-004",
+    "group_id": "comp-dev-001",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 금리나 상품 조건은 묻지 않아도 돼. 월 49만원씩 34개월 납입 원금 계산이 궁금해.\n별도 요청: 소득이 월 505만원이고 대출 상환으로 월 43만원을 내면 상환 부담 비율이 어떻게 되지?\n별도 요청: 케이뱅크라는 금융기관에서 취급하는 예금 상품들을 쭉 알아봐줘.\n별도 요청: 국민취업지원제도에 대한 공개 사업 설명을 간단히 알아봐 줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "debt_burden_calculation"
+        },
+        {
+          "template_id": "institution_products"
+        },
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-dev-005",
+    "group_id": "comp-dev-002",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 가상의 원리금균등 대출 조건 2170만원, 3.9%, 63개월에서 월 원리금만 계산해 줘.\n별도 요청: 계획 수립 말고 7300만원 목표에 아직 마련되지 않은 금액만 계산해줘. 현재 목표자금은 1320만원.\n별도 요청: 상품 \"케이뱅크 주거래우대 자유적금\"에 대해 가입 가능 기간 및 최고금리의 공개 항목을 조회해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_payment_calculation"
+        },
+        {
+          "template_id": "goal_gap_calculation"
+        },
+        {
+          "template_id": "product_facts_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-dev-006",
+    "group_id": "comp-dev-002",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 은행 심사 말고 수학적으로 4500만원을 연 3.3%로 51개월 빌렸을 때 매월 갚는 돈 알려줘.\n별도 요청: 유학 목표 통장에서 3900만원을 채워야 하는데 지금 710만원이야. 부족분은 얼마지?\n별도 요청: \"NH농협은행 NH1934월복리적금\"라는 상품의 공시 중도해지 이율을 확인해 주세요.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_payment_calculation"
+        },
+        {
+          "template_id": "goal_gap_calculation"
+        },
+        {
+          "template_id": "product_facts_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-dev-007",
+    "group_id": "comp-dev-003",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 1320만원을 일시 예치한 기존 계약의 만기 유지 대 해지 후 예치안을 검토하고 싶어.\n별도 요청: 이사비 분야의 청년정책을 지역 경기 성남 기준으로 나열해줘. 나는 자료만 조사 중이야.\n별도 요청: 내 월 순소득에서 채무 납입에 사용되는 퍼센트만 알고 싶어. 각각 438만원, 29만원.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "deposit_switch"
+        },
+        {
+          "template_id": "debt_burden_calculation"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-dev-008",
+    "group_id": "comp-dev-003",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 1320만원을 일시 예치한 기존 계약의 만기 유지 대 해지 후 예치안을 검토하고 싶어.\n별도 요청: 특정 개인의 자격 심사 없이 공개된 교육비 지원정책들을 찾아줘.\n별도 요청: 내 월 순소득에서 채무 납입에 사용되는 퍼센트만 알고 싶어. 각각 245만원, 29만원.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "deposit_switch"
+        },
+        {
+          "template_id": "debt_burden_calculation"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-dev-009",
+    "group_id": "comp-dev-004",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 빚 1530만원을 더 갚고도 34개월 후 저축액 5600만원을 달성할 수 있도록 배분 전략별 차이를 비교해줘.\n별도 요청: 케이뱅크 주거래우대 자유적금이라는 금융상품에 대해 공개된 내용을 간단히 확인해줘.\n별도 요청: 지원사업 \"국민취업지원제도\"의 공고상 신청 시작일과 신청 경로를 조사해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "goal_debt_allocation"
+        },
+        {
+          "template_id": "policy_facts_lookup"
+        },
+        {
+          "template_id": "product_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-dev-010",
+    "group_id": "comp-dev-004",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 빚 970만원을 더 갚고도 27개월 후 저축액 7300만원을 달성할 수 있도록 배분 전략별 차이를 비교해줘.\n별도 요청: IBK기업은행 IBK D-day적금이라는 금융상품에 대해 공개된 내용을 간단히 확인해줘.\n별도 요청: 정책 '국민취업지원제도'의 공개 지원대상과 지급 방식만 알고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "goal_debt_allocation"
+        },
+        {
+          "template_id": "policy_facts_lookup"
+        },
+        {
+          "template_id": "product_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-dev-011",
+    "group_id": "comp-dev-005",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 지금 월급에서 빠지는 돈 합계 제외한 현금 차액이 궁금해. 세후 438만원, 소비 165만원, 상환 19만원.\n별도 요청: 예금 넣기 전 확보할 비상금은 235만원이야. 전체 980만원에서 분리하고 남는 돈이 얼마지?\n별도 요청: IBK기업은행 IBK D-day적금이라는 금융상품에 대해 공개된 내용을 간단히 확인해줘.\n별도 요청: 지원사업 \"국민취업지원제도\"의 공고상 신청 시작일과 신청 경로를 조사해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "deposit_allocation_calculation"
+        },
+        {
+          "template_id": "cashflow_calculation"
+        },
+        {
+          "template_id": "policy_facts_lookup"
+        },
+        {
+          "template_id": "product_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-dev-012",
+    "group_id": "comp-dev-005",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 매월 수입 245만원과 지출 95만원의 순현금액만 산출해줘. 적금 규모 상담은 아니야.\n별도 요청: 보유 현금 중 예치할 액수만 구하고 싶어. 가진 돈 1320만원, 비상금 115만원.\n별도 요청: IBK기업은행 IBK D-day적금이라는 금융상품에 대해 공개된 내용을 간단히 확인해줘.\n별도 요청: 지원사업 \"청년 일자리 도약장려금\"의 공고상 신청 시작일과 신청 경로를 조사해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "deposit_allocation_calculation"
+        },
+        {
+          "template_id": "cashflow_calculation"
+        },
+        {
+          "template_id": "policy_facts_lookup"
+        },
+        {
+          "template_id": "product_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-dev-013",
+    "group_id": "family:f7ce70b2d2e5360a49a3",
+    "kind": "recent_only_extension",
+    "input": {
+      "question": "참고로, 방금 추천받은 정책의 실제 혜택이 15개월 동안 저축에 주는 효과를 계산해줄래?",
+      "recent": [
+        {
+          "role": "user",
+          "content": "개인 지원정책 추천을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ]
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_benefit_projection"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-dev-014",
+    "group_id": "family:b56feb1d3d098c4de91b",
+    "kind": "recent_only_extension",
+    "input": {
+      "question": "참고로, 동일한 정책의 지급 방식 공개 항목을 추가로 알려줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "특정 지원정책 공개 조회을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ]
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-dev-015",
+    "group_id": "family:83f5fd478dfe39f312f6",
+    "kind": "recent_only_extension",
+    "input": {
+      "question": "참고로, 그 적금에 실제 가입 조건을 적용해 34개월 월 73만원 납입할 때 만기 수령액을 새로 계산해줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "특정 상품 공개 조회을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ]
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_based_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-dev-016",
+    "group_id": "family:354fb9f82b744499daa7",
+    "kind": "recent_only_extension",
+    "input": {
+      "question": "참고로, 지금 조회 중인 동일 상품의 납입 제한도 알고 싶어.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "특정 상품 공개 조회을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ]
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-dev-017",
+    "group_id": "family:f69bbde42abf1c68e762",
+    "kind": "recent_only_extension",
+    "input": {
+      "question": "참고로, 그 적금에 미취업 청년인 내가 실제로 신청 가능한지 자격을 봐줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "특정 상품 공개 조회을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ]
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_eligibility"
+        }
+      ]
+    }
+  }
+]

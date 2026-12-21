@@ -50,3 +50,14 @@
 - `bash -n tuning/setup.sh` 통과. 최종 ZIP 무결성 및 금지 산출물 제외 검사 통과.
 
 실제 RunPod 의존성 다운로드 및 CUDA 설치, 모델 다운로드, GPU 학습, 유료 OpenAI API 요청은 이번에도 수행하지 않았습니다. 핵심 의존성 버전은 기존 설정을 유지하며 전체 transitive lock은 포함하지 않습니다. 기존 패키지의 라이선스·GPU·운영 연동 검증 조건은 동일합니다.
+
+## 2026-12-21: learned_no_catalog_v2 (current package)
+
+- 기준 main: `dea179fb8f06a20c9828c8aaa8d81c42370431b1` (PR #138). 기존 선택 카탈로그/프롬프트, task/scenario registry, selector 및 공식 골든셋 blob을 재대조했습니다. 실제 운영 호출은 최초 선택에서 recent/active context를 사용하고 reference_context를 직접 전달하지 않는 것을 확인했습니다.
+- 학습 및 최종 튜닝 추론에서 카탈로그 설명과 전체 선택 ID 목록을 제거했습니다. 일반적인 wire format만 남기며, 서버의 기존 검증 계약은 유지합니다. 운영 API/zero-shot baseline에는 원래 카탈로그를 사용하고, 최종 matched baseline은 설명 없는 입력과 동일 정밀도로 별도 비교합니다.
+- 기존 data 파일 8개(README 제외) byte-for-byte 보존. 추가 합성 데이터 79건(41/17/21), 최종 train/dev/test 3031/398/298, 합계 3727. 모든 분할에서 53 선택 ID, 15 전략, 5 Route, 0~4개 선택 포함. 기존 원본 패턴 및 출처 분할 격리, manifest/지문 검사 통과. 스모크 dev 12건: 0/1/2/3/4개 선택 각각 4/5/1/1/1건, Route 5종 모두 포함.
+- 공식 원본 질문/정답 71건의 Primary projection 별도 검증, 3건의 복수 허용 정답 유지. 모든 원본 골든셋 상태는 review_required. SUP-FULL-V8-51 정답의 정책 자격 선택 누락 가능성은 보고서에 명시했으며 임의 정정하지 않았습니다. 후속 기억/프로필 fixture를 강제로 Primary에 넣지 않았고, E2E 평가로 해석하지 않습니다.
+- `python -m unittest test_primary test_workflow test_revision -q`: 28개 통과. 모의 모델/API로 후보 선택, 예비/전체 학습, 독립 시험과 공식 평가, 7종 Markdown/JSON 보고서, Adapter export 및 변조 검출 연결 테스트 포함. `python -m unittest test_setup -q`: 3개 통과. `bash -n setup.sh` 통과.
+- Notebook 7개 nbformat 검증 및 코드 셀 33개 AST 검사 통과. 각 Notebook의 목적, 설정, 해석, 보고서 생성 설명을 한국어로 구성했습니다. CPU preview/report 생성 결과는 배포 ZIP에서 제외했습니다.
+- 최종 학습 50 optimizer steps 및 마지막 step 체크포인트/검증, 명시적 실패 제외, GPU/BF16/NF4 및 tokenizer preflight 추가. 실제 RunPod CUDA 설치/모델 다운로드/유료 API 호출/학습/추론 성능은 미검증입니다. 모델 실행 가능 여부와 시간/비용은 스모크 결과로 판단해야 합니다.
+- 기존 main의 backend, CI/CD, 루트 .gitignore 및 공용 .env는 수정하지 않았습니다. 독립 ZIP만 제공하며 새 run 이름으로 실행해야 합니다. 보고서는 측정값만 정리합니다. 합성 데이터의 의미 정답 전수 전문가 검수나 실사용 일반화 보장은 하지 않습니다.

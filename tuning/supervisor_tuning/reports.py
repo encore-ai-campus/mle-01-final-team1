@@ -1,0 +1,175 @@
+"""Compact reproducible Markdown + CSV reports. No LLM, network, or GPU usage."""
+from pathlib import Path
+import csv
+import json
+import zipfile
+from primary_data import read_json, write_json, coverage, hash_value, LEARNED_PROMPT, ROUTES, ids, adapter_digest
+
+STAGES=['00_environment','01_model_benchmark','02_model_selection','03_training_experiment','04_final_training','05_final_test','06_result_analysis']
+PURPOSES=[
+ 'Environment, dataset integrity and coverage. No held-out questions or predictions are used for selection.',
+ 'Catalog-aware zero-shot comparison on the identical dev rows. Used only to shortlist local models.',
+ 'Freeze the shortlisted local models; OpenAI is a reference, not a trainable candidate.',
+ 'Learn ID mapping without template descriptions. Common LoRA16 pilot, then rank/precision ablation.',
+ 'Train the frozen choice from the original base on all train rows. Completion-only SFT, no catalog at inference.',
+ 'Held-out synthetic test and separate original official oracle projection. No model selection after viewing these results.',
+ 'Summarize measured outcomes, matched-precision learning effect and deployment comparison; export adapter only.'
+]
+
+
+def _cell(x):
+    if x is None:return 'N/A'
+    if isinstance(x,float):return f'{x:.4f}'
+    return str(x).replace('|','\\|').replace('\n',' ')
+
+
+def _table(rows,keys):
+    if not rows:return ['No results yet.']
+    return ['| '+' | '.join(keys)+' |','| '+' | '.join('---' for _ in keys)+' |']+['| '+' | '.join(_cell(r.get(k)) for k in keys)+' |' for r in rows]
+
+
+def _csv(path,rows):
+    if not rows:return
+    with Path(path).open('w',encoding='utf-8-sig',newline='') as f:
+        writer=csv.DictWriter(f,fieldnames=list(rows[0]));writer.writeheader();writer.writerows(rows)
+
+
+def _maybe(path):return read_json(path) if path.is_file() else None
+
+
+def _saved(w,fn):
+    try:return fn(),None
+    except (FileNotFoundError,ValueError) as exc:return None,type(exc).__name__+': '+str(exc)[:200]
+
+
+def detailed(w,split):
+    """Full all-ID, route, cardinality and context coverage, with matched precision baseline."""
+    table=w.final_table(split)
+    base=w.matched_base(split);tuned=read_json(w.out/'final'/f'{split}_result.json')
+    choice=w._final_ready();catalog_base=w._read_base(choice['model_key'],split)
+    mode=w.cfg['openai_strict_additional'];api,_=w.api_metrics(split,strict=mode)
+    sources={'base_matched':base['metrics'],'tuned':tuned['metrics'],'base_catalog':catalog_base['metrics'],'openai':api}
+    per=[]
+    for t in w.cat['templates']:
+        key=t['id'];row={'template_id':key,'strategy':key in w.cat['strategy_ids']}
+        for name,m in sources.items():
+            values=m['per_template'][key]
+            for metric in ('support','precision','recall','f1','tp','fp','fn'):row[name+'_'+metric]=values[metric]
+        row['delta_f1_pp']=(row['tuned_f1']-row['base_matched_f1'])*100 if row['tuned_support'] else None
+        per.append(row)
+    slices=[]
+    for group in ('per_route','per_slice','per_kind'):
+        keys=sorted({k for m in sources.values() for k in m.get(group,{})})
+        for key in keys:
+            r={'group':group,'key':key}
+            for name,m in sources.items():
+                v=m.get(group,{}).get(key,{})
+                r[name+'_n']=v.get('n',0);r[name+'_score']=v.get('exact',v.get('accuracy'))
+            slices.append(r)
+    folder=w.out/'reports';folder.mkdir(parents=True,exist_ok=True)
+    _csv(folder/f'{split}_all_templates.csv',per);_csv(folder/f'{split}_slices.csv',slices)
+    _csv(folder/f'{split}_errors.csv',w.error_rows(split))
+    write_json(folder/f'{split}_details.json',{'table':table,'templates':per,'slices':slices})
+    return table,per,slices
+
+
+def stage_report(w,stage):
+    if stage not in STAGES:raise ValueError('Unknown report stage')
+    i=STAGES.index(stage);folder=w.out/'reports';folder.mkdir(parents=True,exist_ok=True)
+    lines=[f'# {stage} | {w.cfg["run_name"]}', '',PURPOSES[i], '',
+           f'- Profile: {"smoke (not eligible for final test)" if w.cfg["smoke"] else "full"}',
+           f'- Catalog: {len(w.cat["templates"])} IDs, {len(w.cat["strategy_ids"])} strategy IDs, {len(ROUTES)} routes; max 4 IDs / max 1 strategy.',
+           '- Learned input: question, recent, optional active consultation; no template definitions or label list. Baseline + catalog is labeled separately.',
+           '- Data: synthetic core + partition-local composition extensions; official source oracles are review_required, not verified real-user traffic.',
+           f'- Frozen experiment: {"yes" if (w.out/"experiment.json").exists() else "preview"}', '']
+    notes=[];data={'stage':stage,'protocol':'learned_no_catalog_v2','run_name':w.cfg['run_name']}
+    if i==0:
+        rows=[]
+        for name,c in {**w.coverage,'selected_dev':coverage(w.dev,w.cat),'pilot_train':coverage(w.pilot,w.cat)}.items():
+            rows.append({'split':name,'n':c['n'],'IDs':sum(v>0 for v in c['labels'].values()),'routes':sum(v>0 for v in c['routes'].values()),**{f'{j}_IDs':c['cardinality'].get(str(j),0) for j in range(5)},'recent':c['contexts']['recent'],'active':c['contexts']['active_consultation']})
+        lines+=['## Coverage']+_table(rows,list(rows[0]))
+        data['coverage']={**w.coverage,'selected_dev':coverage(w.dev,w.cat),'pilot_train':coverage(w.pilot,w.cat)}
+        _csv(folder/'dataset_coverage.csv',[{'id':t['id'],**{s:w.coverage[s]['labels'][t['id']] for s in w.splits}} for t in w.cat['templates']])
+        lines+=['','The current production path does not pass reference_context to the first selector. Recent/active context is tested; downstream memory resolution is outside this experiment.']
+    if i in (0,1):
+        pf=_maybe(w.out/'preflight.json');data['preflight']=pf
+        lines+=['','## Environment preflight',('Not run (GPU and model-tokenizer checks still required).' if pf is None else '```json\n'+json.dumps(pf,ensure_ascii=False,indent=2)+'\n```')]
+    if i in (1,2,6):
+        rows,err=_saved(w,w.benchmark_table);data['benchmark']=rows
+        lines+=['','## Catalog-aware baseline (dev)']+_table(rows or [],['name','n','exact_match','template_macro_f1_supported','valid_rate','latency_mean_ms','mean_input_tokens','infer_peak_reserved_gib'])
+        if err:notes.append(err)
+    if i in (2,3,4,6):
+        short=_maybe(w.out/'shortlist.json');data['shortlist']=short
+        lines+=['','## Confirmed shortlist',_cell(short or 'Not confirmed')]
+    if i in (3,6):
+        rows,err=_saved(w,w.pilot_table);data['pilots']=rows
+        lines+=['','## No-catalog pilots (dev)']+_table(rows or [],['name','n','exact_match','template_macro_f1_supported','valid_rate','train_seconds','train_peak_reserved_gib'])
+        if err:notes.append(err)
+    if i in (3,4,5,6):
+        choice=_maybe(w.out/'final_choice.json');data['choice']=choice
+        lines+=['','## Final choice',_cell(choice or 'Not confirmed')]
+    if i in (4,6):
+        t=_maybe(w.out/'final/training_result.json');data['training']=t
+        lines+=['','## Full training']+_table([t] if t else [],['train_n','dev_n','train_seconds','peak_reserved_gib','best_eval_loss','trainable_parameters','mean_train_tokens','max_train_tokens'])
+        rows,err=_saved(w,lambda:w.final_table('dev'));data['final_dev']=rows
+        lines+=['','## Final dev']+_table(rows or [],['name','n','exact_match','template_macro_f1_supported','valid_rate','mean_input_tokens'])
+        if err:notes.append(err)
+    if i in (5,6):
+        for split in ('test','official'):
+            result,err=_saved(w,lambda:detailed(w,split))
+            lines+=['',f'## {split.upper()} (held out)']
+            if result is None:lines+=['Not completed.'];notes.append(split+': '+str(err));continue
+            table,per,slices=result;data[split]=table
+            lines+=_table(table,['name','n','exact_match','route_accuracy','template_macro_f1_supported','valid_rate','mean_input_tokens','latency_mean_ms','missed_ids','extra_ids'])
+            matched=next(r for r in table if r['name']=='Base matched (no catalog)');tuned=next(r for r in table if r['name']=='Tuned (no catalog)')
+            lines+=['',f'**Matched precision / prompt exact-match delta: {(tuned["exact_match"]-matched["exact_match"])*100:+.2f} percentage points.**',
+                    'Catalog-aware OpenAI and catalog-aware base are deployment references, not controlled learning-effect baselines.',
+                    '', '### Accuracy by number of selected IDs and context']
+            lines+=_table([r for r in slices if r['group']=='per_slice'],['key','tuned_n','base_matched_score','tuned_score','openai_score'])
+            lines+=['','### Weak supported templates (up to 8)']+_table(sorted([r for r in per if r['tuned_support']],key=lambda r:r['tuned_f1'])[:8],['template_id','tuned_support','tuned_precision','tuned_recall','tuned_f1','delta_f1_pp'])
+            lines+=['',f'All 53 IDs: `{split}_all_templates.csv`. All routes/context slices: `{split}_slices.csv`. Zero-support rows are not evidence of quality.']
+        meta=_maybe(w.out/'official_projection.json')
+        if meta:lines+=['','### Official oracle projection limitations','```json\n'+json.dumps(meta,ensure_ascii=False,indent=2)+'\n```'];data['official_projection']=meta
+    if i in (1,5,6):
+        usage=[]
+        for f in sorted((w.out/'api').glob('*_metadata.json')):
+            m=read_json(f);u=m.get('usage',{})
+            usage.append({'stage':f.stem.replace('_metadata',''),'resolved_model':m.get('resolved_model'),'n':m.get('n'),
+                          'input_tokens':u.get('input_tokens'),'output_tokens':u.get('output_tokens'),'cached_input_tokens':u.get('cached_input_tokens'),'reasoning_tokens':u.get('reasoning_tokens')})
+        data['api_usage']=usage;lines+=['','## Recorded API usage']+_table(usage,['stage','resolved_model','n','input_tokens','output_tokens','cached_input_tokens','reasoning_tokens'])
+    failures=_maybe(w.out/'failures.json');exclusions=_maybe(w.out/'exclusions.json')
+    data.update(failures=failures,exclusions=exclusions,notes=notes)
+    lines+=['','## Failures and explicit exclusions',_cell(failures or 'None recorded'),_cell(exclusions or 'None approved')]
+    if notes:lines+=['','## Pending / unavailable']+['- '+n for n in notes]
+    lines+=['','No unmeasured score is imputed. This is an isolated first-stage decision evaluation; no downstream extraction, execution or financial-answer validation.']
+    path=folder/(stage+'.md');path.write_text('\n'.join(lines)+'\n',encoding='utf-8');write_json(folder/(stage+'.json'),data)
+    return path
+
+
+def export_adapter(w):
+    """Export frozen adapter and the exact inference contract, not secrets or model caches."""
+    choice=w._final_ready();w.final_table('test');w.final_table('official')
+    if adapter_digest(w.out/'final/adapter')!=w._verified_adapter_hash:raise ValueError('Adapter changed after evaluation')
+    stage_report(w,'06_result_analysis')
+    contract={'protocol':'learned_no_catalog_v2','model':w.model_map[choice['model_key']]['id'],'revision':choice['model_revision'],
+              'model_spec':w.model_map[choice['model_key']],'quantization':w.method_map[choice['method_key']]['quantization'],'system_prompt':LEARNED_PROMPT,
+              'input_fields':['question','recent','active_consultation','reference_context'],'include_catalog':False,
+              'max_length':w.cfg['max_length'],'max_new_tokens':w.cfg['max_new_tokens'],'decoding':'greedy',
+              'output':'route + selections[].template_id; raw validation, max four IDs and one strategy',
+              'adapter_hash':w._verified_adapter_hash,'server_registry_hash':hash_value(w.cat),'production_integration_validated':False}
+    write_json(w.out/'inference_contract.json',contract)
+    path=w.out/'adapter_export.zip'
+    with zipfile.ZipFile(path,'w',compression=zipfile.ZIP_DEFLATED) as z:
+        for f in (w.out/'final/adapter').rglob('*'):
+            if f.is_file():z.write(f,f.relative_to(w.out))
+        for f in [w.out/'inference_contract.json',w.out/'experiment.json',w.out/'model_revisions.json',w.out/'final_choice.json',w.out/'final/training_result.json',w.out/'final/loss_history.json',w.out/'official_projection.json']:
+            if f.is_file():z.write(f,f.relative_to(w.out))
+        for f in (w.out/'reports').glob('*'):
+            if f.is_file():z.write(f,f.relative_to(w.out))
+        for name in ['catalog.json','routing_schema.json','dataset_manifest.json','composition_manifest.json']:
+            z.write(w.data/name,'server_validation/'+name)
+        for name in ('local_model.py','primary_data.py'):
+            z.write(Path(__file__).resolve().parent/name,'inference/'+name)
+        z.writestr('inference_prompt.txt',LEARNED_PROMPT+'\n')
+        z.writestr('integration.txt','Primary only. Use inference_contract.json; never append catalog descriptions. Catalog is for server validation only. Extraction/runtime unchanged. Production integration not validated.\n')
+    return path

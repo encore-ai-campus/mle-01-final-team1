@@ -56,7 +56,11 @@ Supervisor 검증은 공용 환경 설치 후 해당 폴더에서 별도로 실�
 
 ```bash
 cd supervisor_tuning
-../.venv/bin/python -m unittest test_primary test_workflow -q
+../.venv/bin/python -m unittest test_primary test_workflow test_revision -q
 ```
 
 GPU 라이브러리의 핵심 버전을 고정했지만 전이 의존성 전체 lock은 제공하지 않습니다. 실제 RunPod CUDA 설치 및 학습은 스모크 실험으로 확인해야 합니다.
+
+## Supervisor v2
+
+Use a new `smoke_v2_01` / `full_v2_01` run; the learned model no longer receives catalog descriptions. Every notebook generates a Markdown/JSON report. See [Supervisor README](supervisor_tuning/README.md). Existing `.env`, `.venv`, model cache and old run directories are preserved. Back up local `configs/run.json` before overlaying a new package and re-enter the production model in notebook 00. The existing root `.gitignore` already excludes new report/adapter outputs under `runs/`.

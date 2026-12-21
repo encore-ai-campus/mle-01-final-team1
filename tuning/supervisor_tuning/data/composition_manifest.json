@@ -1,0 +1,691 @@
+{
+  "generator": "build_composition_extension.py",
+  "source_partition_only": true,
+  "splits": {
+    "train": {
+      "rows": 41,
+      "sha256": "dd719e5723259cafaabe2684f819d459959792d26a4c59866552d2e34426ef9c",
+      "source_sha256": "06f01001810eadd71a61be591fb0a03665653eb1b793fcb10d2af4ad544f3aff",
+      "coverage": {
+        "n": 41,
+        "labels": {
+          "general": 0,
+          "public_rate": 0,
+          "saving_recommendation": 0,
+          "savings_capacity_planning": 0,
+          "deposit_allocation": 0,
+          "product_eligibility": 1,
+          "loan_eligibility": 0,
+          "product_based_calculation": 1,
+          "policy_eligibility": 0,
+          "policy_benefit_projection": 1,
+          "product_policy_combination": 0,
+          "context_correction": 0,
+          "multi_goal_planning": 0,
+          "maintain_and_add": 0,
+          "contract_switch": 0,
+          "deposit_switch": 0,
+          "policy_switch": 0,
+          "loan_repayment": 0,
+          "loan_refinance": 3,
+          "debt_vs_savings": 0,
+          "financial_goal": 0,
+          "goal_debt_allocation": 0,
+          "goal_funding_comparison": 0,
+          "liquidity_crisis": 0,
+          "contract_maturity": 3,
+          "budget_reallocation": 0,
+          "policy_portfolio": 0,
+          "profile_update": 0,
+          "simple_calculation": 3,
+          "savings_principal": 12,
+          "deposit_allocation_calculation": 3,
+          "loan_payment_calculation": 3,
+          "cashflow_calculation": 6,
+          "net_worth_calculation": 9,
+          "debt_burden_calculation": 9,
+          "housing_gap_calculation": 6,
+          "goal_gap_calculation": 6,
+          "fixed_rate_comparison": 3,
+          "product_facts_lookup": 6,
+          "policy_facts_lookup": 9,
+          "product_lookup": 4,
+          "product_search": 3,
+          "institution_products": 6,
+          "policy_lookup": 13,
+          "policy_search": 9,
+          "info_compare": 0,
+          "existing_contract_projection": 0,
+          "loan_prepayment_calculation": 0,
+          "loan_capacity_calculation": 0,
+          "asset_projection": 0,
+          "savings_plan_comparison": 0,
+          "housing_cost_comparison": 3,
+          "multi_contract_reallocation": 0
+        },
+        "routes": {
+          "template": 41,
+          "resolve_reference": 0,
+          "clarify": 0,
+          "adaptive": 0,
+          "out_of_scope": 0
+        },
+        "cardinality": {
+          "1": 5,
+          "3": 27,
+          "4": 9
+        },
+        "strategies": {
+          "contract_switch": 0,
+          "deposit_switch": 0,
+          "policy_switch": 0,
+          "loan_repayment": 0,
+          "loan_refinance": 3,
+          "debt_vs_savings": 0,
+          "liquidity_crisis": 0,
+          "contract_maturity": 3,
+          "budget_reallocation": 0,
+          "fixed_rate_comparison": 3,
+          "goal_debt_allocation": 0,
+          "goal_funding_comparison": 0,
+          "savings_plan_comparison": 0,
+          "housing_cost_comparison": 3,
+          "multi_contract_reallocation": 0
+        },
+        "contexts": {
+          "recent": 5,
+          "active_consultation": 0,
+          "reference_context": 0
+        }
+      }
+    },
+    "dev": {
+      "rows": 17,
+      "sha256": "6fac7c3a422db9356463653aa88ce049de040a8345e06843bddf40524c3ad2c6",
+      "source_sha256": "0b25b34ade1735532391cf9a9b66f766c3600d6cc08e50e5fb2fa451c2ce86aa",
+      "coverage": {
+        "n": 17,
+        "labels": {
+          "general": 0,
+          "public_rate": 0,
+          "saving_recommendation": 0,
+          "savings_capacity_planning": 0,
+          "deposit_allocation": 0,
+          "product_eligibility": 1,
+          "loan_eligibility": 0,
+          "product_based_calculation": 1,
+          "policy_eligibility": 0,
+          "policy_benefit_projection": 1,
+          "product_policy_combination": 0,
+          "context_correction": 0,
+          "multi_goal_planning": 0,
+          "maintain_and_add": 0,
+          "contract_switch": 0,
+          "deposit_switch": 2,
+          "policy_switch": 0,
+          "loan_repayment": 0,
+          "loan_refinance": 0,
+          "debt_vs_savings": 0,
+          "financial_goal": 0,
+          "goal_debt_allocation": 2,
+          "goal_funding_comparison": 0,
+          "liquidity_crisis": 0,
+          "contract_maturity": 0,
+          "budget_reallocation": 0,
+          "policy_portfolio": 0,
+          "profile_update": 0,
+          "simple_calculation": 0,
+          "savings_principal": 2,
+          "deposit_allocation_calculation": 2,
+          "loan_payment_calculation": 2,
+          "cashflow_calculation": 2,
+          "net_worth_calculation": 2,
+          "debt_burden_calculation": 4,
+          "housing_gap_calculation": 2,
+          "goal_gap_calculation": 2,
+          "fixed_rate_comparison": 0,
+          "product_facts_lookup": 2,
+          "policy_facts_lookup": 4,
+          "product_lookup": 5,
+          "product_search": 0,
+          "institution_products": 2,
+          "policy_lookup": 3,
+          "policy_search": 4,
+          "info_compare": 0,
+          "existing_contract_projection": 0,
+          "loan_prepayment_calculation": 0,
+          "loan_capacity_calculation": 0,
+          "asset_projection": 0,
+          "savings_plan_comparison": 0,
+          "housing_cost_comparison": 0,
+          "multi_contract_reallocation": 0
+        },
+        "routes": {
+          "template": 17,
+          "resolve_reference": 0,
+          "clarify": 0,
+          "adaptive": 0,
+          "out_of_scope": 0
+        },
+        "cardinality": {
+          "1": 5,
+          "3": 8,
+          "4": 4
+        },
+        "strategies": {
+          "contract_switch": 0,
+          "deposit_switch": 2,
+          "policy_switch": 0,
+          "loan_repayment": 0,
+          "loan_refinance": 0,
+          "debt_vs_savings": 0,
+          "liquidity_crisis": 0,
+          "contract_maturity": 0,
+          "budget_reallocation": 0,
+          "fixed_rate_comparison": 0,
+          "goal_debt_allocation": 2,
+          "goal_funding_comparison": 0,
+          "savings_plan_comparison": 0,
+          "housing_cost_comparison": 0,
+          "multi_contract_reallocation": 0
+        },
+        "contexts": {
+          "recent": 5,
+          "active_consultation": 0,
+          "reference_context": 0
+        }
+      }
+    },
+    "test": {
+      "rows": 21,
+      "sha256": "a4df8ce4c11ba914c6041ca4d7690b17fa9182b6da18cb8d55d69243e5805961",
+      "source_sha256": "3e3861e2b53d1da577ed2c94021dc508d239f3d11e2cc6e7fe16f63822f1460f",
+      "coverage": {
+        "n": 21,
+        "labels": {
+          "general": 0,
+          "public_rate": 0,
+          "saving_recommendation": 0,
+          "savings_capacity_planning": 0,
+          "deposit_allocation": 0,
+          "product_eligibility": 1,
+          "loan_eligibility": 0,
+          "product_based_calculation": 1,
+          "policy_eligibility": 0,
+          "policy_benefit_projection": 1,
+          "product_policy_combination": 0,
+          "context_correction": 0,
+          "multi_goal_planning": 0,
+          "maintain_and_add": 0,
+          "contract_switch": 2,
+          "deposit_switch": 0,
+          "policy_switch": 0,
+          "loan_repayment": 2,
+          "loan_refinance": 0,
+          "debt_vs_savings": 0,
+          "financial_goal": 0,
+          "goal_debt_allocation": 0,
+          "goal_funding_comparison": 0,
+          "liquidity_crisis": 0,
+          "contract_maturity": 0,
+          "budget_reallocation": 0,
+          "policy_portfolio": 0,
+          "profile_update": 0,
+          "simple_calculation": 2,
+          "savings_principal": 4,
+          "deposit_allocation_calculation": 2,
+          "loan_payment_calculation": 2,
+          "cashflow_calculation": 0,
+          "net_worth_calculation": 2,
+          "debt_burden_calculation": 4,
+          "housing_gap_calculation": 4,
+          "goal_gap_calculation": 4,
+          "fixed_rate_comparison": 2,
+          "product_facts_lookup": 2,
+          "policy_facts_lookup": 6,
+          "product_lookup": 3,
+          "product_search": 0,
+          "institution_products": 4,
+          "policy_lookup": 5,
+          "policy_search": 6,
+          "info_compare": 0,
+          "existing_contract_projection": 0,
+          "loan_prepayment_calculation": 0,
+          "loan_capacity_calculation": 0,
+          "asset_projection": 0,
+          "savings_plan_comparison": 0,
+          "housing_cost_comparison": 2,
+          "multi_contract_reallocation": 0
+        },
+        "routes": {
+          "template": 21,
+          "resolve_reference": 0,
+          "clarify": 0,
+          "adaptive": 0,
+          "out_of_scope": 0
+        },
+        "cardinality": {
+          "1": 5,
+          "3": 8,
+          "4": 8
+        },
+        "strategies": {
+          "contract_switch": 2,
+          "deposit_switch": 0,
+          "policy_switch": 0,
+          "loan_repayment": 2,
+          "loan_refinance": 0,
+          "debt_vs_savings": 0,
+          "liquidity_crisis": 0,
+          "contract_maturity": 0,
+          "budget_reallocation": 0,
+          "fixed_rate_comparison": 2,
+          "goal_debt_allocation": 0,
+          "goal_funding_comparison": 0,
+          "savings_plan_comparison": 0,
+          "housing_cost_comparison": 2,
+          "multi_contract_reallocation": 0
+        },
+        "contexts": {
+          "recent": 5,
+          "active_consultation": 0,
+          "reference_context": 0
+        }
+      }
+    }
+  },
+  "provenance": {
+    "train": {
+      "COMP-train-001": [
+        "train-01347",
+        "train-01578",
+        "train-02062"
+      ],
+      "COMP-train-002": [
+        "train-01330",
+        "train-01541",
+        "train-02051"
+      ],
+      "COMP-train-003": [
+        "train-01345",
+        "train-01583",
+        "train-02038"
+      ],
+      "COMP-train-004": [
+        "train-01603",
+        "train-01727",
+        "train-02029"
+      ],
+      "COMP-train-005": [
+        "train-01647",
+        "train-01707",
+        "train-01995"
+      ],
+      "COMP-train-006": [
+        "train-01601",
+        "train-01723",
+        "train-01998"
+      ],
+      "COMP-train-007": [
+        "train-01685",
+        "train-01905",
+        "train-01324"
+      ],
+      "COMP-train-008": [
+        "train-01654",
+        "train-01873",
+        "train-01359"
+      ],
+      "COMP-train-009": [
+        "train-01700",
+        "train-01901",
+        "train-01350"
+      ],
+      "COMP-train-010": [
+        "train-01287",
+        "train-01574",
+        "train-01944"
+      ],
+      "COMP-train-011": [
+        "train-01280",
+        "train-01556",
+        "train-01923"
+      ],
+      "COMP-train-012": [
+        "train-01303",
+        "train-01588",
+        "train-01950"
+      ],
+      "COMP-train-013": [
+        "train-01518",
+        "train-01451",
+        "train-02102"
+      ],
+      "COMP-train-014": [
+        "train-01532",
+        "train-01445",
+        "train-02094"
+      ],
+      "COMP-train-015": [
+        "train-01523",
+        "train-01455",
+        "train-02107"
+      ],
+      "COMP-train-016": [
+        "train-01380",
+        "train-01617",
+        "train-02058",
+        "train-01956"
+      ],
+      "COMP-train-017": [
+        "train-01391",
+        "train-01606",
+        "train-02039",
+        "train-01974"
+      ],
+      "COMP-train-018": [
+        "train-01396",
+        "train-01632",
+        "train-02062",
+        "train-01976"
+      ],
+      "COMP-train-019": [
+        "train-01337",
+        "train-01683",
+        "train-01841",
+        "train-01907"
+      ],
+      "COMP-train-020": [
+        "train-01367",
+        "train-01680",
+        "train-01864",
+        "train-01909"
+      ],
+      "COMP-train-021": [
+        "train-01330",
+        "train-01681",
+        "train-01829",
+        "train-01876"
+      ],
+      "COMP-train-022": [
+        "train-01730",
+        "train-01510",
+        "train-02032",
+        "train-02086"
+      ],
+      "COMP-train-023": [
+        "train-01723",
+        "train-01500",
+        "train-01997",
+        "train-02093"
+      ],
+      "COMP-train-024": [
+        "train-01733",
+        "train-01483",
+        "train-01999",
+        "train-02118"
+      ],
+      "COMP-train-025": [
+        "train-01767",
+        "train-01566",
+        "train-02068"
+      ],
+      "COMP-train-026": [
+        "train-01801",
+        "train-01587",
+        "train-02044"
+      ],
+      "COMP-train-027": [
+        "train-01777",
+        "train-01566",
+        "train-02061"
+      ],
+      "COMP-train-028": [
+        "train-02476",
+        "train-01849",
+        "train-02107"
+      ],
+      "COMP-train-029": [
+        "train-02462",
+        "train-01858",
+        "train-02081"
+      ],
+      "COMP-train-030": [
+        "train-02474",
+        "train-01847",
+        "train-02088"
+      ],
+      "COMP-train-031": [
+        "train-00828",
+        "train-02039",
+        "train-01347"
+      ],
+      "COMP-train-032": [
+        "train-00817",
+        "train-02047",
+        "train-01360"
+      ],
+      "COMP-train-033": [
+        "train-00811",
+        "train-02044",
+        "train-01328"
+      ],
+      "COMP-train-034": [
+        "train-01119",
+        "train-01643",
+        "train-01877"
+      ],
+      "COMP-train-035": [
+        "train-01103",
+        "train-01623",
+        "train-01875"
+      ],
+      "COMP-train-036": [
+        "train-01115",
+        "train-01648",
+        "train-01868"
+      ],
+      "COMP-train-037": [
+        "train-02926"
+      ],
+      "COMP-train-038": [
+        "train-02906"
+      ],
+      "COMP-train-039": [
+        "train-02911"
+      ],
+      "COMP-train-040": [
+        "train-02860"
+      ],
+      "COMP-train-041": [
+        "train-02858"
+      ]
+    },
+    "dev": {
+      "COMP-dev-001": [
+        "dev-00161",
+        "dev-00170",
+        "dev-00220"
+      ],
+      "COMP-dev-002": [
+        "dev-00160",
+        "dev-00172",
+        "dev-00220"
+      ],
+      "COMP-dev-003": [
+        "dev-00135",
+        "dev-00167",
+        "dev-00215",
+        "dev-00219"
+      ],
+      "COMP-dev-004": [
+        "dev-00139",
+        "dev-00166",
+        "dev-00210",
+        "dev-00216"
+      ],
+      "COMP-dev-005": [
+        "dev-00150",
+        "dev-00178",
+        "dev-00190"
+      ],
+      "COMP-dev-006": [
+        "dev-00147",
+        "dev-00179",
+        "dev-00192"
+      ],
+      "COMP-dev-007": [
+        "dev-00074",
+        "dev-00220",
+        "dev-00168"
+      ],
+      "COMP-dev-008": [
+        "dev-00074",
+        "dev-00223",
+        "dev-00169"
+      ],
+      "COMP-dev-009": [
+        "dev-00096",
+        "dev-00202",
+        "dev-00196"
+      ],
+      "COMP-dev-010": [
+        "dev-00098",
+        "dev-00201",
+        "dev-00199"
+      ],
+      "COMP-dev-011": [
+        "dev-00153",
+        "dev-00141",
+        "dev-00201",
+        "dev-00196"
+      ],
+      "COMP-dev-012": [
+        "dev-00155",
+        "dev-00143",
+        "dev-00201",
+        "dev-00194"
+      ],
+      "COMP-dev-013": [
+        "dev-00361"
+      ],
+      "COMP-dev-014": [
+        "dev-00347"
+      ],
+      "COMP-dev-015": [
+        "dev-00355"
+      ],
+      "COMP-dev-016": [
+        "dev-00346"
+      ],
+      "COMP-dev-017": [
+        "dev-00360"
+      ]
+    },
+    "test": {
+      "COMP-test-001": [
+        "test-00104",
+        "test-00108",
+        "test-00155"
+      ],
+      "COMP-test-002": [
+        "test-00103",
+        "test-00108",
+        "test-00154"
+      ],
+      "COMP-test-003": [
+        "test-00116",
+        "test-00129",
+        "test-00138",
+        "test-00156"
+      ],
+      "COMP-test-004": [
+        "test-00117",
+        "test-00128",
+        "test-00137",
+        "test-00157"
+      ],
+      "COMP-test-005": [
+        "test-00099",
+        "test-00120",
+        "test-00141",
+        "test-00149"
+      ],
+      "COMP-test-006": [
+        "test-00101",
+        "test-00122",
+        "test-00141",
+        "test-00152"
+      ],
+      "COMP-test-007": [
+        "test-00095",
+        "test-00126",
+        "test-00155"
+      ],
+      "COMP-test-008": [
+        "test-00095",
+        "test-00125",
+        "test-00154"
+      ],
+      "COMP-test-009": [
+        "test-00133",
+        "test-00156",
+        "test-00120"
+      ],
+      "COMP-test-010": [
+        "test-00131",
+        "test-00158",
+        "test-00119"
+      ],
+      "COMP-test-011": [
+        "test-00048",
+        "test-00141",
+        "test-00124"
+      ],
+      "COMP-test-012": [
+        "test-00049",
+        "test-00142",
+        "test-00126"
+      ],
+      "COMP-test-013": [
+        "test-00058",
+        "test-00145",
+        "test-00157",
+        "test-00128"
+      ],
+      "COMP-test-014": [
+        "test-00057",
+        "test-00143",
+        "test-00156",
+        "test-00127"
+      ],
+      "COMP-test-015": [
+        "test-00184",
+        "test-00141",
+        "test-00099",
+        "test-00152"
+      ],
+      "COMP-test-016": [
+        "test-00185",
+        "test-00139",
+        "test-00100",
+        "test-00151"
+      ],
+      "COMP-test-017": [
+        "test-00246"
+      ],
+      "COMP-test-018": [
+        "test-00253"
+      ],
+      "COMP-test-019": [
+        "test-00256"
+      ],
+      "COMP-test-020": [
+        "test-00258"
+      ],
+      "COMP-test-021": [
+        "test-00247"
+      ]
+    }
+  }
+}
