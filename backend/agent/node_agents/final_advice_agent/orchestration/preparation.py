@@ -15,7 +15,10 @@ from ..scenario_synthesis.conditional_comparison import allows_conditional_compa
 
 def resolve_for_advice(state, *, general=False):
     """Native acceptance first; build branch evaluations from exactly those refs."""
-    resolved = resolve_state(state, general=general)
+    return _enrich_resolved(state, resolve_state(state, general=general), general=general)
+
+
+def _enrich_resolved(state, resolved, *, general=False):
     from agent.candidates.partial_fund import mark_partial_omissions
     mark_partial_omissions(resolved)
     # Individual evaluation precedes any cross-branch numerical comparison.
@@ -64,6 +67,16 @@ def validate_context_size(context):
 
 def prepare_advice(state, *, general=False):
     resolved, comparison = resolve_for_advice(state, general=general)
+    return _prepare_context(state, resolved, comparison, general=general)
+
+
+def prepare_resolved_advice(state, resolved):
+    """Internal Reflection caller: same-state native resolver output only."""
+    resolved, comparison = _enrich_resolved(state, resolved, general=False)
+    return _prepare_context(state, resolved, comparison, general=False)
+
+
+def _prepare_context(state, resolved, comparison, *, general=False):
     context = make_context(resolved, comparison) if general or resolved.accepted else None
     if context is not None:
         context['advice_hierarchy'] = compact_hierarchy_context(resolved.advice_hierarchy)

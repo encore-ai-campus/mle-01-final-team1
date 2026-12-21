@@ -1,0 +1,1081 @@
+[
+  {
+    "case_id": "REF-01",
+    "category": "simple",
+    "question": "매달 30만 원씩 1년 모으면 원금이 얼마야?",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "saving",
+          "agent": "fund",
+          "objective": "월 30만원 12개월 적립 원금",
+          "references": [
+            {
+              "kind": "M",
+              "name": "total_principal_krw",
+              "value": 3600000,
+              "unit": "KRW",
+              "value_kind": "estimated"
+            }
+          ]
+        }
+      ]
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-02",
+    "category": "objective_gap",
+    "question": "대출 이자를 줄이는 방법을 알려주고, 추가로 결혼 자금도 3년 안에 얼마나 모을 수 있는지 계산해줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "loan",
+          "agent": "fund",
+          "objective": "대출 이자 절감액 계산",
+          "references": [
+            {
+              "kind": "M",
+              "name": "interest_saving_krw",
+              "value": 420000,
+              "unit": "KRW",
+              "value_kind": "estimated"
+            }
+          ]
+        }
+      ],
+      "purpose": "대출 이자 절감액 계산"
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-03",
+    "category": "normal_complex",
+    "question": "비상금과 여행비를 각각 매월 10만 원씩 1년 모으면 원금이 얼마씩 되는지 알려줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "emergency",
+          "agent": "fund",
+          "objective": "비상금 월 10만원 12개월 원금",
+          "references": [
+            {
+              "kind": "M",
+              "name": "total_principal_krw",
+              "value": 1200000,
+              "unit": "KRW",
+              "value_kind": "estimated",
+              "goal_ref": "emergency"
+            }
+          ]
+        },
+        {
+          "task_id": "travel",
+          "agent": "fund",
+          "objective": "여행비 월 10만원 12개월 원금",
+          "references": [
+            {
+              "kind": "M",
+              "name": "total_principal_krw",
+              "value": 1200000,
+              "unit": "KRW",
+              "value_kind": "estimated",
+              "goal_ref": "travel"
+            }
+          ]
+        }
+      ]
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-04",
+    "category": "simple",
+    "question": "조건에 맞는 적금 추천해줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "product",
+          "agent": "product",
+          "objective": "적금 후보 추천",
+          "references": [
+            {
+              "kind": "C",
+              "name": "가상 적금 A",
+              "category": "savings",
+              "availability": "active",
+              "eligibility": {
+                "status": "needs_check"
+              }
+            },
+            {
+              "kind": "C",
+              "name": "가상 적금 B",
+              "category": "savings",
+              "availability": "active",
+              "eligibility": {
+                "status": "needs_check"
+              }
+            }
+          ],
+          "search_spec": {
+            "mode": "recommendations",
+            "product_types": [
+              "savings"
+            ]
+          }
+        }
+      ]
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-05",
+    "category": "simple",
+    "question": "선택한 적금의 예상 만기액은 얼마야?",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "product",
+          "agent": "product",
+          "objective": "선택 적금 금리 조회",
+          "references": [
+            {
+              "kind": "F",
+              "field": "base_rate",
+              "value": 3.5,
+              "status": "verified",
+              "source_kind": "catalog",
+              "unit": "%/year",
+              "target_name": "가상 적금 A"
+            }
+          ],
+          "search_spec": {
+            "mode": "facts",
+            "fact_fields": [
+              "base_rate"
+            ]
+          }
+        },
+        {
+          "task_id": "fund",
+          "agent": "fund",
+          "objective": "해당 적금 만기액 계산",
+          "references": [
+            {
+              "kind": "M",
+              "name": "maturity_amount_krw",
+              "value": 3668250,
+              "unit": "KRW",
+              "value_kind": "estimated"
+            }
+          ],
+          "depends_on": [
+            "product"
+          ]
+        }
+      ],
+      "groups": [
+        {
+          "scenario_id": null,
+          "task_ids": [
+            "product",
+            "fund"
+          ],
+          "template_id": "savings_maturity",
+          "binding": "explicit"
+        }
+      ]
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-06",
+    "category": "simple",
+    "question": "추천된 적금의 만기액을 비교해줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "fund_a",
+          "agent": "fund",
+          "objective": "후보 A 만기액",
+          "references": [
+            {
+              "kind": "M",
+              "name": "maturity_amount_krw",
+              "value": 3658500,
+              "unit": "KRW",
+              "value_kind": "estimated"
+            }
+          ],
+          "logical_id": "fund_template"
+        },
+        {
+          "task_id": "fund_b",
+          "agent": "fund",
+          "objective": "후보 B 만기액",
+          "references": [
+            {
+              "kind": "M",
+              "name": "maturity_amount_krw",
+              "value": 3668250,
+              "unit": "KRW",
+              "value_kind": "estimated"
+            }
+          ],
+          "logical_id": "fund_template"
+        }
+      ]
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-07",
+    "category": "normal_complex",
+    "question": "적금을 유지할 때와 갈아탈 때의 1년 뒤 자산을 각각 비교해줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "keep",
+          "agent": "fund",
+          "objective": "기존 유지 12개월 자산 전망",
+          "references": [
+            {
+              "kind": "M",
+              "name": "projected_total_assets_krw",
+              "value": 13000000,
+              "unit": "KRW",
+              "value_kind": "estimated",
+              "term_months": 12
+            }
+          ],
+          "scenario_id": "keep"
+        },
+        {
+          "task_id": "switch",
+          "agent": "fund",
+          "objective": "신규 전환 12개월 자산 전망",
+          "references": [
+            {
+              "kind": "M",
+              "name": "projected_total_assets_krw",
+              "value": 13500000,
+              "unit": "KRW",
+              "value_kind": "estimated",
+              "term_months": 12
+            }
+          ],
+          "scenario_id": "switch"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "keep",
+          "label": "유지"
+        },
+        {
+          "id": "switch",
+          "label": "전환"
+        }
+      ],
+      "comparison_status": "comparable_metrics"
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-08",
+    "category": "normal_complex",
+    "question": "가상 적금 A의 기본금리와 우대조건을 각각 알려줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "facts",
+          "agent": "product",
+          "objective": "가상 적금 A 기본금리와 우대조건 조회",
+          "references": [
+            {
+              "kind": "F",
+              "field": "base_rate",
+              "value": 3.0,
+              "status": "verified",
+              "source_kind": "catalog",
+              "unit": "%/year",
+              "target_name": "가상 적금 A"
+            },
+            {
+              "kind": "F",
+              "field": "special_condition",
+              "value": "급여 이체 조건 충족 시 우대",
+              "status": "verified",
+              "source_kind": "catalog",
+              "target_name": "가상 적금 A"
+            }
+          ],
+          "search_spec": {
+            "mode": "facts",
+            "fact_fields": [
+              "base_rate",
+              "special_condition"
+            ],
+            "targets": [
+              {
+                "kind": "product",
+                "name": "가상 적금 A"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-09",
+    "category": "normal_complex",
+    "question": "예금 1천만 원을 유지할지, 아니면 적금에 나눠 넣을지 각각 예상 결과를 보고 싶어.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "deposit",
+          "agent": "fund",
+          "objective": "예금 유지의 예상 만기액",
+          "references": [
+            {
+              "kind": "M",
+              "name": "maturity_amount_krw",
+              "value": 10300000,
+              "unit": "KRW",
+              "value_kind": "estimated",
+              "term_months": 12
+            }
+          ],
+          "scenario_id": "deposit"
+        },
+        {
+          "task_id": "saving",
+          "agent": "fund",
+          "objective": "적금 활용의 예상 만기액",
+          "references": [
+            {
+              "kind": "M",
+              "name": "maturity_amount_krw",
+              "value": 10200000,
+              "unit": "KRW",
+              "value_kind": "estimated",
+              "term_months": 12
+            }
+          ],
+          "scenario_id": "saving"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "deposit",
+          "label": "예금 유지"
+        },
+        {
+          "id": "saving",
+          "label": "적금 활용"
+        }
+      ],
+      "comparison_status": "comparable_metrics"
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-10",
+    "category": "objective_gap",
+    "question": "서울에서 월세 지원 받을 수 있는 정책을 찾아주고, 추가로 보증금 대출도 추천해줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "policy",
+          "agent": "policy",
+          "objective": "서울 월세 지원 정책 조회",
+          "references": [
+            {
+              "kind": "C",
+              "name": "가상 월세 지원",
+              "category": "youth_policy",
+              "availability": "active",
+              "eligibility": {
+                "status": "needs_check"
+              }
+            }
+          ],
+          "search_spec": {
+            "mode": "recommendations"
+          }
+        }
+      ],
+      "purpose": "서울 월세 지원 정책 추천"
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-11",
+    "category": "scope_mismatch",
+    "question": "가상 은행 A의 12개월 적금 기본금리와 월 납입한도를 각각 알려줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "facts",
+          "agent": "product",
+          "objective": "가상 은행 B 적금 기본금리 및 한도 조회",
+          "references": [
+            {
+              "kind": "F",
+              "field": "base_rate",
+              "value": 3.0,
+              "status": "verified",
+              "source_kind": "catalog",
+              "unit": "%/year",
+              "target_name": "가상 은행 B 적금"
+            },
+            {
+              "kind": "F",
+              "field": "monthly_limit_krw",
+              "value": 500000,
+              "status": "verified",
+              "source_kind": "catalog",
+              "unit": "KRW/month",
+              "target_name": "가상 은행 B 적금"
+            }
+          ],
+          "search_spec": {
+            "mode": "facts",
+            "fact_fields": [
+              "base_rate",
+              "monthly_limit_krw"
+            ],
+            "targets": [
+              {
+                "kind": "product",
+                "name": "가상 은행 B 적금"
+              }
+            ]
+          }
+        }
+      ],
+      "purpose": "가상 은행 B 적금 기본금리와 납입한도 조회"
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-12",
+    "category": "scope_mismatch",
+    "question": "3년 뒤 내 예상 자산과 월별 자산 흐름을 각각 보여줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "projection",
+          "agent": "fund",
+          "objective": "12개월 자산 전망",
+          "references": [
+            {
+              "kind": "M",
+              "name": "projected_total_assets_krw",
+              "value": 16000000,
+              "unit": "KRW",
+              "value_kind": "estimated",
+              "term_months": 12
+            },
+            {
+              "kind": "S",
+              "name": "asset_projection",
+              "descriptor_kind": "asset_projection",
+              "point_count": 12,
+              "value_kind": "assumed"
+            }
+          ]
+        }
+      ],
+      "purpose": "12개월 자산 전망 및 월별 흐름"
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-13",
+    "category": "combination_uncertain",
+    "question": "월 저축 여력은 100만 원이야. 적금에 월 70만 원, 대출 원금 상환에 월 50만 원을 동시에 넣는 계획이 가능할까?",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "saving",
+          "agent": "fund",
+          "objective": "월 70만원 적금 납입 계획",
+          "references": [
+            {
+              "kind": "M",
+              "name": "monthly_contribution_krw",
+              "value": 700000,
+              "unit": "KRW/month",
+              "value_kind": "planned"
+            }
+          ]
+        },
+        {
+          "task_id": "loan",
+          "agent": "fund",
+          "objective": "월 50만원 추가 원금 상환 계획",
+          "references": [
+            {
+              "kind": "M",
+              "name": "monthly_debt_payment_krw",
+              "value": 500000,
+              "unit": "KRW/month",
+              "value_kind": "planned"
+            }
+          ]
+        }
+      ],
+      "input_conditions": [
+        {
+          "field": "reported_monthly_savings_capacity_krw",
+          "label": "월 가용 예산",
+          "source": "user_reported",
+          "role": "assumption",
+          "value_text": "1000000 KRW/month"
+        }
+      ]
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-14",
+    "category": "combination_uncertain",
+    "question": "청년 지원금과 적금 우대금리를 동시에 받을 수 있는지 알려줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "policy",
+          "agent": "policy",
+          "objective": "지원금의 개별 조건 확인",
+          "references": [
+            {
+              "kind": "C",
+              "name": "가상 청년 지원금",
+              "category": "youth_policy",
+              "availability": "active",
+              "eligibility": {
+                "status": "eligible"
+              }
+            },
+            {
+              "kind": "F",
+              "field": "support_amount_krw",
+              "value": 100000,
+              "status": "verified",
+              "source_kind": "catalog",
+              "unit": "KRW/month"
+            }
+          ]
+        },
+        {
+          "task_id": "product",
+          "agent": "product",
+          "objective": "적금의 개별 우대금리 확인",
+          "references": [
+            {
+              "kind": "C",
+              "name": "가상 청년 적금",
+              "category": "savings",
+              "availability": "active",
+              "eligibility": {
+                "status": "eligible"
+              }
+            },
+            {
+              "kind": "F",
+              "field": "max_rate",
+              "value": 4.0,
+              "status": "verified",
+              "source_kind": "catalog",
+              "unit": "%/year"
+            }
+          ]
+        }
+      ]
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-15",
+    "category": "known_partial",
+    "question": "월세 지원 정책과 적금 추천을 각각 알려줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "policy",
+          "agent": "policy",
+          "objective": "월세 지원 정책 조회",
+          "references": [],
+          "coverage": "unavailable",
+          "reason_codes": [
+            "SEARCH_NO_MATCH"
+          ]
+        },
+        {
+          "task_id": "product",
+          "agent": "product",
+          "objective": "적금 후보 추천",
+          "references": [
+            {
+              "kind": "C",
+              "name": "가상 적금 A",
+              "category": "savings",
+              "availability": "active",
+              "eligibility": {
+                "status": "needs_check"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-16",
+    "category": "known_partial",
+    "question": "기존 적금 유지와 신규 전환의 결과를 각각 비교해줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "keep",
+          "agent": "fund",
+          "objective": "유지 12개월 전망",
+          "references": [
+            {
+              "kind": "M",
+              "name": "projected_total_assets_krw",
+              "value": 13000000,
+              "unit": "KRW",
+              "value_kind": "estimated"
+            }
+          ],
+          "scenario_id": "keep"
+        },
+        {
+          "task_id": "switch",
+          "agent": "fund",
+          "objective": "전환 36개월 전망",
+          "references": [
+            {
+              "kind": "M",
+              "name": "projected_total_assets_krw",
+              "value": 22000000,
+              "unit": "KRW",
+              "value_kind": "estimated"
+            }
+          ],
+          "scenario_id": "switch"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "keep",
+          "label": "12개월 유지"
+        },
+        {
+          "id": "switch",
+          "label": "36개월 전환"
+        }
+      ],
+      "comparison_status": "not_comparable"
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-17",
+    "category": "known_partial",
+    "question": "가상 적금의 우대조건이 궁금해.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "facts",
+          "agent": "product",
+          "objective": "우대조건 공시 조회",
+          "references": [
+            {
+              "kind": "F",
+              "field": "base_rate",
+              "value": 3.0,
+              "status": "verified",
+              "source_kind": "catalog",
+              "unit": "%/year"
+            }
+          ],
+          "coverage": "partial",
+          "reason_codes": [
+            "FACT_NOT_VERIFIED"
+          ],
+          "search_spec": {
+            "mode": "facts",
+            "fact_fields": [
+              "special_condition"
+            ]
+          }
+        }
+      ]
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-18",
+    "category": "budget",
+    "question": "대출 이자 절감액과 결혼 자금을 각각 계산해줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "loan",
+          "agent": "fund",
+          "objective": "대출 이자 절감액",
+          "references": [
+            {
+              "kind": "M",
+              "name": "interest_saving_krw",
+              "value": 420000,
+              "unit": "KRW",
+              "value_kind": "estimated"
+            }
+          ]
+        },
+        {
+          "task_id": "saving",
+          "agent": "fund",
+          "objective": "결혼 자금 원금",
+          "references": [
+            {
+              "kind": "M",
+              "name": "total_principal_krw",
+              "value": 3600000,
+              "unit": "KRW",
+              "value_kind": "estimated"
+            }
+          ]
+        }
+      ],
+      "budget": "reserved"
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-19",
+    "category": "repair",
+    "question": "가상 적금 A의 기본금리와 가상 지원금 액수를 각각 알려줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "bad",
+          "agent": "product",
+          "objective": "가상 적금 A 기본금리 조회",
+          "references": [
+            {
+              "kind": "F",
+              "field": "base_rate",
+              "value": 3.0,
+              "status": "verified",
+              "source_kind": "catalog",
+              "unit": "%/year",
+              "target_name": "가상 적금 A"
+            }
+          ],
+          "search_spec": {
+            "mode": "facts",
+            "fact_fields": [
+              "base_rate"
+            ]
+          },
+          "raw_fact": {
+            "status": "verified",
+            "ref": "mismatch"
+          }
+        },
+        {
+          "task_id": "good",
+          "agent": "policy",
+          "objective": "가상 지원금 액수 조회",
+          "references": [
+            {
+              "kind": "F",
+              "field": "support_amount_krw",
+              "value": 100000,
+              "status": "verified",
+              "source_kind": "catalog",
+              "unit": "KRW/month"
+            }
+          ],
+          "search_spec": {
+            "mode": "facts",
+            "fact_fields": [
+              "support_amount_krw"
+            ]
+          }
+        }
+      ],
+      "omissions": [
+        {
+          "task_id": "bad",
+          "code": "FACT_EVIDENCE_MISSING"
+        }
+      ],
+      "repair_lane": true
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-20",
+    "category": "repair",
+    "question": "가상 적금 A의 기본금리와 가상 지원금 액수를 각각 알려줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "bad",
+          "agent": "product",
+          "objective": "가상 적금 A 기본금리 조회",
+          "references": [
+            {
+              "kind": "F",
+              "field": "base_rate",
+              "value": 3.0,
+              "status": "verified",
+              "source_kind": "catalog",
+              "unit": "%/year",
+              "target_name": "가상 적금 A"
+            }
+          ],
+          "search_spec": {
+            "mode": "facts",
+            "fact_fields": [
+              "base_rate"
+            ]
+          },
+          "raw_fact": {
+            "status": "verified",
+            "ref": "mismatch"
+          }
+        },
+        {
+          "task_id": "good",
+          "agent": "policy",
+          "objective": "가상 지원금 액수 조회",
+          "references": [
+            {
+              "kind": "F",
+              "field": "support_amount_krw",
+              "value": 100000,
+              "status": "verified",
+              "source_kind": "catalog",
+              "unit": "KRW/month"
+            }
+          ],
+          "search_spec": {
+            "mode": "facts",
+            "fact_fields": [
+              "support_amount_krw"
+            ]
+          }
+        }
+      ],
+      "omissions": [
+        {
+          "task_id": "bad",
+          "code": "FACT_EVIDENCE_MISSING"
+        }
+      ],
+      "repair_lane": true,
+      "prior_retry": true
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-21",
+    "category": "repair",
+    "question": "가상 적금 A 기본금리를 알려줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "bad",
+          "agent": "product",
+          "objective": "가상 적금 A 기본금리 조회",
+          "references": [
+            {
+              "kind": "F",
+              "field": "base_rate",
+              "value": 3.0,
+              "status": "verified",
+              "source_kind": "catalog",
+              "unit": "%/year",
+              "target_name": "가상 적금 A"
+            }
+          ],
+          "search_spec": {
+            "mode": "facts",
+            "fact_fields": [
+              "base_rate"
+            ]
+          },
+          "raw_fact": {
+            "status": "verified",
+            "ref": "valid"
+          }
+        }
+      ],
+      "omissions": [
+        {
+          "task_id": "bad",
+          "code": "FACT_EVIDENCE_MISSING"
+        }
+      ],
+      "repair_lane": true
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-22",
+    "category": "repair",
+    "question": "가상 적금 A 기본금리를 알려줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "bad",
+          "agent": "product",
+          "objective": "가상 적금 A 기본금리 조회",
+          "references": [
+            {
+              "kind": "F",
+              "field": "base_rate",
+              "value": 3.0,
+              "status": "verified",
+              "source_kind": "catalog",
+              "unit": "%/year",
+              "target_name": "가상 적금 A"
+            }
+          ],
+          "search_spec": {
+            "mode": "facts",
+            "fact_fields": [
+              "base_rate"
+            ]
+          },
+          "raw_fact": {
+            "status": "unknown",
+            "ref": "missing"
+          }
+        }
+      ],
+      "omissions": [
+        {
+          "task_id": "bad",
+          "code": "FACT_NOT_VERIFIED"
+        }
+      ],
+      "repair_lane": true
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-23",
+    "category": "invalid_model",
+    "question": "비상금과 여행비를 각각 모으면 얼마가 될까?",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "emergency",
+          "agent": "fund",
+          "objective": "비상금 원금",
+          "references": [
+            {
+              "kind": "M",
+              "name": "total_principal_krw",
+              "value": 1200000,
+              "unit": "KRW",
+              "value_kind": "estimated"
+            }
+          ]
+        },
+        {
+          "task_id": "travel",
+          "agent": "fund",
+          "objective": "여행비 원금",
+          "references": [
+            {
+              "kind": "M",
+              "name": "total_principal_krw",
+              "value": 1200000,
+              "unit": "KRW",
+              "value_kind": "estimated"
+            }
+          ]
+        }
+      ]
+    },
+    "fixture_only": true
+  },
+  {
+    "case_id": "REF-24",
+    "category": "model_failure",
+    "question": "비상금과 여행비를 각각 모으면 얼마가 될까?",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "emergency",
+          "agent": "fund",
+          "objective": "비상금 원금",
+          "references": [
+            {
+              "kind": "M",
+              "name": "total_principal_krw",
+              "value": 1200000,
+              "unit": "KRW",
+              "value_kind": "estimated"
+            }
+          ]
+        },
+        {
+          "task_id": "travel",
+          "agent": "fund",
+          "objective": "여행비 원금",
+          "references": [
+            {
+              "kind": "M",
+              "name": "total_principal_krw",
+              "value": 1200000,
+              "unit": "KRW",
+              "value_kind": "estimated"
+            }
+          ]
+        }
+      ]
+    },
+    "fixture_only": true
+  },
+  {
+    "case_id": "REF-25",
+    "category": "gate_probe",
+    "question": "청년 월세 지원 및 보증금 대출 자격이 궁금해.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "policy",
+          "agent": "policy",
+          "objective": "월세 지원 정책 자격 조회",
+          "references": [
+            {
+              "kind": "C",
+              "name": "가상 월세 지원",
+              "category": "youth_policy",
+              "availability": "active",
+              "eligibility": {
+                "status": "needs_check"
+              }
+            }
+          ]
+        }
+      ],
+      "purpose": "청년 월세 지원 자격 조회"
+    },
+    "fixture_only": false
+  }
+]
