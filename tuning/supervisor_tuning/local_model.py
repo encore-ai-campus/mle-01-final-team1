@@ -6,6 +6,7 @@ import copy
 import gc
 import time
 from pathlib import Path
+from run_recovery import load_journal, resume_checkpoint
 from primary_data import (messages, compact, canonical_output, interpret,
                           evaluate_records, write_json, read_json, hash_value, record_fields, LEARNED_PROMPT, adapter_digest)
 
@@ -65,7 +66,11 @@ class ChatFormat:
         kwargs = {'tokenize': False, 'add_generation_prompt': True}
         if self.spec['nonthinking']:
             kwargs['enable_thinking'] = False
-        text = self.renderer.apply_chat_template(render_messages(messages(inp,cat,prompt,include_catalog=include_catalog),self.spec),**kwargs)
+        from jinja2 import TemplateError
+        try:
+            text = self.renderer.apply_chat_template(render_messages(messages(inp,cat,prompt,include_catalog=include_catalog),self.spec),**kwargs)
+        except TemplateError as exc:
+            raise ValueError(f'{self.spec["key"]}: tokenizer chat template incompatible with the model input protocol') from exc
         if not isinstance(text, str) or not text:
             raise ValueError('Invalid chat template')
         return self.tokenizer.encode(text, add_special_tokens=False)
@@ -169,6 +174,10 @@ def evaluate_local(spec, revision, quantization, adapter, rows, cat, prompt, cfg
         if [r['id'] for r in cached['records']] != [r['id'] for r in rows]:
             raise ValueError('Cached record mismatch')
         return cached
+    if not rows:raise ValueError('Empty local evaluation')
+    journal_path=out/f'{tag}_journal.json'
+    state=load_journal(journal_path,signature,rows)
+    records=state['records'];previous=state['meta'].copy()
     release_gpu(); torch.cuda.reset_peak_memory_stats()
     t=time.perf_counter();model=fmt=None
     try:
@@ -177,21 +186,27 @@ def evaluate_local(spec, revision, quantization, adapter, rows, cat, prompt, cfg
         encoded=[_check_prefix(r,fmt,cat,prompt,cfg,include_catalog=include_catalog) for r in rows]
         def generate(tokens):
             return generate_raw(model,fmt,tokens,cfg)
-        # Warmup excluded from per-query latency but included in measured total GPU stage time.
-        generate(encoded[0]);torch.cuda.synchronize()
-        records=[]
-        for row,tokens in tqdm(zip(rows,encoded),total=len(rows),desc=tag):
+        # Warmup is excluded from individual latency; completed rows survive restart.
+        if len(records)<len(rows):generate(encoded[len(records)]);torch.cuda.synchronize()
+        def metadata():
+            return {'load_seconds':previous.get('load_seconds',0)+load_seconds,
+                    'stage_seconds':previous.get('stage_seconds',0)+time.perf_counter()-t,
+                    'peak_allocated_gib':max(previous.get('peak_allocated_gib',0),torch.cuda.max_memory_allocated()/2**30),
+                    'peak_reserved_gib':max(previous.get('peak_reserved_gib',0),torch.cuda.max_memory_reserved()/2**30),
+                    'max_input_tokens':max(map(len,encoded)), 'mean_input_tokens':sum(map(len,encoded))/len(encoded),
+                    'include_catalog':include_catalog,'latency_scope':'warm greedy generation + decode; resumed rows retain original latency'}
+        offset=len(records)
+        for row,tokens in tqdm(zip(rows[offset:],encoded[offset:]),total=len(rows)-offset,desc=tag):
             torch.cuda.synchronize();start=time.perf_counter()
             raw,n=generate(tokens);torch.cuda.synchronize()
             records.append({**record_fields(row),'raw':raw,**interpret(raw,cat),
                             'latency_ms':(time.perf_counter()-start)*1000,'input_tokens':len(tokens),'generated_tokens':n})
+            state['meta']=metadata();write_json(journal_path,state)
         metrics=evaluate_records(records,cat)
-        meta={'load_seconds':load_seconds,'stage_seconds':time.perf_counter()-t,
-              'peak_allocated_gib':torch.cuda.max_memory_allocated()/2**30,
-              'peak_reserved_gib':torch.cuda.max_memory_reserved()/2**30,
-              'max_input_tokens':max(map(len,encoded)), 'mean_input_tokens':sum(map(len,encoded))/len(encoded), 'include_catalog':include_catalog, 'latency_scope':'warm greedy, generation + decode; tokenization excluded'}
+        meta=metadata()
         result={'signature':signature,'metrics':metrics,'meta':meta,'records':records}
         write_json(result_file,result)
+        journal_path.unlink(missing_ok=True)
         return result
     finally:
         del model,fmt
@@ -217,14 +232,26 @@ def train_adapter(spec,revision,method,train_rows,dev_rows,cat,prompt,cfg,out,*,
         raise ValueError('Training config changed; choose new run name')
     if done_file.exists():
         result=read_json(done_file)
-        if not (adapter/'adapter_config.json').is_file() or result['signature']!=signature:
-            raise ValueError('Completed adapter missing or config mismatch')
+        if result['signature']!=signature:raise ValueError('Completed adapter config mismatch')
+        adapter_digest(adapter)
         return result
     if adapter.exists():
-        raise RuntimeError('Incomplete export found; inspect/remove it before resuming')
+        marker=adapter/'tuning_completion.json'
+        if marker.is_file():
+            result=read_json(marker)
+            if result['signature']!=signature:raise ValueError('Recovered adapter config mismatch')
+            adapter_digest(adapter);write_json(done_file,result);return result
+        raise RuntimeError('Incomplete adapter export found; move it to a backup location before resuming')
+    staging=out/'adapter_exporting'
+    if staging.exists():
+        marker=staging/'tuning_completion.json'
+        if marker.is_file():
+            result=read_json(marker)
+            if result['signature']!=signature:raise ValueError('Recovered staging config mismatch')
+            adapter_digest(staging);staging.rename(adapter);write_json(done_file,result);return result
+        raise RuntimeError('Incomplete adapter_exporting directory: move it to backup, then resume from a complete checkpoint')
     checkpoints=out/'checkpoints'
-    if checkpoints.exists() and any(checkpoints.glob('checkpoint-*')) and not resume:
-        raise RuntimeError('Existing checkpoints; explicitly set RESUME=True or use a new run')
+    checkpoint=resume_checkpoint(checkpoints,resume)
     write_json(sig_file,signature)
     set_seed(cfg['seed']);release_gpu();torch.cuda.reset_peak_memory_stats()
     start=time.perf_counter();model=fmt=trainer=None
@@ -266,15 +293,19 @@ def train_adapter(spec,revision,method,train_rows,dev_rows,cat,prompt,cfg,out,*,
                     control.should_save=True
                 return control
         trainer=Trainer(model=model,args=args,train_dataset=train_tokens,eval_dataset=dev_tokens,data_collator=collate,callbacks=[SaveLast()])
-        trainer.train(resume_from_checkpoint=True if resume and any(checkpoints.glob('checkpoint-*')) else None)
-        trainer.save_model(str(adapter));fmt.tokenizer.save_pretrained(str(adapter))
-        if spec['family']=='gemma3':fmt.renderer.save_pretrained(str(adapter))
+        trainer.train(resume_from_checkpoint=checkpoint)
+        trainer.save_model(str(staging));fmt.tokenizer.save_pretrained(str(staging))
+        if spec['family']=='gemma3':fmt.renderer.save_pretrained(str(staging))
         result={'signature':signature,'train_seconds':time.perf_counter()-start,
                 'peak_allocated_gib':torch.cuda.max_memory_allocated()/2**30,
                 'peak_reserved_gib':torch.cuda.max_memory_reserved()/2**30,
                 'train_n':len(train_rows),'dev_n':len(dev_rows),'max_train_tokens':max(len(r['input_ids']) for r in train_tokens), 'mean_train_tokens':sum(len(r['input_ids']) for r in train_tokens)/len(train_tokens),'best_checkpoint':trainer.state.best_model_checkpoint,
                 'best_eval_loss':trainer.state.best_metric,'trainable_parameters':sum(p.numel() for p in model.parameters() if p.requires_grad)}
-        write_json(out/'loss_history.json',trainer.state.log_history);write_json(done_file,result)
+        write_json(out/'loss_history.json',trainer.state.log_history)
+        adapter_digest(staging)
+        write_json(staging/'tuning_completion.json',result)
+        staging.rename(adapter)
+        write_json(done_file,result)
         return result
     finally:
         del trainer,model,fmt

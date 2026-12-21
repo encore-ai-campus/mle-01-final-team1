@@ -47,7 +47,7 @@ if args == ['-m', 'venv', '.venv']:
     def test_shared_location_and_idempotence(self):
         first = self.setup()
         self.assertEqual(first.returncode, 0, first.stderr)
-        self.assertEqual((self.root / '.env').read_text(), 'OPENAI_API_KEY=\n')
+        self.assertEqual((self.root / '.env').read_bytes(), (self.root / '.env.example').read_bytes())
         self.assertTrue((self.root / '.venv/bin/python').is_file())
         self.assertFalse((self.child / '.venv').exists())
         self.assertFalse((self.child / '.env').exists())
@@ -59,10 +59,10 @@ if args == ['-m', 'venv', '.venv']:
         install = next(c for c in self.calls() if '-r' in c['args'])
         self.assertEqual(install['args'][-1], str(self.root / 'requirements.txt'))
         self.assertFalse(any('test_primary' in c['args'] for c in self.calls()))
-        (self.root / '.env').write_text('OPENAI_API_KEY=test-preserved\n')
+        (self.root / '.env').write_text('OPENAI_API_KEY=test-preserved\nOPENAI_MODEL=mock-model\nOTHER=keep\n')
         second = self.setup(cwd=self.root.parent)
         self.assertEqual(second.returncode, 0, second.stderr)
-        self.assertEqual((self.root / '.env').read_text(), 'OPENAI_API_KEY=test-preserved\n')
+        self.assertEqual((self.root / '.env').read_text(), 'OPENAI_API_KEY=test-preserved\nOPENAI_MODEL=mock-model\nOTHER=keep\n')
         self.assertEqual(sum(c['args'] == ['-m','venv','.venv'] for c in self.calls()), 1)
 
     def test_override_hf_home(self):

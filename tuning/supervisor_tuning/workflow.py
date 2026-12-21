@@ -2,6 +2,10 @@
 from __future__ import annotations
 import os
 import re
+import math
+from contextlib import contextmanager
+from runtime_config import env_setting, resolve_config, config_issues
+from run_recovery import failure_hint,exclusive_action
 from pathlib import Path
 from primary_data import (load_catalog,read_json,write_json,hash_file,hash_value,validate_rows,
                           check_isolation,stratified_subset,stratified_smoke,output_prompt,equivalent,ids,compact,routing_schema,
@@ -11,15 +15,10 @@ ROOT=Path(__file__).resolve().parent
 
 
 def load_api_key(root=ROOT, environ=None):
-    """Only read OPENAI_API_KEY from tuning/.env, with process env fallback.
-    No load_dotenv on the repo root and no other environment values imported.
-    """
-    from dotenv import dotenv_values
-    env=Path(root).parent/'.env'
-    value=(dotenv_values(env,interpolate=False).get('OPENAI_API_KEY') if env.is_file() else None)
-    key=(value or (os.environ if environ is None else environ).get('OPENAI_API_KEY','')).strip()
+    """Read only the shared key; never load the repo/backend .env."""
+    key=env_setting(root,'OPENAI_API_KEY',environ)
     if not key:
-        raise ValueError('Set OPENAI_API_KEY in tuning/.env (copy tuning/.env.example).')
+        raise ValueError('OPENAI_API_KEY missing: edit tuning/.env or run prepare_run.py --configure.')
     return key
 
 
@@ -42,8 +41,32 @@ def _freeze(path,value):
 
 
 def validate_config(cfg,models,methods):
+    required=('run_name','smoke','openai_model','openai_reasoning_effort','openai_temperature',
+              'openai_strict_additional','openai_max_tokens','seed','max_length','max_new_tokens',
+              'dev_limit','pilot_train_limit','pilot_max_steps','pilot_epochs','final_epochs',
+              'batch_size','grad_accum','learning_rate','lora_dropout','top_k','gpu_hourly_usd','license_reviewed')
+    missing=[key for key in required if key not in cfg]
+    if missing:raise ValueError('Missing run config fields: '+', '.join(missing))
     _safe_name(cfg['run_name'])
+    for key in ('smoke','openai_strict_additional'):
+        if type(cfg[key]) is not bool:raise ValueError(key+' must be boolean')
+    for key in ('openai_max_tokens','max_length','max_new_tokens','pilot_train_limit','pilot_epochs','final_epochs','batch_size','grad_accum','top_k'):
+        if type(cfg[key]) is not int or cfg[key]<1:raise ValueError(key+' must be a positive integer')
+    for key in ('seed','pilot_max_steps'):
+        if type(cfg[key]) is not int:raise ValueError(key+' must be an integer')
+    if cfg['seed']<0:raise ValueError('seed must be nonnegative')
+    if type(cfg.get('checkpoint_steps',50)) is not int or cfg.get('checkpoint_steps',50)<1:raise ValueError('checkpoint_steps must be positive integer')
+    if cfg['dev_limit'] is not None and (type(cfg['dev_limit']) is not int or cfg['dev_limit']<1):raise ValueError('dev_limit must be null or positive integer')
+    if not isinstance(cfg['openai_model'],str) or any(c.isspace() for c in cfg['openai_model']):raise ValueError('Use a valid API model ID (no whitespace)')
+    if not isinstance(cfg['license_reviewed'],list) or any(not isinstance(x,str) for x in cfg['license_reviewed']):raise ValueError('license_reviewed must be a list of model keys')
+    for key in ('learning_rate','lora_dropout','openai_temperature','gpu_hourly_usd'):
+        v=cfg[key]
+        if v is None and key in ('openai_temperature','gpu_hourly_usd'):continue
+        if type(v) not in (int,float) or not math.isfinite(v):raise ValueError(key+' must be a finite number')
+    if cfg['learning_rate']<=0 or not 0<=cfg['lora_dropout']<1:raise ValueError('Invalid learning rate/dropout')
+    if cfg['openai_temperature'] is not None and not 0<=cfg['openai_temperature']<=2:raise ValueError('Invalid API temperature')
     for table in (models,methods):
+        if not isinstance(table,list) or any(not isinstance(item,dict) or 'key' not in item for item in table):raise ValueError('Model/method config must be a list of objects with key')
         keys=[_safe_name(x['key']) for x in table]
         if not keys or len(keys)!=len(set(keys)):raise ValueError('Duplicate/empty config keys')
     if not 1<=cfg['top_k']<=len(models):raise ValueError('top_k')
@@ -56,15 +79,18 @@ def validate_config(cfg,models,methods):
     if cfg['smoke'] and (cfg['dev_limit'] is None or cfg['dev_limit']<12 or cfg['pilot_max_steps']<1):
         raise ValueError('Smoke requires explicit dev limit and pilot step cap')
     if cfg['gpu_hourly_usd'] is not None and cfg['gpu_hourly_usd']<0:raise ValueError('GPU price')
+    if any(not all(k in m for k in ('quantization','rank','alpha')) for m in methods):raise ValueError('Incomplete method config')
     if not any(m['key']=='lora16' and m['quantization']=='bf16' for m in methods):raise ValueError('Missing common pilot method lora16')
-    if any(m['family'] not in ('causal','gemma3') for m in models):raise ValueError('Unsupported model family')
-    if any(m['quantization'] not in ('bf16','nf4') or m['rank']<1 or m['alpha']<1 for m in methods):raise ValueError('Unsupported method')
+    if any(not all(k in m for k in ('id','revision','family','nonthinking','license_review')) for m in models):raise ValueError('Incomplete model config')
+    if any(m['family'] not in ('causal','gemma3') or not isinstance(m['id'],str) or not m['id'].strip() or not isinstance(m['revision'],str) or not m['revision'].strip() or type(m['nonthinking']) is not bool or type(m['license_review']) is not bool for m in models):raise ValueError('Unsupported model config')
+    if not set(cfg['license_reviewed'])<={m['key'] for m in models}:raise ValueError('license_reviewed contains unknown model keys')
+    if any(m['quantization'] not in ('bf16','nf4') or type(m['rank']) is not int or type(m['alpha']) is not int or m['rank']<1 or m['alpha']<1 for m in methods):raise ValueError('Unsupported method')
 
 
 class Workflow:
     def __init__(self, root=ROOT, *, freeze=True):
         self.root=Path(root).resolve();self.data=self.root/'data'
-        self.cfg=read_json(self.root/'configs/run.json')
+        self.cfg=resolve_config(self.root)
         self.models=read_json(self.root/'configs/models.json');self.methods=read_json(self.root/'configs/training.json')
         validate_config(self.cfg,self.models,self.methods)
         self.model_map={m['key']:m for m in self.models};self.method_map={m['key']:m for m in self.methods}
@@ -94,51 +120,87 @@ class Workflow:
         self.experiment={'config':self.cfg,'models':self.models,'methods':self.methods,'data_sha256':self.hashes,
             'catalog_hash':hash_value(self.cat),'prompt_hash':hash_value(self.prompt),'baseline_prompt_hash':hash_value(self.baseline_prompt),
             'protocol':'learned_no_catalog_v2','extension_sha256':self.extension_hashes,
-            'code_sha256':{name:hash_file(ROOT/name) for name in ('primary_data.py','local_model.py','openai_baseline.py','workflow.py','official_eval.py')},
+            'code_sha256':{name:hash_file(ROOT/name) for name in ('primary_data.py','local_model.py','openai_baseline.py','workflow.py','official_eval.py','runtime_config.py','run_recovery.py')},
             'official_sha256':hash_file(self.data/'official_primary_source.json'),
             'dev_ids':[r['id'] for r in self.dev],'pilot_ids':[r['id'] for r in self.pilot]}
-        if freeze:
-            if not self.cfg['openai_model'].strip():raise ValueError('Set openai_model before starting the experiment')
-            missing=[m['key'] for m in self.models if m.get('license_review') and m['key'] not in self.cfg['license_reviewed']]
-            if missing:raise ValueError('Review license/access terms before starting: '+', '.join(missing))
-            self.out.mkdir(parents=True,exist_ok=True)
-            _freeze(self.out/'experiment.json',self.experiment)
         os.environ.setdefault('HF_HOME',str(self.root.parent/'hf_cache'))
+        self.check_compatible()
+        if freeze:self.start()
+
+    def check_compatible(self):
+        frozen=self.out/'experiment.json'
+        if not frozen.is_file() and any((self.out/name).exists() for name in ('api','base','pilots','final','shortlist.json','final_choice.json','model_revisions.json')):
+            raise ValueError('Existing results have no frozen experiment metadata. Choose a NEW RUN_NAME; no results were changed.')
+        if frozen.is_file() and read_json(frozen)!=self.experiment:
+            raise ValueError(f'{self.cfg["run_name"]}: frozen run differs from current config/code/data. Choose a NEW RUN_NAME. No previous results were changed.')
+
+    @contextmanager
+    def execution(self):
+        from filelock import FileLock,Timeout
+        self.out.mkdir(parents=True,exist_ok=True)
+        if not hasattr(self,'_execution_lock'):self._execution_lock=FileLock(str(self.out/'.execution.lock'),timeout=0)
+        try:
+            with self._execution_lock.acquire(timeout=0):yield
+        except Timeout as exc:raise RuntimeError('Another active stage holds the run lock; do not execute this run concurrently') from exc
+
+    @exclusive_action
+    def start(self):
+        """Freeze only when an actual stage/confirmation is requested."""
+        self.check_compatible()
+        if resolve_config(self.root)!=self.cfg:raise ValueError('Run config changed; reload notebook before executing stages')
+        if not self.cfg['openai_model'].strip():
+            raise ValueError('OPENAI_MODEL missing: set tuning/.env or run prepare_run.py --configure, then reload the notebook.')
+        self.out.mkdir(parents=True,exist_ok=True)
+        _freeze(self.out/'experiment.json',self.experiment)
+        return self
+
+    def readiness(self):
+        return config_issues(self.root,self.cfg,self.models)
 
     def _model_revision(self,key):
-        from huggingface_hub import model_info
         spec=self.model_map[key];path=self.out/'model_revisions.json'
+        if spec.get('license_review') and key not in self.cfg['license_reviewed']:
+            raise RuntimeError(f'{key}: review model license/access terms first; configure a new run if already frozen, or explicitly exclude the blocked candidate')
         revisions=read_json(path) if path.exists() else {}
         if key in revisions:return revisions[key]
-        if spec.get('license_review') and key not in self.cfg['license_reviewed']:
-            raise RuntimeError(f'{key}: review model license/access terms and add key to license_reviewed before starting a new run')
+        from huggingface_hub import model_info
         sha=model_info(spec['id'],revision=spec['revision']).sha
         if not sha:raise RuntimeError('Unable to resolve model revision')
         revisions[key]=sha;write_json(path,revisions);return sha
 
+    @exclusive_action
     def preflight(self,keys=None):
+        self.start()
         from local_model import gpu_preflight,tokenizer_preflight
-        result={'gpu':gpu_preflight(),'models':{}}
+        path=self.out/'preflight.json'
+        old=read_json(path) if path.is_file() else {}
+        result={'gpu':gpu_preflight(),'models':old.get('models',{})}
         for key in (keys if keys is not None else self.model_map):
+            if self.excluded('base',key):
+                print('Explicitly excluded:',key);continue
             try:
                 result['models'][key]={'ok':True,'tokens':tokenizer_preflight(self.model_map[key],self._model_revision(key),self.cat,self.baseline_prompt,self.prompt,self.cfg,self.dev,self.pilot if self.cfg['smoke'] else self.splits['train'])}
             except (RuntimeError,ValueError,OSError,ImportError) as exc:
                 result['models'][key]={'ok':False,'error_type':type(exc).__name__}
                 self.record_failure('base',key,exc)
-                print('Preflight failed:',key,type(exc).__name__,str(exc)[:500])
-        write_json(self.out/'preflight.json',result)
+                print('Preflight failed:',key,type(exc).__name__,failure_hint(exc))
+            write_json(path,result)
+        write_json(path,result)
         return result
 
+    @exclusive_action
     def api(self,split='dev',strict=False):
+        self.start()
         from openai_baseline import run_openai_eval
         from tqdm.auto import tqdm
         if not self.cfg['openai_model'].strip():raise ValueError('Set actual openai_model in configs/run.json')
         rows=self._rows(split);tag=f'openai_{"strict" if strict else "free"}_{split}'
+        prior=self.api_metrics('dev',strict)[1] if split!='dev' else None
         _,metrics,meta=run_openai_eval(rows,self.cat,self.production_prompt if strict else self.baseline_prompt,self.out/'api',tag,
             model=self.cfg['openai_model'],api_key=load_api_key(self.root),strict=strict,max_tokens=self.cfg['openai_max_tokens'],
-            temperature=self.cfg['openai_temperature'],reasoning_effort=self.cfg['openai_reasoning_effort'],progress=lambda rows:tqdm(rows,desc=tag))
+            temperature=self.cfg['openai_temperature'],reasoning_effort=self.cfg['openai_reasoning_effort'],progress=lambda rows:tqdm(rows,desc=tag),
+            expected_resolved_model=prior['resolved_model'] if prior else None)
         if split!='dev':
-            prior=read_json(self.out/'api'/f'openai_{"strict" if strict else "free"}_dev_metadata.json')
             if prior['resolved_model']!=meta['resolved_model']:raise RuntimeError('OpenAI revision differs from dev; do not compare as same model')
         return metrics
 
@@ -154,7 +216,9 @@ class Workflow:
             return rows
         raise ValueError('split')
 
+    @exclusive_action
     def base(self,key,split='dev'):
+        self.start()
         from local_model import evaluate_local
         rows=self._rows(split)
         return evaluate_local(self.model_map[key],self._model_revision(key),'bf16',None,rows,self.cat,self.baseline_prompt,self.cfg,
@@ -193,6 +257,7 @@ class Workflow:
         path=self.out/'exclusions.json'
         return f'{stage}/{key}' in (read_json(path) if path.is_file() else {})
 
+    @exclusive_action
     def record_failure(self,stage,key,exc):
         result,lock=self._failure_path(stage,key)
         if result.exists() or lock.exists():return
@@ -201,7 +266,9 @@ class Workflow:
         tag=f'{stage}/{key}';data.setdefault(tag,[]).append({'type':type(exc).__name__})
         write_json(path,data)
 
+    @exclusive_action
     def exclude_failed(self,stage,key,reason):
+        self.start()
         result,lock=self._failure_path(stage,key)
         if result.exists() or lock.exists():raise ValueError('Cannot exclude completed or frozen candidate')
         path=self.out/'failures.json';tag=f'{stage}/{key}'
@@ -211,13 +278,15 @@ class Workflow:
         data[tag]={'reason':reason.strip()};write_json(path,data)
         return data[tag]
 
+    @exclusive_action
     def try_candidate(self,stage,key,fn):
+        self.start()
         if self.excluded(stage,key):
             print('Explicitly excluded:',stage,key);return None
         try:return fn()
         except (RuntimeError,ValueError,OSError,ImportError) as exc:
             self.record_failure(stage,key,exc)
-            print('FAILED:',stage,key,type(exc).__name__,str(exc)[:500]);return None
+            print('FAILED:',stage,key,type(exc).__name__,failure_hint(exc));return None
 
     def benchmark_table(self,require_all=False):
         rows=[]
@@ -234,6 +303,13 @@ class Workflow:
         return rows
 
     def shortlist(self,confirm=False):
+        if confirm:
+            with self.execution():
+                self.start()
+                return self._shortlist(confirm=True)
+        return self._shortlist(confirm=False)
+
+    def _shortlist(self,confirm=False):
         self.benchmark_table(require_all=True)
         ranked=sorted((key for key in self.model_map if not self.excluded('base',key)),key=lambda key:rank_key(self._read_base(key)['metrics']),reverse=True)
         if not ranked:raise RuntimeError('No successful local baseline')
@@ -241,7 +317,9 @@ class Workflow:
         if confirm:_freeze(self.out/'shortlist.json',result)
         return result
 
+    @exclusive_action
     def pilot_train(self,key,method_key,resume=False):
+        self.start()
         from local_model import train_adapter,evaluate_local
         shortlist=read_json(self.out/'shortlist.json')['candidates']
         if key not in shortlist or self.excluded('pilot',key+'/'+method_key):raise ValueError('Model is not eligible for this pilot')
@@ -258,6 +336,13 @@ class Workflow:
         return r,t
 
     def pilot_model(self,confirm=False):
+        if confirm:
+            with self.execution():
+                self.start()
+                return self._pilot_model(confirm=True)
+        return self._pilot_model(confirm=False)
+
+    def _pilot_model(self,confirm=False):
         shortlist=read_json(self.out/'shortlist.json')['candidates']
         eligible=[k for k in shortlist if not self.excluded('pilot',k+'/lora16')]
         if not eligible:raise RuntimeError('No successful common pilot')
@@ -274,16 +359,26 @@ class Workflow:
         return rows
 
     def freeze_final(self,confirm=False):
+        if confirm:
+            with self.execution():
+                self.start()
+                return self._freeze_final(confirm=True)
+        return self._freeze_final(confirm=False)
+
+    def _freeze_final(self,confirm=False):
         winner=self.pilot_model(confirm=False)
         if read_json(self.out/'pilot_model.json')['model_key']!=winner:raise ValueError('Pilot selection changed')
         eligible=[k for k in self.method_map if not self.excluded('pilot',winner+'/'+k)]
+        if not eligible:raise RuntimeError('No eligible successful method pilot')
         method=max(eligible,key=lambda k:rank_key(self._pilot(winner,k)[0]['metrics']))
         decision={'model_key':winner,'model_revision':self._model_revision(winner),'method_key':method,'smoke':self.cfg['smoke'],'inference_protocol':'learned_no_catalog_v2',
                   'basis':'same dev, chosen model pilot with LoRA16/LoRA32/QLoRA16; best raw exact then macro-F1/validity/latency'}
         if confirm:_freeze(self.out/'final_choice.json',decision)
         return decision
 
+    @exclusive_action
     def final_train(self,resume=False):
+        self.start()
         from local_model import train_adapter,evaluate_local
         if self.cfg['smoke']:raise ValueError('Smoke run cannot perform final training or held-out test; create full run')
         choice=read_json(self.out/'final_choice.json');key=choice['model_key'];method=self.method_map[choice['method_key']];spec=self.model_map[key]
@@ -315,7 +410,9 @@ class Workflow:
             raise ValueError('Matched base precision/adapter mismatch')
         return result
 
+    @exclusive_action
     def final_test(self,split='test'):
+        self.start()
         from local_model import evaluate_local
         if split not in ('test','official'):raise ValueError('Held-out split')
         choice=self._final_ready();key=choice['model_key'];revision=choice['model_revision'];spec=self.model_map[key];method=self.method_map[choice['method_key']]

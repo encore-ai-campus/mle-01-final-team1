@@ -1,5 +1,6 @@
 """Compact reproducible Markdown + CSV reports. No LLM, network, or GPU usage."""
 from pathlib import Path
+from run_recovery import failure_hint
 import csv
 import json
 import zipfile
@@ -39,7 +40,7 @@ def _maybe(path):return read_json(path) if path.is_file() else None
 
 def _saved(w,fn):
     try:return fn(),None
-    except (FileNotFoundError,ValueError) as exc:return None,type(exc).__name__+': '+str(exc)[:200]
+    except (OSError,ValueError,RuntimeError,ImportError) as exc:return None,type(exc).__name__+': '+failure_hint(exc)
 
 
 def detailed(w,split):
@@ -75,6 +76,7 @@ def detailed(w,split):
 
 def stage_report(w,stage):
     if stage not in STAGES:raise ValueError('Unknown report stage')
+    w.check_compatible()
     i=STAGES.index(stage);folder=w.out/'reports';folder.mkdir(parents=True,exist_ok=True)
     lines=[f'# {stage} | {w.cfg["run_name"]}', '',PURPOSES[i], '',
            f'- Profile: {"smoke (not eligible for final test)" if w.cfg["smoke"] else "full"}',
@@ -83,6 +85,8 @@ def stage_report(w,stage):
            '- Data: synthetic core + partition-local composition extensions; official source oracles are review_required, not verified real-user traffic.',
            f'- Frozen experiment: {"yes" if (w.out/"experiment.json").exists() else "preview"}', '']
     notes=[];data={'stage':stage,'protocol':'learned_no_catalog_v2','run_name':w.cfg['run_name']}
+    data['readiness']=w.readiness()
+    if data['readiness']:lines+=['## Configuration warnings']+['- '+x for x in data['readiness']]+['']
     if i==0:
         rows=[]
         for name,c in {**w.coverage,'selected_dev':coverage(w.dev,w.cat),'pilot_train':coverage(w.pilot,w.cat)}.items():
@@ -134,12 +138,25 @@ def stage_report(w,stage):
         usage=[]
         for f in sorted((w.out/'api').glob('*_metadata.json')):
             m=read_json(f);u=m.get('usage',{})
-            usage.append({'stage':f.stem.replace('_metadata',''),'resolved_model':m.get('resolved_model'),'n':m.get('n'),
+            usage.append({'stage':f.stem.replace('_metadata',''),'status':'completed','resolved_model':m.get('resolved_model'),'n':m.get('n'),
                           'input_tokens':u.get('input_tokens'),'output_tokens':u.get('output_tokens'),'cached_input_tokens':u.get('cached_input_tokens'),'reasoning_tokens':u.get('reasoning_tokens')})
-        data['api_usage']=usage;lines+=['','## Recorded API usage']+_table(usage,['stage','resolved_model','n','input_tokens','output_tokens','cached_input_tokens','reasoning_tokens'])
+        for f in sorted((w.out/'api').glob('*_journal.json')):
+            tag=f.stem.removesuffix('_journal')
+            if (f.parent/f'{tag}_metadata.json').is_file():continue
+            records=read_json(f).get('records',[])
+            if not records:continue
+            token_names=('input_tokens','output_tokens','cached_input_tokens','reasoning_tokens')
+            usage.append({'stage':tag,'status':'partial journal','resolved_model':records[0].get('resolved_model'),'n':len(records),**{k:sum(r['usage'][k] for r in records) if all(r.get('usage',{}).get(k) is not None for r in records) else None for k in token_names}})
+        for f in sorted((w.out/'api').glob('*_revision_conflict.json')):
+            v=read_json(f);u=v.get('usage',{})
+            usage.append({'stage':f.stem.removesuffix('_revision_conflict'),'status':'rejected revision','resolved_model':v.get('actual_model'),'n':1,**{k:u.get(k) for k in ('input_tokens','output_tokens','cached_input_tokens','reasoning_tokens')}})
+        data['api_usage']=usage;lines+=['','## Recorded API usage']+_table(usage,['stage','status','resolved_model','n','input_tokens','output_tokens','cached_input_tokens','reasoning_tokens'])
+        lines+=['Interrupted transport requests may have been billed without a recorded response; token totals are recorded usage, not a billing statement.']
     failures=_maybe(w.out/'failures.json');exclusions=_maybe(w.out/'exclusions.json')
-    data.update(failures=failures,exclusions=exclusions,notes=notes)
+    events=_maybe(w.out/'stage_events.json') or []
+    data.update(failures=failures,exclusions=exclusions,notes=notes,stage_events=events)
     lines+=['','## Failures and explicit exclusions',_cell(failures or 'None recorded'),_cell(exclusions or 'None approved')]
+    if events:lines+=['','## Recent stage errors']+_table(events[-10:],['time','stage','error_type','hint'])
     if notes:lines+=['','## Pending / unavailable']+['- '+n for n in notes]
     lines+=['','No unmeasured score is imputed. This is an isolated first-stage decision evaluation; no downstream extraction, execution or financial-answer validation.']
     path=folder/(stage+'.md');path.write_text('\n'.join(lines)+'\n',encoding='utf-8');write_json(folder/(stage+'.json'),data)
@@ -159,7 +176,8 @@ def export_adapter(w):
               'adapter_hash':w._verified_adapter_hash,'server_registry_hash':hash_value(w.cat),'production_integration_validated':False}
     write_json(w.out/'inference_contract.json',contract)
     path=w.out/'adapter_export.zip'
-    with zipfile.ZipFile(path,'w',compression=zipfile.ZIP_DEFLATED) as z:
+    tmp=path.with_suffix('.zip.tmp')
+    with zipfile.ZipFile(tmp,'w',compression=zipfile.ZIP_DEFLATED) as z:
         for f in (w.out/'final/adapter').rglob('*'):
             if f.is_file():z.write(f,f.relative_to(w.out))
         for f in [w.out/'inference_contract.json',w.out/'experiment.json',w.out/'model_revisions.json',w.out/'final_choice.json',w.out/'final/training_result.json',w.out/'final/loss_history.json',w.out/'official_projection.json']:
@@ -172,4 +190,7 @@ def export_adapter(w):
             z.write(Path(__file__).resolve().parent/name,'inference/'+name)
         z.writestr('inference_prompt.txt',LEARNED_PROMPT+'\n')
         z.writestr('integration.txt','Primary only. Use inference_contract.json; never append catalog descriptions. Catalog is for server validation only. Extraction/runtime unchanged. Production integration not validated.\n')
+    with zipfile.ZipFile(tmp) as z:
+        if z.testzip() is not None:raise ValueError('Adapter export CRC error')
+    tmp.replace(path)
     return path
