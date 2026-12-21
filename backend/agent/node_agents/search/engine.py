@@ -17,7 +17,7 @@ from agent.contracts.search_spec import (
     delegated, executable_request, merge_delegated,
 )
 from agent.contracts.retrieval import fact_matches_target
-from .validation import filter_and_order, enrich_policy_benefits, validate_facts, validate_constraint_checks
+from .validation import filter_and_order, enrich_policy_benefits, validate_facts, validate_constraint_checks, organization_applicant
 from .retrieval_stability import order_policy_hits, policy_amount_order_requested
 from .catalog_conditions import KEY as CATALOG_CONDITIONS, SCOPE as CATALOG_SCOPE, catalog_records, unresolved_eligibility, grounded_review_checks
 
@@ -731,6 +731,9 @@ class SearchAgent:
             chosen=[]
             for item in selected:
                 h=by_id[item['source_id']]
+                # 기업·기관이 신청·수혜하는 정책(채용 기업 지원금, 기관 설치·운영 등)은 개인 추천이 아니다.
+                if self.domain=='policy' and organization_applicant(h,item):
+                    warnings.append('APPLICANT_NOT_INDIVIDUAL'); continue
                 ok,notes=validate_constraint_checks(h,item,spec,self.domain)
                 if not ok:
                     warnings.append('REQUIRED_TEXT_CONSTRAINT_UNVERIFIED_OR_FAILED'); continue

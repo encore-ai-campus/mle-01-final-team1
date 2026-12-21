@@ -473,3 +473,31 @@ def test_fact_field_completion_leaves_id_and_record_targets_unchanged():
     assert _complete_fact_fields(named)['fact_fields']==['rate_options','product_name']
     rec={'mode':'recommendations','product_types':['savings']}
     assert _complete_fact_fields(rec) is rec
+
+
+def test_policy_for_organizations_is_dropped_only_with_grounded_quote():
+    # 채용 기업에 지급하는 지원금, 기관 설치·운영 사업은 개인 추천이 아니다(2·3차 평가에서 반복 선택).
+    # 선택기가 기업·기관으로 판단해도 근거 인용이 원문에 없으면 쓰지 않고 후보를 유지한다.
+    db=FakeNeo4j(policies=[policy('policy-a',0.9,'local-a','중소기업에 신규채용시 1인당 월 70만원 지급'),
+                           policy('policy-b',0.8,'local-a','청년 본인에게 월세 20만원 지원'),
+                           policy('policy-c',0.7,'local-a','청년 취업 상담 제공')],book=BOOK)
+    def review(ctx):
+        def applicant(h):
+            ref=next(t['evidence_ref'] for t in h['review_text'] if '지급' in t['text'] or '지원' in t['text'] or '제공' in t['text'])
+            return {'policy-a':{'type':'organization','quote':'중소기업에 신규채용시','evidence_ref':ref},
+                    'policy-b':{'type':'individual','quote':'청년 본인에게','evidence_ref':ref},
+                    'policy-c':{'type':'organization','quote':'원문에 없는 문구','evidence_ref':ref}}[h['source_id']]
+        return {'mode':'recommendations','needed_fields':[],'selected':[
+            {'source_id':h['source_id'],'reason':'fixture','review_checks':[],'constraint_checks':[],'applicant':applicant(h)}
+            for h in ctx['hits']]}
+    result=fixed_agent(build_policy_agent,db,review).invoke(payload('policy',{'mode':'recommendations','semantic_query':'청년 지원'},limit=3))
+    assert result['status']=='completed',result
+    assert [c['policy_id'] for c in result['data']['candidates']]==['policy-b','policy-c']
+    assert 'APPLICANT_NOT_INDIVIDUAL' in result['warnings']
+
+
+def test_policy_selector_schema_requires_applicant_but_product_schema_does_not():
+    from agent.node_agents.search.selector import POLICY_SCHEMA, SCHEMA
+    policy_item=POLICY_SCHEMA['properties']['selected']['items']; product_item=SCHEMA['properties']['selected']['items']
+    assert 'applicant' in policy_item['required'] and policy_item['properties']['applicant']['properties']['type']['enum']==['individual','organization','unclear']
+    assert 'applicant' not in product_item['properties'] and 'applicant' not in product_item['required']
