@@ -68,6 +68,22 @@ class SearchRetrievalTests(unittest.TestCase):
         self.assertNotIn('12800', r.region_terms(['광주'], book)[1])
         self.assertIn('12330', r.region_terms(['광주'], book)[1])
 
+    def test_district_name_without_suffix_matches_when_unambiguous(self):
+        # Y-009: 플래너가 지역을 "용인"으로 써서 지역 코드가 0개가 되고 지역 정책 채널이 꺼졌다.
+        from pathlib import Path
+        from agent.node_agents.search.retrieval_stability import load_region_codebook
+        book = load_region_codebook(Path(__file__).resolve().parents[1] / 'config' / 'policy_regions_seoul_2026.json')
+        full = r.region_terms(['경기도 용인시'], book)[1]
+        self.assertTrue(full)
+        self.assertEqual(r.region_terms(['용인'], book)[1], full)
+        self.assertEqual(r.region_terms(['경기 용인'], book)[1], full)
+        self.assertIn('용인시', r.region_terms(['용인'], book)[0])
+        # 같은 이름이 두 시도에 있으면(강원·경남 고성군) 어느 쪽인지 모르므로 맞추지 않는다.
+        self.assertEqual(r.region_terms(['고성'], book)[1], [])
+        self.assertEqual(r.region_terms(['경남 고성'], book)[1], r.region_terms(['경남 고성군'], book)[1])
+        # 시도 약칭은 지금처럼 시도로 해석한다(광주 → 광주광역시, 경기 광주시 아님).
+        self.assertEqual(r.region_terms(['광주'], book)[1], r.region_terms(['광주광역시'], book)[1])
+
     def test_city_includes_district_codes_used_by_national_policies(self):
         from pathlib import Path
         from agent.node_agents.search.retrieval_stability import load_region_codebook
@@ -291,6 +307,23 @@ class SearchRetrievalTests(unittest.TestCase):
              patch.object(searcher, '_run', return_value=details):
             hits, _, _, _ = searcher._policy_lexical(req, 'hybrid')
         self.assertEqual([h['source_id'] for h in hits], ['incheon-startup', 'kw-nationwide'])
+
+    def test_local_vector_candidates_do_not_use_up_the_shared_detail_budget(self):
+        # 지역 채널 후보는 앞에 정렬된다. 공용 상세 조회 상한을 쓰면 채널을 키울수록
+        # 키워드·전국 벡터 후보가 상세 조회에서 통째로 밀려난다.
+        searcher = self._yeonsu_searcher()
+        local_items = [(f'local-{i:02d}', ['28185']) for i in range(r.LOCAL_VECTOR_POOL)]
+        vector_items = [(f'vec-{i:02d}', ['28185', '11440']) for i in range(r.base.POLICY_DETAIL_MAX)]
+        local_rows, _ = self._policy_rows(*local_items)
+        vector_rows, _ = self._policy_rows(*vector_items)
+        _, details = self._policy_rows(*local_items, *vector_items)
+        with patch.object(searcher, '_vector_rows', return_value=(vector_rows, False)), \
+             patch.object(searcher, '_local_vector_rows', return_value=(local_rows, False)), \
+             patch.object(searcher, '_run', return_value=details) as run:
+            searcher._policy_lexical(self._hybrid_request(), 'hybrid')
+        read = run.call_args_list[-1].kwargs['ids']
+        self.assertEqual(len(read), r.LOCAL_VECTOR_POOL + r.base.POLICY_DETAIL_MAX)
+        self.assertEqual(sum(pid.startswith('vec-') for pid in read), r.base.POLICY_DETAIL_MAX)
 
     def test_local_vector_channel_failure_keeps_other_results(self):
         searcher = self._yeonsu_searcher()

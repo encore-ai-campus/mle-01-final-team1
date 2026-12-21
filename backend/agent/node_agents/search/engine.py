@@ -89,6 +89,9 @@ def _check(condition: dict, profile: dict) -> str:
     return "matched" if (actual >= expected if op == "min" else actual <= expected) else "not_matched"
 
 
+POLICY_OPEN_ENDED_CHECK = "신청 종료일이 공시되지 않아 현재 모집 여부 확인 필요"
+
+
 def _eligibility(hit: dict, profile: dict) -> dict:
     checks = [{**{k: c[k] for k in ("field", "op", "value", "label", "evidence_ref")},
                "status": _check(c, profile)} for c in hit["conditions"]]
@@ -104,6 +107,12 @@ def _eligibility(hit: dict, profile: dict) -> dict:
             unknown.append("현재 신청·판매 여부 확인 필요")
     else:
         unknown.extend(catalog_unknown)  # availability is a separate field
+    if (hit.get("domain") == "policy" and hit["availability"] in ("active", "unknown")
+            and not (hit.get("key_attributes") or {}).get("application_end_date")
+            and "현재 신청·판매 여부 확인 필요" not in unknown):
+        # 신청 종료일이 공시되지 않은 정책(대부분 '상시')은 지금 모집 중인지 근거가 없다.
+        # 나이·지역이 맞아도 '가능'으로 확정하지 않는다.
+        unknown.append(POLICY_OPEN_ENDED_CHECK)
     region = (hit.get("key_attributes") or {}).get("region_match") or {}
     if region.get("status") == "different_area":
         # Coverage outside the user's area is not a proven residence rule: check, never reject.
@@ -383,6 +392,28 @@ def _interpretation_needed(spec):
     return any(t['kind'].endswith('_name') for t in spec.get('targets', []))
 
 
+# 정책 카탈로그에는 'eligibility_conditions' 값이 따로 없다. 자격 정보는 이 필드들에 있다.
+_POLICY_ELIGIBILITY_FIELDS = ('min_age', 'max_age', 'income_condition_note')
+_NAME_FIELD = {'product_name': 'product_name', 'policy_name': 'policy_name'}
+
+
+def _complete_fact_fields(spec):
+    """이름 지정 사실 조회가 '대상을 찾았다'는 근거 없이 0건이 되지 않게 조회 필드를 채운다.
+
+    - 이름으로 지정한 대상에는 이름 필드를 넣는다. 다른 필드가 모두 비어 있어도 대상
+      확인 사실이 남는다(계획이 'eligibility_conditions'만 요청해 0건이 되던 문제).
+    - 정책의 'eligibility_conditions'는 카탈로그 값이 없으므로 나이·소득 조건 필드를 함께 요청한다.
+    """
+    if spec.get('mode') == 'recommendations' or not isinstance(spec.get('fact_fields'), list):
+        return spec
+    kinds = {t.get('kind') for t in spec.get('targets') or [] if isinstance(t, dict)}
+    extra = [_NAME_FIELD[k] for k in sorted(kinds & set(_NAME_FIELD))]
+    if 'eligibility_conditions' in spec['fact_fields'] and kinds & {'policy_name', 'policy_id'}:
+        extra += list(_POLICY_ELIGIBILITY_FIELDS)
+    fields = list(dict.fromkeys([*spec['fact_fields'], *extra]))[:30]
+    return spec if fields == spec['fact_fields'] else {**spec, 'fact_fields': fields}
+
+
 def _planned_payload(payload, request, spec):
     """The task payload for one planned spec. A Supervisor budget (mode given) is kept as dispatched."""
     out = {**payload, 'search_spec': spec}
@@ -480,6 +511,7 @@ class SearchAgent:
 
     def run_planned(self,payload:dict,request:dict,spec:dict,source:str,config:Any=None,*,plan_errors=(),plan_repairs=())->dict:
         """Execute one planned spec; replan once from the result when nothing was found."""
+        spec=_complete_fact_fields(spec)
         result=self._execute(_planned_payload(payload,request,spec),config)
         executed=spec; warnings=[]
         if self.planner is not None and _recoverable(result):
@@ -494,7 +526,7 @@ class SearchAgent:
             # 실패해 규칙 기본 계획(추천)으로 갔을 때, 재계획이 낸 이름 지정 사실 조회를 버리지 않는다.
             empty=not (result['data'].get('candidates') or result['data'].get('facts'))
             mode_free=not request.get('mode') and empty
-            alternative=next((s for s in retry['specs'] if s!=spec and (mode_free or s['mode']==spec['mode'])),None)
+            alternative=next((s for s in map(_complete_fact_fields,retry['specs']) if s!=spec and (mode_free or s['mode']==spec['mode'])),None)
             if alternative is None: warnings.append('SEARCH_SELF_RECOVERY_NO_ALTERNATIVE')
             else:
                 second=self._execute(_planned_payload(payload,request,alternative),config)

@@ -7,7 +7,9 @@ import pytest
 from agent.contracts.search_spec import delegate_spec
 from agent.node_agents.financial_product_agent.financial_product_agent_main import build_financial_product_agent
 from agent.node_agents.search.engine import FACT_LIMIT
-from agent.node_agents.search.planner import PlanContractIssue, _standalone_spec_schema, _validate_auto_plan
+from agent.node_agents.search.planner import (
+    PlanContractIssue, _standalone_spec_schema, _target_quoted_names, _validate_auto_plan, quoted_names,
+)
 
 
 def _response(spec, profile=None):
@@ -174,6 +176,92 @@ def test_amount_limit_equality_becomes_a_bound():
     assert [(f['field'], f['op']) for f in out['filters']] == [
         ('monthly_limit_krw', 'gte'), ('min_subscription_amount_krw', 'lte'), ('term_months', 'eq')]
     assert repairs == ['PLAN_REPAIRED:AMOUNT_LIMIT_EQ_TO_BOUND']
+
+
+def test_reversed_amount_limit_bound_is_flipped():
+    # P-017: "월 50 안쪽으로"를 월 납입 한도 ≤ 50만 원으로 계획해 한도 미기재 상품이 모두 미확인, 0건이 됐다.
+    spec = {'mode': 'recommendations', 'product_types': ['savings'], 'filters': [
+        {'field': 'monthly_limit_krw', 'op': 'lte', 'value': 500000},
+        {'field': 'min_subscription_amount_krw', 'op': 'gte', 'value': 500000},
+        {'field': 'term_months', 'op': 'lte', 'value': 24}]}
+    repairs = []
+    out = _validate_auto_plan('product', _response(spec), {}, repairs)['search_specs'][0]
+    assert [(f['field'], f['op']) for f in out['filters']] == [
+        ('monthly_limit_krw', 'gte'), ('min_subscription_amount_krw', 'lte'), ('term_months', 'lte')]
+    assert repairs == ['PLAN_REPAIRED:AMOUNT_LIMIT_REVERSED_BOUND']
+
+
+def test_amount_limit_range_is_left_as_written():
+    spec = {'mode': 'recommendations', 'product_types': ['savings'], 'filters': [
+        {'field': 'monthly_limit_krw', 'op': 'gte', 'value': 100000},
+        {'field': 'monthly_limit_krw', 'op': 'lte', 'value': 500000}]}
+    repairs = []
+    out = _validate_auto_plan('product', _response(spec), {}, repairs)['search_specs'][0]
+    assert [f['op'] for f in out['filters']] == ['gte', 'lte'] and repairs == []
+
+
+def test_invalid_benefit_type_is_dropped_and_the_rest_of_the_plan_is_kept():
+    # Y-010: 혜택 유형 하나가 허용 목록 밖이라 계획 전체가 SEARCH_SPEC_INVALID_BENEFIT로 실패했다.
+    spec = {'mode': 'recommendations', 'semantic_query': '청년 이자 지원',
+            'review_focus': ['기혼'],
+            'review_constraints': [
+                {'kind': 'require_benefit_type', 'value': '금리 지원', 'required': True},
+                {'kind': 'exclude_benefit_type', 'value': 'tax_benefit', 'required': False},
+                {'kind': 'join_condition', 'value': '직장인', 'required': True}]}
+    repairs = []
+    out = _validate_auto_plan('policy', _response(spec), {}, repairs)['search_specs'][0]
+    assert out['semantic_query'] == '청년 이자 지원'
+    assert [(c['kind'], c['value']) for c in out['review_constraints']] == [
+        ('exclude_benefit_type', 'tax_benefit'), ('join_condition', '직장인')]
+    assert out['review_focus'] == ['기혼', '원하는 혜택: 금리 지원']
+    assert repairs == ['PLAN_REPAIRED:INVALID_BENEFIT_TYPE_DROPPED']
+
+
+def test_valid_or_aliased_benefit_types_are_not_repaired():
+    spec = {'mode': 'recommendations', 'semantic_query': '청년 이자 지원', 'review_constraints': [
+        {'kind': 'require_benefit_type', 'value': 'interest_support', 'required': True}]}
+    repairs = []
+    out = _validate_auto_plan('policy', _response(spec), {}, repairs)['search_specs'][0]
+    assert out['review_constraints'][0]['value'] == 'interest_subsidy' and 'review_focus' not in out
+    assert repairs == []
+
+
+def test_only_invalid_benefit_type_leaves_no_empty_constraint_list():
+    spec = {'mode': 'recommendations', 'semantic_query': '청년 지원', 'review_constraints': [
+        {'kind': 'exclude_benefit_type', 'value': '대출', 'required': True}]}
+    out = _validate_auto_plan('policy', _response(spec), {}, [])['search_specs'][0]
+    assert 'review_constraints' not in out and out['review_focus'] == ['제외할 혜택: 대출']
+
+
+@pytest.mark.parametrize('text, names', [
+    ("'청년 희망옷장'을 신청할 수 있어요?", ['청년 희망옷장']),
+    ('“청년드림은행(청년재무상담소)”과 「청년  월세」', ['청년드림은행(청년재무상담소)', '청년 월세']),
+    ("I'm 25 and it's my first job", []),
+    ("'123' 원", []),
+])
+def test_quoted_names_are_names_not_contractions_or_numbers(text, names):
+    assert quoted_names(text) == names
+
+
+def test_quoted_name_without_target_becomes_named_facts_lookup():
+    specs = [{'mode': 'recommendations', 'semantic_query': '청년 월세 지원', 'requested_limit': 3},
+             {'mode': 'recommendations', 'semantic_query': '신혼부부 주거 지원'}]
+    repairs = []
+    out = _target_quoted_names('policy', "28살 직장인이에요. '청년 월세지원' 신청할 수 있어요?", None, specs, repairs)
+    assert out[0]['mode'] == 'facts' and out[0]['targets'] == [{'kind': 'policy_name', 'name': '청년 월세지원'}]
+    assert 'semantic_query' not in out[0] and 'requested_limit' not in out[0]
+    assert out[1] == specs[1] and repairs == ['PLAN_REPAIRED:QUOTED_NAME_TO_TARGET']
+
+
+@pytest.mark.parametrize('request_, specs', [
+    ({'mode': 'recommendations'}, [{'mode': 'recommendations', 'semantic_query': '청년 월세'}]),   # Supervisor가 모드를 정함
+    (None, [{'mode': 'facts', 'targets': [{'kind': 'policy_name', 'name': '청년 월세'}],
+             'fact_fields': ['benefits']}]),                                                   # 이미 대상이 있음
+])
+def test_quoted_name_repair_keeps_given_mode_and_existing_targets(request_, specs):
+    repairs = []
+    assert _target_quoted_names('policy', "'청년 월세지원' 알려줘", request_, specs, repairs) == specs
+    assert repairs == []
 
 
 class _RepairingPlanner:

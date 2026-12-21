@@ -11,6 +11,7 @@ from __future__ import annotations
 from copy import deepcopy
 from datetime import date
 import json
+import re
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -18,7 +19,7 @@ from agent.graph.execution_policy import BudgetExceeded, model_open
 
 from agent.contracts.search_spec import (
     FACT_FIELDS, MODES, POLICY_FIELDS, POLICY_SORT, PRODUCT_FIELDS, PRODUCT_SORT,
-    TARGETS, KEYS, REF_FIELDS, SearchSpecError, normalize_spec, spec_schema,
+    BENEFIT_TYPES, TARGETS, KEYS, REF_FIELDS, SearchSpecError, benefit_type, normalize_spec, spec_schema,
 )
 from agent.contracts.retrieval import STRATEGIES
 from .engine import CLARIFICATION_FIELDS, korea_today
@@ -181,6 +182,34 @@ _LEXICAL_STRATEGIES = {'keyword', 'graph', 'hybrid', 'semantic'}
 _AMOUNT_EQ_BOUND = {'monthly_limit_krw': 'gte', 'principal_limit_krw': 'gte', 'min_subscription_amount_krw': 'lte'}
 
 
+def _drop_invalid_benefit_types(domain, spec, repairs):
+    """혜택 유형 조건 하나가 허용 목록 밖이면 계획 전체가 SEARCH_SPEC_INVALID_BENEFIT로 실패한다.
+
+    그 조건만 빼고, 사용자가 말한 내용은 선택기가 볼 수 있게 review_focus 문구로 옮긴다.
+    다른 조건과 검색어는 그대로 둔다. 형식이 깨진 항목은 검증기가 그대로 판단하도록 건드리지 않는다.
+    """
+    reviews = spec.get('review_constraints')
+    if not isinstance(reviews, list):
+        return
+    kept, moved = [], []
+    for c in reviews:
+        if (isinstance(c, dict) and isinstance(c.get('kind'), str) and c['kind'].endswith('_benefit_type')
+                and isinstance(c.get('value'), str) and c['value'].strip()
+                and (domain != 'policy' or benefit_type(c['value']) not in BENEFIT_TYPES)):
+            moved.append(('제외할 혜택: ' if c['kind'].startswith('exclude') else '원하는 혜택: ') + c['value'].strip()[:200])
+        else:
+            kept.append(c)
+    if not moved:
+        return
+    if kept:
+        spec['review_constraints'] = kept
+    else:
+        spec.pop('review_constraints')
+    focus = spec.get('review_focus') if isinstance(spec.get('review_focus'), list) else []
+    spec['review_focus'] = list(dict.fromkeys([*focus, *moved]))[:8]
+    repairs.append('PLAN_REPAIRED:INVALID_BENEFIT_TYPE_DROPPED')
+
+
 def _repair_known_slips(domain, raw, repairs):
     """알려진 계획 형식 실수만 결정적으로 바로잡는다. 그 외는 검증 실패로 둔다.
 
@@ -190,10 +219,12 @@ def _repair_known_slips(domain, raw, repairs):
        (스키마에서 이미 빠져 있으나 엄격 모드가 아니라 드물게 들어올 수 있다)
     ④ 정책 계획의 의미 검색(semantic) + 지역/키워드 → hybrid
     ⑤ 상품 금액 한도 eq → 한도 gte / 최소 가입금액 lte
+    ⑥ 허용 목록 밖의 혜택 유형 조건 → 그 조건만 빼고 값은 검토 참고(review_focus)로 남김
     """
     if not isinstance(raw, dict):
         return raw
     spec = deepcopy(raw)
+    _drop_invalid_benefit_types(domain, spec, repairs)
     retrieval = spec.get('retrieval') if isinstance(spec.get('retrieval'), dict) else None
     if domain == 'product' and retrieval and (retrieval.get('strategy') in POLICY_ONLY_STRATEGIES or 'target_regions' in retrieval):
         if retrieval.get('strategy') in POLICY_ONLY_STRATEGIES:
@@ -215,6 +246,20 @@ def _repair_known_slips(domain, raw, repairs):
             if bound:
                 f['op'] = bound
                 repairs.append('PLAN_REPAIRED:AMOUNT_LIMIT_EQ_TO_BOUND')
+        # "월 50 안쪽으로"를 `monthly_limit_krw lte 500000`(한도가 50만 원 이하인 상품)으로 옮기면
+        # 한도 미기재 상품이 모두 미확인이 되어 0건이 된다. 금액은 사용자가 넣을 돈이므로
+        # 한도는 그 이상, 최소 가입금액은 그 이하여야 한다. 같은 필드에 이미 반대 방향 조건이
+        # 있으면(범위로 쓴 경우) 건드리지 않는다.
+        for f in spec['filters']:
+            if not isinstance(f, dict):
+                continue
+            bound = _AMOUNT_EQ_BOUND.get(f.get('field'))
+            wrong = {'gte': ('lte', 'lt'), 'lte': ('gte', 'gt')}.get(bound, ())
+            if f.get('op') in wrong and not any(
+                    isinstance(g, dict) and g is not f and g.get('field') == f['field'] and g.get('op') in (bound, bound[:2])
+                    for g in spec['filters']):
+                f['op'] = bound
+                repairs.append('PLAN_REPAIRED:AMOUNT_LIMIT_REVERSED_BOUND')
     targets = spec.get('targets')
     if not (isinstance(targets, list) and targets and all(
             isinstance(t, dict) and isinstance(t.get('kind'), str) and t['kind'].endswith('_name') for t in targets)):
@@ -243,6 +288,42 @@ def _repair_known_slips(domain, raw, repairs):
             retrieval['strategy'] = 'exact' if spec['mode'] == 'facts' else 'auto'
         repairs.append('PLAN_REPAIRED:NAMED_TARGET_LEXICAL_DROPPED')
     return spec
+
+
+# ASCII 따옴표는 앞뒤가 영문·숫자면 축약형(I'm, it's)이라 이름으로 보지 않는다.
+_QUOTE_PAIRS = re.compile(r"(?<![A-Za-z0-9])'([^'\n]{2,60})'(?![A-Za-z0-9])|\"([^\"\n]{2,60})\"|‘([^’\n]{2,60})’|“([^”\n]{2,60})”|「([^」\n]{2,60})」|『([^』\n]{2,60})』")
+
+
+def quoted_names(text):
+    """질문에서 따옴표로 묶어 지정한 이름(최대 3개). 숫자·기호만 있는 구절은 이름이 아니다."""
+    names = []
+    for match in _QUOTE_PAIRS.finditer(text if isinstance(text, str) else ''):
+        name = ' '.join(next(g for g in match.groups() if g).split())
+        if len(name) >= 2 and any(ch.isalpha() for ch in name) and name not in names:
+            names.append(name)
+    return names[:3]
+
+
+def _target_quoted_names(domain, question, request, specs, repairs):
+    """따옴표로 지정한 이름이 있는데 계획에 대상이 없으면 첫 계획을 그 이름의 사실 조회로 바꾼다.
+
+    Supervisor가 모드나 대상을 정해 보낸 요청은 그대로 둔다. 실행은 첫 계획만 하므로
+    첫 계획을 바꾸고, 바꾼 결과가 계약을 통과하지 못하면 원래 계획을 유지한다.
+    """
+    names = quoted_names(question)
+    if (not names or not specs or (request or {}).get('mode') or (request or {}).get('targets')
+            or any(sp.get('targets') for sp in specs)):
+        return specs
+    named = deepcopy(specs[0])
+    named['targets'] = [{'kind': f'{domain}_name', 'name': name} for name in names]
+    if named.get('mode') != 'facts':
+        named['mode'] = 'recommendations'  # 이름 지정 대상 + 추천 → 사실 조회로 바로잡는다.
+    try:
+        named = normalize_spec(domain, _repair_known_slips(domain, named, []))
+    except SearchSpecError:
+        return specs
+    repairs.append('PLAN_REPAIRED:QUOTED_NAME_TO_TARGET')
+    return [named, *[sp for sp in specs[1:] if sp != named]]
 
 
 def _validate_auto_plan(domain, data, props, repairs=None):
@@ -405,6 +486,7 @@ class AutoPlanner:
                             self.usage[k] = self.usage.get(k, 0) + v
                 repairs = []
                 plan = _validate_auto_plan(domain, data, props, repairs)
+                plan['search_specs'] = _target_quoted_names(domain, question, request, plan['search_specs'], repairs)
                 self.last_repairs = repairs
                 return {**plan, 'repairs': repairs}
             except BudgetExceeded as exc:
