@@ -1042,7 +1042,7 @@ export default function Chat() {
                           style={{ marginBottom: 16 }}
                         >
                           <div className="card-title">
-                            \uc785\ub825\ud558\uc2e0 \uc0c1\ub2f4 \uc815\ubcf4
+                            입력하신 상담 정보
                           </div>
 
                           <div className="profile-confirmation-grid">
