@@ -4,7 +4,7 @@ import json
 import time
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
-from primary_data import record_fields, primary_input, routing_schema, interpret, evaluate_records, hash_value, read_json, write_json
+from .primary_data import record_fields, primary_input, routing_schema, interpret, evaluate_records, hash_value, read_json, write_json
 
 
 def predict_openai(inp, cat, prompt, *, model, api_key, strict=True, max_tokens=2400,

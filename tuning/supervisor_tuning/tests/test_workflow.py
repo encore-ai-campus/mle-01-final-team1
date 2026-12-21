@@ -3,11 +3,11 @@ import shutil
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from workflow import Workflow, load_api_key, rank_key
-from primary_data import read_json, write_json, hash_value
-from local_model import ChatFormat, render_messages
+from engine.workflow import Workflow, load_api_key, rank_key
+from engine.primary_data import read_json, write_json, hash_value
+from engine.local_model import ChatFormat, render_messages
 
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[1]
 
 class WorkflowTests(unittest.TestCase):
     def setUp(self):
@@ -74,7 +74,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(len(w.dev),398);self.assertEqual(len(w.pilot),600)
         with self.assertRaises(FileNotFoundError):w._final_ready()
     def test_model_roster_and_reasoning(self):
-        from workflow import validate_config
+        from engine.workflow import validate_config
         cfg=self.configure();w=Workflow(self.root,freeze=False)
         self.assertEqual(set(w.model_map),{'qwen4','qwen8','gemma4'})
         self.assertEqual(w.cfg['openai_reasoning_effort'],None)

@@ -3,7 +3,8 @@ Run in the project's backend Python environment. Does not modify repository file
 """
 from pathlib import Path
 import argparse, json, subprocess, sys
-from primary_data import compact,fnv,write_json
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from engine.primary_data import compact,fnv,write_json
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--repo',type=Path,required=True);p.add_argument('--out',type=Path,required=True);a=p.parse_args()

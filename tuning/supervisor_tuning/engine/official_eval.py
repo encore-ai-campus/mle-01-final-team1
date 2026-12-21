@@ -1,6 +1,6 @@
 """Held-out primary-only projection of the repository's official gold oracles."""
 from pathlib import Path
-from primary_data import read_json, compact, fnv, fingerprint, validate_decision, primary_input, canonical_output, equivalent
+from .primary_data import read_json, compact, fnv, fingerprint, validate_decision, primary_input, canonical_output, equivalent
 
 
 def load_official(data,cat):

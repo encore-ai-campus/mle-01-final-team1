@@ -4,14 +4,17 @@ import json
 import tempfile
 import unittest
 import shutil
+import subprocess
+import sys
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
-from primary_data import (read_json,write_json,hash_value,ids,messages,coverage,evaluate_records,record_fields,
+from engine.primary_data import (read_json,write_json,hash_value,ids,messages,coverage,evaluate_records,record_fields,
                           compact,LEARNED_PROMPT,adapter_digest,ROUTES,primary_input,validate_decision)
-from workflow import Workflow
-from official_eval import load_official
-from reports import stage_report,STAGES,export_adapter
-ROOT=Path(__file__).resolve().parent
+from engine.workflow import Workflow
+from engine.official_eval import load_official
+from engine.reports import stage_report,STAGES,export_adapter
+ROOT=Path(__file__).resolve().parents[1]
 
 
 class RevisionTests(unittest.TestCase):
@@ -81,7 +84,7 @@ class RevisionTests(unittest.TestCase):
             m=evaluate_records(records,cat);meta={'row_ids':[r['id'] for r in rows],'gold_hash':hash_value([r['output'] for r in rows]),'accepted_hash':hash_value([r.get('accepted_outputs',[r['output']]) for r in rows]),'catalog_hash':hash_value(cat),'prompt_hash':hash_value(prompt),'resolved_model':'mock-revision'}
             for suffix,value in [('predictions',records),('metrics',m),('metadata',meta)]:write_json(Path(out)/f'{tag}_{suffix}.json',value)
             return records,m,meta
-        with patch('local_model.evaluate_local',side_effect=mock_local),patch('local_model.train_adapter',side_effect=mock_train),patch('openai_baseline.run_openai_eval',side_effect=mock_api),patch('workflow.load_api_key',return_value='mock-key'),patch.object(w,'_model_revision',return_value='mock-sha'):
+        with patch('engine.local_model.evaluate_local',side_effect=mock_local),patch('engine.local_model.train_adapter',side_effect=mock_train),patch('engine.openai_baseline.run_openai_eval',side_effect=mock_api),patch('engine.workflow.load_api_key',return_value='mock-key'),patch.object(w,'_model_revision',return_value='mock-sha'):
             with self.assertRaises(FileNotFoundError):w.final_test('official')
             w.api(strict=False);w.api(strict=True)
             for k in w.model_map:w.base(k)
@@ -94,7 +97,15 @@ class RevisionTests(unittest.TestCase):
             self.assertEqual(len(w.final_table('test')),5);self.assertEqual(len(w.final_table('official')),4)
             for stage in STAGES:self.assertTrue(stage_report(w,stage).is_file())
             self.assertTrue((w.out/'reports/test_all_templates.csv').is_file());self.assertTrue((w.out/'reports/official_slices.csv').is_file())
-            self.assertTrue(export_adapter(w).is_file())
+            exported=export_adapter(w);self.assertTrue(exported.is_file())
+            with tempfile.TemporaryDirectory() as unpack:
+                with zipfile.ZipFile(exported) as z:
+                    names=set(z.namelist());self.assertIn('inference/engine/run_recovery.py',names)
+                    for name in names:
+                        if name.startswith('inference/engine/') and name.endswith('.py'):z.extract(name,unpack)
+                cmd="from engine.local_model import predict_learned; from engine.primary_data import LEARNED_PROMPT; assert callable(predict_learned)"
+                proc=subprocess.run([sys.executable,'-I','-c',"import sys; sys.path.insert(0,sys.argv[1]); "+cmd,str(Path(unpack)/'inference')],cwd=unpack,capture_output=True,text=True)
+                self.assertEqual(proc.returncode,0,proc.stderr)
             contract=read_json(w.out/'inference_contract.json');self.assertFalse(contract['include_catalog']);self.assertEqual(contract['system_prompt'],LEARNED_PROMPT)
             self.assertTrue(any(x[:2]==('train',True) and x[2]==3031 for x in calls))
             self.assertTrue(any(x[:2]==('api','openai_strict_official') and x[2]==71 for x in calls))
