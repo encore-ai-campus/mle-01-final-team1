@@ -20,7 +20,8 @@ from agent.contracts.search_spec import normalize_spec, RECORDS, number
 import agent.node_agents.search.neo4j_searcher as base
 from agent.node_agents.search.validation import filter_and_order, validate_facts, enrich_policy_benefits
 from agent.node_agents.search.retrieval_stability import (
-    POLICY_NATIONWIDE_REGION_MIN, VERIFIED_NATIONWIDE_POLICIES, _SIDO, known_benefit_conflict, parent_city, region_info, region_sido,
+    POLICY_NATIONWIDE_REGION_MIN, VERIFIED_NATIONWIDE_POLICIES, _SIDO, known_benefit_conflict, local_only_policy, parent_city, region_info, region_sido,
+    residence_unknown,
 )
 
 SCAN_CAP=5001
@@ -495,11 +496,16 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         ids=valid[:base.POLICY_DETAIL_MAX+len(localmap)]
         details=base._detail_map(self._run(base.POLICY_DETAILS,ids=ids),(('evidence',list),('benefits',list),('regions',list),('institutions',list))) if ids else {}
         hits=[]
+        # 사는 곳을 모르면 지역 한정 정책은 신청할 수 있는지부터 알 수 없어 추천 후보에서 뺀다.
+        unknown_residence=residence_unknown(request['profile_view'],spec)
         for rank,pid in enumerate(ids):
             detail=details.get(pid);row={**(kwmap.get(pid) or vecmap.get(pid))}
             if not detail or any(row.get(k)!=detail.get(k) for k in fields):partial=True;warnings.append('CATALOG_DETAIL_MISSING_OR_CHANGED');continue
             if pid in vecmap:row['score']=vecmap[pid]['score']
             hit=base.policy_hit(row,request['as_of'],detail);enrich_policy_benefits(hit)
+            if unknown_residence and local_only_policy(hit['key_attributes'],pid):
+                if 'POLICY_LOCAL_SKIPPED_RESIDENCE_UNKNOWN' not in warnings:warnings.append('POLICY_LOCAL_SKIPPED_RESIDENCE_UNKNOWN')
+                continue
             verified_nationwide = bool(local_codes) and pid in VERIFIED_NATIONWIDE_POLICIES
             # 키워드에서 찾지 못한 벡터 후보는
             # Neo4j의 실제 지역 관계로 검증한다.
