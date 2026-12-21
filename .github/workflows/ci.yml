@@ -11,12 +11,15 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   backend:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
+    outputs:
+      backend_changed: ${{ steps.scope.outputs.backend }}
+      frontend_changed: ${{ steps.scope.outputs.frontend }}
     env:
       DB_HOST: 127.0.0.1
       DB_PORT: "5432"
@@ -153,3 +156,130 @@ jobs:
         if: ${{ !cancelled() && steps.frontend_deps.outcome == 'success' }}
         working-directory: frontend
         run: npm run build
+      - name: Backend Docker build (pull requests)
+        if: ${{ success() && github.event_name == 'pull_request' && steps.scope.outputs.backend == 'true' }}
+        run: docker build --tag finpath-backend:ci backend
+
+  deploy-backend:
+    needs: backend
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.backend.outputs.backend_changed == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ap-northeast-2
+      RELEASE_BUCKET: finpath-seoul-artifactbucket-byh0iwvofmzj
+      INSTANCE_ID: i-0570ba8e46d70b956
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::739272173743:role/finpath-github-deploy
+          aws-region: ap-northeast-2
+          role-session-name: finpath-deploy
+      - name: Build and upload backend Docker image
+        id: release
+        run: |
+          archive="${RUNNER_TEMP}/finpath-${GITHUB_SHA}.tar.gz"
+          image="finpath-backend:${GITHUB_SHA}"
+          docker build --tag "$image" backend
+          docker save "$image" | gzip -1 > "$archive"
+          hash="$(sha256sum "$archive" | cut -d ' ' -f 1)"
+          script_hash="$(sha256sum infra/aws/deploy-on-instance.sh | cut -d ' ' -f 1)"
+          aws s3 cp "$archive" "s3://${RELEASE_BUCKET}/release/${GITHUB_SHA}/image.tar.gz" --region "$AWS_REGION" --sse AES256 --only-show-errors
+          aws s3 cp infra/aws/deploy-on-instance.sh "s3://${RELEASE_BUCKET}/release/${GITHUB_SHA}/deploy-on-instance.sh" --region "$AWS_REGION" --sse AES256 --only-show-errors
+          echo "sha256=$hash" >> "$GITHUB_OUTPUT"
+          echo "script_sha256=$script_hash" >> "$GITHUB_OUTPUT"
+      - name: Deploy on EC2 through Systems Manager
+        env:
+          RELEASE_SHA256: ${{ steps.release.outputs.sha256 }}
+          SCRIPT_SHA256: ${{ steps.release.outputs.script_sha256 }}
+        run: |
+          parameters="$(python3 - <<'PY'
+          import json
+          import os
+          import re
+
+          sha = os.environ['GITHUB_SHA']
+          digest = os.environ['RELEASE_SHA256']
+          script_digest = os.environ['SCRIPT_SHA256']
+          if (not re.fullmatch(r'[0-9a-f]{40}', sha)
+                  or not re.fullmatch(r'[0-9a-f]{64}', digest)
+                  or not re.fullmatch(r'[0-9a-f]{64}', script_digest)):
+              raise SystemExit('Invalid release identifier')
+          archive = f'/tmp/finpath-{sha}.tar.gz'
+          script = f'/tmp/finpath-deploy-{sha}.sh'
+          bucket = os.environ['RELEASE_BUCKET']
+          command = '\n'.join([
+              'set -euo pipefail',
+              f"trap 'rm -f {archive} {script}' EXIT",
+              f'aws s3 cp s3://{bucket}/release/{sha}/image.tar.gz {archive} --region ap-northeast-2 --only-show-errors',
+              f'aws s3 cp s3://{bucket}/release/{sha}/deploy-on-instance.sh {script} --region ap-northeast-2 --only-show-errors',
+              f"printf '%s  %s\\n' {digest} {archive} | sha256sum -c -",
+              f"printf '%s  %s\\n' {script_digest} {script} | sha256sum -c -",
+              f'bash {script} {archive} {sha}',
+          ])
+          print(json.dumps({'commands': [command]}))
+          PY
+          )"
+          command_id="$(aws ssm send-command \
+            --document-name AWS-RunShellScript \
+            --instance-ids "$INSTANCE_ID" \
+            --parameters "$parameters" \
+            --timeout-seconds 1800 \
+            --region "$AWS_REGION" \
+            --query 'Command.CommandId' --output text)"
+          for attempt in $(seq 1 240); do
+            status="$(aws ssm get-command-invocation \
+              --command-id "$command_id" --instance-id "$INSTANCE_ID" \
+              --region "$AWS_REGION" --query Status --output text 2>/dev/null || true)"
+            case "$status" in
+              Success) echo 'Backend deployment succeeded'; exit 0 ;;
+              Failed|Cancelled|TimedOut|Cancelling)
+                echo "Backend deployment failed: $status" >&2
+                exit 1 ;;
+            esac
+            sleep 5
+          done
+          echo 'Backend deployment did not finish within 20 minutes' >&2
+          exit 1
+
+  deploy-frontend:
+    needs: backend
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.backend.outputs.frontend_changed == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Check Vercel connection
+        run: |
+          if [[ -z "$VERCEL_TOKEN" || -z "$VERCEL_ORG_ID" || -z "$VERCEL_PROJECT_ID" ]]; then
+            echo 'Set VERCEL_TOKEN, VERCEL_ORG_ID, and VERCEL_PROJECT_ID in GitHub Actions secrets.' >&2
+            exit 1
+          fi
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '24'
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+      - name: Pull production settings
+        run: vercel pull --yes --environment=production
+      - name: Build frontend for Vercel
+        run: vercel build --prod
+      - name: Deploy frontend to production
+        run: vercel deploy --prebuilt --prod
