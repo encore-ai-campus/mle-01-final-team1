@@ -3,10 +3,10 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from primary_data import (load_catalog,read_json,validate_rows,check_isolation,validate_decision,parse_decision,primary_input,encode_training_row,output_prompt,evaluate_records,equivalent,routing_schema,hash_file,stratified_subset)
-from openai_baseline import predict_openai,run_openai_eval
+from engine.primary_data import (load_catalog,read_json,validate_rows,check_isolation,validate_decision,parse_decision,primary_input,encode_training_row,output_prompt,evaluate_records,equivalent,routing_schema,hash_file,stratified_subset)
+from engine.openai_baseline import predict_openai,run_openai_eval
 
-DATA=Path(__file__).parent/'data';CAT,PROMPT=load_catalog(DATA/'catalog.json',DATA/'selection_instructions.txt')
+DATA=Path(__file__).resolve().parents[1]/'data';CAT,PROMPT=load_catalog(DATA/'catalog.json',DATA/'selection_instructions.txt')
 ROWS={s:read_json(DATA/(s+'.json')) for s in ('train','dev','test')}
 
 def decision(*ids,route='template'):return {'route':route,'selections':[{'template_id':x} for x in ids]}

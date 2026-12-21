@@ -1,19 +1,18 @@
 """Compact reproducible Markdown + CSV reports. No LLM, network, or GPU usage."""
 from pathlib import Path
-from run_recovery import failure_hint
+from .run_recovery import failure_hint
 import csv
 import json
 import zipfile
-from primary_data import read_json, write_json, coverage, hash_value, LEARNED_PROMPT, ROUTES, ids, adapter_digest
+from .primary_data import read_json, write_json, coverage, hash_value, LEARNED_PROMPT, ROUTES, ids, adapter_digest
 
-STAGES=['00_environment','01_model_benchmark','02_model_selection','03_training_experiment','04_final_training','05_final_test','06_result_analysis']
+STAGES=['00_environment','01_model_benchmark','02_training_experiment','03_final_training','04_final_test','05_result_analysis']
 PURPOSES=[
  'Environment, dataset integrity and coverage. No held-out questions or predictions are used for selection.',
- 'Catalog-aware zero-shot comparison on the identical dev rows. Used only to shortlist local models.',
- 'Freeze the shortlisted local models; OpenAI is a reference, not a trainable candidate.',
+ 'Catalog-aware comparison on identical dev rows and confirmation of local shortlist; OpenAI is a reference.',
  'Learn ID mapping without template descriptions. Common LoRA16 pilot, then rank/precision ablation.',
  'Train the frozen choice from the original base on all train rows. Completion-only SFT, no catalog at inference.',
- 'Held-out synthetic test and separate original official oracle projection. No model selection after viewing these results.',
+ 'Held-out synthetic test and separate official oracle projection. No model selection after viewing these results.',
  'Summarize measured outcomes, matched-precision learning effect and deployment comparison; export adapter only.'
 ]
 
@@ -98,27 +97,27 @@ def stage_report(w,stage):
     if i in (0,1):
         pf=_maybe(w.out/'preflight.json');data['preflight']=pf
         lines+=['','## Environment preflight',('Not run (GPU and model-tokenizer checks still required).' if pf is None else '```json\n'+json.dumps(pf,ensure_ascii=False,indent=2)+'\n```')]
-    if i in (1,2,6):
+    if i in (1,5):
         rows,err=_saved(w,w.benchmark_table);data['benchmark']=rows
         lines+=['','## Catalog-aware baseline (dev)']+_table(rows or [],['name','n','exact_match','template_macro_f1_supported','valid_rate','latency_mean_ms','mean_input_tokens','infer_peak_reserved_gib'])
         if err:notes.append(err)
-    if i in (2,3,4,6):
+    if i in (1,2,3,5):
         short=_maybe(w.out/'shortlist.json');data['shortlist']=short
         lines+=['','## Confirmed shortlist',_cell(short or 'Not confirmed')]
-    if i in (3,6):
+    if i in (2,5):
         rows,err=_saved(w,w.pilot_table);data['pilots']=rows
         lines+=['','## No-catalog pilots (dev)']+_table(rows or [],['name','n','exact_match','template_macro_f1_supported','valid_rate','train_seconds','train_peak_reserved_gib'])
         if err:notes.append(err)
-    if i in (3,4,5,6):
+    if i in (2,3,4,5):
         choice=_maybe(w.out/'final_choice.json');data['choice']=choice
         lines+=['','## Final choice',_cell(choice or 'Not confirmed')]
-    if i in (4,6):
+    if i in (3,5):
         t=_maybe(w.out/'final/training_result.json');data['training']=t
         lines+=['','## Full training']+_table([t] if t else [],['train_n','dev_n','train_seconds','peak_reserved_gib','best_eval_loss','trainable_parameters','mean_train_tokens','max_train_tokens'])
         rows,err=_saved(w,lambda:w.final_table('dev'));data['final_dev']=rows
         lines+=['','## Final dev']+_table(rows or [],['name','n','exact_match','template_macro_f1_supported','valid_rate','mean_input_tokens'])
         if err:notes.append(err)
-    if i in (5,6):
+    if i in (4,5):
         for split in ('test','official'):
             result,err=_saved(w,lambda:detailed(w,split))
             lines+=['',f'## {split.upper()} (held out)']
@@ -134,7 +133,7 @@ def stage_report(w,stage):
             lines+=['',f'All 53 IDs: `{split}_all_templates.csv`. All routes/context slices: `{split}_slices.csv`. Zero-support rows are not evidence of quality.']
         meta=_maybe(w.out/'official_projection.json')
         if meta:lines+=['','### Official oracle projection limitations','```json\n'+json.dumps(meta,ensure_ascii=False,indent=2)+'\n```'];data['official_projection']=meta
-    if i in (1,5,6):
+    if i in (1,4,5):
         usage=[]
         for f in sorted((w.out/'api').glob('*_metadata.json')):
             m=read_json(f);u=m.get('usage',{})
@@ -167,7 +166,7 @@ def export_adapter(w):
     """Export frozen adapter and the exact inference contract, not secrets or model caches."""
     choice=w._final_ready();w.final_table('test');w.final_table('official')
     if adapter_digest(w.out/'final/adapter')!=w._verified_adapter_hash:raise ValueError('Adapter changed after evaluation')
-    stage_report(w,'06_result_analysis')
+    stage_report(w,'05_result_analysis')
     contract={'protocol':'learned_no_catalog_v2','model':w.model_map[choice['model_key']]['id'],'revision':choice['model_revision'],
               'model_spec':w.model_map[choice['model_key']],'quantization':w.method_map[choice['method_key']]['quantization'],'system_prompt':LEARNED_PROMPT,
               'input_fields':['question','recent','active_consultation','reference_context'],'include_catalog':False,
@@ -186,10 +185,10 @@ def export_adapter(w):
             if f.is_file():z.write(f,f.relative_to(w.out))
         for name in ['catalog.json','routing_schema.json','dataset_manifest.json','composition_manifest.json']:
             z.write(w.data/name,'server_validation/'+name)
-        for name in ('local_model.py','primary_data.py'):
-            z.write(Path(__file__).resolve().parent/name,'inference/'+name)
+        for name in ('__init__.py','local_model.py','primary_data.py','run_recovery.py'):
+            z.write(Path(__file__).resolve().parent/name,'inference/engine/'+name)
         z.writestr('inference_prompt.txt',LEARNED_PROMPT+'\n')
-        z.writestr('integration.txt','Primary only. Use inference_contract.json; never append catalog descriptions. Catalog is for server validation only. Extraction/runtime unchanged. Production integration not validated.\n')
+        z.writestr('integration.txt','Primary only. Use inference_contract.json; never append catalog descriptions. Catalog is for server validation only. Extraction/runtime unchanged. Add the extracted inference/ directory to sys.path and import engine.local_model.predict_learned. Production integration not validated.\n')
     with zipfile.ZipFile(tmp) as z:
         if z.testzip() is not None:raise ValueError('Adapter export CRC error')
     tmp.replace(path)

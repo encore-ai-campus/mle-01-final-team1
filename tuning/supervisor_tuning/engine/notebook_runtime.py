@@ -2,9 +2,9 @@
 from pathlib import Path
 import sys
 from datetime import datetime,timezone
-from workflow import Workflow
-from runtime_config import resolve_config
-from run_recovery import failure_hint
+from .workflow import Workflow
+from .runtime_config import resolve_config
+from .run_recovery import failure_hint
 
 EXPECTED=(OSError,ValueError,RuntimeError,ImportError)
 
@@ -20,7 +20,7 @@ def open_workflow(root):
         return w
     except EXPECTED as exc:
         print('실행 설정을 열 수 없음:',type(exc).__name__,failure_hint(exc))
-        print('터미널에서 prepare_run.py --configure 실행 후 커널 재시작 / 첫 셀 재실행.')
+        print('터미널에서 00_environment/prepare_run.py --configure 실행 후 커널 재시작 / 첫 셀 재실행.')
         return None
 
 
@@ -47,7 +47,7 @@ def action(w,label,enabled,fn,*,active=False):
         if active and (w.out/'experiment.json').is_file():
             # Do not write to an incompatible old run or another active writer.
             try:
-                from primary_data import read_json,write_json
+                from .primary_data import read_json,write_json
                 w.check_compatible()
                 with w.execution():
                     path=w.out/'stage_events.json';events=read_json(path) if path.is_file() else []
@@ -80,7 +80,7 @@ def plot_scores(df,title):
 
 def report(w,stage):
     def make():
-        from reports import stage_report
+        from .reports import stage_report
         from IPython.display import Markdown,display
         path=stage_report(w,stage)
         print('Saved:',path);display(Markdown(path.read_text(encoding='utf-8')))
@@ -89,7 +89,7 @@ def report(w,stage):
 
 
 def plot_history(path,title):
-    from primary_data import read_json
+    from .primary_data import read_json
     import pandas as pd
     import matplotlib.pyplot as plt
     path=Path(path)

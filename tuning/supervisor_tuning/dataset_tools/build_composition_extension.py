@@ -4,9 +4,11 @@ not independent human-labeled evidence. Original datasets remain unchanged.
 """
 from pathlib import Path
 import random
-from primary_data import read_json, write_json, load_catalog, ids, canonical_output, validate_rows, check_isolation, hash_file, coverage
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from engine.primary_data import read_json, write_json, load_catalog, ids, canonical_output, validate_rows, check_isolation, hash_file, coverage
 
-ROOT=Path(__file__).resolve().parent/'data'
+ROOT=Path(__file__).resolve().parents[1]/'data'
 # Distinct intents, deliberately avoiding duplicate strategy or dependent subtask.
 COMBOS = {
  'train': [

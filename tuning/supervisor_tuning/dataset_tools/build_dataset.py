@@ -5,7 +5,7 @@ import collections, hashlib, json, random, re, string, unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-DATA = ROOT/'data'
+DATA = ROOT.parent/'data'
 SEED = 48162
 CAT = json.loads((DATA/'catalog.json').read_text(encoding='utf-8'))
 SUP = json.loads((ROOT/'supplemental.json').read_text(encoding='utf-8'))

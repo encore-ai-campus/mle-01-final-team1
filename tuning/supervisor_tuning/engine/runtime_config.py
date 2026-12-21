@@ -2,7 +2,7 @@
 from __future__ import annotations
 import os
 from pathlib import Path
-from primary_data import read_json, write_json
+from .primary_data import read_json, write_json
 
 
 def env_setting(root, name, environ=None):
@@ -42,7 +42,7 @@ def config_issues(root,cfg,models,*,check_key=True):
 
 def save_config(root,cfg):
     """Do not replace the configuration of an already-frozen experiment."""
-    from workflow import validate_config
+    from .workflow import validate_config
     root=Path(root)
     cfg=resolve_config(root,cfg)
     validate_config(cfg,read_json(root/'configs/models.json'),read_json(root/'configs/training.json'))

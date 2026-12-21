@@ -6,9 +6,14 @@ import copy
 import gc
 import time
 from pathlib import Path
-from run_recovery import load_journal, resume_checkpoint
-from primary_data import (messages, compact, canonical_output, interpret,
+from .run_recovery import load_journal, resume_checkpoint
+from .primary_data import (messages, compact, canonical_output, interpret,
                           evaluate_records, write_json, read_json, hash_value, record_fields, LEARNED_PROMPT, adapter_digest)
+
+
+def hub_token(spec):
+    """Public candidates do not depend on a stale/gated-only HF token."""
+    return True if spec.get('license_review') else False
 
 
 def gpu():
@@ -89,7 +94,7 @@ def load_model(spec, revision, quantization='bf16', adapter=None, *, training=Fa
     from transformers import AutoTokenizer, AutoModelForCausalLM, AutoProcessor, Gemma3ForConditionalGeneration, BitsAndBytesConfig
     if quantization not in ('bf16','nf4'):
         raise ValueError('Unsupported precision')
-    kw = dict(revision=revision, trust_remote_code=False, torch_dtype=torch.bfloat16,
+    kw = dict(revision=revision, token=hub_token(spec), trust_remote_code=False, torch_dtype=torch.bfloat16,
               device_map={'':0}, attn_implementation='sdpa')
     if quantization == 'nf4':
         kw['quantization_config'] = BitsAndBytesConfig(load_in_4bit=True,bnb_4bit_quant_type='nf4',
@@ -97,11 +102,11 @@ def load_model(spec, revision, quantization='bf16', adapter=None, *, training=Fa
     model = None
     try:
         if spec['family'] == 'gemma3':
-            renderer = AutoProcessor.from_pretrained(spec['id'],revision=revision,trust_remote_code=False)
+            renderer = AutoProcessor.from_pretrained(spec['id'],revision=revision,token=hub_token(spec),trust_remote_code=False)
             tokenizer = renderer.tokenizer
             model = Gemma3ForConditionalGeneration.from_pretrained(spec['id'],**kw)
         else:
-            tokenizer = AutoTokenizer.from_pretrained(spec['id'],revision=revision,trust_remote_code=False)
+            tokenizer = AutoTokenizer.from_pretrained(spec['id'],revision=revision,token=hub_token(spec),trust_remote_code=False)
             renderer = tokenizer
             model = AutoModelForCausalLM.from_pretrained(spec['id'],**kw)
         eos = model.generation_config.eos_token_id
@@ -344,10 +349,10 @@ def tokenizer_preflight(spec,revision,cat,baseline_prompt,learned_prompt,cfg,dev
     from transformers import AutoTokenizer,AutoProcessor
     from tqdm.auto import tqdm
     if spec['family']=='gemma3':
-        renderer=AutoProcessor.from_pretrained(spec['id'],revision=revision,trust_remote_code=False)
+        renderer=AutoProcessor.from_pretrained(spec['id'],revision=revision,token=hub_token(spec),trust_remote_code=False)
         tokenizer=renderer.tokenizer
     else:
-        tokenizer=AutoTokenizer.from_pretrained(spec['id'],revision=revision,trust_remote_code=False)
+        tokenizer=AutoTokenizer.from_pretrained(spec['id'],revision=revision,token=hub_token(spec),trust_remote_code=False)
         renderer=tokenizer
     fmt=ChatFormat(tokenizer,renderer,spec,tokenizer.eos_token_id)
     stats={}

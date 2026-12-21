@@ -2,7 +2,7 @@
 from pathlib import Path
 from functools import wraps
 import re
-from primary_data import read_json,write_json
+from .primary_data import read_json,write_json
 
 
 def failure_hint(exc):

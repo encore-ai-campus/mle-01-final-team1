@@ -10,11 +10,12 @@ import shutil
 from urllib.parse import quote
 from urllib.request import Request,urlopen
 from urllib.error import HTTPError,URLError
-from primary_data import read_json
-from runtime_config import resolve_config,env_setting,save_config,config_issues
-from run_recovery import failure_hint
-from workflow import Workflow,validate_config
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:sys.path.insert(0,str(ROOT))
+from engine.primary_data import read_json
+from engine.runtime_config import resolve_config,env_setting,save_config,config_issues
+from engine.run_recovery import failure_hint
+from engine.workflow import Workflow,validate_config,code_fingerprints
 
 
 def init_hf_home(root):
@@ -54,10 +55,10 @@ def configure(root,args):
         if not model:raise ValueError('OPENAI_MODEL required; no default model is guessed')
     cfg['openai_model']=model
     if not env_setting(root,'OPENAI_MODEL'):set_key(str(env),'OPENAI_MODEL',model)
-    if not env_setting(root,'OPENAI_API_KEY'):
+    if getattr(args,'refresh_api_key',False) or not env_setting(root,'OPENAI_API_KEY'):
         key=getpass('OpenAI API key (hidden): ').strip()
         if key:set_key(str(env),'OPENAI_API_KEY',key)
-        else:print('API key not supplied; API stages will remain blocked.')
+        else:print('No new API key supplied; existing key (if any) retained.')
     os.chmod(env,0o600)
     models=read_json(root/'configs/models.json')
     for spec in models:
@@ -71,10 +72,7 @@ def configure(root,args):
     old=root/'runs'/cfg['run_name']/'experiment.json'
     if old.is_file():
         frozen=read_json(old)
-        from primary_data import hash_file
-        code=frozen.get('code_sha256',{})
-        expected_names={'primary_data.py','local_model.py','openai_baseline.py','workflow.py','official_eval.py','runtime_config.py','run_recovery.py'}
-        mismatch=(frozen.get('config')!=cfg or set(code)!=expected_names or any(not (root/n).is_file() or hash_file(root/n)!=code[n] for n in expected_names))
+        mismatch=(frozen.get('config')!=cfg or frozen.get('code_sha256')!=code_fingerprints())
         if mismatch:
             suggestion=new_name(root,cfg['run_name'])
             answer=input(f'Existing frozen run differs. Preserve it and use {suggestion}? [Y/n]: ').strip().lower()
@@ -87,12 +85,13 @@ def configure(root,args):
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--configure',action='store_true',help='prompt for missing model/key and explicit license review')
+    p.add_argument('--refresh-api-key',action='store_true',help='securely replace an invalid API key; requires --configure')
     p.add_argument('--profile',choices=['smoke','full']);p.add_argument('--run-name');p.add_argument('--model')
     p.add_argument('--gpu',action='store_true',help='real BF16/NF4 tiny operations')
     p.add_argument('--hf-check',action='store_true',help='model config access check only (no weights)')
     p.add_argument('--api-check',action='store_true',help='GET model metadata, no generated completion')
     args=p.parse_args(argv)
-    if not args.configure and any((args.profile,args.run_name,args.model)):p.error('use --configure to change settings')
+    if not args.configure and any((args.profile,args.run_name,args.model,args.refresh_api_key)):p.error('use --configure to change settings')
     try:
         print('Python:',sys.executable,'| HF_HOME:',init_hf_home(ROOT))
         print('Workspace free GiB:',round(shutil.disk_usage(ROOT).free/2**30,1))
@@ -102,20 +101,25 @@ def main(argv=None):
         warnings=w.readiness()
         for issue in warnings:print('ACTION REQUIRED:',issue)
         if args.gpu:
-            from local_model import gpu_preflight
+            from engine.local_model import gpu_preflight
             result=gpu_preflight();print('GPU preflight:',result)
             if not result['nf4_cuda_matmul']:print('NF4 FAILED: QLoRA needs retry or explicit exclusion; BF16 may still work.');warnings.append('NF4 failed')
         if args.hf_check:
             from huggingface_hub import hf_hub_download
+            from engine.local_model import hub_token
             for model in w.models:
                 if model.get('license_review') and model['key'] not in w.cfg['license_reviewed']:
                     print(model['key'],': skipped - license not reviewed');continue
                 try:
-                    hf_hub_download(model['id'],'config.json',revision=model['revision'])
+                    hf_hub_download(model['id'],'config.json',revision=model['revision'],token=hub_token(model))
                     print(model['key'],': HF config access PASS')
                 except Exception as exc:
                     # HF/network/auth failures must never expose tokens or raw request headers.
-                    print(model['key'],': HF access failed |',type(exc).__name__,failure_hint(exc));warnings.append('HF access failed: '+model['key'])
+                    print(model['key'],': HF access failed |',type(exc).__name__,failure_hint(exc))
+                    print('  Model:',model['id'],'| revision:',model['revision'],'| auth:', 'required' if hub_token(model) else 'anonymous')
+                    response=getattr(exc,'response',None)
+                    if response is not None:print('  HTTP status:',getattr(response,'status_code','unknown'))
+                    warnings.append('HF access failed: '+model['key'])
         if args.api_check:
             model=w.cfg['openai_model'];key=env_setting(ROOT,'OPENAI_API_KEY')
             if not model or not key:print('API model metadata check skipped: configure model/key first.');warnings.append('API configuration missing')

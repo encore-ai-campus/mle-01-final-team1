@@ -4,21 +4,27 @@ import os
 import re
 import math
 from contextlib import contextmanager
-from runtime_config import env_setting, resolve_config, config_issues
-from run_recovery import failure_hint,exclusive_action
+from .runtime_config import env_setting, resolve_config, config_issues
+from .run_recovery import failure_hint,exclusive_action
 from pathlib import Path
-from primary_data import (load_catalog,read_json,write_json,hash_file,hash_value,validate_rows,
+from .primary_data import (load_catalog,read_json,write_json,hash_file,hash_value,validate_rows,
                           check_isolation,stratified_subset,stratified_smoke,output_prompt,equivalent,ids,compact,routing_schema,
                           LEARNED_PROMPT,coverage,match_expected,adapter_digest)
 
-ROOT=Path(__file__).resolve().parent
+CODE_ROOT=Path(__file__).resolve().parent
+ROOT=CODE_ROOT.parent
+CODE_FILES=('primary_data.py','local_model.py','openai_baseline.py','workflow.py','official_eval.py','runtime_config.py','run_recovery.py')
+
+
+def code_fingerprints():
+    return {name:hash_file(CODE_ROOT/name) for name in CODE_FILES}
 
 
 def load_api_key(root=ROOT, environ=None):
     """Read only the shared key; never load the repo/backend .env."""
     key=env_setting(root,'OPENAI_API_KEY',environ)
     if not key:
-        raise ValueError('OPENAI_API_KEY missing: edit tuning/.env or run prepare_run.py --configure.')
+        raise ValueError('OPENAI_API_KEY missing: edit tuning/.env or run 00_environment/prepare_run.py --configure.')
     return key
 
 
@@ -120,7 +126,7 @@ class Workflow:
         self.experiment={'config':self.cfg,'models':self.models,'methods':self.methods,'data_sha256':self.hashes,
             'catalog_hash':hash_value(self.cat),'prompt_hash':hash_value(self.prompt),'baseline_prompt_hash':hash_value(self.baseline_prompt),
             'protocol':'learned_no_catalog_v2','extension_sha256':self.extension_hashes,
-            'code_sha256':{name:hash_file(ROOT/name) for name in ('primary_data.py','local_model.py','openai_baseline.py','workflow.py','official_eval.py','runtime_config.py','run_recovery.py')},
+            'code_sha256':code_fingerprints(),
             'official_sha256':hash_file(self.data/'official_primary_source.json'),
             'dev_ids':[r['id'] for r in self.dev],'pilot_ids':[r['id'] for r in self.pilot]}
         os.environ.setdefault('HF_HOME',str(self.root.parent/'hf_cache'))
@@ -149,7 +155,7 @@ class Workflow:
         self.check_compatible()
         if resolve_config(self.root)!=self.cfg:raise ValueError('Run config changed; reload notebook before executing stages')
         if not self.cfg['openai_model'].strip():
-            raise ValueError('OPENAI_MODEL missing: set tuning/.env or run prepare_run.py --configure, then reload the notebook.')
+            raise ValueError('OPENAI_MODEL missing: set tuning/.env or run 00_environment/prepare_run.py --configure, then reload the notebook.')
         self.out.mkdir(parents=True,exist_ok=True)
         _freeze(self.out/'experiment.json',self.experiment)
         return self
@@ -164,14 +170,15 @@ class Workflow:
         revisions=read_json(path) if path.exists() else {}
         if key in revisions:return revisions[key]
         from huggingface_hub import model_info
-        sha=model_info(spec['id'],revision=spec['revision']).sha
+        from .local_model import hub_token
+        sha=model_info(spec['id'],revision=spec['revision'],token=hub_token(spec)).sha
         if not sha:raise RuntimeError('Unable to resolve model revision')
         revisions[key]=sha;write_json(path,revisions);return sha
 
     @exclusive_action
     def preflight(self,keys=None):
         self.start()
-        from local_model import gpu_preflight,tokenizer_preflight
+        from .local_model import gpu_preflight,tokenizer_preflight
         path=self.out/'preflight.json'
         old=read_json(path) if path.is_file() else {}
         result={'gpu':gpu_preflight(),'models':old.get('models',{})}
@@ -191,7 +198,7 @@ class Workflow:
     @exclusive_action
     def api(self,split='dev',strict=False):
         self.start()
-        from openai_baseline import run_openai_eval
+        from .openai_baseline import run_openai_eval
         from tqdm.auto import tqdm
         if not self.cfg['openai_model'].strip():raise ValueError('Set actual openai_model in configs/run.json')
         rows=self._rows(split);tag=f'openai_{"strict" if strict else "free"}_{split}'
@@ -209,7 +216,7 @@ class Workflow:
         self._final_ready()
         if split=='test':return self.splits['test']
         if split=='official':
-            from official_eval import load_official
+            from .official_eval import load_official
             rows,meta=load_official(self.data,self.cat)
             write_json(self.out/'official_projection.json',meta)
             if not rows:raise ValueError('No valid official cases')
@@ -219,7 +226,7 @@ class Workflow:
     @exclusive_action
     def base(self,key,split='dev'):
         self.start()
-        from local_model import evaluate_local
+        from .local_model import evaluate_local
         rows=self._rows(split)
         return evaluate_local(self.model_map[key],self._model_revision(key),'bf16',None,rows,self.cat,self.baseline_prompt,self.cfg,
                               self.out/'base'/key,split,include_catalog=True)
@@ -320,7 +327,7 @@ class Workflow:
     @exclusive_action
     def pilot_train(self,key,method_key,resume=False):
         self.start()
-        from local_model import train_adapter,evaluate_local
+        from .local_model import train_adapter,evaluate_local
         shortlist=read_json(self.out/'shortlist.json')['candidates']
         if key not in shortlist or self.excluded('pilot',key+'/'+method_key):raise ValueError('Model is not eligible for this pilot')
         if method_key!='lora16' and key!=self.pilot_model(confirm=False):raise ValueError('Method comparison only on winning common pilot model')
@@ -379,7 +386,7 @@ class Workflow:
     @exclusive_action
     def final_train(self,resume=False):
         self.start()
-        from local_model import train_adapter,evaluate_local
+        from .local_model import train_adapter,evaluate_local
         if self.cfg['smoke']:raise ValueError('Smoke run cannot perform final training or held-out test; create full run')
         choice=read_json(self.out/'final_choice.json');key=choice['model_key'];method=self.method_map[choice['method_key']];spec=self.model_map[key]
         out=self.out/'final';revision=choice['model_revision']
@@ -413,7 +420,7 @@ class Workflow:
     @exclusive_action
     def final_test(self,split='test'):
         self.start()
-        from local_model import evaluate_local
+        from .local_model import evaluate_local
         if split not in ('test','official'):raise ValueError('Held-out split')
         choice=self._final_ready();key=choice['model_key'];revision=choice['model_revision'];spec=self.model_map[key];method=self.method_map[choice['method_key']]
         rows=self._rows(split)
