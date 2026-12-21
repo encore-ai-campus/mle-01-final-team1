@@ -1,0 +1,26 @@
+[
+  {
+    "key": "qwen4",
+    "id": "Qwen/Qwen3-4B-Instruct-2507",
+    "revision": "main",
+    "family": "causal",
+    "nonthinking": false,
+    "license_review": false
+  },
+  {
+    "key": "qwen8",
+    "id": "Qwen/Qwen3-8B",
+    "revision": "main",
+    "family": "causal",
+    "nonthinking": true,
+    "license_review": false
+  },
+  {
+    "key": "gemma4",
+    "id": "google/gemma-3-4b-it",
+    "revision": "main",
+    "family": "gemma3",
+    "nonthinking": false,
+    "license_review": true
+  }
+]

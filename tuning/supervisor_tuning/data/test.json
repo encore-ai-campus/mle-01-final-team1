@@ -1,0 +1,5072 @@
+[
+  {
+    "id": "test-00136",
+    "group_id": "family:260be98a723a9c2f6b97",
+    "kind": "single",
+    "input": {
+      "question": "상품 '부산은행 더 특판 적금'의 기본 이율과 월 납입 제한을 공시 기준으로 조회해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_facts_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00016",
+    "group_id": "family:0533a69d83ce8ee87d5e",
+    "kind": "single",
+    "input": {
+      "question": "쓸 일 없는 자금 410만원 중에서 90만원은 현금으로 두고 예금으로 나눠 운용하고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "deposit_allocation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00212",
+    "group_id": "family:955f65aeabd93be0a2c7",
+    "kind": "control",
+    "input": {
+      "question": "전북 전주의 박물관이나 미술관에 대해 알려줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "out_of_scope",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00067",
+    "group_id": "family:1329fe07a6eca1bcaea8",
+    "kind": "single",
+    "input": {
+      "question": "앞으로 39개월 동안 저축해 2950만원을 만들고 싶어. 필요한 월 적립 규모와 가능성을 분석해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "financial_goal"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00187",
+    "group_id": "family:e7e9e53acb5f0a5e20b8",
+    "kind": "strategy",
+    "input": {
+      "question": "부산은행 더 특판 적금과 NH올원e 미니적금 둘 다 현재 가입 중인데 한 쪽만 해지하는 두 가지 경우를 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "multi_contract_reallocation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00119",
+    "group_id": "family:afdfb5bd5f52a4eda855",
+    "kind": "single",
+    "input": {
+      "question": "월 세후 306만원을 기준으로 매달 66만원씩 갚는 채무의 부담률을 구해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "debt_burden_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00164",
+    "group_id": "family:8754b98ae2b90d7a8a12",
+    "kind": "single",
+    "input": {
+      "question": "현재 갖고 있는 예금의 약정조건으로 정상 만기 수령액을 구해줘. 원금 790만원, 이율 4.3%, 기간 9개월.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "existing_contract_projection"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00173",
+    "group_id": "family:45259c5f11ccde62a69a",
+    "kind": "single",
+    "input": {
+      "question": "원리금균등 기준 월 16만원 상환액에서 출발해서 3.4% 금리, 77개월의 대출원금을 역으로 산출해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_capacity_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00048",
+    "group_id": "family:e8cfcfa6c2ae24aac19e",
+    "kind": "strategy",
+    "input": {
+      "question": "지금 적금 계약의 남은 기간이 29개월이야. 그대로 납입하는 안과 중도 해지 뒤 새 적금으로 바꾸는 안 중 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "contract_switch"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00115",
+    "group_id": "family:f7ff7d418c5a504a9bdf",
+    "kind": "single",
+    "input": {
+      "question": "모든 자산 합계에서 모든 빚을 뺀 순자산이 필요해. 10400만원, 3300만원으로 계산해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "net_worth_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00204",
+    "group_id": "family:6767d2f86b381ea5945d",
+    "kind": "control",
+    "input": {
+      "question": "연금계좌의 인출 순서와 세금까지 반영해 은퇴 후 평생 인출 최적화 모델을 만들어줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "adaptive",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00002",
+    "group_id": "family:4fcfa0414e1c08b535ef",
+    "kind": "single",
+    "input": {
+      "question": "금융 문서에 기회비용이라고 쓰여 있는데 어떤 의미인지 해석해 줄래?",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "general"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00072",
+    "group_id": "family:bd3ca6c6a4176273d23b",
+    "kind": "strategy",
+    "input": {
+      "question": "저축 목표를 4200만원으로 정했지만 현재 대출도 있어. 목표 저축액과 추가상환을 함께 고려한 예산 배분 비교를 부탁해.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "goal_debt_allocation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00010",
+    "group_id": "family:8e2070305e6d3f064f1f",
+    "kind": "single",
+    "input": {
+      "question": "앞으로 9개월 동안 적금 들 생각이야. 내 상황을 고려해서 어떤 상품이 맞을지 봐줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "saving_recommendation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00177",
+    "group_id": "family:74cb029a2e7bbfd9a9c0",
+    "kind": "single",
+    "input": {
+      "question": "목표 금액을 역산하는 게 아니라 9개월 뒤 실제 예상 재무상태를 보고 싶어. 현재 자산과 수입, 지출 기준으로 계산해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "asset_projection"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00250",
+    "group_id": "family:79e653fd5829e1cdc89f",
+    "kind": "active_context",
+    "input": {
+      "question": "같이 진행하던 적금 추천과 정책 추천의 공통 상담 조건에서 직업을 구직자로 수정해줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "적금과 정책 각각의 맞춤 추천을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ],
+      "active_consultation": {
+        "template_ids": [
+          "saving_recommendation",
+          "policy_eligibility"
+        ],
+        "objective": "적금과 정책 각각의 맞춤 추천",
+        "scenarios": []
+      }
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "saving_recommendation"
+        },
+        {
+          "template_id": "policy_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00003",
+    "group_id": "family:c0470c050b9fe2649251",
+    "kind": "single",
+    "input": {
+      "question": "예금자보호가 어떤 개념인지 설명만 해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "general"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00053",
+    "group_id": "family:d0b9ec220211cd45a635",
+    "kind": "strategy",
+    "input": {
+      "question": "예금 약정기간 중 15개월이 지났는데 새 예금에 옮기는 안과 기존 예금을 보유하는 안을 따져줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "deposit_switch"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00125",
+    "group_id": "family:cc42991727aea21fbccc",
+    "kind": "single",
+    "input": {
+      "question": "대출 상품을 찾는 게 아니라 전세자금의 단순 부족액을 구해줘. 10600만원에서 6800만원을 제외하면?",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "housing_gap_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00137",
+    "group_id": "family:0c770cfbfdd49b251067",
+    "kind": "single",
+    "input": {
+      "question": "이름이 \"부산은행 더 특판 적금\"인 금융상품의 가입 대상 공개 항목이 궁금해.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_facts_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00260",
+    "group_id": "family:fd370b1f63f1e4185cde",
+    "kind": "hard_boundary",
+    "input": {
+      "question": "저축 목표액 5300만원까지 도달하는 데 몇 달 걸리는지 보고 싶어. 현재 목표 자금은 920만원이고 월 81만원 넣을 수 있어",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "financial_goal"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00122",
+    "group_id": "family:549509bc81f1eb5ef447",
+    "kind": "single",
+    "input": {
+      "question": "32만원의 월 대출납부액이 550만원 실수령액에서 차지하는 비율만 계산해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "debt_burden_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00043",
+    "group_id": "family:e87d4e340e1c50f42ca9",
+    "kind": "single",
+    "input": {
+      "question": "이직 준비와 학비를 서로 다른 목표 통장으로 동시에 적립할 건데 월 83만원 배분안을 세워줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "multi_goal_planning"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00259",
+    "group_id": "family:982de9674cde8c03387e",
+    "kind": "hard_boundary",
+    "input": {
+      "question": "한 달에 남는 돈이 있다고 그거 다 적금 넣긴 좀 그래서 적정 저축액부터 정하고 싶어",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_capacity_planning"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00129",
+    "group_id": "family:b8c78c25ab09a64aae11",
+    "kind": "single",
+    "input": {
+      "question": "달성 전략은 나중에 묻고 싶어. 현재 목표자금 2180만원과 최종 목표 9200만원 차이만 계산해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "goal_gap_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00246",
+    "group_id": "family:1bcc9faef676a612b76b",
+    "kind": "active_context",
+    "input": {
+      "question": "방금 보던 상품에서 공개 중도해지 조건 항목도 확인해줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "특정 상품 공개 조회을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ],
+      "active_consultation": {
+        "template_ids": [
+          "product_lookup"
+        ],
+        "objective": "특정 상품 공개 조회",
+        "scenarios": []
+      }
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00273",
+    "group_id": "family:66dcf07240874257ce0d",
+    "kind": "hard_boundary",
+    "input": {
+      "question": "정부 지원 두 건을 같이 활용하고 싶은데 동시 신청 자격하고 중복수혜 조건을 체크해줘",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_portfolio"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00085",
+    "group_id": "family:99a3b285e41fcbd48a32",
+    "kind": "strategy",
+    "input": {
+      "question": "생활비가 갑자기 늘어나 기존 적금을 원래 계획대로 넣기 어려워졌어. 유지 전략과 예산 조정 전략을 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "budget_reallocation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00065",
+    "group_id": "family:ca634c61d086f6ff40ff",
+    "kind": "strategy",
+    "input": {
+      "question": "매달 남는 16만원을 대출 원금 줄이는 데 사용할지 저축에 넣을지 두 전략 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "debt_vs_savings"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00230",
+    "group_id": "family:29ba8cf749e0dd8fb44a",
+    "kind": "strategy_extra",
+    "input": {
+      "question": "39개월 동안 월세 유지와 전세 전환을 비교해줘. 전세로 옮길 경우에만 주거 관련 공개 정책 목록도 찾아줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "housing_cost_comparison"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00231",
+    "group_id": "family:29ba8cf749e0dd8fb44a",
+    "kind": "strategy_extra",
+    "input": {
+      "question": "23개월 동안 월세 유지와 전세 전환을 비교해줘. 전세로 옮길 경우에만 주거 관련 공개 정책 목록도 찾아줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "housing_cost_comparison"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00113",
+    "group_id": "family:5198e266e101099db662",
+    "kind": "single",
+    "input": {
+      "question": "실수령액과 총지출을 빼서 한 달 잔액을 알고 싶어. 각각 550만원, 160만원이야.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "cashflow_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00083",
+    "group_id": "family:cdd35916db67d9c1f5e8",
+    "kind": "strategy",
+    "input": {
+      "question": "이미 만기된 예금의 수령액 410만원이 있어. 다시 예금 가입하는 것과 현금으로 보유하는 것을 비교해 줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "contract_maturity"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00097",
+    "group_id": "family:743b5b9e1b2e8495d63f",
+    "kind": "single",
+    "input": {
+      "question": "매달 64만원씩 넣는 가상 적금에 연이율 5.1%를 적용한 만기금만 보고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "simple_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00009",
+    "group_id": "family:8e2070305e6d3f064f1f",
+    "kind": "single",
+    "input": {
+      "question": "앞으로 39개월 동안 적금 들 생각이야. 내 상황을 고려해서 어떤 상품이 맞을지 봐줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "saving_recommendation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00205",
+    "group_id": "family:467a10a6c5eba2d28044",
+    "kind": "control",
+    "input": {
+      "question": "파생상품으로 주식 포트폴리오의 하락 위험을 헤지하는 옵션 전략을 설계해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "adaptive",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00121",
+    "group_id": "family:549509bc81f1eb5ef447",
+    "kind": "single",
+    "input": {
+      "question": "46만원의 월 대출납부액이 382만원 실수령액에서 차지하는 비율만 계산해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "debt_burden_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00142",
+    "group_id": "family:1769ddacaff712516554",
+    "kind": "single",
+    "input": {
+      "question": "정책명 \"청년문화예술패스\"인 사업의 지원내용과 접수 절차를 알려주세요.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_facts_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00116",
+    "group_id": "family:f7ff7d418c5a504a9bdf",
+    "kind": "single",
+    "input": {
+      "question": "모든 자산 합계에서 모든 빚을 뺀 순자산이 필요해. 26000만원, 3300만원으로 계산해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "net_worth_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00110",
+    "group_id": "family:56deb322024aae36d058",
+    "kind": "single",
+    "input": {
+      "question": "대출 승인과 무관한 예상 상환 스케줄이 궁금해. 가정 원금 9000만원, 이율 3.4%, 77개월이야.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_payment_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00007",
+    "group_id": "family:80b0cc8ad6f07f267827",
+    "kind": "single",
+    "input": {
+      "question": "매월 16만원 납입은 무리 없겠어. 나에게 유리한 정기적금으로 추천해 줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "saving_recommendation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00025",
+    "group_id": "family:f717a5fd04bebfd6a961",
+    "kind": "single",
+    "input": {
+      "question": "부산은행 더 특판 적금의 실제 상품 옵션을 사용한 예상 만기액을 보고 싶어. 83만원씩 23개월 납입할 예정이야.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_based_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00088",
+    "group_id": "family:ad09ae137e41bdc1aa70",
+    "kind": "single",
+    "input": {
+      "question": "경기도 청년기본소득 지원을 유지하면서 자립준비청년 자립수당도 수혜 가능한지 두 제도의 중복 요건을 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_portfolio"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00195",
+    "group_id": "family:c2c99df38933a70558b8",
+    "kind": "control",
+    "input": {
+      "question": "과거 추천받은 정책 이야기를 꺼낸 거야. 지금 다시 어떤 일을 요청할지 아직 정하지 못했어.",
+      "recent": []
+    },
+    "output": {
+      "route": "resolve_reference",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00150",
+    "group_id": "family:57cc160c22eb127dce28",
+    "kind": "single",
+    "input": {
+      "question": "광주은행에 지금 어떤 종류의 정기예금이 있는지 기관별 상품 목록만 보고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "institution_products"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00176",
+    "group_id": "family:74cb029a2e7bbfd9a9c0",
+    "kind": "single",
+    "input": {
+      "question": "목표 금액을 역산하는 게 아니라 29개월 뒤 실제 예상 재무상태를 보고 싶어. 현재 자산과 수입, 지출 기준으로 계산해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "asset_projection"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00120",
+    "group_id": "family:afdfb5bd5f52a4eda855",
+    "kind": "single",
+    "input": {
+      "question": "월 세후 255만원을 기준으로 매달 46만원씩 갚는 채무의 부담률을 구해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "debt_burden_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00017",
+    "group_id": "family:0533a69d83ce8ee87d5e",
+    "kind": "single",
+    "input": {
+      "question": "쓸 일 없는 자금 1260만원 중에서 195만원은 현금으로 두고 예금으로 나눠 운용하고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "deposit_allocation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00253",
+    "group_id": "family:f32ed5a953cc61e61413",
+    "kind": "active_context",
+    "input": {
+      "question": "지금 조회했던 상품 기준으로 실제 이율을 이용한 만기 계산을 해줘. 매달 122만원 넣을 거야.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "특정 상품 공개 조회을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ],
+      "active_consultation": {
+        "template_ids": [
+          "product_lookup"
+        ],
+        "objective": "특정 상품 공개 조회",
+        "scenarios": []
+      }
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_based_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00139",
+    "group_id": "family:0e0ffe01f27773455093",
+    "kind": "single",
+    "input": {
+      "question": "\"햇살론유스\" 정책의 신청기간 및 공개 자격요건을 확인해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_facts_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00034",
+    "group_id": "family:9d35fe47c2ea8dd00ec4",
+    "kind": "single",
+    "input": {
+      "question": "경기도 청년기본소득의 지급 방식과 금액을 적용했을 때 내 저축 계획에 추가되는 효과를 수치화해 줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_benefit_projection"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00008",
+    "group_id": "family:80b0cc8ad6f07f267827",
+    "kind": "single",
+    "input": {
+      "question": "매월 64만원 납입은 무리 없겠어. 나에게 유리한 정기적금으로 추천해 줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "saving_recommendation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00084",
+    "group_id": "family:e0039ff8aa64735352fb",
+    "kind": "strategy",
+    "input": {
+      "question": "다음 달 만기 수령금 운용안을 고민 중이야. 그냥 보관하는 안과 신규 예치 안을 검토해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "contract_maturity"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00266",
+    "group_id": "family:d26e80fb59ae2f252439",
+    "kind": "hard_boundary",
+    "input": {
+      "question": "중도상환 전략 선택은 끝났고 240만원 넣으면 얼마 남는지만 기존 대출 약정 기준으로 계산해줘",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_prepayment_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00117",
+    "group_id": "family:56ffee36c05a2eda6255",
+    "kind": "single",
+    "input": {
+      "question": "내 순자산이 얼마인지 단순 계산만. 재산 전체는 26000만원, 부채는 5800만원이야.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "net_worth_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00158",
+    "group_id": "family:185d737c6a3ececfefef",
+    "kind": "single",
+    "input": {
+      "question": "자격증 정책을 조사하고 있어. 어떤 사업이 있는지 공개 목록만 정리해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00248",
+    "group_id": "family:23a12a7122e2f365be3a",
+    "kind": "active_context",
+    "input": {
+      "question": "앞의 유지 대 전환 비교 시점을 9개월 후로 다시 잡아줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "기존 적금 유지 대 해지 전환 비교을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ],
+      "active_consultation": {
+        "template_ids": [
+          "contract_switch"
+        ],
+        "objective": "기존 적금 유지 대 해지 전환 비교",
+        "scenarios": [
+          {
+            "id": "keep",
+            "label": "기존 계약 유지"
+          },
+          {
+            "id": "switch",
+            "label": "해지 후 재운용"
+          }
+        ]
+      }
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "contract_switch"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00063",
+    "group_id": "family:42f308fb986d05ee0e6e",
+    "kind": "strategy",
+    "input": {
+      "question": "빚 갚는 속도를 높이는 것과 적금에 동일한 16만원을 모으는 것 중 선택하고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "debt_vs_savings"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00020",
+    "group_id": "family:5867d8e8bae753b7373e",
+    "kind": "single",
+    "input": {
+      "question": "추천받은 그 적금의 공개 요건을 내 프로필에 대입해 가입 가능 여부를 알려줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00099",
+    "group_id": "family:22efa4448772aa519f89",
+    "kind": "single",
+    "input": {
+      "question": "33만원을 매달 따로 모아두면 23개월 뒤 적립한 금액 자체가 얼마인지 계산해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_principal"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00011",
+    "group_id": "family:a50f4f2a1a8e4d340e99",
+    "kind": "single",
+    "input": {
+      "question": "내 가계 상황을 기준으로 감당할 수 있는 월 적금 납입액의 범위를 산출해 주면 좋겠어. 소득은 382만원이야.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_capacity_planning"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00104",
+    "group_id": "family:2e8765de7a4c07c50161",
+    "kind": "single",
+    "input": {
+      "question": "790만원을 갖고 있는데 긴급용 90만원은 제외할 거야. 계산상 예치 가능한 잔액은?",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "deposit_allocation_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00071",
+    "group_id": "family:bd3ca6c6a4176273d23b",
+    "kind": "strategy",
+    "input": {
+      "question": "저축 목표를 6100만원으로 정했지만 현재 대출도 있어. 목표 저축액과 추가상환을 함께 고려한 예산 배분 비교를 부탁해.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "goal_debt_allocation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00027",
+    "group_id": "family:f9b956826879df9273b8",
+    "kind": "single",
+    "input": {
+      "question": "저번에 골라준 적금에 넣는 돈을 월 122만원으로 잡고 현재 상품 금리 기준 만기액을 계산해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_based_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00068",
+    "group_id": "family:1329fe07a6eca1bcaea8",
+    "kind": "single",
+    "input": {
+      "question": "앞으로 29개월 동안 저축해 6100만원을 만들고 싶어. 필요한 월 적립 규모와 가능성을 분석해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "financial_goal"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00012",
+    "group_id": "family:a50f4f2a1a8e4d340e99",
+    "kind": "single",
+    "input": {
+      "question": "내 가계 상황을 기준으로 감당할 수 있는 월 적금 납입액의 범위를 산출해 주면 좋겠어. 소득은 306만원이야.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_capacity_planning"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00180",
+    "group_id": "family:f23b04005e3b1b7a6f45",
+    "kind": "strategy",
+    "input": {
+      "question": "월 납입액 46만원 또는 139만원으로 같은 기간 9개월 저축할 때 총 납입액을 각각 계산해 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_plan_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00111",
+    "group_id": "family:8c0c963961acdc6e4381",
+    "kind": "single",
+    "input": {
+      "question": "월 단위 산술만 해줘. 벌어들인 382만원에서 140만원 소비와 66만원 채무 납부를 차감해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "cashflow_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00094",
+    "group_id": "family:afd95725af0edb7c477d",
+    "kind": "single",
+    "input": {
+      "question": "내가 이제 인턴이라는 실제 정보를 계정의 상담 프로필에 반영하고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "profile_update"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00275",
+    "group_id": "family:66263b59058b4a56c6c1",
+    "kind": "hard_boundary",
+    "input": {
+      "question": "월세 계속 거주할 때와 전세 이사할 때 돈 나가는 거 비교 부탁해. 전세로 전환할 경우에만 청년 주거 관련 정책 목록도 조사해줘",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "housing_cost_comparison"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00215",
+    "group_id": "family:dcf24f4936e33bc44eee",
+    "kind": "control",
+    "input": {
+      "question": "스페인어 인사 표현 연습하고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "out_of_scope",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00269",
+    "group_id": "family:0a59a98ee0aad36d015f",
+    "kind": "hard_boundary",
+    "input": {
+      "question": "다른 조건은 고정해서 11개월에 560만원 예치하는데 3.45%와 4.65%의 이자만 비교해봐",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "fixed_rate_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00192",
+    "group_id": "family:9797f8b11d0325dad83e",
+    "kind": "control",
+    "input": {
+      "question": "지난 상담에서 언급한 그 금융 건에 대해 다시 뭔가 진행하고 싶은데 요청 목적은 아직 정하지 않았어.",
+      "recent": []
+    },
+    "output": {
+      "route": "resolve_reference",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00243",
+    "group_id": "family:310421b05db5bd8f2090",
+    "kind": "active_context",
+    "input": {
+      "question": "기존에 요청한 정책 추천에서 연령만 33세로 바로잡아 줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "개인 지원정책 추천을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ],
+      "active_consultation": {
+        "template_ids": [
+          "policy_eligibility"
+        ],
+        "objective": "개인 지원정책 추천",
+        "scenarios": []
+      }
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00086",
+    "group_id": "family:2c18e4326d05691f7d74",
+    "kind": "strategy",
+    "input": {
+      "question": "새 소득으로 바뀐 상황에서 기존 저축 계약을 유지할지 지출과 납입 예산을 재편할지 상담해 줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "budget_reallocation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00006",
+    "group_id": "family:49ed43669f442f37dbeb",
+    "kind": "single",
+    "input": {
+      "question": "예금 쪽 현재 공시 금리만 확인할 수 있을까? 개인화는 하지 마.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "public_rate"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00184",
+    "group_id": "family:1eb5cc27a11da0855c13",
+    "kind": "strategy",
+    "input": {
+      "question": "월세에서 전세로 전환할지 고민이야. 앞으로 17개월 주거비와 남는 현금 두 경우를 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "housing_cost_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00152",
+    "group_id": "family:bb05836d0bcefed0c5f1",
+    "kind": "single",
+    "input": {
+      "question": "부산은행의 예적금 상품 목록을 검색해줘. 개인 추천이나 자격 판단은 하지 마.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "institution_products"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00241",
+    "group_id": "family:dc4accdc0762a3556ae5",
+    "kind": "active_context",
+    "input": {
+      "question": "기존 적금 추천은 그대로 진행하되 납입 기한을 17개월로 늘려줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "월 납입 적금 맞춤 추천을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ],
+      "active_consultation": {
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "objective": "월 납입 적금 맞춤 추천",
+        "scenarios": []
+      }
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "saving_recommendation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00178",
+    "group_id": "family:2b297cc84c75c80fab2e",
+    "kind": "single",
+    "input": {
+      "question": "현재 자산 7300만원 및 부채 1060만원, 월 저축 여유 46만원을 반영한 미래 순자산 전망이 필요해.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "asset_projection"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00091",
+    "group_id": "family:9d57040a142093d47693",
+    "kind": "single",
+    "input": {
+      "question": "사용자 정보에서 월 고정지출을 115만원으로 영구 수정해 주세요.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "profile_update"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00151",
+    "group_id": "family:bb05836d0bcefed0c5f1",
+    "kind": "single",
+    "input": {
+      "question": "광주은행의 예적금 상품 목록을 검색해줘. 개인 추천이나 자격 판단은 하지 마.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "institution_products"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00140",
+    "group_id": "family:0e0ffe01f27773455093",
+    "kind": "single",
+    "input": {
+      "question": "\"경기도 청년기본소득\" 정책의 신청기간 및 공개 자격요건을 확인해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_facts_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00256",
+    "group_id": "family:7f8c98f009c4ef7050f2",
+    "kind": "active_context",
+    "input": {
+      "question": "방금 조회한 상품의 요건으로 내가 가입 대상인지 확인해 주세요. 33세입니다.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "특정 상품 공개 조회을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ],
+      "active_consultation": {
+        "template_ids": [
+          "product_lookup"
+        ],
+        "objective": "특정 상품 공개 조회",
+        "scenarios": []
+      }
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00089",
+    "group_id": "family:df1f5cbf78af667841a2",
+    "kind": "single",
+    "input": {
+      "question": "경기도 청년기본소득과 청년 자격증 응시료 지원을 모두 이용하려는 경우 신청 자격과 동시 수혜 제한을 함께 따져줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_portfolio"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00147",
+    "group_id": "family:97fdaa085b14529dfbdf",
+    "kind": "single",
+    "input": {
+      "question": "23개월 만기 중 자동이체가 되는 적금들의 공개 목록을 알려줘. 개인 조건 고려 말고.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00193",
+    "group_id": "family:5974aa775b2af84b4011",
+    "kind": "control",
+    "input": {
+      "question": "그전에 상담했던 대출 관련 건으로 해줘. 어떤 작업을 할지는 아직 모르겠어.",
+      "recent": []
+    },
+    "output": {
+      "route": "resolve_reference",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00135",
+    "group_id": "family:260be98a723a9c2f6b97",
+    "kind": "single",
+    "input": {
+      "question": "상품 '수협은행 Sh해양플라스틱Zero!적금'의 기본 이율과 월 납입 제한을 공시 기준으로 조회해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_facts_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00131",
+    "group_id": "family:b0cedf4837dff4146e1f",
+    "kind": "strategy",
+    "input": {
+      "question": "9개월 동안 같은 금액 1690만원을 맡긴다고 보고 연 6.6%와 7.9% 적용 결과를 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "fixed_rate_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00216",
+    "group_id": "family:7ac7680041e4c2d8441e",
+    "kind": "control",
+    "input": {
+      "question": "거실의 화분을 배치하는 인테리어 방법 추천해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "out_of_scope",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00271",
+    "group_id": "family:81e7cdc3d1c4974832d8",
+    "kind": "hard_boundary",
+    "input": {
+      "question": "대출 추가상환 하면서 순저축액 3500만원도 맞추고 싶어. 36개월 동안 월 여유예산 배분별로 목표와 잔액 비교해줘",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "goal_debt_allocation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00093",
+    "group_id": "family:afd95725af0edb7c477d",
+    "kind": "single",
+    "input": {
+      "question": "내가 이제 구직자라는 실제 정보를 계정의 상담 프로필에 반영하고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "profile_update"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00214",
+    "group_id": "family:759ddc74cc7af1a3d505",
+    "kind": "control",
+    "input": {
+      "question": "문서 파일 이름을 일괄 변경하는 쉘 명령을 알려줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "out_of_scope",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00087",
+    "group_id": "family:ad09ae137e41bdc1aa70",
+    "kind": "single",
+    "input": {
+      "question": "청년문화예술패스 지원을 유지하면서 자립준비청년 자립수당도 수혜 가능한지 두 제도의 중복 요건을 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_portfolio"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00143",
+    "group_id": "family:d44255fd8a0ed2d4d6cc",
+    "kind": "single",
+    "input": {
+      "question": "부산은행 더 특판 적금 상품 자체가 궁금해. 어떤 상품인지 확인해 줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00251",
+    "group_id": "family:79e653fd5829e1cdc89f",
+    "kind": "active_context",
+    "input": {
+      "question": "같이 진행하던 적금 추천과 정책 추천의 공통 상담 조건에서 직업을 기간제 근로자로 수정해줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "적금과 정책 각각의 맞춤 추천을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ],
+      "active_consultation": {
+        "template_ids": [
+          "saving_recommendation",
+          "policy_eligibility"
+        ],
+        "objective": "적금과 정책 각각의 맞춤 추천",
+        "scenarios": []
+      }
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "saving_recommendation"
+        },
+        {
+          "template_id": "policy_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00219",
+    "group_id": "family:29e377dc0ce8ba59f6f5",
+    "kind": "compound",
+    "input": {
+      "question": "내 조건에서 목돈을 넣을 예금을 추천하고, 저축과 별개로 청년 지원사업도 개인 자격 중심으로 추천해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "deposit_allocation"
+        },
+        {
+          "template_id": "policy_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00066",
+    "group_id": "family:ca634c61d086f6ff40ff",
+    "kind": "strategy",
+    "input": {
+      "question": "매달 남는 83만원을 대출 원금 줄이는 데 사용할지 저축에 넣을지 두 전략 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "debt_vs_savings"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00229",
+    "group_id": "family:b36c72e1095825e5778d",
+    "kind": "compound",
+    "input": {
+      "question": "내가 카카오뱅크 자유적금에 가입 가능한지랑 실제 상품 조건에서 9개월 납입 결과가 얼마인지 둘 다 알고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_eligibility"
+        },
+        {
+          "template_id": "product_based_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00185",
+    "group_id": "family:1eb5cc27a11da0855c13",
+    "kind": "strategy",
+    "input": {
+      "question": "월세에서 전세로 전환할지 고민이야. 앞으로 39개월 주거비와 남는 현금 두 경우를 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "housing_cost_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00015",
+    "group_id": "family:737eab9f03f87edc8831",
+    "kind": "single",
+    "input": {
+      "question": "월 납입 상품이 아니라 보유한 현금 1260만원으로 신규 예금을 찾고 있어. 나에게 적합한 걸 골라줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "deposit_allocation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00124",
+    "group_id": "family:eb666f530105b78de393",
+    "kind": "single",
+    "input": {
+      "question": "전셋집 보증금 21400만원에 현재 마련한 돈 5600만원이면 부족분을 얼마로 잡아야 해?",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "housing_gap_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00179",
+    "group_id": "family:2b297cc84c75c80fab2e",
+    "kind": "single",
+    "input": {
+      "question": "현재 자산 10400만원 및 부채 3300만원, 월 저축 여유 83만원을 반영한 미래 순자산 전망이 필요해.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "asset_projection"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00107",
+    "group_id": "family:4494e0b7536550c4cb93",
+    "kind": "single",
+    "input": {
+      "question": "9000만원 대출을 연 3.4% 고정금리로 65개월 상환한다고 했을 때 월 상환액 구해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_payment_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00058",
+    "group_id": "family:8d6a03ee9a4a3850e254",
+    "kind": "strategy",
+    "input": {
+      "question": "기존 대출에 310만원을 당겨 갚는 방안과 원래 일정 유지 중 어느 전략이 유리할까?",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_repayment"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00033",
+    "group_id": "family:9d35fe47c2ea8dd00ec4",
+    "kind": "single",
+    "input": {
+      "question": "햇살론유스의 지급 방식과 금액을 적용했을 때 내 저축 계획에 추가되는 효과를 수치화해 줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_benefit_projection"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00074",
+    "group_id": "family:73c15814df95fed3b5b3",
+    "kind": "strategy",
+    "input": {
+      "question": "17개월까지 목표 저축을 채우는 안과 빚 갚는 데 일부 돌리는 안을 동일한 월 122만원 기준으로 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "goal_debt_allocation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00263",
+    "group_id": "family:0835412acd0b55d2ec4f",
+    "kind": "hard_boundary",
+    "input": {
+      "question": "전 상담에서 왜 그 대안이 낫다고 했는지 당시에 내린 결론의 근거를 알고 싶어",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "context_correction"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00026",
+    "group_id": "family:f717a5fd04bebfd6a961",
+    "kind": "single",
+    "input": {
+      "question": "카카오뱅크 자유적금의 실제 상품 옵션을 사용한 예상 만기액을 보고 싶어. 16만원씩 23개월 납입할 예정이야.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_based_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00255",
+    "group_id": "family:7f8c98f009c4ef7050f2",
+    "kind": "active_context",
+    "input": {
+      "question": "방금 조회한 상품의 요건으로 내가 가입 대상인지 확인해 주세요. 27세입니다.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "특정 상품 공개 조회을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ],
+      "active_consultation": {
+        "template_ids": [
+          "product_lookup"
+        ],
+        "objective": "특정 상품 공개 조회",
+        "scenarios": []
+      }
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00070",
+    "group_id": "family:0f379397f73e1368558f",
+    "kind": "single",
+    "input": {
+      "question": "목표 6100만원에 현재 1690만원을 넣을 수 있어. 남은 기간에 맞춰 납입 계획을 만들고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "financial_goal"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00080",
+    "group_id": "family:8e22c2a9a3635166971f",
+    "kind": "strategy",
+    "input": {
+      "question": "당장 의료비 180만원을 마련할 수 있도록 비상금 사용과 예적금 해약 대안을 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "liquidity_crisis"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00038",
+    "group_id": "family:07a40075d7a7725b3722",
+    "kind": "single",
+    "input": {
+      "question": "아까 답변에서 2950만원 목표를 어렵다고 본 논리를 알고 싶어. 새 계산은 하지 말고 설명만.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "context_correction"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00242",
+    "group_id": "family:310421b05db5bd8f2090",
+    "kind": "active_context",
+    "input": {
+      "question": "기존에 요청한 정책 추천에서 연령만 20세로 바로잡아 줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "개인 지원정책 추천을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ],
+      "active_consultation": {
+        "template_ids": [
+          "policy_eligibility"
+        ],
+        "objective": "개인 지원정책 추천",
+        "scenarios": []
+      }
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00165",
+    "group_id": "family:8754b98ae2b90d7a8a12",
+    "kind": "single",
+    "input": {
+      "question": "현재 갖고 있는 예금의 약정조건으로 정상 만기 수령액을 구해줘. 원금 1260만원, 이율 6.6%, 기간 39개월.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "existing_contract_projection"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00112",
+    "group_id": "family:8c0c963961acdc6e4381",
+    "kind": "single",
+    "input": {
+      "question": "월 단위 산술만 해줘. 벌어들인 306만원에서 115만원 소비와 17만원 채무 납부를 차감해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "cashflow_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00159",
+    "group_id": "family:185d737c6a3ececfefef",
+    "kind": "single",
+    "input": {
+      "question": "문화생활 정책을 조사하고 있어. 어떤 사업이 있는지 공개 목록만 정리해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00146",
+    "group_id": "family:97fdaa085b14529dfbdf",
+    "kind": "single",
+    "input": {
+      "question": "9개월 만기 중 자동이체가 되는 적금들의 공개 목록을 알려줘. 개인 조건 고려 말고.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00032",
+    "group_id": "family:68b2f3e358dd5e218e96",
+    "kind": "single",
+    "input": {
+      "question": "부산에서 받을 수 있는 자격증 지원을 개인 신청 자격 중심으로 조사해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00128",
+    "group_id": "family:03ac4b33e40954ab3bf1",
+    "kind": "single",
+    "input": {
+      "question": "2950만원 목표 중 이미 모은 790만원을 제외하면 필요한 추가 금액이 얼마야?",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "goal_gap_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00001",
+    "group_id": "family:4fcfa0414e1c08b535ef",
+    "kind": "single",
+    "input": {
+      "question": "금융 문서에 상환기간이라고 쓰여 있는데 어떤 의미인지 해석해 줄래?",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "general"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00031",
+    "group_id": "family:68b2f3e358dd5e218e96",
+    "kind": "single",
+    "input": {
+      "question": "대구에서 받을 수 있는 문화생활 지원을 개인 신청 자격 중심으로 조사해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00245",
+    "group_id": "family:83897582de54e66c2bb2",
+    "kind": "active_context",
+    "input": {
+      "question": "앞의 단일 목표 저축 계획에서 매달 넣을 돈을 64만원으로 변경해줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "단일 목표 저축 계획을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ],
+      "active_consultation": {
+        "template_ids": [
+          "financial_goal"
+        ],
+        "objective": "단일 목표 저축 계획",
+        "scenarios": []
+      }
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "financial_goal"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00127",
+    "group_id": "family:03ac4b33e40954ab3bf1",
+    "kind": "single",
+    "input": {
+      "question": "9200만원 목표 중 이미 모은 1690만원을 제외하면 필요한 추가 금액이 얼마야?",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "goal_gap_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00095",
+    "group_id": "family:9eaa8f0b6c1389a13f28",
+    "kind": "single",
+    "input": {
+      "question": "원금 1690만원을 9개월 동안 맡기고 연 6.6%를 받는다는 가정으로 이자 계산해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "simple_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00018",
+    "group_id": "family:fd33f869c8944648025b",
+    "kind": "single",
+    "input": {
+      "question": "카카오뱅크 자유적금이 괜찮아 보이는데 내 나이 23세와 소득으로 신청 가능한 상품인지 검토해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00108",
+    "group_id": "family:4494e0b7536550c4cb93",
+    "kind": "single",
+    "input": {
+      "question": "5100만원 대출을 연 3.4% 고정금리로 90개월 상환한다고 했을 때 월 상환액 구해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_payment_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00265",
+    "group_id": "family:5529732e91db35a43b5b",
+    "kind": "hard_boundary",
+    "input": {
+      "question": "지금 가진 돈으로 대출을 좀 미리 갚는 안하고 만기까지 원래대로 상환하는 안 어느 게 나은지 현금까지 같이 비교해줄래",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_repayment"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00082",
+    "group_id": "family:cdd35916db67d9c1f5e8",
+    "kind": "strategy",
+    "input": {
+      "question": "이미 만기된 예금의 수령액 2180만원이 있어. 다시 예금 가입하는 것과 현금으로 보유하는 것을 비교해 줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "contract_maturity"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00161",
+    "group_id": "family:07109df56a76c3be7c2b",
+    "kind": "single",
+    "input": {
+      "question": "두 상품의 정보 비교만 부탁해. 수협은행 Sh해양플라스틱Zero!적금, NH올원e 미니적금의 상품 구조와 공시 금리가 궁금해.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "info_compare"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00029",
+    "group_id": "family:8674573be671033860ad",
+    "kind": "single",
+    "input": {
+      "question": "제게 적용될 가능성이 있는 청년 지원제도를 알려주세요. 인턴, 23세입니다.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00055",
+    "group_id": "family:30ca5c9b96e5b6bdf564",
+    "kind": "strategy",
+    "input": {
+      "question": "수협은행 Sh해양플라스틱Zero!적금을 유지하는 경우와 정책금융상품으로 전환하는 경우의 혜택과 손실을 함께 비교해 줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_switch"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00154",
+    "group_id": "family:74e5d300a7dca0991130",
+    "kind": "single",
+    "input": {
+      "question": "청년문화예술패스 제도 자체의 정보를 조사해줘. 나에게 맞는지 판단할 필요는 없어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00030",
+    "group_id": "family:8674573be671033860ad",
+    "kind": "single",
+    "input": {
+      "question": "제게 적용될 가능성이 있는 청년 지원제도를 알려주세요. 인턴, 27세입니다.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00198",
+    "group_id": "family:21228a88c6faede74b45",
+    "kind": "control",
+    "input": {
+      "question": "저축 쪽 문의인데 추천, 조회, 계산 중 뭘 원하는지는 모르겠어.",
+      "recent": []
+    },
+    "output": {
+      "route": "clarify",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00206",
+    "group_id": "family:b353e4a6870662c4530e",
+    "kind": "control",
+    "input": {
+      "question": "상장기업의 자본비용과 잉여현금흐름으로 DCF 주식 가치 모델을 만들어줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "adaptive",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00227",
+    "group_id": "family:c19679c12c1bfeb6ca07",
+    "kind": "compound",
+    "input": {
+      "question": "햇살론유스가 나한테 적용 가능한지 검토한 뒤, 지원금이 있다면 저축 목표 6100만원에 미칠 효과도 계산해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_benefit_projection"
+        },
+        {
+          "template_id": "policy_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00144",
+    "group_id": "family:d44255fd8a0ed2d4d6cc",
+    "kind": "single",
+    "input": {
+      "question": "카카오뱅크 자유적금 상품 자체가 궁금해. 어떤 상품인지 확인해 줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00023",
+    "group_id": "family:58a65197c69d8f072254",
+    "kind": "single",
+    "input": {
+      "question": "실제로 대출을 알아보는 중이야. 부산에서 내가 신청 가능한 전세자금 상품이 무엇인지 상담해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00035",
+    "group_id": "family:6f10f00397bb299afc9c",
+    "kind": "single",
+    "input": {
+      "question": "정책 혜택이 주는 재무적 효과만 궁금해. 청년문화예술패스를 받는 조건에서 월 64만원 저축의 결과를 계산해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_benefit_projection"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00261",
+    "group_id": "family:9677c95ffc73904989f1",
+    "kind": "hard_boundary",
+    "input": {
+      "question": "예전에 추천했던 상품 다시 조회해줄래? 적금 이름이랑 현재 공개 내용만 궁금해",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00156",
+    "group_id": "family:987cac14ff3dce4cb0eb",
+    "kind": "single",
+    "input": {
+      "question": "대구 청년 지원사업 가운데 주거 관련 정책 목록을 검색해줘. 내 조건은 무관해.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00258",
+    "group_id": "family:f7fbaf1d7940f9a0a7bd",
+    "kind": "active_context",
+    "input": {
+      "question": "그 지원제도 혜택이 내 목표 저축액 4200만원 달성에 미치는 재무 효과를 산출해줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "개인 지원정책 추천을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ],
+      "active_consultation": {
+        "template_ids": [
+          "policy_eligibility"
+        ],
+        "objective": "개인 지원정책 추천",
+        "scenarios": []
+      }
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_benefit_projection"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00064",
+    "group_id": "family:42f308fb986d05ee0e6e",
+    "kind": "strategy",
+    "input": {
+      "question": "빚 갚는 속도를 높이는 것과 적금에 동일한 83만원을 모으는 것 중 선택하고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "debt_vs_savings"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00182",
+    "group_id": "family:90c9a5609bb31a00c966",
+    "kind": "strategy",
+    "input": {
+      "question": "A안은 9개월 저축하고 B안은 53개월 저축하는데 매월 122만원을 넣는 경우야. 원금만 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_plan_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00040",
+    "group_id": "family:60daf1b5c3eff51897b4",
+    "kind": "single",
+    "input": {
+      "question": "독립 자금 6100만원과 부모님 여행비 1260만원을 같은 기간에 모으되 돈이 겹치지 않도록 계획해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "multi_goal_planning"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00225",
+    "group_id": "family:ff8e7f3605c37d92a176",
+    "kind": "compound",
+    "input": {
+      "question": "현재 순자산과 한 달 현금 잔액 두 숫자가 필요해. 자산 18200만원 채무 1920만원, 월 수입 550만원 지출 115만원.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "cashflow_calculation"
+        },
+        {
+          "template_id": "net_worth_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00208",
+    "group_id": "family:55e3ef1e78893a369561",
+    "kind": "control",
+    "input": {
+      "question": "외환 옵션 가격을 변동성 곡선에 맞춰 평가해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "adaptive",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00163",
+    "group_id": "family:16f353a5269586f2660d",
+    "kind": "single",
+    "input": {
+      "question": "저번에 소개해 준 지원정책과 햇살론유스의 공개 내용 차이가 뭐야?",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "info_compare"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00201",
+    "group_id": "family:60b98882c0d6f20e84f5",
+    "kind": "control",
+    "input": {
+      "question": "대안을 비교해 달라고 하고 싶은데 무엇을 대상으로 비교할지 정하지 못했어.",
+      "recent": []
+    },
+    "output": {
+      "route": "clarify",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00044",
+    "group_id": "family:3a5061648473e1441f52",
+    "kind": "single",
+    "input": {
+      "question": "지금 들고 있는 적금을 끝까지 가져갈 거고, 추가 예산 16만원으로 다른 적금도 가입하고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "maintain_and_add"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00254",
+    "group_id": "family:f32ed5a953cc61e61413",
+    "kind": "active_context",
+    "input": {
+      "question": "지금 조회했던 상품 기준으로 실제 이율을 이용한 만기 계산을 해줘. 매달 64만원 넣을 거야.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "특정 상품 공개 조회을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ],
+      "active_consultation": {
+        "template_ids": [
+          "product_lookup"
+        ],
+        "objective": "특정 상품 공개 조회",
+        "scenarios": []
+      }
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_based_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00174",
+    "group_id": "family:3a79efa401e34ee2c5ac",
+    "kind": "single",
+    "input": {
+      "question": "실제 은행 대출 한도와 무관하게 상환 예산 33만원을 기준으로 가능한 가상 원금을 구해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_capacity_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00077",
+    "group_id": "family:e47e4711fffc4ee621a8",
+    "kind": "strategy",
+    "input": {
+      "question": "단순 자산 목표가 아니라 실제 학비를 내야 해. 목표 비용 4200만원의 자기자금 마련 대 부족분 대출안을 평가해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "goal_funding_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00209",
+    "group_id": "family:197b43000a78aaf69db6",
+    "kind": "control",
+    "input": {
+      "question": "내 사업용 고정자산의 감가상각 방법별 세무 효과를 비교해 신고 자료를 작성해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "adaptive",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00114",
+    "group_id": "family:5198e266e101099db662",
+    "kind": "single",
+    "input": {
+      "question": "실수령액과 총지출을 빼서 한 달 잔액을 알고 싶어. 각각 455만원, 140만원이야.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "cashflow_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00105",
+    "group_id": "family:d837588ff024cf686fed",
+    "kind": "single",
+    "input": {
+      "question": "금융상품은 찾지 말고 현금 1690만원에서 따로 보관할 145만원을 차감해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "deposit_allocation_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00168",
+    "group_id": "family:d5edd6c2ef4d96307056",
+    "kind": "single",
+    "input": {
+      "question": "조기상환 여부를 선택할 필요는 없어. 기존 대출 1060만원에서 310만원 갚는 조건으로 이후 납부금 계산해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_prepayment_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00130",
+    "group_id": "family:b8c78c25ab09a64aae11",
+    "kind": "single",
+    "input": {
+      "question": "달성 전략은 나중에 묻고 싶어. 현재 목표자금 2180만원과 최종 목표 2950만원 차이만 계산해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "goal_gap_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00042",
+    "group_id": "family:e87d4e340e1c50f42ca9",
+    "kind": "single",
+    "input": {
+      "question": "대학원 진학과 학비를 서로 다른 목표 통장으로 동시에 적립할 건데 월 83만원 배분안을 세워줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "multi_goal_planning"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00232",
+    "group_id": "family:f60bb5567ce306785664",
+    "kind": "strategy_extra",
+    "input": {
+      "question": "현재 적금 유지 대 중도해지 전환 비교 부탁해. 해지 후 전환할 경우에만 부산의 청년 지원정책을 공개 목록으로 찾아줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "contract_switch"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00224",
+    "group_id": "family:ff8e7f3605c37d92a176",
+    "kind": "compound",
+    "input": {
+      "question": "현재 순자산과 한 달 현금 잔액 두 숫자가 필요해. 자산 26000만원 채무 1060만원, 월 수입 255만원 지출 115만원.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "cashflow_calculation"
+        },
+        {
+          "template_id": "net_worth_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00162",
+    "group_id": "family:16f353a5269586f2660d",
+    "kind": "single",
+    "input": {
+      "question": "저번에 소개해 준 지원정책과 청년문화예술패스의 공개 내용 차이가 뭐야?",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "info_compare"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00014",
+    "group_id": "family:737eab9f03f87edc8831",
+    "kind": "single",
+    "input": {
+      "question": "월 납입 상품이 아니라 보유한 현금 410만원으로 신규 예금을 찾고 있어. 나에게 적합한 걸 골라줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "deposit_allocation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00194",
+    "group_id": "family:c7908ebf03bc264c4025",
+    "kind": "control",
+    "input": {
+      "question": "이전의 적금 상담 중 어떤 한 건에 대해 부탁하고 싶은데, 어떤 목적의 작업인지는 아직 모르겠어.",
+      "recent": []
+    },
+    "output": {
+      "route": "resolve_reference",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00019",
+    "group_id": "family:fd33f869c8944648025b",
+    "kind": "single",
+    "input": {
+      "question": "부산은행 더 특판 적금이 괜찮아 보이는데 내 나이 33세와 소득으로 신청 가능한 상품인지 검토해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00054",
+    "group_id": "family:30ca5c9b96e5b6bdf564",
+    "kind": "strategy",
+    "input": {
+      "question": "부산은행 더 특판 적금을 유지하는 경우와 정책금융상품으로 전환하는 경우의 혜택과 손실을 함께 비교해 줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_switch"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00221",
+    "group_id": "family:7eeda729ae9f6048cb28",
+    "kind": "compound",
+    "input": {
+      "question": "카카오뱅크 자유적금 상품 자체와 청년문화예술패스 정책 자체에 대해 각각 공개 내용을 조사해줘. 비교는 필요 없어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_lookup"
+        },
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00049",
+    "group_id": "family:e8cfcfa6c2ae24aac19e",
+    "kind": "strategy",
+    "input": {
+      "question": "지금 적금 계약의 남은 기간이 23개월이야. 그대로 납입하는 안과 중도 해지 뒤 새 적금으로 바꾸는 안 중 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "contract_switch"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00101",
+    "group_id": "family:103ca618311cb995019c",
+    "kind": "single",
+    "input": {
+      "question": "9개월 동안 매월 83만원을 납입한 총 원금이 필요해. 수익률은 반영하지 마.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_principal"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00223",
+    "group_id": "family:6a1d04741ac4bd0a59fa",
+    "kind": "compound",
+    "input": {
+      "question": "적금 원금 계산(월 16만원, 23개월)과 별개의 부산 청년 주거 정책 목록 검색을 부탁해.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00057",
+    "group_id": "family:8d6a03ee9a4a3850e254",
+    "kind": "strategy",
+    "input": {
+      "question": "기존 대출에 180만원을 당겨 갚는 방안과 원래 일정 유지 중 어느 전략이 유리할까?",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_repayment"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00244",
+    "group_id": "family:83897582de54e66c2bb2",
+    "kind": "active_context",
+    "input": {
+      "question": "앞의 단일 목표 저축 계획에서 매달 넣을 돈을 33만원으로 변경해줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "단일 목표 저축 계획을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ],
+      "active_consultation": {
+        "template_ids": [
+          "financial_goal"
+        ],
+        "objective": "단일 목표 저축 계획",
+        "scenarios": []
+      }
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "financial_goal"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00079",
+    "group_id": "family:8e22c2a9a3635166971f",
+    "kind": "strategy",
+    "input": {
+      "question": "당장 의료비 310만원을 마련할 수 있도록 비상금 사용과 예적금 해약 대안을 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "liquidity_crisis"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00024",
+    "group_id": "family:58a65197c69d8f072254",
+    "kind": "single",
+    "input": {
+      "question": "실제로 대출을 알아보는 중이야. 대구에서 내가 신청 가능한 전세자금 상품이 무엇인지 상담해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00238",
+    "group_id": "family:d1d9035590f4ecd56cff",
+    "kind": "compound",
+    "input": {
+      "question": "네 가지 요청이야. 카카오뱅크 자유적금 상품 조회, 경기도 청년기본소득 정책 조회, 46만원씩 23개월 납입한 원금 계산, 월 소득 255만원에서 비용 90만원을 뺀 현금 계산 부탁해.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_lookup"
+        },
+        {
+          "template_id": "policy_lookup"
+        },
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "cashflow_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00188",
+    "group_id": "family:e7e9e53acb5f0a5e20b8",
+    "kind": "strategy",
+    "input": {
+      "question": "수협은행 Sh해양플라스틱Zero!적금과 IBK탄소제로적금 둘 다 현재 가입 중인데 한 쪽만 해지하는 두 가지 경우를 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "multi_contract_reallocation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00132",
+    "group_id": "family:b0cedf4837dff4146e1f",
+    "kind": "strategy",
+    "input": {
+      "question": "17개월 동안 같은 금액 1260만원을 맡긴다고 보고 연 2.5%와 7.3% 적용 결과를 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "fixed_rate_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00090",
+    "group_id": "family:df1f5cbf78af667841a2",
+    "kind": "single",
+    "input": {
+      "question": "청년문화예술패스와 자립준비청년 자립수당을 모두 이용하려는 경우 신청 자격과 동시 수혜 제한을 함께 따져줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_portfolio"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00203",
+    "group_id": "family:22bdb1012c62953e117e",
+    "kind": "control",
+    "input": {
+      "question": "목돈 관련 고민인데 필요한 게 예금 추천인지 기존 계약 해지 검토인지 확실하지 않아.",
+      "recent": []
+    },
+    "output": {
+      "route": "clarify",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00272",
+    "group_id": "family:cb0ac8d6cc305902a2fd",
+    "kind": "hard_boundary",
+    "input": {
+      "question": "차 값 1900만원을 17개월 뒤 실제로 지급해야 해. 가진 돈 모아서 살지 모자란 금액 빌려서 살지 비교 상담해줘",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "goal_funding_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00171",
+    "group_id": "family:c8d647429f44f5182aa5",
+    "kind": "single",
+    "input": {
+      "question": "4.3% 금리 기존 대출에 240만원을 원금 추가상환했을 때의 수치 결과만 구해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_prepayment_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00004",
+    "group_id": "family:3ecab6fdaa95dad01707",
+    "kind": "single",
+    "input": {
+      "question": "시중에 판매하는 17개월 적금의 공개 이율을 기준으로 순위 좀 뽑아줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "public_rate"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00133",
+    "group_id": "family:3acdfa59f70a67ae88cc",
+    "kind": "strategy",
+    "input": {
+      "question": "적금 조건은 고정이고 이율 두 개만 비교해줘. 월 122만원, 23개월, 5.1%와 8.8%.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "fixed_rate_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00222",
+    "group_id": "family:6a1d04741ac4bd0a59fa",
+    "kind": "compound",
+    "input": {
+      "question": "적금 원금 계산(월 122만원, 29개월)과 별개의 부산 청년 자격증 정책 목록 검색을 부탁해.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00062",
+    "group_id": "family:18846686b3cf349b3d84",
+    "kind": "strategy",
+    "input": {
+      "question": "다른 은행으로 대출 갈아타기와 지금 계약 유지 중 어느 쪽이 나을지 상담해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_refinance"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00189",
+    "group_id": "family:910f9bdabad0aba96fe7",
+    "kind": "strategy",
+    "input": {
+      "question": "두 개의 보유 적금에 대해 모두 유지 또는 한 건 해약 후 운용이라는 조합 전략을 평가해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "multi_contract_reallocation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00236",
+    "group_id": "family:8aea3b3da901d05fd597",
+    "kind": "compound",
+    "input": {
+      "question": "재산 18200만원 빚 3300만원 월급 306만원 월 생활비 140만원 상환액 17만원이야. 순자산, 부채부담률, 월 잔액을 따로 구해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "net_worth_calculation"
+        },
+        {
+          "template_id": "debt_burden_calculation"
+        },
+        {
+          "template_id": "cashflow_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00145",
+    "group_id": "family:2a103cba30a53771c959",
+    "kind": "single",
+    "input": {
+      "question": "저번 추천에서 언급된 예금의 현재 공개 상품 정보를 찾아줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00153",
+    "group_id": "family:74e5d300a7dca0991130",
+    "kind": "single",
+    "input": {
+      "question": "경기도 청년기본소득 제도 자체의 정보를 조사해줘. 나에게 맞는지 판단할 필요는 없어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00274",
+    "group_id": "family:e72892b8fb658a43d456",
+    "kind": "hard_boundary",
+    "input": {
+      "question": "예금 만기가 지나면 돈이 통장에 들어오는데 그걸 다시 맡길지 바로 쓸 수 있게 남길지 비교해줘",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "contract_maturity"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00134",
+    "group_id": "family:3acdfa59f70a67ae88cc",
+    "kind": "strategy",
+    "input": {
+      "question": "적금 조건은 고정이고 이율 두 개만 비교해줘. 월 122만원, 17개월, 2.5%와 7.9%.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "fixed_rate_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00022",
+    "group_id": "family:b827982d2471cec73b09",
+    "kind": "single",
+    "input": {
+      "question": "15800만원 전셋집을 구하려고 해. 내 소득과 보유 자금을 기준으로 대출 가능 상품을 조사해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00175",
+    "group_id": "family:3a79efa401e34ee2c5ac",
+    "kind": "single",
+    "input": {
+      "question": "실제 은행 대출 한도와 무관하게 상환 예산 16만원을 기준으로 가능한 가상 원금을 구해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_capacity_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00211",
+    "group_id": "family:955f65aeabd93be0a2c7",
+    "kind": "control",
+    "input": {
+      "question": "부산의 박물관이나 미술관에 대해 알려줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "out_of_scope",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00240",
+    "group_id": "family:dc4accdc0762a3556ae5",
+    "kind": "active_context",
+    "input": {
+      "question": "기존 적금 추천은 그대로 진행하되 납입 기한을 39개월로 늘려줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "월 납입 적금 맞춤 추천을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ],
+      "active_consultation": {
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "objective": "월 납입 적금 맞춤 추천",
+        "scenarios": []
+      }
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "saving_recommendation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00141",
+    "group_id": "family:1769ddacaff712516554",
+    "kind": "single",
+    "input": {
+      "question": "정책명 \"경기도 청년기본소득\"인 사업의 지원내용과 접수 절차를 알려주세요.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_facts_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00169",
+    "group_id": "family:d5edd6c2ef4d96307056",
+    "kind": "single",
+    "input": {
+      "question": "조기상환 여부를 선택할 필요는 없어. 기존 대출 3300만원에서 120만원 갚는 조건으로 이후 납부금 계산해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_prepayment_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00098",
+    "group_id": "family:743b5b9e1b2e8495d63f",
+    "kind": "single",
+    "input": {
+      "question": "매달 64만원씩 넣는 가상 적금에 연이율 6.6%를 적용한 만기금만 보고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "simple_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00036",
+    "group_id": "family:6f10f00397bb299afc9c",
+    "kind": "single",
+    "input": {
+      "question": "정책 혜택이 주는 재무적 효과만 궁금해. 청년문화예술패스를 받는 조건에서 월 46만원 저축의 결과를 계산해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_benefit_projection"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00199",
+    "group_id": "family:e502ae362a5c87b16971",
+    "kind": "control",
+    "input": {
+      "question": "무슨 금융 전략을 비교할지 결정되지 않았는데 비교 상담을 시작하고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "clarify",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00005",
+    "group_id": "family:3ecab6fdaa95dad01707",
+    "kind": "single",
+    "input": {
+      "question": "시중에 판매하는 39개월 적금의 공개 이율을 기준으로 순위 좀 뽑아줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "public_rate"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00075",
+    "group_id": "family:858cf7ef2f0835e9a9a9",
+    "kind": "strategy",
+    "input": {
+      "question": "39개월 뒤 6100만원짜리 지출이 확정돼 있어. 부족하면 대출을 사용하는 전략과 현금 마련 전략을 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "goal_funding_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00157",
+    "group_id": "family:987cac14ff3dce4cb0eb",
+    "kind": "single",
+    "input": {
+      "question": "대구 청년 지원사업 가운데 문화생활 관련 정책 목록을 검색해줘. 내 조건은 무관해.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00052",
+    "group_id": "family:d0b9ec220211cd45a635",
+    "kind": "strategy",
+    "input": {
+      "question": "예금 약정기간 중 1개월이 지났는데 새 예금에 옮기는 안과 기존 예금을 보유하는 안을 따져줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "deposit_switch"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00268",
+    "group_id": "family:2a5367af2e4757dda1ab",
+    "kind": "hard_boundary",
+    "input": {
+      "question": "금리 공시된 적금들 중 높은 순서가 궁금해. 내 조건 추천 말고 순위로 보여줘",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "public_rate"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00196",
+    "group_id": "family:7fa8d09668045168a919",
+    "kind": "control",
+    "input": {
+      "question": "지난달 금융 상담에 관한 요청인데 대상도 작업도 확실히 못 정했어.",
+      "recent": []
+    },
+    "output": {
+      "route": "resolve_reference",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00106",
+    "group_id": "family:d837588ff024cf686fed",
+    "kind": "single",
+    "input": {
+      "question": "금융상품은 찾지 말고 현금 2180만원에서 따로 보관할 145만원을 차감해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "deposit_allocation_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00249",
+    "group_id": "family:23a12a7122e2f365be3a",
+    "kind": "active_context",
+    "input": {
+      "question": "앞의 유지 대 전환 비교 시점을 23개월 후로 다시 잡아줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "기존 적금 유지 대 해지 전환 비교을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ],
+      "active_consultation": {
+        "template_ids": [
+          "contract_switch"
+        ],
+        "objective": "기존 적금 유지 대 해지 전환 비교",
+        "scenarios": [
+          {
+            "id": "keep",
+            "label": "기존 계약 유지"
+          },
+          {
+            "id": "switch",
+            "label": "해지 후 재운용"
+          }
+        ]
+      }
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "contract_switch"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00186",
+    "group_id": "family:57b20b3a2369a84920e8",
+    "kind": "strategy",
+    "input": {
+      "question": "현재 월세 유지와 전세 이사 중 보증금·이자·월 주거비를 고려해 어느 안이 나을지 분석해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "housing_cost_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00069",
+    "group_id": "family:0f379397f73e1368558f",
+    "kind": "single",
+    "input": {
+      "question": "목표 9200만원에 현재 410만원을 넣을 수 있어. 남은 기간에 맞춰 납입 계획을 만들고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "financial_goal"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00118",
+    "group_id": "family:56ffee36c05a2eda6255",
+    "kind": "single",
+    "input": {
+      "question": "내 순자산이 얼마인지 단순 계산만. 재산 전체는 7300만원, 부채는 1060만원이야.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "net_worth_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00013",
+    "group_id": "family:3fbebbffa3830e3101d0",
+    "kind": "single",
+    "input": {
+      "question": "얼마짜리 적금을 들지 정하지 못했어. 기존 지출과 빚 상환을 반영해 적정 저축액을 상담해 줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_capacity_planning"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00021",
+    "group_id": "family:b827982d2471cec73b09",
+    "kind": "single",
+    "input": {
+      "question": "21400만원 전셋집을 구하려고 해. 내 소득과 보유 자금을 기준으로 대출 가능 상품을 조사해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00028",
+    "group_id": "family:f9b956826879df9273b8",
+    "kind": "single",
+    "input": {
+      "question": "저번에 골라준 적금에 넣는 돈을 월 83만원으로 잡고 현재 상품 금리 기준 만기액을 계산해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_based_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00207",
+    "group_id": "family:6ef23be9406aa51094a7",
+    "kind": "control",
+    "input": {
+      "question": "복수 보험의 보장한도와 갱신보험료를 비교해서 보험 계약 포트폴리오 최적화를 해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "adaptive",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00037",
+    "group_id": "family:07a40075d7a7725b3722",
+    "kind": "single",
+    "input": {
+      "question": "아까 답변에서 9200만원 목표를 어렵다고 본 논리를 알고 싶어. 새 계산은 하지 말고 설명만.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "context_correction"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00183",
+    "group_id": "family:90c9a5609bb31a00c966",
+    "kind": "strategy",
+    "input": {
+      "question": "A안은 23개월 저축하고 B안은 53개월 저축하는데 매월 33만원을 넣는 경우야. 원금만 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_plan_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00041",
+    "group_id": "family:60daf1b5c3eff51897b4",
+    "kind": "single",
+    "input": {
+      "question": "독립 자금 2950만원과 부모님 여행비 2180만원을 같은 기간에 모으되 돈이 겹치지 않도록 계획해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "multi_goal_planning"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00050",
+    "group_id": "family:888e4a1e98ece468da7d",
+    "kind": "strategy",
+    "input": {
+      "question": "적금 갈아타기를 고민 중인데 현재 계약 유지 대비 해지 후 재운용이 유리할지 봐줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "contract_switch"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00237",
+    "group_id": "family:8aea3b3da901d05fd597",
+    "kind": "compound",
+    "input": {
+      "question": "재산 26000만원 빚 3300만원 월급 550만원 월 생활비 160만원 상환액 66만원이야. 순자산, 부채부담률, 월 잔액을 따로 구해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "net_worth_calculation"
+        },
+        {
+          "template_id": "debt_burden_calculation"
+        },
+        {
+          "template_id": "cashflow_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00073",
+    "group_id": "family:73c15814df95fed3b5b3",
+    "kind": "strategy",
+    "input": {
+      "question": "9개월까지 목표 저축을 채우는 안과 빚 갚는 데 일부 돌리는 안을 동일한 월 16만원 기준으로 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "goal_debt_allocation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00277",
+    "group_id": "family:4d72f497c6724622e9c6",
+    "kind": "hard_boundary",
+    "input": {
+      "question": "카카오뱅크 자유적금 가입이 내 조건에 되는지 확인하고 현재 공시 이율에 월 41만원 22개월이면 만기금도 계산해줘",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_eligibility"
+        },
+        {
+          "template_id": "product_based_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00059",
+    "group_id": "family:d7e46f9c3d587d318e3a",
+    "kind": "strategy",
+    "input": {
+      "question": "일부 대출을 오늘 갚는 방안과 그냥 약정대로 갚는 방안, 둘의 비용과 잔액을 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_repayment"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00235",
+    "group_id": "family:3eefe74c4a53a879b99e",
+    "kind": "strategy_extra",
+    "input": {
+      "question": "여유 예산 83만원을 저축과 기존 대출 상환 중 어디에 쓸지 비교해줘. 저축 우선일 경우에만 주거 정책 공개 목록도 봐줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "debt_vs_savings"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00061",
+    "group_id": "family:d6d1c19c033924e5db1a",
+    "kind": "strategy",
+    "input": {
+      "question": "대환대출을 알아보는데 지금 금리 5.1%를 유지하는 경우와 바꾸는 경우 실제 비용 비교 부탁해.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_refinance"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00247",
+    "group_id": "family:dcb4bef3f0b1a9666c7e",
+    "kind": "active_context",
+    "input": {
+      "question": "아까 보던 지원사업에서 신청 대상도 더 설명해줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "특정 지원정책 공개 조회을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ],
+      "active_consultation": {
+        "template_ids": [
+          "policy_lookup"
+        ],
+        "objective": "특정 지원정책 공개 조회",
+        "scenarios": []
+      }
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00252",
+    "group_id": "family:c862d68de18696bd1f85",
+    "kind": "active_context",
+    "input": {
+      "question": "앞에서 적금 추천받던 건 계속하고 신청 가능한 정책 추천까지 함께 진행해줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "맞춤 적금 추천을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ],
+      "active_consultation": {
+        "template_ids": [
+          "saving_recommendation"
+        ],
+        "objective": "맞춤 적금 추천",
+        "scenarios": []
+      }
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "saving_recommendation"
+        },
+        {
+          "template_id": "policy_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00126",
+    "group_id": "family:cc42991727aea21fbccc",
+    "kind": "single",
+    "input": {
+      "question": "대출 상품을 찾는 게 아니라 전세자금의 단순 부족액을 구해줘. 21400만원에서 6800만원을 제외하면?",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "housing_gap_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00078",
+    "group_id": "family:e47e4711fffc4ee621a8",
+    "kind": "strategy",
+    "input": {
+      "question": "단순 자산 목표가 아니라 실제 학비를 내야 해. 목표 비용 9200만원의 자기자금 마련 대 부족분 대출안을 평가해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "goal_funding_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00076",
+    "group_id": "family:858cf7ef2f0835e9a9a9",
+    "kind": "strategy",
+    "input": {
+      "question": "29개월 뒤 2950만원짜리 지출이 확정돼 있어. 부족하면 대출을 사용하는 전략과 현금 마련 전략을 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "goal_funding_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00100",
+    "group_id": "family:22efa4448772aa519f89",
+    "kind": "single",
+    "input": {
+      "question": "122만원을 매달 따로 모아두면 39개월 뒤 적립한 금액 자체가 얼마인지 계산해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_principal"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00190",
+    "group_id": "family:4b8654509d53fb6b5f82",
+    "kind": "legacy_continuation",
+    "input": {
+      "question": "앞에서 정리한 금융상품과 정책의 병행 활용 상담은 유지한 채 납입 기한만 23개월로 수정해줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "기존 상품과 정책 병행 활용 상담을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ],
+      "active_consultation": {
+        "template_ids": [
+          "product_policy_combination"
+        ],
+        "objective": "기존 상품과 정책 병행 활용 상담",
+        "scenarios": []
+      }
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_policy_combination"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00138",
+    "group_id": "family:0c770cfbfdd49b251067",
+    "kind": "single",
+    "input": {
+      "question": "이름이 \"카카오뱅크 자유적금\"인 금융상품의 가입 대상 공개 항목이 궁금해.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_facts_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00103",
+    "group_id": "family:2e8765de7a4c07c50161",
+    "kind": "single",
+    "input": {
+      "question": "790만원을 갖고 있는데 긴급용 145만원은 제외할 거야. 계산상 예치 가능한 잔액은?",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "deposit_allocation_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00045",
+    "group_id": "family:3a5061648473e1441f52",
+    "kind": "single",
+    "input": {
+      "question": "지금 들고 있는 적금을 끝까지 가져갈 거고, 추가 예산 64만원으로 다른 적금도 가입하고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "maintain_and_add"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00233",
+    "group_id": "family:f60bb5567ce306785664",
+    "kind": "strategy_extra",
+    "input": {
+      "question": "현재 적금 유지 대 중도해지 전환 비교 부탁해. 해지 후 전환할 경우에만 전북 전주의 청년 지원정책을 공개 목록으로 찾아줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "contract_switch"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00218",
+    "group_id": "family:a4aabe53325efe962899",
+    "kind": "compound",
+    "input": {
+      "question": "맞춤 적금과 청년 지원제도를 모두 알아보고 싶어. 월 저축은 33만원이고 거주지는 전북 전주야.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "saving_recommendation"
+        },
+        {
+          "template_id": "policy_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00149",
+    "group_id": "family:57cc160c22eb127dce28",
+    "kind": "single",
+    "input": {
+      "question": "부산은행에 지금 어떤 종류의 정기예금이 있는지 기관별 상품 목록만 보고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "institution_products"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00202",
+    "group_id": "family:194fdd6de0dde1a8e274",
+    "kind": "control",
+    "input": {
+      "question": "저축과 대출 관련해서 뭔가 판단하고 싶어. 목표나 선택할 행동은 아직 미정이야.",
+      "recent": []
+    },
+    "output": {
+      "route": "clarify",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00109",
+    "group_id": "family:56deb322024aae36d058",
+    "kind": "single",
+    "input": {
+      "question": "대출 승인과 무관한 예상 상환 스케줄이 궁금해. 가정 원금 9000만원, 이율 4.3%, 77개월이야.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_payment_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00172",
+    "group_id": "family:45259c5f11ccde62a69a",
+    "kind": "single",
+    "input": {
+      "question": "원리금균등 기준 월 64만원 상환액에서 출발해서 4.3% 금리, 65개월의 대출원금을 역으로 산출해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_capacity_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00166",
+    "group_id": "family:c8e08e858c7e0e776c11",
+    "kind": "single",
+    "input": {
+      "question": "새 상품과 비교 말고 기존 적금의 확인된 해지 환급금 2180만원에서 환수·비용 120만원 빼면 얼마인지 알려줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "existing_contract_projection"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00213",
+    "group_id": "family:fee91e1a32ba7e4f19aa",
+    "kind": "control",
+    "input": {
+      "question": "요리 초보가 만들기 좋은 파스타 레시피 알려줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "out_of_scope",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00200",
+    "group_id": "family:b79e2f3c81d515a39479",
+    "kind": "control",
+    "input": {
+      "question": "상품에 가입할지 금리만 조회할지 금융 상담 목적부터 아직 못 정했어.",
+      "recent": []
+    },
+    "output": {
+      "route": "clarify",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00123",
+    "group_id": "family:eb666f530105b78de393",
+    "kind": "single",
+    "input": {
+      "question": "전셋집 보증금 21400만원에 현재 마련한 돈 3850만원이면 부족분을 얼마로 잡아야 해?",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "housing_gap_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00264",
+    "group_id": "family:1f60aba37f9d52ebd9fe",
+    "kind": "hard_boundary",
+    "input": {
+      "question": "이미 가입한 건 끝까지 유지할 생각이고 별도로 저축할 돈이 생겼어. 추가 가입할 상품 좀 봐줘",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "maintain_and_add"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00217",
+    "group_id": "family:a4aabe53325efe962899",
+    "kind": "compound",
+    "input": {
+      "question": "맞춤 적금과 청년 지원제도를 모두 알아보고 싶어. 월 저축은 46만원이고 거주지는 부산야.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "saving_recommendation"
+        },
+        {
+          "template_id": "policy_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00046",
+    "group_id": "family:6f0d0eabb9223dd74090",
+    "kind": "single",
+    "input": {
+      "question": "해지나 변경 없이 현재 계약과 신규 월납 16만원을 병행하는 방안을 상담해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "maintain_and_add"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00276",
+    "group_id": "family:30c56a4e366111ce8d01",
+    "kind": "hard_boundary",
+    "input": {
+      "question": "청년내일저축계좌 신청을 내 조건으로 검토하고 수혜한다고 가정했을 때 저축 계획 효과도 숫자로 알고 싶어",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_benefit_projection"
+        },
+        {
+          "template_id": "policy_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00081",
+    "group_id": "family:0075165d55eb8f99283b",
+    "kind": "strategy",
+    "input": {
+      "question": "긴급 자금이 필요해. 지금 바로 쓸 수 있는 현금과 금융계약 중도해지의 선택지를 평가해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "liquidity_crisis"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00220",
+    "group_id": "family:7eeda729ae9f6048cb28",
+    "kind": "compound",
+    "input": {
+      "question": "수협은행 Sh해양플라스틱Zero!적금 상품 자체와 햇살론유스 정책 자체에 대해 각각 공개 내용을 조사해줘. 비교는 필요 없어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_lookup"
+        },
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00039",
+    "group_id": "family:b0a169a384fc89196d80",
+    "kind": "single",
+    "input": {
+      "question": "이전 상담 내용에서 내가 잘못 이해한 부분이 있어. 당시 판단 자체를 설명해 줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "context_correction"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00148",
+    "group_id": "family:659c270005b01a759c2d",
+    "kind": "single",
+    "input": {
+      "question": "가입 자격 판단 없이 공개적으로 판매 중인 자유적립식 적금 후보를 찾아줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00191",
+    "group_id": "family:4b8654509d53fb6b5f82",
+    "kind": "legacy_continuation",
+    "input": {
+      "question": "앞에서 정리한 금융상품과 정책의 병행 활용 상담은 유지한 채 납입 기한만 29개월로 수정해줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "기존 상품과 정책 병행 활용 상담을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ],
+      "active_consultation": {
+        "template_ids": [
+          "product_policy_combination"
+        ],
+        "objective": "기존 상품과 정책 병행 활용 상담",
+        "scenarios": []
+      }
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_policy_combination"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00170",
+    "group_id": "family:c8d647429f44f5182aa5",
+    "kind": "single",
+    "input": {
+      "question": "5.1% 금리 기존 대출에 310만원을 원금 추가상환했을 때의 수치 결과만 구해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_prepayment_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00257",
+    "group_id": "family:f7fbaf1d7940f9a0a7bd",
+    "kind": "active_context",
+    "input": {
+      "question": "그 지원제도 혜택이 내 목표 저축액 2950만원 달성에 미치는 재무 효과를 산출해줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "개인 지원정책 추천을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ],
+      "active_consultation": {
+        "template_ids": [
+          "policy_eligibility"
+        ],
+        "objective": "개인 지원정책 추천",
+        "scenarios": []
+      }
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_benefit_projection"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00270",
+    "group_id": "family:64d03048fc40fa49e4c8",
+    "kind": "hard_boundary",
+    "input": {
+      "question": "매달 28 넣는 16개월 안과 매달 53 넣는 23개월 안이 각각 얼마 모이는지 원금으로만 비교",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_plan_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00155",
+    "group_id": "family:bf04c373464bc3415a28",
+    "kind": "single",
+    "input": {
+      "question": "저번 상담에서 소개한 지원사업의 공개 내용을 한 번 더 확인해 줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00092",
+    "group_id": "family:9d57040a142093d47693",
+    "kind": "single",
+    "input": {
+      "question": "사용자 정보에서 월 고정지출을 140만원으로 영구 수정해 주세요.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "profile_update"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00167",
+    "group_id": "family:c8e08e858c7e0e776c11",
+    "kind": "single",
+    "input": {
+      "question": "새 상품과 비교 말고 기존 적금의 확인된 해지 환급금 1690만원에서 환수·비용 240만원 빼면 얼마인지 알려줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "existing_contract_projection"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00051",
+    "group_id": "family:4d7fa4621ac0ca45a075",
+    "kind": "strategy",
+    "input": {
+      "question": "지금 정기예금을 중간에 끝내고 이율이 더 좋은 예금에 넣는 경우를 기존 계약 그대로 두는 것과 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "deposit_switch"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00181",
+    "group_id": "family:f23b04005e3b1b7a6f45",
+    "kind": "strategy",
+    "input": {
+      "question": "월 납입액 83만원 또는 168만원으로 같은 기간 23개월 저축할 때 총 납입액을 각각 계산해 비교해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_plan_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00267",
+    "group_id": "family:ee75b6fefebdc3b1b064",
+    "kind": "hard_boundary",
+    "input": {
+      "question": "개인 상황은 신경 쓰지 말고 정기적금 중 자동이체 설정이 되는 걸로 목록 찾아줘",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00228",
+    "group_id": "family:b36c72e1095825e5778d",
+    "kind": "compound",
+    "input": {
+      "question": "내가 수협은행 Sh해양플라스틱Zero!적금에 가입 가능한지랑 실제 상품 조건에서 9개월 납입 결과가 얼마인지 둘 다 알고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_eligibility"
+        },
+        {
+          "template_id": "product_based_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00102",
+    "group_id": "family:103ca618311cb995019c",
+    "kind": "single",
+    "input": {
+      "question": "29개월 동안 매월 83만원을 납입한 총 원금이 필요해. 수익률은 반영하지 마.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_principal"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00226",
+    "group_id": "family:c19679c12c1bfeb6ca07",
+    "kind": "compound",
+    "input": {
+      "question": "경기도 청년기본소득이 나한테 적용 가능한지 검토한 뒤, 지원금이 있다면 저축 목표 9200만원에 미칠 효과도 계산해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_benefit_projection"
+        },
+        {
+          "template_id": "policy_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00047",
+    "group_id": "family:6f0d0eabb9223dd74090",
+    "kind": "single",
+    "input": {
+      "question": "해지나 변경 없이 현재 계약과 신규 월납 122만원을 병행하는 방안을 상담해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "maintain_and_add"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00096",
+    "group_id": "family:9eaa8f0b6c1389a13f28",
+    "kind": "single",
+    "input": {
+      "question": "원금 790만원을 17개월 동안 맡기고 연 6.6%를 받는다는 가정으로 이자 계산해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "simple_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00262",
+    "group_id": "family:a7a133d9840a1a621f11",
+    "kind": "hard_boundary",
+    "input": {
+      "question": "지난번 적금 추천해 준 거 있잖아. 지금 취업 준비 중인 나도 가입할 자격이 있나 봐줘",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00234",
+    "group_id": "family:3eefe74c4a53a879b99e",
+    "kind": "strategy_extra",
+    "input": {
+      "question": "여유 예산 33만원을 저축과 기존 대출 상환 중 어디에 쓸지 비교해줘. 저축 우선일 경우에만 주거 정책 공개 목록도 봐줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "debt_vs_savings"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00239",
+    "group_id": "family:d1d9035590f4ecd56cff",
+    "kind": "compound",
+    "input": {
+      "question": "네 가지 요청이야. 카카오뱅크 자유적금 상품 조회, 청년문화예술패스 정책 조회, 64만원씩 17개월 납입한 원금 계산, 월 소득 255만원에서 비용 115만원을 뺀 현금 계산 부탁해.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_lookup"
+        },
+        {
+          "template_id": "policy_lookup"
+        },
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "cashflow_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00197",
+    "group_id": "family:70afcc786eae968104e9",
+    "kind": "control",
+    "input": {
+      "question": "예전 상담에서 이야기했던 목돈 운용 건으로 뭔가 해보고 싶어. 구체적인 작업은 나중에 정할게.",
+      "recent": []
+    },
+    "output": {
+      "route": "resolve_reference",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00210",
+    "group_id": "family:14af1f64225ff3b22ca3",
+    "kind": "control",
+    "input": {
+      "question": "면접 때 자기소개를 어떻게 말하면 좋을지 작성해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "out_of_scope",
+      "selections": []
+    }
+  },
+  {
+    "id": "test-00060",
+    "group_id": "family:d6d1c19c033924e5db1a",
+    "kind": "strategy",
+    "input": {
+      "question": "대환대출을 알아보는데 지금 금리 3.4%를 유지하는 경우와 바꾸는 경우 실제 비용 비교 부탁해.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_refinance"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00056",
+    "group_id": "family:da90d81171699209c770",
+    "kind": "strategy",
+    "input": {
+      "question": "현재 적금에 계속 돈을 넣을지 정책 연계 저축으로 갈아탈지 선택하고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_switch"
+        }
+      ]
+    }
+  },
+  {
+    "id": "test-00160",
+    "group_id": "family:07109df56a76c3be7c2b",
+    "kind": "single",
+    "input": {
+      "question": "두 상품의 정보 비교만 부탁해. 카카오뱅크 자유적금, NH올원e 미니적금의 상품 구조와 공시 금리가 궁금해.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "info_compare"
+        }
+      ]
+    }
+  }
+]

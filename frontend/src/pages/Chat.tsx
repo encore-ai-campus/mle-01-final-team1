@@ -10,6 +10,7 @@ import {
   profileMeApi,
   type ChatResponse,
   type Answers,
+  type Scalar,
   type Question,
   type Change,
   type IncomeBasis,
@@ -139,7 +140,10 @@ const suggestions = [
 
 const uid = () => Math.random().toString(36).slice(2)
 
-function confirmationValue(key: string, value: string | number) {
+function confirmationValue(key: string, value: Scalar) {
+  if (typeof value === 'boolean') {
+    return String(value)
+  }
   if (key.endsWith('_krw')) {
     return `${Number(value).toLocaleString('ko-KR')}원`
   }
