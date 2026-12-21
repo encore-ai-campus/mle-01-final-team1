@@ -39,44 +39,46 @@ tuning/
 
 A40 48GB 한 장을 우선 권장합니다. 8B BF16 가중치만 약 16GB이며 activation 등 추가 메모리가 필요합니다. 24GB는 4B 중심이나 QLoRA에 적합하지만 현재 BF16 8B 비교 및 pilot까지 실행하기에는 여유가 적습니다. 실제 GPU 환경에서 스모크 테스트를 먼저 수행하십시오. 공용 Python 및 CUDA 설치 조건은 상위 README에 있습니다.
 
-## 3. 순수 선택 계약
+## 3. Learned selection contract (v2)
 
-질문과 제한된 최근/활성 상담 문맥 및 실제 선택 카탈로그를 입력으로 사용하고, 정답은 `route`와 `selections`만 포함합니다.
+**Target:** `supervisor_primary` only. The tuned model learns the mapping from the user's question and recent/active consultation context to the existing IDs. At training and inference, the learned model receives neither the catalog definitions nor an ID list. `primary_data.LEARNED_PROMPT` supplies only the generic JSON wire format and route names. The existing catalog is retained for server-side validation and catalog-aware baselines; do not add it to the tuned model's input.
 
 ```json
 {"route":"template","selections":[{"template_id":"contract_switch"}]}
 ```
 
-등록 ID 54개 중 `custom` 제외 53개, 전략 15개, Route 5개. 최대 4개 ID, 전략 최대 1개, 비-template Route는 빈 selections. 분기별 지시문/조건 추출/프로필/실행 계획/금융 답변은 학습하지 않습니다.
+54 registered templates, 53 selectable IDs (`custom` excluded), 15 strategy IDs, 5 routes, maximum four distinct selections and one strategy. No branch suffix, financial answer, extraction fields, or execution plan. The active consultation can contain actual existing template IDs, objective and scenarios; this is conversation state, not the selection catalog.
 
-데이터/카탈로그 생성 기준: main `7a56912243c039f770cc8e21b9cd379d1e9ec7a8`. 2026-12-21 확인한 main `36c2a0848a52fc0db5740f8861e6dc0096f1e941`에서 `structured_decision.py`, `template_input_catalog.py` blob 동일. 두 커밋 간 비교에서 task/scenario registry와 기존 Supervisor 골든셋 변경도 목록에 없었습니다. 데이터의 원래 출처 및 해시를 보존합니다.
+Compatibility checked against main `dea179fb8f06a20c9828c8aaa8d81c42370431b1` (PR #138). Original data source commit `7a56912243c039f770cc8e21b9cd379d1e9ec7a8` and original catalog/prompt fingerprints are preserved. The production primary contract is unchanged. The current runtime does not provide `reference_context` before the first selection; this experiment tests actual recent/active input and does not invent a memory-resolution step.
 
-## 4. 데이터
+## 4. Data and validation
 
-| 파일 | 건수 | 용도 |
-|---|---:|---|
-| train.json | 2990 | pilot subset / 전체 SFT |
-| dev.json | 381 | 후보 모델·학습 방식 선택 |
-| test.json | 277 | 최종 결정 후 독립 시험 |
+| Partition | Original | Composition/recent-only extension | Effective |
+|---|---:|---:|---:|
+| train | 2990 | 41 | 3031 |
+| dev | 381 | 17 | 398 |
+| test | 277 | 21 | 298 |
+| Total | 3648 | 79 | 3727 |
 
-합계 3648건. 이전 패키지의 JSON과 카탈로그는 byte-for-byte 보존했습니다. 합성 질문 데이터로 독립 전문가 전수 검수는 하지 않았습니다. 정규화 정확 일치/패턴 그룹 중복 검증을 수행하며 공식 골든셋 71문항 원본/정답은 학습에 포함하지 않습니다(보호 지문만 보유). 의미적 중복 없음의 완전한 보장은 아닙니다. `build_dataset.py` 및 질문 원본을 통해 데이터 재생성이 가능하며, 의도적 수정은 데이터 manifest 갱신과 별도 검토가 필요합니다.
+The original files and manifest remain byte-for-byte intact. The extension combines independent, labeled requests from the **same source partition only** and adds recent-only follow-ups. Provenance and hashes are recorded in `composition_manifest.json`; regenerate with `build_composition_extension.py` after intentionally changing the core dataset. It is additional synthetic coverage, not independent human annotation. All three effective partitions contain all 53 labels, 15 strategies, 5 routes and cardinalities 0--4. The 12-row smoke dev covers all routes and cardinalities, with active/recent-only examples. Normalized exact-question and pattern group isolation is checked; semantic near-duplicate absence is not guaranteed.
 
-## 5. 실험 순서
+`official_primary_source.json`: separate 71 original question/decision-oracle projections, protected by fingerprints, never appended to train/dev. The final official evaluation accepts allowed routes/selection sets and removes `@branch` suffixes without inventing extra labels. All 71 source gold statuses are `review_required`. Original oracle disagreements are not silently corrected. Memory/profile fixtures are not projected into primary model input. This is a forced first-stage test, not production E2E.
 
-| Notebook | 역할 |
+## 5. Experiment order
+
+| Notebook | Purpose |
 |---|---|
-| 00 | 데이터 및 환경 검증, 실험 프로필·실제 API 모델 설정 |
-| 01 | 동일 dev에서 OpenAI 및 로컬 3종 baseline 비교 |
-| 02 | Exact Match, Macro F1, 유효성, 지연 기준 top 2 확정 |
-| 03 | top 2의 BF16 LoRA16 pilot → winner의 LoRA32/QLoRA16 비교 → 최종 선택 동결 |
-| 04 | 선정 원본 모델에서 전체 2990건으로 새 adapter 학습 |
-| 05 | 동결 후 독립 test 277건 (OpenAI/Base/Tuned; QLoRA이면 NF4 Base 추가) |
-| 06 | 결과표, 그래프, 템플릿별 F1, 오답/회귀, 토큰·시간·VRAM, adapter export |
+| 00 | Data coverage, shared environment, GPU/NF4/tokenizer preflight and frozen configuration |
+| 01 | OpenAI and local BF16 catalog-aware zero-shot baselines on the same dev |
+| 02 | Rank and confirm up to two successful local models by dev exact, macro-F1, validity, latency |
+| 03 | Identical no-catalog LoRA16 pilots, then LoRA32/NF4 QLoRA16 method comparison on winner |
+| 04 | New full adapter from original pinned model, 3031 rows, 3 epochs; checkpoint every 50 optimizer steps and last step |
+| 05 | Separate synthetic 298 and official 71 held-out tests after model freeze |
+| 06 | Matched-precision no-catalog learning delta, production reference, all-ID/slice analysis, optional manual inference and export |
 
-모든 유료 단계는 기본 비활성화 상태입니다. 00에서 `APPLY_CONFIG=True`로 설정을 저장하고, 다음 노트북에서 해당 `RUN_*` 또는 `CONFIRM_*`를 True로 바꿔 실행합니다. API 모델 ID는 `configs/run.json`에 저장하고 비밀 키는 오직 상위 `tuning/.env`에서 읽습니다(파일에 없으면 프로세스 환경변수 fallback). 다른 .env 항목은 불러오지 않습니다. 운영 Decision 모델 ID는 `SUPERVISOR_DECISION_MODEL` → `OPENAI_MODEL` → `SUPERVISOR_PLANNING_MODEL` 순으로 해석됩니다. 실제 유효 모델 ID를 00의 `OPENAI_MODEL`에 입력하고, 운영에서 `SUPERVISOR_DECISION_REASONING_EFFORT`를 설정한 경우 `OPENAI_REASONING_EFFORT`도 동일하게 지정합니다. 미설정이면 None을 유지합니다. API 타임아웃 등 실행환경은 운영과 다를 수 있습니다.
+Use `PROFILE='smoke'`, `RUN_NAME='smoke_v2_01'` first (12 dev, 32 pilot train, 2 steps). Enable `APPLY_CONFIG=True` in 00, enter the actual OpenAI API model ID and review Gemma's license. `OPENAI_REASONING_EFFORT` should match the actual production Decision configuration, or remain None. Enable `RUN_PREFLIGHT` before the GPU experiments. The smoke profile cannot execute full training or held-out tests. For a new full run use `PROFILE='full'`, `RUN_NAME='full_v2_01'` (398 dev, 600 pilot, 3031 final train). Do not reuse old catalog-trained runs.
 
-- 스모크: `PROFILE='smoke'`, `RUN_NAME='smoke_01'`, dev 12건, pilot train 32건, 2 steps. 04~05는 실행 불가. 기능 검증용이며 모델 선정 성능으로 보고하지 않습니다.
-- 정식: `PROFILE='full'`, `RUN_NAME='full_01'`, dev 381건, pilot train 600건/1 epoch, 최종 train 2990건/3 epochs. 기존 `.env`는 재사용합니다. 모든 실행은 결과를 run 폴더에 저장하고 동일 설정의 완료된 단계를 재사용합니다. API는 완료 행 단위 journal, 학습은 checkpoint를 명시적으로 resume 가능. 로컬 평가는 완료한 모델 단위 저장이며 중간 실패 시 해당 모델 평가를 다시 실행합니다. 변경 설정으로 기존 run을 덮어쓰지 않습니다.
+All paid/GPU switches are off by default. Set each `RUN_*` or `CONFIRM_*` explicitly. The local failure journal records exception types; `EXCLUDE_FAILED_BASE`, `EXCLUDE_FAILED_COMMON`, `EXCLUDE_FAILED_METHOD` require a recorded failure and explicit reason before the relevant selection freeze. Do not silently drop unsuccessful candidates. API transport failures stop paid execution; completed rows are journaled. Set `RESUME=True` for existing matching training checkpoints. Local evaluation results persist per completed model. Use a new run name if code, data or settings change.
 
 ## 6. 모델·학습 방법
 
@@ -90,10 +92,16 @@ A40 48GB 한 장을 우선 권장합니다. 8B BF16 가중치만 약 16GB이며 
 
 공통 SFT: completion-only loss, LoRA rank 16/alpha 32, rank 32/alpha 64 또는 4-bit NF4 QLoRA rank 16/alpha 32, BF16, 1e-4, batch 1, grad accumulation 8, 최대 8192 tokens, gradient checkpointing. 실제 길이가 초과되면 잘라내지 않고 중단합니다. 모델의 실제 HF revision을 고정하여 기록합니다. 최종 방법 선정은 dev 기준입니다. 48GB로 모든 모델 및 학습 조합이 실행된다는 보장은 없으며 스모크로 확인합니다.
 
-## 7. 공정 비교 및 결과
+## 7. Fair comparison and reporting
 
-OpenAI 자유 출력과 로컬은 동일한 명시적 JSON Schema 안내 프롬프트를 사용하고, 운영 OpenAI strict는 원래 프롬프트와 schema 강제 출력으로 별도 기록합니다. API와 로컬의 토큰 상한/내부 reasoning/인프라 및 chat format은 동일하지 않을 수 있습니다. 로컬은 greedy, 비추론, 192 generated tokens; API 기본 max_output_tokens=2400. 정확한 판정기는 공통이며 원본 출력에 credit을 부여합니다. 잘못된 JSON/ID를 사후 수정하거나 서버 pruning으로 보완하지 않습니다. 순서는 의미에 영향 없는 것으로 판정합니다. 추론 시간은 로컬 warm generation/decode, API round trip으로 정의가 다릅니다.
+The zero-shot local and OpenAI free baselines use the same catalog-aware prompt. The production OpenAI strict baseline uses the original production prompt plus schema enforcement. These are operational/zero-shot references, not controlled measures of the learned-model improvement. The final **matched base and tuned model both omit the catalog and use identical precision, decoding, question/context, and scoring**. If QLoRA is selected, the matched base is NF4. The initial BF16 base + catalog is retained separately. Raw invalid output is never repaired. Latency scopes differ (warm local generation/decode vs API round trip). Official uses the strict production API by default, free API only if strict evaluation is disabled.
 
-주요 결과: Exact Match, Route, Template Micro/Macro F1, Scenario positive exact/false positives, 복합/후속 상담 정확도, JSON/contract valid rate, latency, GPU peak allocated/reserved, 학습 시간, API 토큰. API 가격은 자동 산출하지 않습니다. GPU 비용 추정은 실제 시간당 요금을 선택적으로 입력했을 때 각 측정 stage에 대해 계산하며 전체 청구액은 아닙니다. `runs/<run_name>/`의 JSON/CSV/adapter를 확인하십시오.
+Every notebook's final cell writes `runs/<run_name>/reports/<notebook>.md` and `.json`. Re-run that cell after partial execution to summarize saved results without new paid calls. Missing results are not scored. The final report includes all 53 IDs (support, TP/FP/FN, precision/recall/F1), all route and cardinality/context slices, matched-base deltas, raw errors and regression rows. Unsupported labels are distinguished by zero support. CSV details and API token usage are recorded. GPU cost is a stage-time estimate, not a billing statement. `06` includes an optional new-question inference cell with no gold answer or catalog descriptions.
 
-운영에 연결하려면 `supervisor_primary`만 로컬 모델로 라우팅하고 `supervisor_extraction`은 기존 OpenAI를 유지하는 별도 패치와 공식 골든셋 및 E2E 회귀 검증이 필요합니다. 이 패키지에 운영 코드 변경은 없습니다.
+After both final tests complete, `EXPORT=True` in 06 creates `runs/<run_name>/adapter_export.zip` with the exact tested adapter, pinned base model/revision, `inference_contract.json`, `inference_prompt.txt`, server-only registry/schema, inference helpers and reports. No actual API key, full base weights, or HF cache. The tested adapter digest is checked at export.
+
+The production Supervisor has not been changed. A later integration patch must dispatch only `supervisor_primary` to the local model with the exported learned prompt and no catalog; keep `supervisor_extraction` and the downstream compiler/validation unchanged. Passing this test is not equivalent to passing full E2E regression.
+
+### API 요청 및 후속 확장
+
+기본 strict 추가 평가 설정에서 정식 평가의 OpenAI 요청은 dev 398건 x 2 + test 298건 x 2 + 공식 71건 = 1,463건(스모크, 실패 재실행 제외)입니다. 실제 비용은 입력/출력 토큰과 모델 요금에 따릅니다. 지금은 선택 전용 SFT이며 구조화 필드 추출/정규화는 학습하지 않습니다. 이후 추출용 별도 Adapter 또는 선택 데이터를 함께 재학습하는 다중 과제 실험은 별도 프로젝트에서 진행합니다.

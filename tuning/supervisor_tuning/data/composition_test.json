@@ -1,0 +1,524 @@
+[
+  {
+    "id": "COMP-test-001",
+    "group_id": "comp-test-000",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 790만원을 갖고 있는데 긴급용 90만원은 제외할 거야. 계산상 예치 가능한 잔액은?\n별도 요청: 5100만원 대출을 연 3.4% 고정금리로 90개월 상환한다고 했을 때 월 상환액 구해줘.\n별도 요청: 저번 상담에서 소개한 지원사업의 공개 내용을 한 번 더 확인해 줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "deposit_allocation_calculation"
+        },
+        {
+          "template_id": "loan_payment_calculation"
+        },
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-test-002",
+    "group_id": "comp-test-000",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 790만원을 갖고 있는데 긴급용 145만원은 제외할 거야. 계산상 예치 가능한 잔액은?\n별도 요청: 5100만원 대출을 연 3.4% 고정금리로 90개월 상환한다고 했을 때 월 상환액 구해줘.\n별도 요청: 청년문화예술패스 제도 자체의 정보를 조사해줘. 나에게 맞는지 판단할 필요는 없어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "deposit_allocation_calculation"
+        },
+        {
+          "template_id": "loan_payment_calculation"
+        },
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-test-003",
+    "group_id": "comp-test-001",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 모든 자산 합계에서 모든 빚을 뺀 순자산이 필요해. 26000만원, 3300만원으로 계산해줘.\n별도 요청: 달성 전략은 나중에 묻고 싶어. 현재 목표자금 2180만원과 최종 목표 9200만원 차이만 계산해줘.\n별도 요청: 이름이 \"카카오뱅크 자유적금\"인 금융상품의 가입 대상 공개 항목이 궁금해.\n별도 요청: 대구 청년 지원사업 가운데 주거 관련 정책 목록을 검색해줘. 내 조건은 무관해.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "net_worth_calculation"
+        },
+        {
+          "template_id": "goal_gap_calculation"
+        },
+        {
+          "template_id": "product_facts_lookup"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-test-004",
+    "group_id": "comp-test-001",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 내 순자산이 얼마인지 단순 계산만. 재산 전체는 26000만원, 부채는 5800만원이야.\n별도 요청: 2950만원 목표 중 이미 모은 790만원을 제외하면 필요한 추가 금액이 얼마야?\n별도 요청: 이름이 \"부산은행 더 특판 적금\"인 금융상품의 가입 대상 공개 항목이 궁금해.\n별도 요청: 대구 청년 지원사업 가운데 문화생활 관련 정책 목록을 검색해줘. 내 조건은 무관해.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "net_worth_calculation"
+        },
+        {
+          "template_id": "goal_gap_calculation"
+        },
+        {
+          "template_id": "product_facts_lookup"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-test-005",
+    "group_id": "comp-test-002",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 33만원을 매달 따로 모아두면 23개월 뒤 적립한 금액 자체가 얼마인지 계산해줘.\n별도 요청: 월 세후 255만원을 기준으로 매달 46만원씩 갚는 채무의 부담률을 구해줘.\n별도 요청: 정책명 \"경기도 청년기본소득\"인 사업의 지원내용과 접수 절차를 알려주세요.\n별도 요청: 부산은행에 지금 어떤 종류의 정기예금이 있는지 기관별 상품 목록만 보고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "debt_burden_calculation"
+        },
+        {
+          "template_id": "policy_facts_lookup"
+        },
+        {
+          "template_id": "institution_products"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-test-006",
+    "group_id": "comp-test-002",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 9개월 동안 매월 83만원을 납입한 총 원금이 필요해. 수익률은 반영하지 마.\n별도 요청: 32만원의 월 대출납부액이 550만원 실수령액에서 차지하는 비율만 계산해줘.\n별도 요청: 정책명 \"경기도 청년기본소득\"인 사업의 지원내용과 접수 절차를 알려주세요.\n별도 요청: 부산은행의 예적금 상품 목록을 검색해줘. 개인 추천이나 자격 판단은 하지 마.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "debt_burden_calculation"
+        },
+        {
+          "template_id": "policy_facts_lookup"
+        },
+        {
+          "template_id": "institution_products"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-test-007",
+    "group_id": "comp-test-003",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 원금 1690만원을 9개월 동안 맡기고 연 6.6%를 받는다는 가정으로 이자 계산해줘.\n별도 요청: 대출 상품을 찾는 게 아니라 전세자금의 단순 부족액을 구해줘. 21400만원에서 6800만원을 제외하면?\n별도 요청: 저번 상담에서 소개한 지원사업의 공개 내용을 한 번 더 확인해 줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "simple_calculation"
+        },
+        {
+          "template_id": "housing_gap_calculation"
+        },
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-test-008",
+    "group_id": "comp-test-003",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 원금 1690만원을 9개월 동안 맡기고 연 6.6%를 받는다는 가정으로 이자 계산해줘.\n별도 요청: 대출 상품을 찾는 게 아니라 전세자금의 단순 부족액을 구해줘. 10600만원에서 6800만원을 제외하면?\n별도 요청: 청년문화예술패스 제도 자체의 정보를 조사해줘. 나에게 맞는지 판단할 필요는 없어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "simple_calculation"
+        },
+        {
+          "template_id": "housing_gap_calculation"
+        },
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-test-009",
+    "group_id": "comp-test-004",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 적금 조건은 고정이고 이율 두 개만 비교해줘. 월 122만원, 23개월, 5.1%와 8.8%.\n별도 요청: 대구 청년 지원사업 가운데 주거 관련 정책 목록을 검색해줘. 내 조건은 무관해.\n별도 요청: 월 세후 255만원을 기준으로 매달 46만원씩 갚는 채무의 부담률을 구해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "debt_burden_calculation"
+        },
+        {
+          "template_id": "fixed_rate_comparison"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-test-010",
+    "group_id": "comp-test-004",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 9개월 동안 같은 금액 1690만원을 맡긴다고 보고 연 6.6%와 7.9% 적용 결과를 비교해줘.\n별도 요청: 자격증 정책을 조사하고 있어. 어떤 사업이 있는지 공개 목록만 정리해줘.\n별도 요청: 월 세후 306만원을 기준으로 매달 66만원씩 갚는 채무의 부담률을 구해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "debt_burden_calculation"
+        },
+        {
+          "template_id": "fixed_rate_comparison"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-test-011",
+    "group_id": "comp-test-005",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 지금 적금 계약의 남은 기간이 29개월이야. 그대로 납입하는 안과 중도 해지 뒤 새 적금으로 바꾸는 안 중 비교해줘.\n별도 요청: 정책명 \"경기도 청년기본소득\"인 사업의 지원내용과 접수 절차를 알려주세요.\n별도 요청: 전셋집 보증금 21400만원에 현재 마련한 돈 5600만원이면 부족분을 얼마로 잡아야 해?",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "contract_switch"
+        },
+        {
+          "template_id": "housing_gap_calculation"
+        },
+        {
+          "template_id": "policy_facts_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-test-012",
+    "group_id": "comp-test-005",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 지금 적금 계약의 남은 기간이 23개월이야. 그대로 납입하는 안과 중도 해지 뒤 새 적금으로 바꾸는 안 중 비교해줘.\n별도 요청: 정책명 \"청년문화예술패스\"인 사업의 지원내용과 접수 절차를 알려주세요.\n별도 요청: 대출 상품을 찾는 게 아니라 전세자금의 단순 부족액을 구해줘. 21400만원에서 6800만원을 제외하면?",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "contract_switch"
+        },
+        {
+          "template_id": "housing_gap_calculation"
+        },
+        {
+          "template_id": "policy_facts_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-test-013",
+    "group_id": "comp-test-006",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 기존 대출에 310만원을 당겨 갚는 방안과 원래 일정 유지 중 어느 전략이 유리할까?\n별도 요청: 저번 추천에서 언급된 예금의 현재 공개 상품 정보를 찾아줘.\n별도 요청: 대구 청년 지원사업 가운데 문화생활 관련 정책 목록을 검색해줘. 내 조건은 무관해.\n별도 요청: 2950만원 목표 중 이미 모은 790만원을 제외하면 필요한 추가 금액이 얼마야?",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_repayment"
+        },
+        {
+          "template_id": "goal_gap_calculation"
+        },
+        {
+          "template_id": "product_lookup"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-test-014",
+    "group_id": "comp-test-006",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 기존 대출에 180만원을 당겨 갚는 방안과 원래 일정 유지 중 어느 전략이 유리할까?\n별도 요청: 부산은행 더 특판 적금 상품 자체가 궁금해. 어떤 상품인지 확인해 줘.\n별도 요청: 대구 청년 지원사업 가운데 주거 관련 정책 목록을 검색해줘. 내 조건은 무관해.\n별도 요청: 9200만원 목표 중 이미 모은 1690만원을 제외하면 필요한 추가 금액이 얼마야?",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_repayment"
+        },
+        {
+          "template_id": "goal_gap_calculation"
+        },
+        {
+          "template_id": "product_lookup"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-test-015",
+    "group_id": "comp-test-007",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 월세에서 전세로 전환할지 고민이야. 앞으로 17개월 주거비와 남는 현금 두 경우를 비교해줘.\n별도 요청: 정책명 \"경기도 청년기본소득\"인 사업의 지원내용과 접수 절차를 알려주세요.\n별도 요청: 33만원을 매달 따로 모아두면 23개월 뒤 적립한 금액 자체가 얼마인지 계산해줘.\n별도 요청: 부산은행의 예적금 상품 목록을 검색해줘. 개인 추천이나 자격 판단은 하지 마.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "policy_facts_lookup"
+        },
+        {
+          "template_id": "institution_products"
+        },
+        {
+          "template_id": "housing_cost_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-test-016",
+    "group_id": "comp-test-007",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 월세에서 전세로 전환할지 고민이야. 앞으로 39개월 주거비와 남는 현금 두 경우를 비교해줘.\n별도 요청: \"햇살론유스\" 정책의 신청기간 및 공개 자격요건을 확인해줘.\n별도 요청: 122만원을 매달 따로 모아두면 39개월 뒤 적립한 금액 자체가 얼마인지 계산해줘.\n별도 요청: 광주은행의 예적금 상품 목록을 검색해줘. 개인 추천이나 자격 판단은 하지 마.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "policy_facts_lookup"
+        },
+        {
+          "template_id": "institution_products"
+        },
+        {
+          "template_id": "housing_cost_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-test-017",
+    "group_id": "family:1bcc9faef676a612b76b",
+    "kind": "recent_only_extension",
+    "input": {
+      "question": "참고로, 방금 보던 상품에서 공개 중도해지 조건 항목도 확인해줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "특정 상품 공개 조회을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ]
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-test-018",
+    "group_id": "family:f32ed5a953cc61e61413",
+    "kind": "recent_only_extension",
+    "input": {
+      "question": "참고로, 지금 조회했던 상품 기준으로 실제 이율을 이용한 만기 계산을 해줘. 매달 122만원 넣을 거야.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "특정 상품 공개 조회을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ]
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_based_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-test-019",
+    "group_id": "family:7f8c98f009c4ef7050f2",
+    "kind": "recent_only_extension",
+    "input": {
+      "question": "참고로, 방금 조회한 상품의 요건으로 내가 가입 대상인지 확인해 주세요. 33세입니다.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "특정 상품 공개 조회을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ]
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-test-020",
+    "group_id": "family:f7fbaf1d7940f9a0a7bd",
+    "kind": "recent_only_extension",
+    "input": {
+      "question": "참고로, 그 지원제도 혜택이 내 목표 저축액 4200만원 달성에 미치는 재무 효과를 산출해줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "개인 지원정책 추천을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ]
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_benefit_projection"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-test-021",
+    "group_id": "family:dcb4bef3f0b1a9666c7e",
+    "kind": "recent_only_extension",
+    "input": {
+      "question": "참고로, 아까 보던 지원사업에서 신청 대상도 더 설명해줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "특정 지원정책 공개 조회을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ]
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,987 @@
+[
+  {
+    "id": "COMP-train-001",
+    "group_id": "comp-train-000",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 은행 금리랑 상관없이 월 95만원을 10개월 넣었을 때 총 납입액 알려줘.\n별도 요청: 현재 순자산을 산술로 계산 부탁해. 전체 재산 21000만원, 부채 총액 850만원이야.\n별도 요청: 지난번 추천받은 지원정책의 이름과 내용을 다시 알려줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "net_worth_calculation"
+        },
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-002",
+    "group_id": "comp-train-000",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 이자는 하나도 고려하지 말고 한 달 18만원을 13개월 모을 총액 계산해줘.\n별도 요청: 총자산 21000만원이고 총부채 2600만원이면 순자산은 얼마야?\n별도 요청: 국민내일배움카드 사업 소개 좀 해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "net_worth_calculation"
+        },
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-003",
+    "group_id": "comp-train-000",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 은행 금리랑 상관없이 월 63만원을 42개월 넣었을 때 총 납입액 알려줘.\n별도 요청: 미래 계획 말고 지금 자산과 빚의 순액 구해줘. 각각 6300만원과 1800만원.\n별도 요청: 청년내일저축계좌가 어떤 정책인지 알려줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "net_worth_calculation"
+        },
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-004",
+    "group_id": "comp-train-001",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 매달 세후 410만원을 받고 빚 갚는 데 12만원 써. 소득 대비 비중 얼마야?\n별도 요청: 결혼 목표액은 8500만원, 지금 해당 목표에 모인 금액은 480만원이야. 부족액 계산해줘.\n별도 요청: 카카오뱅크의 전체 저축 상품 중 일반 예금·적금 종류를 알려주세요.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "debt_burden_calculation"
+        },
+        {
+          "template_id": "goal_gap_calculation"
+        },
+        {
+          "template_id": "institution_products"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-005",
+    "group_id": "comp-train-001",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 대출 월 상환금이 월 실수령의 몇 %인지 계산 부탁해. 12만원, 530만원이야.\n별도 요청: 목표 3400만원이고 지금 모아둔 목표용 돈 850만원이면 부족한 액수만 알려줘.\n별도 요청: KB국민은행의 정기예금 상품 목록을 보고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "debt_burden_calculation"
+        },
+        {
+          "template_id": "goal_gap_calculation"
+        },
+        {
+          "template_id": "institution_products"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-006",
+    "group_id": "comp-train-001",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 매달 세후 365만원을 받고 빚 갚는 데 80만원 써. 소득 대비 비중 얼마야?\n별도 요청: 저축 기간이나 월 납입액 계산 없이 목표금액 3400만원에서 현재 목표자금 1460만원을 빼줘.\n별도 요청: 토스뱅크의 정기예금 상품 목록을 보고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "debt_burden_calculation"
+        },
+        {
+          "template_id": "goal_gap_calculation"
+        },
+        {
+          "template_id": "institution_products"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-007",
+    "group_id": "comp-train-002",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 전세 비용 8500만원 중 자기자금 5200만원으로 채우고 나면 차이가 얼마야?\n별도 요청: 정책 \"국민내일배움카드\"의 참여 기간과 지원 혜택을 확인해 주세요.\n별도 요청: 월 저축 52만원, 기간 16개월일 때 납입 원금만 구해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "housing_gap_calculation"
+        },
+        {
+          "template_id": "policy_facts_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-008",
+    "group_id": "comp-train-002",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 전세보증금 28000만원에 자기자금 6300만원이면 부족한 돈 얼마야?\n별도 요청: 지원사업 '청년내일저축계좌'의 지원내용과 대상 조건 알려주세요.\n별도 요청: 원금 기준으로만 보고 싶어. 36개월 동안 매달 35만원 저축하는 경우 합계는?",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "housing_gap_calculation"
+        },
+        {
+          "template_id": "policy_facts_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-009",
+    "group_id": "comp-train-002",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 내 돈 4100만원으로 보증금 11000만원에 맞추려면 추가 필요금액이 얼마인지 산술만 부탁해.\n별도 요청: 정책 \"청년도약계좌\"의 참여 기간과 지원 혜택을 확인해 주세요.\n별도 요청: 적금 만기 이자는 필요 없어. 42만원씩 10개월 낸 원금만 계산 부탁해.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "housing_gap_calculation"
+        },
+        {
+          "template_id": "policy_facts_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-010",
+    "group_id": "comp-train-003",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 월 68만원 납입, 연 2.7% 단리, 42개월 적금으로 계산만 부탁해.\n별도 요청: 현재 순자산을 산술로 계산 부탁해. 전체 재산 15400만원, 부채 총액 850만원이야.\n별도 요청: 신한은행 쏠편한 적금에 관한 공개 정보를 전체적으로 알려줘. 개인 추천은 필요 없어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "simple_calculation"
+        },
+        {
+          "template_id": "net_worth_calculation"
+        },
+        {
+          "template_id": "product_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-011",
+    "group_id": "comp-train-003",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 가상의 예금에 1800만원, 연이율 5.4%, 기간 10개월로 잡았을 때 세전 이자를 알려줘.\n별도 요청: 내 전체 자산 합이 15400만원, 부채 합이 2600만원이야. 순자산 계산해줘.\n별도 요청: 카카오뱅크 26주적금 알아보는 중인데 기본 내용 설명해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "simple_calculation"
+        },
+        {
+          "template_id": "net_worth_calculation"
+        },
+        {
+          "template_id": "product_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-012",
+    "group_id": "comp-train-003",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 24개월 동안 월 35만원씩 연 4.8% 금리라고 가정할 때 이자 포함 총액을 계산해줘.\n별도 요청: 자산총액에서 부채총액을 빼고 싶어. 6300만원과 5200만원이면 결과는?\n별도 요청: 토스뱅크 키워봐요 적금이라는 상품이 궁금해서 어떤 조건인지 보고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "simple_calculation"
+        },
+        {
+          "template_id": "net_worth_calculation"
+        },
+        {
+          "template_id": "product_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-013",
+    "group_id": "comp-train-004",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 매달 315만원 들어오고 190만원 나가. 대출 월 12만원도 내는데 순액이 얼마인지 계산해줘.\n별도 요청: 실제 대출 상품 추천은 말고 3900만원, 연 2.7%, 84개월의 월 상환액 계산만.\n별도 요청: 서울에서 시행하는 교통비 관련 청년 제도를 목록으로 알려줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_payment_calculation"
+        },
+        {
+          "template_id": "cashflow_calculation"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-014",
+    "group_id": "comp-train-004",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 한 달 예산표에서 실수령 315만원, 생활비 85만원, 상환금 80만원일 때 잔여 현금 계산 부탁해.\n별도 요청: 연 4.8%로 720만원 대출을 96개월 동안 갚을 때 월 납부액이 궁금해.\n별도 요청: 생활비을 지원하는 공개 정책 후보 2개를 조사해 줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_payment_calculation"
+        },
+        {
+          "template_id": "cashflow_calculation"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-015",
+    "group_id": "comp-train-004",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 저축 추천 말고 월 실수입 365만원과 월 지출 105만원의 차이만 알려주세요.\n별도 요청: 54개월 원리금균등 상환을 가정하면 3900만원에 금리 4.8%일 때 매월 얼마 내야 돼?\n별도 요청: 내 신청 가능 여부는 따지지 말고 생활비 주제 정책 정보를 검색해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_payment_calculation"
+        },
+        {
+          "template_id": "cashflow_calculation"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-016",
+    "group_id": "comp-train-005",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 현금 480만원 중 170만원은 남겨둘 건데 나머지 금액만 계산해줘.\n별도 요청: 규제 DSR 말고 월 현금 기준 부채 부담률을 계산해 줘. 월 수입 530만원, 상환금 36만원.\n별도 요청: 청년 주택드림 청약통장에 대해 일반적으로 어떤 지원을 하는지 알려줘.\n별도 요청: 개인화 없이 16개월 자유적립식 적금 상품 목록 찾아줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "deposit_allocation_calculation"
+        },
+        {
+          "template_id": "debt_burden_calculation"
+        },
+        {
+          "template_id": "product_search"
+        },
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-017",
+    "group_id": "comp-train-005",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 1460만원에서 따로 쓸 현금 170만원을 떼고 얼마를 맡길 수 있는지 산술만 알려줘.\n별도 요청: 매달 세후 270만원을 받고 빚 갚는 데 62만원 써. 소득 대비 비중 얼마야?\n별도 요청: 국민내일배움카드가 어떤 정책인지 알려줘.\n별도 요청: 중도해지 조건을 비교할 수 있는 42개월 적금 후보 2개 검색해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "deposit_allocation_calculation"
+        },
+        {
+          "template_id": "debt_burden_calculation"
+        },
+        {
+          "template_id": "product_search"
+        },
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-018",
+    "group_id": "comp-train-005",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 2340만원에서 따로 쓸 현금 70만원을 떼고 얼마를 맡길 수 있는지 산술만 알려줘.\n별도 요청: 월 상환 62만원을 세후 월 소득 410만원으로 나눈 퍼센트 알려줘.\n별도 요청: 지난번 추천받은 지원정책의 이름과 내용을 다시 알려줘.\n별도 요청: 중도해지 조건을 비교할 수 있는 20개월 적금 후보 1개 검색해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "deposit_allocation_calculation"
+        },
+        {
+          "template_id": "debt_burden_calculation"
+        },
+        {
+          "template_id": "product_search"
+        },
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-019",
+    "group_id": "comp-train-006",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 48개월 동안 68만원씩 적립한다면 내가 넣은 돈만 얼마나 돼?\n별도 요청: 보증금에서 내 자금을 제외한 부족액 구해줘. 8500만원, 7100만원이야.\n별도 요청: 'KB국민은행 KB스타적금' 상품의 공개 금리 항목을 확인해줘.\n별도 요청: 정확히 \"청년 주택드림 청약통장\"라는 정책의 신청 요건 및 접수방법만 조회해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "housing_gap_calculation"
+        },
+        {
+          "template_id": "product_facts_lookup"
+        },
+        {
+          "template_id": "policy_facts_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-020",
+    "group_id": "comp-train-006",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 한 달에 130만원 저축할 때 24개월 뒤 이자 없이 얼마가 쌓이는지 알려줘.\n별도 요청: 보증금에서 내 자금을 제외한 부족액 구해줘. 28000만원, 5200만원이야.\n별도 요청: 정확히 \"하나은행 주거래하나 월복리 적금\"라는 상품의 가입방법을 알려줘. 공개 사실만.\n별도 요청: 정확히 \"근로장려금\"라는 정책의 신청 요건 및 접수방법만 조회해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "housing_gap_calculation"
+        },
+        {
+          "template_id": "product_facts_lookup"
+        },
+        {
+          "template_id": "policy_facts_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-021",
+    "group_id": "comp-train-006",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 이자는 하나도 고려하지 말고 한 달 18만원을 13개월 모을 총액 계산해줘.\n별도 요청: 보증금에서 내 자금을 제외한 부족액 구해줘. 11000만원, 3100만원이야.\n별도 요청: 상품명 \"카카오뱅크 26주적금\"의 중도해지 조건을 조회해줘.\n별도 요청: 지원사업 '청년월세 특별지원'의 지원내용과 대상 조건 알려주세요.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "housing_gap_calculation"
+        },
+        {
+          "template_id": "product_facts_lookup"
+        },
+        {
+          "template_id": "policy_facts_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-022",
+    "group_id": "comp-train-007",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 전세 이사 목표액은 8500만원, 지금 해당 목표에 모인 금액은 1800만원이야. 부족액 계산해줘.\n별도 요청: 월 수입과 지출의 단순 차액 알려줘. 수입 475만원에 비용 85만원이야.\n별도 요청: 특정 은행 신한은행의 모바일 적금 상품 목록만 조회하고 싶어.\n별도 요청: 전국 청년 직업훈련 지원사업 종류가 뭐 있는지 일반 검색해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "cashflow_calculation"
+        },
+        {
+          "template_id": "goal_gap_calculation"
+        },
+        {
+          "template_id": "institution_products"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-023",
+    "group_id": "comp-train-007",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 저축 기간이나 월 납입액 계산 없이 목표금액 3400만원에서 현재 목표자금 1460만원을 빼줘.\n별도 요청: 월급 365만원에서 고정지출 150만원을 제외한 잔액만 구해줘.\n별도 요청: 신한은행의 정기예금 상품 목록을 보고 싶어.\n별도 요청: 창업을 지원하는 공개 정책 후보 2개를 조사해 줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "cashflow_calculation"
+        },
+        {
+          "template_id": "goal_gap_calculation"
+        },
+        {
+          "template_id": "institution_products"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-024",
+    "group_id": "comp-train-007",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 필요한 총 목표자금 4500만원 중 320만원을 이미 준비했어. 남은 돈 얼마야?\n별도 요청: 월 실수령액 530만원에서 생활비 190만원과 대출 납부액 80만원 빼면 얼마 남아?\n별도 요청: 우리은행의 정기예금 상품 목록을 보고 싶어.\n별도 요청: 교통비 관련 정책이 어떤 게 있는지 제도 목록만 부탁해.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "cashflow_calculation"
+        },
+        {
+          "template_id": "goal_gap_calculation"
+        },
+        {
+          "template_id": "institution_products"
+        },
+        {
+          "template_id": "policy_search"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-025",
+    "group_id": "comp-train-008",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 월 42만원씩 16개월 적금할 때 연 3.6%와 7.1% 두 금리 만기금 비교해줘.\n별도 요청: 총 보유 자산 15400만원과 총 대출잔액 2600만원 차액이 얼마야?\n별도 요청: 근로장려금에 대한 정책 정보를 전반적으로 확인하고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "net_worth_calculation"
+        },
+        {
+          "template_id": "fixed_rate_comparison"
+        },
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-026",
+    "group_id": "comp-train-008",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 동일 기간과 원금인데 이율만 달라. 원금 620만원, 13개월, 금리 5.4% 대 8.6% 비교.\n별도 요청: 자산총액에서 부채총액을 빼고 싶어. 15400만원과 5200만원이면 결과는?\n별도 요청: 국민내일배움카드 제도가 궁금해서 공개 정보를 찾아보고 싶어.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "net_worth_calculation"
+        },
+        {
+          "template_id": "fixed_rate_comparison"
+        },
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-027",
+    "group_id": "comp-train-008",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 납입액과 기간은 동일하게 월 42만원, 42개월이야. 금리만 6.2%와 8.6%로 비교 계산해줘.\n별도 요청: 총 보유 자산 15400만원과 총 대출잔액 2600만원 차액이 얼마야?\n별도 요청: 청년내일저축계좌에 대해 일반적으로 어떤 지원을 하는지 알려줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "net_worth_calculation"
+        },
+        {
+          "template_id": "fixed_rate_comparison"
+        },
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-028",
+    "group_id": "comp-train-009",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 보유 현금 3100만원으로 월세 유지 또는 전세 전환의 비용과 남는 돈 차이 계산해줘.\n별도 요청: 상품 \"신한은행 쏠편한 적금\"의 가입 대상과 세부 우대조건만 조회 부탁해.\n별도 요청: 내 신청 가능 여부는 따지지 말고 생활비 주제 정책 정보를 검색해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_facts_lookup"
+        },
+        {
+          "template_id": "policy_search"
+        },
+        {
+          "template_id": "housing_cost_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-029",
+    "group_id": "comp-train-009",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 지금 월세 38만원 내는데 전세 보증금 14500만원으로 옮기는 게 유리한지 월세 유지와 비교해줘.\n별도 요청: 금융상품 \"신한은행 쏠편한 적금\"의 공개 약관 중 만기 기간과 납입 한도가 궁금해.\n별도 요청: 충북 청주의 청년 직업훈련 지원 정책 목록만 찾아줘. 개인 조건은 고려하지 마.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_facts_lookup"
+        },
+        {
+          "template_id": "policy_search"
+        },
+        {
+          "template_id": "housing_cost_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-030",
+    "group_id": "comp-train-009",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 보유 현금 6300만원으로 월세 유지 또는 전세 전환의 비용과 남는 돈 차이 계산해줘.\n별도 요청: 상품 \"토스뱅크 키워봐요 적금\"의 가입 대상과 세부 우대조건만 조회 부탁해.\n별도 요청: 전국 청년 취업 지원사업 종류가 뭐 있는지 일반 검색해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_facts_lookup"
+        },
+        {
+          "template_id": "policy_search"
+        },
+        {
+          "template_id": "housing_cost_comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-031",
+    "group_id": "comp-train-010",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 기존 대출을 새 금융기관 대출로 옮길지 그대로 가져갈지 비교 상담 부탁해.\n별도 요청: 국민내일배움카드가 어떤 정책인지 알려줘.\n별도 요청: 은행 금리랑 상관없이 월 95만원을 10개월 넣었을 때 총 납입액 알려줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_refinance"
+        },
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-032",
+    "group_id": "comp-train-010",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 대출 잔액 2600만원을 금리 낮은 다른 대출로 갈아타면 지금 대출 유지보다 이득일까?\n별도 요청: 청년월세 특별지원 제도가 궁금해서 공개 정보를 찾아보고 싶어.\n별도 요청: 원금 기준으로만 보고 싶어. 48개월 동안 매달 27만원 저축하는 경우 합계는?",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_refinance"
+        },
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-033",
+    "group_id": "comp-train-010",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 현재 대출 금리 4.8%인데 새 대출로 대환하는 것과 기존 유지 비교해줘.\n별도 요청: 국민내일배움카드 제도가 궁금해서 공개 정보를 찾아보고 싶어.\n별도 요청: 이자는 하나도 고려하지 말고 한 달 87만원을 31개월 모을 총액 계산해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "loan_refinance"
+        },
+        {
+          "template_id": "savings_principal"
+        },
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-034",
+    "group_id": "comp-train-011",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 기존 계약이 끝나는 시점부터 24개월 동안 수령 자금을 어디에 둘지 전략 비교해줘.\n별도 요청: 대출 월 상환금이 월 실수령의 몇 %인지 계산 부탁해. 48만원, 270만원이야.\n별도 요청: 정책 \"청년 주택드림 청약통장\"의 접수 기간과 신청 경로만 확인해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "contract_maturity"
+        },
+        {
+          "template_id": "debt_burden_calculation"
+        },
+        {
+          "template_id": "policy_facts_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-035",
+    "group_id": "comp-train-011",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 31개월 동안 만기 수령액을 현금으로 두는 안과 재예치하는 안의 차이 알려줘.\n별도 요청: 한 달 소득 410만원에서 빚 상환액 80만원이 차지하는 비중은?\n별도 요청: 지원사업 '국민내일배움카드'의 지원내용과 대상 조건 알려주세요.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "contract_maturity"
+        },
+        {
+          "template_id": "debt_burden_calculation"
+        },
+        {
+          "template_id": "policy_facts_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-036",
+    "group_id": "comp-train-011",
+    "kind": "composition_extension",
+    "input": {
+      "question": "서로 별개인 요청이에요. 기존 계약이 끝나는 시점부터 13개월 동안 수령 자금을 어디에 둘지 전략 비교해줘.\n별도 요청: 대출 월 상환금이 월 실수령의 몇 %인지 계산 부탁해. 80만원, 270만원이야.\n별도 요청: 정책 \"청년도약계좌\"의 신청기간과 신청방법을 조회해줘.",
+      "recent": []
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "contract_maturity"
+        },
+        {
+          "template_id": "debt_burden_calculation"
+        },
+        {
+          "template_id": "policy_facts_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-037",
+    "group_id": "family:2a14e2bed77d46bb18fa",
+    "kind": "recent_only_extension",
+    "input": {
+      "question": "참고로, 그 정책 혜택을 받는다고 가정해서 월 95만원 적립 계획에 반영한 효과 계산해줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "개인 지원정책 추천을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ]
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_benefit_projection"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-038",
+    "group_id": "family:db5e3185970855d23040",
+    "kind": "recent_only_extension",
+    "input": {
+      "question": "참고로, 그 상품의 실제 조건 기준으로 매월 52만원 납입한다고 하면 이자가 얼마일까?",
+      "recent": [
+        {
+          "role": "user",
+          "content": "특정 상품 공개 조회을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ]
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_based_calculation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-039",
+    "group_id": "family:ba493632229d3a2a0305",
+    "kind": "recent_only_extension",
+    "input": {
+      "question": "참고로, 아까 확인한 그 상품, 내 나이가 34세인데 가입할 자격이 있어?",
+      "recent": [
+        {
+          "role": "user",
+          "content": "특정 상품 공개 조회을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ]
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-040",
+    "group_id": "family:23c40e89a8fa20868767",
+    "kind": "recent_only_extension",
+    "input": {
+      "question": "참고로, 그 지원사업의 신청 절차도 이어서 알려줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "특정 지원정책 공개 조회을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ]
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "policy_lookup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "COMP-train-041",
+    "group_id": "family:43db074ca93c25b5c20d",
+    "kind": "recent_only_extension",
+    "input": {
+      "question": "참고로, 방금 조회한 그 상품의 공개 가입 기간도 보여줘.",
+      "recent": [
+        {
+          "role": "user",
+          "content": "특정 상품 공개 조회을(를) 상담하고 싶어."
+        },
+        {
+          "role": "assistant",
+          "content": "해당 상담을 진행 중입니다. 조건이나 목적을 추가로 알려주세요."
+        }
+      ]
+    },
+    "output": {
+      "route": "template",
+      "selections": [
+        {
+          "template_id": "product_lookup"
+        }
+      ]
+    }
+  }
+]

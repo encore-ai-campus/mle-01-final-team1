@@ -35,7 +35,7 @@ class WorkflowTests(unittest.TestCase):
             Workflow(self.root, freeze=False)
             self.assertEqual(os.environ['HF_HOME'],'external-cache')
     def test_preview_does_not_freeze(self):
-        w=Workflow(self.root,freeze=False);self.assertEqual(w.audit['rows'],3648)
+        w=Workflow(self.root,freeze=False);self.assertEqual(w.audit['rows'],3727)
         self.assertFalse(w.out.exists())
     def test_unconfigured_key_model_and_licenses(self):
         with self.assertRaises(ValueError):Workflow(self.root)
@@ -50,11 +50,11 @@ class WorkflowTests(unittest.TestCase):
         with self.assertRaises(ValueError):Workflow(self.root)
     def test_rank_and_select_without_test(self):
         self.configure();w=Workflow(self.root)
-        def result(rows,score):
+        def result(rows,score,include_catalog=False):
             return {'metrics':{'exact_match':score,'template_macro_f1_supported':score,'valid_rate':1,'latency_mean_ms':10},
-                    'meta':{},'signature':{'rows_hash':hash_value(rows),'catalog_hash':hash_value(w.cat),'prompt_hash':hash_value(w.prompt)},
+                    'meta':{},'signature':{'rows_hash':hash_value(rows),'catalog_hash':hash_value(w.cat),'prompt_hash':hash_value(w.baseline_prompt if include_catalog else w.prompt),'include_catalog':include_catalog},
                     'records':[{'id':r['id']} for r in rows]}
-        for i,k in enumerate(w.model_map):write_json(w.out/'base'/k/'dev_result.json',result(w.dev,i/10))
+        for i,k in enumerate(w.model_map):write_json(w.out/'base'/k/'dev_result.json',result(w.dev,i/10,True))
         with patch.object(w,'api_metrics',return_value=({'exact_match':0.9},{})):
             proposal=w.shortlist(confirm=True)
         self.assertEqual(proposal['candidates'],['gemma4','qwen8'])
@@ -68,7 +68,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertFalse((w.out/'final/test_result.json').exists())
     def test_full_guard(self):
         self.configure('full');w=Workflow(self.root)
-        self.assertEqual(len(w.dev),381);self.assertEqual(len(w.pilot),600)
+        self.assertEqual(len(w.dev),398);self.assertEqual(len(w.pilot),600)
         with self.assertRaises(FileNotFoundError):w._final_ready()
     def test_model_roster_and_reasoning(self):
         from workflow import validate_config
