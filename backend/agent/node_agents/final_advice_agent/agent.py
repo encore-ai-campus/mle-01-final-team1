@@ -25,6 +25,8 @@ def _diagnostics(resolved=None, *, code=None, model_calls=0, comparison=None):
         result['model_context_bytes'] = resolved.model_context_bytes
     if resolved is not None and hasattr(resolved, 'model_invoke_seconds'):
         result['model_invoke_seconds'] = resolved.model_invoke_seconds
+    if getattr(resolved, 'reflection_hint_consumed', False):
+        result['reflection_hint_consumed'] = True
     contract = getattr(resolved, 'semantic_contract', None)
     if contract is not None:
         result['semantic_contract'] = semantic_diagnostics(contract)
@@ -64,7 +66,7 @@ def _repair_feedback(context, code, details):
 
 
 def run_final_advice(state, *, model=None, config=None, general=False, draft_sink=None,
-                     repair_code=None, repair_details=None) -> AdviceResult:
+                     repair_code=None, repair_details=None, reflection_advisory=None) -> AdviceResult:
     resolved = comparison = None
     calls = 0
     try:
@@ -79,6 +81,18 @@ def run_final_advice(state, *, model=None, config=None, general=False, draft_sin
             if resolved.info_template:
                 context['response_instruction'] = '사용자가 물은 상품이나 정책이 무엇이고 어떤 조건이 있는지 소개하세요. 목록은 항목별로 짧게 설명하세요.'
             resolved.model_context_bytes = validate_context_size(context)
+            # Read an advisory supplied by the graph; never execute Reflection here.
+            # An optional context addition cannot invalidate a previously valid context.
+            if reflection_advisory is not None:
+                try:
+                    augmented = {**context, 'reflection_review': reflection_advisory}
+                    size = validate_context_size(augmented)
+                except Exception:
+                    pass
+                else:
+                    context = augmented
+                    resolved.model_context_bytes = size
+                    resolved.reflection_hint_consumed = True
             if model is None:
                 model = OpenAIAdviceModel.from_env()
             calls = 1

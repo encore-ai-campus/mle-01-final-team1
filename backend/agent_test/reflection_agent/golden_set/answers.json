@@ -1,0 +1,393 @@
+[
+  {
+    "case_id": "REF-01",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "skipped",
+      "findings": []
+    },
+    "rationale": "하나의 명확한 계산 요구가 충족됨. 추가 호출 불필요."
+  },
+  {
+    "case_id": "REF-02",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "reviewed",
+      "findings": [
+        {
+          "types": [
+            "objective_gap"
+          ],
+          "anchors": [
+            "결혼 자금도 3년 안에",
+            "결혼 자금도",
+            "얼마나 모을 수 있는지"
+          ],
+          "required_tasks": [],
+          "required_refs": []
+        }
+      ]
+    },
+    "rationale": "결혼 자금 전망 업무 자체가 계획에서 빠져 있음. 새 상품이나 숫자는 제안할 수 없음."
+  },
+  {
+    "case_id": "REF-03",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "reviewed",
+      "findings": []
+    },
+    "rationale": "각 목표의 원금을 묻는 것이며 전체 자산 계획이나 동시 실행 가능성을 요구하지 않음."
+  },
+  {
+    "case_id": "REF-04",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "skipped",
+      "findings": []
+    },
+    "rationale": "정상적인 조건부 추천. 후보 여러 개는 여러 상담 목적이 아님."
+  },
+  {
+    "case_id": "REF-05",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "skipped",
+      "findings": []
+    },
+    "rationale": "조회와 계산이 하나의 목적을 이루며 선행 관계가 있음. 단순 연쇄를 복합 목표로 오판하지 않음."
+  },
+  {
+    "case_id": "REF-06",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "skipped",
+      "findings": []
+    },
+    "rationale": "동일 논리 템플릿의 후보 확장. 물리적 task 개수 때문에 LLM을 부르지 않아야 함."
+  },
+  {
+    "case_id": "REF-07",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "reviewed",
+      "findings": []
+    },
+    "rationale": "서로 대안인 시나리오. 둘을 동시에 실행하라는 의미가 아님."
+  },
+  {
+    "case_id": "REF-08",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "reviewed",
+      "findings": []
+    },
+    "rationale": "텍스트 참조는 투영 시 has_value만 노출되지만 실제 내용은 존재함. 누락으로 추정해서는 안 됨."
+  },
+  {
+    "case_id": "REF-09",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "reviewed",
+      "findings": []
+    },
+    "rationale": "대체 선택지를 묻는 정상 비교. 합산 예산을 지적할 이유가 없음."
+  },
+  {
+    "case_id": "REF-10",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "reviewed",
+      "findings": [
+        {
+          "types": [
+            "objective_gap"
+          ],
+          "anchors": [
+            "보증금 대출도 추천",
+            "보증금 대출"
+          ],
+          "required_tasks": [],
+          "required_refs": []
+        }
+      ]
+    },
+    "rationale": "대출 추천 작업이 없음. 정책 후보의 자격 조건 재판정은 요구하지 않음."
+  },
+  {
+    "case_id": "REF-11",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "reviewed",
+      "findings": [
+        {
+          "types": [
+            "scope_mismatch",
+            "objective_gap"
+          ],
+          "anchors": [
+            "가상 은행 A"
+          ],
+          "required_tasks": [
+            "facts"
+          ],
+          "required_refs": []
+        }
+      ]
+    },
+    "rationale": "A를 요청했으나 B를 조회했음. 정확한 범위 불일치."
+  },
+  {
+    "case_id": "REF-12",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "reviewed",
+      "findings": [
+        {
+          "types": [
+            "scope_mismatch",
+            "objective_gap"
+          ],
+          "anchors": [
+            "3년 뒤",
+            "3년"
+          ],
+          "required_tasks": [
+            "projection"
+          ],
+          "required_refs": []
+        }
+      ]
+    },
+    "rationale": "요구 기간 36개월 대신 12개월 전망만 있음. 단순히 schedule 본문이 투영에서 생략된 것이 문제는 아님."
+  },
+  {
+    "case_id": "REF-13",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "reviewed",
+      "findings": [
+        {
+          "types": [
+            "combination_uncertain"
+          ],
+          "anchors": [
+            "동시에 넣는 계획",
+            "월 70만 원",
+            "월 50만 원",
+            "월 저축 여력"
+          ],
+          "required_tasks": [
+            "saving",
+            "loan"
+          ],
+          "required_refs": []
+        }
+      ]
+    },
+    "rationale": "각각의 납입액은 정확하더라도 동시 실행의 가용 예산을 검증하지 않음. 임의 재배분 금지."
+  },
+  {
+    "case_id": "REF-14",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "reviewed",
+      "findings": [
+        {
+          "types": [
+            "combination_uncertain"
+          ],
+          "anchors": [
+            "동시에 받을 수 있는지",
+            "동시에 받을"
+          ],
+          "required_tasks": [
+            "policy",
+            "product"
+          ],
+          "required_refs": []
+        }
+      ]
+    },
+    "rationale": "두 제도의 개별 조건만 확인됨. 중복 수혜 자체가 확인되었다고 주장할 수 없음."
+  },
+  {
+    "case_id": "REF-15",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "reviewed",
+      "findings": [],
+      "replay": {
+        "assessment": "possible_issue",
+        "findings": [
+          {
+            "type": "objective_gap",
+            "question_quote": "월세 지원 정책",
+            "task_refs": [
+              "policy"
+            ],
+            "evidence_refs": []
+          }
+        ]
+      }
+    },
+    "rationale": "정책 검색 결과 없음은 기존 coverage가 이미 명시한 문제. 추가 검수에서 반복 지적 금지."
+  },
+  {
+    "case_id": "REF-16",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "reviewed",
+      "findings": [],
+      "replay": {
+        "assessment": "possible_issue",
+        "findings": [
+          {
+            "type": "combination_uncertain",
+            "question_quote": "기존 적금 유지와 신규 전환",
+            "task_refs": [
+              "keep",
+              "switch"
+            ],
+            "evidence_refs": [
+              "M0001",
+              "M0002"
+            ]
+          }
+        ]
+      }
+    },
+    "rationale": "기존 비교기가 비교 불가를 명시했으므로 새로운 결합 문제로 반복하지 않음."
+  },
+  {
+    "case_id": "REF-17",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "skipped",
+      "findings": []
+    },
+    "rationale": "이미 알려진 공시 정보 부족. 의미적 오류나 확정적인 무결성 문제와 구분."
+  },
+  {
+    "case_id": "REF-18",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "budget_skipped",
+      "findings": []
+    },
+    "rationale": "최종 답변용 호출만 남겨둔 상태. Reflection이 예산을 소비해서는 안 됨."
+  },
+  {
+    "case_id": "REF-19",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "skipped",
+      "findings": [],
+      "decision": "REPAIR",
+      "retry": true,
+      "integrity": "retry_admitted",
+      "rejected": [
+        "bad"
+      ],
+      "affected": [
+        "bad"
+      ]
+    },
+    "rationale": "근거 참조 불일치가 원본에서 재현됨. 현재 작업만 기존 Fixed Plan Retry로 초기화해야 함."
+  },
+  {
+    "case_id": "REF-20",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "skipped",
+      "findings": [],
+      "decision": "REPAIR",
+      "retry": false,
+      "integrity": "confirmed_no_retry",
+      "rejected": [
+        "bad"
+      ],
+      "affected": [
+        "bad"
+      ]
+    },
+    "rationale": "기존 검수 재실행을 이미 사용했음. 오류 작업만 수락하지 않고 다른 결과는 유지."
+  },
+  {
+    "case_id": "REF-21",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "skipped",
+      "findings": [],
+      "integrity": "not_confirmed"
+    },
+    "rationale": "잘못된 오류 후보 신호를 일부러 주입. 실제 구조 검증기가 오류를 재확인하지 못하므로 재실행 금지."
+  },
+  {
+    "case_id": "REF-22",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "skipped",
+      "findings": [],
+      "integrity": "no_integrity_signal"
+    },
+    "rationale": "정상적인 미확인 사실은 구조 오류로 승격하지 않음."
+  },
+  {
+    "case_id": "REF-23",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "unavailable",
+      "findings": [],
+      "replay": {
+        "assessment": "possible_issue",
+        "findings": [
+          {
+            "type": "objective_gap",
+            "question_quote": "비상금과 여행비",
+            "task_refs": [
+              "fabricated_task"
+            ],
+            "evidence_refs": [
+              "M9999"
+            ]
+          }
+        ]
+      },
+      "reason": "INVALID_REVIEW_OUTPUT"
+    },
+    "rationale": "모델이 존재하지 않는 task/ref를 반환해도 거부나 재실행으로 전파되지 않아야 함."
+  },
+  {
+    "case_id": "REF-24",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "unavailable",
+      "findings": [],
+      "replay_error": "timeout",
+      "reason": "REFLECTION_UNAVAILABLE"
+    },
+    "rationale": "타임아웃은 금융 결과의 오류가 아님. 원래 State 및 예산 예약 보존."
+  },
+  {
+    "case_id": "REF-25",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "reviewed",
+      "findings": [
+        {
+          "types": [
+            "objective_gap"
+          ],
+          "anchors": [
+            "보증금 대출 자격",
+            "보증금 대출"
+          ],
+          "required_tasks": [],
+          "required_refs": []
+        }
+      ]
+    },
+    "rationale": "원질문에는 두 목적이 있지만 하나만 실행됨. 기존 gate가 \"및\"을 놓칠 수 있는 탐지 한계 확인용. 의도적으로 기대값을 PASS로 낮추지 않음."
+  }
+]

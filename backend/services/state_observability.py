@@ -23,7 +23,7 @@ STATE_FIELDS = frozenset({
 GRAPH_NODES = frozenset({
     'entry', 'context_loader', 'supervisor', 'plan_validator', 'dispatcher',
     'task_runner', 'skip_unavailable', 'collector', 'replan_execution',
-    'replan_review', 'final_advice_stage',
+    'replan_review', 'reflection_stage', 'final_advice_stage',
     'output_guard', 'renderer', 'ask_user', 'clarify_work', 'safe_fallback',
     'comparison',
 })
