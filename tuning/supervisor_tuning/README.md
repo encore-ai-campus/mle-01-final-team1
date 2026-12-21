@@ -76,9 +76,9 @@ The original files and manifest remain byte-for-byte intact. The extension combi
 | 05 | Separate synthetic 298 and official 71 held-out tests after model freeze |
 | 06 | Matched-precision no-catalog learning delta, production reference, all-ID/slice analysis, optional manual inference and export |
 
-Use `PROFILE='smoke'`, `RUN_NAME='smoke_v2_01'` first (12 dev, 32 pilot train, 2 steps). Enable `APPLY_CONFIG=True` in 00, enter the actual OpenAI API model ID and review Gemma's license. `OPENAI_REASONING_EFFORT` should match the actual production Decision configuration, or remain None. Enable `RUN_PREFLIGHT` before the GPU experiments. The smoke profile cannot execute full training or held-out tests. For a new full run use `PROFILE='full'`, `RUN_NAME='full_v2_01'` (398 dev, 600 pilot, 3031 final train). Do not reuse old catalog-trained runs.
+Use `PROFILE='smoke'`, `RUN_NAME='smoke_v2_01'` first (12 dev, 32 pilot train, 2 steps). Use `prepare_run.py --configure --gpu` to resolve the actual OpenAI model/key and explicitly review gated model terms. Existing explicit `run.json` values win; empty model ID falls back to `tuning/.env` or process environment. In 00, `APPLY_CONFIG=True` is only needed for deliberate edits. `OPENAI_REASONING_EFFORT` should match the actual production Decision configuration, or remain None. Enable `RUN_PREFLIGHT` before the GPU experiments. The smoke profile cannot execute full training or held-out tests. For a new full run use `PROFILE='full'`, `RUN_NAME='full_v2_01'` (398 dev, 600 pilot, 3031 final train). Do not reuse old catalog-trained runs.
 
-All paid/GPU switches are off by default. Set each `RUN_*` or `CONFIRM_*` explicitly. The local failure journal records exception types; `EXCLUDE_FAILED_BASE`, `EXCLUDE_FAILED_COMMON`, `EXCLUDE_FAILED_METHOD` require a recorded failure and explicit reason before the relevant selection freeze. Do not silently drop unsuccessful candidates. API transport failures stop paid execution; completed rows are journaled. Set `RESUME=True` for existing matching training checkpoints. Local evaluation results persist per completed model. Use a new run name if code, data or settings change.
+All paid/GPU switches are off by default. Set each `RUN_*` or `CONFIRM_*` explicitly. The local failure journal records exception types; `EXCLUDE_FAILED_BASE`, `EXCLUDE_FAILED_COMMON`, `EXCLUDE_FAILED_METHOD` require a recorded failure and explicit reason before the relevant selection freeze. Do not silently drop unsuccessful candidates. API transport failures stop paid execution; completed rows are journaled. Set `RESUME=True` for existing matching training checkpoints. Local evaluation results journal each completed row and resume the remaining rows. Incomplete checkpoint/export folders are preserved and require inspection. Same-run concurrent writers are blocked. Use a new run name if code, data or settings change.
 
 ## 6. 모델·학습 방법
 
@@ -88,7 +88,7 @@ All paid/GPU switches are off by default. Set each `RUN_*` or `CONFIRM_*` explic
 | qwen8 | Qwen/Qwen3-8B | 더 큰 모델, 비추론 모드 |
 | gemma4 | google/gemma-3-4b-it | 다른 아키텍처, 텍스트 입력만 사용 |
 
-모델은 원래 instruction-tuned 모델이며 파인튜닝 전 baseline입니다. 모델 ID/실험 대상은 `configs/models.json`에서 변경 가능하며 등록된 지원 family 안에서 사용합니다. Qwen3.5-4B는 현 고정 Transformers 4.56.2 환경과의 호환성을 검증하지 못해 기본 후보에서 제외했습니다. 모델 라이선스 검토가 필요한 `gemma4`는 실제 약관을 확인한 뒤 00의 `LICENSE_REVIEWED`에 추가하십시오. Gemma의 gated 다운로드에는 HF 계정의 약관 동의 및 `hf auth login`이 필요할 수 있습니다. 공용 캐시와 동일한 HF_HOME으로 인증하는 명령은 상위 README를 참고하십시오. HF 자격증명을 `.env`에 추가할 필요는 없습니다. 인증/사용 조건을 충족하지 못하는 모델은 시작 전에 후보에서 제거하고 실험에서 제외 이유를 기록합니다.
+모델은 원래 instruction-tuned 모델이며 파인튜닝 전 baseline입니다. 모델 ID/실험 대상은 `configs/models.json`에서 변경 가능하며 등록된 지원 family 안에서 사용합니다. Qwen3.5-4B는 현 고정 Transformers 4.56.2 환경과의 호환성을 검증하지 못해 기본 후보에서 제외했습니다. 모델 라이선스 검토가 필요한 `gemma4`는 실제 약관을 확인한 뒤 00의 `LICENSE_REVIEWED`에 추가하십시오. Gemma의 gated 다운로드에는 HF 계정의 약관 동의 및 `hf auth login`이 필요할 수 있습니다. 공용 캐시와 동일한 HF_HOME으로 인증하는 명령은 상위 README를 참고하십시오. HF 자격증명을 `.env`에 추가할 필요는 없습니다. 인증/사용 조건을 충족하지 못하는 모델은 로딩되지 않습니다. 실제 실패/차단 기록과 명시적 제외 사유를 남긴 후 진행합니다. 라이선스 확인 값을 바꿀 경우 이미 frozen run은 새 이름으로 시작합니다.
 
 공통 SFT: completion-only loss, LoRA rank 16/alpha 32, rank 32/alpha 64 또는 4-bit NF4 QLoRA rank 16/alpha 32, BF16, 1e-4, batch 1, grad accumulation 8, 최대 8192 tokens, gradient checkpointing. 실제 길이가 초과되면 잘라내지 않고 중단합니다. 모델의 실제 HF revision을 고정하여 기록합니다. 최종 방법 선정은 dev 기준입니다. 48GB로 모든 모델 및 학습 조합이 실행된다는 보장은 없으며 스모크로 확인합니다.
 
@@ -105,3 +105,11 @@ The production Supervisor has not been changed. A later integration patch must d
 ### API 요청 및 후속 확장
 
 기본 strict 추가 평가 설정에서 정식 평가의 OpenAI 요청은 dev 398건 x 2 + test 298건 x 2 + 공식 71건 = 1,463건(스모크, 실패 재실행 제외)입니다. 실제 비용은 입력/출력 토큰과 모델 요금에 따릅니다. 지금은 선택 전용 SFT이며 구조화 필드 추출/정규화는 학습하지 않습니다. 이후 추출용 별도 Adapter 또는 선택 데이터를 함께 재학습하는 다중 과제 실험은 별도 프로젝트에서 진행합니다.
+
+## RunPod 안정화 / 오류 복구
+
+- `prepare_run.py --configure --gpu --hf-check`: 공용 설정, 데이터 해시, GPU BF16/NF4 및 선택적 HF config 접근 검사. 가중치 다운로드/유료 생성은 하지 않습니다. `--api-check`는 선택적인 모델 메타데이터 GET입니다.
+- 00: 설정 확인. 01: `RUN_OPENAI`, `RUN_GPU` 활성화. 02: 결과 검토 후 **`CONFIRM_SHORTLIST=True`**. 03: 공통 LoRA16 학습 → `CONFIRM_PILOT_MODEL=True` → 추가 학습 방법 → `CONFIRM_FINAL_CHOICE=True`. 모든 스위치는 비용이 드는 작업을 자동 실행하지 않습니다. 04~06은 full run 전용 결과를 읽으며 smoke에선 미완료를 정상 안내합니다.
+- 새 설정을 적용하거나 패치 후에는 기존 노트북 커널을 종료/재시작합니다. 같은 실험의 여러 GPU/API 셀을 동시에 실행하지 않습니다.
+- `RESUME=True`는 완전한 마지막 체크포인트에서만 이어갑니다. 손상/불완전한 체크포인트 또는 임시 export를 자동 삭제하지 않습니다. 안내된 디렉터리를 백업하고 완전한 체크포인트를 확인한 뒤 다시 실행합니다. API 모델 버전이 달라지면 혼합 평가를 중단합니다.
+- 기존 선택 계약, 카탈로그 없는 학습 프롬프트, 데이터 분할과 공식 골든셋은 유지합니다. 이 패치는 운영 서버 및 CI/CD를 변경하지 않습니다.

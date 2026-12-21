@@ -14,6 +14,7 @@ class WorkflowTests(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
         self.root=Path(self.temp.name)/'tuning'/'supervisor_tuning';self.root.mkdir(parents=True)
         shutil.copytree(ROOT/'data',self.root/'data');shutil.copytree(ROOT/'configs',self.root/'configs')
+        shutil.copy2(self.root/'configs/smoke.example.json',self.root/'configs/run.json')
     def configure(self,profile='smoke'):
         cfg=read_json(self.root/'configs'/f'{profile}.example.json')
         cfg.update(openai_model='fake-model',license_reviewed=['gemma4'])
@@ -38,9 +39,11 @@ class WorkflowTests(unittest.TestCase):
         w=Workflow(self.root,freeze=False);self.assertEqual(w.audit['rows'],3727)
         self.assertFalse(w.out.exists())
     def test_unconfigured_key_model_and_licenses(self):
-        with self.assertRaises(ValueError):Workflow(self.root)
+        with patch.dict('os.environ',{'OPENAI_MODEL':''}):
+            with self.assertRaises(ValueError):Workflow(self.root)
         c=self.configure();c['license_reviewed']=[];write_json(self.root/'configs/run.json',c)
-        with self.assertRaises(ValueError):Workflow(self.root)
+        w=Workflow(self.root)
+        with self.assertRaises(RuntimeError):w._model_revision('gemma4')
     def test_freeze_and_smoke_guard(self):
         cfg=self.configure();w=Workflow(self.root)
         self.assertTrue((w.out/'experiment.json').exists());self.assertEqual(len(w.dev),12);self.assertEqual(len(w.pilot),32)

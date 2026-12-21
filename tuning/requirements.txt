@@ -11,3 +11,6 @@ safetensors>=0.4.3
 tqdm>=4.66,<5
 pillow>=10,<13
 sentencepiece>=0.2,<1
+
+# Cross-kernel run lock (already installed as a PyTorch dependency).
+filelock>=3.12,<5

@@ -61,3 +61,13 @@
 - Notebook 7개 nbformat 검증 및 코드 셀 33개 AST 검사 통과. 각 Notebook의 목적, 설정, 해석, 보고서 생성 설명을 한국어로 구성했습니다. CPU preview/report 생성 결과는 배포 ZIP에서 제외했습니다.
 - 최종 학습 50 optimizer steps 및 마지막 step 체크포인트/검증, 명시적 실패 제외, GPU/BF16/NF4 및 tokenizer preflight 추가. 실제 RunPod CUDA 설치/모델 다운로드/유료 API 호출/학습/추론 성능은 미검증입니다. 모델 실행 가능 여부와 시간/비용은 스모크 결과로 판단해야 합니다.
 - 기존 main의 backend, CI/CD, 루트 .gitignore 및 공용 .env는 수정하지 않았습니다. 독립 ZIP만 제공하며 새 run 이름으로 실행해야 합니다. 보고서는 측정값만 정리합니다. 합성 데이터의 의미 정답 전수 전문가 검수나 실사용 일반화 보장은 하지 않습니다.
+
+## RunPod stability follow-up (PR #139, fe13d96b)
+
+This patch addresses the observed `.env.example` / `test_setup` mismatch and the `openai_model` guard in notebook 01. The shared env can now supply the API model when the saved value is blank. A new explicit shortlist confirmation restores the 02 → 03 dependency. Other guarded notebook actions, configuration validation, per-run locking, local row-level journals, API revision conflict handling, and checkpoint/export recovery are covered by regression tests.
+
+- Baseline: all source files from the prior selection-v2 package match the main Git blob hashes except `.env.example`, which was reconstructed exactly from the main blob before producing this patch.
+- Existing tests: 3 setup + 28 supervisor tests; added 11 stability tests (42 total). The stability tests use mocked local inference, API calls and default notebook execution. The supervisor suite also passed with a separately edited `configs/run.json`, demonstrating that tests do not assume the user's active run is the default.
+- Seven notebooks / 33 Python cells checked; all seven default notebook workflows executed in a temporary CPU test directory, generating their reports without real API calls or GPU training. The original 3,727 synthetic rows and 71 official projected source cases, catalog, selection instructions and no-catalog training contract are unchanged.
+- Actual RunPod logs supplied by the user show BF16 and NF4 CUDA checks passed on A40 before this patch. This does not establish real model loading, chat-template compatibility, actual training, inference quality, checkpoint tensor integrity, paid API access or full experiment success after the patch. Run `prepare_run.py` and then the smoke experiment on RunPod.
+- Old frozen runs have a different code fingerprint; keep their results, use a new run name. No backend, CI/CD, model roster, dataset or root `.gitignore` change.
