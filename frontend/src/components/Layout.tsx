@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { BookOpen, ChevronRight, Database, Home, LogOut, Menu, MessageCircle, Moon, Sun, Target, Monitor, PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react'
+import { BookOpen, ChevronRight, Home, LogOut, Menu, MessageCircle, Moon, Sun, Target, Monitor, PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react'
 import { useStore } from '../store'
 import { LogoMark, Wordmark } from './Logo'
 
@@ -22,9 +22,7 @@ export const NAV: Folder[] = [
     { to: '/info', label: '금융상품·청년정책' },
     // 커뮤니티(/community)는 12-21 유진 결정으로 메뉴에서 뺌. 화면 코드(pages/Community.tsx)는 남겨 둠.
   ] },
-  { id: 'admin', label: '관리자', icon: Database, children: [
-    { to: '/admin', label: '데이터 현황·재색인' },
-  ] },
+  // 관리자(/admin, 데이터 현황·재색인)는 12-22 메뉴에서 뺌. 화면 코드(pages/Admin.tsx)는 남겨 둠.
 ]
 
 export function crumbsFor(path: string): { folder?: string; page: string; parent?: { to: string; label: string } } {
@@ -43,7 +41,7 @@ export default function Layout() {
   const [collapsed, setCollapsed] = useState(false)
   const loc = useLocation()
   const activeFolder = NAV.find((f) => f.children.some((c) => loc.pathname === c.to || loc.pathname.startsWith(c.to + '/')))?.id
-  const [folders, setFolders] = useState<Record<string, boolean>>({ consult: true, plan: true, info: true, admin: false })
+  const [folders, setFolders] = useState<Record<string, boolean>>({ consult: true, plan: true, info: true })
   const ThemeIcon = theme === 'dark' ? Moon : theme === 'light' ? Sun : Monitor
   const nextTheme = theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system'
   const themeLabel = { system: '시스템', light: '라이트', dark: '다크' }[theme]

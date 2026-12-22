@@ -3,7 +3,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowLeft, Loader2, Save } from 'lucide-react'
 import { compareHeld, monthsNeeded, projection } from '../data/calc'
-import { strategiesFor } from '../data/chatEngine'
 import { savingRates12 } from '../data/match'
 import type { RateOption } from '../data/real.gen'
 import { man, pct, useStore, won } from '../store'
@@ -33,12 +32,12 @@ export default function Simulation() {
           </div>
         </div>
       </div>
-      {tab === 'goal' ? <GoalSim strategyId={params.get('strategy')} goalId={params.get('goal')} /> : <HeldSim />}
+      {tab === 'goal' ? <GoalSim goalId={params.get('goal')} /> : <HeldSim />}
     </div>
   )
 }
 
-function GoalSim({ strategyId, goalId }: { strategyId: string | null; goalId: string | null }) {
+function GoalSim({ goalId }: { goalId: string | null }) {
   const { goals, dataLoading, dataError } = useStore()
   const goal = (goalId ? goals.find(item => item.id === goalId) : null) ?? goals[0]
   const [savedPlan, setSavedPlan] = useState<SavedItem | null>(null)
@@ -79,21 +78,22 @@ function GoalSim({ strategyId, goalId }: { strategyId: string | null; goalId: st
         </div>
         <Link to="/goals" className="btn btn-sm" style={{ marginLeft: 'auto' }}>목표 화면에서 보기</Link>
       </div>
-      <GoalSimContent key={`${goal.id}:${linkedPlan?.id ?? ''}`} goal={goal} savedPlan={linkedPlan} strategyId={strategyId} />
+      <GoalSimContent key={`${goal.id}:${linkedPlan?.id ?? ''}`} goal={goal} savedPlan={linkedPlan} />
     </>
   )
 }
 
-function GoalSimContent({ goal, savedPlan, strategyId }: { goal: Goal; savedPlan: SavedItem | null; strategyId: string | null }) {
+function GoalSimContent({ goal, savedPlan }: { goal: Goal; savedPlan: SavedItem | null }) {
   const { profile, upsertGoal, toast } = useStore()
   const navigate = useNavigate()
   const savedSummary = planSummary(savedPlan?.plan)
-  const strategy = strategiesFor(profile).find((s) => s.id === strategyId)
+  // '피니 추천' 조합 전략(data/chatEngine.ts strategiesFor, 규칙 기반 목업)은 12-22 숨김.
+  // 다시 켜려면 ?strategy= 값으로 전략을 찾아 초기 금리·월 저축액과 배지에 연결한다.
   const planRate = Number(savedPlan?.plan?.inputs.annual_rate_pct)
-  const initialRate = Number.isFinite(planRate) && planRate > 0 ? planRate : strategy?.rate ?? savingRates12[0]?.base ?? 3
+  const initialRate = Number.isFinite(planRate) && planRate > 0 ? planRate : savingRates12[0]?.base ?? 3
   const [target, setTarget] = useState(goal.target)
   const [current, setCurrent] = useState(goal.current)
-  const [monthly, setMonthly] = useState(savedSummary?.monthly ?? (strategy ? strategy.monthly.reduce((a, m) => a + m.amount, 0) : Math.max(0, goal.target - goal.current) / goal.months))
+  const [monthly, setMonthly] = useState(savedSummary?.monthly ?? Math.max(0, goal.target - goal.current) / goal.months)
   const [months, setMonths] = useState(savedSummary?.months ?? goal.months)
   const [rate, setRate] = useState(initialRate)
   const [picked, setPicked] = useState<string>('')
@@ -147,7 +147,6 @@ function GoalSimContent({ goal, savedPlan, strategyId }: { goal: Goal; savedPlan
       <div className="card stack" style={{ gap: 16 }}>
         <div className="row between"><h3 className="card-title">입력 조건</h3><ScenarioTag /></div>
         {savedSummary && <div className="badge b-blue" style={{ alignSelf: 'flex-start' }}>목표 연결 상품 · {savedPlan?.candidate.name}</div>}
-        {strategy && <div className="badge b-blue" style={{ alignSelf: 'flex-start' }}>피니 추천 · {strategy.title}</div>}
         <Slider label="목표 금액" unit="만원" scale={10_000} hardMax={2_000_000_000} value={target} min={1_000_000} max={100_000_000} step={1_000_000} fmt={man} onChange={(v) => recalc(() => setTarget(v))} />
         <Slider label="현재 모은 금액" unit="만원" scale={10_000} hardMax={2_000_000_000} value={current} min={0} max={50_000_000} step={500_000} fmt={man} onChange={(v) => recalc(() => setCurrent(v))} />
         <Slider label="월 저축액" unit="만원" scale={10_000} hardMax={50_000_000} value={monthly} min={0} max={3_000_000} step={50_000} fmt={man} onChange={(v) => recalc(() => setMonthly(v))} />

@@ -10,7 +10,6 @@ import Goals from './pages/Goals'
 import Simulation from './pages/Simulation'
 import InfoPage from './pages/Info'
 import Checklist from './pages/Checklist'
-import Admin from './pages/Admin'
 import Landing from './pages/Landing'
 import InfoDetail from './pages/InfoDetail'
 import CalendarPage from './pages/Calendar'
@@ -32,9 +31,9 @@ export default function App() {
           <Route path="info/:id" element={<InfoDetail />} />
           <Route path="calendar" element={<CalendarPage />} />
           <Route path="checklist" element={<Checklist />} />
-          <Route path="admin" element={<Admin />} />
         </Route>
         {/* 커뮤니티 라우트는 제외(12-21). 다시 켜려면 pages/Community의 Community·CommunityPost를 community, community/:id로 연결 */}
+        {/* 관리자 라우트는 제외(12-22, 백엔드 admin API 없음). 다시 켜려면 pages/Admin을 import해 Layout 안에 admin으로 연결하고 Layout NAV에 메뉴 추가 */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       {toastMsg && <div className="toast" role="status"><CheckCircle2 size={16} />{toastMsg}</div>}
