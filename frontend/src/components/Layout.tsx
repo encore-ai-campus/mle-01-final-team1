@@ -93,7 +93,7 @@ export default function Layout() {
           <div className="user-chip">
             <div className="avatar">{user?.name.slice(0, 1)}</div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontWeight: 650, fontSize: 14 }}>{user?.name}</div>
+              <div style={{ fontWeight: 650, fontSize: 'var(--fs-body-sm)' }}>{user?.name}</div>
               <div className="faint xs">@{user?.id}</div>
             </div>
             <button className="btn btn-ghost btn-icon btn-sm" onClick={logout} aria-label="로그아웃" title="로그아웃"><LogOut size={16} /></button>

@@ -15,7 +15,7 @@ export function Modal({ open, onClose, children, title }: { open: boolean; onClo
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
         {title && (
           <div className="row between" style={{ marginBottom: 16 }}>
-            <h3 style={{ margin: 0, fontSize: 19, letterSpacing: '-0.02em' }}>{title}</h3>
+            <h3 style={{ margin: 0, fontSize: 'var(--fs-title)', letterSpacing: '-0.02em' }}>{title}</h3>
             <button className="btn btn-ghost btn-icon btn-sm" onClick={onClose} aria-label="닫기"><X size={18} /></button>
           </div>
         )}

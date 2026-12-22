@@ -39,7 +39,7 @@ export default function CalendarPage() {
         <section className="card" style={{ padding: 0, overflow: 'hidden' }}>
           <div className="board-toolbar">
             <button className="btn btn-sm btn-icon" aria-label="이전 달" onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}><ChevronLeft size={16} /></button>
-            <b style={{ fontSize: 18, fontWeight: 700, minWidth: 120, textAlign: 'center' }}>{cursor.getFullYear()}년 {cursor.getMonth() + 1}월</b>
+            <b style={{ fontSize: 'var(--fs-title)', fontWeight: 700, minWidth: 120, textAlign: 'center' }}>{cursor.getFullYear()}년 {cursor.getMonth() + 1}월</b>
             <button className="btn btn-sm btn-icon" aria-label="다음 달" onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}><ChevronRight size={16} /></button>
             <button className="btn btn-sm" onClick={() => { const d = new Date(); setCursor(new Date(d.getFullYear(), d.getMonth(), 1)) }}>오늘</button>
             <div className="row" style={{ marginLeft: 'auto', gap: 12 }}>
@@ -71,7 +71,7 @@ export default function CalendarPage() {
           {sel && (
             <section className="card">
               <span className={`ev ${sel.kind}`} style={{ display: 'inline-block', width: 'auto' }}>{kindLabel[sel.kind]}</span>
-              <h3 style={{ margin: '10px 0 4px', fontSize: 16 }}>{sel.title}</h3>
+              <h3 style={{ margin: '10px 0 4px', fontSize: 'var(--fs-lead)' }}>{sel.title}</h3>
               <div className="small muted">{sel.date} · {ddayText(daysUntil(sel.date))}</div>
               <div className="small" style={{ marginTop: 8 }}>{sel.detail}</div>
               <div className="stack" style={{ gap: 8, marginTop: 14 }}>
