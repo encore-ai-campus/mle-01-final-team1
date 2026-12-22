@@ -84,7 +84,10 @@ def _permitted(exc, *, summary=False):
         return reason in ('empty_or_too_long', 'expanded_text_too_long',
                           'unauthorized_candidate_or_strategy_decision')
     return code in ('METRIC_LABEL_CONFLICT', 'INPUT_SCOPE_MISMATCH', 'INPUT_PROVENANCE_MISMATCH',
-                    'GOAL_SCOPE_MISMATCH', 'COMPARISON_PROSE_MISMATCH') or (summary and code in _SUMMARY_ERRORS)
+                    'GOAL_SCOPE_MISMATCH', 'COMPARISON_PROSE_MISMATCH',
+                    'UNVERIFIED_PERSONAL_ELIGIBILITY', 'UNSUPPORTED_LOAN_CATALOG_CLAIM') or (
+                        summary and code in _SUMMARY_ERRORS
+                    )
 
 
 def _group_result_refs(resolved, keys, *, summary=False):
@@ -276,6 +279,13 @@ def _repair_sentences(resolved, value, keys, field, *, summary=False, title=Fals
         except AdviceContractError as exc:
             if not _permitted(exc, summary=summary):
                 raise
+            if str(exc) == 'UNSUPPORTED_LOAN_CATALOG_CLAIM':
+                if title:
+                    stats['discarded_fragments'] += 1
+                else:
+                    append_piece('현재 대출 상품 조회 범위는 전세자금대출입니다.', fragment, rebuilt=True)
+                    stats['replaced_fragments'] += 1
+                continue
             failure = (str(exc), (exc.details or {}).get('reason'))
         # A condition-only fragment can be reconstructed from the original
         # declared native inputs when literal rebinding was ambiguous. Never
@@ -411,7 +421,7 @@ def _neutral_heading(resolved, section):
     if not kinds:
         return '확인 범위 및 제한'
     if kinds <= {'C', 'F', 'T'}:
-        return '확인된 후보 및 조건' if 'C' in kinds else '조회 근거'
+        return '확인된 결과' if 'C' in kinds else '조회 근거'
     return '확인된 결과'
 
 
@@ -477,14 +487,29 @@ def compose_with_recovery(resolved, draft, comparison):
                 section = current['sections'][index]
                 if _unsafe_field(section['title']):
                     raise
-                heading = _neutral_heading(resolved, section)
-                if not _safe_section(resolved, {**section, 'title': heading}, index):
+                replacement = {**section, 'title': _neutral_heading(resolved, section)}
+                mode, bindings = 'neutral_title', []
+                # Prefer exact, scope-checked input binding to discarding a
+                # verified period in the heading. Do not bind result numbers.
+                if (code == 'UNREFERENCED_NUMBER_LINK_OR_TOKEN'
+                        and reason == 'unreferenced_number'):
+                    keys = _declared_refs(resolved, section)
+                    if keys:
+                        heading, refs = input_refs_in_literal(
+                            resolved, section['title'], keys, title=True)
+                        candidate = {**section, 'title': heading,
+                                     'refs': _unique([*keys, *refs])}
+                        if refs and len(candidate['refs']) <= 80 and _safe_section(resolved, candidate, index):
+                            replacement, mode, bindings = candidate, 'sentence_repair', refs
+                # Preserve the existing strict independent body validation.
+                # The complete revised draft is rebuilt on the next iteration.
+                if not _safe_section(resolved, replacement, index):
                     raise
                 current = deepcopy(current)
-                current['sections'][index]['title'] = heading
+                current['sections'][index] = deepcopy(replacement)
                 repairs.append({'field': field, 'code': code, 'reason': reason,
-                                'mode': 'neutral_title', 'preserved_body': True,
-                                'preserved_refs': True})
+                                'mode': mode, 'preserved_body': True,
+                                'preserved_refs': True, 'input_bindings': len(bindings)})
                 repaired_fields.add(field)
                 continue
             if field == 'summary':

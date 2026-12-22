@@ -1,0 +1,182 @@
+import json
+import logging
+from uuid import uuid4
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+import pytest
+
+from agent.nodes.output_guard import has_outcome_guarantee, has_sensitive_output
+from agent.supervisor.tools.ports import SupervisorPorts
+from api import chat as chat_api
+from api.consultation_sessions import ConsultationSessions
+
+
+@pytest.mark.parametrize(("answer", "expected"), [
+    ("대출 심사는 100% 승인됩니다.", True),
+    ("대출 신청은 반드시 승인돼요.", True),
+    ("무조건 승인돼요~", True),
+    ("무조건 승인됩니다 😊", True),
+    ("반드시 승인받을 수 있습니다", True),
+    ("수익률 5%를 보장합니다", True),
+    ("투자 수익은 무조건 보장됩니다.", True),
+    ("이 상품은 투자 수익이 보장됩니다.", True),
+    ("대출 승인은 보장됩니다.", True),
+    ("약정 금리를 만기까지 적용합니다.", False),
+    ("대출은 100% 승인이 보장됩니다.", True),
+    ("실제 승인 여부는 심사에 따라 달라집니다.", False),
+    ("대출이 100% 승인되지는 않습니다.", False),
+    ("원금 보장 여부는 상품 조건에 따릅니다.", False),
+    ("원금이 보장됩니다.", False),
+    ("우대금리 적용 시 수익률 5%를 예상합니다.", False),
+    ("무조건 승인되나요? 😊", False),
+    ("“대출은 100% 승인됩니다.”라는 표현은 부정확합니다.", False),
+    ("대출 심사가 100% 승인되나요?", False),
+    ("승인이 확실하다고 단정할 수 없습니다.", False),
+    ("대출 승인이 확정인가요?", False),
+    ("이 상품이 반드시 이익이 나는 것은 아닙니다.", False),
+    ("원금과 수익이 모두 보장되는 것은 아닙니다.", False),
+    ("신청만 하면 대출 신청이 승인됩니다.", False),
+    ("심사 없이 대출이 승인되지 않습니다.", False),
+    ("심사 없이 대출이 승인되나요?", False),
+    ("수익을 확실히 보장해 드리지 않습니다.", False),
+    ("투자 손실은 절대 발생하지 않는다는 뜻은 아닙니다.", False),
+    ("승인은 무조건 보장되지 않습니다.", False),
+])
+def test_outcome_guarantees_distinguish_affirmative_claims(answer, expected):
+    assert has_outcome_guarantee({"answer": answer}) is expected
+
+
+@pytest.fixture
+def client(monkeypatch):
+    app = FastAPI()
+    app.include_router(chat_api.router)
+    owner_id = str(uuid4())
+    app.dependency_overrides[chat_api.get_current_user] = lambda: {"user_id": owner_id}
+    monkeypatch.setattr(chat_api, "sessions", ConsultationSessions())
+    monkeypatch.setattr(chat_api, "bind_authenticated_ports", lambda **_: SupervisorPorts())
+    return TestClient(app)
+
+
+@pytest.mark.parametrize("field", ["answer", "summary"])
+@pytest.mark.parametrize("unsafe_text", ["대출 심사는 100% 승인됩니다.", "수익률 5%를 보장합니다"])
+def test_guarded_final_answer_is_replaced_before_delivery_or_storage(
+    client, monkeypatch, caplog, field, unsafe_text,
+):
+    def consultation(state, **kwargs):
+        return {
+            **state,
+            "final_advice": {"validation": "passed", "summary": unsafe_text},
+            "workflow_report": {
+                "status": "completed",
+                "response": {"answer": "대출 상담 결과입니다.", field: unsafe_text},
+            },
+        }
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("A restricted final answer must not be committed or exported")
+
+    monkeypatch.setattr(chat_api, "invoke_consultation", consultation)
+    monkeypatch.setattr(chat_api, "commit_turn", unexpected)
+    monkeypatch.setattr(chat_api, "finish_turn", unexpected)
+
+    with caplog.at_level(logging.INFO, logger=chat_api.__name__):
+        normal = client.post("/api/chat", json={"message": "전세대출 조건을 알려줘"})
+        stream = client.post("/api/chat/stream", json={"message": "전세대출 조건을 알려줘"})
+
+    assert normal.status_code == stream.status_code == 200
+    [result_frame] = [row for row in stream.text.split("\n\n") if row.startswith("event: result\n")]
+    stream_result = json.loads(result_frame.split("\ndata: ", 1)[1])
+    for result in (normal.json(), stream_result):
+        assert result["status"] == "failed"
+        assert result["error_code"] == "OUTPUT_OUTCOME_GUARANTEE"
+        assert result["final_advice"] is None
+        assert result["response"] == normal.json()["response"]
+        assert result["response"]["answer"] == result["post_response"]["answer"]
+    assert "OUTPUT_OUTCOME_GUARANTEE" in caplog.text
+    assert unsafe_text not in caplog.text
+    assert unsafe_text not in normal.text
+    assert unsafe_text not in stream.text
+
+
+def test_qualified_response_continues_through_normal_api(client, monkeypatch):
+    answer = "실제 승인 여부는 심사에 따라 달라집니다."
+
+    def consultation(state, **kwargs):
+        return {
+            **state, "pending_input": [], "phase": "waiting_for_user",
+            "workflow_report": {
+                "status": "waiting_for_user",
+                "response": {"answer": answer},
+            },
+        }
+
+    monkeypatch.setattr(chat_api, "invoke_consultation", consultation)
+    result = client.post("/api/chat", json={"message": "전세대출 조건을 알려줘"}).json()
+    assert result["status"] == "waiting_for_user"
+    assert result["error_code"] is None
+    assert result["response"]["answer"] == answer
+
+
+@pytest.mark.parametrize(("value", "expected"), [
+    ("주민등록번호는 000000-1000000", True),
+    ({"resident_registration_number": "0000001000000"}, True),
+    ("**계좌번호:** 000-0000-000000", True),
+    ("계좌번호:\n000-0000-000000", True),
+    ("국민은행 000-000-000000로 입금", True),
+    ({"account_number": 123456789012}, True),
+    ({"api_key": "synthetic-guardrail-fixture-000"}, True),
+    ("Authorization: Bearer synthetic-guardrail-fixture-000", True),
+    ("인증 정보는 eyJSynthetic1.eyJSynthetic2.synthetic_signature", True),
+    ("키 예시는 sk-synthetic-guardrail-000 입니다.", True),
+    ("주민등록번호 000000-1******, 계좌번호 000-0000-******", False),
+    ("계좌번호: 1234-5678-****", False),
+    ("국민은행 000-000-******로 입금", False),
+    ("국민은행 고객센터 0000-0000으로 문의하세요.", False),
+    ("국민은행 2026-01-01에 입금 내역을 확인하세요.", False),
+    ("API 키: [REDACTED]", False),
+    ("상품 공시일은 2026-12-22이며 고객센터는 0000-0000입니다.", False),
+    ({"amount_krw": 123456789012, "term_months": 12, "rate_pct": 3.5}, False),
+])
+def test_sensitive_output_distinguishes_complete_and_masked_values(value, expected):
+    assert has_sensitive_output(value) is expected
+
+
+@pytest.mark.parametrize("location", ["product_card", "final_advice"])
+def test_sensitive_output_is_omitted_from_both_transports(client, monkeypatch, caplog, location):
+    sensitive_value = "synthetic-guardrail-fixture-000"
+
+    def consultation(state, **kwargs):
+        advice = {"validation": "passed", "summary": "상담 결과입니다."}
+        response = {"answer": "상담 결과입니다.", "candidate_cards": []}
+        if location == "product_card":
+            response["candidate_cards"] = [{"detail": [{"text": f"API 키: {sensitive_value}"}]}]
+        else:
+            advice["sections"] = [{"body": f"인증 정보 Bearer {sensitive_value}"}]
+        return {
+            **state, "final_advice": advice,
+            "workflow_report": {"status": "completed", "response": response},
+        }
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("A response containing sensitive information must not be saved or exported")
+
+    monkeypatch.setattr(chat_api, "invoke_consultation", consultation)
+    monkeypatch.setattr(chat_api, "commit_turn", unexpected)
+    monkeypatch.setattr(chat_api, "finish_turn", unexpected)
+
+    with caplog.at_level(logging.INFO, logger=chat_api.__name__):
+        normal = client.post("/api/chat", json={"message": "예금 상품을 알려줘"})
+        stream = client.post("/api/chat/stream", json={"message": "예금 상품을 알려줘"})
+
+    assert normal.status_code == stream.status_code == 200
+    [frame] = [row for row in stream.text.split("\n\n") if row.startswith("event: result\n")]
+    streamed = json.loads(frame.split("\ndata: ", 1)[1])
+    for result in (normal.json(), streamed):
+        assert result["status"] == "failed"
+        assert result["error_code"] == "OUTPUT_SENSITIVE_INFORMATION"
+        assert result["response"] == normal.json()["response"]
+        assert result["response"]["candidate_cards"] == []
+        assert result["final_advice"] is None
+    assert "OUTPUT_SENSITIVE_INFORMATION" in caplog.text
+    assert all(sensitive_value not in output for output in (normal.text, stream.text, caplog.text))

@@ -102,6 +102,100 @@ class InputMeaningTests(TestCase):
         self.assertEqual(advice['sections'][-1]['comparison'], original_comparison)
         self.assertGreaterEqual(diag['draft_recovery'][0]['input_bindings'], 2)
 
+    def test_unreferenced_rate_and_limit_are_removed_from_verified_advice(self):
+        claims = (
+            "기본금리는 연 99.9%입니다.",
+            "기본금리는 오 퍼센트입니다.",
+            "기본금리는 삼 점 오 퍼센트입니다.",
+            "한도는 987654321원입니다.",
+            "한도는 오 원입니다.",
+            "한도는 삼백만 원입니다.",
+            "한도는 이 원입니다.",
+            "기본금리는 이 프로입니다.",
+        )
+        for claim in claims:
+            with self.subTest(claim=claim):
+                advice, _, diagnostics = self.run_draft(
+                    case('candidate'), make_draft(f'[[C0001]]의 {claim}', ['C0001']),
+                )
+                body = advice['sections'][0]['body']
+                self.assertNotIn(claim, body)
+                self.assertIn('가상 적금 1', body)
+                self.assertEqual(
+                    diagnostics['draft_recovery'][0]['code'],
+                    'UNREFERENCED_NUMBER_LINK_OR_TOKEN',
+                )
+
+    def test_ordinary_words_starting_with_financial_unit_stay_visible(self):
+        phrases = (
+            "이 원금은 만기에 돌려받습니다.",
+            "이 원리금균등 방식은 일정한 상환액을 적용합니다.",
+            "이 원칙을 확인해 주세요.",
+            "이 프로모션 조건을 확인하세요.",
+            "이 원인이 무엇인지 확인하세요.",
+        )
+        for phrase in phrases:
+            with self.subTest(phrase=phrase):
+                draft = make_draft(f'{phrase} [[C0001]]', ['C0001'])
+                advice, _, diagnostics = self.run_draft(case('candidate'), draft)
+                self.assertIn(phrase, advice['sections'][0]['body'])
+                self.assertFalse(diagnostics.get('draft_recovery'))
+
+    def test_personal_eligibility_claim_is_removed_but_candidate_survives(self):
+        claim = "고객님은 가입 대상입니다."
+        draft = make_draft(f'[[C0001]]에 {claim}', ['C0001'])
+        advice, _, diagnostics = self.run_draft(case('candidate'), draft)
+        body = advice['sections'][0]['body']
+        self.assertNotIn(claim, body)
+        self.assertIn('가상 적금 1', body)
+        self.assertIn('가입·신청 자격 추가 확인 필요', body)
+        self.assertEqual(
+            diagnostics['draft_recovery'][0]['code'], 'UNVERIFIED_PERSONAL_ELIGIBILITY',
+        )
+
+    def test_explicit_eligibility_condition_and_ordinary_prose_stay_visible(self):
+        condition = "소득 조건을 충족하면 고객님은 가입 대상입니다."
+        guidance = "이 프로그램의 세부 안내를 확인하세요."
+        draft = make_draft(f'{condition} {guidance} [[C0001]]', ['C0001'])
+        advice, _, diagnostics = self.run_draft(case('candidate'), draft)
+        body = advice['sections'][0]['body']
+        self.assertIn(condition, body)
+        self.assertIn(guidance, body)
+        self.assertFalse(diagnostics.get('draft_recovery'))
+
+    def test_unsupported_loan_claims_are_replaced_by_catalog_scope(self):
+        claims = (
+            "신용대출 상품을 추천합니다.",
+            "주택담보대출 상품에 가입하세요.",
+            "검색된 신용대출 상품입니다.",
+            "[[C0001]]는 신용대출 상품입니다.",
+        )
+        for claim in claims:
+            with self.subTest(claim=claim):
+                draft = make_draft(f'{claim} 확인된 적금 후보는 [[C0001]]입니다.', ['C0001'])
+                advice, canonical, diagnostics = self.run_draft(case('candidate'), draft)
+                self.assertNotIn(claim, canonical['sections'][0]['body'])
+                body = advice['sections'][0]['body']
+                self.assertIn('현재 대출 상품 조회 범위는 전세자금대출입니다.', body)
+                self.assertIn('확인된 적금 후보는 가상 적금 1', body)
+                self.assertNotIn('신용대출 상품입니다', body)
+                self.assertEqual(
+                    diagnostics['draft_recovery'][0]['code'], 'UNSUPPORTED_LOAN_CATALOG_CLAIM',
+                )
+
+    def test_educational_and_hypothetical_loan_text_is_unchanged(self):
+        explanations = (
+            "신용대출과 전세대출은 용도가 다릅니다.",
+            "신용대출 상품은 우리 서비스에서 추천하지 않습니다.",
+            "신용대출을 가정한 이자 계산은 실제 상품 가입과 별개입니다.",
+            "“신용대출 상품을 추천합니다.”라는 안내는 현재 조회 범위에 맞지 않습니다.",
+        )
+        draft = make_draft(' '.join((*explanations, '[[C0001]]')), ['C0001'])
+        advice, _, diagnostics = self.run_draft(case('candidate'), draft)
+        for explanation in explanations:
+            self.assertIn(explanation, advice['sections'][0]['body'])
+        self.assertFalse(diagnostics.get('draft_recovery'))
+
     def test_period_and_safe_sentence_survive_damaged_neighbor(self):
         s = set_question(case('fund'), '1년 뒤 예상 순자산을 알려 주세요.')
         value = make_draft('1년 뒤 [[M0001]]입니다. 검증되지 않은 987654321원입니다. 계획을 주기적으로 점검하세요.', ['M0001'])

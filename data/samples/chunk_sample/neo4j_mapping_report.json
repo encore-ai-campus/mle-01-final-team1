@@ -6,7 +6,7 @@
     "evidence_matches": 4,
     "mismatches": []
   },
-  "chunk_file": "data\\evaluation\\chunk_sample\\chunks.jsonl",
+  "chunk_file": "data/samples/chunk_sample/chunks.jsonl",
   "neo4j_result_count": 4,
   "semantic_match_count": 1,
   "source_match_count": 1,

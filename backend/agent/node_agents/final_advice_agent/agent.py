@@ -5,7 +5,7 @@ from copy import deepcopy
 from time import perf_counter
 
 from .contracts import AdviceResult, AdviceContractError, AdviceBlocked
-from .tools.response_builder import build_advice
+from .tools.response_builder import build_advice, search_outcome_draft
 from .tools.draft_recovery import compose_with_recovery
 from .llm.openai_api import OpenAIAdviceModel, AdviceAPIError
 from .tools.safe_fallback import fallback_draft
@@ -82,6 +82,13 @@ def run_final_advice(state, *, model=None, config=None, general=False, draft_sin
             return _result('blocked', None, resolved, code='NO_VERIFIED_RESULTS')
         if not general and not resolved.items and not resolved.outcomes:
             return _result('blocked', None, resolved, code='NO_USABLE_REFERENCES')
+        status_draft = search_outcome_draft(resolved)
+        if status_draft is not None:
+            advice = build_advice(resolved, status_draft, comparison)
+            if draft_sink is not None:
+                draft_sink(deepcopy(status_draft))
+            return _result('partial', advice, resolved, comparison=comparison,
+                           composition_mode='search_outcome')
         _repair_feedback(context, repair_code, repair_details)
         draft = fallback_draft(resolved, lookup=True) if resolved.info_template in ('product_lookup', 'policy_lookup') else None
         if draft is None:

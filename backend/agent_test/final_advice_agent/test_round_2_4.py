@@ -200,7 +200,7 @@ def test_scoring_contract_unchanged():
     assert schema.load_metrics('final_advice_agent')['evaluation_contract'] == VERSION
 
 
-def test_empty_search_summary_and_heading_independently_recover():
+def test_empty_search_bypasses_invalid_summary_and_heading():
     state = _state('ADV-COMPACT-V7-03')
     draft = {'summary': '월 30만원씩 1년 동안 저축할 상품은 확인하지 못했습니다.',
              'summary_refs': [], 'sections': [{'title': '1년 저축 안내',
@@ -210,6 +210,11 @@ def test_empty_search_summary_and_heading_independently_recover():
     canonical = []
     result = run_final_advice(state, model=model, draft_sink=canonical.append)
     assert result['status'] == 'partial', result['diagnostics']
-    assert model.calls == 1
-    assert canonical[0]['sections'][0]['body'] == draft['sections'][0]['body']
-    assert {r['mode'] for r in result['diagnostics']['draft_recovery']} >= {'verified_empty_search_summary', 'neutral_title'}
+    assert model.calls == 0
+    assert result['diagnostics']['composition_mode'] == 'search_outcome'
+    assert canonical[0]['sections'][0]['title'] == '검색 결과 안내'
+    assert '월 30만원' in result['final_advice']['summary']
+    assert '1년 동안' in result['final_advice']['summary']
+    resolved, comparison, _ = prepare_advice(state)
+    with pytest.raises(AdviceContractError, match='UNVERIFIED_EMPTY_SEARCH_DRAFT'):
+        build_advice(resolved, draft, comparison)

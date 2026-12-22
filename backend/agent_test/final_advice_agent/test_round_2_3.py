@@ -33,7 +33,7 @@ def _no_match_draft(summary, body=None):
     }], 'warnings': []}
 
 
-def test_v7_03_empty_search_summary_recovery():
+def test_v7_03_empty_search_server_notice_preserves_conditions():
     state = _state('ADV-COMPACT-V7-03')
     snapshot = deepcopy(state)
     resolved, comparison, _ = prepare_advice(state)
@@ -43,14 +43,15 @@ def test_v7_03_empty_search_summary_recovery():
     model = ReplayModel(draft=draft)
     result = run_final_advice(state, model=model, draft_sink=canonical.append)
     assert result['status'] == 'partial', result['diagnostics']
-    assert state == snapshot and model.calls == 1
-    assert canonical[0]['sections'] == draft['sections']
+    assert state == snapshot and model.calls == 0
+    assert result['diagnostics']['composition_mode'] == 'search_outcome'
+    assert canonical[0]['sections'][0]['title'] == '검색 결과 안내'
     assert len(canonical[0]['summary_refs']) == 2
     assert all(input_catalog(resolved)[k]['context']['source'] == 'user_question' for k in canonical[0]['summary_refs'])
     final = result['final_advice']
     assert '월 30만원' in final['summary'] and '1년 동안' in final['summary']
     assert '현재 조회 범위' in final['summary'] and '확인하지 못했습니다' in final['summary']
-    assert any(r['mode'] == 'verified_empty_search_summary' for r in result['diagnostics']['draft_recovery'])
+    assert not result['diagnostics'].get('draft_recovery')
     assert not any(s.get('metrics') or s.get('candidate_refs') for s in final['sections'])
     rebuilt = build_advice(resolved, canonical[0], comparison)
     for field in ('summary', 'sections', 'warnings'):
@@ -65,8 +66,21 @@ def test_v7_03_empty_search_summary_recovery():
     ('월 30만원 적금 검색', '[[M9999]]입니다.'),
 ])
 def test_empty_search_does_not_mask_unsafe_fields(summary, body):
-    result = run_final_advice(_state('ADV-COMPACT-V7-03'), model=ReplayModel(draft=_no_match_draft(summary, body)))
-    assert result['status'] == 'failed' and result['final_advice'] is None
+    state = _state('ADV-COMPACT-V7-03')
+    resolved, comparison, _ = prepare_advice(state)
+    untrusted = _no_match_draft(summary, body)
+    # An injected model is bypassed; an injected draft is still rejected.
+    with pytest.raises(AdviceContractError, match='UNVERIFIED_EMPTY_SEARCH_DRAFT'):
+        build_advice(resolved, untrusted, comparison)
+    model = ReplayModel(draft=untrusted)
+    canonical = []
+    result = run_final_advice(state, model=model, draft_sink=canonical.append)
+    assert result['status'] == 'partial' and model.calls == 0
+    assert result['diagnostics']['composition_mode'] == 'search_outcome'
+    assert canonical[0] != untrusted
+    rebuilt = build_advice(resolved, canonical[0], comparison)
+    for field in ('summary', 'sections', 'warnings'):
+        assert result['final_advice'][field] == rebuilt[field]
 
 
 @pytest.mark.parametrize('mutation', ['unknown', 'blocked', 'omitted', 'wrong_run', 'failed', 'general'])

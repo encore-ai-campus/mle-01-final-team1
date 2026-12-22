@@ -131,12 +131,12 @@ v1 초기 패키지에는 27개 케이스가 들어 있었다. v2의 추가 범�
 | 정책 | 4 | 기존 E2E 정책 참고 예시 1개 기본 제공 | 조건·비교 가능한 지원금·미확인·결과 없음 |
 | Fund | 1 | 기존 전체 Fund 골든셋 (중복 F-02 제외) | 도구 선택/실제 계산/근거 계약 |
 | Final Advice | 3 | 기존 가상 State fixture | 최적 추천, 계산 설명, 검색 결과 없음 |
-| E2E | 1 | Q1~Q9 CSV | 기존 실제 상담 및 신규 기억 연계 목표 |
+| E2E | 1 | Q1~Q9 v1 CSV는 사용 종료; v2는 독립 API 실행·사람 검수 | 실제 상담 및 신규 기억 연계 목표 |
 
 기존 데이터 파일 위치:
 - `agent/supervisor/testing/eval_cases.json`
 - `agent/node_agents/fund_agent/testing/eval_cases.json`
-- 저장소 루트 `data/evaluation/e2e_golden_cases.csv` (또는 backend 아래 동일 경로)
+- 저장소 루트 `data/evaluation/e2e_golden_cases_v2.csv` (신규 Q1~Q9 API E2E). 기존 v1 CSV와 결과는 `data/evaluation/archive/e2e_v1/`에 보존하며 신규 평가에 사용하지 않는다.
 
 `golden_set/questions.json`은 입력, `answers.json`은 기대값이다. 모든 기존/신규/카탈로그 사례는 이 두 파일에 통합한다. 별도 `imported_*`/`catalog_*` 파일은 만들지 않는다. 원본 테스트와 CSV는 참고 자료로 유지하되 자동으로 가져오지 않는다. 이전 가져오기 manifest는 마이그레이션 백업에 보존한다. 새 사례는 `case_id`를 기준으로 질문과 정답을 함께 추가한다. 골든셋은 `case_id`가 일치해야 한다. 새 케이스는 질문과 정답을 함께 추가한다. `draft`, `review_required`, `approved`, `frozen`, `deprecated` 상태를 지원한다. 승인 전 결과는 참고 자료이며 공식 KPI에 포함하지 않는다. 초기 승인 표시는 제공된 규칙 기반 예제/기존 기준의 채점 허용을 의미하며 팀의 공식 검수 완료를 의미하지 않는다.
 

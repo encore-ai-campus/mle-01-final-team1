@@ -30,8 +30,39 @@ from .input_conditions import candidate_request_condition
 TEXT_KINDS = frozenset('CMFDTI')
 SUMMARY_KINDS = frozenset('CMFDI')
 LIST_MARKER = re.compile(r'(?m)^([ \t]*)[1-9][0-9]?[.)][ \t]+(?=[가-힣A-Za-z\[])')
-# Detect common Korean written-out monetary/rate values, not ordinary words.
-KOREAN_FINANCIAL_NUMBER = re.compile(r'(?<![가-힣])(?:[영공일이삼사오육칠팔구십백천만억조]+[십백천만억조]|[십백천만억조])\s*원|(?<![가-힣])[영공일이삼사오육칠팔구십백천만억조]{2,}\s*(?:퍼센트|프로)(?![가-힣])')
+# Detect written-out amounts and rates without treating ordinary words as values.
+_KOREAN_DIGITS = r"[영공일이삼사오육칠팔구]"
+_KOREAN_NUMBER = r"[영공일이삼사오육칠팔구십백천만억조]+"
+# A spaced single digit such as "이" can be a determiner before a word starting with "원".
+_WON_UNIT_END = (
+    r"(?=$|[^가-힣]|(?:[이가은는을를의에도만과와]|으로|에서|부터|까지|보다|밖에|씩|쯤|당"
+    r"|입니다|이에요|이(?:고|며|므로|지만|라(?:고|서|면|는|도)?)|인)(?:만|은|는)?(?![가-힣]))"
+)
+KOREAN_FINANCIAL_NUMBER = re.compile(
+    rf"(?<![가-힣])(?:(?:{_KOREAN_NUMBER})?[십백천만억조]\s*원|{_KOREAN_DIGITS}[ \t]+원{_WON_UNIT_END})"
+    rf"|(?<![가-힣]){_KOREAN_NUMBER}(?:[ \t]*점[ \t]*{_KOREAN_DIGITS}+)?[ \t]*"
+    r"(?:[%％]|퍼센트|프로(?!그램|젝트|필|세스|토콜|모션))"
+)
+_DRAFT_SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?。！？])\s+|[\r\n]+")
+_UNSUPPORTED_CATALOG_LOAN = r"(?:신용\s*대출|주택\s*담보\s*대출|주담대)"
+_UNSUPPORTED_LOAN_CLAIM = re.compile(
+    rf"{_UNSUPPORTED_CATALOG_LOAN}\s*(?:상품\s*)?(?:을|를|에|으로)?\s*"
+    r"(?:(?:우선\s+)?(?:추천|권장)(?:합니다|해요|드립니다|해\s*드립니다)|(?:가입|신청)하세요)$"
+    r"|(?:참조값(?:은|는|이|가)?\s+|(?:검증|조회|검색|확인)(?:된|한)\s+)"
+    rf"{_UNSUPPORTED_CATALOG_LOAN}\s*(?:상품)?(?:입니다|이에요|예요)$"
+)
+_PERSONAL_ELIGIBILITY_CLAIM = re.compile(
+    r"(?:고객님|회원님|사용자님|질문자님)(?:은|는|이|가|도|께서는)?[^.!?。！？\r\n]{0,70}?"
+    r"(?:"
+    r"(?:가입|신청|지원)\s*대상(?:자)?(?:에\s*해당(?:합니다|해요)|(?:입니다|이에요|이세요))"
+    r"|(?:가입|신청|지원)\s*(?:자격|요건|조건)(?:을|를)?\s*충족(?:합니다|해요|하십니다)"
+    r"|(?:가입|신청|지원)(?:이|을)?\s*(?:가능(?:합니다|해요)|할\s*수\s*있습니다)"
+    r")(?=\s*[*_]*\s*(?:[.!?。！？\"”]|$))"
+)
+_CONDITIONAL_ELIGIBILITY = re.compile(
+    r"(?:조건|요건|기준)(?:을|를)?\s*(?:충족|만족)(?:하면|한다면|하신다면|하는\s*경우)"
+    r"|(?:충족|해당)(?:하는|하시는)\s*경우"
+)
 UNIT_LABEL = {'KRW':'원','KRW/month':'원/월','%':'%','%/year':'%/년','month':'개월','percentage_point':'%p'}
 MAX_CONTEXT_BYTES = 180_000
 _PROFILE_WRITE_CLAIM = re.compile(
@@ -59,6 +90,12 @@ def _plain(value, max_len, field='text', keys=()):
         _invalid('INVALID_DRAFT_TEXT',field,'empty_or_too_long',keys)
     if _PROFILE_WRITE_CLAIM.search(value):
         _invalid('UNVERIFIED_PROFILE_SAVE', field, 'profile_save_receipt_required', keys)
+    for sentence in _DRAFT_SENTENCE_BOUNDARY.split(value):
+        if _UNSUPPORTED_LOAN_CLAIM.search(sentence.rstrip(' .!。！*_')):
+            _invalid('UNSUPPORTED_LOAN_CATALOG_CLAIM', field, 'unsupported_loan_catalog_claim', keys)
+        match = _PERSONAL_ELIGIBILITY_CLAIM.search(sentence)
+        if match and not _CONDITIONAL_ELIGIBILITY.search(sentence[:match.end()]):
+            _invalid('UNVERIFIED_PERSONAL_ELIGIBILITY', field, 'personal_eligibility_claim', keys)
     reason=None
     if RAW_LINK.search(value): reason='raw_link'
     elif '[[' in value or ']]' in value: reason='malformed_token'
@@ -397,7 +434,46 @@ def _retain_summary_refs(resolved, sections, section_keys, summary_keys):
         present.add(key)
 
 
+_SEARCH_STATUS_MESSAGES = {
+    'no_match': '조건을 충족하는 {label} 후보를 찾지 못했습니다.',
+    'unsupported_scope': '요청하신 조건이 현재 {label} 검색 범위에 포함되지 않습니다.',
+    'error': '{label} 검색 중 오류가 발생했습니다.',
+    'insufficient_input': '{label} 검색에 필요한 조건을 확인해 주세요.',
+    'partial': '{label} 검색에서 확인이 끝나지 않은 항목이 있습니다.',
+}
+
+
+def search_outcome_draft(resolved):
+    """A report of known search outcomes with no verified product or policy data."""
+    if resolved.general or resolved.items or not resolved.outcomes:
+        return None
+    labels = {'product': '금융상품', 'policy': '청년정책'}
+    notices = unique([
+        _SEARCH_STATUS_MESSAGES.get(row['outcome'], '{label} 검색 결과를 검증하지 못했습니다.')
+        .format(label=labels.get(row['agent'], '상담 항목'))
+        for row in resolved.outcomes
+    ])
+    draft = {
+        'summary': '현재 표시할 수 있는 검증된 검색 결과가 없습니다.',
+        'sections': [{'title': '검색 결과 안내', 'body': '\n'.join(notices), 'refs': []}],
+        'warnings': [],
+    }
+    # Preserve question-only conditions in the canonical server notice.
+    # Only a completed, accepted no-match search can use this projection.
+    from .input_conditions import input_catalog
+    from .presentation_refinements import empty_search_summary, verified_empty_search
+    if verified_empty_search(resolved):
+        summary, refs = empty_search_summary(resolved, input_catalog(resolved))
+        if refs:
+            draft['summary'] = summary
+            draft['summary_refs'] = refs
+    return draft
+
+
 def build_advice(resolved, draft, comparison):
+    status_draft = search_outcome_draft(resolved)
+    if status_draft is not None and draft != status_draft:
+        _invalid('UNVERIFIED_EMPTY_SEARCH_DRAFT', 'draft', 'server_search_outcome_required')
     require(isinstance(draft, dict) and set(draft) in (
         {'summary', 'sections', 'warnings'}, {'summary', 'summary_refs', 'sections', 'warnings'}),
         'INVALID_DRAFT_FIELDS')
