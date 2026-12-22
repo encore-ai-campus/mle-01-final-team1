@@ -11,7 +11,7 @@ cd /workspace/mle-01-final-team1/tuning/supervisor_tuning
 
 OpenAI 401이면 `--refresh-api-key`를 추가한다. `configs/run.json`의 명시적 모델 ID가 우선하고 비어 있으면 공용 `.env` / 환경변수를 사용한다. 모델 ID와 reasoning effort는 실제 운영 Decision 설정에 맞춘다. 메타데이터 접근이 성공해도 실제 Responses 생성은 별도로 검증해야 한다.
 
-JupyterLab에서 **MLE Tuning (shared .venv)** 커널을 선택하고 00부터 순서대로 실행한다. 모든 `RUN_*`, `CONFIRM_*`, `EXPORT` 스위치는 기본 False다. 미리보기와 보고서 생성은 비용이 드는 실험을 시작하지 않는다. 필요한 셀만 True로 바꾼다. 커널이나 설정을 바꿀 때는 관련 커널을 종료/재시작한다.
+JupyterLab에서 **MLE Tuning (shared .venv)** 커널을 선택하고 00부터 순서대로 실행한다. **실행 스위치는 모두 기본 True다.** 전체 실행 시 GPU 학습, 유료 API 요청, 모델 선택 확정, 비공개 업로드가 진행될 수 있다. 미리보기만 하려면 해당 실행 셀을 건너뛰거나 스위치를 False로 바꾼다. 커널이나 설정을 바꿀 때는 관련 커널을 종료/재시작한다.
 
 ## 폴더 구성과 실행 순서
 
@@ -23,6 +23,7 @@ JupyterLab에서 **MLE Tuning (shared .venv)** 커널을 선택하고 00부터 �
 | [03_final_training](03_final_training/03_final_training.ipynb) | 확정 모델 전체 학습·dev 평가, `final/adapter` 생성 |
 | [04_final_test](04_final_test/04_final_test.ipynb) | 합성 독립 시험 및 공식 Primary 골든셋 별도 평가 |
 | [05_result_analysis](05_result_analysis/05_result_analysis.ipynb) | 결과·오류 분석, 선택적 새 질문 검증 및 `adapter_export.zip` |
+| [06_hf_upload](06_hf_upload/06_hf_upload.ipynb) | 최종 LoRA 확인 및 선택적 Hugging Face 비공개 업로드 |
 
 01에서 비교와 후보 확정을 함께 한다. 02의 예비 학습/방법 비교는 후보와 데이터가 같으므로 한 문서에 두었다. 03/04/05는 학습, 독립 평가, 결과 확인의 비용 및 책임이 서로 달라 분리한다.
 
@@ -86,3 +87,31 @@ python dataset_tools/build_composition_extension.py
 ```
 
 Windows에서는 저장소 루트에서 `uv run --no-project --with-requirements tuning/supervisor_tuning/tests/requirements.txt python -X utf8 -m unittest discover -s tuning/supervisor_tuning -t tuning/supervisor_tuning -q`를 사용한다. GPU 의존성이나 키 없이 모의 검증한다. 구조 변경 이후 이전 실행의 frozen code hash가 다르면 `prepare_run.py --configure --run-name ...`으로 새 이름을 사용한다. 이전 보고서/Adapter는 유지한다. [검증 이력](docs/VERIFICATION.md) 참고.
+
+### 06 · Hugging Face 비공개 업로드
+
+04의 test와 official 평가를 마친 full 실행에서 사용한다. 업로드 셀은 기본적으로 전송을 시작한다.
+베이스 모델과 revision을 확인한 뒤 REPO_NAME을 확인하고 실행한다.
+프로세스의 HF_TOKEN 또는 숨김 입력창에 모델 저장소 생성과 쓰기 권한이 있는 토큰을 제공한다.
+인증된 계정에 새 비공개 저장소를 생성하고 공개 여부를 전송 전후에 검사한다. 이름이 이미 있으면 중단한다.
+최종 adapter_config.json과 adapter_model.safetensors만 전송한다. 복원 시 미리보기의 베이스 모델과 revision을 사용한다.
+
+## Selection v2 · 확장 실험 (07~09)
+
+기존 03에서 완료한 Qwen3-8B BF16 LoRA32 실행을 configs/run.json에 유지한다. 기존 06 업로드는 선택 사항이다.
+모든 새 결과는 `runs/full_selection_v2_01/`에 기록된다. 공용 커널을 사용하고 각 노트북에서 첫 셀부터 실행한다.
+
+| 단계 | 실행 방법 | 결과 |
+|---|---|---|
+| [07 확장 학습](07_v2_training/07_v2_training.ipynb) | `RUN_TRAIN=True` | 원본 모델에서 새 LoRA32 학습 및 dev 검증 |
+| [08 동일 질문 비교](08_v2_test/08_v2_test.ipynb) | `RUN_TEST=True` | `comparison/summary.json`과 단계별 보고서 |
+| [09 비공개 업로드](09_v2_upload/09_v2_upload.ipynb) | 결과 검토 후 `REPO_NAME` 확인, `UPLOAD=True` | 신규 비공개 저장소에 v2 설정과 가중치 전송, `upload.json`에 커밋 주소 기록 |
+
+`selection_v2/`는 supervisor_selection_v2.zip의 합성 데이터 생성기와 원본 대조 로직을 포함한다.
+ZIP을 다시 풀 필요가 없다. 카탈로그, 지침, 원본 파일 해시, 공식 질문과의 중복 및 분할 간 격리를 검사한다.
+신규 1,568/342/338건을 기존 데이터에 합친 뒤 train 4,599건, dev 740건, test 636건을 사용한다.
+생성 근거는 감사용 파일에만 기록한다. 데이터 효과를 비교하기 위해 01~02 재선정과 OpenAI 비교는 생략하고 v1 베이스 revision과 방법을 고정한다.
+07은 3 epochs, 학습률 0.0001로 실행한다. RESUME은 기본 True이며 같은 실행의 호환되는 체크포인트가 있으면 이어서 학습한다.
+
+08은 기존 298건, 신규 합성 338건, 공식 Primary 71건을 분리하여 각 세트에서 v1과 v2의 지표 차이를 퍼센트포인트로 표시한다.
+합성 세트 개선만으로 채택을 결정하지 말고 회귀 여부도 확인한다. 09 인증 방법은 06과 같다.

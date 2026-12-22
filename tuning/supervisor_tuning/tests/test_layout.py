@@ -15,6 +15,7 @@ from unittest.mock import Mock, patch
 from engine.local_model import hub_token
 from engine.primary_data import read_json, write_json
 from engine.reports import STAGES
+from selection_v2.workflow import STAGES as V2_STAGES
 from engine.workflow import ROOT, code_fingerprints, Workflow
 
 prepare = importlib.import_module('00_environment.prepare_run')
@@ -23,9 +24,9 @@ prepare = importlib.import_module('00_environment.prepare_run')
 class LayoutTests(unittest.TestCase):
     def test_stage_paths_and_report_names(self):
         notebooks = sorted(ROOT.glob('[0-9][0-9]_*/*.ipynb'))
-        self.assertEqual([p.stem for p in notebooks], STAGES)
+        self.assertEqual([p.stem for p in notebooks], STAGES + V2_STAGES)
         self.assertFalse(list(ROOT.glob('*.ipynb')))
-        self.assertEqual(len(STAGES), 6)
+        self.assertEqual(len(STAGES + V2_STAGES), 10)
         for p in notebooks:
             self.assertEqual(p.parent.name, p.stem)
             nb = json.loads(p.read_text(encoding='utf-8'))

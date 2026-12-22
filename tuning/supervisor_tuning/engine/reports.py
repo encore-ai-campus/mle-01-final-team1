@@ -6,14 +6,15 @@ import json
 import zipfile
 from .primary_data import read_json, write_json, coverage, hash_value, LEARNED_PROMPT, ROUTES, ids, adapter_digest
 
-STAGES=['00_environment','01_model_benchmark','02_training_experiment','03_final_training','04_final_test','05_result_analysis']
+STAGES=['00_environment','01_model_benchmark','02_training_experiment','03_final_training','04_final_test','05_result_analysis','06_hf_upload']
 PURPOSES=[
  'Environment, dataset integrity and coverage. No held-out questions or predictions are used for selection.',
  'Catalog-aware comparison on identical dev rows and confirmation of local shortlist; OpenAI is a reference.',
  'Learn ID mapping without template descriptions. Common LoRA16 pilot, then rank/precision ablation.',
  'Train the frozen choice from the original base on all train rows. Completion-only SFT, no catalog at inference.',
  'Held-out synthetic test and separate official oracle projection. No model selection after viewing these results.',
- 'Summarize measured outcomes, matched-precision learning effect and deployment comparison; export adapter only.'
+ 'Summarize measured outcomes, matched-precision learning effect and deployment comparison; export adapter only.',
+ 'Preview or upload the evaluated LoRA to a new private Hugging Face model repository.'
 ]
 
 
