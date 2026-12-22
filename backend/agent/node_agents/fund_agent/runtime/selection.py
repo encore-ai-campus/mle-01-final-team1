@@ -134,7 +134,8 @@ def require_stated_interest(calls, texts):
     '''An unreferenced model enum cannot supply the contract's missing interest method.'''
     for call in calls:
         args = call.get('arguments')
-        if call['name'] not in MATURITY_TOOLS or not isinstance(args, dict):
+        tool = call.get('tool_name') if call['name'] == 'request_missing_inputs' else call['name']
+        if tool not in MATURITY_TOOLS or not isinstance(args, dict):
             continue
         mode = args.get('interest_type')
         if not isinstance(mode, str) or mode not in _INTEREST_WORDS:

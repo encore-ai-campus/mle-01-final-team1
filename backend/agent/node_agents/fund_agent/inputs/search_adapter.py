@@ -2,6 +2,9 @@
 from __future__ import annotations
 from copy import deepcopy
 from datetime import date
+from functools import lru_cache
+import json
+from pathlib import Path
 import re
 
 from agent.node_agents.search.contracts import rate_option_evidence_matches
@@ -107,10 +110,112 @@ def fact_index(request):
     return result
 
 
+def _mentions_product(institution, title, texts):
+    if not institution or not title:
+        return False
+    title = r'\s*'.join(re.escape(part) for part in title.split())
+    institution = r'\s*'.join(re.escape(part) for part in institution.split())
+    product_name = re.compile(
+        rf'(?<![\w]){institution}\s*(?:의\s*)?{title}'
+        r'(?=$|[.,!?;:\n]|(?:에서는|에서|에는|으로|에|은|는|이|가|을|를|과|와)(?=\s|[.,!?;:]|$)'
+        r'|\s+(?=\d|기간|기본금리|최고금리|가입|예치|월|매달|매월))',
+        re.IGNORECASE,
+    )
+    return any(product_name.search(text) for text in texts)
+
+
+def _maturity_rate_fields(query):
+    prefers_max = bool(re.search(r'최고금리|최대금리', query))
+    prefers_base = bool(re.search(r'기본금리|우대없이|우대빼고|우대제외', query))
+    if prefers_max != prefers_base:
+        return ('max_rate',) if prefers_max else ('base_rate',)
+    return ('base_rate', 'max_rate')
+
+
+
+def _maturity_query(texts):
+    query = re.sub(r'\s+', '', ' '.join(texts)).casefold()
+    if re.search(r'가입했|가입한|가입중|기존계약|이미납입|가입당시|내가가입|제가가입', query):
+        return None
+    return query
+
+
+@lru_cache(maxsize=2)
+def _maturity_catalog(product_kind):
+    root = Path(__file__).resolve().parents[5] / 'data' / 'processed'
+    try:
+        products = json.loads((root / f'{product_kind}_products.json').read_text(encoding='utf-8-sig'))['records']
+        rates = json.loads((root / f'{product_kind}_rates.json').read_text(encoding='utf-8-sig'))['records']
+    except (OSError, KeyError, TypeError, ValueError):
+        return (), ()
+    if not isinstance(products, list) or not isinstance(rates, list):
+        return (), ()
+    return products, rates
+
+
+def snapshot_maturity_interest(texts, product_kind, term_months, annual_rate_pct, as_of):
+    """Use the stored disclosure only for an explicitly quoted rate on one named product."""
+    query = _maturity_query(texts)
+    if (query is None or as_of is None
+            or re.search(r'각각|비교|갈아타|해지|최신|현재금리|지금금리|오늘금리', query)):
+        return None
+    products, rates = _maturity_catalog(product_kind)
+    versions = []
+    for product in products:
+        if not isinstance(product, dict):
+            continue
+        institution, title = product.get('institution_name'), product.get('product_name')
+        if not all(isinstance(value, str) for value in (institution, title)):
+            continue
+        if not _mentions_product(institution, title, texts):
+            continue
+        month = product.get('disclosure_month')
+        product_id = product.get('product_id')
+        if (not isinstance(product_id, str) or not product_id
+                or not isinstance(month, str) or not re.fullmatch(r'\d{4}(?:0[1-9]|1[0-2])', month)):
+            return None
+        try:
+            starts = date.fromisoformat(product['disclosure_start_date'])
+            ends = date.fromisoformat(product['disclosure_end_date']) if product.get('disclosure_end_date') else None
+        except (KeyError, ValueError, TypeError):
+            return None
+        if starts <= as_of:
+            versions.append((product_id, month, starts, ends))
+    if len({product_id for product_id, _, _, _ in versions}) != 1:
+        return None
+    product_id, month, _, end = max(versions, key=lambda item: (item[1], item[2]))
+    if end is not None and end < as_of:
+        return None
+
+    rate_fields = _maturity_rate_fields(query)
+    methods = set()
+    for option in rates:
+        if (not isinstance(option, dict) or option.get('product_id') != product_id
+                or option.get('disclosure_month') != month or option.get('term_months') != term_months):
+            continue
+        if any(type(option.get(field)) in (int, float)
+               and decimal_number(option[field]) == annual_rate_pct for field in rate_fields):
+            method = option.get('rate_type')
+            if method not in ('단리', '복리'):
+                return None
+            methods.add(method)
+    if len(methods) != 1:
+        return None
+    return ('simple' if methods == {'단리'} else 'compound'), {
+        'field': 'interest_type',
+        'source_kind': 'catalog_snapshot',
+        'product_id': product_id,
+        'disclosure_month': month,
+        'term_months': term_months,
+        'ref': f'data/processed/{product_kind}_rates.json',
+        'warnings': [f'{month[:4]}년 {month[4:]}월 공시의 이자 방식과 입력 금리를 적용한 예상액입니다.'],
+    }
+
+
 def verified_maturity_interest(facts, texts, product_kind, term_months, annual_rate_pct):
     """Read an interest method only from matching options for one named product."""
-    query = re.sub(r'\s+', '', ' '.join(texts)).casefold()
-    if re.search(r'가입했|가입한|가입중|기존계약|이미납입', query):
+    query = _maturity_query(texts)
+    if query is None:
         return None
     product_namespace = 'fss:saving:' if product_kind == 'savings' else 'fss:deposit:'
     subjects = [
@@ -126,26 +231,14 @@ def verified_maturity_interest(facts, texts, product_kind, term_months, annual_r
     product_id = fact['entity_ref'].get('id')
     if not all(isinstance(value, str) for value in (product_id, fact.get('target_name'), fact.get('institution_name'))):
         return None
-    title = r'\s*'.join(re.escape(part) for part in fact['target_name'].split())
-    institution = r'\s*'.join(re.escape(part) for part in fact['institution_name'].split())
-    product_name = re.compile(
-        rf'(?<![\w]){institution}\s*(?:의\s*)?{title}'
-        r'(?=$|[.,!?;:\n]|(?:에서는|에서|에는|으로|에|은|는|이|가|을|를|과|와)(?=\s|[.,!?;:]|$)'
-        r'|\s+(?=\d|기간|기본금리|최고금리|가입|예치|월|매달|매월))',
-        re.IGNORECASE,
-    )
-    if (not product_id.startswith(product_namespace) or not title or not institution
-            or not any(product_name.search(text) for text in texts)
+    if (not product_id.startswith(product_namespace)
+            or not _mentions_product(fact['institution_name'], fact['target_name'], texts)
             or fact.get('source_kind') != 'catalog' or fact.get('status') != 'verified'
             or fact.get('evidence_ref') not in entry['evidence_refs']
             or not isinstance(fact.get('value'), list)):
         return None
 
-    interested_rates = ('base_rate', 'max_rate')
-    prefers_max = bool(re.search(r'최고금리|최대금리', query))
-    prefers_base = bool(re.search(r'기본금리|우대없이|우대빼고|우대제외', query))
-    if prefers_max != prefers_base:
-        interested_rates = ('max_rate',) if prefers_max else ('base_rate',)
+    interested_rates = _maturity_rate_fields(query)
 
     matches = []
     for option in fact['value']:

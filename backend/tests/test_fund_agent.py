@@ -816,6 +816,47 @@ class AdapterAndAgentTests(unittest.TestCase):
                 self.assertEqual(result['status'], 'needs_input')
                 self.assertIn('interest_type', result['needed_fields'])
 
+    def test_named_deposit_uses_matching_disclosure_for_missing_interest_method(self):
+        from datetime import date
+
+        from agent.node_agents.fund_agent.testing.evaluator import ReplayModel
+
+        name = '한국스탠다드차타드은행 e-그린세이브예금'
+        question = f'{name}에 650만 원을 6개월 예치하면 기본금리 연 3.5%로 이자가 얼마인가요?'
+        arguments = {
+            'principal_krw': {'quote': '650만 원'},
+            'annual_rate_pct': {'quote': '3.5%'},
+            'term_months': {'quote': '6개월'},
+        }
+        for interest in ({}, {'interest_type': None}, {'interest_type': 'compound'}):
+            with self.subTest(interest=interest):
+                calls = [{**call('request_missing_inputs', {**arguments, **interest}),
+                          'tool_name': 'calculate_deposit_maturity'}]
+                result = run_fund_agent(req(objective=question, user_query=question), model=ReplayModel(calls),
+                                        as_of=date(2026, 11, 27))
+                self.assertEqual(result['status'], 'completed')
+                maturity, = result['data']['calculations']
+                self.assertEqual(maturity['data']['gross_interest_krw'], 113_750)
+                method, = [item for item in maturity['provenance'] if item['field'] == 'interest_type']
+                self.assertEqual(method['disclosure_month'], '202610')
+                self.assertEqual(method['source_kind'], 'catalog_snapshot')
+
+        for wording, as_of, term in (
+            (question.replace('기본금리', '최고금리'), date(2026, 11, 27), '6개월'),
+            (question.replace('6개월', '12개월'), date(2026, 11, 27), '12개월'),
+            (question.replace(name, name + ' 특별형'), date(2026, 11, 27), '6개월'),
+            (question + ' 이미 가입한 계약이에요.', date(2026, 11, 27), '6개월'),
+            (question, date(2026, 11, 17), '6개월'),
+        ):
+            with self.subTest(wording=wording, as_of=as_of):
+                other_args = {**arguments, 'term_months': {'quote': term}}
+                other_calls = [{**call('request_missing_inputs', other_args),
+                                'tool_name': 'calculate_deposit_maturity'}]
+                blocked = run_fund_agent(req(objective=wording, user_query=wording),
+                                         model=ReplayModel(other_calls), as_of=as_of)
+                self.assertEqual(blocked['status'], 'needs_input')
+                self.assertIn('interest_type', blocked['needed_fields'])
+
     def test_goal_and_termination_quotes_accept_field_labels(self):
         from agent.node_agents.fund_agent.runtime.tool_manager import quote_value
 
