@@ -8,4 +8,6 @@
 
 기존 `backend/agent_test/e2e/legacy_api_golden_set/`에서 v1의 `E2E-Q1`~`E2E-Q9`를 보관 폴더로 분리했다. 이 경로의 일괄 평가는 사용하지 않는다. `backend/agent_test/e2e/golden_set/`의 Graph E2E 9건은 별도의 구조 검증이며 Q1~Q9 API 시나리오의 v2 점수가 아니다.
 
+RAGAS 평가 데이터셋(상품·정책 30건)은 [`ragas/`](ragas/)에 있다. 출처, 한계, 지표 집계 방식은 그 폴더의 README를 따른다.
+
 v2의 변경 내역, 실행 명령, 사람 검수 방식은 [`docs/evaluation/e2e_golden_v2.md`](../../docs/evaluation/e2e_golden_v2.md)를 따른다.
