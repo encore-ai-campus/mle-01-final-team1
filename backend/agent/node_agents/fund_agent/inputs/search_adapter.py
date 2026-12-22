@@ -2,6 +2,9 @@
 from __future__ import annotations
 from copy import deepcopy
 from datetime import date
+import re
+
+from agent.node_agents.search.contracts import rate_option_evidence_matches
 from ..runtime.core import Blocked, decimal_number
 
 RATE_FIELDS = ('base_rate', 'max_rate', 'min_rate', 'average_rate')
@@ -102,6 +105,72 @@ def fact_index(request):
             if ref in result: raise Blocked(['fact_id'], '사실 식별자 중복', source='supervisor')
             result[ref] = {'fact':deepcopy(f),'source_task_id':tid,'source_run_id':out['run_id'],'evidence_refs':sorted(refs)}
     return result
+
+
+def verified_maturity_interest(facts, texts, product_kind, term_months, annual_rate_pct):
+    """Read an interest method only from matching options for one named product."""
+    query = re.sub(r'\s+', '', ' '.join(texts)).casefold()
+    if re.search(r'가입했|가입한|가입중|기존계약|이미납입', query):
+        return None
+    product_namespace = 'fss:saving:' if product_kind == 'savings' else 'fss:deposit:'
+    subjects = [
+        entry for entry in facts.values()
+        if entry['fact'].get('field') == 'rate_options'
+        and isinstance(entry['fact'].get('entity_ref'), dict)
+        and entry['fact']['entity_ref'].get('kind') == 'product_id'
+    ]
+    if len(subjects) != 1:
+        return None
+    entry = subjects[0]
+    fact = entry['fact']
+    product_id = fact['entity_ref'].get('id')
+    if not all(isinstance(value, str) for value in (product_id, fact.get('target_name'), fact.get('institution_name'))):
+        return None
+    title = re.sub(r'\s+', '', fact.get('target_name') or '').casefold()
+    institution = re.sub(r'\s+', '', fact.get('institution_name') or '').casefold()
+    if (not product_id.startswith(product_namespace) or not title or not institution
+            or title not in query or institution not in query
+            or fact.get('source_kind') != 'catalog' or fact.get('status') != 'verified'
+            or fact.get('evidence_ref') not in entry['evidence_refs']
+            or not isinstance(fact.get('value'), list)):
+        return None
+
+    interested_rates = ('base_rate', 'max_rate')
+    prefers_max = bool(re.search(r'최고금리|최대금리', query))
+    prefers_base = bool(re.search(r'기본금리|우대없이|우대빼고|우대제외', query))
+    if prefers_max != prefers_base:
+        interested_rates = ('max_rate',) if prefers_max else ('base_rate',)
+
+    matches = []
+    for option in fact['value']:
+        if not isinstance(option, dict):
+            return None
+        option_id = option.get('rate_option_id')
+        if not isinstance(option_id, str) or not option_id.startswith(product_id + ':'):
+            return None
+        try:
+            period, period_ref = metric(option.get('term_months'), 'term_months', 'month', entry['evidence_refs'])
+            if period != term_months:
+                continue
+            for rate_basis in interested_rates:
+                rate, rate_ref = metric(option.get(rate_basis), rate_basis, '%/year', entry['evidence_refs'], required=False)
+                if rate is None or decimal_number(rate) != annual_rate_pct:
+                    continue
+                if (not rate_option_evidence_matches(period_ref, option_id, 'term_months')
+                        or not rate_option_evidence_matches(rate_ref, option_id, rate_basis)):
+                    return None
+                matches.append((option_id, option.get('rate_type'), period_ref, rate_ref))
+        except Blocked:
+            return None
+    methods = {row[1] for row in matches if isinstance(row[1], str)}
+    if len(methods) != 1 or any(row[1] not in ('단리', '복리') for row in matches):
+        return None
+    method = 'simple' if methods == {'단리'} else 'compound'
+    return method, {
+        'field': 'interest_type', 'source_kind': 'catalog',
+        'rate_option_ids': sorted({row[0] for row in matches}),
+        'evidence_refs': sorted({fact['evidence_ref'], *(ref for row in matches for ref in row[2:])}),
+    }
 
 
 # 변환 가능한 사실 필드와 연산 입력의 의미 대응. 임의의 숫자 재사용은 금지한다.

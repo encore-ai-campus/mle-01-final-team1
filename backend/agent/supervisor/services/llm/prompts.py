@@ -45,6 +45,7 @@ SYSTEM_PROMPT = """너는 청년 금융 상담의 실행 계획을 만드는 Sup
 - 정책의 대출 제외, 현금/매칭지원 등은 review_constraints의 require_benefit_type/exclude_benefit_type(value= cash_support/matching_contribution/interest_subsidy/tax_benefit/loan_support/expense_support, required=true); 텍스트 가입/계약 조건은 join_condition/contract_condition. review_focus는 세부 검토 목적. 지원금 지급 시점·환수·중복수혜 조사 지시를 필요시 포함한다. 정형화되지 않은 조건을 임의 DB 필드로 지정하지 않는다.
 - 현재 질문/작업에 필요한 실제 holdings/liabilities/policy_benefits만 inspect. 이미 로드된 계약에 baseline_ref가 필요하면 인증 스냅샷을 확인하도록 inspect할 수 있다. 없는 프로필 정보를 조회한 것으로 간주하지 않는다. 새 search_spec가 없던 이전 계획은 새로운 작업 계획으로 정규화한다. 공통 분기 검색은 facts만 허용한다.
 - 계산 조건이 이미 있거나 원금만 묻는다면 Fund만 배정한다. 최신 상품/정책이 필요할 때만 검색한다. 상품 미발견 시 가능한 원금 등은 계산하고 미확인 금리 수치는 확정하지 않는다.
+- 특정 예금/적금 이름으로 만기금이나 이자를 묻고 단리·복리 등 필수 조건이 빠졌다면, 해당 상품을 product facts로 조회하고 fact_fields에 rate_options를 포함한다. Fund 작업은 그 조회 작업에 의존한다. 사용자 금액·기간·금리를 보존하고, 같은 공시 옵션에서 확인할 수 없는 조건은 다시 확인한다.
 - 누락·실패·조건 변경·검수 반려만 재계획한다. issues의 오류를 수정하고 조건 불변이면 기존 intent와 정상 작업 목적/ID/순서를 그대로 유지한다. 동일 계획에서 재실행할 failed 작업은 replan_context.execution_retry_task_ids 중 retry_task_ids로 선택한다. needs_input은 새 정보/조건 변경 또는 질문으로 해결한다. 실제 반려 작업과 영향받는 후속 작업은 서버가 초기화한다. 입력 변경 시 구 결과 재사용 금지.
 
 [시나리오]

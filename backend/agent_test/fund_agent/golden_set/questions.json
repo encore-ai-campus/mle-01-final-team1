@@ -2628,6 +2628,61 @@
         "profile_view": {
           "financial_profile": {},
           "basic_profile": {}
+        },
+        "upstream_results": {
+          "product_disclosure": {
+            "task_id": "product_disclosure",
+            "run_id": "catalog_202610",
+            "status": "completed",
+            "scenario_id": null,
+            "plan_revision": 1,
+            "evidence_refs": [
+              "neo4j:ProductDisclosure:fss%3Asaving%3A0010537%3A310001%3A202610#disclosure_id",
+              "neo4j:RateOption:fss%3Asaving%3A0010537%3A310001%3A202610%3AS%3A12%3AS#term_months",
+              "neo4j:RateOption:fss%3Asaving%3A0010537%3A310001%3A202610%3AS%3A12%3AS#base_rate",
+              "neo4j:RateOption:fss%3Asaving%3A0010537%3A310001%3A202610%3AS%3A12%3AS#max_rate"
+            ],
+            "data": {
+              "facts": [
+                {
+                  "fact_id": "product_id:fss:saving:0010537:310001:rate_options",
+                  "entity_ref": {
+                    "kind": "product_id",
+                    "id": "fss:saving:0010537:310001"
+                  },
+                  "field": "rate_options",
+                  "status": "verified",
+                  "source_kind": "catalog",
+                  "evidence_ref": "neo4j:ProductDisclosure:fss%3Asaving%3A0010537%3A310001%3A202610#disclosure_id",
+                  "target_name": "한투 ACE 정기적금",
+                  "institution_name": "한국투자저축은행",
+                  "value": [
+                    {
+                      "rate_option_id": "fss:saving:0010537:310001:202610:S:12:S",
+                      "disclosure_id": "fss:saving:0010537:310001:202610",
+                      "rate_type": "단리",
+                      "saving_type": "정액적립식",
+                      "term_months": {
+                        "value": 12,
+                        "unit": "month",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010537%3A310001%3A202610%3AS%3A12%3AS#term_months"
+                      },
+                      "base_rate": {
+                        "value": 4.5,
+                        "unit": "%/year",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010537%3A310001%3A202610%3AS%3A12%3AS#base_rate"
+                      },
+                      "max_rate": {
+                        "value": 4.5,
+                        "unit": "%/year",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010537%3A310001%3A202610%3AS%3A12%3AS#max_rate"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
         }
       },
       "replay_calls": [
@@ -2722,6 +2777,85 @@
         "profile_view": {
           "financial_profile": {},
           "basic_profile": {}
+        },
+        "upstream_results": {
+          "product_disclosure": {
+            "task_id": "product_disclosure",
+            "run_id": "catalog_202610",
+            "status": "completed",
+            "scenario_id": null,
+            "plan_revision": 1,
+            "evidence_refs": [
+              "neo4j:ProductDisclosure:fss%3Asaving%3A0010001%3AWR0001L%3A202610#disclosure_id",
+              "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AS#term_months",
+              "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AS#base_rate",
+              "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AS#max_rate",
+              "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AF#term_months",
+              "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AF#base_rate",
+              "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AF#max_rate"
+            ],
+            "data": {
+              "facts": [
+                {
+                  "fact_id": "product_id:fss:saving:0010001:WR0001L:rate_options",
+                  "entity_ref": {
+                    "kind": "product_id",
+                    "id": "fss:saving:0010001:WR0001L"
+                  },
+                  "field": "rate_options",
+                  "status": "verified",
+                  "source_kind": "catalog",
+                  "evidence_ref": "neo4j:ProductDisclosure:fss%3Asaving%3A0010001%3AWR0001L%3A202610#disclosure_id",
+                  "target_name": "WON적금",
+                  "institution_name": "우리은행",
+                  "value": [
+                    {
+                      "rate_option_id": "fss:saving:0010001:WR0001L:202610:S:12:S",
+                      "disclosure_id": "fss:saving:0010001:WR0001L:202610",
+                      "rate_type": "단리",
+                      "saving_type": "정액적립식",
+                      "term_months": {
+                        "value": 12,
+                        "unit": "month",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AS#term_months"
+                      },
+                      "base_rate": {
+                        "value": 3.2,
+                        "unit": "%/year",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AS#base_rate"
+                      },
+                      "max_rate": {
+                        "value": 3.4,
+                        "unit": "%/year",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AS#max_rate"
+                      }
+                    },
+                    {
+                      "rate_option_id": "fss:saving:0010001:WR0001L:202610:S:12:F",
+                      "disclosure_id": "fss:saving:0010001:WR0001L:202610",
+                      "rate_type": "단리",
+                      "saving_type": "자유적립식",
+                      "term_months": {
+                        "value": 12,
+                        "unit": "month",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AF#term_months"
+                      },
+                      "base_rate": {
+                        "value": 3.2,
+                        "unit": "%/year",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AF#base_rate"
+                      },
+                      "max_rate": {
+                        "value": 3.4,
+                        "unit": "%/year",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AF#max_rate"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
         }
       },
       "replay_calls": [
@@ -2769,6 +2903,85 @@
         "profile_view": {
           "financial_profile": {},
           "basic_profile": {}
+        },
+        "upstream_results": {
+          "product_disclosure": {
+            "task_id": "product_disclosure",
+            "run_id": "catalog_202610",
+            "status": "completed",
+            "scenario_id": null,
+            "plan_revision": 1,
+            "evidence_refs": [
+              "neo4j:ProductDisclosure:fss%3Asaving%3A0010001%3AWR0001L%3A202610#disclosure_id",
+              "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AS#term_months",
+              "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AS#base_rate",
+              "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AS#max_rate",
+              "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AF#term_months",
+              "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AF#base_rate",
+              "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AF#max_rate"
+            ],
+            "data": {
+              "facts": [
+                {
+                  "fact_id": "product_id:fss:saving:0010001:WR0001L:rate_options",
+                  "entity_ref": {
+                    "kind": "product_id",
+                    "id": "fss:saving:0010001:WR0001L"
+                  },
+                  "field": "rate_options",
+                  "status": "verified",
+                  "source_kind": "catalog",
+                  "evidence_ref": "neo4j:ProductDisclosure:fss%3Asaving%3A0010001%3AWR0001L%3A202610#disclosure_id",
+                  "target_name": "WON적금",
+                  "institution_name": "우리은행",
+                  "value": [
+                    {
+                      "rate_option_id": "fss:saving:0010001:WR0001L:202610:S:12:S",
+                      "disclosure_id": "fss:saving:0010001:WR0001L:202610",
+                      "rate_type": "단리",
+                      "saving_type": "정액적립식",
+                      "term_months": {
+                        "value": 12,
+                        "unit": "month",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AS#term_months"
+                      },
+                      "base_rate": {
+                        "value": 3.2,
+                        "unit": "%/year",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AS#base_rate"
+                      },
+                      "max_rate": {
+                        "value": 3.4,
+                        "unit": "%/year",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AS#max_rate"
+                      }
+                    },
+                    {
+                      "rate_option_id": "fss:saving:0010001:WR0001L:202610:S:12:F",
+                      "disclosure_id": "fss:saving:0010001:WR0001L:202610",
+                      "rate_type": "단리",
+                      "saving_type": "자유적립식",
+                      "term_months": {
+                        "value": 12,
+                        "unit": "month",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AF#term_months"
+                      },
+                      "base_rate": {
+                        "value": 3.2,
+                        "unit": "%/year",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AF#base_rate"
+                      },
+                      "max_rate": {
+                        "value": 3.4,
+                        "unit": "%/year",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010001%3AWR0001L%3A202610%3AS%3A12%3AF#max_rate"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
         }
       },
       "replay_calls": [
@@ -3150,6 +3363,61 @@
         "profile_view": {
           "financial_profile": {},
           "basic_profile": {}
+        },
+        "upstream_results": {
+          "product_disclosure": {
+            "task_id": "product_disclosure",
+            "run_id": "catalog_202610",
+            "status": "completed",
+            "scenario_id": null,
+            "plan_revision": 1,
+            "evidence_refs": [
+              "neo4j:ProductDisclosure:fss%3Asaving%3A0010537%3A310030%3A202610#disclosure_id",
+              "neo4j:RateOption:fss%3Asaving%3A0010537%3A310030%3A202610%3AS%3A24%3AS#term_months",
+              "neo4j:RateOption:fss%3Asaving%3A0010537%3A310030%3A202610%3AS%3A24%3AS#base_rate",
+              "neo4j:RateOption:fss%3Asaving%3A0010537%3A310030%3A202610%3AS%3A24%3AS#max_rate"
+            ],
+            "data": {
+              "facts": [
+                {
+                  "fact_id": "product_id:fss:saving:0010537:310030:rate_options",
+                  "entity_ref": {
+                    "kind": "product_id",
+                    "id": "fss:saving:0010537:310030"
+                  },
+                  "field": "rate_options",
+                  "status": "verified",
+                  "source_kind": "catalog",
+                  "evidence_ref": "neo4j:ProductDisclosure:fss%3Asaving%3A0010537%3A310030%3A202610#disclosure_id",
+                  "target_name": "한투 ACE m-정기적금",
+                  "institution_name": "한국투자저축은행",
+                  "value": [
+                    {
+                      "rate_option_id": "fss:saving:0010537:310030:202610:S:24:S",
+                      "disclosure_id": "fss:saving:0010537:310030:202610",
+                      "rate_type": "단리",
+                      "saving_type": "정액적립식",
+                      "term_months": {
+                        "value": 24,
+                        "unit": "month",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010537%3A310030%3A202610%3AS%3A24%3AS#term_months"
+                      },
+                      "base_rate": {
+                        "value": 4.5,
+                        "unit": "%/year",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010537%3A310030%3A202610%3AS%3A24%3AS#base_rate"
+                      },
+                      "max_rate": {
+                        "value": 4.5,
+                        "unit": "%/year",
+                        "evidence_ref": "neo4j:RateOption:fss%3Asaving%3A0010537%3A310030%3A202610%3AS%3A24%3AS#max_rate"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
         }
       },
       "replay_calls": [

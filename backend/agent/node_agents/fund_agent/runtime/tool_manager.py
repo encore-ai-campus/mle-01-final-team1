@@ -11,7 +11,7 @@ from agent.consultation.amounts import MONEY, parse_money
 
 from .core import Blocked, json_value, stated_key, validate
 from ..inputs.adapters import profile_fields, candidate_index, candidate_terms, candidate_benefit, get_path
-from ..inputs.search_adapter import fact_index, resolve_fact, metric
+from ..inputs.search_adapter import fact_index, resolve_fact, metric, verified_maturity_interest
 from ..tools import discover_tools
 from .result_view import enrich_result, metric_unit
 from .selection import stated_interest_methods
@@ -305,6 +305,17 @@ class ToolManager:
         for key in spec.schema.model_fields:
             if key not in values and key in self.profile:
                 values[key]=self.profile[key];provenance.append({'field':key,'ref':'profile.financial_profile.'+key})
+        maturity_kind = {'calculate_deposit_maturity': 'deposit', 'calculate_savings_maturity': 'savings'}.get(name)
+        if (maturity_kind and not self.candidates and 'interest_type' not in values
+                and not any(stated_interest_methods(text) for text in self.texts)
+                and not any('entity_ref' in entry for entry in provenance)
+                and values.get('term_months') is not None and values.get('annual_rate_pct') is not None):
+            grounded = verified_maturity_interest(
+                self.facts, self.texts, maturity_kind, values['term_months'], values['annual_rate_pct'],
+            )
+            if grounded is not None:
+                values['interest_type'], method_provenance = grounded
+                provenance.append(method_provenance)
         # Recover explicit terms only for a standalone calculation with one source.
         if (name in {'calculate_deposit_maturity', 'calculate_savings_maturity'}
                 and not self.candidates and (len(self.texts) == 1 or (

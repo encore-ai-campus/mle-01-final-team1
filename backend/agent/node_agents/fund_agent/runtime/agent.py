@@ -161,7 +161,7 @@ def run_calculations(request:dict,calls:list[dict],*,expected_tools=(),trusted=F
                         pass
                     else:
                         changed = not issues and any(
-                            entry.get('field') == 'interest_type' and 'quote' in entry
+                            entry.get('field') == 'interest_type' and ('quote' in entry or 'rate_option_ids' in entry)
                             for entry in provenance
                         )
                 if not changed and tool in MATURITY_TOOLS and request.get('candidate_scope') and isinstance(args,dict):unbound.append(args)
