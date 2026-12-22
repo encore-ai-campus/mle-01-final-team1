@@ -10,9 +10,9 @@ from .core import Blocked, json_value
 from .tool_manager import ToolManager
 from .result_view import RESULT_SCHEMA_VERSION
 from .selection import (
-    keep_unresolved_refund, normalize_maturity_amount_basis, require_stated_interest, stated_refund_redeposit,
+    check_switch_contribution, keep_unresolved_refund, normalize_maturity_amount_basis, ordinary_maturity_options,
+    require_stated_interest, stated_refund_redeposit,
 )
-from agent.consultation.amounts import MONEY, parse_money
 from agent.consultation.recovery import MATURITY_TOOLS,bind_maturity_candidate,candidate_maturity_call
 from agent.consultation.scope import deterministic_calls, switch_calls, trusted_roadmap_call, KEEP_MARKER, SWITCH_WARNING
 
@@ -40,7 +40,7 @@ For standalone calculations, search results and a financial profile are optional
 - 검색 outcome이 partial/no_match/unsupported_scope인 것은 실제 혜택이나 상품이 없다는 확정이 아니다. partial은 일부 조건 미확인일 뿐이므로 배정된 후보나 참조 가능한 결과가 있으면 그대로 계산한다. 계산에 필수인 결과 자체가 없을 때만 정보 확인을 요청한다.
 - 정책 matching_contribution의 support_amount_krw는 조건부 적립 금액이지 지급 확정액이 아니다. 지급 시점/기간/수단이 불명확하면 해당 도구를 차단하거나 request_missing_inputs를 호출한다. 후보 상품들을 모두 동시에 가입한다고 가정하지 않는다.
 - 동일 선택 응답에서 선행 계산을 먼저 호출하고 alias를 정한 뒤 {"ref":"result.alias.funding_gap_krw"}처럼 숫자를 참조한다.
-- 환급금을 예금에 다시 넣는 경우 해지 환급액과 재예치 만기액을 각각 계산한다. 재예치 원금은 직전 환급 결과의 참조이며, 기존 적금과 신규 적금의 월 납입액이 다르면 각각의 원문 금액을 사용한다.
+- 환급금을 예금에 다시 넣는 경우 해지 환급액과 재예치 만기액을 각각 계산한다. 재예치 원금은 직전 환급 결과의 참조이며, 기존 적금과 신규 적금의 월 납입액이 다르면 각각의 원문 금액을 사용한다. 새 적금의 월 납입액은 신규 계약에 대해 명시된 금액 또는 기존과 같다고 명시한 조건이 있어야 사용한다. 조건이 없으면 해당 단계는 추가 확인으로 남긴다.
 - 후보나 계약 근거에서 이자 방식을 알 수 없으면 단리·복리를 추정하지 않는다. 해지 환급 조건만 부족한 경우 납입 원금 계산을 유지하고, 해지 환급 도구의 확보된 인자를 request_missing_inputs에 제공한다. arguments에는 도구 인자만 넣는다.
 - 만기 계산의 후보 조건은 arguments 아래 한 개의 candidate_terms로 묶는다. 요청에서 우대조건 충족을 가정한 최고금리를 요구하면 max_rate를 선택하고, 사용자가 제시한 세율과 납입 시점을 보존한다.
 - 열거형/부울/고유 ID는 계획 선택값이다. 가정은 명시적이고 확인된 근거만 사용하라. 실제 지급 확정은 후보/서버가 확인한 경우만 허용.
@@ -130,7 +130,8 @@ def _unbound_diagnostics(output,unbound):
     return output
 
 
-def run_calculations(request:dict,calls:list[dict],*,expected_tools=(),trusted=False,as_of=None)->dict:
+def run_calculations(request:dict,calls:list[dict],*,expected_tools=(),trusted=False,as_of=None,
+                     input_issues=(),ordinary_maturity=None)->dict:
     """LLM 없이 직접 동일한 실행기를 재현할 수 있는 진입점. trusted=True는 서버/테스트 전용이다."""
     if not trusted and any(isinstance(c, dict) and any(str(c.get(k, '')).startswith('calculate_scoped_')
             for k in ('name', 'tool_name')) for c in (calls or [])):
@@ -146,8 +147,12 @@ def run_calculations(request:dict,calls:list[dict],*,expected_tools=(),trusted=F
             as_of=bd
         as_of=as_of or datetime.now(timezone(timedelta(hours=9))).date()
         m=ToolManager(request,as_of=as_of)
+        maturity_name, wants_net = ordinary_maturity or (None, False)
+        maturity_arguments = None
         for call in calls:
             name=call['name'];args=call.get('arguments',{});alias=call.get('alias')
+            if (call.get('tool_name') or name) == maturity_name:
+                maturity_arguments = args
             if name=='request_missing_inputs':
                 tool=call['tool_name']
                 repaired,changed=bind_maturity_candidate(request,m.candidates,tool,args)
@@ -161,18 +166,32 @@ def run_calculations(request:dict,calls:list[dict],*,expected_tools=(),trusted=F
                         pass
                     else:
                         changed = not issues and any(
-                            entry.get('field') == 'interest_type' and 'quote' in entry
+                            entry.get('field') == 'interest_type' and ('quote' in entry or 'rate_option_ids' in entry)
                             for entry in provenance
                         )
                 if not changed and tool in MATURITY_TOOLS and request.get('candidate_scope') and isinstance(args,dict):unbound.append(args)
-                # Same requested pure maturity tool, exact server-assigned candidate.
-                # Only a proven reconstruction is executed; otherwise keep check_only.
-                m.execute(tool,repaired,alias=alias,trusted=trusted,check_only=not changed)
+                # Execute a verified candidate or standalone maturity. The tool still validates each required field.
+                m.execute(tool,repaired,alias=alias,trusted=trusted,check_only=not (changed or tool == maturity_name))
             else:
                 repaired,changed=bind_maturity_candidate(request,m.candidates,name,args)
                 if not changed and name in MATURITY_TOOLS and request.get('candidate_scope') and isinstance(args,dict) and 'candidate_terms' not in args:unbound.append(args)
                 m.execute(name,repaired,alias=alias,trusted=trusted)
-        return _unbound_diagnostics(_stamp(m.envelope(expected_tools=expected_tools),as_of),unbound)
+        if maturity_arguments is not None:
+            maturity = next(row for row in m.records if row['tool'] == maturity_name)
+            if (maturity['status'] == 'needs_input' and maturity_name == 'calculate_savings_maturity'
+                    and all(row['tool'] != 'calculate_savings_principal' for row in m.records)
+                    and isinstance(maturity_arguments, dict)
+                    and {'monthly_contribution_krw', 'term_months'} <= maturity_arguments.keys()
+                    and not {'monthly_contribution_krw', 'term_months'} &
+                    {issue['field'] for issue in maturity.get('issues', [])}):
+                principal_args = {key: maturity_arguments[key] for key in ('monthly_contribution_krw', 'term_months')}
+                m.execute('calculate_savings_principal', principal_args)
+            if wants_net and maturity['status'] == 'completed' and maturity['data']['net_maturity_krw'] is None:
+                input_issues = (*input_issues, {
+                    'field': 'tax_rate_pct', 'tool': maturity_name, 'source': 'input',
+                    'reason': '세후 만기액에 적용할 세율이나 비과세 가정을 알려 주세요.',
+                })
+        return _unbound_diagnostics(_stamp(m.envelope(expected_tools=expected_tools,input_issues=input_issues),as_of),unbound)
     except Blocked as e:return _unbound_diagnostics(_envelope_error(request,'needs_input',e.reason,e.fields,e.source),unbound)
     except (ValueError,TypeError,KeyError):return _envelope_error(request,'failed','계산 호출 또는 입력 형식 오류')
 
@@ -235,54 +254,19 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
                 return _envelope_error(request,'failed','도구 호출 형식 오류',code='FUND_TOOL_CALL_INVALID')
             prepared.append({'name':call.get('name'),**args})
         normalize_maturity_amount_basis(prepared, manager.texts)
+        ordinary_maturity = ordinary_maturity_options(prepared, manager)
+        input_issues = ()
         if not manager.candidates and not request.get('candidate_scope'):
             require_stated_interest(prepared, manager.texts)
             keep_unresolved_refund(prepared, manager.texts)
-        objective = request.get('objective', '')
-        if (not manager.candidates and not request.get('candidate_scope')
-                and re.search(r'해지\s*후\s*재운용', objective)
-                and re.search(r'납입은\s*매월\s*초', objective)
-                and re.search(r'세전\s*단리\s*가정', objective)):
-            paid = [c for c in prepared if c.get('alias') == 'keep_paid_balance']
-            future = [c for c in prepared if c.get('alias') == 'keep_future_contributions']
-            old_terms = re.findall(r'기존\s*적금\s*총\s*(\d+\s*개월)', objective)
-            horizons = re.findall(r'남은\s*기간\s*(\d+\s*개월)', objective)
-            paid_terms = re.findall(r'paid_months\s*=\s*(\d+\s*개월)', objective)
-            rates = re.findall(r'contract_rate_pct\s*=\s*(\d+(?:\.\d+)?\s*%)', objective)
-            amounts = re.findall(r'monthly_krw\s*=\s*(\d+\s*원)', objective)
-            if all(len(items) == 1 for items in (paid, future, old_terms, horizons, paid_terms, rates, amounts)):
-                first, second = paid[0], future[0]
-                calls_text = json.dumps(prepared, ensure_ascii=False)
-                if (first['name'] == second['name'] == 'calculate_savings_maturity'
-                        and first.get('arguments') == second.get('arguments')
-                        and sum(c.get('alias') in ('keep_paid_balance', 'keep_future_contributions')
-                                for c in prepared) == 2
-                        and not any(f'result.{alias}.' in calls_text
-                                    for alias in ('keep_paid_balance', 'keep_future_contributions'))):
-                    try:
-                        _, model, issues, _ = manager.prepare('calculate_savings_maturity', first['arguments'])
-                        full_term = manager.resolve({'quote': old_terms[0]}, 'term_months', [])
-                        remaining = manager.resolve({'quote': horizons[0]}, 'horizon_months', [])
-                        paid_term = manager.resolve({'quote': paid_terms[0]}, 'paid_months', [])
-                        rate = manager.resolve({'quote': rates[0]}, 'annual_rate_pct', [])
-                        amount = manager.resolve({'quote': amounts[0]}, 'monthly_contribution_krw', [])
-                    except (Blocked, ValueError, TypeError, KeyError):
-                        issues = [True]
-                    if (not issues and model.monthly_contribution_krw == amount
-                            and model.annual_rate_pct == rate and model.interest_type == 'simple'
-                            and model.contribution_timing == 'beginning'
-                            and model.term_months == paid_term == remaining
-                            and full_term == paid_term + remaining):
-                        first['arguments'] = {**first['arguments'], 'term_months': {'quote': old_terms[0]}}
-                        prepared.remove(second)
+            input_issues = check_switch_contribution(prepared, manager)
         index = 0
         while index + 1 < len(prepared):
             gross, net = prepared[index:index + 2]
             gross_alias, net_alias = gross.get('alias'), net.get('alias')
             gross_args, net_args = gross.get('arguments'), net.get('arguments')
             if (gross['name'] == net['name'] == 'calculate_savings_maturity'
-                    and isinstance(gross_alias, str) and isinstance(net_alias, str)
-                    and gross_alias.endswith('_gross') and net_alias == gross_alias[:-6] + '_net'
+                    and gross_alias != net_alias
                     and sum(c.get('alias') in (gross_alias, net_alias) for c in prepared) == 2
                     and isinstance(gross_args, dict) and isinstance(net_args, dict)
                     and gross_args.get('tax_rate_pct') is None and net_args.get('tax_rate_pct') is not None
@@ -344,46 +328,11 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
                     },
                     **({'alias': selected['alias']} if 'alias' in selected else {}),
                 }]
-        objective = request.get('objective', '')
-        horizon_assumed = False
-        if (not manager.candidates and not request.get('candidate_scope')
-                and re.search(r'해지\s*후\s*재운용', objective)):
-            new_rates = re.findall(r'new_savings_rate_pct\s*=\s*(\d+(?:\.\d+)?\s*%)', objective)
-            old_rates = re.findall(r'contract_rate_pct\s*=\s*(\d+(?:\.\d+)?\s*%)', objective)
-            horizons = re.findall(r'남은\s*기간\s*(\d+\s*개월)', objective)
-            if len(new_rates) == len(old_rates) == len(horizons) == 1:
-                for selected in prepared:
-                    args = selected.get('arguments')
-                    if selected['name'] != 'calculate_savings_maturity' or not isinstance(args, dict):
-                        continue
-                    term = args.get('term_months')
-                    if not isinstance(term, dict) or set(term) != {'quote'} or not isinstance(term['quote'], str):
-                        continue
-                    if not re.fullmatch(r'남은\s*기간\s*\d+\s*개월', term['quote']):
-                        continue
-                    try:
-                        stated = manager.resolve({'quote': new_rates[0]}, 'annual_rate_pct', [])
-                        old = manager.resolve({'quote': old_rates[0]}, 'annual_rate_pct', [])
-                        chosen = manager.resolve(args.get('annual_rate_pct'), 'annual_rate_pct', [])
-                        horizon = manager.resolve({'quote': horizons[0]}, 'horizon_months', [])
-                        selected_horizon = manager.resolve(term, 'horizon_months', [])
-                    except (Blocked, ValueError, TypeError, KeyError):
-                        continue
-                    if stated != old and chosen == stated and horizon == selected_horizon:
-                        selected['arguments'] = {**args, 'term_months': {'quote': horizons[0]}}
-                        horizon_assumed = True
-        redeposit_added = False
         if (len(prepared) < 32 and not manager.candidates and not request.get('candidate_scope')
                 and not any(c['name'] == 'calculate_deposit_maturity' for c in prepared)):
             refunds = [c for c in prepared if c['name'] == 'estimate_savings_termination'
                        and isinstance(c.get('alias'), str)]
             terms = stated_refund_redeposit(manager.texts)
-            if (terms is None and re.search(r'해지\s*후\s*(?:재예치|재운용)', objective)
-                    and re.search(r'세전\s*단리\s*가정', objective)):
-                rates = re.findall(r'redeposit_rate_pct\s*=\s*(\d+(?:\.\d+)?\s*%)', objective)
-                horizons = re.findall(r'남은\s*기간\s*(\d+\s*개월)', objective)
-                if len(rates) == len(horizons) == 1:
-                    terms = (rates[0], horizons[0])
             if len(refunds) == 1 and terms is not None:
                 rate, horizon = terms
                 aliases = {c.get('alias') for c in prepared}
@@ -400,91 +349,8 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
                         'interest_type': 'simple',
                     },
                 })
-                redeposit_added = True
-        same_contribution_assumed = False
-        if (len(prepared) < 32 and not manager.candidates and not request.get('candidate_scope')
-                and re.search(r'해지\s*후\s*재운용', objective)
-                and re.search(r'세전\s*단리\s*가정', objective)
-                and re.search(r'납입은\s*매월\s*초', objective)):
-            refunds = [c for c in prepared if c['name'] == 'estimate_savings_termination']
-            savings = [c for c in prepared if c['name'] == 'calculate_savings_maturity']
-            amounts = re.findall(r'monthly_krw\s*=\s*(\d+\s*원)', objective)
-            rates = re.findall(r'new_savings_rate_pct\s*=\s*(\d+(?:\.\d+)?\s*%)', objective)
-            old_rates = re.findall(r'contract_rate_pct\s*=\s*(\d+(?:\.\d+)?\s*%)', objective)
-            horizons = re.findall(r'남은\s*기간\s*(\d+\s*개월)', objective)
-            old_terms = re.findall(r'기존\s*적금\s*총\s*(\d+\s*개월)', objective)
-            refund_only = (
-                not savings and len(prepared) == 2 and request.get('scenario_id') is None
-                and objective in manager.texts
-                and re.search(r'유지\s*(?:vs\.?|와|과|또는)\s*해지\s*후\s*재운용', objective, re.I)
-                and redeposit_added
-            )
-            if ((len(savings) == 1 or refund_only)
-                    and all(len(items) == 1 for items in (refunds, amounts, rates, old_rates, horizons, old_terms))):
-                savings_args = {
-                    'monthly_contribution_krw': {'quote': amounts[0]},
-                    'interest_type': 'simple',
-                    'contribution_timing': 'beginning',
-                }
-                keep_args = {**savings_args, 'annual_rate_pct': {'quote': old_rates[0]},
-                             'term_months': {'quote': old_terms[0]}}
-                new_args = {**savings_args, 'annual_rate_pct': {'quote': rates[0]},
-                            'term_months': {'quote': horizons[0]}}
-                try:
-                    _, model, issues, _ = manager.prepare(
-                        'calculate_savings_maturity', keep_args if refund_only else savings[0]['arguments']
-                    )
-                    monthly = manager.resolve(savings_args['monthly_contribution_krw'], 'monthly_contribution_krw', [])
-                    old_rate = manager.resolve(keep_args['annual_rate_pct'], 'annual_rate_pct', [])
-                    new_rate = manager.resolve(new_args['annual_rate_pct'], 'annual_rate_pct', [])
-                    old_term = manager.resolve(keep_args['term_months'], 'term_months', [])
-                    horizon = manager.resolve(new_args['term_months'], 'term_months', [])
-                    # A second amount can belong to the new savings plan.
-                    same_amount_supported = all(
-                        parse_money(match[0]) == monthly
-                        for text in manager.texts
-                        for match in re.finditer(MONEY, text)
-                    )
-                    if refund_only and not issues:
-                        paid = re.findall(r'\bpaid_months\s*=\s*(\d+\s*개월)', objective)
-                        early_rates = re.findall(r'\bet_rate_pct\s*=\s*(\d+(?:\.\d+)?\s*%)', objective)
-                        _, refund, refund_issues, _ = manager.prepare(
-                            'estimate_savings_termination', refunds[0]['arguments']
-                        )
-                        if (len(paid) != 1 or len(early_rates) != 1 or refund_issues
-                                or refund.monthly_contribution_krw != monthly
-                                or refund.contribution_timing != 'beginning'
-                                or refund.paid_months != manager.resolve({'quote': paid[0]}, 'paid_months', [])
-                                or refund.paid_months + horizon != old_term
-                                or refund.assumed_early_termination_rate_pct != manager.resolve(
-                                    {'quote': early_rates[0]}, 'assumed_early_termination_rate_pct', []
-                                )):
-                            issues = [True]
-                except (Blocked, ValueError, TypeError, KeyError):
-                    issues = [True]
-                if (not issues and same_amount_supported and model.monthly_contribution_krw == monthly
-                        and model.annual_rate_pct == old_rate and old_rate != new_rate
-                        and model.term_months == old_term and horizon < old_term
-                        and model.interest_type == 'simple' and model.contribution_timing == 'beginning'):
-                    additions = [('new_savings', new_args)]
-                    if refund_only:
-                        additions.insert(0, ('keep_maturity', keep_args))
-                        horizon_assumed = True
-                    aliases = {c.get('alias') for c in prepared}
-                    for alias, arguments in additions:
-                        while alias in aliases:
-                            alias += '_next'
-                        aliases.add(alias)
-                        prepared.append({
-                            'name': 'calculate_savings_maturity', 'alias': alias, 'arguments': arguments,
-                        })
-                    same_contribution_assumed = True
-        output = run_calculations(request,prepared,expected_tools=expected_tools,as_of=as_of)
-        if same_contribution_assumed:
-            output['warnings'].append('신규 적금에도 기존과 같은 월 납입액을 적용한 가정입니다.')
-        if horizon_assumed:
-            output['warnings'].append('신규 적금의 계산 기간을 남은 기간으로 가정했습니다.')
-        return output
+        return run_calculations(request, prepared, expected_tools=expected_tools, as_of=as_of,
+                                input_issues=input_issues, ordinary_maturity=ordinary_maturity)
     except Blocked as e:return _envelope_error(request,'needs_input',e.reason,e.fields,e.source)
     except Exception as exc:return _envelope_error(request,'failed','Fund 도구 선택 또는 입력 처리 실패',code=_failure_code(exc))
 

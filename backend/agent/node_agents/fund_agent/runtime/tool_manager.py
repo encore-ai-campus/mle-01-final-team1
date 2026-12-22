@@ -11,10 +11,10 @@ from agent.consultation.amounts import MONEY, parse_money
 
 from .core import Blocked, json_value, stated_key, validate
 from ..inputs.adapters import profile_fields, candidate_index, candidate_terms, candidate_benefit, get_path
-from ..inputs.search_adapter import fact_index, resolve_fact, metric
+from ..inputs.search_adapter import fact_index, metric, resolve_fact, snapshot_maturity_interest, verified_maturity_interest
 from ..tools import discover_tools
 from .result_view import enrich_result, metric_unit
-from .selection import stated_interest_methods
+from .selection import payment_timing, payment_timing_quotes, stated_interest_methods, tax_quotes
 
 
 _MONEY_IN_SOURCE = re.compile(rf'{MONEY}(?![0-9])')
@@ -23,7 +23,11 @@ _MONTHLY_CONTRIBUTION_PREFIX = re.compile(
     r'(?:한\s*달에|매달|매월|월)\s*(?:초|말일|말|첫날|마지막\s*날)?)\s*'
 )
 
-_EARLY_RATE_LABEL = r'(?:(?:early_termination_rate_pct|et_rate_pct)\s*=\s*|(?:중도\s*)?해지\s*(?:이율|금리)(?:은|는|이|가|:)?\s*)'
+_EARLY_RATE_LABEL = (
+    r'(?:(?:early_termination_rate_pct|et_rate_pct)\s*=\s*|'
+    r'(?:중도\s*)?(?:해지|해약)\s*(?:이율|금리)(?:은|는|이|가|:)?\s*|'
+    r'(?:중도\s*)?(?:해지|해약)\s*(?:시|하면|할\s*때)(?:에는|는|에)?\s*)'
+)
 _EARLY_RATE_IN_SOURCE = re.compile(rf'{_EARLY_RATE_LABEL}(?:연\s*)?(?P<rate>\d+(?:\.\d+)?\s*%)')
 
 
@@ -75,13 +79,15 @@ def quote_value(quote: str, key: str, texts: tuple[str, ...]):
     from agent.consultation.context import parse_duration
     numeric_quote = stripped[prefix.end():] if prefix else quote
     if key == 'contribution_timing':
-        timing = {'매월초': 'beginning', '월초': 'beginning', '매월말': 'end', '월말': 'end'}
-        stated = re.sub(r'\s', '', quote)
-        if stated in timing:
-            for text in texts:
-                if quote in text and not re.search(r'월\s*초.*월\s*말|월\s*말.*월\s*초', text):
-                    return timing[stated]
-            raise Blocked([key], unverified)
+        timing = payment_timing(stripped)
+        if timing is not None and any(quoted.search(text) and set(payment_timing_quotes(text)) == {timing}
+                                      for text in texts):
+            return timing
+        raise Blocked([key], invalid_format)
+    if key == 'tax_rate_pct':
+        rates = tax_quotes((stripped,))
+        if len(rates) == 1:
+            return next(iter(rates))
     if key == 'paid_months':
         numeric_quote = re.sub(r'\s*납입\s*$', '', numeric_quote)
     if key in {'term_months', 'months'}:
@@ -100,32 +106,44 @@ def quote_value(quote: str, key: str, texts: tuple[str, ...]):
     if key=='compounds_per_year':
         freq={'월복리':12,'분기복리':4,'반기복리':2,'연복리':1}
         if q in freq:return freq[q]
+        count = re.fullmatch(r'(?:연|1년에)?(\d+)(?:회|번)?', q)
+        if count:
+            annual_count = re.compile(rf'(?:연\s*|1\s*년에\s*){re.escape(count[1])}\s*(?:회|번)')
+            if any(
+                    label.start() <= cite.start() and cite.end() <= label.end()
+                    for text in texts
+                    for label in annual_count.finditer(text)
+                    for cite in quoted.finditer(text)
+            ):
+                return int(count[1])
+        raise Blocked([key], invalid_format)
     if key.endswith('_pct'):
         m=re.fullmatch(r'(\d+(?:\.\d+)?)%',q)
         if m:
             if key == 'assumed_early_termination_rate_pct':
                 labels = [
-                    (text, match.span('rate'))
+                    (text, match)
                     for text in texts
                     for match in _EARLY_RATE_IN_SOURCE.finditer(text)
                 ]
-                if labels or (prefix and stripped.startswith('연')):
+                rates = {Decimal(match['rate'].strip().removesuffix('%').strip()) for _, match in labels}
+                if len(rates) > 1 or any(re.match(r'\s*(?:또는|혹은|부터|~|∼)', text[match.end():])
+                                         for text, match in labels):
+                    raise Blocked([key], '어떤 중도해지 이율을 적용할지 확인해 주세요.')
+                if labels or any(re.search(r'해지|해약|약정', text) for text in texts):
                     rate_text = numeric_quote.strip()
                     rate_offset = quote.index(rate_text)
                     if not any(
-                            (match.start() + rate_offset, match.start() + rate_offset + len(rate_text)) == span
-                            for text, span in labels
+                            (match.start() + rate_offset, match.start() + rate_offset + len(rate_text)) == labelled.span('rate')
+                            for text, labelled in labels
                             for match in quoted.finditer(text)):
                         raise Blocked([key], unverified)
             return Decimal(m[1])
     if key in {'months','term_months','horizon_months','max_months','after_term_months'}:
         m=re.fullmatch(r'(\d+)(년|개월|달)',q)
         if m:return int(m[1])*(12 if m[2]=='년' else 1)
-    if key in {'month','start_month','payment_count','priority','compounds_per_year'}:
+    if key in {'month','start_month','payment_count','priority'}:
         m=re.fullmatch(r'(\d+)(회|개월|달|월|순위)?',q)
-        if key == 'compounds_per_year' and m and m[2] is None:
-            if not any(re.search(r'(?<![0-9.,])' + re.escape(quote) + r'(?![0-9개월년달])', text) for text in texts):
-                raise Blocked([key], unverified)
         if m:return int(m[1])
     raise Blocked([key], invalid_format)
 
@@ -241,6 +259,14 @@ class ToolManager:
         self._stated={k:stated_key(spec.schema,k) for k in spec.schema.model_fields}
         if not isinstance(arguments,dict):raise Blocked(['arguments'],'인자는 객체여야 합니다.')
         provenance=[]
+        maturity_kind = {'calculate_deposit_maturity': 'deposit', 'calculate_savings_maturity': 'savings'}.get(name)
+        interest = arguments.get('interest_type')
+        if maturity_kind and isinstance(interest, dict) and set(interest) == {'fact_ref'}:
+            fact_ref = interest['fact_ref']
+            entry = self.facts.get(fact_ref) if isinstance(fact_ref, str) else None
+            if entry and entry['fact'].get('field') == 'rate_options':
+                # It denotes a list, so bind the method only after amount, rate and term resolve.
+                arguments = {key: value for key, value in arguments.items() if key != 'interest_type'}
         if (not trusted and name in {'calculate_deposit_maturity', 'calculate_savings_maturity'}
                 and not self.candidates and arguments.get('interest_type') == 'compound'
                 and (len(self.texts) == 1 or (
@@ -305,6 +331,23 @@ class ToolManager:
         for key in spec.schema.model_fields:
             if key not in values and key in self.profile:
                 values[key]=self.profile[key];provenance.append({'field':key,'ref':'profile.financial_profile.'+key})
+        if (maturity_kind and not self.candidates and values.get('interest_type') is None
+                and not any(stated_interest_methods(text) for text in self.texts)
+                and not any('entity_ref' in entry for entry in provenance)
+                and values.get('term_months') is not None and values.get('annual_rate_pct') is not None):
+            grounded = verified_maturity_interest(
+                self.facts, self.texts, maturity_kind, values['term_months'], values['annual_rate_pct'],
+            )
+            if (grounded is None and not trusted and not self.request.get('candidate_scope')
+                    and self.request.get('scenario_id') is None
+                    and not any(entry['fact'].get('field') == 'rate_options' for entry in self.facts.values())
+                    and any(entry.get('field') == 'annual_rate_pct' and 'quote' in entry for entry in provenance)):
+                grounded = snapshot_maturity_interest(
+                    self.texts, maturity_kind, values['term_months'], values['annual_rate_pct'], self.as_of,
+                )
+            if grounded is not None:
+                values['interest_type'], method_provenance = grounded
+                provenance.append(method_provenance)
         # Recover explicit terms only for a standalone calculation with one source.
         if (name in {'calculate_deposit_maturity', 'calculate_savings_maturity'}
                 and not self.candidates and (len(self.texts) == 1 or (
@@ -381,10 +424,11 @@ class ToolManager:
         self.records.append(record)
         return record
 
-    def envelope(self,*,expected_tools=(),extra_warnings=()):
+    def envelope(self,*,expected_tools=(),extra_warnings=(),input_issues=()):
         completed={r['tool'] for r in self.records if r['status']=='completed'}
         missing_tools=set(expected_tools)-completed
         issues=[{**i,'tool':r['tool'],'alias':r['alias']} for r in self.records for i in r.get('issues',[])]
+        issues.extend(input_issues)
         for name in sorted(missing_tools):issues.append({'field':'required_tool:'+name,'reason':'명시된 필수 연산 미완료','source':'supervisor','tool':name})
         status='failed' if any(r['status']=='failed' for r in self.records) or not self.records else ('needs_input' if issues else 'completed')
         metrics=[];warnings=list(extra_warnings);evidence={};assumptions=[];source_refs=[]

@@ -6,6 +6,7 @@ import tempfile
 from copy import deepcopy
 from pathlib import Path
 from types import SimpleNamespace, ModuleType
+from urllib.parse import quote
 from unittest.mock import patch
 from agent.node_agents.fund_agent import build_fund_agent, build_fund_binding, run_calculations
 from agent.node_agents.fund_agent.testing.console import make_payload, load_upstream
@@ -109,6 +110,60 @@ class CurrentSearchTests(unittest.TestCase):
         f=fact_rows();f[1]=fact('f_rate','annual_rate_pct',6,'%/year',status='verified',source='contract_snapshot',baseline='base1');out=run_calculations(fact_request(f),[fact_call()]);self.assertEqual(out['status'],'completed',out);self.assertIn('snapshot:f_rate',out['evidence_refs'])
     def test_stale_scenario(self):
         self.assertEqual(run_calculations(request(envelope('product',[product()],sid='other'),sid='mine'),[call()])['status'],'needs_input')
+
+    def test_missing_interest_uses_only_matching_verified_catalog_options(self):
+        product_id = 'fss:deposit:example:fixed'
+        disclosure_id = f'{product_id}:202611'
+
+        def option(rate_type, period=12, rate=3.6):
+            option_id = f'{disclosure_id}:{rate_type}:{period}'
+            prefix = f'neo4j:RateOption:{quote(option_id, safe="")}'
+            return {
+                'rate_option_id': option_id, 'rate_type': rate_type,
+                'term_months': metric(period, 'month', f'{prefix}#term_months'),
+                'base_rate': metric(rate, '%/year', f'{prefix}#base_rate'),
+            }
+
+        question = '샘플은행 드림예금에 500만 원을 12개월 동안 연 3.6% 기본금리로 넣으면 만기에 얼마인가요?'
+        planned = [{'name': 'request_missing_inputs', 'tool_name': 'calculate_deposit_maturity', 'arguments': {
+            'principal_krw': {'quote': '500만 원'}, 'term_months': {'quote': '12개월'},
+            'annual_rate_pct': {'quote': '3.6%'},
+        }}]
+        valid = option('단리')
+        for reason, options, expected, source_status in (
+            ('matching', [valid, option('복리', period=6)], 'completed', 'verified'),
+            ('missing', [], 'needs_input', 'verified'),
+            ('different period', [option('단리', period=6)], 'needs_input', 'verified'),
+            ('different rate', [option('단리', rate=4.1)], 'needs_input', 'verified'),
+            ('conflicting methods', [valid, option('복리')], 'needs_input', 'verified'),
+            ('unverified', [valid], 'needs_input', 'unknown'),
+        ):
+            with self.subTest(reason=reason):
+                disclosed = {
+                    'fact_id': 'options', 'entity_ref': {'kind': 'product_id', 'id': product_id},
+                    'field': 'rate_options', 'status': source_status, 'value': options,
+                    'source_kind': 'catalog', 'evidence_ref': 'catalog:disclosure',
+                    'target_name': '드림예금', 'institution_name': '샘플은행',
+                }
+                lookup = envelope('product', facts=[disclosed])
+                lookup['evidence_refs'].extend(
+                    value[field]['evidence_ref'] for value in options for field in ('term_months', 'base_rate')
+                )
+                out = build_fund_agent(ReplayModel(planned)).invoke(request(lookup, question=question))
+                self.assertEqual(out['status'], expected)
+                if expected == 'completed':
+                    calculation, = out['data']['calculations']
+                    self.assertEqual(calculation['data']['gross_maturity_krw'], 5_180_000)
+                    self.assertIn(valid['base_rate']['evidence_ref'], out['evidence_refs'])
+                else:
+                    self.assertIn('interest_type', out['needed_fields'])
+
+        lookup['data']['facts'][0]['status'] = 'verified'
+        similar_name = question.replace('드림예금에', '드림예금 플러스에')
+        out = build_fund_agent(ReplayModel(planned)).invoke(request(lookup, question=similar_name))
+        self.assertEqual(out['status'], 'needs_input')
+        self.assertIn('interest_type', out['needed_fields'])
+
     def test_public_agent_entry(self):
         m=ReplayModel([call()]);out=build_fund_agent(m).invoke(request(envelope('product',[product()])));self.assertEqual(out['status'],'completed',out);self.assertEqual(m.calls,1)
     def test_public_binding_contract(self):
