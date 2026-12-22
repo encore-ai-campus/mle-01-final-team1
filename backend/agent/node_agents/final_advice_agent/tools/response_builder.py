@@ -36,7 +36,14 @@ KOREAN_FINANCIAL_NUMBER = re.compile(
     rf"|(?<![가-힣]){_KOREAN_NUMBER}(?:[ \t]*점[ \t]*{_KOREAN_DIGITS}+)?[ \t]*"
     r"(?:[%％]|퍼센트|프로(?!그램|젝트|필|세스|토콜))"
 )
-_ELIGIBILITY_SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?。！？])\s+|[\r\n]+")
+_DRAFT_SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?。！？])\s+|[\r\n]+")
+_UNSUPPORTED_CATALOG_LOAN = r"(?:신용\s*대출|주택\s*담보\s*대출|주담대)"
+_UNSUPPORTED_LOAN_CLAIM = re.compile(
+    rf"{_UNSUPPORTED_CATALOG_LOAN}\s*(?:상품\s*)?(?:을|를|에|으로)?\s*"
+    r"(?:(?:우선\s+)?(?:추천|권장)(?:합니다|해요|드립니다|해\s*드립니다)|(?:가입|신청)하세요)$"
+    r"|(?:참조값(?:은|는|이|가)?\s+|(?:검증|조회|검색|확인)(?:된|한)\s+)"
+    rf"{_UNSUPPORTED_CATALOG_LOAN}\s*(?:상품)?(?:입니다|이에요|예요)$"
+)
 _PERSONAL_ELIGIBILITY_CLAIM = re.compile(
     r"(?:고객님|회원님|사용자님|질문자님)(?:은|는|이|가|도|께서는)?[^.!?。！？\r\n]{0,70}?"
     r"(?:"
@@ -76,7 +83,9 @@ def _plain(value, max_len, field='text', keys=()):
         _invalid('INVALID_DRAFT_TEXT',field,'empty_or_too_long',keys)
     if _PROFILE_WRITE_CLAIM.search(value):
         _invalid('UNVERIFIED_PROFILE_SAVE', field, 'profile_save_receipt_required', keys)
-    for sentence in _ELIGIBILITY_SENTENCE_BOUNDARY.split(value):
+    for sentence in _DRAFT_SENTENCE_BOUNDARY.split(value):
+        if _UNSUPPORTED_LOAN_CLAIM.search(sentence.rstrip(' .!。！*_')):
+            _invalid('UNSUPPORTED_LOAN_CATALOG_CLAIM', field, 'unsupported_loan_catalog_claim', keys)
         match = _PERSONAL_ELIGIBILITY_CLAIM.search(sentence)
         if match and not _CONDITIONAL_ELIGIBILITY.search(sentence[:match.end()]):
             _invalid('UNVERIFIED_PERSONAL_ELIGIBILITY', field, 'personal_eligibility_claim', keys)

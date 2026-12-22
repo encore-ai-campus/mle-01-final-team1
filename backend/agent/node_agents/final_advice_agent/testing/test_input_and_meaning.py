@@ -145,6 +145,39 @@ class InputMeaningTests(TestCase):
         self.assertIn(guidance, body)
         self.assertFalse(diagnostics.get('draft_recovery'))
 
+    def test_unsupported_loan_claims_are_replaced_by_catalog_scope(self):
+        claims = (
+            "신용대출 상품을 추천합니다.",
+            "주택담보대출 상품에 가입하세요.",
+            "검색된 신용대출 상품입니다.",
+            "[[C0001]]는 신용대출 상품입니다.",
+        )
+        for claim in claims:
+            with self.subTest(claim=claim):
+                draft = make_draft(f'{claim} 확인된 적금 후보는 [[C0001]]입니다.', ['C0001'])
+                advice, canonical, diagnostics = self.run_draft(case('candidate'), draft)
+                self.assertNotIn(claim, canonical['sections'][0]['body'])
+                body = advice['sections'][0]['body']
+                self.assertIn('현재 대출 상품 조회 범위는 전세자금대출입니다.', body)
+                self.assertIn('확인된 적금 후보는 가상 적금 1', body)
+                self.assertNotIn('신용대출 상품입니다', body)
+                self.assertEqual(
+                    diagnostics['draft_recovery'][0]['code'], 'UNSUPPORTED_LOAN_CATALOG_CLAIM',
+                )
+
+    def test_educational_and_hypothetical_loan_text_is_unchanged(self):
+        explanations = (
+            "신용대출과 전세대출은 용도가 다릅니다.",
+            "신용대출 상품은 우리 서비스에서 추천하지 않습니다.",
+            "신용대출을 가정한 이자 계산은 실제 상품 가입과 별개입니다.",
+            "“신용대출 상품을 추천합니다.”라는 안내는 현재 조회 범위에 맞지 않습니다.",
+        )
+        draft = make_draft(' '.join((*explanations, '[[C0001]]')), ['C0001'])
+        advice, _, diagnostics = self.run_draft(case('candidate'), draft)
+        for explanation in explanations:
+            self.assertIn(explanation, advice['sections'][0]['body'])
+        self.assertFalse(diagnostics.get('draft_recovery'))
+
     def test_period_and_safe_sentence_survive_damaged_neighbor(self):
         s = set_question(case('fund'), '1년 뒤 예상 순자산을 알려 주세요.')
         value = make_draft('1년 뒤 [[M0001]]입니다. 검증되지 않은 987654321원입니다. 계획을 주기적으로 점검하세요.', ['M0001'])

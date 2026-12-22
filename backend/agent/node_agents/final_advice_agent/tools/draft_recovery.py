@@ -78,7 +78,9 @@ def _permitted(exc, *, summary=False):
         return reason in ('empty_or_too_long', 'expanded_text_too_long')
     return code in ('METRIC_LABEL_CONFLICT', 'INPUT_SCOPE_MISMATCH', 'INPUT_PROVENANCE_MISMATCH',
                     'GOAL_SCOPE_MISMATCH', 'COMPARISON_PROSE_MISMATCH',
-                    'UNVERIFIED_PERSONAL_ELIGIBILITY') or (summary and code in _SUMMARY_ERRORS)
+                    'UNVERIFIED_PERSONAL_ELIGIBILITY', 'UNSUPPORTED_LOAN_CATALOG_CLAIM') or (
+                        summary and code in _SUMMARY_ERRORS
+                    )
 
 
 def _group_result_refs(resolved, keys, *, summary=False):
@@ -241,6 +243,13 @@ def _repair_sentences(resolved, value, keys, field, *, summary=False, title=Fals
         except AdviceContractError as exc:
             if not _permitted(exc, summary=summary):
                 raise
+            if str(exc) == 'UNSUPPORTED_LOAN_CATALOG_CLAIM':
+                if title:
+                    stats['discarded_fragments'] += 1
+                else:
+                    append_piece('현재 대출 상품 조회 범위는 전세자금대출입니다.', fragment, rebuilt=True)
+                    stats['replaced_fragments'] += 1
+                continue
         # A sentence with a damaged label/number is not trusted as an entire
         # claim. Preserve the explicitly referenced results and their identity.
         if not title:
