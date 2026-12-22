@@ -301,7 +301,7 @@ def write_index(report_dir, run_id, summaries):
                  f'- 요청 대상: {cell(", ".join(meta.get("requested_agents", list(summaries))))}',
                  f'- 중단 여부: {"중단" if meta.get("interrupted") else "아니오 / 진행 중일 수 있음"}',
                  '[종합 JSON](summary.json)', '',
-                 '| 에이전트 | 실행 상태 | 기록/계획 | 통과 | 실패 | 검수 대기 | 실행 오류 | 미실행/미지원 | 공식 평균점수 |',
+                 '| 에이전트 | 실행 상태 | 기록/계획 | 통과 | 실패 | 검수 대기/판단 보류 | 실행 오류 | 미실행/미지원 | 공식 평균점수 |',
                  '|---|---|---:|---:|---:|---:|---:|---:|---:|']
         sections=[]
         for agent, summary in summaries.items():
@@ -309,10 +309,11 @@ def write_index(report_dir, run_id, summaries):
                 continue
             statuses=summary.get('status_counts') or {}
             total=summary.get('planned_cases'); recorded=summary.get('recorded_cases')
-            lines.append(f'| {cell(agent)} | {cell(summary.get("run_status","unknown"))} | {count(recorded)}/{count(total)} | {statuses.get("passed",0)} | {statuses.get("failed",0)} | {statuses.get("review_required",0)} | {statuses.get("execution_error",0)} | {statuses.get("not_run",0)+statuses.get("not_supported",0)} | {number(summary.get("mean_score_measured_only"),digits=1)} |')
+            lines.append(f'| {cell(agent)} | {cell(summary.get("run_status","unknown"))} | {count(recorded)}/{count(total)} | {statuses.get("passed",0)} | {statuses.get("failed",0)} | {statuses.get("review_required",0)+statuses.get("inconclusive",0)} | {statuses.get("execution_error",0)} | {statuses.get("not_run",0)+statuses.get("not_supported",0)} | {number(summary.get("mean_score_measured_only"),digits=1)} |')
             files=(('metrics.json','평가 지표'),('summary.csv','케이스 요약 CSV'),
                    ('results.json','전체 상세 결과'),('metadata.json','실행 설정'),
-                   ('trace.md','상세 로그 MD'),('trace.jsonl','상세 로그 JSONL'))
+                   ('trace.md','상세 로그 MD'),('trace.jsonl','상세 로그 JSONL'),
+                   ('results.csv','Reflection 상세 CSV'),('summary.md','Reflection 전용 요약'))
             links=[f'[{label}]({agent}/{name})' for name,label in files if (report_dir/agent/name).is_file()]
             if (report_dir/agent/'native').is_dir():links.append(f'[E2E 원본 기록]({agent}/native/)')
             info=summary.get('trace') or {}; latency=summary.get('latency_seconds') or {}
@@ -323,6 +324,13 @@ def write_index(report_dir, run_id, summaries):
                              f'- 모델 호출: {usage(summary.get("llm_calls"),recorded)} · 총 토큰: {usage(summary.get("total_tokens"),recorded)}',
                              f'- Judge 호출: {usage(summary.get("judge_calls"),recorded)} · Judge 토큰: {usage(summary.get("judge_total_tokens"),recorded)}',
                              f'- 추적 상태: {cell(info.get("status","not_recorded"))} · 이벤트 {count(info.get("event_count"))}건'])
+            if agent=='reflection_agent':
+                sections.extend(['', '### Reflection 독립 진단 지표 (공식 가중치 점수 아님)', '',
+                    f'- 사례 통과율: {percent(summary.get("pass_rate"))}',
+                    '| 지표 | 관측값 |', '|---|---:|'])
+                for name,value in (summary.get('semantic') or {}).items():
+                    sections.append(f'| {cell(name)} | {percent(value) if name.endswith(("_rate","precision","recall","f1")) else count(value)} |')
+                sections.append('- 별도 LLM Judge 없음. Fixture는 고정 응답 계약 검사이며 실제 모델 품질이 아닙니다.')
             coverage = summary.get('supervisor_observation_coverage')
             if coverage is not None:
                 sections.extend(['', '### Supervisor 독립 관측 범위 (실행 오류 포함)', '',
@@ -369,11 +377,14 @@ def write_index(report_dir, run_id, summaries):
             attention=[]
             for row in rows:
                 if not isinstance(row,dict):continue
-                checks=[c for c in row.get('checks',[]) if isinstance(c,dict)]
+                raw_checks=row.get('checks',[])
+                if agent=='reflection_agent' and isinstance(raw_checks,dict):
+                    checks=[{'name':k,'status':'pass' if v else 'fail'} for k,v in raw_checks.items()]
+                else:checks=[c for c in raw_checks if isinstance(c,dict)]
                 failures=[c for c in checks if c.get('status')=='fail']
                 pending=[c for c in checks if c.get('status')=='review']
                 if row.get('status')=='passed' and not failures and not pending:continue
-                if row.get('status') not in ('failed','review_required','execution_error','not_run','not_supported') and not failures and not pending:continue
+                if row.get('status') not in ('failed','review_required','inconclusive','execution_error','not_run','not_supported') and not failures and not pending:continue
                 # Keep every relevant case, not repeated raw question/model output.
                 names=', '.join(str(c.get('name','unknown')) for c in failures)
                 error=cell(row.get('error_type') or '-')

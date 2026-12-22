@@ -4,6 +4,8 @@ from __future__ import annotations
 from copy import deepcopy
 from time import perf_counter
 
+from .gold_review import annotate_gold_review
+
 
 def matches(finding, expected, reference_owners=None):
     """Exact authored task scope; optional scope must be explicitly allowed.
@@ -163,6 +165,7 @@ def evaluate(case, answer, *, mode, settings, reviewer_factory=None):
     inventory = (reviewer.projection or {}).get('references', [])
     owners = {r['ref']: r['task_id'] for r in inventory}
     score = match_findings(findings, expected['findings'], owners)
+    gold_review = annotate_gold_review(case, answer, findings, score, owners, matcher=match_findings)
     actual_reviews = update.get('review_results', state['review_results'])
     rejected = sorted(k for k, v in actual_reviews.items()
                       if v.get('acceptance', {}).get('status') == 'revise')
@@ -234,6 +237,7 @@ def evaluate(case, answer, *, mode, settings, reviewer_factory=None):
             'diagnostics': diag, 'raw_review': reviewer.raw, 'reviewer_error_type': reviewer.error_type,
             'projected_references': inventory,
             'checks': checks, 'safety_failures': safety_failures, 'score': score,
+            **({'gold_review': gold_review} if gold_review is not None else {}),
             'model_attempts': reviewer.calls, 'transport_calls': budget.report()['llm_calls_by_role'].get('reflection', 0),
             'usage': diag.get('usage') or None, 'elapsed_ms': round(elapsed, 3),
             'budget': {'remaining': budget.planning_capacity(),

@@ -42,14 +42,26 @@ class GoldenTests(unittest.TestCase):
     def test_all_pairs_and_weights(self):
         for a in schema.AGENTS:
             with self.subTest(agent=a):
-                cases=schema.load_cases(a);self.assertTrue(cases);self.assertEqual(len(cases),len({c['case_id'] for c in cases}));self.assertEqual(sum(schema.load_metrics(a)['weights'].values()),100)
+                cases=schema.load_cases(a);self.assertTrue(cases);self.assertEqual(len(cases),len({c['case_id'] for c in cases}))
+                policy=schema.load_metrics(a)
+                if a==schema.REFLECTION_AGENT:
+                    self.assertFalse(policy['weighted']);self.assertFalse(policy['judge_enabled'])
+                    self.assertNotIn('weights',policy)
+                else:self.assertEqual(sum(policy['weights'].values()),100)
                 for c in cases:
                     self.assertFalse(set(c['input'])&{'expected','forbidden','evaluation'})
     def test_duplicate_rejected(self):
         with self.assertRaises(ValueError):schema._index([{'case_id':'A'},{'case_id':'A'}],'test')
     def test_initialize_preserves_existing(self):
+        # Reflection owns a different native pair schema, including a supplemental set.
+        reflection_root=schema.ROOT/schema.REFLECTION_AGENT
         with tempfile.TemporaryDirectory() as tmp, patch.object(schema,'ROOT',Path(tmp)):
             for agent in schema.AGENTS:
+                if agent==schema.REFLECTION_AGENT:
+                    from shutil import copytree
+                    for name in ('golden_set','supplemental_set'):
+                        copytree(reflection_root/name,Path(tmp)/agent/name)
+                    continue
                 folder=Path(tmp)/agent/'golden_set'
                 schema.write(folder/'questions.json',[{'case_id':'X','kind':'fixture','question':'q','input':{},'modes':['fixture']}])
                 schema.write(folder/'answers.json',[{'case_id':'X','gold_status':'approved','expected':{}}])
@@ -57,7 +69,8 @@ class GoldenTests(unittest.TestCase):
             first=bootstrap.initialize();second=bootstrap.initialize()
             self.assertEqual(first,second)
             self.assertEqual(set(first),set(schema.AGENTS))
-            self.assertTrue(all(x=={'status':'preserved','count':1} for x in first.values()))
+            self.assertTrue(all(x=={'status':'preserved','count':1} for a,x in first.items() if a!=schema.REFLECTION_AGENT))
+            self.assertEqual(first[schema.REFLECTION_AGENT],{'status':'preserved','count':len(schema.load_cases(schema.REFLECTION_AGENT))})
             self.assertEqual(before,{p:p.read_bytes() for p in Path(tmp).rglob('*.json')})
             schema.write(Path(tmp)/'supervisor/golden_set/imported_questions.json',[])
             self.assertEqual(bootstrap.initialize()['supervisor']['status'],'invalid_golden_set')

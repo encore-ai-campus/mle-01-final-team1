@@ -179,7 +179,9 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(resolve_mode('profile_agent', 'auto'), 'fixture')
         self.assertEqual(resolve_mode('fund_agent', 'fixture'), 'fixture')
         self.assertNotIn('e2e', independent_agents())
-        self.assertEqual(len(independent_agents()), 6)
+        self.assertEqual(resolve_mode('reflection_agent', 'auto'), 'live')
+        self.assertIn('reflection_agent', independent_agents())
+        self.assertEqual(len(independent_agents()), 7)
 
     def test_e2e_unverified_blocked(self):
         with self.assertRaises(NotSupported):

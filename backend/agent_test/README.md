@@ -1,5 +1,12 @@
 # Multi-Agent 통합 평가기
 
+## Reflection 통합 실행 (현재 메뉴)
+
+`python -m agent_test.run`에서 6번 Reflection, 7번 Final Advice, 8번 E2E, 9번 전체 독립 평가, 10번 골든셋/평가기 검증을 선택한다. 아래 과거 버전의 메뉴 번호는 이력이다.
+
+`python -m agent_test.run --agent reflection_agent --mode fixture` / `--mode live`로 실행하며 `--quick`, `--case`, `--list`, `--failed-only`, `--compare`를 지원한다. `--all`은 E2E를 제외한 7개 독립 Agent를 평가한다. auto는 Reflection에 live를 선택한다. 35건(Fixture)/33건(Live)을 같은 원본 골든셋에서 읽고, Reflection 전용 채점/정밀도/재현율/안전성 계약을 유지한다. 별도 Judge나 공통 가중치 점수는 적용하지 않는다. 통합 결과는 중앙 reports의 동일 실행 폴더에 저장하고 Reflection을 포함한 실행의 ZIP을 생성한다. 자세한 진단은 reflection_agent/summary.md 및 metrics.json, results.json에서 확인한다. 단독 CLI도 유지된다.
+
+
 v1 이력 — 호환성 대조 기준: MLE Final 프로젝트 main commit `5afd489fe961b51946abaf06623542cb371aedbb` (2026-12-14 09:32 KST), tree `a8469ba7d50fa844b7a5e4be1e4bf6cd90f6f4b1`. 기존 평가기에서 변경된 파일 10개의 Git blob을 대조하여 main의 미사용 import 정리를 보존했다. 운영 에이전트 진입점 및 검수 계약은 소스 대조 기준이며 실환경 통합 실행은 별도 검증이 필요하다.
 
 v1 로그 패치는 기존 `backend/agent_test`의 14개 파일만 추가 또는 갱신한다. 골든셋, 평가 기준 및 기존 결과를 덮어쓰지 않는다. 기존 `backend/agent`, `backend/tests`, 데이터, 환경변수, CI/CD 및 의존성은 수정하지 않는다. v1은 기존 Supervisor/Fund 평가기와 E2E 실행기를 재사용하며, 나머지는 실제 운영 진입점에 연결하는 평가 어댑터이다.
