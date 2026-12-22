@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Activity, ArrowUp, Check, CircleAlert, Loader2, RotateCcw, Square, UserRound, X } from 'lucide-react'
+import { Activity, ArrowUp, Check, CircleAlert, ListChecks, Loader2, RotateCcw, Square, UserRound, X } from 'lucide-react'
 import { Finy } from '../components/Finy'
 import { Notice } from '../components/ui'
 import { useStore } from '../store'
@@ -528,6 +528,9 @@ export default function Chat() {
     }
     return ids
   }, [msgs])
+  const checklistLeft = checklist
+    .filter((g) => consultGroups.includes(g.id))
+    .reduce((n, g) => n + g.items.filter((i) => !i.done).length, 0)
   const [freshGroups, setFreshGroups] = useState<string[]>([])
   useEffect(() => {
     const added: string[] = []
@@ -983,6 +986,16 @@ export default function Chat() {
           </div>
 
           <div className="row">
+            {/* 좁은 화면에서는 오른쪽 레일이 아래로 내려가므로, 체크리스트 패널을 여는 버튼을 헤더에 둔다(입력창을 가리지 않도록). */}
+            <button
+              type="button"
+              className="btn btn-sm chat-checklist-mobile"
+              onClick={() => window.dispatchEvent(new Event('finpath:open-checklist'))}
+            >
+              <ListChecks size={14} />
+              체크리스트
+              {checklistLeft > 0 && <span className="cl-count">{checklistLeft}</span>}
+            </button>
             {msgs.length > 0 && (
               <button
                 className="btn btn-sm"

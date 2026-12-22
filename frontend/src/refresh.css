@@ -130,9 +130,7 @@
 .section-title a:hover { color: var(--text); }
 
 /* ---------- 챗봇 옆 체크리스트 패널 ---------- */
-.cl-dock { position: fixed; right: 20px; bottom: 20px; z-index: 40; }
-.cl-fab { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px; border-radius: 21px; border: 1px solid var(--border-strong); background: var(--bg-elev); font-weight: 650; font-size: 13.5px; cursor: pointer; box-shadow: var(--shadow-lg); }
-.cl-fab .cnt { background: var(--text); color: var(--bg-elev); border-radius: 10px; padding: 1px 7px; font-size: 11.5px; }
+.cl-count { background: var(--text); color: var(--bg-elev); border-radius: 10px; padding: 1px 7px; font-size: var(--fs-label); font-weight: 650; }
 .cl-panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(400px, 100vw); z-index: 45; background: var(--bg-elev); border-left: 1px solid var(--border); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; animation: slide .2s ease; }
 .cl-panel header { display: flex; align-items: center; gap: 10px; padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--border); }
 .cl-panel .body { flex: 1; overflow: auto; padding: var(--sp-2) var(--sp-5) var(--sp-5); }
@@ -200,6 +198,7 @@
   .side-panel { width: 100%; position: static; max-height: none; }
   .side-panel .chat-checklist { display: none; }
   .chat-checklist-mobile { display: block; }
+  .btn.chat-checklist-mobile { display: inline-flex; }
   .cl-panel.chat-checklist-mobile { display: flex; }
 }
 .fp-pref { display: flex; flex-direction: column; gap: 6px; }
