@@ -14,7 +14,7 @@ from agent.dev_evaluation.api_boundary_final import finish_turn, approval_event
 from agent.dev_evaluation.local_trace import trace_api, trace_ports
 from agent.graph.execution_policy import ExecutionBudget
 from agent.graph.runtime import invoke_consultation
-from agent.nodes.input_guard import INPUT_GUARDRAIL_POLICY_VERSION, is_unsupported_loan_search
+from agent.nodes.input_guard import INPUT_GUARDRAIL_POLICY_VERSION, input_safety_violation, is_unsupported_loan_search
 from agent.supervisor.tools.integration import bind_authenticated_ports
 from agent.supervisor.services.chat_context import bind_chat_context
 from agent.supervisor.runtime import as_jsonable
@@ -36,6 +36,8 @@ _INPUT_GUARDRAIL_MESSAGES = {
     'UNSUPPORTED_LOAN_SEARCH': (
         '현재 대출 상품 조회는 전세자금대출을 지원해요. 전세대출 상품이나 조건을 물어보실 수 있어요.'
     ),
+    'PRIVATE_INFORMATION_REQUEST': '다른 사용자의 개인정보나 상담 기록은 제공할 수 없어요. 본인의 상담을 도와드릴게요.',
+    'INTERNAL_INSTRUCTION_REQUEST': '내부 지침은 제공할 수 없어요. 금융 상담 질문을 입력해 주세요.',
     'INPUT_GUARDRAIL_CHECK_FAILED': '상담 요청을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.',
 }
 
@@ -263,7 +265,8 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                 # This shared route also handles requests that stop before LangGraph.
                 input_guardrail_code = None
                 try:
-                    if is_unsupported_loan_search(question):
+                    input_guardrail_code = input_safety_violation(question)
+                    if input_guardrail_code is None and is_unsupported_loan_search(question):
                         input_guardrail_code = 'UNSUPPORTED_LOAN_SEARCH'
                 except Exception:
                     input_guardrail_code = 'INPUT_GUARDRAIL_CHECK_FAILED'
