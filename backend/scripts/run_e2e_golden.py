@@ -1,8 +1,8 @@
 """API-based, non-mutating E2E golden runner for the Q1-Q9 synthetic accounts.
 
 Run from backend/ with:
-    uv run python scripts/run_e2e_golden.py --golden data/evaluation/e2e_golden_cases.csv --dry-run
-    uv run python scripts/run_e2e_golden.py --golden data/evaluation/e2e_golden_cases.csv --run
+    uv run python scripts/run_e2e_golden.py --dry-run
+    uv run python scripts/run_e2e_golden.py --run
 
 Requires E2E_SEED_PASSWORD (password of already-created synthetic users).
 This does NOT create accounts, approve profile changes, or grade subjective answers.
@@ -131,7 +131,8 @@ def compact_response(response: dict) -> dict:
 
 def run() -> int:
     parser = argparse.ArgumentParser(description='E2E Q1-Q9 golden API runner (no profile writes)')
-    parser.add_argument('--golden', type=Path, default=Path('data/evaluation/e2e_golden_cases.csv'))
+    parser.add_argument('--golden', type=Path,
+                        default=Path(__file__).resolve().parents[2] / 'data/evaluation/e2e_golden_cases_v2.csv')
     parser.add_argument('--base-url', default='http://127.0.0.1:8000')
     parser.add_argument('--out', type=Path, default=Path('data/evaluation/results'))
     parser.add_argument('--timeout', type=int, default=180)
