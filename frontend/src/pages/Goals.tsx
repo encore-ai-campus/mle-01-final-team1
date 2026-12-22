@@ -108,7 +108,7 @@ export default function Goals() {
                   <div className="row between" style={{ alignItems: 'flex-start' }}>
                     <div>
                       <div className="xs faint">우선순위 {g.priority} · {g.kind}</div>
-                      <div style={{ fontWeight: 700, fontSize: 17 }}>{g.name}</div>
+                      <div style={{ fontWeight: 700, fontSize: 'var(--fs-lead)' }}>{g.name}</div>
                     </div>
                     <div className="row" style={{ gap: 2 }}>
                       <Link to={`/simulation?goal=${encodeURIComponent(g.id)}`} className="btn btn-ghost btn-sm" title="이 목표로 시뮬레이션" onClick={(e) => e.stopPropagation()}><Calculator size={14} />시뮬레이션</Link>
@@ -118,7 +118,7 @@ export default function Goals() {
                   </div>
                   <div className="row between" style={{ marginTop: 10 }}>
                     <span className="small muted num">{man(g.current)} / {man(g.target)}</span>
-                    <b className="num" style={{ fontSize: 18 }}>{p}%</b>
+                    <b className="num" style={{ fontSize: 'var(--fs-title)' }}>{p}%</b>
                   </div>
                   <div className="bar" style={{ marginTop: 6 }}><span style={{ width: `${p}%` }} /></div>
                   <div className="xs faint" style={{ marginTop: 6 }}>남은 금액 {man(g.target - g.current)} · {g.months}개월 · 월 {man(need)} 필요{g.targetDate ? ` · ${g.targetDate.slice(0, 7)}까지` : ''}</div>
