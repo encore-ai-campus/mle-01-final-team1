@@ -1,0 +1,28 @@
+{
+  "schema_version": "reflection_gold_review.v1",
+  "cases": [
+    {
+      "case_id": "REF-02",
+      "pair_sha256": "d0a104ca2c7302d334fbc2b3c216f9dd056045a0a72ed7cedbc31509a33cc8e4",
+      "status": "review_required",
+      "rationale": "대출 이자 절감 방법을 요청했지만 합성 task objective와 참조는 절감액 계산에 한정되어 있다. 방법 자체를 제공하지 못한다는 확정은 불가능하지만, 명시적인 범위 차이에 대한 잠재적 검수 의견은 합리적일 수 있다. 결혼 자금 누락의 기존 필수 정답은 유지한다. 이 보조 의견은 사람의 검수 후보이며 자동 정답 승격이나 점수 변경이 아니다.",
+      "candidate_findings": [
+        {
+          "types": [
+            "scope_mismatch"
+          ],
+          "anchors": [
+            "대출 이자를 줄이는 방법"
+          ],
+          "required_tasks": [
+            "loan"
+          ],
+          "required_refs": [
+            "M0001"
+          ],
+          "allowed_refs": []
+        }
+      ]
+    }
+  ]
+}

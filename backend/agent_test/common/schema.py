@@ -12,7 +12,8 @@ from uuid import UUID, uuid4
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT.parent
 REPO = BACKEND.parent
-AGENTS = ('supervisor', 'profile_agent', 'financial_product_agent', 'policy_agent', 'fund_agent', 'final_advice_agent', 'e2e')
+REFLECTION_AGENT = 'reflection_agent'
+AGENTS = ('supervisor', 'profile_agent', 'financial_product_agent', 'policy_agent', 'fund_agent', REFLECTION_AGENT, 'final_advice_agent', 'e2e')
 
 
 def _json_default(value):
@@ -97,6 +98,9 @@ def _read_pair(folder):
 def load_cases(agent):
     if agent not in AGENTS:
         raise ValueError('unknown agent')
+    if agent == REFLECTION_AGENT:
+        from ..reflection_agent.suite import registered_cases
+        return registered_cases(ROOT / agent)
     questions, answers = _read_pair(ROOT / agent / 'golden_set')
     return validate_pair(questions, answers, agent)
 
@@ -132,6 +136,9 @@ def append_case(folder, question, answer):
 
 
 def load_metrics(agent):
+    if agent == REFLECTION_AGENT:
+        from ..reflection_agent.suite import metric_policy
+        return metric_policy()
     obj = read(ROOT / agent / 'metrics.json')
     weights = obj.get('weights')
     if not isinstance(weights, dict) or not weights or any(type(v) not in (float,int) or not math.isfinite(v) or v <= 0 for v in weights.values()) or not math.isclose(sum(weights.values()), 100):

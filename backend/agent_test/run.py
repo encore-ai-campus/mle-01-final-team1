@@ -7,14 +7,14 @@ if __package__ in (None,''):
 
 import argparse, json, sys, unittest
 from pathlib import Path
-from .common.schema import AGENTS, ROOT, BACKEND, load_cases, load_metrics
+from .common.schema import AGENTS, REFLECTION_AGENT, ROOT, BACKEND, load_cases, load_metrics
 from .common.bootstrap import initialize
 from .common.options import Options
 from .common.mode_policy import independent_agents, resolve_mode
 from .common.runner import execute, select_cases, compare
 from .common.trace import LEVELS
 
-NAMES=['슈퍼바이저','프로필 에이전트 (기억 포함)','금융상품 검색 에이전트','정책 검색 에이전트','펀드 에이전트','파이널 어드바이스','전체 상담 E2E']
+NAMES=['슈퍼바이저','프로필 에이전트 (기억 포함)','금융상품 검색 에이전트','정책 검색 에이전트','펀드 에이전트','리플랙션 에이전트','파이널 어드바이스','전체 상담 E2E']
 
 
 def load_env():
@@ -45,13 +45,14 @@ def menu(trace_level='detail'):
     while True:
         print('\n========== Agent Evaluation ==========')
         for i,n in enumerate(NAMES,1):print(f'{i}. {n}')
-        print('8. 전체 독립 Agent 평가 (1~6)\n9. 골든셋 / 평가기 검증 (API 없음)\n0. 종료')
+        all_choice=str(len(AGENTS)+1);check_choice=str(len(AGENTS)+2)
+        print(f'{all_choice}. 전체 독립 Agent 평가 (1~{len(independent_agents())})\n{check_choice}. 골든셋 / 평가기 검증 (API 없음)\n0. 종료')
         try:choice=input('번호 입력: ').strip()
         except (EOFError,KeyboardInterrupt):return 0
         if choice=='0':return 0
-        if choice=='9':validate();continue
-        if choice not in {str(i) for i in range(1,9)}:print('0~9 사이 번호를 입력하세요.');continue
-        targets=independent_agents() if choice=='8' else [AGENTS[int(choice)-1]]
+        if choice==check_choice:validate();continue
+        if choice not in {str(i) for i in range(1,len(AGENTS)+2)}:print(f'0~{check_choice} 사이 번호를 입력하세요.');continue
+        targets=independent_agents() if choice==all_choice else [AGENTS[int(choice)-1]]
         try:
             mode=input('실행 모드: 0=Agent별 기본, 1=Fixture/Replay, 2=Live [0]: ').strip() or '0'
             if mode not in ('0','1','2'):print('잘못된 실행 모드');continue
@@ -59,7 +60,8 @@ def menu(trace_level='detail'):
             if any(resolve_mode(a,mode)=='live' for a in targets):
                 if input('실제 API 비용 및 읽기 전용 검색 카탈로그 조회에 동의합니까? (y/N): ').strip().lower()!='y':continue
                 load_env()
-                judge=input('별도 LLM 의미 채점 사용? (y/N): ').strip().lower()=='y'
+                if any(a!=REFLECTION_AGENT and resolve_mode(a,mode)=='live' for a in targets):
+                    judge=input('별도 LLM 의미 채점 사용? (y/N): ').strip().lower()=='y'
                 version=input('진단용 데이터 버전 표기 (정책 지문은 자동 검증, 없으면 Enter): ').strip() or None
                 if 'e2e' in targets:allow=input('합성 사용자 Graph E2E의 실제 모델/검색 호출을 허용합니까? (기존 API E2E는 별도 격리 검증 필요) (y/N): ').strip().lower()=='y'
             scope=input('범위: 1=전체, 2=앞 3개, 3=이전 오답만 [1]: ').strip() or '1'
@@ -81,6 +83,7 @@ def main(argv=None):
     p.add_argument('--graph-budget', choices=['production','expanded'], help='Graph E2E only: operational or expanded diagnostic budget')
     args=p.parse_args(argv)
     if args.judge and args.mode=='fixture':p.error('--judge requires a Live evaluation')
+    if args.judge and args.agent==REFLECTION_AGENT:p.error('Reflection uses native scoring without a separate Judge')
     if args.case and not args.agent:p.error('--case requires --agent')
     if args.timeout<=0 or args.max_reason_calls<=0:p.error('positive time/call limits required')
     if args.rescore_supervisor:
@@ -115,6 +118,6 @@ def main(argv=None):
     opts=Options(mode=args.mode,judge=args.judge,judge_model=args.judge_model,base_url=args.base_url,timeout=args.timeout,data_version=args.data_version,max_reason_calls=args.max_reason_calls,allow_e2e=args.allow_e2e,trace_level=args.trace_level,graph_budget_mode=args.graph_budget)
     summary=execute(targets,opts,ids=args.case,quick=args.quick,failed_only=args.failed_only,include_multi=args.include_multi)
     # 0 only when all selected suites actually passed. Review/not_run is not success.
-    return 0 if summary and all(s.get('run_status')=='finished' and s.get('planned_cases',0)>0 and s.get('status_counts',{}).get('passed',0)==s['planned_cases'] for s in summary.values()) else 1
+    return 0 if summary and set(summary)==set(targets) and all(s.get('run_status')=='finished' and s.get('planned_cases',0)>0 and s.get('status_counts',{}).get('passed',0)==s['planned_cases'] for s in summary.values()) else 1
 
 if __name__=='__main__':raise SystemExit(main())
