@@ -2,7 +2,9 @@
 
 ## 목적과 범위
 
-기준 main `618bd72c0ca482d4f0ff9c1e703ab0a0ae2c4355`. Reflection의 판단과 반환 계약을 독립적으로 평가한다. 통합 평가 메뉴, 다른 에이전트의 골든셋/평가 프로그램, 프런트, CI/CD, 의존성, `.env`는 수정하지 않는다.
+기준 main `37acdd4bf856dfcf7dbced042159714dcb8c4072`. Reflection의 판단과 반환 계약을 독립적으로 평가한다. 공통 평가 메뉴/CLI에 등록되었으나 평가 알고리즘, 골든셋, 다른 에이전트의 채점, 프런트, CI/CD, 의존성, `.env`는 변경하지 않는다.
+
+통합 메뉴 6번 또는 `python -m agent_test.run --agent reflection_agent --mode live`를 사용한다. `--all`에도 포함되며, `--quick`, `--case`, `--list`, `--failed-only`, `--compare`를 지원한다. 기존 단독 CLI의 `--suite`도 유지된다. 공통 가중치/별도 Judge를 적용하지 않고 Reflection 전용 지표를 중앙 리포트에 표시한다. 통합 CLI의 일반 timeout/reason 호출 옵션은 Reflection의 운영 예산과 5초 타임아웃을 바꾸지 않는다. trace-level과 무관하게 기존 상세 결과/검수 진단을 기록하며 공통 trace는 native_result_only로 표시한다. 새로운 비교 메타데이터는 선택된 정확한 골든셋 쌍의 해시를 사용하며, 이전 불완전 메타데이터와 직접 점수 비교하지 않는다.
 
 평가 입력은 가상 상담에서 수락된 결과 및 결정론적 전처리 이후의 참조 목록을 표현하는 합성 스냅샷이다. 실제 `run_stage` → `evaluate_stage` → `review_for_advice` 및 위험 게이트, 참조 투영, 검수 계약, 예산, `take_advisory`를 실행한다. 복구 사례는 합성 무결성 신호를 주입하되 실제 `evaluate_repair`, 기존 구조 검증기, `reset_for_retry`를 사용한다. 실행 계획과 무관한 작업을 보존하는지 확인한다. 이 평가기는 Supervisor, 검색, Fund 실행, 전체 그래프, Final Advice LLM이나 실제 최종 답변을 평가하지 않는다. 기존 25건 및 추가 7건은 전처리 이후 합성 스냅샷, 추가 3건(`REF-30`, `REF-31`, `REF-34`)은 합성 AgentOutput/Acceptance부터 실제 `resolve_state`와 필요한 `prepare_resolved_advice`를 실행한다. Native 사례에서도 검색/DB/LLM 전처리 호출, Fund, Final Advice 모델 및 전체 그래프는 평가하지 않는다. REF-31은 정상 단일 범위라 native resolver만 실행하고 의미 전처리를 생략하는 것이 정답이다.
 

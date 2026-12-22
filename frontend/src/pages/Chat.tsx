@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Activity, ArrowUp, Check, CircleAlert, Loader2, RotateCcw, Square, UserRound, X } from 'lucide-react'
 import { Finy } from '../components/Finy'
@@ -21,8 +21,11 @@ import { clearChatSession, getChatSession, saveChatSession } from '../chatSessio
 import ChatProgress from '../components/ChatProgress'
 import { agentChipName, initialProgress, progressAgentIds, reduceProgress } from '../api/chatProgress'
 import SavedConsultations from '../components/SavedConsultations'
+import ChecklistRail from '../components/ChecklistRail'
+import { policyChecklistGroup } from '../components/policyChecklist'
 import {
   obj,
+  rows,
   str,
   amount,
   names,
@@ -485,7 +488,7 @@ function Clarifications({
 }
 
 export default function Chat() {
-  const { refreshData, user } = useStore()
+  const { refreshData, user, addChecklist, checklist } = useStore()
   const cachedSession = getChatSession<Msg>(user?.id)
   const [msgs, setMsgs] = useState<Msg[]>(() => cachedSession?.messages ?? [])
   const [input, setInput] = useState(() => cachedSession?.input ?? '')
@@ -512,6 +515,31 @@ export default function Chat() {
     if (!user) return
     saveChatSession({ userId: user.id, messages: msgs, input, consultationId: session.current, handled, incomeBasis: intakeIncomeBasis })
   }, [user, msgs, input, handled, intakeIncomeBasis])
+
+  // 상담 결과 → 신청 체크리스트 자동 연결: 정책 후보가 나오면 자격·서류·절차를 잘라 체크리스트로 만들고 옆 패널에 띄운다.
+  const consultGroups = useMemo(() => {
+    const ids: string[] = []
+    for (const m of msgs) {
+      if (m.role !== 'bot' || !m.result || !['completed', 'partial'].includes(m.result.status)) continue
+      for (const card of rows(obj(m.result.response).candidate_cards)) {
+        const g = policyChecklistGroup(card)
+        if (g && !ids.includes(g.id)) ids.push(g.id)
+      }
+    }
+    return ids
+  }, [msgs])
+  const [freshGroups, setFreshGroups] = useState<string[]>([])
+  useEffect(() => {
+    const added: string[] = []
+    for (const m of msgs) {
+      if (m.role !== 'bot' || !m.result || !['completed', 'partial'].includes(m.result.status)) continue
+      for (const card of rows(obj(m.result.response).candidate_cards)) {
+        const g = policyChecklistGroup(card)
+        if (g && !checklist.some((x) => x.id === g.id) && !added.includes(g.id)) { addChecklist(g); added.push(g.id) }
+      }
+    }
+    if (added.length) setFreshGroups(added)
+  }, [msgs]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const last = [...msgs]
     .reverse()
@@ -1498,6 +1526,7 @@ export default function Chat() {
       </section>
 
       <aside className="side-panel" aria-label="상담 정보">
+        <ChecklistRail groupIds={consultGroups} fresh={freshGroups} />
         <div
           className="card"
           style={{ padding: 18 }}
@@ -1579,16 +1608,18 @@ export default function Chat() {
           }
         />
 
-        <div
-          className="card"
+        <details
+          className="card agent-log"
           style={{ padding: 18 }}
         >
-          <div className="card-head" style={{ marginBottom: 10 }}>
+          <summary className="card-head" style={{ marginBottom: 0, cursor: 'pointer', listStyle: 'none' }}>
             <h3 className="card-title">
               <Activity size={15} />
               Agent 실행 로그
             </h3>
-          </div>
+            <span className="xs faint">펼치기</span>
+          </summary>
+          <div style={{ marginTop: 10 }}>
 
           {last?.execution ? (
             <div className="stack" style={{ gap: 8 }}>
@@ -1659,7 +1690,8 @@ export default function Chat() {
               실제 실행 결과가 여기에 표시됩니다.
             </div>
           )}
-        </div>
+          </div>
+        </details>
       </aside>
     </div>
   )

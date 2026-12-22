@@ -8,15 +8,12 @@ from datetime import datetime, timezone
 import hashlib
 import json
 import math
-import os
 from pathlib import Path
 import statistics
 import subprocess
-import sys
 from uuid import uuid4
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from .evaluator import evaluate
 from .fixtures import build_snapshot
 
 HERE = Path(__file__).resolve().parent
@@ -80,9 +77,11 @@ def load_cases(directory=GOLD):
     return pairs, hashlib.sha256(json_text(pairs).encode()).hexdigest()
 
 
-def load_suite(suite='all'):
-    baseline, baseline_hash = load_cases(GOLD)
-    supplemental, supplemental_hash = load_cases(SUPPLEMENTAL)
+def load_suite(suite='all', *, root=None):
+    if suite not in ('all', 'baseline', 'supplemental'):
+        raise ValueError('Unknown Reflection suite')
+    baseline, baseline_hash = load_cases(GOLD if root is None else Path(root) / 'golden_set')
+    supplemental, supplemental_hash = load_cases(SUPPLEMENTAL if root is None else Path(root) / 'supplemental_set')
     if {q['case_id'] for q, _ in baseline} & {q['case_id'] for q, _ in supplemental}:
         raise ValueError('Duplicate case IDs across suites')
     pairs = baseline if suite == 'baseline' else supplemental if suite == 'supplemental' else baseline + supplemental
@@ -229,12 +228,10 @@ def source_identity():
     return result
 
 
-def save_results(results, metrics, metadata):
-    base = REPORTS
-    report_dir = base / metadata['run_id']
-    report_dir.mkdir(parents=True, exist_ok=False)
-    run_dir = report_dir / AGENT
-    run_dir.mkdir(exist_ok=False)
+def write_results(run_dir, results, metrics, metadata):
+    """Write native Reflection artifacts into a newly allocated suite directory."""
+    run_dir = Path(run_dir)
+    run_dir.mkdir(parents=True, exist_ok=False)
     for name, data in [('results', results), ('metrics', metrics), ('metadata', metadata)]:
         (run_dir / f'{name}.json').write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + '\n', encoding='utf-8')
     with (run_dir / 'results.csv').open('w', encoding='utf-8-sig', newline='') as stream:
@@ -284,16 +281,25 @@ def save_results(results, metrics, metadata):
                 'Failed/timeout/uncertain reviews are not counted as successful negative cases. Recall includes missed gold issues. No score proves hallucination elimination.',
                 'Phase timings are separated by input boundary in metrics.json; prepared_snapshot resolution is injected and not production cost.']
     (run_dir / 'summary.md').write_text('\n'.join(summary) + '\n', encoding='utf-8')
-    archive = base / (report_dir.name + '.zip')
+
+
+def archive_report(report_dir):
+    """ZIP a completed run, including its root index for integrated evaluations."""
+    report_dir = Path(report_dir)
+    archive = report_dir.with_suffix('.zip')
     with ZipFile(archive, 'x', compression=ZIP_DEFLATED) as z:
-        for p in sorted(run_dir.iterdir()):
-            z.write(p, p.relative_to(base).as_posix())
-    return run_dir, archive
+        for p in sorted(report_dir.rglob('*')):
+            if p.is_file() and not p.is_symlink():
+                z.write(p, p.relative_to(report_dir.parent).as_posix())
+    return archive
 
 
-def deny_network(event, args):
-    if event in ('socket.connect', 'socket.getaddrinfo', 'socket.gethostbyname', 'socket.gethostbyaddr', 'socket.sendto'):
-        raise RuntimeError('FIXTURE_NETWORK_BLOCKED')
+def save_results(results, metrics, metadata):
+    report_dir = REPORTS / metadata['run_id']
+    report_dir.mkdir(parents=True, exist_ok=False)
+    run_dir = report_dir / AGENT
+    write_results(run_dir, results, metrics, metadata)
+    return run_dir, archive_report(report_dir)
 
 
 def main(argv=None):
@@ -317,46 +323,17 @@ def main(argv=None):
         for q, a in chosen:
             print(q['case_id'], q['category'], a['expected']['execution'], q['question'])
         return 0
-    # Evaluation-process-only. No env files changed; reuse production model config.
     if args.mode == 'live':
         from dotenv import load_dotenv
         load_dotenv(BACKEND / '.env', override=False)
-    os.environ['LANGFUSE_ENABLED'] = 'false'
-    from agent.node_agents.reflection.contracts import Settings
-    if args.mode == 'fixture':
-        sys.addaudithook(deny_network)
-        settings = Settings('active', 'fixture')
-    else:
-        settings = Settings.for_runtime()
-        if not settings.model or not os.getenv('OPENAI_API_KEY', '').strip():
-            parser.error('Existing OPENAI_API_KEY and SUPERVISOR_PLANNING_MODEL or OPENAI_MODEL are required for live evaluation')
+    from .suite import run_selected
     started = datetime.now(timezone.utc)
-    metadata = {'schema_version': 'reflection_eval.v1', 'agent': AGENT, 'mode': args.mode, 'gold_hash': digest,
-                'gold_status_counts': dict(Counter(a['gold_status'] for _, a in chosen)),
-                'model': settings.model if args.mode == 'live' else None,
-                'run_id': f"{AGENT}_{args.mode}_{started.strftime('%Y%m%dT%H%M%S_%fZ')}_{uuid4().hex[:6]}",
-                'started_at': started.isoformat(), 'selected_case_ids': [q['case_id'] for q, _ in chosen],
-                'source': source_identity(), 'timeout_seconds': settings.timeout}
-    results = []
-    for i, (q, a) in enumerate(chosen, 1):
-        try:
-            r = evaluate(q, a, mode=args.mode, settings=settings)
-        except Exception as exc:
-            r = error_row(q, a, exc)
-        results.append(r)
-        actual = r['actual']
-        print(f"[{i:02d}/{len(chosen):02d}] {q['case_id']} {r['status']} | {actual.get('decision', '-')} / {actual.get('execution', '-')} | {r['elapsed_ms']}ms", flush=True)
-    metadata['finished_at'] = datetime.now(timezone.utc).isoformat()
-    metadata['source_end'] = source_identity()
-    # Compare actual code digests rather than unrelated working-tree dirtiness.
-    fingerprint_keys = ('source_sha256', 'service_source_sha256')
-    start_source, end_source = metadata['source'], metadata['source_end']
-    metadata['source_changed_during_run'] = (any(start_source[k] != end_source[k] for k in fingerprint_keys)
-        if all(start_source.get(k) and end_source.get(k) for k in fingerprint_keys) else None)
-    metrics = summarize(results, args.mode)
+    run_id = f"{AGENT}_{args.mode}_{started.strftime('%Y%m%dT%H%M%S_%fZ')}_{uuid4().hex[:6]}"
+    results, metrics, metadata = run_selected(chosen, args.mode, run_id=run_id,
+                                             suite_hash=digest, suite_hashes=suite_hashes)
     run_dir, archive = save_results(results, metrics, metadata)
     print(f'\nResults: {run_dir}\nZIP: {archive}')
-    return 0 if results and all(r['status'] == 'passed' for r in results) else 1
+    return 0 if metadata['status'] == 'finished' and results and all(r['status'] == 'passed' for r in results) else 1
 
 
 if __name__ == '__main__':

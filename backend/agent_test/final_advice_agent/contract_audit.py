@@ -390,6 +390,8 @@ def audit_final_advice(state, out, drafts, context, *, general, checks, metrics)
         checks.append(check('final_sections_shape', 'grounding', False, critical=True))
         return result
     sections = final['sections']
+    from .composition_evaluation import audit_composition_source
+    result['judge_source'] = audit_composition_source(state, resolved, comparison, context, checks, metrics)
     result['references'] = audit_references(resolved, sections, comparison, checks, metrics)
     synthesis = ((out.get('diagnostics') or {}).get('advice_hierarchy') or {}).get('synthesis') or {}
     result['comparison'] = audit_comparison(state, resolved, comparison, synthesis, checks, metrics)

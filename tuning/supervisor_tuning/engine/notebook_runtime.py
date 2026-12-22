@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 from datetime import datetime,timezone
 from .workflow import Workflow
+from .active_models import select_active_models
 from .runtime_config import resolve_config
 from .run_recovery import failure_hint
 
@@ -11,7 +12,7 @@ EXPECTED=(OSError,ValueError,RuntimeError,ImportError)
 
 def open_workflow(root):
     try:
-        w=Workflow(root,freeze=False)
+        w=select_active_models(Workflow(root,freeze=False))
         print('Run:',w.cfg['run_name'],'| smoke:',w.cfg['smoke'],'| dev:',len(w.dev),'| pilot:',len(w.pilot))
         for issue in w.readiness():print('설정 확인:',issue)
         expected=w.root.parent/'.venv'

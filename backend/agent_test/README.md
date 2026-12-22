@@ -1,5 +1,12 @@
 # Multi-Agent 통합 평가기
 
+## Reflection 통합 실행 (현재 메뉴)
+
+`python -m agent_test.run`에서 6번 Reflection, 7번 Final Advice, 8번 E2E, 9번 전체 독립 평가, 10번 골든셋/평가기 검증을 선택한다. 아래 과거 버전의 메뉴 번호는 이력이다.
+
+`python -m agent_test.run --agent reflection_agent --mode fixture` / `--mode live`로 실행하며 `--quick`, `--case`, `--list`, `--failed-only`, `--compare`를 지원한다. `--all`은 E2E를 제외한 7개 독립 Agent를 평가한다. auto는 Reflection에 live를 선택한다. 35건(Fixture)/33건(Live)을 같은 원본 골든셋에서 읽고, Reflection 전용 채점/정밀도/재현율/안전성 계약을 유지한다. 별도 Judge나 공통 가중치 점수는 적용하지 않는다. 통합 결과는 중앙 reports의 동일 실행 폴더에 저장하고 Reflection을 포함한 실행의 ZIP을 생성한다. 자세한 진단은 reflection_agent/summary.md 및 metrics.json, results.json에서 확인한다. 단독 CLI도 유지된다.
+
+
 v1 이력 — 호환성 대조 기준: MLE Final 프로젝트 main commit `5afd489fe961b51946abaf06623542cb371aedbb` (2026-12-14 09:32 KST), tree `a8469ba7d50fa844b7a5e4be1e4bf6cd90f6f4b1`. 기존 평가기에서 변경된 파일 10개의 Git blob을 대조하여 main의 미사용 import 정리를 보존했다. 운영 에이전트 진입점 및 검수 계약은 소스 대조 기준이며 실환경 통합 실행은 별도 검증이 필요하다.
 
 v1 로그 패치는 기존 `backend/agent_test`의 14개 파일만 추가 또는 갱신한다. 골든셋, 평가 기준 및 기존 결과를 덮어쓰지 않는다. 기존 `backend/agent`, `backend/tests`, 데이터, 환경변수, CI/CD 및 의존성은 수정하지 않는다. v1은 기존 Supervisor/Fund 평가기와 E2E 실행기를 재사용하며, 나머지는 실제 운영 진입점에 연결하는 평가 어댑터이다.
@@ -124,12 +131,12 @@ v1 초기 패키지에는 27개 케이스가 들어 있었다. v2의 추가 범�
 | 정책 | 4 | 기존 E2E 정책 참고 예시 1개 기본 제공 | 조건·비교 가능한 지원금·미확인·결과 없음 |
 | Fund | 1 | 기존 전체 Fund 골든셋 (중복 F-02 제외) | 도구 선택/실제 계산/근거 계약 |
 | Final Advice | 3 | 기존 가상 State fixture | 최적 추천, 계산 설명, 검색 결과 없음 |
-| E2E | 1 | Q1~Q9 CSV | 기존 실제 상담 및 신규 기억 연계 목표 |
+| E2E | 1 | Q1~Q9 v1 CSV는 사용 종료; v2는 독립 API 실행·사람 검수 | 실제 상담 및 신규 기억 연계 목표 |
 
 기존 데이터 파일 위치:
 - `agent/supervisor/testing/eval_cases.json`
 - `agent/node_agents/fund_agent/testing/eval_cases.json`
-- 저장소 루트 `data/evaluation/e2e_golden_cases.csv` (또는 backend 아래 동일 경로)
+- 저장소 루트 `data/evaluation/e2e_golden_cases_v2.csv` (신규 Q1~Q9 API E2E). 기존 v1 CSV와 결과는 `data/evaluation/archive/e2e_v1/`에 보존하며 신규 평가에 사용하지 않는다.
 
 `golden_set/questions.json`은 입력, `answers.json`은 기대값이다. 모든 기존/신규/카탈로그 사례는 이 두 파일에 통합한다. 별도 `imported_*`/`catalog_*` 파일은 만들지 않는다. 원본 테스트와 CSV는 참고 자료로 유지하되 자동으로 가져오지 않는다. 이전 가져오기 manifest는 마이그레이션 백업에 보존한다. 새 사례는 `case_id`를 기준으로 질문과 정답을 함께 추가한다. 골든셋은 `case_id`가 일치해야 한다. 새 케이스는 질문과 정답을 함께 추가한다. `draft`, `review_required`, `approved`, `frozen`, `deprecated` 상태를 지원한다. 승인 전 결과는 참고 자료이며 공식 KPI에 포함하지 않는다. 초기 승인 표시는 제공된 규칙 기반 예제/기존 기준의 채점 허용을 의미하며 팀의 공식 검수 완료를 의미하지 않는다.
 

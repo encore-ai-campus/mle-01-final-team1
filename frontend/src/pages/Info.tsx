@@ -1,159 +1,98 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Building, Coins, ExternalLink, Home, Landmark, Loader2, MessageCircle, PiggyBank, Search, SlidersHorizontal } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { DATA_INFO, DATA_VERSION, infoItems, type InfoCategory, type InfoItem } from '../data/mock'
-import { matchPolicy } from '../data/match'
-import { useStore } from '../store'
-import { Drawer, FreshBadge, MatchBadge, MatchIcon, Notice } from '../components/ui'
 
 // SCR-005 금융 정보 (FR-006, FR-009, FR-010, FR-017 / NFR-005)
-const cats: { key: 'all' | InfoCategory; label: string; icon: typeof PiggyBank; c: string; bg: string }[] = [
-  { key: 'all', label: '전체', icon: Landmark, c: 'var(--text)', bg: 'var(--gray-soft)' },
-  { key: 'deposit', label: '정기예금', icon: Coins, c: 'var(--teal)', bg: 'var(--teal-soft)' },
-  { key: 'saving', label: '적금', icon: PiggyBank, c: 'var(--primary)', bg: 'var(--primary-soft)' },
-  { key: 'loan', label: '전세자금대출', icon: Home, c: 'var(--pink)', bg: 'var(--pink-soft)' },
-  { key: 'policy', label: '청년정책', icon: Building, c: 'var(--green)', bg: 'var(--green-soft)' },
-]
+// 목록은 게시판형 표. 레퍼런스: 금융상품한눈에 상품 비교 목록, 온통청년 정책 목록
+export const catLabel: Record<InfoCategory, string> = { deposit: '정기예금', saving: '적금', loan: '전세자금대출', policy: '청년정책' }
+const tabs: ('all' | InfoCategory)[] = ['all', 'saving', 'deposit', 'loan', 'policy']
+const PAGE = 12
+
+export const condValue = (i: InfoItem, prefix: string) => i.conditions.find((c) => c.label.startsWith(prefix))?.value ?? ''
+
+export function keyFigure(i: InfoItem) {
+  if (i.category === 'policy') return condValue(i, '신청기간') || i.status || ''
+  if (i.category === 'loan') return i.conditions.find((c) => /금리/.test(c.label))?.value || i.highlight
+  const base = i.conditions.find((c) => c.label.startsWith('기본금리'))
+  return base ? `${base.value} (${base.label.replace(/^기본금리\s*/, '').replace(/[()]/g, '')})` : i.highlight
+}
 
 export default function InfoPage() {
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const nav = useNavigate()
-  const { profile } = useStore()
-  const [cat, setCat] = useState<'all' | InfoCategory>((params.get('cat') as InfoCategory) || 'all')
-  const [q, setQ] = useState('')
+  const cat = (params.get('cat') as InfoCategory | null) || 'all'
+  const [q, setQ] = useState(params.get('q') || '')
   const [onlyOpen, setOnlyOpen] = useState(false)
-  const [showFilter, setShowFilter] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [detail, setDetail] = useState<InfoItem | null>(null)
-
-  useEffect(() => { setLoading(true); const t = setTimeout(() => setLoading(false), 300); return () => clearTimeout(t) }, [cat, q, onlyOpen])
+  const [page, setPage] = useState(1)
 
   const list = useMemo(() => infoItems.filter((i) =>
     (cat === 'all' || i.category === cat) &&
     (!onlyOpen || i.status !== '마감') &&
     (!q || (i.name + i.summary + i.provider + i.tags.join()).toLowerCase().includes(q.trim().toLowerCase())),
   ), [cat, q, onlyOpen])
-  const stale = infoItems.filter((i) => i.freshness !== 'ok')
-  const profileAge = Number.isFinite(profile.age) ? `만 ${profile.age}세` : '나이 정보 없음'
-  const profileRegion = profile.region || '지역 정보 없음'
+  const pages = Math.max(1, Math.ceil(list.length / PAGE))
+  const shown = list.slice((page - 1) * PAGE, page * PAGE)
+  const figHead = cat === 'policy' ? '신청 기간' : cat === 'all' ? '기본금리 · 신청 기간' : cat === 'loan' ? '금리' : '기본금리'
 
   return (
     <div className="page">
       <div className="page-head">
         <div>
-          <h1 className="page-title">금융 정보</h1>
-          <p className="page-sub">금융상품한눈에·온통청년 데이터에서 고른 예금·적금·전세대출·청년정책이에요. 공식 출처와 공시 기준일을 함께 보여드려요.</p>
+          <h1 className="page-title">금융상품·청년정책</h1>
+          <p className="page-sub">금융상품한눈에·온통청년 공시 자료예요. 제목을 누르면 상세 페이지로 이동해요.</p>
         </div>
-        <span className="badge b-gray">{DATA_VERSION} · 원천 {DATA_INFO.datasets.reduce((a, d) => a + d.records, 0).toLocaleString()}건 중 {infoItems.length}건</span>
+        <span className="xs faint">{DATA_VERSION} · 원천 {DATA_INFO.datasets.reduce((a, d) => a + d.records, 0).toLocaleString()}건 중 {infoItems.length}건 표시</span>
       </div>
 
-      <div className="card" style={{ padding: 14 }}>
-        <div className="row wrap" style={{ gap: 10 }}>
-          <div className="input-wrap" style={{ flex: 1, minWidth: 220 }}>
-            <Search size={16} style={{ position: 'absolute', left: 13, top: 13, color: 'var(--text-3)' }} />
-            <input className="input" style={{ paddingLeft: 38 }} placeholder="상품·정책·기관 검색 (예: 적금, 월세, 우리은행)" value={q} onChange={(e) => setQ(e.target.value)} aria-label="금융 정보 검색" />
-          </div>
-          <button className={`btn ${showFilter ? 'btn-primary' : ''}`} onClick={() => setShowFilter((s) => !s)}><SlidersHorizontal size={15} />조건 필터</button>
-        </div>
-        {showFilter && (
-          <div className="row wrap" style={{ gap: 14, marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
-            <label className="row small" style={{ gap: 6, cursor: 'pointer' }}><input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />모집중·상시만 보기</label>
-            <span className="small faint">· 청년정책은 내 프로필({profileAge} · {profileRegion})과 조건 일치 여부를 상세에서 보여드려요</span>
-          </div>
-        )}
-      </div>
-
-      <div className="row wrap" style={{ gap: 8, margin: '16px 0' }}>
-        {cats.map((c) => (
-          <button key={c.key} className={`chip row`} onClick={() => setCat(c.key)} style={{ gap: 6, ...(cat === c.key ? { background: 'var(--text)', color: 'var(--bg-elev)', borderColor: 'transparent' } : {}) }}>
-            <c.icon size={14} />{c.label}
-            <span className="faint" style={{ color: cat === c.key ? 'inherit' : undefined, opacity: 0.7 }}>{c.key === 'all' ? infoItems.length : infoItems.filter((i) => i.category === c.key).length}</span>
+      <div className="tabs-line" role="tablist">
+        {tabs.map((t) => (
+          <button key={t} role="tab" aria-selected={cat === t} className={cat === t ? 'on' : ''} onClick={() => { setParams(t === 'all' ? {} : { cat: t }); setPage(1) }}>
+            {t === 'all' ? '전체' : catLabel[t]}<span className="cnt">{t === 'all' ? infoItems.length : infoItems.filter((i) => i.category === t).length}</span>
           </button>
         ))}
       </div>
 
-      {stale.length > 0 && cat === 'all' && !q && (
-        <div style={{ marginBottom: 16 }}><Notice tone="warn">{stale.length}건은 공시가 끝났거나 신청이 마감된 정보예요. 상세 화면에서 원문을 꼭 확인해 주세요.</Notice></div>
-      )}
-
-      {loading ? (
-        <div className="empty"><Loader2 className="spin" /></div>
-      ) : list.length === 0 ? (
-        <div className="card empty"><Search size={26} /><div style={{ marginTop: 8, color: 'var(--text)', fontWeight: 650 }}>검색 결과가 없어요</div><div className="small">다른 키워드나 카테고리로 찾아보세요.</div></div>
-      ) : (
-        <div className="grid g3">
-          {list.map((i) => {
-            const c = cats.find((x) => x.key === i.category)!
-            return (
-              <button key={i.id} className="card" style={{ textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 12 }} onClick={() => setDetail(i)}>
-                <div className="row between">
-                  <div className="icon-tile" style={{ background: c.bg, color: c.c }}><c.icon size={18} /></div>
-                  <div className="row" style={{ gap: 6 }}>
-                    {i.status && <span className={`badge ${i.status === '마감' ? 'b-gray' : i.status === '모집중' ? 'b-blue' : 'b-teal'}`}>{i.status}</span>}
-                    <FreshBadge f={i.freshness} />
-                  </div>
-                </div>
-                <div>
-                  <div className="xs faint">{i.provider}</div>
-                  <div style={{ fontWeight: 700, fontSize: 16.5 }}>{i.name}</div>
-                  <div className="small muted" style={{ marginTop: 4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{i.summary}</div>
-                </div>
-                <div style={{ fontWeight: 700, color: c.c }} className="num">{i.highlight}</div>
-                <div className="row wrap" style={{ gap: 4 }}>{i.tags.map((t) => <span key={t} className="badge b-gray" style={{ height: 22 }}>{t}</span>)}</div>
-                <div className="row between xs faint" style={{ marginTop: 'auto', paddingTop: 10, borderTop: '1px solid var(--border)' }}>
-                  <span>출처 {i.source.name}</span><span className="num">기준일 {i.baseDate}</span>
-                </div>
-              </button>
-            )
-          })}
+      <div className="board-wrap">
+        <div className="board-toolbar">
+          <span className="small muted">총 <b style={{ color: 'var(--text)' }}>{list.length}</b>건</span>
+          <label className="row small" style={{ gap: 6, cursor: 'pointer', marginLeft: 8 }}><input type="checkbox" checked={onlyOpen} onChange={(e) => { setOnlyOpen(e.target.checked); setPage(1) }} style={{ accentColor: 'var(--primary)' }} />마감 제외</label>
+          <div className="input-wrap" style={{ marginLeft: 'auto', width: 300, maxWidth: '100%' }}>
+            <Search size={15} style={{ position: 'absolute', left: 11, top: 11, color: 'var(--text-3)' }} />
+            <input className="input" style={{ paddingLeft: 34, height: 36 }} placeholder="상품·정책·기관 검색" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} aria-label="금융 정보 검색" />
+          </div>
         </div>
-      )}
-
-      <Drawer open={!!detail} onClose={() => setDetail(null)}>
-        {detail && (
-          <div className="stack" style={{ gap: 18 }}>
-            <div>
-              <div className="row" style={{ gap: 6, marginBottom: 8 }}>
-                {detail.status && <span className="badge b-blue">{detail.status}</span>}
-                <FreshBadge f={detail.freshness} />
-              </div>
-              <div className="small faint">{detail.provider}</div>
-              <h2 style={{ margin: '2px 0 6px', fontSize: 24, letterSpacing: '-0.03em' }}>{detail.name}</h2>
-              <p className="muted" style={{ margin: 0 }}>{detail.summary}</p>
-            </div>
-            {detail.freshness !== 'ok' && <Notice tone="warn">{detail.status === '마감' ? '신청기간이 끝난 정책이에요. 새 공고가 있는지 공식 출처에서 확인하세요.' : '공시 기간이 끝난 정보예요. 최신 공시를 확인하세요.'}</Notice>}
-            {detail.category === 'policy' && (
-              <div className="card-flat" style={{ padding: 14 }}>
-                <div style={{ fontWeight: 650, marginBottom: 6 }}>내 조건과 비교</div>
-                {matchPolicy(detail.id, profile).map((r) => (
-                  <div key={r.label} className="row between small" style={{ padding: '5px 0', borderBottom: '1px dashed var(--border)' }}>
-                    <span className="row" style={{ gap: 7 }}><MatchIcon m={r.m} />{r.label}{r.note && <span className="faint">· {r.note}</span>}</span>
-                    <MatchBadge m={r.m} />
-                  </div>
-                ))}
-                <div className="xs faint" style={{ marginTop: 6 }}>신청 가능 여부를 확정하지 않아요. 최종 자격은 운영기관 심사로 결정돼요.</div>
-              </div>
-            )}
-            <div className="card-flat" style={{ padding: 4 }}>
-              <table className="table">
-                <tbody>{detail.conditions.map((c) => <tr key={c.label}><td className="muted" style={{ width: 130 }}>{c.label}</td><td style={{ fontWeight: 600, whiteSpace: 'pre-line' }}>{c.value}</td></tr>)}</tbody>
-              </table>
-            </div>
-            <div>
-              <div style={{ fontWeight: 650, marginBottom: 6 }}>주의사항</div>
-              <ul className="muted small" style={{ margin: 0, paddingLeft: 18 }}>{detail.cautions.map((c) => <li key={c}>{c}</li>)}</ul>
-            </div>
-            <div className="card-flat" style={{ padding: 16, background: 'var(--bg-sunken)' }}>
-              <div className="row between small"><span className="muted">공식 출처</span><b>{detail.source.name}</b></div>
-              <div className="row between small" style={{ marginTop: 6 }}><span className="muted">근거</span><span>{detail.source.doc}</span></div>
-              <div className="row between small" style={{ marginTop: 6 }}><span className="muted">{detail.category === 'policy' ? '정책 갱신일' : '공시 시작일'}</span><span className="num">{detail.baseDate}</span></div>
-              {detail.category !== 'policy' && <div className="row between small" style={{ marginTop: 6 }}><span className="muted">기관 제출일</span><span className="num">{detail.collectedAt}</span></div>}
-              <a href={detail.source.url} target="_blank" rel="noreferrer" className="btn btn-sm btn-block" style={{ marginTop: 12 }}>원문 보기 <ExternalLink size={13} /></a>
-            </div>
-            <button className="btn btn-primary btn-lg" onClick={() => nav('/chat?q=' + encodeURIComponent(`${detail.name} 나한테 맞는지 알려줘`))}><MessageCircle size={16} />이 정보로 상담하기</button>
+        <table className="board">
+          <thead>
+            <tr>
+              <th className="c hide-sm" style={{ width: 56 }}>번호</th>
+              <th style={{ width: 110 }}>구분</th>
+              <th>상품·정책명</th>
+              <th style={{ width: 200 }}>{figHead}</th>
+              <th className="c" style={{ width: 80 }}>상태</th>
+              <th className="hide-sm" style={{ width: 110 }}>기준일</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.length === 0 && <tr><td colSpan={6} className="c muted" style={{ padding: 40 }}>검색 결과가 없어요. 다른 키워드로 찾아보세요.</td></tr>}
+            {shown.map((i, n) => (
+              <tr key={i.id} onClick={() => nav(`/info/${encodeURIComponent(i.id)}`)}>
+                <td className="c num hide-sm">{list.length - ((page - 1) * PAGE + n)}</td>
+                <td><span className="tag-txt">{catLabel[i.category]}</span></td>
+                <td className="t-title">{i.name}<small>{i.provider}</small></td>
+                <td className="num" style={{ fontWeight: i.category === 'policy' ? 400 : 650, color: i.category === 'policy' ? 'var(--text-2)' : 'var(--text)', whiteSpace: 'normal' }}>{keyFigure(i)}</td>
+                <td className="c"><span className="tag-txt" style={{ color: i.status === '마감' ? 'var(--text-3)' : i.status === '모집중' ? 'var(--primary)' : undefined }}>{i.status ?? '-'}</span></td>
+                <td className="num hide-sm">{i.baseDate}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {pages > 1 && (
+          <div className="pager">
+            {Array.from({ length: pages }, (_, k) => k + 1).map((p) => <button key={p} className={p === page ? 'on' : ''} onClick={() => setPage(p)}>{p}</button>)}
           </div>
         )}
-      </Drawer>
+      </div>
     </div>
   )
 }

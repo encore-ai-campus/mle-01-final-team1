@@ -63,6 +63,22 @@ def _coverage_area(attrs):
     return 0 if len(set(codes)) >= POLICY_NATIONWIDE_REGION_MIN else 1
 
 
+def residence_unknown(profile, spec):
+    """프로필에 시도·시군구가 없고 검색 계획에도 대상 지역이 없는 추천 검색이면 True.
+
+    이름을 지정한 조회(targets)는 그 정책을 찾는 것이라 해당하지 않는다."""
+    basic = (profile or {}).get('basic_profile') or {}
+    return (not (basic.get('region_sido') or basic.get('region_sigungu'))
+            and not (spec.get('retrieval') or {}).get('target_regions') and not spec.get('targets'))
+
+
+def local_only_policy(attrs, policy_id):
+    """적용 지역이 전국형 기준(200곳) 미만인 지역 한정 정책. 지역 코드가 없으면 판단하지 않는다."""
+    codes = attrs.get('region_codes')
+    return (isinstance(codes, list) and bool(codes) and _coverage_area(attrs) == 1
+            and policy_id not in VERIFIED_NATIONWIDE_POLICIES)
+
+
 def _local_with_unknown_residence(attrs):
     codes = attrs.get('region_codes')
     return attrs.get('region_match') is None and isinstance(codes, list) and bool(codes) and _coverage_area(attrs) == 1

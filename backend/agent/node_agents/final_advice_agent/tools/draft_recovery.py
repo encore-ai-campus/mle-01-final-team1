@@ -11,6 +11,7 @@ import re
 from copy import deepcopy
 
 from ..contracts import AdviceContractError
+from ..individual_advice.candidate_authority import validate_authority_text
 from .input_conditions import (draft_item, has_draft_ref, input_refs_in_literal,
                                period_ref, scenario_ref, repair_input_attribution)
 from .metric_display import primary_metric_keys
@@ -52,6 +53,7 @@ def _safe_section(resolved, section, index):
         return False
     try:
         for part, limit in (('title', 160), ('body', 6000)):
+            validate_authority_text(resolved, section[part], field=f'sections[{index}].{part}')
             _section_text(resolved, section[part], keys, field=f'sections[{index}].{part}',
                           max_len=limit, title=part == 'title')
     except AdviceContractError:
@@ -75,7 +77,8 @@ def _permitted(exc, *, summary=False):
     if code == 'UNREFERENCED_NUMBER_LINK_OR_TOKEN':
         return reason == 'unreferenced_number' or (summary and reason == 'malformed_token')
     if code == 'INVALID_DRAFT_TEXT':
-        return reason in ('empty_or_too_long', 'expanded_text_too_long')
+        return reason in ('empty_or_too_long', 'expanded_text_too_long',
+                          'unauthorized_candidate_or_strategy_decision')
     return code in ('METRIC_LABEL_CONFLICT', 'INPUT_SCOPE_MISMATCH', 'INPUT_PROVENANCE_MISMATCH',
                     'GOAL_SCOPE_MISMATCH', 'COMPARISON_PROSE_MISMATCH',
                     'UNVERIFIED_PERSONAL_ELIGIBILITY', 'UNSUPPORTED_LOAN_CATALOG_CLAIM') or (
@@ -193,6 +196,7 @@ def _section_replacement(resolved, keys):
 
 
 def _validate_piece(resolved, value, keys, field, *, title=False, summary=False):
+    validate_authority_text(resolved, value, field=field)
     return _section_text(resolved, value, keys, field=field,
                          max_len=1200 if summary else (160 if title else 6000),
                          title=title, kinds=SUMMARY_KINDS if summary else None,

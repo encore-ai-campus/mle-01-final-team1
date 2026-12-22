@@ -6,14 +6,15 @@ import json
 import zipfile
 from .primary_data import read_json, write_json, coverage, hash_value, LEARNED_PROMPT, ROUTES, ids, adapter_digest
 
-STAGES=['00_environment','01_model_benchmark','02_training_experiment','03_final_training','04_final_test','05_result_analysis']
+STAGES=['00_environment','01_model_benchmark','02_training_experiment','03_final_training','04_final_test','05_result_analysis','06_hf_upload']
 PURPOSES=[
  'Environment, dataset integrity and coverage. No held-out questions or predictions are used for selection.',
  'Catalog-aware comparison on identical dev rows and confirmation of local shortlist; OpenAI is a reference.',
  'Learn ID mapping without template descriptions. Common LoRA16 pilot, then rank/precision ablation.',
  'Train the frozen choice from the original base on all train rows. Completion-only SFT, no catalog at inference.',
  'Held-out synthetic test and separate official oracle projection. No model selection after viewing these results.',
- 'Summarize measured outcomes, matched-precision learning effect and deployment comparison; export adapter only.'
+ 'Summarize measured outcomes, matched-precision learning effect and deployment comparison; export adapter only.',
+ 'Preview or upload the evaluated LoRA to a new private Hugging Face model repository.'
 ]
 
 
@@ -111,6 +112,29 @@ def stage_report(w,stage):
     if i in (2,3,4,5):
         choice=_maybe(w.out/'final_choice.json');data['choice']=choice
         lines+=['','## Final choice',_cell(choice or 'Not confirmed')]
+    if i==2:
+        from .primary_data import hash_file
+        for path in sorted((w.out/'diagnostics').glob('*/summary.json')):
+            name=path.parent.name
+            manifest=_maybe(path.parent/'diagnostic_manifest.json')
+            if not manifest or manifest.get('diagnostic_only') is not True:
+                continue
+            if (manifest.get('parent_experiment_sha256')!=hash_file(w.out/'experiment.json')
+                    or manifest.get('choice')!=choice):
+                notes.append(f'{name} 진단의 원본 실험 또는 모델 선택이 달라 제외했습니다.')
+                continue
+            result=read_json(path)
+            data.setdefault('overfit_diagnostics',{})[name]=result
+            loss=result['loss']
+            cfg=result['config']
+            lines+=['',f'## Overfit Test · {name}', '',
+                    f"**{result['diagnosis']['status']}** · {result['model']} / {result['method']} · Train {result['n']}건 · {loss['logged_steps']}/{cfg['pilot_max_steps']} steps",
+                    '', '동일한 학습 샘플로 원본 모델과 진단용 어댑터를 비교했습니다. 새 질문에 대한 일반화 성능은 Dev에서 별도로 확인해야 합니다. 모델 선정에는 반영하지 않습니다.',
+                    '', f"Train loss 첫 기록 {_cell(loss['first_logged_train_loss'])} → 마지막 기록 {_cell(loss['last_logged_train_loss'])}",
+                    '', '### 학습 전후 비교', '',
+                    '비율은 0~1로 표시하며 missed_ids와 extra_ids는 개수입니다.', '']
+            lines+=_table(result['comparison'],['metric','before','after','change'])
+            lines+=['',f'[진단 상세 JSON](../diagnostics/{name}/summary.json) · [비교 CSV](../diagnostics/{name}/comparison.csv)']
     if i in (3,5):
         t=_maybe(w.out/'final/training_result.json');data['training']=t
         lines+=['','## Full training']+_table([t] if t else [],['train_n','dev_n','train_seconds','peak_reserved_gib','best_eval_loss','trainable_parameters','mean_train_tokens','max_train_tokens'])

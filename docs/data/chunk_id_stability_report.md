@@ -1,6 +1,6 @@
 # Chunk ID 안정성 점검 결과
 
-점검 대상은 전체 `data/evaluation/chunks/v1/chunks.jsonl`과 Neo4j 대조용 부분 샘플이다. 같은 원천 레코드는 `rate_option_id`, `policy_id`, `product_id`로 매칭했다.
+점검 대상은 전체 `data/chunks/v1/chunks.jsonl`과 Neo4j 대조용 부분 샘플이다. 같은 원천 레코드는 `rate_option_id`, `policy_id`, `product_id`로 매칭했다.
 
 ## 확인 결과
 

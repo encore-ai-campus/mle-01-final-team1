@@ -1,7 +1,7 @@
 {
-  "run_name": "smoke_v2_01",
-  "smoke": true,
-  "openai_model": "",
+  "run_name": "full_v2_01",
+  "smoke": false,
+  "openai_model": "gpt-6-luna",
   "openai_reasoning_effort": null,
   "openai_temperature": null,
   "openai_strict_additional": true,
@@ -9,9 +9,9 @@
   "seed": 42,
   "max_length": 8192,
   "max_new_tokens": 192,
-  "dev_limit": 12,
-  "pilot_train_limit": 32,
-  "pilot_max_steps": 2,
+  "dev_limit": null,
+  "pilot_train_limit": 600,
+  "pilot_max_steps": -1,
   "pilot_epochs": 1,
   "final_epochs": 3,
   "batch_size": 1,
@@ -20,6 +20,8 @@
   "lora_dropout": 0.05,
   "top_k": 2,
   "gpu_hourly_usd": null,
-  "license_reviewed": [],
+  "license_reviewed": [
+    "gemma4"
+  ],
   "checkpoint_steps": 50
 }

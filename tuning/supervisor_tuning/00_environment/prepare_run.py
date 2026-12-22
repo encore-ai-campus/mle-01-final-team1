@@ -13,6 +13,7 @@ from urllib.error import HTTPError,URLError
 ROOT=Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:sys.path.insert(0,str(ROOT))
 from engine.primary_data import read_json
+from engine.active_models import active_models, select_active_models
 from engine.runtime_config import resolve_config,env_setting,save_config,config_issues
 from engine.run_recovery import failure_hint
 from engine.workflow import Workflow,validate_config,code_fingerprints
@@ -61,7 +62,7 @@ def configure(root,args):
         else:print('No new API key supplied; existing key (if any) retained.')
     os.chmod(env,0o600)
     models=read_json(root/'configs/models.json')
-    for spec in models:
+    for spec in active_models(root, models):
         if spec.get('license_review') and spec['key'] not in cfg['license_reviewed']:
             print('Review model terms and access:', 'https://huggingface.co/'+spec['id'])
             if input(f"Have you reviewed/accepted the terms for {spec['key']}? [y/N]: ").strip().lower()=='y':
@@ -96,7 +97,7 @@ def main(argv=None):
         print('Python:',sys.executable,'| HF_HOME:',init_hf_home(ROOT))
         print('Workspace free GiB:',round(shutil.disk_usage(ROOT).free/2**30,1))
         if args.configure:configure(ROOT,args)
-        w=Workflow(ROOT,freeze=False)
+        w=select_active_models(Workflow(ROOT,freeze=False))
         print('Dataset audit:',w.audit,'| run:',w.cfg['run_name'],'| model:',w.cfg['openai_model'] or '(missing)')
         warnings=w.readiness()
         for issue in warnings:print('ACTION REQUIRED:',issue)

@@ -15,6 +15,7 @@ from unittest.mock import Mock, patch
 from engine.local_model import hub_token
 from engine.primary_data import read_json, write_json
 from engine.reports import STAGES
+from selection_v2.workflow import STAGES as V2_STAGES
 from engine.workflow import ROOT, code_fingerprints, Workflow
 
 prepare = importlib.import_module('00_environment.prepare_run')
@@ -23,9 +24,9 @@ prepare = importlib.import_module('00_environment.prepare_run')
 class LayoutTests(unittest.TestCase):
     def test_stage_paths_and_report_names(self):
         notebooks = sorted(ROOT.glob('[0-9][0-9]_*/*.ipynb'))
-        self.assertEqual([p.stem for p in notebooks], STAGES)
+        self.assertEqual([p.stem for p in notebooks], STAGES + V2_STAGES)
         self.assertFalse(list(ROOT.glob('*.ipynb')))
-        self.assertEqual(len(STAGES), 6)
+        self.assertEqual(len(STAGES + V2_STAGES), 10)
         for p in notebooks:
             self.assertEqual(p.parent.name, p.stem)
             nb = json.loads(p.read_text(encoding='utf-8'))
@@ -39,11 +40,12 @@ class LayoutTests(unittest.TestCase):
 
     def test_public_and_gated_token_policy_in_access_check(self):
         models = read_json(ROOT/'configs/models.json')
-        stub = SimpleNamespace(audit={},cfg={'run_name':'test','openai_model':'mock','license_reviewed':['gemma4']},models=models,readiness=lambda:[])
+        stub = SimpleNamespace(root=ROOT,audit={},cfg={'top_k':2,'run_name':'test','openai_model':'mock','license_reviewed':['gemma4']},models=models,readiness=lambda:[])
         download = Mock(return_value='config.json')
         with patch.object(prepare,'Workflow',return_value=stub), patch.object(prepare,'init_hf_home',return_value='/mock/cache'), patch.dict(sys.modules,{'huggingface_hub':SimpleNamespace(hf_hub_download=download)}), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(prepare.main(['--hf-check']),0)
-        self.assertEqual([c.kwargs['token'] for c in download.call_args_list],[False,False,True])
+        self.assertEqual([c.kwargs['token'] for c in download.call_args_list],[False,False])
+        self.assertEqual(list(stub.model_map), ['qwen4', 'qwen8'])
         self.assertEqual([hub_token(m) for m in models],[False,False,True])
 
     def test_revision_resolution_uses_same_token_policy(self):

@@ -2,7 +2,7 @@ from __future__ import annotations
 import os, sys, importlib, subprocess, time
 from datetime import datetime, timezone, timedelta
 from uuid import uuid4
-from .schema import AGENTS, ROOT, REPO, read, write, digest, load_cases, load_metrics, safe_json
+from .schema import AGENTS, REFLECTION_AGENT, ROOT, REPO, read, write, digest, load_cases, load_metrics, safe_json
 from .report import classify, report, record
 from .options import NeedsLive, NotSupported
 from .trace import TraceWriter, write_index
@@ -42,7 +42,12 @@ def previous(agent,mode):
             if (isinstance(m,dict) and m.get('agent')==agent and m.get('mode')==mode
                     and isinstance(m.get('run_id'),str) and m['run_id']
                     and (p.parent/'results.json').is_file()):
-                found.setdefault(m['run_id'], (p.parent,m))
+                key=m['run_id']
+                if agent==REFLECTION_AGENT:
+                    from ..reflection_agent.suite import history_key
+                    if m.get('status') in {'selection_error','no_cases'}:continue
+                    key=history_key(key)
+                found.setdefault(key, (p.parent,m))
         except (OSError,ValueError):continue
     for run_id in sorted(found,reverse=True):
         yield found[run_id]
@@ -58,7 +63,10 @@ def select_cases(agent,mode,*,ids=None,quick=False,failed_only=False,include_mul
         prior=next(previous(agent,mode),None)
         if not prior:raise ValueError('No previous run for this mode')
         rows=read(prior[0]/'results.json')
-        failed={r['case_id'] for r in rows if r['status'] in {'failed','execution_error'} or r.get('evaluation_issue') == 'fixture_blocked' or r.get('diagnostic_status')=='failed' or r.get('failed_checks') or (r.get('observations') or {}).get('judge_status') in {'review','error','unavailable'}}
+        if agent==REFLECTION_AGENT:
+            failed={r['case_id'] for r in rows if r['status']!='passed'}
+        else:
+            failed={r['case_id'] for r in rows if r['status'] in {'failed','execution_error'} or r.get('evaluation_issue') == 'fixture_blocked' or r.get('diagnostic_status')=='failed' or r.get('failed_checks') or (r.get('observations') or {}).get('judge_status') in {'review','error','unavailable'}}
         cases=[c for c in cases if c['case_id'] in failed]
     if quick:cases=cases[:3]
     return cases
@@ -85,7 +93,30 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
     summaries={}; stopped=False; sha=commit()
     for agent in agents:
         mode=actual_modes[agent]
-        opts=replace(requested_opts,mode=mode,judge=requested_opts.judge and mode=='live' and agent!='supervisor')
+        opts=replace(requested_opts,mode=mode,judge=requested_opts.judge and mode=='live' and agent not in ('supervisor',REFLECTION_AGENT))
+        if agent==REFLECTION_AGENT:
+            from ..reflection_agent.suite import run_registered
+            out=report_dir/agent
+            _OFFLINE=opts.mode=='fixture'
+            try:
+                try:
+                    cases=select_cases(agent,opts.mode,ids=ids,quick=quick,failed_only=failed_only,include_multi=include_multi)
+                except Exception as exc:
+                    print(f'[{agent}] case selection error: {exc}',flush=True)
+                    summaries[agent]=run_registered(out,[],opts,run_id=run_id,selection_error=type(exc).__name__)
+                else:
+                    print(f'\n[{agent}] {opts.mode} / {len(cases)} cases (native scoring)',flush=True)
+                    summaries[agent]=run_registered(out,cases,opts,run_id=run_id)
+            except KeyboardInterrupt:
+                stopped=True
+            finally:
+                _OFFLINE=False
+            stopped=stopped or summaries.get(agent,{}).get('run_status')=='interrupted'
+            write(report_dir/'summary.json',{'run_id':run_id,'mode':run_mode,'agent_modes':actual_modes,'commit':sha,'agents':summaries,'requested_agents':list(agents),'interrupted':stopped,'note':'Do not average heterogeneous agent KPIs; E2E is evaluated independently.'})
+            write_index(report_dir,run_id,summaries)
+            print('  JSON:',out,flush=True)
+            if stopped:break
+            continue
         snapshot_error=None
         snapshot_domain={'policy_agent':'policy','financial_product_agent':'product'}.get(agent)
         if snapshot_domain and mode=='live':
@@ -112,6 +143,11 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
             from .evaluation_budget import graph_budget_mode
             opts = replace(opts, judge=False, graph_budget_mode=graph_budget_mode(opts.graph_budget_mode))
         meta={'agent':agent,'mode':opts.mode,'run_id':run_id,'planned_cases':len(cases),'planned_official':sum(c['gold_status'] in {'approved','frozen'} for c in cases),'planned_judged_subset':sum(c['gold_status'] in {'approved','frozen'} and c.get('evaluation',{}).get('judgment_scope')=='judged_subset' for c in cases),'case_ids':[c['case_id'] for c in cases],'gold_hash':digest(cases),'metrics_hash':digest(config),'commit':sha,'baseline_tree':'633b832ba9882dabe07aca72f3a8bd09789a53fa','compatibility_base_commit':'67895d796e9b10297e1d3218addc0d2923528e94','evaluation_contract':{'supervisor':'agent_eval.v7_3_semantic_reuse','final_advice_agent':'agent_eval.v7_2_advice'}.get(agent,'agent_eval.v3'),'trace_level':opts.trace_level,'data_version_attestation':opts.data_version,'catalog_fingerprint':opts.catalog_fingerprint,'catalog_fingerprint_error':snapshot_error,'judge_enabled':opts.judge,'judge_model':opts.judge_model,'model_config':{k:os.getenv(k) for k in ('OPENAI_MODEL','SUPERVISOR_DECISION_MODEL','SUPERVISOR_PLANNING_MODEL','FUND_MODEL','FINAL_ADVICE_MODEL','FINAL_ADVICE_OPENAI_MODEL') if os.getenv(k)},'started_at':now(),'status':'running'}
+        if agent == 'final_advice_agent':
+            meta['evaluation_contract'] = config['evaluation_contract']
+            meta['source_identity'] = source_identity(REPO)
+            meta['judge_model'] = (opts.judge_model or os.getenv('EVAL_JUDGE_MODEL') or os.getenv('OPENAI_MODEL')) if opts.judge else None
+            meta['model_config'].update({k: os.getenv(k) for k in ('EVAL_JUDGE_MODEL',) if os.getenv(k)})
         if graph_suite:
             from ..e2e.graph_checks import VERSION
             from .evaluation_budget import graph_budget_settings
@@ -200,7 +236,7 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
                     with trace.bind(c['case_id']) as log:log.emit('case.unfinished','evaluation',data={'status':'not_run','reason':meta['status']},message='평가 결과 미확정',source='evaluation')
             with trace.bind() as log:log.emit('suite.end','end',data={'status':meta['status'],'recorded_cases':len(rows)},message=meta['status'],source='evaluation')
             trace.finish();meta['trace']=trace.info()
-            if agent == 'supervisor' or graph_suite:
+            if agent in {'supervisor', 'final_advice_agent'} or graph_suite:
                 end_identity = source_identity(REPO)
                 meta['source_identity_end'] = end_identity
                 start_digest = (meta.get('source_identity') or {}).get('source_sha256')
@@ -217,6 +253,9 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
     print('\n리포트 폴더:',report_dir,flush=True)
     print('종합 JSON:',report_dir/'summary.json',flush=True)
     if (report_dir/'summary.md').exists():print('읽기용 요약:',report_dir/'summary.md',flush=True)
+    if REFLECTION_AGENT in summaries:
+        from ..reflection_agent.run import archive_report
+        print('ZIP:',archive_report(report_dir),flush=True)
     return summaries
 
 
@@ -224,8 +263,19 @@ def compare(agent,mode):
     runs=list(previous(agent,mode))[:2]
     if len(runs)<2:return {'agent':agent,'status':'not_enough_runs'}
     (new,nm),(old,om)=runs; a=read(new/'metrics.json');b=read(old/'metrics.json')
+    if agent==REFLECTION_AGENT:
+        from ..reflection_agent.suite import compare_native
+        return compare_native(a,nm,b,om)
     same=all(nm.get(k)==om.get(k) for k in ('gold_hash','metrics_hash','data_version_attestation','judge_enabled','judge_model','mode','evaluation_contract','trace_level'))
     if agent == 'e2e':
         same = same and all(nm.get(k) == om.get(k) for k in ('graph_budget', 'catalog_fingerprint', 'model_config'))
+    if agent == 'final_advice_agent':
+        same = same and nm.get('model_config') == om.get('model_config') and not (
+            nm.get('source_changed_during_run') or om.get('source_changed_during_run'))
     common=set(a.get('metrics',{}))&set(b.get('metrics',{}));deltas={k:{'old':b['metrics'][k],'new':a['metrics'][k],'delta':a['metrics'][k]['mean']-b['metrics'][k]['mean']} for k in sorted(common) if a['metrics'][k]['n']==b['metrics'][k]['n']} if same else {}
-    return {'agent':agent,'old':om['run_id'],'new':nm['run_id'],'comparable':same,'metric_deltas':deltas,'note':'Only equal golden, metric policy, mode, snapshot and judge settings can be compared. Equal per-metric n is required.'}
+    result = {'agent':agent,'old':om['run_id'],'new':nm['run_id'],'comparable':same,'metric_deltas':deltas,'note':'Only equal golden, metric policy, mode, snapshot and judge settings can be compared. Equal per-metric n is required.'}
+    if agent == 'final_advice_agent':
+        from ..final_advice_agent.composition_evaluation import diagnostic_metric_deltas
+        result['diagnostic_metric_deltas'] = diagnostic_metric_deltas(read(old/'results.json'), read(new/'results.json')) if same else {}
+        result['diagnostic_note'] = 'Diagnostic only; each metric requires identical measured case IDs, not merely equal n.'
+    return result

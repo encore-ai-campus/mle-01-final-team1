@@ -172,6 +172,17 @@ def _grounded_quote(hit,check):
                                for t in hit.get('review_text',[]) if isinstance(t,dict))
 
 
+def organization_applicant(hit,item):
+    """선택기가 신청 주체를 기업·기관으로 판단하고 그 근거 인용이 실제 원문(또는 정책명)에 있으면 True.
+
+    인용이 원문에 없거나 형식이 틀리면 판단을 쓰지 않는다(후보를 유지한다).
+    """
+    a=item.get('applicant')
+    if not isinstance(a,dict) or a.get('type')!='organization': return False
+    quote=_norm_text(a.get('quote'))
+    return bool(quote) and (_grounded_quote(hit,a) or quote in _norm_text(hit.get('name')))
+
+
 def validate_constraint_checks(hit,item,spec,domain):
     """Structured conflicts take precedence; a text match needs a grounded quote.
 

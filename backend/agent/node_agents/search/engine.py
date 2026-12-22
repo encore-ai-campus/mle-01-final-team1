@@ -17,7 +17,7 @@ from agent.contracts.search_spec import (
     delegated, executable_request, merge_delegated,
 )
 from agent.contracts.retrieval import fact_matches_target
-from .validation import filter_and_order, enrich_policy_benefits, validate_facts, validate_constraint_checks
+from .validation import filter_and_order, enrich_policy_benefits, validate_facts, validate_constraint_checks, organization_applicant
 from .retrieval_stability import order_policy_hits, policy_amount_order_requested
 from .catalog_conditions import KEY as CATALOG_CONDITIONS, SCOPE as CATALOG_SCOPE, catalog_records, unresolved_eligibility, grounded_review_checks
 
@@ -90,6 +90,7 @@ def _check(condition: dict, profile: dict) -> str:
 
 
 POLICY_OPEN_ENDED_CHECK = "신청 종료일이 공시되지 않아 현재 모집 여부 확인 필요"
+POLICY_NO_VERIFIED_CHECK = "사용자 정보로 확인한 자격 조건이 없어 신청 요건 원문 확인 필요"
 
 
 def _eligibility(hit: dict, profile: dict) -> dict:
@@ -121,6 +122,11 @@ def _eligibility(hit: dict, profile: dict) -> dict:
         unknown.append("거주 지역 요건 확인 필요" + (f" (정책 대상 지역: {labels})" if labels else ""))
     if hit["availability"] in ("expired", "upcoming"):
         failed.append("신청 또는 판매 종료" if hit["availability"]=="expired" else "신청 또는 판매 시작 전")
+    if hit.get("domain") == "policy" and not failed and not unknown and not matched and not any(
+            r["field"] == "income_condition_note" and r["status"] == "no_restriction" for r in catalog_records(hit) or []):
+        # 나이·소득 등 사용자 정보와 대조한 조건이 없고 '조건 없음'이 명시되지도 않았으면
+        # (연령 표시 N + 소득 원문 미기재) '가능'으로 확정할 근거가 없다.
+        unknown.append(POLICY_NO_VERIFIED_CHECK)
     status = "ineligible" if failed else "needs_check" if unknown else "eligible"
     return {"status": status, "checks": checks, "matched_conditions": matched,
             "unverified_conditions": unknown, "unmatched_conditions": failed,
@@ -431,6 +437,37 @@ def _score(result):
             len(data.get('candidates') or []) + len(data.get('facts') or []))
 
 
+def _merge_recommendations(first, second, limit):
+    """재계획 전후의 추천 결과를 합친다. 첫 결과를 앞에 두고 재계획에서 새로 찾은 후보만 한도까지 붙인다.
+
+    둘 중 하나만 고르면 버린 쪽에만 있던 후보를 잃는다(정책 평가에서 정답을 잃은 경우가
+    9회 중 6회). 두 결과의 후보는 같은 검증을 거쳤으므로 판정은 그대로 둔다. 붙일 후보가
+    없으면 None.
+    """
+    a, b = first['data'], second['data']
+    seen = {c['candidate_id'] for c in a['candidates']}
+    room = max(limit - len(a['candidates']), 0)
+    added = [deepcopy(c) for c in b['candidates'] if c['candidate_id'] not in seen][:room]
+    if not added:
+        return None
+    out = deepcopy(first); data = out['data']
+    data['candidates'] = [*data['candidates'], *added]
+    for rank, c in enumerate(data['candidates'], 1):
+        c['rank'] = rank
+    display = b.get(DISPLAY_DETAILS) or {}
+    for c in added:
+        if c['candidate_id'] in display:
+            data.setdefault(DISPLAY_DETAILS, {})[c['candidate_id']] = deepcopy(display[c['candidate_id']])
+    out['evidence_refs'] = list(dict.fromkeys([*out['evidence_refs'], *(r for c in added for r in c['evidence_refs'])]))
+    meta = data['search_meta']; count = len(data['candidates'])
+    outcomes = [m.get('outcome') for m in (a['search_meta'], b['search_meta'])]
+    meta['selected_count'] = count
+    meta['outcome'] = 'found' if count >= limit else max(outcomes, key=lambda o: _OUTCOME_RANK.get(o, 0))
+    out['summary'] = f'추천 후보 {count}개 및 조사 사실 {len(data["facts"])}건을 반환했습니다.'
+    out['warnings'] = list(dict.fromkeys([*out['warnings'], *second.get('warnings', [])]))
+    return out
+
+
 def _recoverable(result):
     data = result.get('data') or {}
     outcome = (data.get('search_meta') or {}).get('outcome')
@@ -530,7 +567,14 @@ class SearchAgent:
             if alternative is None: warnings.append('SEARCH_SELF_RECOVERY_NO_ALTERNATIVE')
             else:
                 second=self._execute(_planned_payload(payload,request,alternative),config)
-                if _score(second)>_score(result):
+                # 정책만 합친다. 상품은 금리 등으로 정렬된 결과라 뒤에 붙이면 정렬이 깨진다.
+                both=self.domain=='policy' and spec['mode']==alternative['mode']=='recommendations' and all(
+                    r.get('status')=='completed' and r['data'].get('candidates') for r in (result,second))
+                merged=_merge_recommendations(result,second,payload.get('candidate_limit') or 0) if both else None
+                if merged is not None:
+                    result=merged; warnings.append('SEARCH_SELF_RECOVERY_MERGED')
+                    merged['data']['search_meta']['recovery_spec']=deepcopy(alternative)
+                elif _score(second)>_score(result):
                     result,executed,source=second,alternative,'agent_recovery'; warnings.append('SEARCH_SELF_RECOVERED')
                 else: warnings.append('SEARCH_SELF_RECOVERY_NO_GAIN')
         data=result.get('data')
@@ -731,6 +775,9 @@ class SearchAgent:
             chosen=[]
             for item in selected:
                 h=by_id[item['source_id']]
+                # 기업·기관이 신청·수혜하는 정책(채용 기업 지원금, 기관 설치·운영 등)은 개인 추천이 아니다.
+                if self.domain=='policy' and organization_applicant(h,item):
+                    warnings.append('APPLICANT_NOT_INDIVIDUAL'); continue
                 ok,notes=validate_constraint_checks(h,item,spec,self.domain)
                 if not ok:
                     warnings.append('REQUIRED_TEXT_CONSTRAINT_UNVERIFIED_OR_FAILED'); continue

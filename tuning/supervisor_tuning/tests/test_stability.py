@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -74,7 +75,15 @@ class StabilityTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,'Another active stage'):other.start()
             w.start()  # same instance can call nested stages
         other.start()
+    def test_inactive_model_requires_no_license_prompt(self):
+        self.env.write_text('OPENAI_API_KEY=keep-me\nOPENAI_MODEL=env-model\n')
+        args=SimpleNamespace(profile=None,run_name=None,model=None)
+        with patch('builtins.input',side_effect=AssertionError('unexpected prompt')),contextlib.redirect_stdout(io.StringIO()):
+            configure(self.root,args)
+        self.assertEqual(read_json(self.root/'configs/run.json')['license_reviewed'],[])
+
     def test_configure_preserves_key_and_existing_fields(self):
+        write_json(self.root/'configs/active_models.json',['qwen4','qwen8','gemma4'])
         self.env.write_text('OPENAI_API_KEY=keep-me\nOPENAI_MODEL=env-model\nOTHER=keep-too\n')
         args=SimpleNamespace(profile=None,run_name=None,model=None)
         with patch('builtins.input',return_value='y'),patch.object(prepare_run,'getpass',side_effect=AssertionError('should not ask for saved key')),contextlib.redirect_stdout(io.StringIO()):
@@ -113,7 +122,7 @@ class StabilityTests(unittest.TestCase):
                 result=evaluate_local(*args);self.assertEqual(call.call_count,3)
             self.assertEqual(result['metrics']['exact_match'],1);self.assertEqual(len(result['records']),3)
             self.assertFalse((out/'dev_journal.json').exists())
-    def test_notebook_default_cells_no_execution(self):
+    def test_notebook_preview_with_switches_disabled(self):
         previous=Path.cwd()
         # Test both blank model settings and stage prerequisites without live requests.
         from unittest.mock import MagicMock
@@ -121,7 +130,7 @@ class StabilityTests(unittest.TestCase):
             try:
                 os.chdir(self.root)
                 for name in ('api','base','preflight','pilot_train','final_train','final_test'):
-                    q=patch.object(Workflow,name,side_effect=AssertionError('Default notebook must not run '+name));q.start();self.addCleanup(q.stop)
+                    q=patch.object(Workflow,name,side_effect=AssertionError('Preview must not run '+name));q.start();self.addCleanup(q.stop)
                 for path in sorted(ROOT.glob('[0-9][0-9]_*/*.ipynb')):
                     nb=json.loads(path.read_text());ns={}
                     # Notebook kernel cwd is the numbered folder; project root remains shared.
@@ -130,8 +139,15 @@ class StabilityTests(unittest.TestCase):
                     (self.root/path.parent.name).mkdir(exist_ok=True)
                     os.chdir(self.root/path.parent.name)
                     for cell in nb['cells']:
-                        if cell['cell_type']=='code':exec(compile(''.join(cell['source']),path.name,'exec'),ns)
-                    self.assertTrue((self.root/'runs/smoke_v2_01/reports'/f'{path.stem}.md').is_file(),path.name)
+                        if cell['cell_type'] != 'code':
+                            continue
+                        code = ''.join(cell['source'])
+                        flags = r'(?m)^(\s*[A-Z_]+\s*=\s*)(True|False)\b'
+                        self.assertNotIn('False', [m[1] for m in re.findall(flags, code)], path.name)
+                        code = re.sub(flags, r'\g<1>False', code)
+                        exec(compile(code, path.name, 'exec'), ns)
+                    run = 'full_selection_v2_01' if path.stem[:2] in ('07','08','09') else 'smoke_v2_01'
+                    self.assertTrue((self.root/'runs'/run/'reports'/f'{path.stem}.md').is_file(),path.name)
             finally:os.chdir(previous)
         self.assertFalse((self.root/'runs/smoke_v2_01/experiment.json').exists())
 

@@ -1,8 +1,8 @@
 """API-based, non-mutating E2E golden runner for the Q1-Q9 synthetic accounts.
 
 Run from backend/ with:
-    uv run python scripts/run_e2e_golden.py --golden data/evaluation/e2e_golden_cases.csv --dry-run
-    uv run python scripts/run_e2e_golden.py --golden data/evaluation/e2e_golden_cases.csv --run
+    uv run python scripts/run_e2e_golden.py --dry-run
+    uv run python scripts/run_e2e_golden.py --run
 
 Requires E2E_SEED_PASSWORD (password of already-created synthetic users).
 This does NOT create accounts, approve profile changes, or grade subjective answers.
@@ -20,6 +20,9 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
+
+DEFAULT_GOLDEN = Path(__file__).resolve().parents[2] / 'data/evaluation/e2e_golden_cases_v2.csv'
+RETIRED_V1 = DEFAULT_GOLDEN.parent / 'archive/e2e_v1/e2e_golden_cases.csv'
 
 
 def read_json_array(raw: str) -> list:
@@ -131,7 +134,9 @@ def compact_response(response: dict) -> dict:
 
 def run() -> int:
     parser = argparse.ArgumentParser(description='E2E Q1-Q9 golden API runner (no profile writes)')
-    parser.add_argument('--golden', type=Path, default=Path('data/evaluation/e2e_golden_cases.csv'))
+    parser.add_argument('--golden', type=Path, default=DEFAULT_GOLDEN)
+    parser.add_argument('--allow-retired-v1', action='store_true',
+                        help='Historical v1 reproduction only; never use for a new baseline')
     parser.add_argument('--base-url', default='http://127.0.0.1:8000')
     parser.add_argument('--out', type=Path, default=Path('data/evaluation/results'))
     parser.add_argument('--timeout', type=int, default=180)
@@ -140,6 +145,8 @@ def run() -> int:
     mode.add_argument('--dry-run', action='store_true', help='Validate CSV; no API calls')
     mode.add_argument('--run', action='store_true', help='Call live API and write results')
     args = parser.parse_args()
+    if args.golden.name == RETIRED_V1.name and not args.allow_retired_v1:
+        parser.error('E2E v1 is retired. Use the default v2 golden, or --allow-retired-v1 only for historical reproduction.')
     target = urlparse(args.base_url)
     if target.scheme != 'http' or target.hostname not in ('127.0.0.1', 'localhost'):
         parser.error('Default safety restriction: only http://127.0.0.1 or http://localhost supported')
@@ -171,12 +178,15 @@ def run() -> int:
     out_dir = args.out / run_stamp
     out_dir.mkdir(parents=True, exist_ok=False)
     sessions: dict[str, str] = {}
+    completed_cases: dict[str, str] = {}
     results: list[dict] = []
     for case in rows:
         cid = case['test_id']
         group = case['session_group'] or cid
-        if case.get('depends_on') and group not in sessions:
-            entry = {'test_id': cid, 'status': 'blocked_dependency', 'reason': 'missing_prior_session'}
+        prerequisite = (case.get('depends_on') or '').removesuffix('_same_session')
+        if prerequisite and (group not in sessions or completed_cases.get(prerequisite) != group):
+            entry = {'test_id': cid, 'status': 'blocked_dependency',
+                     'reason': 'prior_case_not_completed_in_same_session', 'depends_on': prerequisite}
             results.append(entry)
             print(f'{cid}: BLOCKED (dependent session missing)')
             continue
@@ -245,6 +255,8 @@ def run() -> int:
             final = compact_response(resp)
             if blocker:
                 status = 'blocked_followup'
+            if status in ('completed', 'partial') and not blocker and group in sessions:
+                completed_cases[cid] = group
             entry = {'test_id': cid, 'session_group': group,
                      'consultation_id': consultation_id, 'status': status,
                      'blocker': blocker, 'duration_ms_client': duration_ms,

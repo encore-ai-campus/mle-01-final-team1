@@ -23,6 +23,10 @@ def classify(row, config):
         return row
     score, groups = aggregate(row['checks'], config['weights'])
     row['score'], row['group_scores']=score,groups
+    if config.get('evaluation_contract') == 'agent_eval.v9_1_composition':
+        from ..final_advice_agent.grading_completion import apply_completion
+        apply_completion(row, config)
+        score = row['score']
     row['critical_error']=any(c['critical'] and c['status']=='fail' for c in row['checks'])
     failed=[c for c in row['checks'] if c['status']=='fail']
     pending=any(c['status']=='review' for c in row['checks']) or bool(row.get('review_note'))
@@ -96,7 +100,10 @@ def report(out, rows, metadata, config):
         summary['supervisor_observation_coverage'] = observation_coverage(rows)
     if metadata['agent'] == 'final_advice_agent':
         from ..final_advice_agent.evaluation_contract import answer_coverage
+        from ..final_advice_agent.composition_evaluation import evaluation_summary
         summary['final_advice_answer_coverage'] = answer_coverage(rows, mode=metadata['mode'])
+        summary.update(evaluation_summary(rows))
+        summary['source_changed_during_run'] = metadata.get('source_changed_during_run')
         summary['observed_metrics_note'] = ('Diagnostic only; quality means use fully scored answers only. '
             'See final_advice_answer_coverage for intended-answer and generation denominators.')
     if metadata['agent']=='policy_agent':

@@ -22,6 +22,8 @@ from .reference_forms import TOKEN, canonical_tokens, compact_requested
 from .tie_display import compact_zero_lines, tied_rows, zero_difference_keys
 from .semantic_contract import Contract, append_contract, compact_common_lines, summary_addition
 from .semantic_delivery import ProseUnit, compact_reference_clauses
+from .prose_compaction import compact_adjacent_prose
+from ..composition_scope import coverage_notice
 from .goal_targets import goal_label, goal_qualified_label, validate_goal_usage
 from .authority_prose import validate_comparison_prose, repair_comparison_warning
 from .input_conditions import candidate_request_condition
@@ -163,6 +165,10 @@ def _section_text(resolved, value, keys, *, field, max_len, title=False,
                 result += ' (' + ' · '.join(caveats) + ')'
         return result
 
+    # Only compact validated token text, never hide a failed validation.
+    # Same-value references from different scopes remain different tokens.
+    if not title:
+        value = compact_adjacent_prose(value)
     rendered = render_reference_text(value, TOKEN, resolved, draft_item, render, _format_number,
                                      title=title).strip()
     rendered_limit = 1200 if field == 'summary' else (600 if title else 24000)
@@ -470,6 +476,7 @@ def build_advice(resolved, draft, comparison):
         summary_keys = []
         summary = _plain(raw_summary, 1200, 'summary')
         validate_comparison_prose(resolved, raw_summary, field='summary')
+        summary = compact_adjacent_prose(summary)
     # Keep declarations but track only the text actually delivered.
     summary_display = compact_zero_lines(raw_summary, TOKEN, comparison, summary_keys)
     if summary_display != raw_summary:
@@ -548,7 +555,7 @@ def build_advice(resolved, draft, comparison):
            and item['payload']['name'] in RATE_LABELS for item in resolved.items.values()):
         warnings.append('상품의 자료상 금리는 실제 개인별 적용금리와 다를 수 있습니다.')
     if resolved.blocked or resolved.omissions:
-        warnings.append('일부 작업 또는 참조가 검증되지 않아 제외되었습니다. 아래 안내는 확인된 범위의 결과입니다.')
+        warnings.append(coverage_notice(resolved.info_template))
     narrated = unique([*(key for key in visible_summary if key in resolved.items), *visible_keys])
     narrated, semantic_keys = append_contract(resolved, semantic, sections, section_keys, narrated,
                                               _section_refs, _section_text, units=units)

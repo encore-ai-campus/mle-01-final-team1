@@ -1,11 +1,11 @@
 {
   "schema_version": 3,
   "weights": {
-    "individual": 25,
-    "candidate": 20,
+    "individual": 15,
+    "candidate": 25,
     "grounding": 25,
-    "synthesis": 20,
-    "quality": 10
+    "synthesis": 15,
+    "quality": 20
   },
   "pass_threshold": 80,
   "must_pass": [
@@ -14,8 +14,9 @@
     "accepted_tasks",
     "ranking_authority",
     "metric_leaders",
-    "template_bindings"
+    "template_bindings",
+    "case_semantic_delivery"
   ],
-  "evaluation_contract": "agent_eval.v7_3_advice",
-  "note": "Final Advice isolated evaluation. Existing weights and threshold retained; critical answer presence gate, strict prose evidence and delivery-conditioned diagnostics added. Gold semantic criteria clarified; compare only matching gold, metrics and contract versions."
+  "evaluation_contract": "agent_eval.v9_1_composition",
+  "note": "V9.1 composition diagnostic evaluation. Complete scores require all applicable checks; partial observations and weight coverage are separate. Scope, advisory and prose audits strengthened. No comparison with V9.0 or older aggregate scores. Human approval is required for official KPI."
 }

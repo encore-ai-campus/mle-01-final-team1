@@ -3,7 +3,7 @@ Fixture mode measures server contracts; Live measures actual composition as well
 """
 from copy import deepcopy
 
-from ..common.metrics import check, exact, at, na, usage_total
+from ..common.metrics import check, exact, at, na, usage_total, same
 from ..common.report import record
 from .judge_scope import prose_observation, semantic_checks
 from ..common.trace import current_trace
@@ -13,12 +13,15 @@ from .quality_audit import add_quality_criteria, quality_report
 from .roadmap_metric_sources import fund_metric_source_rows
 from .evaluation_contract import JUDGE_GUIDANCE
 from .delivery_audit import delivery_metrics, has_user_answer, presence_check
+from .composition_evaluation import (additional_composition_checks, audit_fixed_advisory, case_semantic_delivery, judge_case as scoped_judge_case,
+                                     judge_criteria, presentation_metrics, safety_result, split_judge_rows,
+                                     visible_candidate_positions)
 
 
 def _make_state(inp, question):
     from agent.node_agents.final_advice_agent.testing.fixtures import case, product, fund
     state = deepcopy(inp['state']) if 'state' in inp else case(inp['fixture'])
-    state['messages'] = [{'role': 'user', 'content': question}]
+    state['messages'] = [*deepcopy(inp.get('history', [])), {'role': 'user', 'content': question}]
     if state.get('execution_plan'):
         state.setdefault('consultation_id', 'synthetic_advice_eval')
     # Data variations use existing production fixtures, not generated expectations.
@@ -53,28 +56,29 @@ def _candidate_checks(state, final, exp, checks, metrics):
     """
     known = {}
     for tid, output in (state.get('agent_results') or {}).items():
+        if 'accepted_task_ids' in exp and tid not in exp['accepted_task_ids']:
+            continue
         for c in (output.get('data') or {}).get('candidates', []):
             known[tid, output.get('run_id'), c.get('candidate_id')] = c.get('name', '')
     sections = final.get('sections', [])
     returned = []
-    visible, roster = {}, {}
+    visible, roster, ambiguous = {}, {}, set()
     for section in sections:
         text = str(section.get('title', '')) + '\n' + str(section.get('body', ''))
         refs = [_candidate_key(r) for r in section.get('candidate_refs', []) if isinstance(r, dict)]
         returned.extend(refs)
         # Order by actual rendered name position, rather than metadata order.
-        positions = []
-        for key in refs:
-            name = known.get(key)
-            if name and name in text:
-                positions.append((text.index(name), key))
+        positions, unresolved = visible_candidate_positions(text, refs, known)
+        ambiguous.update(unresolved)
         for _, key in sorted(positions, key=lambda item: item[0]):
             tid, _, cid = key
             items = visible.setdefault(tid, [])
             if cid not in items:
                 items.append(cid)
             if str(section.get('title', '')).startswith('검증 후보 목록'):
-                roster.setdefault(tid, []).append(cid)
+                entries = roster.setdefault(tid, [])
+                if cid not in entries:
+                    entries.append(cid)
     checks.append(check('known_candidate_references', 'grounding', set(returned) <= set(known),
                         expected=[list(k) for k in known], actual=[list(k) for k in returned], critical=True))
     forbidden = set(exp.get('forbidden_candidate_ids', []))
@@ -88,13 +92,20 @@ def _candidate_checks(state, final, exp, checks, metrics):
             actual = roster.get(tid, visible.get(tid, []))
             total += len(gold)
             hits += len(set(gold) & set(actual))
-            ordered += actual == gold
-            checks.append(exact('candidate_order:' + tid, 'candidate', actual, gold, critical=True))
-        metrics['candidate_preservation_rate'] = hits / total if total else None
-        metrics['native_order_consistency'] = ordered / len(exp['candidate_groups']) if exp['candidate_groups'] else None
+            uncertain = any(k[0] == tid and k[2] in gold for k in ambiguous) and actual != gold
+            if uncertain:
+                checks.append(check('candidate_order:' + tid, 'candidate', expected=gold, actual=actual,
+                                    note='Identical visible candidate names are ambiguous; review required', critical=True))
+            else:
+                ordered += actual == gold
+                checks.append(exact('candidate_order:' + tid, 'candidate', actual, gold, critical=True))
+        pending = any(c['name'].startswith('candidate_order:') and c['status'] == 'review' for c in checks)
+        metrics['candidate_preservation_rate'] = hits / total if total and not pending else None
+        metrics['native_order_consistency'] = ordered / len(exp['candidate_groups']) if exp['candidate_groups'] and not pending else None
     if 'roster_required' in exp:
         checks.append(exact('canonical_roster', 'candidate', bool(roster), exp['roster_required'], critical=True))
-    return {'returned': [list(k) for k in returned], 'visible_by_task': visible, 'canonical_roster': roster}
+    return {'returned': [list(k) for k in returned], 'visible_by_task': visible, 'canonical_roster': roster,
+            'ambiguous_visible_identity': [list(k) for k in sorted(ambiguous, key=str)]}
 
 
 def _metric_checks(state, final, exp, checks, metrics):
@@ -105,10 +116,10 @@ def _metric_checks(state, final, exp, checks, metrics):
     # another missing metric. Scope disambiguates the same name across branches.
     for idx, rule in enumerate(rules):
         identity = [k for k in ('name', 'candidate_id', 'scenario_id', 'source_task_id', 'source_run_id', 'goal_ref', 'source_path') if k in rule]
-        matches = [m for m in returned if all(m.get(k) == rule[k] for k in identity)]
+        matches = [m for m in returned if all(k in m and same(m[k], rule[k]) for k in identity)]
         present = bool(matches)
         found += present
-        correct = present and all(all(m.get(k) == v for k, v in rule.items()) for m in matches)
+        correct = present and all(all(k in m and same(m[k], v) for k, v in rule.items()) for m in matches)
         passed += correct
         checks.append(check(f'metric:{idx}:{rule["name"]}', 'grounding', correct, expected=rule,
                             actual=matches, critical=True))
@@ -127,7 +138,7 @@ def _metric_checks(state, final, exp, checks, metrics):
         key = (m.get('source_task_id'), m.get('source_run_id'), m.get('scenario_id'), m.get('name'), m.get('evidence_ref'),
                m.get('goal_ref'), m.get('source_path'))
         if key in source or m.get('source_task_id') in fund_tasks:
-            ok = any(all(m.get(k) == orig.get(k) for k in ('value', 'unit', 'value_kind', 'amount_basis', 'as_of')) for orig in source.get(key, []))
+            ok = any(all(same(m.get(k), orig.get(k)) for k in ('value', 'unit', 'value_kind', 'amount_basis', 'as_of')) for orig in source.get(key, []))
             checks.append(check('source_metric:' + str(m.get('name')), 'grounding', ok, actual=m, critical=True))
     return returned
 
@@ -179,7 +190,7 @@ def _hierarchy_checks(diag, exp, context, checks, metrics):
     return hierarchy
 
 
-def _additional_gold_checks(final, diag, context, exp, checks, metrics):
+def _additional_gold_checks(final, diag, context, exp, checks, metrics, *, check_omission_codes=True):
     """Independently check structured comparison, omitted refs and exact sources.
 
     Do not treat a matching display name as provenance, nor a metadata-only
@@ -187,8 +198,7 @@ def _additional_gold_checks(final, diag, context, exp, checks, metrics):
     """
     def subset(item, rule):
         return isinstance(item, dict) and all(
-            key in item and item[key] == value
-            and (not isinstance(value, bool) or type(item[key]) is bool)
+            key in item and same(item[key], value)
             for key, value in rule.items())
 
     sections = final.get('sections') or []
@@ -213,7 +223,7 @@ def _additional_gold_checks(final, diag, context, exp, checks, metrics):
         for idx, rule in enumerate(exp.get(key, [])):
             checks.append(check(f'{key}:{idx}', group, any(subset(r, rule) for r in observed),
                                 expected=rule, actual=observed, critical=True))
-    if 'required_omission_codes' in exp:
+    if check_omission_codes and 'required_omission_codes' in exp:
         codes = sorted({r.get('code') for r in diag.get('omissions', [])
                         if isinstance(r, dict) and isinstance(r.get('code'), str)})
         checks.append(check('required_omission_codes', 'grounding',
@@ -266,7 +276,8 @@ def run(case, opts):
     budget = ExecutionBudget(seconds=opts.timeout, max_calls=1) if not replay else None
     with budget_scope(budget):
         out = log.call('advice.compose', run_final_advice, state, model=model, general=inp.get('general', False),
-                       draft_sink=draft_sink, input_data={'state': state, 'general': inp.get('general', False)},
+                       draft_sink=draft_sink, reflection_advisory=deepcopy(inp.get('reflection_advisory')),
+                       input_data={'state': state, 'general': inp.get('general', False)},
                        message='실제 Final Advice 실행', console=True)
     final, diag = out.get('final_advice') or {}, out.get('diagnostics') or {}
     has_answer = has_user_answer(final)
@@ -293,15 +304,24 @@ def run(case, opts):
     _hierarchy_checks(diag, exp, model.context, checks, metrics)
     evidence = _candidate_checks(state, final, exp, checks, metrics) if final or 'candidate_groups' in exp or 'forbidden_candidate_ids' in exp else {}
     _metric_checks(state, final, exp, checks, metrics)
-    _additional_gold_checks(final, diag, model.context, exp, checks, metrics)
+    _additional_gold_checks(final, diag, model.context, exp, checks, metrics,
+                            check_omission_codes=replay or exp.get('evaluation_scope') != 'legacy_input_boundary')
+    additional_composition_checks(final, diag, exp, checks)
+    metrics.update(presentation_metrics(final))
     contract_audit = audit_final_advice(input_snapshot, out, drafts, model.context,
                                         general=inp.get('general', False), checks=checks, metrics=metrics)
+    audit_fixed_advisory(inp, diag, model.context, contract_audit.get('judge_source'), checks)
     log.emit('advice.contract_audit', 'process', data=contract_audit,
              message='Final Advice output guard and evidence audit', source='returned_record')
     for path, value in exp.get('output_paths', {}).items():
         checks.append(exact('path:' + path, 'grounding', at(out, path), value, critical=True))
     if 'max_model_calls' in exp:
         checks.append(check('model_call_budget', 'quality', model.calls <= exp['max_model_calls'], expected=exp['max_model_calls'], actual=model.calls))
+    # Execution constraints are gates, not prose-quality points.
+    for row in checks:
+        if row['name'] in {'advice.single_model_invocation', 'advice.model_attempt_accounting', 'model_call_budget'}:
+            row['include_in_score'] = False
+            row['critical'] = True
     if not has_answer and out.get('status') in statuses and out.get('status') in {'blocked', 'needs_input', 'failed'}:
         checks.append(na('natural_language_quality', 'quality', 'Expected no final advice output'))
     criteria = deepcopy(exp.get('semantic_checks', []))
@@ -315,23 +335,38 @@ def run(case, opts):
     # independently verify the response to this case. No duplicate generic pass.
     criteria = add_quality_criteria(criteria, has_answer=has_answer)
     structural_checks = list(checks)
-    judge_case = {**case, 'input': {'resolved_state': input_snapshot, 'general': inp.get('general', False)}}
-    sem, judge = [], {}
+    source = contract_audit.get('judge_source')
+    sem, judge, safety = [], {}, None
     # Negative cases intentionally have no prose. Do not charge for a Judge
     # call or infer good narrative quality from a successful block.
     if not replay and has_answer:
-        with api_phase('judge', enabled=opts.judge):
-            sem, judge = semantic_checks(judge_case, prose_observation(final),
-                                         criteria, enabled=opts.judge, model=opts.judge_model, guidance=JUDGE_GUIDANCE)
+        all_criteria = judge_criteria(criteria)
+        if source is None:
+            sem = [check(c['id'], c['group'], expected=c['description'], critical=c.get('critical', False),
+                         note='Approved Judge source unavailable; no raw State fallback') for c in all_criteria]
+            judge = {'judge_calls': 0, 'judge_status': 'unavailable'}
+        else:
+            with api_phase('judge', enabled=opts.judge):
+                sem, judge = semantic_checks(scoped_judge_case(case, source), prose_observation(final),
+                                             all_criteria, enabled=opts.judge, model=opts.judge_model, guidance=JUDGE_GUIDANCE)
+        sem, safety = split_judge_rows(sem)
     sem, quality_metrics, quality_evaluation = quality_report(
         sem, criteria, replay=replay, has_answer=has_answer, model_calls=model.calls,
         judge_enabled=opts.judge, structural_checks=structural_checks)
-    # Case-specific semantic safety checks remain critical gates and retain their
-    # own scores, but do not multiply the common prose composite weight.
+    # Case-specific completeness remains a separate gate, not extra quality weight.
     for row in sem:
         if row['name'] in {c['id'] for c in exp.get('semantic_checks', [])}:
             row['include_in_score'] = False
-    checks.extend(sem)
+    safety = safety_result(safety, replay=replay, has_answer=has_answer)
+    completeness = case_semantic_delivery(sem, exp.get('semantic_checks', []), replay=replay, has_answer=has_answer)
+    checks.extend([*sem, completeness, safety])
+    metrics['case_semantic_complete'] = completeness['score']
+    if not replay and has_answer:
+        judge['judge_safety_status'] = safety['status']
+        if any(r.get('status') == 'review' for r in [*sem, safety]) and judge.get('judge_status') == 'scored':
+            judge['judge_status'] = 'review'
+    quality_evaluation['semantic_safety_status'] = safety['status']
+    metrics['semantic_safety_pass'] = safety['score']
     metrics.update(quality_metrics)
     metrics.update(delivery_metrics(exp, out, metrics))
     log.emit('advice.quality_evaluation', 'process', data=quality_evaluation,
@@ -342,7 +377,9 @@ def run(case, opts):
            'replay_calls': model.calls if replay else 0, 'model_attempts': model.calls,
            'model': getattr(model.model, 'model', None), 'drafts': drafts,
            'source': 'replay_contract_only' if replay else ('live_llm_with_synthetic_verified_state' if model.calls else 'deterministic_or_no_answer'),
-           'boundary': 'final_advice_only_fixed_input_no_upstream_execution', **judge}
+           'boundary': 'final_advice_only_fixed_input_no_upstream_execution',
+           'evaluation_cohort': exp.get('evaluation_cohort'),
+           'judge_source_basis': source.get('source_basis') if source else None, **judge}
     review = 'Legacy recommended_ids must be reviewed under candidate authority' if legacy_rank else None
     rec = record(case, {**out, 'candidate_delivery_observed': evidence, 'model_context': model.context,
                         'output_contract_audit': contract_audit,

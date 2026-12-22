@@ -12,7 +12,8 @@ from uuid import UUID, uuid4
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT.parent
 REPO = BACKEND.parent
-AGENTS = ('supervisor', 'profile_agent', 'financial_product_agent', 'policy_agent', 'fund_agent', 'final_advice_agent', 'e2e')
+REFLECTION_AGENT = 'reflection_agent'
+AGENTS = ('supervisor', 'profile_agent', 'financial_product_agent', 'policy_agent', 'fund_agent', REFLECTION_AGENT, 'final_advice_agent', 'e2e')
 
 
 def _json_default(value):
@@ -97,8 +98,15 @@ def _read_pair(folder):
 def load_cases(agent):
     if agent not in AGENTS:
         raise ValueError('unknown agent')
+    if agent == REFLECTION_AGENT:
+        from ..reflection_agent.suite import registered_cases
+        return registered_cases(ROOT / agent)
     questions, answers = _read_pair(ROOT / agent / 'golden_set')
-    return validate_pair(questions, answers, agent)
+    cases = validate_pair(questions, answers, agent)
+    if agent == 'final_advice_agent':
+        from ..final_advice_agent.gold_validation import validate_v9_cases
+        validate_v9_cases(cases)
+    return cases
 
 
 def append_case(folder, question, answer):
@@ -113,7 +121,10 @@ def append_case(folder, question, answer):
     if question.get('case_id') in {r['case_id'] for r in questions}:
         raise ValueError('case_id exists; never overwrite existing gold')
     new_q, new_a = [*questions, question], [*answers, answer]
-    validate_pair(new_q, new_a, str(folder))
+    new_cases = validate_pair(new_q, new_a, str(folder))
+    if folder.name == 'golden_set' and folder.parent.name == 'final_advice_agent':
+        from ..final_advice_agent.gold_validation import validate_v9_cases
+        validate_v9_cases(new_cases)
     qp, ap = folder / 'questions.json', folder / 'answers.json'
     old_q, old_a = qp.read_bytes(), ap.read_bytes()
     if json.loads(old_q.decode('utf-8-sig')) != questions or json.loads(old_a.decode('utf-8-sig')) != answers:
@@ -132,6 +143,9 @@ def append_case(folder, question, answer):
 
 
 def load_metrics(agent):
+    if agent == REFLECTION_AGENT:
+        from ..reflection_agent.suite import metric_policy
+        return metric_policy()
     obj = read(ROOT / agent / 'metrics.json')
     weights = obj.get('weights')
     if not isinstance(weights, dict) or not weights or any(type(v) not in (float,int) or not math.isfinite(v) or v <= 0 for v in weights.values()) or not math.isclose(sum(weights.values()), 100):
