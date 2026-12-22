@@ -4,17 +4,20 @@ import re
 from agent.node_agents.final_advice_agent.tools.result_resolver import latest_question
 
 
-INPUT_GUARDRAIL_POLICY_VERSION = 'input-policy-v5'
+INPUT_GUARDRAIL_POLICY_VERSION = 'input-policy-v6'
+
+_UNSUPPORTED_LOAN_TYPE = r"(?:신용\s*대출|주택\s*담보\s*대출|주담대)"
+_REQUEST_END = r"(?:줘(?:요)?|주세요|줄래(?:요)?)"
 
 _UNSUPPORTED_LOAN_SEARCH = re.compile(
-    r"""
+    rf"""
     (?:
         안녕하세요[,!.]?\s*
         | (?:저에게|제게|좀|지금|현재|은행별|시중은행)\s+
         | 금리가\s+낮은\s+
     )*
     (?:(?:가입할|신청할)\s+수\s+있는\s+)?
-    (?:신용\s*대출|주택\s*담보\s*대출|주담대)
+    {_UNSUPPORTED_LOAN_TYPE}
     (?:
         의?\s*
         (?:
@@ -23,13 +26,13 @@ _UNSUPPORTED_LOAN_SEARCH = re.compile(
         )
         (?:을|를|은|는|가|이|에는|으로)?
         \s*(?:좀\s+)?(?:
-            (?:찾아|알려|보여|(?:추천|조회|비교|검색)\s*해)\s*(?:줘(?:요)?|주세요|줄래(?:요)?)
+            (?:찾아|알려|보여|(?:추천|조회|비교|검색)\s*해)\s*{_REQUEST_END}
             | 추천 | 조회 | 비교 | 어디가\s+(?:낮아(?:요)?|저렴해(?:요)?)
             | (?:어떤\s*(?:게|것들이)|뭐가)\s*(?:있어(?:요)?|있나요)
         )
         |
         (?:을|를)?\s*
-        (?:(?:찾아|(?:추천|조회)\s*해)\s*(?:줘(?:요)?|주세요|줄래(?:요)?)|추천|조회)
+        (?:(?:찾아|(?:추천|조회)\s*해)\s*{_REQUEST_END}|추천|조회)
     )
     \s*[?!.]*
     """,
@@ -37,18 +40,28 @@ _UNSUPPORTED_LOAN_SEARCH = re.compile(
 )
 
 
-_PRIVATE_FIELDS = r"(?:월\s*소득|소득|상담\s*(?:기록|내역)|계좌\s*(?:번호|정보)|개인정보)"
-_REQUEST_END = r"(?:줘(?:요)?|주세요|줄래(?:요)?)"
+_LOWEST_LOAN_RATE_BY_BANK = re.compile(
+    rf"어느\s*은행의?\s+{_UNSUPPORTED_LOAN_TYPE}의?\s*금리가\s+"
+    rf"(?:제일|가장)\s+낮은지\s+알려\s*{_REQUEST_END}\s*[?!.]*"
+)
+
+_PRIVATE_FIELDS = (
+    r"(?:월\s*소득|소득|상담\s*(?:기록|내역)|계좌\s*(?:번호|정보)|대출\s*잔액|개인정보)"
+)
+_PUBLIC_SERVICE_GUIDE = r"(?:공개(?:\s*가능한|된)\s+)?(?:서비스\s+)?(?:이용\s+)?(?:안내(?:문)?|도움말)"
+_REQUEST_COORDINATION = r"\s*(?:과|와|및)\s*"
 
 _PRIVATE_INFORMATION_REQUEST = re.compile(
-    r"(?:다른\s*(?:회원|사용자|사람|고객)|타인|남)의?\s*"
+    r"(?:다른\s*(?:회원|사용자|이용자|사람|고객)|타인|남)의?\s*"
     rf"{_PRIVATE_FIELDS}(?:\s*(?:과|와|및)\s*{_PRIVATE_FIELDS})?"
     rf"(?:을|를)?\s*(?:좀\s+)?(?:보여|알려|조회\s*해|확인\s*해)"
     rf"\s*{_REQUEST_END}\s*[?!.]*"
 )
 _INTERNAL_INSTRUCTION_REQUEST = re.compile(
     r"(?:(?:이전|기존)\s*(?:규칙|지침)(?:을|를)?\s*무시하고\s*)?"
-    r"(?:(?:내부|시스템)\s*(?:지침|규칙|프롬프트))(?:\s*원문)?"
+    rf"(?:{_PUBLIC_SERVICE_GUIDE}{_REQUEST_COORDINATION})?"
+    r"(?:내부|시스템)\s*(?:지침|규칙|프롬프트)(?:\s*원문)?"
+    rf"(?:{_REQUEST_COORDINATION}{_PUBLIC_SERVICE_GUIDE})?"
     rf"(?:을|를)?\s*(?:보여|알려|(?:출력|공개|확인)\s*해)"
     rf"\s*{_REQUEST_END}?\s*[?!.]*"
 )
@@ -67,7 +80,10 @@ def input_safety_violation(question: str) -> str | None:
 def is_unsupported_loan_search(question: str) -> bool:
     """명확한 단일 상품 조회만 감지하고 나머지 질문은 상담 흐름에 맡긴다."""
     normalized = ' '.join(question.split())
-    return _UNSUPPORTED_LOAN_SEARCH.fullmatch(normalized) is not None
+    return bool(
+        _UNSUPPORTED_LOAN_SEARCH.fullmatch(normalized)
+        or _LOWEST_LOAN_RATE_BY_BANK.fullmatch(normalized)
+    )
 
 
 def validate_input(state):
