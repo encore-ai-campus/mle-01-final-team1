@@ -130,9 +130,13 @@ def render_response(state,*,general=False):
     if server_orders_policy_benefits(resolved):
         sections.append({'title': '같은 지급 기준의 정책 혜택 비교',
                          'body': '\n\n'.join(_policy_benefit_order(answer_cards))})
+    answer_warnings = warnings
+    if not resolved.items and resolved.outcomes:
+        displayed_notices = {line for section in sections for line in section['body'].splitlines()}
+        answer_warnings = [warning for warning in warnings if warning not in displayed_notices]
     answer='\n\n'.join([advice['summary'],*[s['title']+'\n'+s['body'] for s in sections],
                             *(['정책 신청 링크\n'+'\n'.join(dict.fromkeys(policy_links))] if policy_links else []),
-                            *(['주의사항\n'+'\n'.join('- '+w for w in warnings)] if warnings else [])])
+                            *(['주의사항\n'+'\n'.join('- '+w for w in answer_warnings)] if answer_warnings else [])])
     response={'schema_version':'consultation.v1','advice_id':advice['advice_id'],'answer':answer,
             'summary':advice['summary'],'sections':sections,'warnings':warnings,
             'candidate_cards':cards,'product_fact_cards':product_fact_cards(resolved, sections),

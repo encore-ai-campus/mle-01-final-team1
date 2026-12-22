@@ -417,7 +417,36 @@ def _retain_summary_refs(resolved, sections, section_keys, summary_keys):
         present.add(key)
 
 
+_SEARCH_STATUS_MESSAGES = {
+    'no_match': '조건을 충족하는 {label} 후보를 찾지 못했습니다.',
+    'unsupported_scope': '요청하신 조건이 현재 {label} 검색 범위에 포함되지 않습니다.',
+    'error': '{label} 검색 중 오류가 발생했습니다.',
+    'insufficient_input': '{label} 검색에 필요한 조건을 확인해 주세요.',
+    'partial': '{label} 검색에서 확인이 끝나지 않은 항목이 있습니다.',
+}
+
+
+def search_outcome_draft(resolved):
+    """A report of known search outcomes with no verified product or policy data."""
+    if resolved.general or resolved.items or not resolved.outcomes:
+        return None
+    labels = {'product': '금융상품', 'policy': '청년정책'}
+    notices = unique([
+        _SEARCH_STATUS_MESSAGES.get(row['outcome'], '{label} 검색 결과를 검증하지 못했습니다.')
+        .format(label=labels.get(row['agent'], '상담 항목'))
+        for row in resolved.outcomes
+    ])
+    return {
+        'summary': '현재 표시할 수 있는 검증된 검색 결과가 없습니다.',
+        'sections': [{'title': '검색 결과 안내', 'body': '\n'.join(notices), 'refs': []}],
+        'warnings': [],
+    }
+
+
 def build_advice(resolved, draft, comparison):
+    status_draft = search_outcome_draft(resolved)
+    if status_draft is not None and draft != status_draft:
+        _invalid('UNVERIFIED_EMPTY_SEARCH_DRAFT', 'draft', 'server_search_outcome_required')
     require(isinstance(draft, dict) and set(draft) in (
         {'summary', 'sections', 'warnings'}, {'summary', 'summary_refs', 'sections', 'warnings'}),
         'INVALID_DRAFT_FIELDS')

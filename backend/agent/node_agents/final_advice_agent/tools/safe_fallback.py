@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 
 from agent.contracts.search_spec import compare
-from .response_builder import _resolve_token
+from .response_builder import _resolve_token, search_outcome_draft
 from .metric_display import METRIC_LABELS as METRIC_LABELS
 from .source_text import safe_source_text
 from agent.node_agents.search.catalog_conditions import catalog_records, public_condition_summary
@@ -119,6 +119,8 @@ def fallback_draft(resolved, *, lookup=False):
     """
     if resolved.general or not resolved.accepted or not (resolved.items or resolved.outcomes):
         return None
+    if not resolved.items:
+        return search_outcome_draft(resolved)
     sections=[]; used=set(); limited=False
     items=resolved.items
     matches_rate_option = _rate_option_filter(resolved.question)
@@ -182,8 +184,7 @@ def fallback_draft(resolved, *, lookup=False):
         title=(ordinals[index]+' 시나리오 확인 결과') if index is not None and index<len(ordinals) else '확인된 계산 및 조사 결과'
         append(title,lines or ['검수된 상세 지표와 시각화 자료를 표시합니다.'],keys)
     if not sections:
-        if resolved.items: return None  # no safe representable value; do not fake an answer
-        sections=[{'title':'검색 범위 안내','body':'현재 검색에서 표시할 검수 후보가 확인되지 않았습니다. 조건이나 검색 범위를 확인해 주세요. 전체 상품·정책이 없다는 뜻은 아닙니다.','refs':[]}]
+        return None
     warnings=[]
     if not lookup:
         warnings.append('자동 문장 작성에 실패하여 검수된 원본 정보만 표시합니다. 개인별 자격이나 전략의 우열은 확정하지 않았습니다.')
