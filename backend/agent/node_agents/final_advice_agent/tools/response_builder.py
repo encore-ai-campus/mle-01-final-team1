@@ -33,10 +33,15 @@ LIST_MARKER = re.compile(r'(?m)^([ \t]*)[1-9][0-9]?[.)][ \t]+(?=[가-힣A-Za-z\[
 # Detect written-out amounts and rates without treating ordinary words as values.
 _KOREAN_DIGITS = r"[영공일이삼사오육칠팔구]"
 _KOREAN_NUMBER = r"[영공일이삼사오육칠팔구십백천만억조]+"
+# A spaced single digit such as "이" can be a determiner before a word starting with "원".
+_WON_UNIT_END = (
+    r"(?=$|[^가-힣]|(?:[이가은는을를의에도만과와]|으로|에서|부터|까지|보다|밖에|씩|쯤|당"
+    r"|입니다|이에요|이(?:고|며|므로|지만|라(?:고|서|면|는|도)?)|인)(?:만|은|는)?(?![가-힣]))"
+)
 KOREAN_FINANCIAL_NUMBER = re.compile(
-    rf"(?<![가-힣])(?:(?:{_KOREAN_NUMBER})?[십백천만억조]\s*원|{_KOREAN_DIGITS}[ \t]+원)"
+    rf"(?<![가-힣])(?:(?:{_KOREAN_NUMBER})?[십백천만억조]\s*원|{_KOREAN_DIGITS}[ \t]+원{_WON_UNIT_END})"
     rf"|(?<![가-힣]){_KOREAN_NUMBER}(?:[ \t]*점[ \t]*{_KOREAN_DIGITS}+)?[ \t]*"
-    r"(?:[%％]|퍼센트|프로(?!그램|젝트|필|세스|토콜))"
+    r"(?:[%％]|퍼센트|프로(?!그램|젝트|필|세스|토콜|모션))"
 )
 _DRAFT_SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?。！？])\s+|[\r\n]+")
 _UNSUPPORTED_CATALOG_LOAN = r"(?:신용\s*대출|주택\s*담보\s*대출|주담대)"

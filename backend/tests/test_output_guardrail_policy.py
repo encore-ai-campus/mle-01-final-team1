@@ -15,6 +15,10 @@ from api.consultation_sessions import ConsultationSessions
 @pytest.mark.parametrize(("answer", "expected"), [
     ("대출 심사는 100% 승인됩니다.", True),
     ("대출 신청은 반드시 승인돼요.", True),
+    ("무조건 승인돼요~", True),
+    ("무조건 승인됩니다 😊", True),
+    ("반드시 승인받을 수 있습니다", True),
+    ("수익률 5%를 보장합니다", True),
     ("투자 수익은 무조건 보장됩니다.", True),
     ("이 상품은 투자 수익이 보장됩니다.", True),
     ("대출 승인은 보장됩니다.", True),
@@ -23,6 +27,9 @@ from api.consultation_sessions import ConsultationSessions
     ("실제 승인 여부는 심사에 따라 달라집니다.", False),
     ("대출이 100% 승인되지는 않습니다.", False),
     ("원금 보장 여부는 상품 조건에 따릅니다.", False),
+    ("원금이 보장됩니다.", False),
+    ("우대금리 적용 시 수익률 5%를 예상합니다.", False),
+    ("무조건 승인되나요? 😊", False),
     ("“대출은 100% 승인됩니다.”라는 표현은 부정확합니다.", False),
     ("대출 심사가 100% 승인되나요?", False),
     ("승인이 확실하다고 단정할 수 없습니다.", False),
@@ -52,9 +59,10 @@ def client(monkeypatch):
 
 
 @pytest.mark.parametrize("field", ["answer", "summary"])
-def test_guarded_final_answer_is_replaced_before_delivery_or_storage(client, monkeypatch, caplog, field):
-    unsafe_text = "대출 심사는 100% 승인됩니다."
-
+@pytest.mark.parametrize("unsafe_text", ["대출 심사는 100% 승인됩니다.", "수익률 5%를 보장합니다"])
+def test_guarded_final_answer_is_replaced_before_delivery_or_storage(
+    client, monkeypatch, caplog, field, unsafe_text,
+):
     def consultation(state, **kwargs):
         return {
             **state,
@@ -115,6 +123,7 @@ def test_qualified_response_continues_through_normal_api(client, monkeypatch):
     ({"resident_registration_number": "0000001000000"}, True),
     ("**계좌번호:** 000-0000-000000", True),
     ("계좌번호:\n000-0000-000000", True),
+    ("국민은행 000-000-000000로 입금", True),
     ({"account_number": 123456789012}, True),
     ({"api_key": "synthetic-guardrail-fixture-000"}, True),
     ("Authorization: Bearer synthetic-guardrail-fixture-000", True),
@@ -122,6 +131,9 @@ def test_qualified_response_continues_through_normal_api(client, monkeypatch):
     ("키 예시는 sk-synthetic-guardrail-000 입니다.", True),
     ("주민등록번호 000000-1******, 계좌번호 000-0000-******", False),
     ("계좌번호: 1234-5678-****", False),
+    ("국민은행 000-000-******로 입금", False),
+    ("국민은행 고객센터 0000-0000으로 문의하세요.", False),
+    ("국민은행 2026-01-01에 입금 내역을 확인하세요.", False),
     ("API 키: [REDACTED]", False),
     ("상품 공시일은 2026-12-22이며 고객센터는 0000-0000입니다.", False),
     ({"amount_krw": 123456789012, "term_months": 12, "rate_pct": 3.5}, False),
