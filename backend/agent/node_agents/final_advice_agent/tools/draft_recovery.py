@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from copy import deepcopy
+from time import perf_counter
 
 from ..contracts import AdviceContractError
 from ..individual_advice.candidate_authority import validate_authority_text
@@ -21,6 +22,9 @@ from .source_text import RAW_LINK
 from .semantic_recovery import bind_result_literals, repair_empty_sections
 from .goal_targets import bind_goal_literals, goal_label
 from .response_builder import _summary_keys
+from .input_conditions import (input_catalog, bind_scoped_condition_literals,
+                               rebuild_declared_conditions, scoped_condition_conflict)
+from .presentation_refinements import verified_empty_search, empty_search_summary
 
 _MAX_REPAIRS = 4
 _SECTION_FIELD = re.compile(r'^sections\[([0-9]+)\]\.(title|body)$')
@@ -138,11 +142,32 @@ def _contextual_text(resolved, keys, *, summary=False, limit=None):
     return ('; '.join(lines) if summary else '\n'.join('- ' + line for line in lines)), _unique(declared)
 
 
-def _summary_from_verified_sections(resolved, draft, comparison):
-    visible, declared = [], []
+def _verified_sections(resolved, draft):
+    # Called only after summary validation failed. A presentation-only heading
+    # must not make a safe body unavailable for independent summary recovery.
+    safe = []
     for index, section in enumerate(draft['sections']):
-        if not _safe_section(resolved, section, index):
+        if _safe_section(resolved, section, index):
+            safe.append(section)
             continue
+        if (not isinstance(section, dict) or set(section) != {'title', 'body', 'refs'}
+                or _unsafe_field(section['title'])):
+            continue
+        keys = _declared_refs(resolved, section)
+        field = f'sections[{index}].title'
+        try:
+            _validate_piece(resolved, section['title'], keys, field, title=True)
+        except AdviceContractError as exc:
+            reason = (exc.details or {}).get('reason')
+            if (_repairable_heading(str(exc), reason)
+                    and _safe_section(resolved, {**section, 'title': _neutral_heading(resolved, section)}, index)):
+                safe.append(section)
+    return safe
+
+
+def _summary_from_verified_sections(resolved, draft, comparison, *, safe_sections=None):
+    visible, declared = [], []
+    for section in (_verified_sections(resolved, draft) if safe_sections is None else safe_sections):
         keys = _declared_refs(resolved, section)
         declared.extend(keys)
         visible.extend(_visible_output(resolved, section['body'], keys))
@@ -215,7 +240,7 @@ def _repair_sentences(resolved, value, keys, field, *, summary=False, title=Fals
         last_rebuilt = rebuilt
 
     stats = {'preserved_fragments': 0, 'replaced_fragments': 0, 'discarded_fragments': 0,
-             'input_bindings': 0, 'result_bindings': 0}
+             'input_bindings': 0, 'result_bindings': 0, 'condition_reconstructions': 0}
     if _unsafe_field(value):
         return None, [], stats
     if not summary and any(key not in keys for key in TOKEN.findall(value)):
@@ -228,7 +253,14 @@ def _repair_sentences(resolved, value, keys, field, *, summary=False, title=Fals
         # Use a fragment's actual result tokens when available, not a numeric
         # coincidence elsewhere. A literal can only become an I, never an M.
         target_bound, goal_keys = bind_goal_literals(resolved, trimmed, keys) if not title else (trimmed, [])
-        converted, input_keys = input_refs_in_literal(resolved, target_bound, visible or keys, title=title)
+        # Try the role/scope-bound grammar before the legacy local binder.
+        scoped_bound, scoped_keys = (bind_scoped_condition_literals(resolved, target_bound, keys)
+                                     if not title and not summary else (target_bound, []))
+        if not title and not summary and scoped_condition_conflict(resolved, scoped_bound, _unique([*keys, *scoped_keys])):
+            converted, input_keys = scoped_bound, []
+        else:
+            converted, input_keys = input_refs_in_literal(resolved, scoped_bound, visible or keys, title=title)
+        input_keys = _unique([*scoped_keys, *input_keys])
         converted = repair_input_attribution(resolved, converted)
         converted, result_keys = bind_result_literals(resolved, converted, keys)
         result_keys = _unique([*goal_keys, *result_keys])
@@ -244,6 +276,25 @@ def _repair_sentences(resolved, value, keys, field, *, summary=False, title=Fals
         except AdviceContractError as exc:
             if not _permitted(exc, summary=summary):
                 raise
+            failure = (str(exc), (exc.details or {}).get('reason'))
+        # A condition-only fragment can be reconstructed from the original
+        # declared native inputs when literal rebinding was ambiguous. Never
+        # guess a branch from a matching value; the verified semantic contract
+        # supplies core results and limitations through the usual builder.
+        if (not title and not summary
+                and failure == ('UNREFERENCED_NUMBER_LINK_OR_TOKEN', 'unreferenced_number')):
+            replacement, condition_keys = rebuild_declared_conditions(resolved, trimmed, keys)
+            if replacement:
+                try:
+                    _validate_piece(resolved, replacement, _unique([*keys, *condition_keys]), field)
+                except AdviceContractError:
+                    pass
+                else:
+                    append_piece(replacement, fragment, rebuilt=True)
+                    added.extend(condition_keys)
+                    stats['replaced_fragments'] += 1
+                    stats['condition_reconstructions'] += 1
+                    continue
         # A sentence with a damaged label/number is not trusted as an entire
         # claim. Preserve the explicitly referenced results and their identity.
         if not title:
@@ -273,24 +324,115 @@ def _repair_sentences(resolved, value, keys, field, *, summary=False, title=Fals
     return joined, final_keys, stats
 
 
-def _summary_allowed(resolved, draft):
+def _summary_allowed(resolved, draft, *, safe_sections=None):
     keys = []
     declared = draft.get('summary_refs')
     if isinstance(declared, list) and len(declared) <= 8:
         keys.extend(key for key in declared if has_draft_ref(resolved, key)
                     and draft_item(resolved, key)['kind'] in SUMMARY_KINDS)
-    for index, section in enumerate(draft['sections']):
-        if _safe_section(resolved, section, index):
-            keys.extend(key for key in _declared_refs(resolved, section)
-                        if draft_item(resolved, key)['kind'] in SUMMARY_KINDS)
+    for section in (_verified_sections(resolved, draft) if safe_sections is None else safe_sections):
+        keys.extend(key for key in _declared_refs(resolved, section)
+                    if draft_item(resolved, key)['kind'] in SUMMARY_KINDS)
     return _unique(keys)
+
+
+def _canonical_declarations(resolved, raw, *, kinds=None, limit):
+    """Repair serialization of a known ID only; no new token option or authority."""
+    from .reference_forms import declaration_id
+    if not isinstance(raw, list) or len(raw) > limit:
+        return None
+    keys = []
+    for entry in raw:
+        key = declaration_id(entry)
+        if not key or not has_draft_ref(resolved, key):
+            return None
+        if kinds is not None and draft_item(resolved, key)['kind'] not in kinds:
+            return None
+        keys.append(key)
+    return _unique(keys)
+
+
+def _repair_summary_declarations(resolved, draft, safe_sections):
+    """Retain the complete original prose and its :v options when possible.
+
+    Text IDs must have been declared in the summary (possibly serialized with
+    :v) or in an independently safe section. Unused output IDs can be removed
+    only if their evidence is still declared in a safe body. This is a repair
+    of metadata, not permission to introduce a new result or scope.
+    """
+    raw = draft.get('summary_refs')
+    original = _canonical_declarations(resolved, raw, kinds=SUMMARY_KINDS, limit=8)
+    value = draft.get('summary')
+    if original is None or _unsafe_field(value):
+        return None
+    visible = _unique(TOKEN.findall(value))
+    if not visible or len(visible) > 8 or any(
+            not has_draft_ref(resolved, k) or draft_item(resolved, k)['kind'] not in SUMMARY_KINDS
+            for k in visible):
+        return None
+    body = {k for section in safe_sections for k in _declared_refs(resolved, section)}
+    if not set(visible) <= set(original) | body:
+        return None
+    if any(k in resolved.items and k not in body for k in set(original) - set(visible)):
+        return None
+    if raw == visible:
+        return None
+    try:
+        _validate_piece(resolved, value, visible, 'summary', summary=True)
+    except AdviceContractError:
+        return None
+    return visible
+
+
+def _repair_section_declarations(resolved, section, index):
+    if not isinstance(section, dict) or set(section) != {'title', 'body', 'refs'}:
+        return None
+    keys = _canonical_declarations(resolved, section['refs'], limit=80)
+    if keys is None or keys == section['refs']:
+        return None
+    if not _safe_section(resolved, {**section, 'refs': keys}, index):
+        return None
+    return keys
+
+
+def _repairable_heading(code, reason):
+    """Presentation-only errors; authority/provenance/unsafe text stay strict."""
+    return (code == 'UNDECLARED_TEXT_REFERENCE'
+            or (code == 'UNREFERENCED_NUMBER_LINK_OR_TOKEN'
+                and reason in ('unreferenced_number', 'malformed_token'))
+            or (code == 'INVALID_DRAFT_TEXT'
+                and reason in ('empty_or_too_long', 'expanded_text_too_long')))
+
+
+def _neutral_heading(resolved, section):
+    # Use the verified section role, never the rejected title or its raw number.
+    kinds = {resolved.items[k]['kind'] for k in _declared_refs(resolved, section)
+             if k in resolved.items}
+    if not kinds:
+        return '확인 범위 및 제한'
+    if kinds <= {'C', 'F', 'T'}:
+        return '확인된 후보 및 조건' if 'C' in kinds else '조회 근거'
+    return '확인된 결과'
+
+
+def _timed_build(resolved, draft, comparison):
+    start = perf_counter()
+    timing = resolved.composition_timing
+    timing['builder_attempts'] += 1
+    try:
+        return build_advice(resolved, draft, comparison)
+    finally:
+        timing['builder_seconds'] += perf_counter() - start
 
 
 def compose_with_recovery(resolved, draft, comparison):
     """Return advice, validated canonical draft and value-free diagnostics."""
     current = draft
     repairs, repaired_fields = [], set()
-    minimal = repair_empty_sections(resolved, current, _summary_keys, _section_text)
+    resolved.draft_recovery_attempts = repairs
+    resolved.composition_timing = {'builder_attempts': 0, 'builder_seconds': 0.0}
+    minimal = (repair_empty_sections(resolved, current, _summary_keys, _section_text)
+               if isinstance(current, dict) and current.get('sections') == [] else None)
     if minimal is not None:
         current = minimal
         repairs.append({'field': 'sections', 'code': 'INVALID_DRAFT_SECTIONS',
@@ -298,25 +440,91 @@ def compose_with_recovery(resolved, draft, comparison):
         repaired_fields.add('sections')
     for _ in range(_MAX_REPAIRS + 1):
         try:
-            return build_advice(resolved, current, comparison), current, repairs
+            return _timed_build(resolved, current, comparison), current, repairs
         except AdviceContractError as exc:
             details = exc.details or {}
             field, reason, code = details.get('field', ''), details.get('reason', ''), str(exc)
-            if (resolved.general or not resolved.accepted or not resolved.items
+            title_match = _SECTION_FIELD.fullmatch(field)
+            title_repairable = bool(title_match and title_match.group(2) == 'title'
+                                    and _repairable_heading(code, reason))
+            empty_search = not resolved.items and verified_empty_search(resolved)
+            refs_match = re.fullmatch(r'sections\[([0-9]+)\]\.refs', field)
+            declaration_error = bool(refs_match and code == 'INVALID_SECTION_REFERENCES')
+            if (resolved.general or not resolved.accepted
+                    or (not resolved.items and not (empty_search and (field == 'summary' or title_repairable
+                                                                      or declaration_error)))
                     or not isinstance(current, dict) or field in repaired_fields
-                    or len(repairs) >= _MAX_REPAIRS or not _permitted(exc, summary=field == 'summary')):
+                    or len(repairs) >= _MAX_REPAIRS
+                    or (not title_repairable and not declaration_error
+                        and not _permitted(exc, summary=field == 'summary'))):
                 raise
+            if declaration_error:
+                index = int(refs_match.group(1))
+                section = current['sections'][index]
+                keys = _repair_section_declarations(resolved, section, index)
+                if keys is None:
+                    raise
+                current = deepcopy(current)
+                current['sections'][index]['refs'] = keys
+                repairs.append({'field': field, 'code': code, 'reason': reason,
+                                'mode': 'canonical_section_declarations', 'preserved_body': True})
+                repaired_fields.add(field)
+                continue
+            if title_repairable:
+                # A heading is optional presentation. The body and refs must
+                # independently validate and the entire draft is rebuilt.
+                index = int(title_match.group(1))
+                section = current['sections'][index]
+                if _unsafe_field(section['title']):
+                    raise
+                heading = _neutral_heading(resolved, section)
+                if not _safe_section(resolved, {**section, 'title': heading}, index):
+                    raise
+                current = deepcopy(current)
+                current['sections'][index]['title'] = heading
+                repairs.append({'field': field, 'code': code, 'reason': reason,
+                                'mode': 'neutral_title', 'preserved_body': True,
+                                'preserved_refs': True})
+                repaired_fields.add(field)
+                continue
             if field == 'summary':
                 value = current.get('summary')
                 if _unsafe_field(value):
                     raise
-                allowed = _summary_allowed(resolved, current)
+                safe_sections = _verified_sections(resolved, current)
+                # Summary metadata mismatch is not a reason to regenerate
+                # the validated prose. Keep original :v syntax and sentences.
+                if code in ('INVALID_SUMMARY_REFERENCES', 'UNDECLARED_TEXT_REFERENCE'):
+                    declarations = _repair_summary_declarations(resolved, current, safe_sections)
+                    if declarations is not None:
+                        current = deepcopy(current)
+                        current['summary_refs'] = declarations
+                        repairs.append({'field': field, 'code': code, 'reason': reason,
+                                        'mode': 'canonical_summary_declarations', 'preserved_summary': True})
+                        repaired_fields.add(field)
+                        continue
+                if empty_search:
+                    # Only an independently verified empty-search summary is rebuilt.
+                    if len(safe_sections) != len(current['sections']):
+                        raise
+                    repaired, refs = empty_search_summary(resolved, input_catalog(resolved))
+                    _validate_piece(resolved, repaired, refs, field, summary=True)
+                    current = deepcopy(current)
+                    current['summary'], current['summary_refs'] = repaired, refs
+                    repairs.append({'field': field, 'code': code, 'reason': reason,
+                                    'mode': 'verified_empty_search_summary',
+                                    'preserved_sections': len(current['sections']),
+                                    'input_bindings': len(refs)})
+                    repaired_fields.add(field)
+                    continue
+                allowed = _summary_allowed(resolved, current, safe_sections=safe_sections)
                 repaired, refs, stats = _repair_sentences(resolved, value, allowed, field, summary=True)
                 mode = 'sentence_repair'
                 # A generic surviving phrase cannot replace a lost numerical
                 # conclusion. Supplement only from safe verified body scope.
                 if not repaired or (stats['discarded_fragments'] and not any(key in resolved.items for key in refs)):
-                    fallback, fallback_refs = _summary_from_verified_sections(resolved, current, comparison)
+                    fallback, fallback_refs = _summary_from_verified_sections(
+                        resolved, current, comparison, safe_sections=safe_sections)
                     if repaired and len(_unique([*refs, *fallback_refs])) <= 8 and len(repaired) + len(fallback) < 1200:
                         repaired, refs = repaired.rstrip() + ' ' + fallback, _unique([*refs, *fallback_refs])
                     else:
@@ -343,7 +551,8 @@ def compose_with_recovery(resolved, draft, comparison):
                 summary_ok = any(key in resolved.items for key in current.get('summary_refs', []))
                 repaired, refs, stats = _repair_sentences(resolved, value, keys, field, title=part == 'title')
                 mode = 'sentence_repair'
-                if not output_keys and not safe_body and (not repaired or not stats['input_bindings']):
+                if (not output_keys and not safe_body and (not repaired or not (
+                        stats['input_bindings'] or stats['condition_reconstructions']))):
                     raise
                 # Retain the legacy hard failure for an isolated invented raw
                 # body amount with no referenced result or bound input span.

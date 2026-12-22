@@ -7,6 +7,9 @@ from .metric_display import attached_metric_labels, metric_label, render_metric
 from .source_text import LABELS, safe_source_text
 from .goal_targets import goal_label, goal_qualified_label, goal_named_in_prefix
 from .reference_forms import compact_requested, input_expression, difference_expression
+from .presentation_refinements import (deduplicate_candidate_prefix, render_directional_sentences,
+                                       compact_adjacent_candidate_tokens, inline_request_expression,
+                                       request_prefix_with_origin)
 
 _FACT_LABELS = {
     **LABELS,
@@ -88,8 +91,17 @@ def render_reference_text(value, token_pattern, resolved, lookup, render, format
     already checked the label identity, raw-number contract and declarations.
     No new text is accepted as a result value.
     """
+    value = compact_adjacent_candidate_tokens(value)
+    def regular(piece):
+        return _render_reference_text(piece, token_pattern, resolved, lookup, render, format_number, title=title)
+    return regular(value) if title else render_directional_sentences(value, resolved, lookup, format_number, regular)
+
+
+def _render_reference_text(value, token_pattern, resolved, lookup, render, format_number, *, title=False):
     attached = {} if title else {m.start('token'): m for m in attached_metric_labels(value, resolved.items)}
     chunks, cursor = [], 0
+    distribution_item = None
+    previous_token_end = 0
     for match in token_pattern.finditer(value):
         if match.start() < cursor:
             continue
@@ -110,19 +122,45 @@ def render_reference_text(value, token_pattern, resolved, lookup, render, format
             local_prefix = re.split(r'[.!?。！？\n;,]', value[:label_match.start()])[-1]
             if goal_label(item) and not goal_named_in_prefix(item, local_prefix):
                 label = goal_qualified_label(item, label)
-            replacement = label + joiner + render_metric(item, format_number, include_label=False)
+            distribution = label_match.group('distribution') or ''
+            replacement = label + joiner + distribution + render_metric(item, format_number, include_label=False)
+            distribution_item = item if distribution and item['payload'].get('candidate_id') else None
         else:
             prefix = value[cursor:match.start()]
             replacement = render(match)
+            if (distribution_item and item['kind'] == 'M' and item['payload'].get('candidate_id')
+                    and re.fullmatch(r'\s*(?:와|과|,|및|그리고)\s*', value[previous_token_end:match.start()])
+                    and metric_label(distribution_item) == metric_label(item)
+                    and distribution_item['internal'].get('source_agent') == item['internal'].get('source_agent')
+                    and all(distribution_item['payload'].get(k) == item['payload'].get(k)
+                            for k in ('name', 'unit', 'scenario_id', 'amount_basis', 'rate_basis', 'value_kind'))):
+                # Explicit distributive list: only the repeated label is
+                # removed; each amount and its qualifiers remain intact.
+                replacement = render_metric(item, format_number, include_label=False)
+            else:
+                distribution_item = None
             if item['kind'] == 'M' and goal_label(item):
                 local_prefix = re.split(r'[.!?。！？\n;,]', value[:match.start()])[-1]
                 target = goal_label(item) + ' '
                 if replacement.startswith(target) and goal_named_in_prefix(item, local_prefix):
                     replacement = replacement[len(target):]
+            if item['kind'] == 'C':
+                prefix = deduplicate_candidate_prefix(prefix, item, replacement)
             if item['kind'] == 'I':
+                from .input_conditions import collective_input_scope
                 clause = re.split(r'[.!?。！？\n]', value[:match.start()])[-1]
                 replacement = input_expression(item, clause, value[match.end():], compact=compact_requested(match),
-                                               scenarios=resolved.scenarios)
+                                               scenarios=resolved.scenarios,
+                                               collective=collective_input_scope(resolved, clause, value[match.end():]))
+                inline = inline_request_expression(resolved, item, clause, value[match.end():])
+                if inline is not None:
+                    phrase, mark_origin = inline
+                    if mark_origin:
+                        marked = request_prefix_with_origin(prefix, clause)
+                        if marked is not None:
+                            prefix, replacement = marked, phrase
+                    else:
+                        replacement = phrase
             elif item['kind'] == 'D':
                 clause = re.split(r'[.!?。！？\n]', value[:match.start()])[-1]
                 replacement = difference_expression(item, clause, format_number, replacement, compact=compact_requested(match))
@@ -146,6 +184,7 @@ def render_reference_text(value, token_pattern, resolved, lookup, render, format
             end = particle.end()
         chunks.extend((prefix, replacement))
         cursor = end
+        previous_token_end = match.end()
     chunks.append(value[cursor:])
     return ''.join(chunks)
 

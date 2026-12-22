@@ -372,9 +372,27 @@ def run(case, opts):
     log.emit('advice.quality_evaluation', 'process', data=quality_evaluation,
              message='Independent answer quality', source='evaluation')
     calls = budget.report()['llm_calls'] if budget else 0
-    tokens = usage_total(getattr(model.model, 'usage', []), calls) if not replay else 0
+    usage_rows = getattr(model.model, 'usage', [])
+    tokens = usage_total(usage_rows, calls) if not replay else 0
+    # Partial/missing provider usage is not silently converted to zero.
+    token_breakdown = {}
+    if not replay and calls and isinstance(usage_rows, (list, tuple)) and len(usage_rows) == calls:
+        for key in ('input_tokens', 'output_tokens', 'cached_input_tokens', 'reasoning_tokens'):
+            values = [r.get(key) if isinstance(r, dict) else None for r in usage_rows]
+            token_breakdown[key] = (sum(values) if all(type(v) is int and v >= 0 for v in values) else None)
+    request_profile = getattr(model.model, 'last_request_profile', None) if not replay else None
+    if isinstance(request_profile, dict):
+        metrics.update({f'advice_request_{k}': v for k, v in request_profile.items()
+                        if type(v) in (int, float)})
+    metrics.update({f'advice_{k}': v for k, v in token_breakdown.items() if v is not None})
+    phases = diag.get('phase_seconds') or {}
+    metrics.update({f'advice_phase_{k}_seconds': v for k, v in phases.items() if type(v) in (int, float)})
+    if type(diag.get('model_invoke_seconds')) in (int, float):
+        metrics['advice_phase_model_invoke_seconds'] = diag['model_invoke_seconds']
     obs = {'llm_calls': calls, 'total_tokens': tokens, 'advice_calls': calls, 'advice_tokens': tokens,
            'replay_calls': model.calls if replay else 0, 'model_attempts': model.calls,
+           'advice_token_breakdown': token_breakdown, 'advice_request_profile': request_profile,
+           'advice_phase_seconds': phases,
            'model': getattr(model.model, 'model', None), 'drafts': drafts,
            'source': 'replay_contract_only' if replay else ('live_llm_with_synthetic_verified_state' if model.calls else 'deterministic_or_no_answer'),
            'boundary': 'final_advice_only_fixed_input_no_upstream_execution',

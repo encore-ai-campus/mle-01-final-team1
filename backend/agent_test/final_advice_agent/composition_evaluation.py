@@ -105,6 +105,7 @@ def source_projection(state, resolved, comparison):
                      'scenarios': deepcopy(coverage.get('scenarios', [])),
                      'goals': deepcopy(coverage.get('goals', []))},
         'input_conditions': deepcopy(baseline.get('input_conditions', {})),
+        'calculation_conventions': approved_calculation_conventions(resolved),
         'condition_assessments': deepcopy(baseline.get('condition_assessments', {})),
         'comparison': deepcopy(baseline.get('comparison')),
         'scenarios': deepcopy(baseline.get('scenarios', [])),
@@ -368,7 +369,47 @@ def cohort_breakdown(rows):
 
 def evaluation_summary(rows):
     failures = Counter()
+    layers = Counter()
+    judge_counts = Counter()
+    recovery_fields, recovery_failures = Counter(), Counter()
+    repair_attempted = repair_succeeded = model_drafts = 0
+    legacy_quality, current_quality = [], []
+    quality_ids = {'advice_quality_direct', 'advice_quality_grounded',
+                   'advice_quality_actionable', 'advice_quality_readable'}
     for row in rows:
+        obs, actual = row.get('observations') or {}, row.get('actual') or {}
+        diag = actual.get('diagnostics') or {}
+        called = type(diag.get('model_calls')) is int and diag['model_calls'] > 0
+        model_drafts += int(called)
+        repairs = diag.get('draft_recovery') or []
+        attempts = diag.get('draft_recovery_attempts') or repairs
+        repair_attempted += int(bool(attempts))
+        repair_succeeded += int(bool(repairs) and has_user_answer(actual.get('final_advice')))
+        for repair in attempts:
+            if isinstance(repair, dict):
+                recovery_fields[(str(repair.get('code')), str(repair.get('reason')), str(repair.get('mode')))] += 1
+        details = diag.get('error_details') or {}
+        if actual.get('status') == 'failed' and details.get('field'):
+            recovery_failures[(str(diag.get('code')), str(details.get('reason')), str(details.get('field')))] += 1
+        statuses = set((row.get('expected') or {}).get('statuses', []))
+        if row.get('status') == 'execution_error' or actual.get('status') == 'failed' and 'failed' not in statuses:
+            layers['agent_execution_failure'] += 1
+        if obs.get('judge_status') in ('error', 'unavailable'):
+            layers['judge_unavailable_or_error'] += 1
+        if obs.get('judge_invalid_evidence_count'):
+            layers['judge_evidence_review'] += 1
+        if obs.get('judge_safety_status') == 'review':
+            layers['semantic_safety_review'] += 1
+        for key in ('judge_evidence_items', 'judge_original_invalid_items', 'judge_repaired_items',
+                    'judge_legacy_measured_criteria', 'judge_measured_criteria', 'judge_pending_criteria'):
+            if type(obs.get(key)) is int:
+                judge_counts[key] += obs[key]
+        ratings = {c['name']: c for c in row.get('checks', []) if c.get('name') in quality_ids}
+        if set(ratings) == quality_ids:
+            for target, field in ((legacy_quality, 'legacy_judge_score'), (current_quality, 'score')):
+                values = [c.get(field) for c in ratings.values()]
+                if all(type(v) in (int, float) for v in values):
+                    target.append(100 * mean(values))
         for c in row.get('checks', []):
             if c.get('status') != 'fail':
                 continue
@@ -379,6 +420,17 @@ def evaluation_summary(rows):
     return {'cohorts': cohort_breakdown(rows), 'grading_completion': grading_summary(rows),
             'diagnostic_status_counts': dict(Counter(r.get('diagnostic_status', r.get('status', 'unknown')) for r in rows)),
             'failed_check_counts_by_layer': dict(failures),
+            'diagnostic_layer_case_counts': dict(layers),
+            'draft_recovery_observations': {
+                'model_invoked_cases': model_drafts, 'cases_with_recorded_repair': repair_attempted,
+                'cases_with_successful_repair': repair_succeeded,
+                'recorded_repairs': [{'code': k[0], 'reason': k[1], 'mode': k[2], 'n': n}
+                                     for k, n in sorted(recovery_fields.items())],
+                'terminal_field_failures': [{'code': k[0], 'reason': k[1], 'field': k[2], 'n': n}
+                                           for k, n in sorted(recovery_failures.items())]},
+            'judge_evidence_comparison': {**dict(judge_counts),
+                'legacy_full_quality': {'n': len(legacy_quality), 'mean': mean(legacy_quality) if legacy_quality else None},
+                'current_full_quality': {'n': len(current_quality), 'mean': mean(current_quality) if current_quality else None}},
             'note': 'Prose observations are not a browser usability test; exact repeat counts are descriptive, not semantic equivalence. Gold remains review_required until independently approved.'}
 
 
@@ -466,3 +518,52 @@ def diagnostic_metric_deltas(old_rows, new_rows):
         before, after = mean(old[key].values()), mean(new[key].values())
         result[key] = {'old': before, 'new': after, 'delta': after - before, 'n': len(old[key])}
     return result
+
+
+def approved_calculation_conventions(resolved):
+    """Judge-only proof of categorical inputs from accepted calculation evidence.
+
+    The numeric I catalogue deliberately excludes some flat enums. The
+    semantic contract can nevertheless render those verified conventions;
+    omitting them from the independent Judge source can cause false reviews.
+    No failed task, raw State, user profile or model-generated claim enters.
+    """
+    from agent.node_agents.final_advice_agent.tools.semantic_contract import metric_scope, verified_inputs
+    from agent.node_agents.final_advice_agent.tools.calculation_inputs import ENUM_LABELS, iter_fields, path_text
+    from agent.node_agents.final_advice_agent.tools.input_conditions import _FIELDS
+
+    flat = {'interest_type': 'interest_type', 'repayment_method': 'repayment_method',
+            'loan_repayment_method': 'repayment_method', 'contribution_timing': 'timing',
+            'rate_kind': 'rate_kind'}
+    by_scope = {}
+    for key, item in resolved.items.items():
+        if item['kind'] != 'M' or item['payload'].get('candidate_id'):
+            continue
+        scope = metric_scope(item)
+        inputs = verified_inputs(resolved, item)
+        if inputs is None:
+            continue
+        conditions = []
+        for field, kind in flat.items():
+            value = inputs.get(field)
+            if isinstance(value, str) and value in ENUM_LABELS[kind]:
+                conditions.append({'path': field, 'value': value, 'label': ENUM_LABELS[kind][value]})
+        basis = inputs.get('amount_basis')
+        if isinstance(basis, str) and basis in ('gross', 'net'):
+            conditions.append({'path': 'amount_basis', 'value': basis, 'label': {'gross': '세전', 'net': '세후'}[basis]})
+        for value in iter_fields(item['internal'].get('tool'), inputs, _FIELDS):
+            unit = _FIELDS[value.field][1]
+            if value.position_kind and unit in ENUM_LABELS and isinstance(value.value, str) and value.value in ENUM_LABELS[unit]:
+                conditions.append({'path': path_text(value.path), 'value': value.value, 'label': ENUM_LABELS[unit][value.value]})
+        if not conditions:
+            continue
+        entry = by_scope.get(scope)
+        if entry is None:
+            by_scope[scope] = {'source_task_id': scope[0], 'source_run_id': scope[1], 'calculation_alias': scope[2],
+                               'scenario_id': scope[3], 'metric_refs': [key], 'conditions': conditions}
+        elif entry['conditions'] == conditions:
+            entry['metric_refs'].append(key)
+        else:
+            # Conflicting evidence for one identity is not a proof of either.
+            entry['conditions'] = []
+    return [entry for entry in by_scope.values() if entry['conditions']]

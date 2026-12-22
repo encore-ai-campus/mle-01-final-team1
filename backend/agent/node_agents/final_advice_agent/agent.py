@@ -26,6 +26,10 @@ def _diagnostics(resolved=None, *, code=None, model_calls=0, comparison=None):
         result['model_context_bytes'] = resolved.model_context_bytes
     if resolved is not None and hasattr(resolved, 'model_invoke_seconds'):
         result['model_invoke_seconds'] = resolved.model_invoke_seconds
+    if getattr(resolved, 'phase_seconds', None):
+        result['phase_seconds'] = dict(resolved.phase_seconds)
+    if getattr(resolved, 'composition_timing', None):
+        result['composition_timing'] = dict(resolved.composition_timing)
     if getattr(resolved, 'reflection_hint_consumed', False):
         result['reflection_hint_consumed'] = True
     contract = getattr(resolved, 'semantic_contract', None)
@@ -71,7 +75,9 @@ def run_final_advice(state, *, model=None, config=None, general=False, draft_sin
     resolved = comparison = None
     calls = 0
     try:
+        started = perf_counter()
         resolved, comparison, context = prepare_advice(state, general=general)
+        resolved.phase_seconds = {'prepare': round(perf_counter() - started, 6)}
         if context is None:
             return _result('blocked', None, resolved, code='NO_VERIFIED_RESULTS')
         if not general and not resolved.items and not resolved.outcomes:
@@ -79,6 +85,7 @@ def run_final_advice(state, *, model=None, config=None, general=False, draft_sin
         _repair_feedback(context, repair_code, repair_details)
         draft = fallback_draft(resolved, lookup=True) if resolved.info_template in ('product_lookup', 'policy_lookup') else None
         if draft is None:
+            started = perf_counter()
             if resolved.info_template:
                 context['response_instruction'] = '사용자가 물은 상품이나 정책이 무엇이고 어떤 조건이 있는지 소개하세요. 목록은 항목별로 짧게 설명하세요.'
             # Only the model-facing view is projected. Native input acceptance,
@@ -97,6 +104,7 @@ def run_final_advice(state, *, model=None, config=None, general=False, draft_sin
                     context = augmented
                     resolved.model_context_bytes = size
                     resolved.reflection_hint_consumed = True
+            resolved.phase_seconds['context_projection'] = round(perf_counter() - started, 6)
             if model is None:
                 model = OpenAIAdviceModel.from_env()
             calls = 1
@@ -123,7 +131,16 @@ def run_final_advice(state, *, model=None, config=None, general=False, draft_sin
                 return _result('partial', advice, resolved, calls=calls, comparison=comparison,
                                composition_mode='transport_fallback', transport_error=str(exc),
                                transport_details=getattr(exc, 'details', {}))
-        advice, draft, repairs = compose_with_recovery(resolved, draft, comparison)
+        started = perf_counter()
+        try:
+            advice, draft, repairs = compose_with_recovery(resolved, draft, comparison)
+        finally:
+            elapsed = perf_counter() - started
+            resolved.phase_seconds['compose_total'] = round(elapsed, 6)
+            timing = getattr(resolved, 'composition_timing', {})
+            if 'builder_seconds' in timing:
+                resolved.phase_seconds['builder_validate_render'] = round(timing['builder_seconds'], 6)
+                resolved.phase_seconds['compose_other'] = round(max(0.0, elapsed - timing['builder_seconds']), 6)
         if draft_sink is not None:
             draft_sink(deepcopy(draft))
         partial = bool(resolved.blocked or resolved.omissions or
@@ -137,6 +154,9 @@ def run_final_advice(state, *, model=None, config=None, general=False, draft_sin
         return _result('needs_input' if exc.needs_input else 'blocked', None, resolved, code=exc.code, calls=calls, comparison=comparison)
     except (AdviceContractError, AdviceAPIError) as exc:
         extra = {'error_details': exc.details} if getattr(exc, 'details', None) else {}
+        attempted_repairs = getattr(resolved, 'draft_recovery_attempts', None)
+        if attempted_repairs:
+            extra['draft_recovery_attempts'] = list(attempted_repairs)
         return _result('failed', None, resolved, code=str(exc), calls=calls, comparison=comparison, **extra)
     except Exception as exc:
         return _result('failed', None, resolved, code='ADVICE_ERROR:' + type(exc).__name__, calls=calls, comparison=comparison)
