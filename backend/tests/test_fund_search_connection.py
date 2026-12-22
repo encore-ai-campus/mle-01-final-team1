@@ -158,6 +158,12 @@ class CurrentSearchTests(unittest.TestCase):
                 else:
                     self.assertIn('interest_type', out['needed_fields'])
 
+        lookup['data']['facts'][0]['status'] = 'verified'
+        similar_name = question.replace('드림예금에', '드림예금 플러스에')
+        out = build_fund_agent(ReplayModel(planned)).invoke(request(lookup, question=similar_name))
+        self.assertEqual(out['status'], 'needs_input')
+        self.assertIn('interest_type', out['needed_fields'])
+
     def test_public_agent_entry(self):
         m=ReplayModel([call()]);out=build_fund_agent(m).invoke(request(envelope('product',[product()])));self.assertEqual(out['status'],'completed',out);self.assertEqual(m.calls,1)
     def test_public_binding_contract(self):

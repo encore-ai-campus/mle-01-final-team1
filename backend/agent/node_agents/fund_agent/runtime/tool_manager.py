@@ -23,7 +23,11 @@ _MONTHLY_CONTRIBUTION_PREFIX = re.compile(
     r'(?:한\s*달에|매달|매월|월)\s*(?:초|말일|말|첫날|마지막\s*날)?)\s*'
 )
 
-_EARLY_RATE_LABEL = r'(?:(?:early_termination_rate_pct|et_rate_pct)\s*=\s*|(?:중도\s*)?해지\s*(?:이율|금리)(?:은|는|이|가|:)?\s*)'
+_EARLY_RATE_LABEL = (
+    r'(?:(?:early_termination_rate_pct|et_rate_pct)\s*=\s*|'
+    r'(?:중도\s*)?(?:해지|해약)\s*(?:이율|금리)(?:은|는|이|가|:)?\s*|'
+    r'(?:중도\s*)?(?:해지|해약)\s*(?:시|하면|할\s*때)(?:에는|는|에)?\s*)'
+)
 _EARLY_RATE_IN_SOURCE = re.compile(rf'{_EARLY_RATE_LABEL}(?:연\s*)?(?P<rate>\d+(?:\.\d+)?\s*%)')
 
 
@@ -105,16 +109,20 @@ def quote_value(quote: str, key: str, texts: tuple[str, ...]):
         if m:
             if key == 'assumed_early_termination_rate_pct':
                 labels = [
-                    (text, match.span('rate'))
+                    (text, match)
                     for text in texts
                     for match in _EARLY_RATE_IN_SOURCE.finditer(text)
                 ]
-                if labels or (prefix and stripped.startswith('연')):
+                rates = {Decimal(match['rate'].strip().removesuffix('%').strip()) for _, match in labels}
+                if len(rates) > 1 or any(re.match(r'\s*(?:또는|혹은|부터|~|∼)', text[match.end():])
+                                         for text, match in labels):
+                    raise Blocked([key], '어떤 중도해지 이율을 적용할지 확인해 주세요.')
+                if labels or any(re.search(r'해지|해약|약정', text) for text in texts):
                     rate_text = numeric_quote.strip()
                     rate_offset = quote.index(rate_text)
                     if not any(
-                            (match.start() + rate_offset, match.start() + rate_offset + len(rate_text)) == span
-                            for text, span in labels
+                            (match.start() + rate_offset, match.start() + rate_offset + len(rate_text)) == labelled.span('rate')
+                            for text, labelled in labels
                             for match in quoted.finditer(text)):
                         raise Blocked([key], unverified)
             return Decimal(m[1])
@@ -241,6 +249,14 @@ class ToolManager:
         self._stated={k:stated_key(spec.schema,k) for k in spec.schema.model_fields}
         if not isinstance(arguments,dict):raise Blocked(['arguments'],'인자는 객체여야 합니다.')
         provenance=[]
+        maturity_kind = {'calculate_deposit_maturity': 'deposit', 'calculate_savings_maturity': 'savings'}.get(name)
+        interest = arguments.get('interest_type')
+        if maturity_kind and isinstance(interest, dict) and set(interest) == {'fact_ref'}:
+            fact_ref = interest['fact_ref']
+            entry = self.facts.get(fact_ref) if isinstance(fact_ref, str) else None
+            if entry and entry['fact'].get('field') == 'rate_options':
+                # It denotes a list, so bind the method only after amount, rate and term resolve.
+                arguments = {key: value for key, value in arguments.items() if key != 'interest_type'}
         if (not trusted and name in {'calculate_deposit_maturity', 'calculate_savings_maturity'}
                 and not self.candidates and arguments.get('interest_type') == 'compound'
                 and (len(self.texts) == 1 or (
@@ -305,7 +321,6 @@ class ToolManager:
         for key in spec.schema.model_fields:
             if key not in values and key in self.profile:
                 values[key]=self.profile[key];provenance.append({'field':key,'ref':'profile.financial_profile.'+key})
-        maturity_kind = {'calculate_deposit_maturity': 'deposit', 'calculate_savings_maturity': 'savings'}.get(name)
         if (maturity_kind and not self.candidates and 'interest_type' not in values
                 and not any(stated_interest_methods(text) for text in self.texts)
                 and not any('entity_ref' in entry for entry in provenance)
@@ -392,10 +407,11 @@ class ToolManager:
         self.records.append(record)
         return record
 
-    def envelope(self,*,expected_tools=(),extra_warnings=()):
+    def envelope(self,*,expected_tools=(),extra_warnings=(),input_issues=()):
         completed={r['tool'] for r in self.records if r['status']=='completed'}
         missing_tools=set(expected_tools)-completed
         issues=[{**i,'tool':r['tool'],'alias':r['alias']} for r in self.records for i in r.get('issues',[])]
+        issues.extend(input_issues)
         for name in sorted(missing_tools):issues.append({'field':'required_tool:'+name,'reason':'명시된 필수 연산 미완료','source':'supervisor','tool':name})
         status='failed' if any(r['status']=='failed' for r in self.records) or not self.records else ('needs_input' if issues else 'completed')
         metrics=[];warnings=list(extra_warnings);evidence={};assumptions=[];source_refs=[]

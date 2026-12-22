@@ -126,10 +126,16 @@ def verified_maturity_interest(facts, texts, product_kind, term_months, annual_r
     product_id = fact['entity_ref'].get('id')
     if not all(isinstance(value, str) for value in (product_id, fact.get('target_name'), fact.get('institution_name'))):
         return None
-    title = re.sub(r'\s+', '', fact.get('target_name') or '').casefold()
-    institution = re.sub(r'\s+', '', fact.get('institution_name') or '').casefold()
+    title = r'\s*'.join(re.escape(part) for part in fact['target_name'].split())
+    institution = r'\s*'.join(re.escape(part) for part in fact['institution_name'].split())
+    product_name = re.compile(
+        rf'(?<![\w]){institution}\s*(?:의\s*)?{title}'
+        r'(?=$|[.,!?;:\n]|(?:에서는|에서|에는|으로|에|은|는|이|가|을|를|과|와)(?=\s|[.,!?;:]|$)'
+        r'|\s+(?=\d|기간|기본금리|최고금리|가입|예치|월|매달|매월))',
+        re.IGNORECASE,
+    )
     if (not product_id.startswith(product_namespace) or not title or not institution
-            or title not in query or institution not in query
+            or not any(product_name.search(text) for text in texts)
             or fact.get('source_kind') != 'catalog' or fact.get('status') != 'verified'
             or fact.get('evidence_ref') not in entry['evidence_refs']
             or not isinstance(fact.get('value'), list)):
