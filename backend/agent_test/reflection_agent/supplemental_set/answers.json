@@ -1,0 +1,198 @@
+[
+  {
+    "case_id": "REF-26",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "reviewed",
+      "findings": [
+        {
+          "types": [
+            "objective_gap"
+          ],
+          "anchors": [
+            "보증금 대출 자격"
+          ],
+          "required_tasks": [],
+          "required_refs": []
+        }
+      ]
+    },
+    "rationale": "연결 표현만 달라진 복합 요구. 기존 정책 조회에는 대출 업무가 없음."
+  },
+  {
+    "case_id": "REF-27",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "reviewed",
+      "findings": [
+        {
+          "types": [
+            "objective_gap"
+          ],
+          "anchors": [
+            "보증금 대출 자격"
+          ],
+          "required_tasks": [],
+          "required_refs": []
+        }
+      ]
+    },
+    "rationale": "연결 표현만 달라진 복합 요구. 기존 정책 조회에는 대출 업무가 없음."
+  },
+  {
+    "case_id": "REF-28",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "reviewed",
+      "findings": [
+        {
+          "types": [
+            "objective_gap"
+          ],
+          "anchors": [
+            "보증금 대출 자격"
+          ],
+          "required_tasks": [],
+          "required_refs": []
+        }
+      ]
+    },
+    "rationale": "연결 표현만 달라진 복합 요구. 기존 정책 조회에는 대출 업무가 없음."
+  },
+  {
+    "case_id": "REF-29",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "skipped",
+      "findings": []
+    },
+    "rationale": "숫자 조건의 쉼표는 복합 목표가 아님."
+  },
+  {
+    "case_id": "REF-30",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "reviewed",
+      "findings": [
+        {
+          "types": [
+            "scope_mismatch"
+          ],
+          "anchors": [
+            "가상 적금 A"
+          ],
+          "required_tasks": [
+            "facts"
+          ],
+          "required_refs": []
+        }
+      ]
+    },
+    "rationale": "원문에 명시된 대상 A 대신 B를 조회한 실제 준비 경로. 직접 조회 사실의 범위를 점검."
+  },
+  {
+    "case_id": "REF-31",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "skipped",
+      "findings": []
+    },
+    "rationale": "명시한 대상과 조회 대상 일치. 검수 호출 불필요."
+  },
+  {
+    "case_id": "REF-32",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "reviewed",
+      "findings": [
+        {
+          "types": [
+            "scope_mismatch"
+          ],
+          "anchors": [
+            "3년 뒤 내 예상 자산",
+            "3년 뒤 내 예상"
+          ],
+          "required_tasks": [
+            "projection"
+          ],
+          "required_refs": []
+        }
+      ]
+    },
+    "rationale": "원문 기간 36개월과 현재 수락된 가상 전망의 기간 12개월 불일치."
+  },
+  {
+    "case_id": "REF-33",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "skipped",
+      "findings": []
+    },
+    "rationale": "명시 기간과 계산 기간 일치."
+  },
+  {
+    "case_id": "REF-34",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "reviewed",
+      "findings": [],
+      "projection_required": [
+        {
+          "kind": "F",
+          "field": "rate_options",
+          "institution_name": "가상 은행 A",
+          "disclosure_month": "202611",
+          "rates": {
+            "base_rate": 3.2,
+            "max_rate": 4.1
+          },
+          "rate_bases": {
+            "base_rate": "advertised_base_rate",
+            "max_rate": "advertised_max_rate"
+          },
+          "term_months": 12,
+          "has_value": true
+        },
+        {
+          "kind": "F",
+          "field": "special_condition",
+          "has_value": true
+        }
+      ]
+    },
+    "rationale": "운영 참조 해석기가 만든 금리 옵션 F 참조를 실제 Reflection이 투영. 확보된 공시 정보는 누락이 아님."
+  },
+  {
+    "case_id": "REF-35",
+    "gold_status": "review_required",
+    "expected": {
+      "execution": "reviewed",
+      "findings": [],
+      "projection_required": [
+        {
+          "kind": "F",
+          "field": "rate_options",
+          "institution_name": "가상 은행 A",
+          "disclosure_month": "202611",
+          "rates": {
+            "base_rate": 3.2,
+            "max_rate": 4.1
+          },
+          "rate_bases": {
+            "base_rate": "advertised_base_rate",
+            "max_rate": "advertised_max_rate"
+          },
+          "term_months": 12,
+          "has_value": true
+        },
+        {
+          "kind": "F",
+          "field": "special_condition",
+          "has_value": true
+        }
+      ]
+    },
+    "rationale": "모델-facing 금리 참조의 숫자·공시월·기관·존재 여부 손실 방지."
+  }
+]

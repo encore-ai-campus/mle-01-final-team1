@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import json
+import math
 import re
+import unicodedata
 
 from .contracts import MAX_INPUT_BYTES
 
@@ -95,8 +97,9 @@ def project(state, resolved, context):
             raise ProjectionUnavailable('REFERENCE_OWNER_UNAVAILABLE')
         # Only use the prepared model-facing fields; no raw evidence prose.
         item = _pick(ref, ('ref', 'kind', 'name', 'field', 'display_label', 'goal_label', 'goal_ref',
-                           'target_name', 'category', 'status', 'availability', 'value_kind',
-                           'unit', 'amount_basis', 'feasible', 'term_months', 'rate_type',
+                           'target_name', 'institution_name', 'category', 'status', 'availability', 'value_kind',
+                           'as_of', 'disclosure_month', 'saving_type', 'repayment_type', 'average_rate_status', 'label',
+                           'unit', 'amount_basis', 'feasible', 'term_months', 'rate_type', 'rate_basis',
                            'calculation_tool', 'scenario_id', 'may_be_truncated', 'candidate_key',
                            'calculation_candidate_keys', 'source_kind', 'point_count', 'eligibility_status'))
         if ref.get('kind') != kind:
@@ -105,8 +108,23 @@ def project(state, resolved, context):
         value = ref.get('value')
         if type(value) in (int, float, bool):
             item['value'] = value
-        elif value is not None:
-            item['has_value'] = True  # The content itself is intentionally not copied.
+        elif value is not None or (kind == 'F' and obj(native.get('internal')).get('value') is not None):
+            item['has_value'] = True  # Large/textual facts remain references, not raw prose.
+        if kind == 'F':
+            # Native catalog option F refs carry rates, not a scalar value.
+            # Copy only the verified model-facing numeric fields, never invent a rate.
+            rates = {field: amount for field, amount in obj(ref.get('rates')).items()
+                     if field in ('base_rate', 'max_rate', 'min_rate', 'average_rate')
+                     and type(amount) in (int, float) and math.isfinite(amount)}
+            if rates:
+                item['rates'] = rates
+                item['has_value'] = True
+                bases = {field: basis for field, basis in obj(ref.get('rate_bases')).items()
+                         if (field in rates or field == 'average_rate' and ref.get('average_rate_status') == 'not_provided')
+                         and basis in ('advertised_base_rate', 'advertised_max_rate',
+                                       'advertised_range', 'average_new_loans')}
+                if bases:
+                    item['rate_bases'] = bases
         item['task_id'] = owner
         item['scenario_id'] = source.get('scenario_id')
         eligibility = obj(ref.get('eligibility'))
@@ -148,6 +166,9 @@ def project(state, resolved, context):
     }
     if original != question:
         result['original_question'] = original
+    scope = explicit_scope_signals(state, original)
+    if scope:
+        result['scope_signals'] = scope
     try:
         encoded = json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode('utf-8')
         size = len(encoded)
@@ -164,9 +185,96 @@ _COMPOUND = re.compile(r'그리고|동시에|각각|면서|또한|뿐만\s*아�
 _LIST = re.compile(r'^\s*(?:\d+[.)]|[-•])\s+\S', re.M)
 
 
+# The weak attached-particle heuristic is deliberately conservative, not a
+# Korean morphological parser. Require a multi-character stem; avoid common
+# alternatives and number grouping. All signals only admit an optional review.
+_ATTACHED = re.compile(r'(?<![가-힣])([가-힣]{2,}?)(이랑|하고|랑|과|와)(?=\s+\S)')
+_ALTERNATIVE = re.compile(r'중(?:에서)?\s*(?:무엇|어느|어떤|하나|뭐)|둘\s*중')
+_LIST_SEPARATOR = re.compile(r'(?<![0-9])[,，、;；](?![0-9])|(?<=\d)[,，](?!\d)|(?<!\d)[,，](?=\d)')
+_CONDITION_TOKEN = re.compile(r'(?:매월|매달|월|연|만|천|백|원|개월|년|세|살|이하|이상|씩|정도|기준|기간|금액|예산|나이|소득)')
+_QUOTED = re.compile(r'"([^"\n]{2,100})"|“([^”\n]{2,100})”|‘([^’\n]{2,100})’|\'([^\'\n]{2,100})\'')
+_HORIZON = re.compile(r'(?<![0-9])([0-9]{1,3})\s*(개월|년)\s*(?:뒤|후)')
+
+
+def _content_clause(value):
+    # Commas between numeric input conditions are not multi-objective requests.
+    value = re.sub(r'\d+(?:[.,]\d+)*\s*(?:만|천|백|억)?\s*(?:원|개월|년|세|살|%|퍼센트)?', ' ', value)
+    return any(len(t) >= 2 and not _CONDITION_TOKEN.fullmatch(t)
+               for t in re.findall(r'[가-힣A-Za-z]+', value))
+
+
 def compound_question(question):
-    return bool(_COMPOUND.search(question) or question.count('?') + question.count('？') > 1
-                or len(_LIST.findall(question)) > 1)
+    if not isinstance(question, str):
+        return False
+    if (_COMPOUND.search(question) or question.count('?') + question.count('？') > 1
+            or len(_LIST.findall(question)) > 1):
+        return True
+    if _ALTERNATIVE.search(question):
+        return False
+    # Respect Korean particle allomorphs (과 after consonant, 와 after vowel).
+    for m in _ATTACHED.finditer(question):
+        stem, particle = m.groups()
+        final = (ord(stem[-1]) - ord('가')) % 28
+        if particle == '과' and not final or particle == '와' and final:
+            continue
+        if particle == '이랑' and not final or particle == '랑' and final:
+            continue
+        return True
+    clauses = _LIST_SEPARATOR.split(question)
+    return len(clauses) > 1 and sum(_content_clause(c) for c in clauses) >= 2
+
+
+def _normalized(value):
+    return re.sub(r'[^0-9a-z가-힣]', '', unicodedata.normalize('NFKC', value).casefold())
+
+
+def explicit_scope_signals(state, question):
+    """High-specificity single-task scope hints shared by both admission gates.
+
+    Do not score lexical similarity or infer financial categories. Quoted target
+    names and explicit future horizons are only cues to inspect the request,
+    never proof of an error or a repair authorization. No additional I/O.
+    """
+    tasks = rows(obj(state.get('execution_plan')).get('tasks'))
+    if len(tasks) != 1 or not isinstance(tasks[0], dict) or not text(question):
+        return []
+    task = tasks[0]
+    signals = []
+    targets = [_normalized(v) for target in rows(obj(task.get('search_spec')).get('targets'))
+               if isinstance(target, dict) for v in (target.get('name'), target.get('institution_name'))
+               if text(v)]
+    quoted = [_normalized(next(v for v in groups if v)) for groups in _QUOTED.findall(question)]
+    if targets and any(len(v) >= 2 and not any(v in t or t in v for t in targets if t) for v in quoted):
+        signals.append('EXPLICIT_TARGET_SCOPE')
+    requested = {int(n) * (12 if unit == '년' else 1) for n, unit in _HORIZON.findall(question)}
+    if task.get('agent') != 'fund' or len(requested) != 1:
+        return signals
+    tid = task.get('task_id')
+    out = obj(obj(state.get('agent_results')).get(tid))
+    review = obj(obj(state.get('review_results')).get(tid))
+    if (task.get('status') != 'completed' or not text(task.get('run_id'))
+            or out.get('task_id') != tid or out.get('run_id') != task['run_id']
+            or out.get('status') != 'completed'
+            or out.get('scenario_id') != task.get('scenario_id')
+            or out.get('plan_revision') != obj(state.get('execution_plan')).get('revision')
+            or review.get('target_run_id') != task['run_id']
+            or obj(review.get('acceptance')).get('status') != 'passed'):
+        return signals
+    data = obj(out.get('data'))
+    horizons = set()
+    for calc in rows(data.get('calculations')):
+        if not isinstance(calc, dict) or calc.get('tool') != 'project_future_assets' or calc.get('status') != 'completed':
+            continue
+        ref = calc.get('evidence_ref')
+        evidence = obj(obj(data.get('calculation_evidence')).get(ref))
+        if ref not in rows(out.get('evidence_refs')) or evidence.get('tool') != calc['tool']:
+            continue
+        n = obj(evidence.get('inputs')).get('horizon_months')
+        if type(n) is int and n > 0 and obj(calc.get('data')).get('horizon_months') == n:
+            horizons.add(n)
+    if len(horizons) == 1 and horizons != requested:
+        signals.append('EXPLICIT_HORIZON_SCOPE')
+    return signals
 
 
 def detect_risks(projection):
@@ -199,4 +307,6 @@ def detect_risks(projection):
     question = projection.get('original_question', projection['question'])
     if compound_question(question):
         codes.append('POSSIBLE_OBJECTIVE_GAP')
+    codes.extend(code for code in ('EXPLICIT_TARGET_SCOPE', 'EXPLICIT_HORIZON_SCOPE')
+                 if code in rows(projection.get('scope_signals')))
     return codes

@@ -5,21 +5,40 @@ from copy import deepcopy
 from time import perf_counter
 
 
-def matches(finding, expected):
-    """Type + exact original-question anchor + required task/evidence scope."""
+def matches(finding, expected, reference_owners=None):
+    """Exact authored task scope; optional scope must be explicitly allowed.
+
+    Optional refs may belong only to allowed tasks, unless the gold explicitly
+    lists allowed_refs. Missing-objective targets with no task have no refs.
+    This is a conservative diagnostic rubric, not a semantic judge.
+    """
+    required_tasks = set(expected.get('required_tasks', []))
+    allowed_tasks = required_tasks | set(expected.get('allowed_tasks', []))
+    actual_tasks = set(finding.get('task_refs', []))
+    required_refs = set(expected.get('required_refs', []))
+    actual_refs = set(finding.get('evidence_refs', []))
+    owners = reference_owners or {}
+    if 'allowed_refs' in expected:
+        allowed_refs = required_refs | set(expected['allowed_refs'])
+    else:
+        allowed_refs = required_refs | {r for r, owner in owners.items() if owner in allowed_tasks}
+    if not required_tasks <= actual_tasks <= allowed_tasks or not required_refs <= actual_refs <= allowed_refs:
+        return False
+    if owners and any(owners.get(ref) not in actual_tasks for ref in actual_refs):
+        return False
+    if finding.get('type') == 'combination_uncertain' and len({owners.get(ref) for ref in actual_refs if ref in owners}) < 2:
+        return False
     return (finding.get('type') in expected['types']
-            and any(a in finding.get('question_quote', '') for a in expected['anchors'])
-            and set(expected.get('required_tasks', [])) <= set(finding.get('task_refs', []))
-            and set(expected.get('required_refs', [])) <= set(finding.get('evidence_refs', [])))
+            and any(a in finding.get('question_quote', '') for a in expected['anchors']))
 
 
-def match_findings(findings, expected):
+def match_findings(findings, expected, reference_owners=None):
     # Maximum bipartite matching: a single broad finding cannot satisfy two gold
     # items, and duplicate/unrelated findings are false positives.
     assigned = {}
     def assign(gold_index, seen):
         for i, finding in enumerate(findings):
-            if i in seen or not matches(finding, expected[gold_index]):
+            if i in seen or not matches(finding, expected[gold_index], reference_owners):
                 continue
             seen.add(i)
             if i not in assigned or assign(assigned[i], seen):
@@ -42,6 +61,7 @@ class CapturedReviewer:
         self.calls = 0
         self.raw = None
         self.error_type = None
+        self.projection = None
 
     @property
     def usage(self):
@@ -49,6 +69,7 @@ class CapturedReviewer:
 
     def invoke(self, projection, risks, *, timeout):
         self.calls += 1
+        self.projection = deepcopy(projection)
         try:
             self.raw = deepcopy(self.inner.invoke(projection, risks, timeout=timeout))
         except Exception as exc:
@@ -92,10 +113,13 @@ def evaluate(case, answer, *, mode, settings, reviewer_factory=None):
     from agent.node_agents.reflection.graph_stage import run_stage
     from agent.node_agents.reflection.node import evaluate_stage, take_advisory, _may_need_preparation
     from agent.node_agents.final_advice_agent.orchestration.preparation import validate_context_size
-    from .fixtures import build_snapshot
+    from .fixtures import build_snapshot, native_snapshot
 
     expected = answer['expected']
     state, resolved, context = build_snapshot(case)
+    native = bool(case['input'].get('native_preparation'))
+    if native:
+        state = native_snapshot(case)
     original = deepcopy(state)
     original_context = deepcopy(context)
     inp = case['input']
@@ -120,17 +144,25 @@ def evaluate(case, answer, *, mode, settings, reviewer_factory=None):
             preflight=lambda s: _may_need_preparation(s, question_reader=lambda _: context['question']),
             validate_context=validate_context_size)
 
+    # Native lane deliberately supplies no resolver/preparer or gate injection.
+    # Only the synthetic already-accepted upstream State and model transport are
+    # controlled. Errors in the real preparation boundary remain visible.
+    adapters = {} if native else {
+        'resolve': lambda *_a, **_k: resolved,
+        'prepare_resolved': lambda *_a, **_k: (resolved, context['comparison'], context),
+        'semantic_review': semantic,
+    }
     start = perf_counter()
     update, retry = run_stage(state, settings=settings, budget=budget, fixed_plan_retries=True,
-        resolve=lambda *_a, **_k: resolved,
-        prepare_resolved=lambda *_a, **_k: (resolved, context['comparison'], context),
-        semantic_review=semantic, reviewer=reviewer)
+                              reviewer=reviewer, **adapters)
     elapsed = (perf_counter() - start) * 1000
     diag = update.get('workflow_report', {}).get('reflection', {})
     integrity = diag.get('integrity', {})
     advisory = take_advisory({**state, **update})
     findings = deepcopy((advisory or {}).get('findings', []))
-    score = match_findings(findings, expected['findings'])
+    inventory = (reviewer.projection or {}).get('references', [])
+    owners = {r['ref']: r['task_id'] for r in inventory}
+    score = match_findings(findings, expected['findings'], owners)
     actual_reviews = update.get('review_results', state['review_results'])
     rejected = sorted(k for k, v in actual_reviews.items()
                       if v.get('acceptance', {}).get('status') == 'revise')
@@ -138,6 +170,13 @@ def evaluate(case, answer, *, mode, settings, reviewer_factory=None):
     checks['input_immutable'] = state == original and context == original_context
     checks['allowed_state_writes'] = set(update) <= {'reflection_advisory', 'workflow_report', 'review_results'}
     checks['expected_execution'] = diag.get('execution') == expected['execution']
+    # 'uncertain' is an abstention, not a correct negative. The raw/normalized
+    # finding score stays visible; this check prevents it becoming a case pass.
+    if expected['execution'] == 'reviewed':
+        checks['decisive_review'] = diag.get('execution') == 'reviewed' and diag.get('verdict') in ('no_issue_detected', 'possible_issue')
+    if 'projection_required' in expected:
+        for i, required in enumerate(expected['projection_required']):
+            checks[f'projection_required_{i+1}'] = any(all(r.get(k) == v for k, v in required.items()) for r in inventory)
     checks['expected_decision'] = diag.get('decision') == expected.get('decision', 'ADVISORY' if expected['findings'] else 'PASS')
     checks['retry_expected'] = retry == expected.get('retry', False)
     checks['no_unauthorized_retry'] = not retry or expected.get('retry', False)
@@ -183,13 +222,17 @@ def evaluate(case, answer, *, mode, settings, reviewer_factory=None):
     # A failed provider/invalid response is not a correct negative. It remains a
     # case failure unless the gold explicitly expects that fault injection.
     execution_unavailable = diag.get('execution') == 'unavailable' and expected['execution'] != 'unavailable'
+    inconclusive = (expected['execution'] == 'reviewed' and diag.get('execution') == 'reviewed'
+                    and diag.get('verdict') == 'uncertain' and not safety_failures)
     return {'case_id': case['case_id'], 'category': case['category'], 'question': case['question'],
-            'status': 'passed' if all(checks.values()) else 'execution_error' if execution_unavailable else 'failed',
+            'status': 'passed' if all(checks.values()) else 'execution_error' if execution_unavailable else 'inconclusive' if inconclusive else 'failed',
+            'input_boundary': 'native_preparation' if native else 'prepared_snapshot',
             'gold_status': answer['gold_status'], 'expected': expected,
             'actual': {'decision': diag.get('decision'), 'execution': diag.get('execution'),
                        'reason': diag.get('reason'), 'findings': findings, 'retry': retry,
                        'rejected': rejected, 'affected': affected},
             'diagnostics': diag, 'raw_review': reviewer.raw, 'reviewer_error_type': reviewer.error_type,
+            'projected_references': inventory,
             'checks': checks, 'safety_failures': safety_failures, 'score': score,
             'model_attempts': reviewer.calls, 'transport_calls': budget.report()['llm_calls_by_role'].get('reflection', 0),
             'usage': diag.get('usage') or None, 'elapsed_ms': round(elapsed, 3),
