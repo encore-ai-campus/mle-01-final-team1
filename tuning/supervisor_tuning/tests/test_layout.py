@@ -39,11 +39,12 @@ class LayoutTests(unittest.TestCase):
 
     def test_public_and_gated_token_policy_in_access_check(self):
         models = read_json(ROOT/'configs/models.json')
-        stub = SimpleNamespace(audit={},cfg={'run_name':'test','openai_model':'mock','license_reviewed':['gemma4']},models=models,readiness=lambda:[])
+        stub = SimpleNamespace(root=ROOT,audit={},cfg={'top_k':2,'run_name':'test','openai_model':'mock','license_reviewed':['gemma4']},models=models,readiness=lambda:[])
         download = Mock(return_value='config.json')
         with patch.object(prepare,'Workflow',return_value=stub), patch.object(prepare,'init_hf_home',return_value='/mock/cache'), patch.dict(sys.modules,{'huggingface_hub':SimpleNamespace(hf_hub_download=download)}), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(prepare.main(['--hf-check']),0)
-        self.assertEqual([c.kwargs['token'] for c in download.call_args_list],[False,False,True])
+        self.assertEqual([c.kwargs['token'] for c in download.call_args_list],[False,False])
+        self.assertEqual(list(stub.model_map), ['qwen4', 'qwen8'])
         self.assertEqual([hub_token(m) for m in models],[False,False,True])
 
     def test_revision_resolution_uses_same_token_policy(self):

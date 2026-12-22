@@ -9,7 +9,7 @@ cd /workspace/mle-01-final-team1/tuning/supervisor_tuning
 ../.venv/bin/python 00_environment/prepare_run.py --configure --profile smoke --gpu --hf-check --api-check
 ```
 
-OpenAI 401이면 `--refresh-api-key`를 추가한다. Gemma는 실제 HF 계정에서 이용 조건에 동의한 뒤 공용 HF_HOME으로 로그인한다. `configs/run.json`의 명시적 모델 ID가 우선하고 비어 있으면 공용 `.env` / 환경변수를 사용한다. 모델 ID와 reasoning effort는 실제 운영 Decision 설정에 맞춘다. 메타데이터 접근이 성공해도 실제 Responses 생성은 별도로 검증해야 한다.
+OpenAI 401이면 `--refresh-api-key`를 추가한다. `configs/run.json`의 명시적 모델 ID가 우선하고 비어 있으면 공용 `.env` / 환경변수를 사용한다. 모델 ID와 reasoning effort는 실제 운영 Decision 설정에 맞춘다. 메타데이터 접근이 성공해도 실제 Responses 생성은 별도로 검증해야 한다.
 
 JupyterLab에서 **MLE Tuning (shared .venv)** 커널을 선택하고 00부터 순서대로 실행한다. 모든 `RUN_*`, `CONFIRM_*`, `EXPORT` 스위치는 기본 False다. 미리보기와 보고서 생성은 비용이 드는 실험을 시작하지 않는다. 필요한 셀만 True로 바꾼다. 커널이나 설정을 바꿀 때는 관련 커널을 종료/재시작한다.
 
@@ -55,7 +55,8 @@ JupyterLab에서 **MLE Tuning (shared .venv)** 커널을 선택하고 00부터 �
 |---|---|
 | qwen4 | Qwen/Qwen3-4B-Instruct-2507 |
 | qwen8 | Qwen/Qwen3-8B (non-thinking) |
-| gemma4 | google/gemma-3-4b-it (text only, gated) |
+
+노트북과 prepare_run.py는 configs/active_models.json에 등록된 후보만 실행한다. configs/models.json은 기존 실험과의 호환성을 위해 전체 모델 정의를 보존한다.
 
 공통 LoRA16(BF16, alpha 32)으로 상위 후보의 적응력을 평가한 뒤 선정 모델에서 LoRA32(BF16, alpha 64)와 QLoRA16(NF4, alpha 32)을 비교한다. completion-only loss, learning rate 1e-4, batch 1, grad accumulation 8, max 8192 tokens, gradient checkpointing. 토큰이 초과되면 잘라내지 않고 중단한다. 실제 모델 revision을 고정하고 최종 전체 학습은 원본 모델에서 새 Adapter로 시작한다. 50 optimizer step마다 및 마지막 step에 체크포인트를 저장한다.
 

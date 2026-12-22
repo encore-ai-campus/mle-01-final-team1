@@ -74,7 +74,15 @@ class StabilityTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,'Another active stage'):other.start()
             w.start()  # same instance can call nested stages
         other.start()
+    def test_inactive_model_requires_no_license_prompt(self):
+        self.env.write_text('OPENAI_API_KEY=keep-me\nOPENAI_MODEL=env-model\n')
+        args=SimpleNamespace(profile=None,run_name=None,model=None)
+        with patch('builtins.input',side_effect=AssertionError('unexpected prompt')),contextlib.redirect_stdout(io.StringIO()):
+            configure(self.root,args)
+        self.assertEqual(read_json(self.root/'configs/run.json')['license_reviewed'],[])
+
     def test_configure_preserves_key_and_existing_fields(self):
+        write_json(self.root/'configs/active_models.json',['qwen4','qwen8','gemma4'])
         self.env.write_text('OPENAI_API_KEY=keep-me\nOPENAI_MODEL=env-model\nOTHER=keep-too\n')
         args=SimpleNamespace(profile=None,run_name=None,model=None)
         with patch('builtins.input',return_value='y'),patch.object(prepare_run,'getpass',side_effect=AssertionError('should not ask for saved key')),contextlib.redirect_stdout(io.StringIO()):

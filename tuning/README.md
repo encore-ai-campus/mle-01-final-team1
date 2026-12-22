@@ -30,7 +30,7 @@ cd /workspace/mle-01-final-team1/tuning/supervisor_tuning
 ../.venv/bin/python 00_environment/prepare_run.py --configure --profile smoke --gpu --hf-check --api-check
 ```
 
-OpenAI 401로 키를 다시 입력해야 하면 `--refresh-api-key`를 추가한다. 공개 Qwen은 익명 접근, Gemma는 인증 접근을 검사한다. metadata/config 검사 성공은 실제 생성이나 학습 성공을 보장하지 않는다.
+OpenAI 401로 키를 다시 입력해야 하면 `--refresh-api-key`를 추가한다. 활성 후보인 Qwen 두 모델의 익명 접근을 검사한다. metadata/config 검사 성공은 실제 생성이나 학습 성공을 보장하지 않는다.
 
 ## 보존 규칙
 

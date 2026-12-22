@@ -60,3 +60,7 @@ data/processed/youth_policy_embeddings.db*
 /tuning/**/hf_cache/
 /tuning/**/checkpoints/
 /tuning/**/wandb/
+# Local caches and virtual environments
+.cache/
+.mypy_cache/
+venv/
