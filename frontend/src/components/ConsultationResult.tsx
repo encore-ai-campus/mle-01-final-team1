@@ -6,6 +6,8 @@ import { useStore } from '../store'
 import { policyChecklistGroup } from './policyChecklist'
 import { obj, rows, str, texts, fmt, label, inferUnit, candidateKey, safeUrl, kindLabel, primaryMetrics, groupCalculations, linkedToCard, scenarioName, agentNames, verifiedComparisonRows, coverageReasons, conditionStatusLabel, candidateConditionHeadline, candidateSourceNames, policyCardDetails, type Obj, type CalculationGroup } from './consultationView'
 import './consultation-result.css'
+import { splitConditions } from '../data/conditions'
+import { cardInfoId, detailPath, rememberCard } from '../data/cardInfo'
 import { CheckCircle2, FileText, HelpCircle, XCircle } from 'lucide-react'
 
 // 조건 상태 → 데모 배지 색 (문구는 conditionStatusLabel 그대로 사용)
@@ -229,13 +231,13 @@ function CandidateCatalogueDetails({details}:{details:Obj}) {
 }
 
 function CandidateCard({card,result,groups,busy,registerBlocked,onRegister}:{card:Obj;result:ChatResponse;groups:CalculationGroup[];busy:boolean;registerBlocked:boolean;onRegister:(card:Obj)=>void}) {
-  const navigate = useNavigate()
   const { addChecklist, checklist } = useStore()
   const r=obj(result.response),a=obj(card.key_attributes),cond=obj(card.condition_assessment), url=safeUrl(card.official_url)||safeUrl(card.application_url),key=candidateKey(card.ref)
   const action=rows(r.saved_item_actions).find(x=>x.candidate_key===key)||{}
   const catalog=rows(obj(r.dashboard).candidate_catalog).find(c=>key&&candidateKey(c.ref)===key&&(c.scenario_id??null)===(card.scenario_id??null))
   const displayDetails=obj(catalog?.display_details)
   const rates=rows(a.rate_options)
+  const navigate=useNavigate()
   const sources=candidateSourceNames(card)
   const policy = card.agent === 'policy' ? policyCardDetails(card) : null
   const applicationUrl = policy ? safeUrl(card.application_url) : undefined
@@ -257,21 +259,23 @@ function CandidateCard({card,result,groups,busy,registerBlocked,onRegister}:{car
         {policy.income && <div><dt>소득 조건</dt><dd>{policy.income}</dd></div>}
       </dl>
     </div>}
-    {rates.length>0&&<div className="fp-rate">{rates.slice(0,3).map((rate,i)=><div key={i} className="fp-rate-preview"><span className="xs muted">{fmt(obj(rate.term_months).value,obj(rate.term_months).unit)}{rates.length>1?' · 공시 옵션 '+(i+1):''}</span>{['base_rate','max_rate','average_rate','min_rate'].filter(k=>obj(rate[k]).value!=null).map(k=><div className="fp-value-row" key={k}><span>{label(k)}</span><strong className="num">{fmt(obj(rate[k]).value,obj(rate[k]).unit)}</strong></div>)}</div>)}{rates.length>3&&<span className="xs muted">나머지 옵션은 상세 정보에서 확인</span>}{(cond.preferential_rate_caveat===true||(cond.preferential_rate_caveat===undefined&&rates.some(o=>obj(o.max_rate).value!=null)))&&<span className="xs muted">최고금리는 공시 금리이며 실제 적용금리와 다를 수 있습니다.</span>}</div>}
+    {rates.length>0&&<div className="fp-rate">{rates.slice(0,3).map((rate,i)=><div key={i} className="fp-rate-preview"><span className="xs muted">{fmt(obj(rate.term_months).value,obj(rate.term_months).unit)}{rates.length>1?' · 공시 옵션 '+(i+1):''}</span>{/* 우대금리는 판정하지 않으므로 기본금리(대출은 평균·최저)만 보여 준다 */}{['base_rate','average_rate','min_rate'].filter(k=>obj(rate[k]).value!=null).map(k=><div className="fp-value-row" key={k}><span>{label(k)}</span><strong className="num">{fmt(obj(rate[k]).value,obj(rate[k]).unit)}</strong></div>)}</div>)}{rates.length>3&&<span className="xs muted">나머지 옵션은 상세 정보에서 확인</span>}</div>}
+    {(()=>{const pref=rows(cond.conditions).find(c=>c.field==='special_condition'&&str(c.source_text).trim());if(!pref||card.agent==='policy')return null;const list=splitConditions(str(pref.source_text));return <div className="fp-pref"><b className="small">우대조건</b><ol className="pref-list">{list.slice(0,4).map((t,k)=><li key={k}><span className="n">{k+1}</span><span>{t}</span></li>)}</ol>{list.length>4&&<span className="xs muted">외 {list.length-4}개 조건은 상품 상세 정보에서 확인</span>}<span className="xs muted">조건 충족 여부와 적용 금리는 가입 금융기관에서 확인하세요.</span></div>})()}
     <div className="fp-condition small row" style={{ gap: 7, alignItems: 'flex-start' }}><ToneIcon tone={headlineTone(card)}/><span>{candidateConditionHeadline(card)}</span></div>
     {sources.length>0&&<div className="source"><FileText size={15} style={{ marginTop: 1, color: 'var(--text-3)', flexShrink: 0 }}/><div style={{ flex: 1, minWidth: 0 }}><div className="faint">출처</div><div style={{ fontWeight: 600 }}>{sources.map((name,index)=><span key={`${name}-${index}`}>
       {index>0&&' · '}{name==='금융감독원 금융상품통합비교공시'
         ? <a href="https://finlife.fss.or.kr/finlife/main/main.do?menuNo=700000" target="_blank" rel="noopener noreferrer">{name}</a>
         : name}
     </span>)}</div></div></div>}
-    {policy && (applicationUrl || url || policyReferences.length > 0) && <div className="fp-policy-links">
-      {applicationUrl && <a className="btn btn-sm" href={applicationUrl} target="_blank" rel="noopener noreferrer">신청 페이지</a>}
-      {!applicationUrl && url && <a className="btn btn-sm" href={url} target="_blank" rel="noopener noreferrer">공식 정보</a>}
-      {policyReferences.filter(href => href !== url).map((href, index, links) =>
+    <div className="fp-policy-links">
+      <button type="button" className="btn btn-sm btn-primary" onClick={()=>{const to=rememberCard(card);if(to)navigate(to,{state:{from:'chat'}})}}>{policy?'정책':'상품'} 상세 보기</button>
+      {policy && applicationUrl && <a className="btn btn-sm" href={applicationUrl} target="_blank" rel="noopener noreferrer">신청 페이지</a>}
+      {policy && !applicationUrl && url && <a className="btn btn-sm" href={url} target="_blank" rel="noopener noreferrer">공식 정보</a>}
+      {policy && policyReferences.filter(href => href !== url).map((href, index, links) =>
         <a key={href} className="btn btn-sm" href={href} target="_blank" rel="noopener noreferrer">
           {links.length > 1 ? `참고 공고 ${index + 1}` : '참고 공고'}
         </a>)}
-    </div>}
+    </div>
     {groups.map(g=><Calculation key={str(g.calc.calculation_id)} group={g} dashboard={r.dashboard} compact/>)}
     <details className="fp-details"><summary>{policy ? '정책 상세 정보' : '상품 상세 정보'}</summary>
       {policy && <div className="fp-policy-original">
@@ -288,8 +292,9 @@ function CandidateCard({card,result,groups,busy,registerBlocked,onRegister}:{car
         const group = policyChecklistGroup(card)
         if (!group) return null
         const exists = checklist.some(item => item.id === group.id)
-        return <button type="button" className="btn btn-sm fp-checklist-action" onClick={() => { addChecklist(group); navigate('/checklist') }}>
-          {exists ? '체크리스트 보기' : '체크리스트 만들기'}
+        // 상담 화면에서는 자동으로 체크리스트가 만들어지므로 옆 패널을 연다(페이지 이동 없음)
+        return <button type="button" className="btn btn-sm fp-checklist-action" onClick={() => { if (!exists) addChecklist(group); window.dispatchEvent(new Event('finpath:open-checklist')) }}>
+          {exists ? '체크리스트에 추가됨' : '체크리스트 만들기'}
         </button>
       })()}
     </div>
@@ -321,6 +326,61 @@ function ContractSuggestion({suggestion,busy,receipt,onApprove}:{suggestion:Obj;
   const values=Object.fromEntries(Object.entries(obj(suggestion.proposed_value)).filter(([k])=>fields.includes(k)).map(([k,v])=>[k,enums[str(v)]||v]))
   return <section className="card fp-approval"><b>실제 계약 정보 등록 제안 (선택)</b><p className="small muted">사용자 진술을 기준으로 제안된 변경입니다. 금융기관에서 확인한 계약 정보가 아니며, 승인할 때만 기존 프로필에 저장합니다. 승인하지 않아도 상담할 수 있습니다.</p>{Object.entries(values).map(([k,v])=><div className="fp-value-row" key={k}><span>{k==='annual_rate_pct'?'실제 약정금리':label(k)}</span><b>{fmt(v,k==='annual_rate_pct'?'%/year':inferUnit(k))}</b></div>)}{texts(suggestion.missing_fields).length>0&&<p className="xs muted">아직 미확인: {texts(suggestion.missing_fields).map(label).join(', ')}</p>}{receipt?<b className="small">{receipt==='approved'?'승인 및 저장 완료':'등록 취소됨'}</b>:<div className="row"><button className="btn btn-primary btn-sm" disabled={busy} onClick={()=>onApprove(id,'approve')}>확인 후 승인</button><button className="btn btn-sm" disabled={busy} onClick={()=>onApprove(id,'reject')}>등록하지 않기</button><Link className="small" to="/profile">프로필 관리</Link></div>}</section>
 }
+
+// 상담 결과 후보를 웹 방식 비교표로 보여 준다(카드 여러 장 대신 표 한 장, 줄을 펼치면 기존 상세 카드).
+// 레퍼런스: 금융상품한눈에 비교 목록, NerdWallet 비교표
+const toneText: Record<Tone, string> = { ok: '확인됨', check: '확인 필요', fail: '조건 불충족', unknown: '정보 없음' }
+function rateText(card: Obj) {
+  const o = rows(obj(card.key_attributes).rate_options)[0] || {}
+  const v = (k: string) => { const n = obj(o[k]).value; return typeof n === 'number' && Number.isFinite(n) ? n : null }
+  const term = v('term_months')
+  if (v('base_rate') !== null) return { main: `연 ${v('base_rate')}%`, sub: term ? `${term}개월 기본금리` : '기본금리' }
+  if (v('min_rate') !== null || v('max_rate') !== null) return { main: [v('min_rate'), v('max_rate')].filter(x => x !== null).map(x => `${x}%`).join(' ~ '), sub: '연 금리 범위' }
+  if (v('average_rate') !== null) return { main: `연 ${v('average_rate')}%`, sub: '평균금리' }
+  return { main: '-', sub: '' }
+}
+function CandidateGroup({ list, title, result, groups, busy, registerBlocked, onRegister }: { list: Obj[]; title: string; result: ChatResponse; groups: CalculationGroup[]; busy: boolean; registerBlocked: boolean; onRegister: (card: Obj) => void }) {
+  const [open, setOpen] = useState<Record<string, boolean>>({})
+  const isPolicy = list[0]?.agent === 'policy'
+  const keyOf = (c: Obj, i: number) => candidateKey(c.ref) || String(i)
+  const toggle = (k: string) => setOpen(o => ({ ...o, [k]: !o[k] }))
+  return <section className="fp-candidate-group">
+    <h3>{title} <span className="xs muted" style={{ fontWeight: 500 }}>{list.length}건</span></h3>
+    <div className="fp-table-wrap">
+      <table className="fp-table">
+        <thead><tr>
+          <th>{isPolicy ? '정책' : '상품'}</th>
+          {isPolicy ? <><th>지원 내용</th><th>신청기간</th></> : <><th className="r">금리</th><th className="r">예상 금액</th></>}
+          <th>조건</th><th className="r" aria-label="동작" />
+        </tr></thead>
+        <tbody>{list.map((c, i) => {
+          const k = keyOf(c, i), linked = groups.filter(g => linkedToCard(g, c)), tone = headlineTone(c)
+          const metric = linked.map(g => primaryMetrics(g.metrics, g.calc.tool)[0]).find(Boolean)
+          const policy = isPolicy ? policyCardDetails(c) : null
+          const rate = isPolicy ? null : rateText(c)
+          const to = cardInfoId(c) ? detailPath(cardInfoId(c)) : ''
+          return <tr key={k} className={open[k] ? 'on' : ''}>
+            <td className="name">
+              {to ? <Link to={to} state={{ from: 'chat' }} onClick={() => rememberCard(c)}>{str(c.name)}</Link> : <b>{str(c.name)}</b>}
+              <span className="xs muted">{str(c.institution_name) || agentNames[str(c.agent)]}</span>
+            </td>
+            {policy ? <>
+              <td><div className="clip2">{policy.support || '-'}</div></td>
+              <td className="num nowrap">{policy.applicationPeriod || '-'}</td>
+            </> : <>
+              <td className="r num"><b>{rate?.main}</b>{rate?.sub && <span className="xs muted">{rate.sub}</span>}</td>
+              <td className="r num">{metric ? <><b>{fmt(metric.value, metric.unit)}</b><span className="xs muted">{label(metric.name)}</span></> : <span className="muted">-</span>}</td>
+            </>}
+            <td className="nowrap"><span className="row" style={{ gap: 6 }}><ToneIcon tone={tone} /><span className={`small tone-${tone}`}>{toneText[tone]}</span></span></td>
+            <td className="r nowrap"><button type="button" className="btn btn-sm" aria-expanded={!!open[k]} onClick={() => toggle(k)}>{open[k] ? '접기' : '자세히·저장'}</button></td>
+          </tr>
+        })}</tbody>
+      </table>
+    </div>
+    {list.map((c, i) => open[keyOf(c, i)] && <div key={keyOf(c, i)} className="fp-row-detail"><CandidateCard card={c} result={result} groups={groups.filter(g => linkedToCard(g, c))} busy={busy} registerBlocked={registerBlocked} onRegister={onRegister} /></div>)}
+  </section>
+}
+
 export default function ConsultationResult({result,busy,activeSession,registerBlocked,onRegister,handled,onApprove,profileSaveCard}:{result:ChatResponse;busy:boolean;activeSession:boolean;registerBlocked:boolean;onRegister:(card:Obj)=>void;handled:Record<string,string>;onApprove:(id:string,action:'approve'|'reject')=>void;profileSaveCard?:ReactNode}){
   const r=obj(result.response),dashboard=r.dashboard,cards=rows(r.candidate_cards),{groups,unlinked,invalid}=groupCalculations(dashboard),summary=str(r.summary),sections=rows(r.sections),warnings=texts(r.warnings)
   const productFacts = result.response.product_fact_cards ?? []
@@ -339,7 +399,7 @@ export default function ConsultationResult({result,busy,activeSession,registerBl
       )}</div>
     </section>}
     {!activeSession&&cards.length>0&&<p className="xs muted">이전 상담 결과입니다. 저장하거나 등록하려면 현재 상담에서 다시 확인해 주세요.</p>}
-    {Array.from(grouped.entries()).map(([key,list])=><section className="fp-candidate-group" key={key}><h3>{agentNames[str(list[0].agent)]||'후보'}{list[0].scenario_id?' · '+scenarioName(list[0].scenario_id,dashboard):''}</h3><div className={'fp-grid fp-grid-'+Math.min(list.length===4?2:list.length,3)}>{list.map((c,i)=><CandidateCard key={candidateKey(c.ref)||i} card={c} result={result} groups={groups.filter(g=>linkedToCard(g,c))} busy={busy||!activeSession} registerBlocked={registerBlocked} onRegister={onRegister}/>)}</div></section>)}
+    {Array.from(grouped.entries()).map(([key,list])=><CandidateGroup key={key} list={list} title={(agentNames[str(list[0].agent)]||'후보')+(list[0].scenario_id?' · '+scenarioName(list[0].scenario_id,dashboard):'')} result={result} groups={groups} busy={busy||!activeSession} registerBlocked={registerBlocked} onRegister={onRegister}/>)}
     {standalone.length>0&&<section><h3>검증된 재무 계산</h3><div className="fp-grid fp-grid-auto">{standalone.map(g=><div key={str(g.calc.calculation_id)} className="card fp-general"><span className="xs muted">{scenarioName(g.calc.scenario_id,dashboard)}{texts(g.calc.candidate_refs).length>1?' · 복합 계산':''}</span><Calculation group={g} dashboard={dashboard}/></div>)}</div></section>}
     {invalid.length>0&&<div className="fp-warning" role="status">계산 참조 또는 시나리오가 일치하지 않는 일부 지표는 표시에서 제외했습니다.</div>}
     {unlinked.length>0&&<details className="card fp-details" open={!groups.length}><summary>추가 검증 지표</summary>{unlinked.map((m,i)=><div key={str(m.metric_id)||i} className="fp-value-row"><span>{label(m.name)} · {scenarioName(m.scenario_id,dashboard)} · {kindLabel(m.value_kind)}</span><b>{fmt(m.value,m.unit)}</b></div>)}</details>}

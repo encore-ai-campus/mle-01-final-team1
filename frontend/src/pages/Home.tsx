@@ -1,15 +1,12 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, ArrowUp, Calculator, ListChecks, Search, Sparkles, Target } from 'lucide-react'
-import { strategiesFor } from '../data/chatEngine'
+import { ArrowUp, ChevronRight } from 'lucide-react'
+import { buildSchedule, daysUntil, ddayText, kindLabel } from '../data/schedule'
 import { man, pct, useStore } from '../store'
-import { Notice, Ring } from '../components/ui'
+import { Notice } from '../components/ui'
 import SavedConsultations from '../components/SavedConsultations'
 
-const goalColors = ['var(--purple)', 'var(--green)', 'var(--pink)']
-const goalEmoji: Record<string, string> = { '독립 자금': '🏠', 비상금: '🛟', '주거 마련': '🔑', 저축: '💰' }
-
-// 예시 질문: processed 데이터(예·적금 금리, 전세대출, 청년정책)로 답할 수 있는 것만
+// 홈 구성 레퍼런스: Copilot Money 대시보드(상단 숫자 한 줄 → 왼쪽 진행 목록 → 오른쪽 다가오는 일정)
 const sampleQuestions = [
   '1년 적금 중에 금리 높은 상품 알려줘',
   '내 나이랑 지역으로 받을 수 있는 청년정책 있어?',
@@ -18,100 +15,94 @@ const sampleQuestions = [
 ]
 
 export default function Home() {
-  const { user, profile, goals, checklist, dataError } = useStore()
+  const { user, profile, goals, checklist, heldProducts, dataError } = useStore()
   const nav = useNavigate()
   const [q, setQ] = useState('')
   const ask = (text: string) => { if (text.trim()) nav('/chat?q=' + encodeURIComponent(text.trim())) }
-  const strategies = strategiesFor(profile)
   const checkTotal = checklist.reduce((a, g) => a + g.items.length, 0)
   const checkDone = checklist.reduce((a, g) => a + g.items.filter((i) => i.done).length, 0)
-  const today = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })
-  const remain = Math.max(0, (goals[0]?.target ?? 0) - (goals[0]?.current ?? 0))
-
-  const menus = [
-    { to: '/info', icon: Search, t: '금융 정보', d: '예금 · 적금 · 전세대출 · 청년정책 검색', c: 'var(--amber)', bg: 'var(--amber-soft)' },
-    { to: '/simulation', icon: Calculator, t: '목표 시뮬레이션', d: `월 ${man(profile.monthlySavable)} 저축 시 달성 시점 계산`, c: 'var(--teal)', bg: 'var(--teal-soft)' },
-    { to: '/checklist', icon: ListChecks, t: '신청 체크리스트', d: `${checkDone}/${checkTotal} 완료 · 서류 · 절차 · 마감`, c: 'var(--green)', bg: 'var(--green-soft)' },
-  ]
+  const today = new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' })
+  const upcoming = buildSchedule(checklist, goals, heldProducts).filter((e) => daysUntil(e.date) >= 0).slice(0, 5)
 
   return (
     <div className="page">
-      <section className="panel panel-a main-hero">
-        <span className="eyebrow">{today}</span>
-        <h1 className="page-title" style={{ margin: '12px 0 6px', fontSize: 36 }}>안녕하세요, {user?.name}님 👋</h1>
-        <p className="muted" style={{ margin: 0, fontSize: 16 }}>
-          {goals[0] ? <>{goals[0].name}까지 <b className="num">{man(remain)}</b> 남았어요. </> : null}무엇이든 물어보세요.
-        </p>
-        <form className="composer-box main-ask" style={{ maxWidth: 720 }} onSubmit={(e) => { e.preventDefault(); ask(q) }}>
-          <input id="main-ask" aria-label="상담 질문 입력" value={q} onChange={(e) => setQ(e.target.value)} placeholder="예: 2년 뒤 독립하려면 매달 얼마씩 모아야 해?" />
-          <button className="btn btn-blue btn-icon" aria-label="상담 시작" disabled={!q.trim()}><ArrowUp size={18} /></button>
-        </form>
-        <div className="chips scroll" style={{ marginTop: 12 }}>
-          {sampleQuestions.map((c) => <button key={c} className="chip" onClick={() => ask(c)}>{c}</button>)}
+      <div className="page-head">
+        <div>
+          <div className="xs faint" style={{ fontWeight: 600 }}>{today}</div>
+          <h1 className="page-title" style={{ marginTop: 4 }}>{user?.name}님, 오늘 확인할 내용이에요</h1>
         </div>
-      </section>
+      </div>
+
+      <form className="ask-bar" onSubmit={(e) => { e.preventDefault(); ask(q) }}>
+        <input aria-label="상담 질문 입력" value={q} onChange={(e) => setQ(e.target.value)} placeholder="피니에게 물어보세요. 예: 2년 뒤 독립하려면 매달 얼마씩 모아야 해?" />
+        <button className="btn btn-blue btn-icon" aria-label="상담 시작" disabled={!q.trim()}><ArrowUp size={18} /></button>
+      </form>
+      <div className="q-links">{sampleQuestions.map((c) => <button key={c} type="button" onClick={() => ask(c)}>{c}</button>)}</div>
 
       {dataError && <div style={{ marginTop: 16 }}><Notice tone="danger">{dataError}</Notice></div>}
 
-      <div className="grid g3" style={{ marginTop: 16 }}>
-        {goals.map((g, i) => {
-          const p = pct(g.current, g.target)
-          return (
-            <Link to="/goals" key={g.id} className="card row" style={{ gap: 16 }}>
-              <Ring value={p} size={64} color={goalColors[i]}><span style={{ fontSize: 22 }}>{goalEmoji[g.kind] ?? '🎯'}</span></Ring>
-              <div style={{ minWidth: 0 }}>
-                <div className="small faint">목표 {i + 1} · {g.kind}</div>
-                <div style={{ fontWeight: 700, fontSize: 16 }}>{g.name}</div>
-                <div className="small muted num">{man(g.current)} / {man(g.target)} · <b style={{ color: goalColors[i] }}>{p}%</b></div>
-              </div>
-            </Link>
-          )
-        })}
-        {goals.length < 3 && (
-          <Link to="/goals" className="card-flat row" style={{ gap: 14, borderStyle: 'dashed', boxShadow: 'none', background: 'transparent' }}>
-            <div className="icon-tile" style={{ background: 'var(--purple-soft)', color: 'var(--purple)' }}><Target size={18} /></div>
-            <div><div style={{ fontWeight: 650 }}>목표 추가하기</div><div className="small faint">최대 3개까지 관리할 수 있어요</div></div>
-          </Link>
-        )}
+      <div className="kpi-row" style={{ marginTop: 20 }}>
+        <div><div className="stat-label">월 실수령액</div><div className="v num">{man(profile.monthlyIncome)}</div><div className="s">생활비 {man(profile.monthlyExpense)}</div></div>
+        <div><div className="stat-label">월 저축 가능액</div><div className="v num">{man(profile.monthlySavable)}</div><div className="s">프로필 기준</div></div>
+        <div><div className="stat-label">가용 자산</div><div className="v num">{man(profile.savings)}</div><div className="s">총자산 {man(profile.assets)}</div></div>
+        <div><div className="stat-label">신청 준비</div><div className="v num">{checkDone}/{checkTotal}</div><div className="s">체크리스트 완료 항목</div></div>
       </div>
 
-      <SavedConsultations/>
+      <div className="home-grid" style={{ marginTop: 16 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+          <section className="card">
+            <div className="section-title"><h3>목표 진행</h3><Link to="/goals">목표 관리 <ChevronRight size={12} style={{ verticalAlign: -1 }} /></Link></div>
+            {goals.length === 0 && <p className="small muted">아직 목표가 없어요. <Link to="/goals" style={{ color: 'var(--primary)', fontWeight: 600 }}>목표 추가하기</Link></p>}
+            {goals.map((g) => {
+              const p = pct(g.current, g.target)
+              return (
+                <Link to="/goals" key={g.id} className="goal-line">
+                  <div><div style={{ fontWeight: 650 }}>{g.name}</div><div className="xs faint">{g.kind}{g.targetDate ? ` · ${g.targetDate.slice(0, 7)}까지` : ''}</div></div>
+                  <div><div className="bar"><span style={{ width: `${p}%` }} /></div><div className="xs muted num" style={{ marginTop: 6 }}>{man(g.current)} / {man(g.target)}</div></div>
+                  <div className="num" style={{ textAlign: 'right', fontWeight: 750, fontSize: 18 }}>{p}%</div>
+                </Link>
+              )
+            })}
+          </section>
 
-      <div className="card" style={{ marginTop: 16 }}>
-        <div className="card-head">
-          <div>
-            <h3 className="card-title"><Sparkles size={16} color="var(--primary)" />내 조건에 맞는 추천 전략</h3>
-            <div className="xs faint" style={{ marginTop: 2 }}>프로필 기준 · 예·적금 + 청년정책 + 전세대출 조합</div>
-          </div>
-          <Link to="/chat?q=저장한 프로필로 맞춤 전략을 추천해줘" className="btn btn-sm">다시 추천받기</Link>
+          {/* 상품·정책 조합 전략 표는 백엔드 조합 결과가 생기면 다시 넣기(12-21 유진 결정, 기존 목업 strategiesFor 제거) */}
+          <SavedConsultations compact />
         </div>
-        <div className="grid g3">
-          {strategies.length === 0 && <div className="card-flat"><Notice tone="info">추천 전략을 계산하려면 DB에 저장된 소득·지출·자산·나이·지역 정보가 필요해요.</Notice></div>}
-          {strategies.map((st, i) => {
-            const badge = st.conditions.some((c) => c.m === 'fail') ? ['b-red', '일부 불충족'] : st.conditions.some((c) => c.m !== 'ok') ? ['b-amber', '일부 확인 필요'] : ['b-green', '조건 적합']
-            return (
-              <Link key={st.id} to={`/simulation?strategy=${st.id}`} className="strategy" style={{ boxShadow: 'none' }}>
-                <div className="row between"><span style={{ fontSize: 22 }}>{['🏠', '💰', '🔑'][i]}</span><span className={`badge ${badge[0]}`}>{badge[1]}</span></div>
-                <div><div style={{ fontWeight: 700 }}>{st.title}</div><div className="xs faint">{st.combo.join(' · ')}</div></div>
-                <div className="row between small"><span className="num" style={{ fontWeight: 650, color: 'var(--primary)' }}>{st.expected}</span><ArrowRight size={14} color="var(--text-3)" /></div>
-              </Link>
-            )
-          })}
-        </div>
-      </div>
 
-      <nav className="grid g3" style={{ marginTop: 16 }} aria-label="주요 메뉴 바로가기">
-        {menus.map((m) => (
-          <Link key={m.to} to={m.to} className="card main-tile" style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <div className="icon-tile" style={{ background: m.bg, color: m.c }}><m.icon size={18} /></div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontWeight: 700 }}>{m.t}</div>
-              <div className="xs faint">{m.d}</div>
+        <aside style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <section className="card">
+            <div className="section-title"><h3>다가오는 일정</h3><Link to="/calendar">캘린더 <ChevronRight size={12} style={{ verticalAlign: -1 }} /></Link></div>
+            {upcoming.length === 0 && <p className="small muted">예정된 일정이 없어요.</p>}
+            <div className="side-list">
+              {upcoming.map((e) => {
+                const d = daysUntil(e.date)
+                return (
+                  <Link key={e.id} to="/calendar">
+                    <span className={`dday ${d <= 7 && e.kind === 'deadline' ? 'soon' : ''}`}>{ddayText(d)}</span>
+                    <div style={{ minWidth: 0 }}><div style={{ fontWeight: 600 }}>{e.title}</div><div className="xs faint">{kindLabel[e.kind]} · {e.date}</div></div>
+                  </Link>
+                )
+              })}
             </div>
-            <ArrowRight size={16} color="var(--text-3)" />
-          </Link>
-        ))}
-      </nav>
+          </section>
+
+          <section className="card">
+            <div className="section-title"><h3>신청 체크리스트</h3><Link to="/checklist">전체 <ChevronRight size={12} style={{ verticalAlign: -1 }} /></Link></div>
+            {checklist.length === 0 && <p className="small muted">상담에서 정책을 추천받으면 자동으로 만들어져요.</p>}
+            <div className="side-list">
+              {checklist.slice(0, 4).map((g) => {
+                const done = g.items.filter((i) => i.done).length
+                return (
+                  <Link key={g.id} to="/checklist" style={{ flexDirection: 'column', gap: 6 }}>
+                    <div className="row between" style={{ width: '100%' }}><b style={{ fontWeight: 600 }}>{g.title}</b><span className="xs faint num">{done}/{g.items.length}</span></div>
+                    <div className="bar" style={{ width: '100%' }}><span style={{ width: `${pct(done, g.items.length)}%` }} /></div>
+                  </Link>
+                )
+              })}
+            </div>
+          </section>
+        </aside>
+      </div>
     </div>
   )
 }

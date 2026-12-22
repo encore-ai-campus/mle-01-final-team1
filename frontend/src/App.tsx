@@ -12,6 +12,8 @@ import InfoPage from './pages/Info'
 import Checklist from './pages/Checklist'
 import Admin from './pages/Admin'
 import Landing from './pages/Landing'
+import InfoDetail from './pages/InfoDetail'
+import CalendarPage from './pages/Calendar'
 
 export default function App() {
   const { user, toastMsg } = useStore()
@@ -27,9 +29,12 @@ export default function App() {
           <Route path="goals" element={<Goals />} />
           <Route path="simulation" element={<Simulation />} />
           <Route path="info" element={<InfoPage />} />
+          <Route path="info/:id" element={<InfoDetail />} />
+          <Route path="calendar" element={<CalendarPage />} />
           <Route path="checklist" element={<Checklist />} />
           <Route path="admin" element={<Admin />} />
         </Route>
+        {/* 커뮤니티 라우트는 제외(12-21). 다시 켜려면 pages/Community의 Community·CommunityPost를 community, community/:id로 연결 */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       {toastMsg && <div className="toast" role="status"><CheckCircle2 size={16} />{toastMsg}</div>}

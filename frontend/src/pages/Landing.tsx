@@ -46,6 +46,7 @@ const notes = [
   { t: '2분 전', k: '자격', m: '청년 월세 지원 연령·지역 조건을 충족해요' },
   { t: '오늘', k: '근거', m: '적금 금리가 최신 공시로 갱신되었어요' },
   { t: '어제', k: '체크', m: '신청 서류 3개 중 2개를 준비했어요' },
+  { t: 'D-3', k: '일정', m: '청년 월세 지원 신청 마감을 캘린더에 넣었어요' },
 ]
 
 function useReveal(root: React.RefObject<HTMLDivElement | null>) {
@@ -132,7 +133,7 @@ export default function Landing() {
             <div className="og-phone-head"><LogoMark size={22} />Y:Fin 상담<span className="og-live">● 분석 완료</span></div>
             <div className="og-bubble me">세후 월급 300만원인데 나중에 집 사려면 어떻게 모아야 할까?</div>
             <div className="og-answer">
-              <div className="og-mono">AGENT · 주택 마련 적금 상담</div>
+              <div className="og-mono">피니 · 주택 마련 적금 상담</div>
               <p>고객님, <b>월 저축액과 기간</b>만 알려주시면 후보 상품을 만기 금액까지 비교해 드릴게요.</p>
             </div>
             <div className="og-stack">
@@ -146,7 +147,7 @@ export default function Landing() {
             </div>
           </div>
           <div className="og-intro-copy">
-            <div className="og-mono og-eyebrow rv">WHAT IS Y:FIN</div>
+            <div className="og-mono og-eyebrow rv">Y:Fin이란</div>
             <h2 className="og-h2 rv">물어보면,<br /><em>내 조건</em>으로 답해요.</h2>
             <p className="og-p rv">검색으로 찾은 일반론 대신, 내 소득·지출·지역·목표를 기준으로 받을 수 있는 상품과 정책을 골라 드려요. 판단이 어려운 조건은 숨기지 않고 “추가 확인”으로 알려드려요.</p>
             <ul className="og-checks rv">
@@ -161,7 +162,7 @@ export default function Landing() {
       {/* 3. 스크롤에 따라 밝아지는 큰 문장 */}
       <section className="og-dark og-statement-wrap">
         <div className="og-wrap">
-          <div className="og-mono og-eyebrow">WHY</div>
+          <div className="og-mono og-eyebrow">왜 필요한가요</div>
           <p className="og-statement">
             {statement.split(' ').map((w, i) => <span key={i} className="w">{w} </span>)}
           </p>
@@ -172,7 +173,7 @@ export default function Landing() {
       <section className="og-dark" id="how">
         <div className="og-wrap">
           <div className="og-panel rv">
-            <div className="og-mono og-eyebrow">HOW IT WORKS</div>
+            <div className="og-mono og-eyebrow">작동 방식</div>
             <h2 className="og-h2 light">세 단계면 <em>충분해요</em>.</h2>
             <div className="og-steps">
               {steps.map((s) => (
@@ -191,13 +192,13 @@ export default function Landing() {
       <section className="og-dark" id="features">
         <div className="og-wrap">
           <div className="og-section-head rv">
-            <div className="og-mono og-eyebrow">FEATURES</div>
+            <div className="og-mono og-eyebrow">주요 기능</div>
             <h2 className="og-h2 light">목표부터 서류까지,<br /><em>한 화면</em>에서.</h2>
           </div>
           <div className="og-grid">
             <div className="og-photo g1 rv"><h3>내 목표를<br /><em>숫자</em>로 봐요.</h3><p>상담에서 고른 적금 계획을 목표에 연결하고, 목표까지 부족한 금액을 바로 보여드려요.</p></div>
             <div className="og-ui rv">
-              <div className="og-mono">GOAL · 전세 보증금</div>
+              <div className="og-mono">목표 · 전세 보증금</div>
               <div className="og-ui-ring">
                 <Ring value={72} size={132} stroke={11} color="#8fd3ff"><div className="og-ring-v">72<small>%</small></div></Ring>
                 <div>
@@ -209,7 +210,7 @@ export default function Landing() {
             </div>
 
             <div className="og-ui rv">
-              <div className="og-mono">ELIGIBILITY · {rent?.name ?? '청년정책'}</div>
+              <div className="og-mono">자격 확인 · {rent?.name ?? '청년정책'}</div>
               <ul className="og-ui-list">
                 <li><CheckCircle2 size={17} color="#6fe0a8" />{cond('연령')}<span>충족</span></li>
                 <li><CheckCircle2 size={17} color="#6fe0a8" />거주지역 {cond('거주지역')}<span>충족</span></li>
@@ -221,14 +222,14 @@ export default function Landing() {
 
             <div className="og-photo g3 rv"><h3>모든 답에<br /><em>근거</em>를 붙여요.</h3><p>공식 문서명, 기준일, 원문 링크를 함께 보여드려요.</p></div>
             <div className="og-ui rv">
-              <div className="og-mono">SOURCE · 근거 문서</div>
+              <div className="og-mono">근거 문서</div>
               {[rent, saving, loan].filter(Boolean).map((i) => (
                 <div key={i!.id} className="og-src"><FileText size={16} /><div><b>{i!.source.name}</b> · {i!.name}<small>{i!.category === 'policy' ? '정책 갱신일' : '공시 시작일'} {i!.baseDate.replace(/-/g, '.')}</small></div></div>
               ))}
             </div>
 
             <div className="og-ui rv">
-              <div className="og-mono">COMPARE · 기존 적금 월 30만 원 · 6개월째</div>
+              <div className="og-mono">비교 · 기존 적금 월 30만 원 · 6개월째</div>
               <div className="og-cmp">
                 {compare.map((c) => (
                   <div key={c.k} className={`og-cmp-row${c.best ? ' best' : ''}`}>
@@ -252,9 +253,9 @@ export default function Landing() {
       <section className="og-dark">
         <div className="og-wrap og-notes-grid">
           <div className="rv">
-            <div className="og-mono og-eyebrow">ALWAYS ON</div>
+            <div className="og-mono og-eyebrow">상담 이후</div>
             <h2 className="og-h2 light">다음에 할 일을<br /><em>먼저</em> 알려드려요.</h2>
-            <p className="og-p light">상담이 끝나도 체크리스트와 정보 기준일을 계속 챙겨요. 오래된 정보는 “갱신 필요”로 표시해요.</p>
+            <p className="og-p light">상담에서 나온 신청 단계는 체크리스트로, 마감일은 캘린더로 이어져요. 오래된 정보는 “갱신 필요”로 표시해요.</p>
           </div>
           <div className="og-notes">
             {notes.map((n, i) => (

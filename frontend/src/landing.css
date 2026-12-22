@@ -252,3 +252,21 @@
 /* 전역 h1~h3 색상 덮어쓰기 */
 .og .og-logo, .og .og-photo h3, .og .og-final-h { color: #fff; }
 .og .og-step h3, .og .og-h2 { color: var(--og-fg); }
+
+/* ===== UI 정리 (12-21): 앱 화면과 톤 맞춤 ===== */
+/* 가짜 기울임·대문자 영문 라벨 대신 Pretendard 굵기로만 강조 */
+.og em { font-style: normal; font-weight: inherit; font-size: inherit; }
+.og-h2 em { font-size: inherit; }
+.og-mono { letter-spacing: .02em; text-transform: none; font-size: 13px; }
+.og-links a { letter-spacing: 0; font-size: 14px; }
+.og-step-n { font-style: normal; font-weight: 700; font-size: 34px; }
+/* 상담 화면 예시: 앱의 파란 말풍선과 같은 색 */
+.og-bubble.me { background: #437cef; }
+.og-insight.t-b .og-mono { color: #9fd0ff; } .og-insight.t-c .og-mono { color: #cfe3ff; }
+.og-cmp-bar i { background: #6d9ef2; }
+.og-cmp-row.best .og-cmp-bar i { background: #9fd0ff; }
+.og-cmp-row.best strong, .og-ui-list span, .og-live { color: #9fd0ff; }
+.og-ui-list span.amb { color: #cfe3ff; }
+/* 큰 둥근 모서리 줄이기 */
+.og-panel { border-radius: 24px; background: var(--og-ink-2); }
+.og-phone { border-radius: 36px; }

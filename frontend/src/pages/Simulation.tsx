@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowLeft, Loader2, Save } from 'lucide-react'
 import { compareHeld, monthsNeeded, projection } from '../data/calc'
@@ -67,11 +67,26 @@ function GoalSim({ strategyId, goalId }: { strategyId: string | null; goalId: st
   if (!goal) return <div className="card"><Notice tone="info">저장된 목표가 없습니다. 목표 대시보드에서 먼저 목표를 설정해 주세요.</Notice></div>
   if (goal.consultationPlanRef && !planError && (planLoading || !linkedPlan)) return <div className="card"><Notice tone="info">목표에 연결된 상품 계획을 불러오는 중입니다.</Notice></div>
   if (goal.consultationPlanRef && (planError || !planSummary(linkedPlan?.plan))) return <div className="card"><Notice tone="warn">연결된 상품 계획을 확인하지 못했습니다. 목표 대시보드에서 저장된 계획을 확인해 주세요.</Notice></div>
-  return <GoalSimContent key={`${goal.id}:${linkedPlan?.id ?? ''}`} goal={goal} savedPlan={linkedPlan} strategyId={strategyId} />
+  return (
+    <>
+      {/* 목표 ↔ 시뮬레이션 연결: 어떤 목표를 계산하는지 항상 보이고, 바로 바꾸거나 목표 화면으로 돌아갈 수 있다 */}
+      <div className="sim-goalbar">
+        <span className="small muted">계산할 목표</span>
+        <div className="tabs-line" style={{ margin: 0, borderBottom: 0 }}>
+          {goals.map((g) => (
+            <Link key={g.id} to={`/simulation?goal=${encodeURIComponent(g.id)}`} className={g.id === goal.id ? 'on' : ''}>{g.name}<span className="cnt">{man(g.target)}</span></Link>
+          ))}
+        </div>
+        <Link to="/goals" className="btn btn-sm" style={{ marginLeft: 'auto' }}>목표 화면에서 보기</Link>
+      </div>
+      <GoalSimContent key={`${goal.id}:${linkedPlan?.id ?? ''}`} goal={goal} savedPlan={linkedPlan} strategyId={strategyId} />
+    </>
+  )
 }
 
 function GoalSimContent({ goal, savedPlan, strategyId }: { goal: Goal; savedPlan: SavedItem | null; strategyId: string | null }) {
   const { profile, upsertGoal, toast } = useStore()
+  const navigate = useNavigate()
   const savedSummary = planSummary(savedPlan?.plan)
   const strategy = strategiesFor(profile).find((s) => s.id === strategyId)
   const planRate = Number(savedPlan?.plan?.inputs.annual_rate_pct)
@@ -118,7 +133,8 @@ function GoalSimContent({ goal, savedPlan, strategyId }: { goal: Goal; savedPlan
         return
       }
       setConfirm(false)
-      toast('목표 대시보드에 반영했어요')
+      toast(`‘${goal.name}’ 목표에 반영했어요`)
+      navigate('/goals')
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : '목표 저장에 실패했습니다.')
     } finally {
@@ -132,12 +148,12 @@ function GoalSimContent({ goal, savedPlan, strategyId }: { goal: Goal; savedPlan
         <div className="row between"><h3 className="card-title">입력 조건</h3><ScenarioTag /></div>
         {savedSummary && <div className="badge b-blue" style={{ alignSelf: 'flex-start' }}>목표 연결 상품 · {savedPlan?.candidate.name}</div>}
         {strategy && <div className="badge b-blue" style={{ alignSelf: 'flex-start' }}>피니 추천 · {strategy.title}</div>}
-        <Slider label="목표 금액" value={target} min={1_000_000} max={100_000_000} step={1_000_000} fmt={man} onChange={(v) => recalc(() => setTarget(v))} />
-        <Slider label="현재 모은 금액" value={current} min={0} max={50_000_000} step={500_000} fmt={man} onChange={(v) => recalc(() => setCurrent(v))} />
-        <Slider label="월 저축액" value={monthly} min={0} max={3_000_000} step={50_000} fmt={man} onChange={(v) => recalc(() => setMonthly(v))} />
-        <Slider label="목표 기간" value={months} min={3} max={60} step={1} fmt={(v) => `${v}개월`} onChange={(v) => recalc(() => setMonths(v))} />
+        <Slider label="목표 금액" unit="만원" scale={10_000} hardMax={2_000_000_000} value={target} min={1_000_000} max={100_000_000} step={1_000_000} fmt={man} onChange={(v) => recalc(() => setTarget(v))} />
+        <Slider label="현재 모은 금액" unit="만원" scale={10_000} hardMax={2_000_000_000} value={current} min={0} max={50_000_000} step={500_000} fmt={man} onChange={(v) => recalc(() => setCurrent(v))} />
+        <Slider label="월 저축액" unit="만원" scale={10_000} hardMax={50_000_000} value={monthly} min={0} max={3_000_000} step={50_000} fmt={man} onChange={(v) => recalc(() => setMonthly(v))} />
+        <Slider label="목표 기간" unit="개월" hardMax={120} value={months} min={1} max={60} step={1} fmt={(v) => `${v}개월`} onChange={(v) => recalc(() => setMonths(v))} />
         <RatePicker value={picked} onPick={(label, r) => { setPicked(label); recalc(() => setRate(r)) }} />
-        <Slider label="적용 금리 (연)" value={rate} min={0} max={15} step={0.05} fmt={(v) => `${v.toFixed(2)}%`} onChange={(v) => { setPicked(''); recalc(() => setRate(v)) }} />
+        <Slider label="적용 금리 (연)" unit="%" decimals={2} hardMax={20} value={rate} min={0} max={15} step={0.05} fmt={(v) => `${v.toFixed(2)}%`} onChange={(v) => { setPicked(''); recalc(() => setRate(v)) }} />
         {err && <div className="err-text">{err}</div>}
         <div className="xs faint">{savedSummary && !planModified
           ? `현재 목표 자금 ${won(current)}을 별도로 합산했습니다. 상품 ${savedSummary.basis} 예상 만기금 ${won(savedSummary.maturity)}을 사용한 계획입니다.`
@@ -182,17 +198,17 @@ function GoalSimContent({ goal, savedPlan, strategyId }: { goal: Goal; savedPlan
             </ResponsiveContainer>
           </div>
         </div>
-        <div className="grid g3">
-          <div className="card"><div className="stat-label">목표 기간 내 달성에 필요한 월 저축</div><div className="stat-value num" style={{ fontSize: 22 }}>{man(needMonthly)}</div></div>
-          <div className="card"><div className="stat-label">현재 저축액으로 걸리는 기간</div><div className="stat-value num" style={{ fontSize: 22 }}>{Number.isFinite(needMonths) ? `${needMonths}개월` : '-'}</div></div>
-          <div className="card"><div className="stat-label">저축 가능액 대비</div><div className="stat-value num" style={{ fontSize: 22, color: Number.isFinite(profile.monthlySavable) && monthly > profile.monthlySavable ? 'var(--red)' : undefined }}>{Number.isFinite(profile.monthlySavable) ? `${pct(monthly, profile.monthlySavable)}%` : '정보 없음'}</div></div>
+        <div className="kpi-row kpi-3">
+          <div><div className="stat-label">목표 기간 내 달성에 필요한 월 저축</div><div className="v num">{man(needMonthly)}</div></div>
+          <div><div className="stat-label">현재 저축액으로 걸리는 기간</div><div className="v num">{Number.isFinite(needMonths) ? `${needMonths}개월` : '-'}</div></div>
+          <div><div className="stat-label">저축 가능액 대비</div><div className="v num" style={{ color: Number.isFinite(profile.monthlySavable) && monthly > profile.monthlySavable ? 'var(--red)' : undefined }}>{Number.isFinite(profile.monthlySavable) ? `${pct(monthly, profile.monthlySavable)}%` : '정보 없음'}</div></div>
         </div>
         <div className="card row between wrap">
           <div>
-            <div style={{ fontWeight: 650 }}>이 결과를 목표 대시보드에 저장할까요?</div>
-            <div className="small faint">동의하지 않으면 프로필과 목표에 자동 저장되지 않아요.</div>
+            <div style={{ fontWeight: 650 }}>이 조건을 ‘{goal.name}’ 목표에 저장할까요?</div>
+            <div className="small faint">저장하면 목표 화면의 금액·기간이 이 값으로 바뀌어요. 동의하기 전에는 바뀌지 않아요.</div>
           </div>
-          <button className="btn btn-primary" disabled={!!err || (!!savedSummary && planModified)} onClick={() => { setSaveError(''); setConfirm(true) }}><Save size={15} />대시보드에 저장</button>
+          <button className="btn btn-primary" disabled={!!err || (!!savedSummary && planModified)} onClick={() => { setSaveError(''); setConfirm(true) }}><Save size={15} />목표에 저장</button>
         </div>
         {savedSummary && planModified && <Notice tone="info">월 납입액·기간·금리를 바꾸면 기존 상품의 검증된 계산과 달라집니다. 변경값은 화면에서 비교할 수 있고, 원래 조건으로 돌아가면 목표 금액·현재 금액을 저장할 수 있습니다.</Notice>}
       </div>
@@ -215,11 +231,37 @@ function GoalSimContent({ goal, savedPlan, strategyId }: { goal: Goal; savedPlan
   )
 }
 
-function Slider({ label, value, min, max, step, fmt, onChange }: { label: string; value: number; min: number; max: number; step: number; fmt: (v: number) => string; onChange: (v: number) => void }) {
+// 슬라이더 + 직접 입력 칸. 레퍼런스: NerdWallet 저축 계산기(숫자 칸과 슬라이더가 같은 값을 공유)
+// unit 기준으로 칸에 입력한다(금액은 만원 단위). 칸에는 슬라이더 범위를 넘는 값도 넣을 수 있다(hardMax까지).
+function Slider({ label, value, min, max, step, fmt, onChange, unit, scale = 1, decimals = 0, hardMax }: { label: string; value: number; min: number; max: number; step: number; fmt: (v: number) => string; onChange: (v: number) => void; unit?: string; scale?: number; decimals?: number; hardMax?: number }) {
+  const shown = (v: number) => (v / scale).toLocaleString('ko-KR', { maximumFractionDigits: decimals })
+  const [text, setText] = useState(shown(value))
+  const [focus, setFocus] = useState(false)
+  useEffect(() => { if (!focus) setText(shown(value)) }, [value, focus]) // eslint-disable-line react-hooks/exhaustive-deps
+  const commit = (raw: string) => {
+    const n = Number(raw.replace(/[^\d.]/g, ''))
+    if (!raw.trim() || !Number.isFinite(n)) { setText(shown(value)); return }
+    const v = Math.min(hardMax ?? max * 10, Math.max(min, Math.round(n * scale * 10 ** decimals) / 10 ** decimals))
+    onChange(v)
+    setText(shown(v))
+  }
+  const id = 'sim-' + label.replace(/\s+/g, '-')
   return (
-    <div className="field">
-      <div className="row between"><label>{label}</label><span className="num" style={{ fontWeight: 700 }}>{fmt(value)}</span></div>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} style={{ width: '100%', accentColor: 'var(--primary)' }} aria-label={label} />
+    <div className="num-field">
+      <div className="top">
+        <label htmlFor={id}>{label}</label>
+        {unit ? (
+          <div className="num-input">
+            <input id={id} inputMode="decimal" value={text} onFocus={() => setFocus(true)}
+              onChange={(e) => { setText(e.target.value); const n = Number(e.target.value.replace(/[^\d.]/g, '')); if (e.target.value.trim() && Number.isFinite(n) && n * scale >= min && n * scale <= (hardMax ?? max * 10)) onChange(Math.round(n * scale * 10 ** decimals) / 10 ** decimals) }}
+              onBlur={(e) => { setFocus(false); commit(e.target.value) }}
+              onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
+            <span>{unit}</span>
+          </div>
+        ) : <span className="num" style={{ fontWeight: 700 }}>{fmt(value)}</span>}
+      </div>
+      <input type="range" min={min} max={Math.max(max, value)} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} aria-label={`${label} 슬라이더`} />
+      <div className="hint-row"><span>{fmt(min)}</span><span>{fmt(Math.max(max, value))}</span></div>
     </div>
   )
 }
@@ -266,9 +308,9 @@ function HeldSim() {
             <div className="small muted num">월 {man(h.monthly)} · 연 {h.rate}% · {h.paidMonths}/{h.termMonths}회 · 중도해지 연 {h.earlyRate}%</div>
           </div>
           <div className="row between small"><span className="muted">기준일</span><b className="num">{new Date().toISOString().slice(0, 10)}</b></div>
-          <Slider label="평가 기간" value={horizon} min={6} max={36} step={1} fmt={(v) => `${v}개월`} onChange={setHorizon} />
+          <Slider label="평가 기간" unit="개월" hardMax={120} value={horizon} min={6} max={36} step={1} fmt={(v) => `${v}개월`} onChange={setHorizon} />
           <RatePicker value={picked} onPick={(label, r) => { setPicked(label); setNewRate(r) }} />
-          <Slider label="갈아탈 상품 금리" value={newRate} min={0} max={15} step={0.05} fmt={(v) => `${v.toFixed(2)}%`} onChange={(v) => { setPicked(''); setNewRate(v) }} />
+          <Slider label="갈아탈 상품 금리" unit="%" decimals={2} hardMax={20} value={newRate} min={0} max={15} step={0.05} fmt={(v) => `${v.toFixed(2)}%`} onChange={(v) => { setPicked(''); setNewRate(v) }} />
           <div className="xs faint">동일 기준일·평가기간 적용 · 월 납입액 동일 · 세전 단리 가정 · 중도해지 이율은 가입 상품 정보(입력값) 기준</div>
         </div>
         <div className="card">

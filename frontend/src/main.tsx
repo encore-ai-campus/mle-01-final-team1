@@ -6,6 +6,7 @@ import { StoreProvider } from './store'
 import './styles.css'
 import './landing.css'
 import './origin.css'
+import './refresh.css'
 
 // 아티팩트(단일 HTML) 빌드에서는 URL 대신 메모리 라우터 사용
 // 처음 열면 로그인 상태와 상관없이 항상 랜딩(/welcome)부터 보여줌
