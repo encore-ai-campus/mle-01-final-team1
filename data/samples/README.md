@@ -1,5 +1,7 @@
 # 전처리 및 LLM 지식 추출 결과 샘플
 
+GraphRAG 청크 및 Neo4j 연결 시험 데이터는 [`chunk_sample/`](chunk_sample/)과 [`neo4j_aligned_sample/`](neo4j_aligned_sample/)에 있다. 평가 문제와 검수표는 [`../evaluation/`](../evaluation/)에 둔다.
+
 금융상품·청년정책 정제 데이터에서 대표 레코드 3건을 골랐습니다. 같은 레코드로 만든 공개 카탈로그 청크 3건을 팀 OpenAI API에 전달해 S-P-O 추출을 실행했습니다. 실행 코드는 [LLM 지식 추출 가이드](../../docs/neo4j/llm-knowledge-extraction.md)에 있습니다.
 
 | 파일 | 내용 |

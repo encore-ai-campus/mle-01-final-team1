@@ -1,8 +1,8 @@
 """Use the current authenticated API E2E runner. Do not simulate actual E2E success."""
 from __future__ import annotations
-import subprocess, sys, os, csv, json
+import os, csv
 from urllib.parse import urlsplit
-from ..common.schema import BACKEND, REPO, read
+from ..common.schema import REPO
 from ..common.metrics import check
 from ..common.report import record
 from ..common.judge import semantic_checks
@@ -13,38 +13,7 @@ from ..common.trace import current_trace
 
 
 def run_batch(cases,opts,out):
-    if opts.mode!='live':raise NotSupported('E2E is real API only; fixture validation is --check')
-    if not opts.allow_e2e:raise NotSupported('E2E requires --allow-e2e and a dedicated synthetic test server')
-    if not os.environ.get('E2E_SEED_PASSWORD'):raise NotSupported('E2E_SEED_PASSWORD missing')
-    path=REPO/'data/evaluation/e2e_golden_cases.csv'
-    if not path.exists():path=BACKEND/'data/evaluation/e2e_golden_cases.csv'
-    # Ensure the actual runner uses the same source questions and expected follow-up values.
-    with path.open(encoding='utf-8-sig',newline='') as f:source={r['test_id']:r for r in csv.DictReader(f)}
-    url=urlsplit(opts.base_url)
-    if url.scheme not in ('http','https') or url.hostname not in ('localhost','127.0.0.1','::1') or url.username or url.password:raise NotSupported('Only localhost test server allowed')
-    wanted=[]
-    for c in cases:
-        tid=c['input'].get('test_id')
-        if tid not in source:raise NotSupported('Custom E2E cases require a runtime adapter; native CSV cases only')
-        row=source[tid]
-        if not row.get('synthetic_account_email','').endswith('@example.invalid'):raise NotSupported('Synthetic account only')
-        if c['question']!=row['first_user_message'] or c['input'].get('followup_messages',[])!=json.loads(row['followup_user_messages_json'] or '[]') or c['expected'].get('expected_calculations',{})!=json.loads(row['expected_calculations_json'] or '{}'):
-            raise NotSupported('Native E2E source changed after golden import; review/reimport before execution')
-        wanted.append(tid)
-    if 'Q6' in wanted and 'Q5' not in wanted:
-        if not source.get('Q5',{}).get('synthetic_account_email','').endswith('@example.invalid'):raise NotSupported('Q5 prerequisite is not synthetic')
-        wanted.insert(0,'Q5')
-    require_verified_test_server()
-    native_out=out/'native';native_out.mkdir(parents=True,exist_ok=True)
-    cmd=[sys.executable,str(BACKEND/'scripts/run_e2e_golden.py'),'--golden',str(path),'--base-url',opts.base_url,'--out',str(native_out),'--timeout',str(opts.timeout),'--only',*wanted,'--run']
-    # Native runner writes only synthetic consultations; no profile approvals.
-    log=current_trace()
-    log.emit('e2e.native_scenarios','process',data={'test_ids':wanted},message='실제 API runner 대상 (선행 Q5 포함 가능)')
-    proc=subprocess.run(cmd,cwd=BACKEND,check=False)
-    raw_paths=list(native_out.glob('*/raw_results.json'))
-    if len(raw_paths)!=1:raise RuntimeError('Native E2E results absent or ambiguous')
-    rows={r['test_id']:r for r in read(raw_paths[0])}
-    return {c['case_id']:rows.get(c['input']['test_id']) for c in cases},proc.returncode
+    raise NotSupported('Legacy Q1-Q9 API goldens use retired v1 data. Run scripts/run_e2e_golden.py with v2, then grade_e2e_golden.py.')
 
 
 def grade(case,actual,opts):
@@ -106,9 +75,7 @@ def run(case, opts):
     if (url.scheme not in ('http', 'https') or url.hostname not in ('localhost', '127.0.0.1', '::1')
             or url.username or url.password or url.query or url.fragment or url.path not in ('', '/')):
         raise NotSupported('Only localhost test server allowed')
-    path = REPO / 'data/evaluation/e2e_golden_cases.csv'
-    if not path.exists():
-        path = BACKEND / 'data/evaluation/e2e_golden_cases.csv'
+    path = REPO / 'data/evaluation/e2e_golden_cases_v2.csv'
     with path.open(encoding='utf-8-sig', newline='') as f:
         seeds = {r['test_id']: r['synthetic_account_email'] for r in csv.DictReader(f)}
     inp = case['input']

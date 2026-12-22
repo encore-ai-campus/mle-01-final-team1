@@ -1,6 +1,6 @@
 {
-  "full_manifest": "data\\evaluation\\chunks\\v1\\chunks.jsonl",
-  "sample_manifest": "data\\evaluation\\neo4j_aligned_sample\\chunks.jsonl",
+  "full_manifest": "data/chunks/v1/chunks.jsonl",
+  "sample_manifest": "data/samples/neo4j_aligned_sample/chunks.jsonl",
   "sample_count": 13,
   "matched_identity_count": 13,
   "chunk_id_equal_count_v1": 8,
