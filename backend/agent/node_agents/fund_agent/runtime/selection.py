@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from decimal import Decimal
 
 from agent.consultation.amounts import DURATION, MONEY, parse_money
 
@@ -27,6 +28,84 @@ _SAME_PAYMENT = re.compile(
 )
 _ORIGINAL_TERM = re.compile(rf'({DURATION})\s*(?=중|짜리|약정|계약)')
 _REFUND_TOOLS = {'estimate_savings_termination', 'calculate_early_termination'}
+
+_PAYMENT_TIMING = re.compile(
+    r'(?<![\w])(?:매\s*월|매\s*달|월)\s*(?:의\s*)?(?P<when>초|1\s*일|첫\s*날|말일|말|마지막\s*날)'
+    r'(?!\s*(?:은|는|이|가)?\s*(?:아니|제외|말고)|고)'
+)
+_EXPLICIT_TAX = re.compile(
+    r'(?:이자\s*소득세|이자\s*세금|세율|세금)(?:은|는|을|를|:)?\s*(?P<rate>\d+(?:\.\d+)?\s*%)'
+    r'(?!\s*(?:또는|혹은|부터|~|∼))'
+)
+_TAX_FREE_ASSUMPTION = re.compile(r'비과세(?:로|라고)\s*(?:가정|계산)')
+_NET_REQUEST = re.compile(r'세후|실수령|세금\s*(?:빼고|뗀|떼고)')
+_NO_NET_REQUEST = re.compile(
+    r'세전\s*(?:기준으로\s*)?만|'
+    r'세후\s*(?:금액|이자|만기액)?\s*(?:은|는|을|를)?\s*'
+    r'(?:빼고|제외|필요\s*없|말고|말\s*안|궁금하지\s*않|계산하지\s*(?:말|않)|상관\s*없)'
+)
+
+
+def payment_timing(phrase):
+    match = _PAYMENT_TIMING.fullmatch(phrase.strip())
+    if not match:
+        return None
+    moment = re.sub(r'\s+', '', match['when'])
+    return 'beginning' if moment in ('초', '1일', '첫날') else 'end'
+
+
+
+def payment_timing_quotes(text):
+    return {payment_timing(match.group()): match.group()
+            for match in _PAYMENT_TIMING.finditer(text)}
+
+
+def tax_quotes(texts):
+    rates = {}
+    for text in texts:
+        for match in _EXPLICIT_TAX.finditer(text):
+            rate = Decimal(match['rate'].replace('%', '').strip())
+            rates.setdefault(rate, match.group())
+        if assumption := _TAX_FREE_ASSUMPTION.search(text):
+            rates.setdefault(Decimal(0), assumption.group())
+    return rates
+
+
+def ordinary_maturity_options(calls, manager):
+    '''Bind timing and tax for a standalone maturity with one set of terms.'''
+    tools = [call.get('tool_name') or call['name'] for call in calls]
+    maturity = [(name, call) for name, call in zip(tools, calls) if name in MATURITY_TOOLS]
+    if (len(maturity) != 1 or manager.candidates or manager.request.get('candidate_scope')
+            or manager.request.get('scenario_id') is not None
+            or any(name not in {*MATURITY_TOOLS, 'calculate_savings_principal'} for name in tools)):
+        return None
+    name, selected = maturity[0]
+    args = selected.get('arguments')
+    if not isinstance(args, dict):
+        return None
+    user_texts = manager.request.get('source_quotes', (manager.request.get('user_query', ''),))
+    if any(re.search(r'비교|각각|갈아타|해지 후', text) for text in user_texts):
+        return None
+
+    options = dict(args)
+    if name == 'calculate_savings_maturity':
+        timings = {moment: quote for text in manager.texts for moment, quote in payment_timing_quotes(text).items()}
+        if len(timings) == 1:
+            options['contribution_timing'] = {'quote': next(iter(timings.values()))}
+        elif len(timings) > 1 or options.get('contribution_timing') in ('beginning', 'end'):
+            # Preserve an independently verified reference, but not a bare model assumption.
+            options['contribution_timing'] = None
+
+    rates = tax_quotes(manager.texts)
+    if len(rates) == 1:
+        options['tax_rate_pct'] = {'quote': next(iter(rates.values()))}
+    elif len(rates) > 1 or (isinstance(options.get('tax_rate_pct'), dict)
+                            and 'quote' in options['tax_rate_pct']):
+        options['tax_rate_pct'] = None
+    selected['arguments'] = options
+    wants_net = any(_NET_REQUEST.search(text) and not _NO_NET_REQUEST.search(text) for text in user_texts)
+    return name, wants_net
+
 
 
 def stated_interest_methods(text):

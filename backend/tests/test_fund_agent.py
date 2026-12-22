@@ -549,13 +549,13 @@ class AdapterAndAgentTests(unittest.TestCase):
                     }},
                 }], invalid_tool_calls=[])
 
-        source = '매달 30만 원, 24개월, 연 4%, 월복리, 이자소득세 15.4%'
+        source = '매월 초 30만 원, 24개월, 연 4%, 월복리, 이자소득세 15.4%'
         result = run_fund_agent(req(user_query=source, objective=source), model=Model())
         self.assertEqual(result['status'], 'completed')
         calculation = result['data']['calculations'][0]
         evidence = result['data']['calculation_evidence'][calculation['evidence_ref']]
         self.assertIn({'field': 'compounds_per_year', 'quote': '월복리'}, evidence['provenance'])
-        self.assertIn({'field': 'tax_rate_pct', 'quote': '15.4%'}, evidence['provenance'])
+        self.assertIn({'field': 'tax_rate_pct', 'quote': '이자소득세 15.4%'}, evidence['provenance'])
         self.assertIsNotNone(calculation['data']['net_interest_krw'])
 
     def test_model_null_maturity_terms_need_unambiguous_source(self):
@@ -579,7 +579,7 @@ class AdapterAndAgentTests(unittest.TestCase):
 
         for terms in ('복리', '월복리 또는 분기복리, 이자소득세 15.4%'):
             with self.subTest(terms=terms):
-                source = f'매달 30만 원, 24개월, 연 4%, {terms}'
+                source = f'매월 초 30만 원, 24개월, 연 4%, {terms}'
                 result = run_fund_agent(req(user_query=source, objective=source), model=Model())
                 self.assertEqual(result['status'], 'needs_input')
                 self.assertIn('compounds_per_year', result['needed_fields'])
@@ -597,6 +597,61 @@ class AdapterAndAgentTests(unittest.TestCase):
         })])
         self.assertEqual(result['status'], 'needs_input')
         self.assertIn('compounds_per_year', result['needed_fields'])
+
+
+    def test_ordinary_maturity_uses_stated_timing_and_tax(self):
+        from agent.node_agents.fund_agent.testing.evaluator import ReplayModel
+
+        args = {
+            'monthly_contribution_krw': {'quote': '24만 원'}, 'term_months': {'quote': '10개월'},
+            'annual_rate_pct': {'quote': '4.2%'}, 'interest_type': 'simple', 'contribution_timing': 'beginning',
+        }
+        question = '매달 마지막 날 24만 원씩 10개월 넣는 적금, 연 4.2% 단리, 세금은 10%라면 세후 얼마예요?'
+        result = run_fund_agent(req(objective=question, user_query=question),
+                                model=ReplayModel([call('calculate_savings_maturity', args)]))
+        self.assertEqual(result['status'], 'completed')
+        maturity = result['data']['calculations'][0]['data']
+        self.assertEqual(maturity['net_maturity_krw'], 2_434_020)
+
+        unknown = '월 24만 원씩 10개월 넣는 적금, 연 4.2% 단리인데 납입일을 아직 정하지 않았어요.'
+        result = run_fund_agent(req(objective=unknown, user_query=unknown),
+                                model=ReplayModel([call('calculate_savings_maturity', args)]))
+        self.assertEqual(result['status'], 'needs_input')
+        self.assertIn('contribution_timing', result['needed_fields'])
+        principal, = [row for row in result['data']['calculations'] if row['status'] == 'completed']
+        self.assertEqual(principal['data']['principal_krw'], 2_400_000)
+
+    def test_ordinary_net_maturity_keeps_gross_when_tax_is_unverified(self):
+        from agent.node_agents.fund_agent.testing.evaluator import ReplayModel
+
+        args = {'principal_krw': {'quote': '400만 원'}, 'term_months': {'quote': '6개월'},
+                'annual_rate_pct': {'quote': '3.6%'}, 'interest_type': 'simple',
+                'tax_rate_pct': {'quote': '3.6%'}}
+        question = '400만 원을 6개월 예치하고 연 3.6% 단리로 보면 세금 떼고 얼마나 받나요?'
+        result = run_fund_agent(req(objective=question, user_query=question),
+                                model=ReplayModel([call('calculate_deposit_maturity', args)]))
+        self.assertEqual(result['status'], 'needs_input')
+        self.assertIn('tax_rate_pct', result['needed_fields'])
+        maturity = result['data']['calculations'][0]['data']
+        self.assertEqual(maturity['gross_maturity_krw'], 4_072_000)
+        self.assertIsNone(maturity['net_maturity_krw'])
+
+        for suffix in ('세후는 궁금하지 않아요.', '세전 기준으로만 보여주세요.'):
+            with self.subTest(suffix=suffix):
+                gross_question = '400만 원을 6개월 예치하고 연 3.6% 단리로 계산해 주세요. ' + suffix
+                gross_result = run_fund_agent(req(objective=gross_question, user_query=gross_question),
+                                              model=ReplayModel([call('calculate_deposit_maturity', args)]))
+                self.assertEqual(gross_result['status'], 'completed')
+                self.assertEqual(gross_result['data']['calculations'][0]['data']['gross_maturity_krw'], 4_072_000)
+
+    def test_compounding_frequency_cannot_be_taken_from_the_term(self):
+        from agent.node_agents.fund_agent.runtime.tool_manager import quote_value
+
+        source = ('12개월 동안 복리예요. 연 5%를 가정해요.',)
+        for quote in ('12개월', '12', '5'):
+            with self.subTest(quote=quote), self.assertRaises(Blocked):
+                quote_value(quote, 'compounds_per_year', source)
+        self.assertEqual(quote_value('연 4회', 'compounds_per_year', ('연 4회 복리로 계산해요.',)), 4)
 
     def test_switch_does_not_copy_existing_instalment_to_new_savings(self):
         from agent.node_agents.fund_agent.testing.evaluator import ReplayModel

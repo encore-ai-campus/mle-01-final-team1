@@ -10,7 +10,7 @@ from .core import Blocked, json_value
 from .tool_manager import ToolManager
 from .result_view import RESULT_SCHEMA_VERSION
 from .selection import (
-    check_switch_contribution, keep_unresolved_refund, normalize_maturity_amount_basis,
+    check_switch_contribution, keep_unresolved_refund, normalize_maturity_amount_basis, ordinary_maturity_options,
     require_stated_interest, stated_refund_redeposit,
 )
 from agent.consultation.recovery import MATURITY_TOOLS,bind_maturity_candidate,candidate_maturity_call
@@ -130,7 +130,8 @@ def _unbound_diagnostics(output,unbound):
     return output
 
 
-def run_calculations(request:dict,calls:list[dict],*,expected_tools=(),trusted=False,as_of=None,input_issues=())->dict:
+def run_calculations(request:dict,calls:list[dict],*,expected_tools=(),trusted=False,as_of=None,
+                     input_issues=(),ordinary_maturity=None)->dict:
     """LLM 없이 직접 동일한 실행기를 재현할 수 있는 진입점. trusted=True는 서버/테스트 전용이다."""
     if not trusted and any(isinstance(c, dict) and any(str(c.get(k, '')).startswith('calculate_scoped_')
             for k in ('name', 'tool_name')) for c in (calls or [])):
@@ -146,8 +147,12 @@ def run_calculations(request:dict,calls:list[dict],*,expected_tools=(),trusted=F
             as_of=bd
         as_of=as_of or datetime.now(timezone(timedelta(hours=9))).date()
         m=ToolManager(request,as_of=as_of)
+        maturity_name, wants_net = ordinary_maturity or (None, False)
+        maturity_arguments = None
         for call in calls:
             name=call['name'];args=call.get('arguments',{});alias=call.get('alias')
+            if (call.get('tool_name') or name) == maturity_name:
+                maturity_arguments = args
             if name=='request_missing_inputs':
                 tool=call['tool_name']
                 repaired,changed=bind_maturity_candidate(request,m.candidates,tool,args)
@@ -165,13 +170,27 @@ def run_calculations(request:dict,calls:list[dict],*,expected_tools=(),trusted=F
                             for entry in provenance
                         )
                 if not changed and tool in MATURITY_TOOLS and request.get('candidate_scope') and isinstance(args,dict):unbound.append(args)
-                # Same requested pure maturity tool, exact server-assigned candidate.
-                # Only a proven reconstruction is executed; otherwise keep check_only.
-                m.execute(tool,repaired,alias=alias,trusted=trusted,check_only=not changed)
+                # Execute a verified candidate or standalone maturity. The tool still validates each required field.
+                m.execute(tool,repaired,alias=alias,trusted=trusted,check_only=not (changed or tool == maturity_name))
             else:
                 repaired,changed=bind_maturity_candidate(request,m.candidates,name,args)
                 if not changed and name in MATURITY_TOOLS and request.get('candidate_scope') and isinstance(args,dict) and 'candidate_terms' not in args:unbound.append(args)
                 m.execute(name,repaired,alias=alias,trusted=trusted)
+        if maturity_arguments is not None:
+            maturity = next(row for row in m.records if row['tool'] == maturity_name)
+            if (maturity['status'] == 'needs_input' and maturity_name == 'calculate_savings_maturity'
+                    and all(row['tool'] != 'calculate_savings_principal' for row in m.records)
+                    and isinstance(maturity_arguments, dict)
+                    and {'monthly_contribution_krw', 'term_months'} <= maturity_arguments.keys()
+                    and not {'monthly_contribution_krw', 'term_months'} &
+                    {issue['field'] for issue in maturity.get('issues', [])}):
+                principal_args = {key: maturity_arguments[key] for key in ('monthly_contribution_krw', 'term_months')}
+                m.execute('calculate_savings_principal', principal_args)
+            if wants_net and maturity['status'] == 'completed' and maturity['data']['net_maturity_krw'] is None:
+                input_issues = (*input_issues, {
+                    'field': 'tax_rate_pct', 'tool': maturity_name, 'source': 'input',
+                    'reason': '세후 만기액에 적용할 세율이나 비과세 가정을 알려 주세요.',
+                })
         return _unbound_diagnostics(_stamp(m.envelope(expected_tools=expected_tools,input_issues=input_issues),as_of),unbound)
     except Blocked as e:return _unbound_diagnostics(_envelope_error(request,'needs_input',e.reason,e.fields,e.source),unbound)
     except (ValueError,TypeError,KeyError):return _envelope_error(request,'failed','계산 호출 또는 입력 형식 오류')
@@ -235,6 +254,7 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
                 return _envelope_error(request,'failed','도구 호출 형식 오류',code='FUND_TOOL_CALL_INVALID')
             prepared.append({'name':call.get('name'),**args})
         normalize_maturity_amount_basis(prepared, manager.texts)
+        ordinary_maturity = ordinary_maturity_options(prepared, manager)
         input_issues = ()
         if not manager.candidates and not request.get('candidate_scope'):
             require_stated_interest(prepared, manager.texts)
@@ -329,7 +349,8 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
                         'interest_type': 'simple',
                     },
                 })
-        return run_calculations(request,prepared,expected_tools=expected_tools,as_of=as_of,input_issues=input_issues)
+        return run_calculations(request, prepared, expected_tools=expected_tools, as_of=as_of,
+                                input_issues=input_issues, ordinary_maturity=ordinary_maturity)
     except Blocked as e:return _envelope_error(request,'needs_input',e.reason,e.fields,e.source)
     except Exception as exc:return _envelope_error(request,'failed','Fund 도구 선택 또는 입력 처리 실패',code=_failure_code(exc))
 

@@ -14,7 +14,7 @@ from ..inputs.adapters import profile_fields, candidate_index, candidate_terms, 
 from ..inputs.search_adapter import fact_index, resolve_fact, metric, verified_maturity_interest
 from ..tools import discover_tools
 from .result_view import enrich_result, metric_unit
-from .selection import stated_interest_methods
+from .selection import payment_timing, payment_timing_quotes, stated_interest_methods, tax_quotes
 
 
 _MONEY_IN_SOURCE = re.compile(rf'{MONEY}(?![0-9])')
@@ -79,13 +79,15 @@ def quote_value(quote: str, key: str, texts: tuple[str, ...]):
     from agent.consultation.context import parse_duration
     numeric_quote = stripped[prefix.end():] if prefix else quote
     if key == 'contribution_timing':
-        timing = {'매월초': 'beginning', '월초': 'beginning', '매월말': 'end', '월말': 'end'}
-        stated = re.sub(r'\s', '', quote)
-        if stated in timing:
-            for text in texts:
-                if quote in text and not re.search(r'월\s*초.*월\s*말|월\s*말.*월\s*초', text):
-                    return timing[stated]
-            raise Blocked([key], unverified)
+        timing = payment_timing(stripped)
+        if timing is not None and any(quoted.search(text) and set(payment_timing_quotes(text)) == {timing}
+                                      for text in texts):
+            return timing
+        raise Blocked([key], invalid_format)
+    if key == 'tax_rate_pct':
+        rates = tax_quotes((stripped,))
+        if len(rates) == 1:
+            return next(iter(rates))
     if key == 'paid_months':
         numeric_quote = re.sub(r'\s*납입\s*$', '', numeric_quote)
     if key in {'term_months', 'months'}:
@@ -104,6 +106,17 @@ def quote_value(quote: str, key: str, texts: tuple[str, ...]):
     if key=='compounds_per_year':
         freq={'월복리':12,'분기복리':4,'반기복리':2,'연복리':1}
         if q in freq:return freq[q]
+        count = re.fullmatch(r'(?:연|1년에)?(\d+)(?:회|번)?', q)
+        if count:
+            annual_count = re.compile(rf'(?:연\s*|1\s*년에\s*){re.escape(count[1])}\s*(?:회|번)')
+            if any(
+                    label.start() <= cite.start() and cite.end() <= label.end()
+                    for text in texts
+                    for label in annual_count.finditer(text)
+                    for cite in quoted.finditer(text)
+            ):
+                return int(count[1])
+        raise Blocked([key], invalid_format)
     if key.endswith('_pct'):
         m=re.fullmatch(r'(\d+(?:\.\d+)?)%',q)
         if m:
@@ -129,11 +142,8 @@ def quote_value(quote: str, key: str, texts: tuple[str, ...]):
     if key in {'months','term_months','horizon_months','max_months','after_term_months'}:
         m=re.fullmatch(r'(\d+)(년|개월|달)',q)
         if m:return int(m[1])*(12 if m[2]=='년' else 1)
-    if key in {'month','start_month','payment_count','priority','compounds_per_year'}:
+    if key in {'month','start_month','payment_count','priority'}:
         m=re.fullmatch(r'(\d+)(회|개월|달|월|순위)?',q)
-        if key == 'compounds_per_year' and m and m[2] is None:
-            if not any(re.search(r'(?<![0-9.,])' + re.escape(quote) + r'(?![0-9개월년달])', text) for text in texts):
-                raise Blocked([key], unverified)
         if m:return int(m[1])
     raise Blocked([key], invalid_format)
 
