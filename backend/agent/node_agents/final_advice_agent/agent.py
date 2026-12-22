@@ -11,6 +11,7 @@ from .llm.openai_api import OpenAIAdviceModel, AdviceAPIError
 from .tools.safe_fallback import fallback_draft
 from .tools.transport import can_degrade
 from .tools.semantic_contract import diagnostics as semantic_diagnostics
+from .composition_scope import composition_view
 from .orchestration.preparation import resolve_for_advice, prepare_advice, validate_context_size
 
 
@@ -80,6 +81,9 @@ def run_final_advice(state, *, model=None, config=None, general=False, draft_sin
         if draft is None:
             if resolved.info_template:
                 context['response_instruction'] = '사용자가 물은 상품이나 정책이 무엇이고 어떤 조건이 있는지 소개하세요. 목록은 항목별로 짧게 설명하세요.'
+            # Only the model-facing view is projected. Native input acceptance,
+            # diagnostics and guard reconstruction still use the full inventory.
+            context = composition_view(context)
             resolved.model_context_bytes = validate_context_size(context)
             # Read an advisory supplied by the graph; never execute Reflection here.
             # An optional context addition cannot invalidate a previously valid context.

@@ -55,6 +55,9 @@ export type ProfileSaveOffer = {
 export type ConsultationResponse = {
   schema_version: string
   answer: string
+  summary?: string
+  sections?: { title: string; body: string; [key: string]: unknown }[]
+  warnings?: string[]
   candidate_cards: unknown[]
   product_fact_cards?: ProductFactCard[]
   comparisons: unknown[]

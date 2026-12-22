@@ -90,7 +90,9 @@ def _prepare_context(state, resolved, comparison, *, general=False):
                       'conditions': [{k: v for k, v in row.items() if k != 'source_text'} for row in item['conditions']]}
                 for key, item in assessments(resolved).items()}
             context['coverage_instruction'] = (
-                '부분 성공은 확인된 계산을 우선 설명하고 실제로 누락된 목적만 명시하세요. '
+                '검증 참조의 승인 여부를 다시 판정하지 말고, 승인 범위 안에서 확인된 결과를 충실히 설명하세요. '
+                '부분 성공은 확인된 결과를 우선 설명하고 실제 미확인 목적만 명시하세요. '
+                '제외된 참조의 원인이나 사용자 입력 누락을 추정하지 말고, 이미 확인된 한계를 중복 반복하지 마세요. '
                 'condition_assessments의 catalog_record 판정을 유지합니다. not_listed는 공시상 별도 조건 미기재로 상담을 진행하고, '
                 '명시적으로 없는 조건은 없음으로 전달합니다. 실제 제한·충돌·필수 미확인 항목만 구체적으로 안내하며 '
                 '가입 자격과 판매 상태를 분리합니다. 수치와 원문 인용은 기존 참조 토큰 규칙을 따르세요.')

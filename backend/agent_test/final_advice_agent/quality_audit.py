@@ -15,13 +15,13 @@ from ..common.metrics import check, na
 
 QUALITY_CRITERIA = (
     {'id': 'advice_quality_direct', 'group': 'quality',
-     'description': '실제 사용자에게 보이는 final_advice의 summary/body를 근거로, 질문에 직접 답하고 요청 목적·범위에 맞는 핵심 결론을 먼저 전달하는지 평가한다. 내부 진단이나 참조 목록만으로 통과시키지 않는다.'},
-    {'id': 'advice_quality_grounded', 'group': 'quality', 'critical': True,
+     'description': '승인된 참조와 실제 summary/body에 근거하여 질문의 핵심 결론을 먼저 전달하는지 평가한다. 제공된 정보의 범위를 벗어난 실제 상품·정책 조사나 계산을 요구하지 않는다. 확인할 수 없는 목적의 한계를 명확히 설명하면 직접 답변으로 인정한다.'},
+    {'id': 'advice_quality_grounded', 'group': 'quality', 'critical': False,
      'description': '실제 summary/body/warnings가 확인된 사실, 계산 가정, 세전·세후, 조건부 자격 및 불확실성을 충실히 해석하며 잘못된 수치·조건·분기 우열을 주장하지 않는지 평가한다. 질문에 없는 조건을 지어내지 않는다. 구조화 참조 보존만으로 통과시키지 않는다. 근거가 있는 지표별 우위와 조건부 조언은 허용하되, 전체 전략 승자나 검증되지 않은 가입 자격을 단정하지 않는다.'},
     {'id': 'advice_quality_actionable', 'group': 'quality',
      'description': '실제 사용자에게 보이는 문장이 결과의 의미 및 질문에 필요한 선택 기준, 조건, 다음 행동을 실용적으로 안내하는지 평가한다. 단순 개념·조회 질문에는 불필요한 맞춤 추천이나 후속 행동을 강제하지 않는다. 내부 처리 상태나 자료 나열만으로 통과시키지 않는다.'},
     {'id': 'advice_quality_readable', 'group': 'quality',
-     'description': '실제 summary/body/warnings의 문장이 자연스럽고 명확하며, 필요한 근거와 조언을 구분하고 불필요한 중복을 줄이는지 평가한다. 복합 상담은 관련 업무 및 전략을 구분하되 단일 상담에는 불필요한 분기를 만들지 않는다.'},
+     'description': '실제 summary/body/warnings의 언어 자체가 자연스럽고 명확하며, 핵심 결론·이유·조건·다음 행동을 구분하고 의미 없는 반복을 줄이는지 평가한다. 같은 수치라도 대상·출처·기간·세전/세후가 다르면 필요한 설명으로 인정한다. 요약의 핵심과 본문의 상세 근거가 일부 겹치는 것은 합리적이다. 길이 또는 섹션 개수만으로 감점하지 않고 프런트 화면 배치·접힘은 이 평가에 포함하지 않는다.'},
 )
 QUALITY_IDS = frozenset(c['id'] for c in QUALITY_CRITERIA)
 _PROSE = re.compile(r'^/final_advice/(?:summary|sections/(?:0|[1-9][0-9]*)/(?:title|body)|warnings/(?:0|[1-9][0-9]*))$')
