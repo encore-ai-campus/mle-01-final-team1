@@ -21,6 +21,9 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
+DEFAULT_GOLDEN = Path(__file__).resolve().parents[2] / 'data/evaluation/e2e_golden_cases_v2.csv'
+RETIRED_V1 = DEFAULT_GOLDEN.parent / 'archive/e2e_v1/e2e_golden_cases.csv'
+
 
 def read_json_array(raw: str) -> list:
     value = json.loads(raw or '[]')
@@ -131,8 +134,9 @@ def compact_response(response: dict) -> dict:
 
 def run() -> int:
     parser = argparse.ArgumentParser(description='E2E Q1-Q9 golden API runner (no profile writes)')
-    parser.add_argument('--golden', type=Path,
-                        default=Path(__file__).resolve().parents[2] / 'data/evaluation/e2e_golden_cases_v2.csv')
+    parser.add_argument('--golden', type=Path, default=DEFAULT_GOLDEN)
+    parser.add_argument('--allow-retired-v1', action='store_true',
+                        help='Historical v1 reproduction only; never use for a new baseline')
     parser.add_argument('--base-url', default='http://127.0.0.1:8000')
     parser.add_argument('--out', type=Path, default=Path('data/evaluation/results'))
     parser.add_argument('--timeout', type=int, default=180)
@@ -141,6 +145,8 @@ def run() -> int:
     mode.add_argument('--dry-run', action='store_true', help='Validate CSV; no API calls')
     mode.add_argument('--run', action='store_true', help='Call live API and write results')
     args = parser.parse_args()
+    if args.golden.name == RETIRED_V1.name and not args.allow_retired_v1:
+        parser.error('E2E v1 is retired. Use the default v2 golden, or --allow-retired-v1 only for historical reproduction.')
     target = urlparse(args.base_url)
     if target.scheme != 'http' or target.hostname not in ('127.0.0.1', 'localhost'):
         parser.error('Default safety restriction: only http://127.0.0.1 or http://localhost supported')
