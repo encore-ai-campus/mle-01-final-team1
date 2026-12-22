@@ -5,7 +5,7 @@ import { ArrowLeft, Calculator, ChevronDown, Flag, Loader2, Pencil, Plus, Trash2
 import type { Goal } from '../data/mock'
 import { projection } from '../data/calc'
 import { MAX_GOALS, man, pct, useStore, won } from '../store'
-import { Modal, Notice, Progress, Ring } from '../components/ui'
+import { Modal, Notice } from '../components/ui'
 import { getSavedConsultationItems, saveConsultationItem, type SavedItem } from '../api/savedConsultations'
 import { goalPlanProjection, planSummary, type GoalPlanDraft } from '../data/goalPlan'
 import { hasChatSession } from '../chatSession'
@@ -76,15 +76,11 @@ export default function Goals() {
       {dataLoading && <div className="card"><div className="small muted">로그인한 계정의 목표를 불러오는 중...</div></div>}
       {dataError && <div style={{ marginTop: 16 }}><Notice tone="danger">{dataError}</Notice></div>}
 
-      <div className="grid g4">
-        <div className="card"><div className="stat-label">목표 총액</div><div className="stat-value num">{man(total)}</div></div>
-        <div className="card"><div className="stat-label">현재 금액</div><div className="stat-value num">{man(cur)}</div></div>
-        <div className="card"><div className="stat-label">남은 금액</div><div className="stat-value num">{man(total - cur)}</div></div>
-        <div className="card">
-          <div className="stat-label">필요 월 저축액</div>
-          <div className="stat-value num" style={{ color: conflict ? 'var(--red)' : undefined }}>{man(monthlyNeed)}</div>
-          <div className="xs faint">저축 가능액 {man(profile.monthlySavable)}</div>
-        </div>
+      <div className="kpi-row">
+        <div><div className="stat-label">목표 총액</div><div className="v num">{man(total)}</div><div className="s">목표 {goals.length}개</div></div>
+        <div><div className="stat-label">현재 금액</div><div className="v num">{man(cur)}</div><div className="s">달성률 {pct(cur, total)}%</div></div>
+        <div><div className="stat-label">남은 금액</div><div className="v num">{man(total - cur)}</div><div className="s">모든 목표 합계</div></div>
+        <div><div className="stat-label">필요 월 저축액</div><div className="v num" style={{ color: conflict ? 'var(--red)' : undefined }}>{man(monthlyNeed)}</div><div className="s">저축 가능액 {man(profile.monthlySavable)}</div></div>
       </div>
 
       {conflict && (
@@ -102,38 +98,34 @@ export default function Goals() {
         </div>
       ) : (
         <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.3fr)', marginTop: 16 }}>
-          <div className="stack" style={{ gap: 12 }}>
-            {goals.map((g, i) => {
+          <section className="card" style={{ padding: '8px 20px', alignSelf: 'start' }}>
+            {goals.map((g) => {
               const p = pct(g.current, g.target)
               const need = Math.max(0, g.target - g.current) / Math.max(1, g.months)
+              const on = sel?.id === g.id
               return (
-                <div key={g.id} className="card" onClick={() => setSelected(g.id)} style={{ cursor: 'pointer', outline: sel?.id === g.id ? `2px solid ${colors[i]}` : undefined, outlineOffset: -1 }}>
-                  <div className="row" style={{ gap: 16, alignItems: 'flex-start' }}>
-                    <Ring value={p} size={60} stroke={6} color={colors[i]}><span className="num small" style={{ fontWeight: 700 }}>{p}%</span></Ring>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div className="row between">
-                        <div>
-                          <div className="xs faint">우선순위 {g.priority} · {g.kind}</div>
-                          <div style={{ fontWeight: 700, fontSize: 17 }}>{g.name}</div>
-                        </div>
-                        <div className="row" style={{ gap: 2 }}>
-                          <button className="btn btn-ghost btn-icon btn-sm" aria-label="목표 수정" onClick={(e) => { e.stopPropagation(); setEdit(g) }}><Pencil size={14} /></button>
-                          <button className="btn btn-ghost btn-icon btn-sm" aria-label="목표 삭제" onClick={(e) => { e.stopPropagation(); void removeGoal(g.id).then((r) => toast(r.ok ? '목표를 삭제했어요' : r.message ?? '목표 삭제에 실패했습니다.')) }}><Trash2 size={14} /></button>
-                        </div>
-                      </div>
-                      <div className="grid g3" style={{ gap: 8, marginTop: 10 }}>
-                        <div><div className="xs faint">목표</div><div className="small num" style={{ fontWeight: 650 }}>{man(g.target)}</div></div>
-                        <div><div className="xs faint">현재</div><div className="small num" style={{ fontWeight: 650 }}>{man(g.current)}</div></div>
-                        <div><div className="xs faint">남은 금액</div><div className="small num" style={{ fontWeight: 650 }}>{man(g.target - g.current)}</div></div>
-                      </div>
-                      <div style={{ marginTop: 10 }}><Progress value={p} color={colors[i]} height={6} /></div>
-                      <div className="xs faint" style={{ marginTop: 6 }}>{g.months}개월 · 월 {man(need)} 필요</div>
+                <div key={g.id} className={`goal-item ${on ? 'on' : ''}`} onClick={() => setSelected(g.id)}>
+                  <div className="row between" style={{ alignItems: 'flex-start' }}>
+                    <div>
+                      <div className="xs faint">우선순위 {g.priority} · {g.kind}</div>
+                      <div style={{ fontWeight: 700, fontSize: 17 }}>{g.name}</div>
+                    </div>
+                    <div className="row" style={{ gap: 2 }}>
+                      <Link to={`/simulation?goal=${encodeURIComponent(g.id)}`} className="btn btn-ghost btn-sm" title="이 목표로 시뮬레이션" onClick={(e) => e.stopPropagation()}><Calculator size={14} />시뮬레이션</Link>
+                      <button className="btn btn-ghost btn-icon btn-sm" aria-label="목표 수정" onClick={(e) => { e.stopPropagation(); setEdit(g) }}><Pencil size={14} /></button>
+                      <button className="btn btn-ghost btn-icon btn-sm" aria-label="목표 삭제" onClick={(e) => { e.stopPropagation(); void removeGoal(g.id).then((r) => toast(r.ok ? '목표를 삭제했어요' : r.message ?? '목표 삭제에 실패했습니다.')) }}><Trash2 size={14} /></button>
                     </div>
                   </div>
+                  <div className="row between" style={{ marginTop: 10 }}>
+                    <span className="small muted num">{man(g.current)} / {man(g.target)}</span>
+                    <b className="num" style={{ fontSize: 18 }}>{p}%</b>
+                  </div>
+                  <div className="bar" style={{ marginTop: 6 }}><span style={{ width: `${p}%` }} /></div>
+                  <div className="xs faint" style={{ marginTop: 6 }}>남은 금액 {man(g.target - g.current)} · {g.months}개월 · 월 {man(need)} 필요{g.targetDate ? ` · ${g.targetDate.slice(0, 7)}까지` : ''}</div>
                 </div>
               )
             })}
-          </div>
+          </section>
           {sel && sel.consultationPlanRef && savedPlans.find(item => item.id === sel.consultationPlanRef)?.plan && planSummary(savedPlans.find(item => item.id === sel.consultationPlanRef)?.plan)
             ? <ProductGoalChart g={sel} color={colors[goals.indexOf(sel)]} item={savedPlans.find(item => item.id === sel.consultationPlanRef)!} />
             : sel?.consultationPlanRef

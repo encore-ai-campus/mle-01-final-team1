@@ -3,15 +3,10 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
-  Briefcase,
   Building2,
-  CalendarClock,
   Coins,
-  History,
   Landmark,
-  MapPin,
   PiggyBank,
-  Users,
   Wallet,
 } from 'lucide-react'
 import { man, useStore } from '../store'
@@ -323,7 +318,7 @@ export default function ProfilePage() {
     <div className="page">
       <div className="page-head">
         <div>
-          <h1 className="page-title">프로필·목표 입력</h1>
+          <h1 className="page-title">프로필</h1>
           <p className="page-sub">
             피니가 대화에서 추출한 금융 프로필을 확인하고 수정할 수 있어요.
             확인한 정보만 상담에 사용돼요.
@@ -365,10 +360,18 @@ export default function ProfilePage() {
         </div>
       </div>
 
+      <div className="kpi-row">
+        <div><div className="stat-label">월 실수령액</div><div className="v num">{man(draft.monthlyIncome)}</div><div className="s">세후 기준</div></div>
+        <div><div className="stat-label">월 저축 가능액</div><div className="v num">{man(draft.monthlySavable)}</div><div className="s">{savingsShare !== null ? `실수령액의 ${savingsShare}%` : '계산 대기'}</div></div>
+        <div><div className="stat-label">순자산</div><div className="v num">{man(draft.assets - draft.debt)}</div><div className="s">자산 − 부채</div></div>
+        <div><div className="stat-label">가입 중인 상품</div><div className="v num">{heldProducts.length}개</div><div className="s">예·적금 등</div></div>
+      </div>
+
       <div
         className="grid"
         style={{
           gridTemplateColumns: 'minmax(0,1.6fr) minmax(0,1fr)',
+          marginTop: 16,
         }}
       >
         <div className="stack" style={{ gap: 16 }}>
@@ -408,7 +411,6 @@ export default function ProfilePage() {
                     className="row"
                     style={{ gap: 6 }}
                   >
-                    <f.icon size={14} />
                     {f.label}
                   </label>
 
@@ -496,7 +498,6 @@ export default function ProfilePage() {
                   className="row"
                   style={{ gap: 6 }}
                 >
-                  <MapPin size={14} />
                   시·도
                 </label>
 
@@ -511,13 +512,12 @@ export default function ProfilePage() {
               </div>
 
               <div className="field">
-                <label htmlFor="region-sigungu" className="row" style={{ gap: 6 }}><MapPin size={14} />시·군·구</label>
+                <label htmlFor="region-sigungu" className="row" style={{ gap: 6 }}>시·군·구</label>
                 <input id="region-sigungu" className="input" disabled={!editing || !canEditBasic} placeholder="예: 마포구" value={basicDraft?.regionSigungu ?? ''} onChange={(e) => setBasicDraft((current) => current ? { ...current, regionSigungu: e.target.value } : current)} />
               </div>
 
               <div className="field">
                 <label className="row" style={{ gap: 6 }}>
-                  <Briefcase size={14} />
                   재직 여부
                 </label>
 
@@ -538,7 +538,6 @@ export default function ProfilePage() {
                   className="row"
                   style={{ gap: 6 }}
                 >
-                  <CalendarClock size={14} />
                   생년월일
                 </label>
 
@@ -567,7 +566,6 @@ export default function ProfilePage() {
                   className="row"
                   style={{ gap: 6 }}
                 >
-                  <Users size={14} />
                   가구원 수
                 </label>
 
@@ -604,16 +602,6 @@ export default function ProfilePage() {
 
             {heldProducts.map((h) => (
               <div key={h.id} className="list-row">
-                <div
-                  className="icon-tile"
-                  style={{
-                    background: 'var(--teal-soft)',
-                    color: 'var(--teal)',
-                  }}
-                >
-                  <PiggyBank size={18} />
-                </div>
-
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 650 }}>
                     {h.name}
@@ -641,20 +629,14 @@ export default function ProfilePage() {
         </div>
 
         <div className="stack" style={{ gap: 16 }}>
-          <div
-            className="card"
-            style={{
-              background:
-                'linear-gradient(160deg, var(--primary-soft), var(--bg-elev) 60%)',
-            }}
-          >
-            <div className="stat-label">
-              이번 달 저축 계획
+          <div className="card">
+            <div className="card-head">
+              <h3 className="card-title">이번 달 저축 계획</h3>
             </div>
 
             <div
               className="big-value num"
-              style={{ margin: '6px 0 4px' }}
+              style={{ margin: '0 0 4px' }}
             >
               {man(draft.monthlySavable)}
             </div>
@@ -722,7 +704,6 @@ export default function ProfilePage() {
           <div className="card">
             <div className="card-head">
               <h3 className="card-title">
-                <History size={15} />
                 변경 이력
               </h3>
             </div>
