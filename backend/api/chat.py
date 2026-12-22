@@ -14,6 +14,7 @@ from agent.dev_evaluation.api_boundary_final import finish_turn, approval_event
 from agent.dev_evaluation.local_trace import trace_api, trace_ports
 from agent.graph.execution_policy import ExecutionBudget
 from agent.graph.runtime import invoke_consultation
+from agent.nodes.input_guard import INPUT_GUARDRAIL_POLICY_VERSION, is_unsupported_loan_search
 from agent.supervisor.tools.integration import bind_authenticated_ports
 from agent.supervisor.services.chat_context import bind_chat_context
 from agent.supervisor.runtime import as_jsonable
@@ -31,6 +32,12 @@ from api.input_confirmation import build_input_confirmation
 
 router=APIRouter(prefix='/api/chat',tags=['chat']);logger=logging.getLogger(__name__)
 INCOME_FIELDS={'monthly_net_income_krw','annual_gross_income_krw'}
+_INPUT_GUARDRAIL_MESSAGES = {
+    'UNSUPPORTED_LOAN_SEARCH': (
+        '현재 대출 상품 조회는 전세자금대출을 지원해요. 전세대출 상품이나 조건을 물어보실 수 있어요.'
+    ),
+    'INPUT_GUARDRAIL_CHECK_FAILED': '상담 요청을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.',
+}
 
 class ChatRequest(BaseModel):
     model_config=ConfigDict(extra='forbid')
@@ -121,9 +128,14 @@ def _changes(result,key):
         rows.append(item)
     return rows
 
-def response_envelope(result,budget):
+def response_envelope(result,budget,*,input_guardrail_code=None):
     report=result.get('workflow_report') or {};status=report.get('status');response=report.get('response');advice=result.get('final_advice');execution=budget.report();error_code=None
-    if (status not in {'completed','partial','waiting_for_user'} or not isinstance(response,dict) or not isinstance(response.get('answer'),str) or not response['answer'].strip() or (status in {'completed','partial'} and (not isinstance(advice,dict) or advice.get('validation')!='passed'))):
+    if input_guardrail_code is not None:
+        status = 'failed'
+        error_code = input_guardrail_code
+        response = _failure_response(_INPUT_GUARDRAIL_MESSAGES[error_code])
+        advice = None
+    elif (status not in {'completed','partial','waiting_for_user'} or not isinstance(response,dict) or not isinstance(response.get('answer'),str) or not response['answer'].strip() or (status in {'completed','partial'} and (not isinstance(advice,dict) or advice.get('validation')!='passed'))):
         status='failed';error_code=execution.get('budget_error') or 'VERIFIED_RESPONSE_UNAVAILABLE'
         message='상담 처리 예산 내에 검증된 답변을 완성하지 못했습니다. 기존 상담을 유지한 상태로 다시 시도할 수 있습니다.' if error_code in {'DEADLINE_EXCEEDED','LLM_BUDGET_EXCEEDED','WORK_BUDGET_RESERVED'} else '검증된 상담 결과를 생성하지 못했습니다. 다시 시도해 주세요.'
         response=_failure_response(message);advice=None
@@ -247,6 +259,22 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     409,
                     '먼저 상담 정보를 확인해 주세요.'
                 )
+            elif not body.clarification_reply and not body.answers:
+                # This shared route also handles requests that stop before LangGraph.
+                input_guardrail_code = None
+                try:
+                    if is_unsupported_loan_search(question):
+                        input_guardrail_code = 'UNSUPPORTED_LOAN_SEARCH'
+                except Exception:
+                    input_guardrail_code = 'INPUT_GUARDRAIL_CHECK_FAILED'
+
+                if input_guardrail_code is not None:
+                    logger.info('Consultation guardrail: stage=input policy_version=%s code=%s',
+                                INPUT_GUARDRAIL_POLICY_VERSION, input_guardrail_code)
+                    return response_envelope(
+                        {'consultation_id': session.consultation_id}, budget,
+                        input_guardrail_code=input_guardrail_code,
+                    )
             # Ordinary consultation facts are passed unchanged to prepare_turn
             # and the main graph. A separate save-confirmation workflow is explicit
             # opt-in, never triggered solely by the amount of personal information.

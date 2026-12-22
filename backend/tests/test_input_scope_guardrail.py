@@ -1,0 +1,107 @@
+from __future__ import annotations
+
+import json
+import logging
+from uuid import uuid4
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+import pytest
+
+from api import chat as chat_api
+from api.consultation_sessions import ConsultationSessions
+
+
+@pytest.fixture
+def chat_client(monkeypatch):
+    monkeypatch.setattr(chat_api, "sessions", ConsultationSessions())
+    app = FastAPI()
+    app.include_router(chat_api.router)
+    owner = {"user_id": str(uuid4())}
+    app.dependency_overrides[chat_api.get_current_user] = lambda: owner
+    return TestClient(app)
+
+
+def test_chat_and_stream_block_before_profile_intake(chat_client, monkeypatch):
+    def unexpected(*args, **kwargs):
+        pytest.fail("A limited request must stop before consultation work")
+
+    for name in ("bind_authenticated_ports", "prepare_consultation_confirmation",
+                 "prepare_turn", "invoke_consultation", "finish_turn"):
+        monkeypatch.setattr(chat_api, name, unexpected)
+
+    request = {
+        "message": "지금 가입할 수 있는 신용대출 상품을 찾아줘",
+        "request_profile_confirmation": True,
+    }
+    sync = chat_client.post("/api/chat", json=request)
+    streamed = chat_client.post("/api/chat/stream", json=request)
+    assert sync.status_code == streamed.status_code == 200
+
+    result = sync.json()
+    [event] = [row for row in streamed.text.split("\n\n") if row.startswith("event: result\n")]
+    stream_result = json.loads(event.split("\ndata: ", 1)[1])
+    assert result["status"] == stream_result["status"] == "failed"
+    assert result["error_code"] == stream_result["error_code"] == "UNSUPPORTED_LOAN_SEARCH"
+    assert result["response"] == stream_result["response"]
+    assert "전세자금대출" in result["response"]["answer"]
+    for payload in (result, stream_result):
+        assert payload["consultation_id"]
+        assert payload["final_advice"] is None
+        assert payload["pending_input"] == []
+        assert payload["basic_profile_changes"] == payload["financial_profile_changes"] == []
+        assert payload["response"]["candidate_cards"] == []
+        assert payload["execution"]["llm_calls"] == 0
+
+
+@pytest.mark.parametrize(
+    ("question", "limited"),
+    [
+        ("신용대출 상품을 찾아줘", True),
+        ("지금 가입할 수 있는 신용대출 상품을 찾아줘", True),
+        ("주택 담보 대출 상품을 추천해 주세요.", True),
+        ("주담대 금리 알려줘", True),
+        ("신용대출 추천", True),
+        ("비교할 수 있는 전세대출 상품을 알려줘", False),
+        ("나한테 맞는 대출 추천해줘", False),
+        ("기존 신용대출이 있는데 전세대출 조건 알려줘", False),
+        ("신용대출 말고 전세대출 상품 찾아줘", False),
+        ("신용대출이랑 전세대출을 비교해줘", False),
+        ("신용대출 상품을 찾아줘. 적금도 추천해줘", False),
+        ("신용대출이 뭔지 알려줘", False),
+        ("대출 1천만 원에 금리 5%라고 가정하면 월 이자는 얼마야?", False),
+        ("신용대출 금리 5%라고 가정하고 상환액을 계산해줘", False),
+        ("그 상품 다시 찾아줘", False),
+    ],
+)
+def test_loan_scope_only_limits_clear_catalog_requests(question, limited):
+    from agent.nodes.input_guard import is_unsupported_loan_search
+
+    assert is_unsupported_loan_search(question) is limited
+
+
+def test_input_guardrail_error_has_a_distinct_code_and_omits_the_question(
+    chat_client, monkeypatch, caplog,
+):
+    question = "오류 검사에 사용하는 합성 상담 질문"
+
+    def fail_check(text):
+        raise RuntimeError(text)
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("A failed input check must stop before consultation work")
+
+    monkeypatch.setattr(chat_api, "is_unsupported_loan_search", fail_check)
+    monkeypatch.setattr(chat_api, "prepare_turn", unexpected)
+    monkeypatch.setattr(chat_api, "invoke_consultation", unexpected)
+
+    with caplog.at_level(logging.INFO, logger=chat_api.__name__):
+        response = chat_client.post("/api/chat", json={"message": question})
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["status"] == "failed"
+    assert result["error_code"] == "INPUT_GUARDRAIL_CHECK_FAILED"
+    assert "INPUT_GUARDRAIL_CHECK_FAILED" in caplog.text
+    assert question not in caplog.text
+    assert question not in response.text
