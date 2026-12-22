@@ -102,6 +102,49 @@ class InputMeaningTests(TestCase):
         self.assertEqual(advice['sections'][-1]['comparison'], original_comparison)
         self.assertGreaterEqual(diag['draft_recovery'][0]['input_bindings'], 2)
 
+    def test_unreferenced_rate_and_limit_are_removed_from_verified_advice(self):
+        claims = (
+            "기본금리는 연 99.9%입니다.",
+            "기본금리는 오 퍼센트입니다.",
+            "기본금리는 삼 점 오 퍼센트입니다.",
+            "한도는 987654321원입니다.",
+            "한도는 오 원입니다.",
+        )
+        for claim in claims:
+            with self.subTest(claim=claim):
+                advice, _, diagnostics = self.run_draft(
+                    case('candidate'), make_draft(f'[[C0001]]의 {claim}', ['C0001']),
+                )
+                body = advice['sections'][0]['body']
+                self.assertNotIn(claim, body)
+                self.assertIn('가상 적금 1', body)
+                self.assertEqual(
+                    diagnostics['draft_recovery'][0]['code'],
+                    'UNREFERENCED_NUMBER_LINK_OR_TOKEN',
+                )
+
+    def test_personal_eligibility_claim_is_removed_but_candidate_survives(self):
+        claim = "고객님은 가입 대상입니다."
+        draft = make_draft(f'[[C0001]]에 {claim}', ['C0001'])
+        advice, _, diagnostics = self.run_draft(case('candidate'), draft)
+        body = advice['sections'][0]['body']
+        self.assertNotIn(claim, body)
+        self.assertIn('가상 적금 1', body)
+        self.assertIn('가입·신청 자격 추가 확인 필요', body)
+        self.assertEqual(
+            diagnostics['draft_recovery'][0]['code'], 'UNVERIFIED_PERSONAL_ELIGIBILITY',
+        )
+
+    def test_explicit_eligibility_condition_and_ordinary_prose_stay_visible(self):
+        condition = "소득 조건을 충족하면 고객님은 가입 대상입니다."
+        guidance = "이 프로그램의 세부 안내를 확인하세요."
+        draft = make_draft(f'{condition} {guidance} [[C0001]]', ['C0001'])
+        advice, _, diagnostics = self.run_draft(case('candidate'), draft)
+        body = advice['sections'][0]['body']
+        self.assertIn(condition, body)
+        self.assertIn(guidance, body)
+        self.assertFalse(diagnostics.get('draft_recovery'))
+
     def test_period_and_safe_sentence_survive_damaged_neighbor(self):
         s = set_question(case('fund'), '1년 뒤 예상 순자산을 알려 주세요.')
         value = make_draft('1년 뒤 [[M0001]]입니다. 검증되지 않은 987654321원입니다. 계획을 주기적으로 점검하세요.', ['M0001'])

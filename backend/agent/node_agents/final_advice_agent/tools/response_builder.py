@@ -28,8 +28,27 @@ from .input_conditions import candidate_request_condition
 TEXT_KINDS = frozenset('CMFDTI')
 SUMMARY_KINDS = frozenset('CMFDI')
 LIST_MARKER = re.compile(r'(?m)^([ \t]*)[1-9][0-9]?[.)][ \t]+(?=[가-힣A-Za-z\[])')
-# Detect common Korean written-out monetary/rate values, not ordinary words.
-KOREAN_FINANCIAL_NUMBER = re.compile(r'(?<![가-힣])(?:[영공일이삼사오육칠팔구십백천만억조]+[십백천만억조]|[십백천만억조])\s*원|(?<![가-힣])[영공일이삼사오육칠팔구십백천만억조]{2,}\s*(?:퍼센트|프로)(?![가-힣])')
+# Detect written-out amounts and rates without treating ordinary words as values.
+_KOREAN_DIGITS = r"[영공일이삼사오육칠팔구]"
+_KOREAN_NUMBER = r"[영공일이삼사오육칠팔구십백천만억조]+"
+KOREAN_FINANCIAL_NUMBER = re.compile(
+    rf"(?<![가-힣])(?:(?:{_KOREAN_NUMBER})?[십백천만억조]\s*원|{_KOREAN_DIGITS}[ \t]+원)"
+    rf"|(?<![가-힣]){_KOREAN_NUMBER}(?:[ \t]*점[ \t]*{_KOREAN_DIGITS}+)?[ \t]*"
+    r"(?:[%％]|퍼센트|프로(?!그램|젝트|필|세스|토콜))"
+)
+_ELIGIBILITY_SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?。！？])\s+|[\r\n]+")
+_PERSONAL_ELIGIBILITY_CLAIM = re.compile(
+    r"(?:고객님|회원님|사용자님|질문자님)(?:은|는|이|가|도|께서는)?[^.!?。！？\r\n]{0,70}?"
+    r"(?:"
+    r"(?:가입|신청|지원)\s*대상(?:자)?(?:에\s*해당(?:합니다|해요)|(?:입니다|이에요|이세요))"
+    r"|(?:가입|신청|지원)\s*(?:자격|요건|조건)(?:을|를)?\s*충족(?:합니다|해요|하십니다)"
+    r"|(?:가입|신청|지원)(?:이|을)?\s*(?:가능(?:합니다|해요)|할\s*수\s*있습니다)"
+    r")(?=\s*[*_]*\s*(?:[.!?。！？\"”]|$))"
+)
+_CONDITIONAL_ELIGIBILITY = re.compile(
+    r"(?:조건|요건|기준)(?:을|를)?\s*(?:충족|만족)(?:하면|한다면|하신다면|하는\s*경우)"
+    r"|(?:충족|해당)(?:하는|하시는)\s*경우"
+)
 UNIT_LABEL = {'KRW':'원','KRW/month':'원/월','%':'%','%/year':'%/년','month':'개월','percentage_point':'%p'}
 MAX_CONTEXT_BYTES = 180_000
 _PROFILE_WRITE_CLAIM = re.compile(
@@ -57,6 +76,10 @@ def _plain(value, max_len, field='text', keys=()):
         _invalid('INVALID_DRAFT_TEXT',field,'empty_or_too_long',keys)
     if _PROFILE_WRITE_CLAIM.search(value):
         _invalid('UNVERIFIED_PROFILE_SAVE', field, 'profile_save_receipt_required', keys)
+    for sentence in _ELIGIBILITY_SENTENCE_BOUNDARY.split(value):
+        match = _PERSONAL_ELIGIBILITY_CLAIM.search(sentence)
+        if match and not _CONDITIONAL_ELIGIBILITY.search(sentence[:match.end()]):
+            _invalid('UNVERIFIED_PERSONAL_ELIGIBILITY', field, 'personal_eligibility_claim', keys)
     reason=None
     if RAW_LINK.search(value): reason='raw_link'
     elif '[[' in value or ']]' in value: reason='malformed_token'

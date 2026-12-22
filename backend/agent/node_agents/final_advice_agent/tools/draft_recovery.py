@@ -77,7 +77,8 @@ def _permitted(exc, *, summary=False):
     if code == 'INVALID_DRAFT_TEXT':
         return reason in ('empty_or_too_long', 'expanded_text_too_long')
     return code in ('METRIC_LABEL_CONFLICT', 'INPUT_SCOPE_MISMATCH', 'INPUT_PROVENANCE_MISMATCH',
-                    'GOAL_SCOPE_MISMATCH', 'COMPARISON_PROSE_MISMATCH') or (summary and code in _SUMMARY_ERRORS)
+                    'GOAL_SCOPE_MISMATCH', 'COMPARISON_PROSE_MISMATCH',
+                    'UNVERIFIED_PERSONAL_ELIGIBILITY') or (summary and code in _SUMMARY_ERRORS)
 
 
 def _group_result_refs(resolved, keys, *, summary=False):
