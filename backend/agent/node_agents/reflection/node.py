@@ -8,7 +8,7 @@ from time import perf_counter
 from agent.graph.execution_policy import current_budget, get_budget
 
 from .agent import review_for_advice
-from .context import obj, rows, text, compound_question
+from .context import obj, rows, text, compound_question, explicit_scope_signals
 from .contracts import Settings
 
 
@@ -63,7 +63,8 @@ def _may_need_preparation(state, *, question_reader=None):
         question_reader = latest_question
     question = question_reader(state)
     original = obj(state.get('consultation_context')).get('original_query')
-    return compound_question(original if text(original) and original in question else question)
+    effective = original if text(original) and original in question else question
+    return compound_question(effective) or bool(explicit_scope_signals(state, effective))
 
 
 def evaluate_stage(state, *, config=None, general=False, fast_path=False,

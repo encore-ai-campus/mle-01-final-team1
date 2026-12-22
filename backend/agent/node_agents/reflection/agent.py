@@ -5,11 +5,11 @@ import os
 from copy import deepcopy
 from time import perf_counter
 
-from agent.graph.execution_policy import budget_scope, current_budget, get_budget, measured
+from agent.graph.execution_policy import BudgetExceeded, budget_scope, current_budget, get_budget, measured
 
 from .context import ProjectionUnavailable, detect_risks, project
 from .contracts import InvalidReview, Settings, validate_review
-from .reviewer import OpenAIReflectionModel
+from .reviewer import OpenAIReflectionModel, ReviewProviderError
 
 
 def review_for_advice(state, resolved, context, *, config=None, validate_context=None,
@@ -25,6 +25,7 @@ def review_for_advice(state, resolved, context, *, config=None, validate_context
     risks = []
     attempts = 0
     usage = {}
+    failure_code = None
 
     def finish(execution, reason, *, verdict=None, findings=0, suppressed=0, attached=False, size=None):
         diag = {'schema_version': 'reflection.v1', 'mode': mode, 'execution': execution,
@@ -35,6 +36,8 @@ def review_for_advice(state, resolved, context, *, config=None, validate_context
             diag['verdict'] = verdict
         if usage:
             diag['usage'] = dict(usage)
+        if failure_code is not None:
+            diag['provider_failure'] = failure_code
         if size is not None:
             diag['advice_context_bytes'] = size
         return diag
@@ -82,6 +85,27 @@ def review_for_advice(state, resolved, context, *, config=None, validate_context
             attempts = 1
             try:
                 raw = reviewer.invoke(deepcopy(projection), list(risks), timeout=settings.timeout)
+            except BudgetExceeded:
+                failure_code = 'BUDGET_DENIED'
+                raise
+            except TimeoutError:
+                failure_code = 'TIMEOUT'
+                raise
+            except ReviewProviderError as exc:
+                failure_code = str(exc) if str(exc) in (
+                    'PROVIDER_RESPONSE_LIMIT', 'INVALID_PROVIDER_RESPONSE',
+                    'INCOMPLETE_PROVIDER_RESPONSE', 'INVALID_PROVIDER_TOOL_CALL') else 'PROVIDER_ERROR'
+                raise
+            except Exception as exc:
+                # Standard urllib wraps socket timeouts in URLError. Do not log
+                # exception messages, URLs, credentials or provider response bodies.
+                from urllib.error import HTTPError, URLError
+                import json
+                failure_code = ('HTTP_ERROR' if isinstance(exc, HTTPError) else
+                                'TIMEOUT' if isinstance(exc, URLError) and isinstance(exc.reason, TimeoutError) else
+                                'NETWORK_ERROR' if isinstance(exc, URLError) else
+                                'INVALID_PROVIDER_JSON' if isinstance(exc, json.JSONDecodeError) else 'PROVIDER_ERROR')
+                raise
             finally:
                 # Never copy arbitrary model output/exception text into diagnostics.
                 native_usage = getattr(reviewer, 'usage', {})

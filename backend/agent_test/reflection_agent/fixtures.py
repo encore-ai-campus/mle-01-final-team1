@@ -50,7 +50,7 @@ def build_snapshot(case):
                                       'status': fact_status, 'value': value,
                                       'entity_ref': {'kind': task['agent'], 'id': f'fixture_{tid}'},
                                       'evidence_ref': fact_ref, 'source_kind': 'catalog',
-                                      'unit': spec.get('unit')})
+                                      'unit': spec.get('unit'), **{k: deepcopy(spec[k]) for k in ('entity_ref', 'target_name', 'institution_name', 'as_of') if k in spec}})
                 visible = fact_status in ('verified', 'user_reported') and fact_ref == ev
                 if len(source['references']) == 1:
                     data['mode'] = 'facts'
@@ -80,6 +80,13 @@ def build_snapshot(case):
             refs.append(ref)
         if task['agent'] != 'fund' and data['facts'] and data['candidates']:
             data['mode'] = 'mixed'
+        if task['agent'] == 'fund' and type(source.get('fixture_horizon_months')) is int:
+            horizon = source['fixture_horizon_months']
+            ev = f'calc:{tid}:{run}:projection'
+            evidence.append(ev)
+            data['calculations'] = [{'tool': 'project_future_assets', 'status': 'completed',
+                                     'evidence_ref': ev, 'data': {'horizon_months': horizon}}]
+            data['calculation_evidence'] = {ev: {'tool': 'project_future_assets', 'inputs': {'horizon_months': horizon}}}
         results[tid] = {'task_id': tid, 'run_id': run, 'plan_revision': 1,
                         'scenario_id': sid, 'status': 'completed', 'summary': '합성 평가 결과',
                         'data': data, 'evidence_refs': evidence, 'warnings': [], 'needed_fields': []}
@@ -108,3 +115,26 @@ def build_snapshot(case):
     resolved = SimpleNamespace(accepted=results, items=items, general=False, info_template=None,
                                omissions=inp.get('omissions', []), advice_hierarchy={'branches': branches})
     return state, resolved, context
+
+
+def native_snapshot(case):
+    """Synthetic accepted search result, real resolver/preparer in the runner.
+
+    Native supplementary cases use only facts/candidates with genuine native
+    envelope shapes. Their content is synthetic, not a real catalog disclosure.
+    """
+    state, _, _ = build_snapshot(case)
+    for task in state['execution_plan']['tasks']:
+        if task['agent'] not in ('product', 'policy'):
+            raise ValueError('Native lane currently supports search snapshots only')
+        result = state['agent_results'][task['task_id']]
+        for fact in result['data']['facts']:
+            if fact['field'] != 'rate_options' or not isinstance(fact.get('value'), list):
+                continue
+            for option in fact['value']:
+                for name in ('base_rate', 'max_rate', 'min_rate', 'average_rate', 'term_months'):
+                    ref = (option.get(name) or {}).get('evidence_ref')
+                    if isinstance(ref, str) and ref not in result['evidence_refs']:
+                        result['evidence_refs'].append(ref)
+    state['intent']['profile_update_status'] = 'not_needed'
+    return state

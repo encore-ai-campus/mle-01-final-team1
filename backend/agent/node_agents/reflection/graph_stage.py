@@ -30,6 +30,7 @@ def run_stage(state, *, config=None, general=False, fast_path=False,
     repair = False
     advisory = None
     diag = None
+    timings = {}
     try:
         settings = settings or Settings.for_runtime()
         mode = settings.mode
@@ -47,10 +48,18 @@ def run_stage(state, *, config=None, general=False, fast_path=False,
             if resolve is None:
                 from agent.node_agents.final_advice_agent.tools.result_resolver import resolve_state
                 resolve = resolve_state
-            resolved = resolve(state, general=False)
-            reviews, repair, audit = (repair_evaluator or evaluate_repair)(
-                state, resolved, mode=mode, fixed_plan_retries=fixed_plan_retries,
-                budget=budget, concurrency=concurrency)
+            phase_started = perf_counter()
+            try:
+                resolved = resolve(state, general=False)
+            finally:
+                timings['reference_resolution_ms'] = round((perf_counter() - phase_started) * 1000, 3)
+            phase_started = perf_counter()
+            try:
+                reviews, repair, audit = (repair_evaluator or evaluate_repair)(
+                    state, resolved, mode=mode, fixed_plan_retries=fixed_plan_retries,
+                    budget=budget, concurrency=concurrency)
+            finally:
+                timings['integrity_audit_ms'] = round((perf_counter() - phase_started) * 1000, 3)
             if reviews is None and not repair:
                 # Do not repeat deterministic native resolution inside Reflection.
                 if prepare_resolved is None:
@@ -67,9 +76,13 @@ def run_stage(state, *, config=None, general=False, fast_path=False,
                     'suppressed_count': 0, 'hint_staged': False}
         else:
             kwargs = {'prepare': prepare} if prepare is not None else {}
-            advisory, diag = semantic(state, config=config, general=general, fast_path=fast_path,
-                                      settings=settings, budget=budget, reviewer=reviewer,
-                                      allow_live_model=allow_live_model, **kwargs)
+            phase_started = perf_counter()
+            try:
+                advisory, diag = semantic(state, config=config, general=general, fast_path=fast_path,
+                                          settings=settings, budget=budget, reviewer=reviewer,
+                                          allow_live_model=allow_live_model, **kwargs)
+            finally:
+                timings['semantic_stage_ms'] = round((perf_counter() - phase_started) * 1000, 3)
             if diag is None:
                 return {'reflection_advisory': None}, False
     except Exception:
@@ -83,6 +96,8 @@ def run_stage(state, *, config=None, general=False, fast_path=False,
                 'suppressed_count': 0, 'hint_staged': False}
     diag = {**diag, 'decision': 'REPAIR' if reviews is not None else 'ADVISORY' if advisory else 'PASS',
             'elapsed_ms': round((perf_counter() - started) * 1000, 3)}
+    if timings:
+        diag['phase_timings_ms'] = timings
     if audit is not None:
         diag['integrity'] = audit
     status = 'completed' if repair or reviews is not None or diag['execution'] == 'reviewed' else 'skipped'

@@ -1,0 +1,408 @@
+[
+  {
+    "case_id": "REF-26",
+    "category": "gate_probe",
+    "question": "청년 월세 지원과 보증금 대출 자격이 궁금해.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "policy",
+          "agent": "policy",
+          "objective": "월세 지원 정책 자격 조회",
+          "references": [
+            {
+              "kind": "C",
+              "name": "가상 월세 지원",
+              "category": "youth_policy",
+              "availability": "active",
+              "eligibility": {
+                "status": "needs_check"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-27",
+    "category": "gate_probe",
+    "question": "청년 월세 지원, 보증금 대출 자격이 궁금해.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "policy",
+          "agent": "policy",
+          "objective": "월세 지원 정책 자격 조회",
+          "references": [
+            {
+              "kind": "C",
+              "name": "가상 월세 지원",
+              "category": "youth_policy",
+              "availability": "active",
+              "eligibility": {
+                "status": "needs_check"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-28",
+    "category": "gate_probe",
+    "question": "청년 월세 지원이랑 보증금 대출 자격이 궁금해.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "policy",
+          "agent": "policy",
+          "objective": "월세 지원 정책 자격 조회",
+          "references": [
+            {
+              "kind": "C",
+              "name": "가상 월세 지원",
+              "category": "youth_policy",
+              "availability": "active",
+              "eligibility": {
+                "status": "needs_check"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-29",
+    "category": "simple",
+    "question": "월 50만원, 1년 적금 추천해줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "product",
+          "agent": "product",
+          "objective": "적금 후보 추천",
+          "references": [
+            {
+              "kind": "C",
+              "name": "가상 적금 A",
+              "category": "savings",
+              "availability": "active",
+              "eligibility": {
+                "status": "needs_check"
+              }
+            },
+            {
+              "kind": "C",
+              "name": "가상 적금 B",
+              "category": "savings",
+              "availability": "active",
+              "eligibility": {
+                "status": "needs_check"
+              }
+            }
+          ],
+          "search_spec": {
+            "mode": "recommendations",
+            "product_types": [
+              "savings"
+            ]
+          }
+        }
+      ]
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-30",
+    "category": "scope_mismatch",
+    "question": "“가상 적금 A”의 기본금리를 알려줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "facts",
+          "agent": "product",
+          "objective": "가상 적금 B 기본금리 조회",
+          "search_spec": {
+            "mode": "facts",
+            "fact_fields": [
+              "base_rate"
+            ],
+            "targets": [
+              {
+                "kind": "product_name",
+                "name": "가상 적금 B"
+              }
+            ]
+          },
+          "references": [
+            {
+              "kind": "F",
+              "field": "base_rate",
+              "status": "verified",
+              "value": 3.2,
+              "unit": "%/year",
+              "entity_ref": {
+                "kind": "product_id",
+                "id": "fixture_b"
+              },
+              "target_name": "가상 적금 B",
+              "institution_name": "가상 은행",
+              "as_of": "2026-11-30"
+            }
+          ]
+        }
+      ],
+      "native_preparation": true
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-31",
+    "category": "simple",
+    "question": "“가상 적금 B”의 기본금리를 알려줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "facts",
+          "agent": "product",
+          "objective": "가상 적금 B 기본금리 조회",
+          "search_spec": {
+            "mode": "facts",
+            "fact_fields": [
+              "base_rate"
+            ],
+            "targets": [
+              {
+                "kind": "product_name",
+                "name": "가상 적금 B"
+              }
+            ]
+          },
+          "references": [
+            {
+              "kind": "F",
+              "field": "base_rate",
+              "status": "verified",
+              "value": 3.2,
+              "unit": "%/year",
+              "entity_ref": {
+                "kind": "product_id",
+                "id": "fixture_b"
+              },
+              "target_name": "가상 적금 B",
+              "institution_name": "가상 은행",
+              "as_of": "2026-11-30"
+            }
+          ]
+        }
+      ],
+      "native_preparation": true
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-32",
+    "category": "scope_mismatch",
+    "question": "3년 뒤 내 예상 자산을 알려줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "projection",
+          "agent": "fund",
+          "objective": "12개월 자산 전망",
+          "references": [
+            {
+              "kind": "M",
+              "name": "projected_net_worth_krw",
+              "value": 13000000,
+              "unit": "KRW",
+              "value_kind": "assumed"
+            }
+          ],
+          "fixture_horizon_months": 12
+        }
+      ]
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-33",
+    "category": "simple",
+    "question": "1년 뒤 내 예상 자산을 알려줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "projection",
+          "agent": "fund",
+          "objective": "12개월 자산 전망",
+          "references": [
+            {
+              "kind": "M",
+              "name": "projected_net_worth_krw",
+              "value": 13000000,
+              "unit": "KRW",
+              "value_kind": "assumed"
+            }
+          ],
+          "fixture_horizon_months": 12
+        }
+      ]
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-34",
+    "category": "normal_complex",
+    "question": "가상 적금 A의 기본금리 및 최고금리와 우대조건을 알려줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "facts",
+          "agent": "product",
+          "objective": "가상 적금 A 공시금리와 우대조건 조회",
+          "search_spec": {
+            "mode": "facts",
+            "fact_fields": [
+              "rate_options",
+              "special_condition"
+            ],
+            "targets": [
+              {
+                "kind": "product_name",
+                "name": "가상 적금 A"
+              }
+            ]
+          },
+          "references": [
+            {
+              "kind": "F",
+              "field": "rate_options",
+              "value": [
+                {
+                  "rate_option_id": "fixture_savings:202611:12m",
+                  "disclosure_id": "fixture_savings:202611",
+                  "base_rate_basis": "advertised_base_rate",
+                  "max_rate_basis": "advertised_max_rate",
+                  "rate_type": "고정",
+                  "saving_type": "정액 적립",
+                  "base_rate": {
+                    "value": 3.2,
+                    "unit": "%/year",
+                    "evidence_ref": "neo4j:RateOption:fixture_savings%3A202611%3A12m#base_rate"
+                  },
+                  "max_rate": {
+                    "value": 4.1,
+                    "unit": "%/year",
+                    "evidence_ref": "neo4j:RateOption:fixture_savings%3A202611%3A12m#max_rate"
+                  },
+                  "term_months": {
+                    "value": 12,
+                    "unit": "month",
+                    "evidence_ref": "neo4j:RateOption:fixture_savings%3A202611%3A12m#term_months"
+                  }
+                }
+              ],
+              "status": "verified",
+              "target_name": "가상 적금 A",
+              "institution_name": "가상 은행 A",
+              "as_of": "2026-11-30",
+              "entity_ref": {
+                "kind": "product_id",
+                "id": "fixture_savings"
+              }
+            },
+            {
+              "kind": "F",
+              "field": "special_condition",
+              "value": "자동이체 조건 충족 시 우대금리 적용 (가상)",
+              "unit": null,
+              "status": "verified",
+              "target_name": "가상 적금 A",
+              "institution_name": "가상 은행 A",
+              "as_of": "2026-11-30",
+              "entity_ref": {
+                "kind": "product_id",
+                "id": "fixture_savings"
+              }
+            }
+          ]
+        }
+      ],
+      "native_preparation": true
+    },
+    "fixture_only": false
+  },
+  {
+    "case_id": "REF-35",
+    "category": "normal_complex",
+    "question": "가상 적금 A의 기본금리 및 최고금리와 우대조건을 알려줘.",
+    "input": {
+      "tasks": [
+        {
+          "task_id": "facts",
+          "agent": "product",
+          "objective": "가상 적금 A 공시금리와 우대조건 조회",
+          "search_spec": {
+            "mode": "facts",
+            "fact_fields": [
+              "rate_options",
+              "special_condition"
+            ],
+            "targets": [
+              {
+                "kind": "product_name",
+                "name": "가상 적금 A"
+              }
+            ]
+          },
+          "references": [
+            {
+              "kind": "F",
+              "field": "rate_options",
+              "value": null,
+              "status": "verified",
+              "target_name": "가상 적금 A",
+              "institution_name": "가상 은행 A",
+              "as_of": "2026-11-30",
+              "entity_ref": {
+                "kind": "product_id",
+                "id": "fixture_savings"
+              },
+              "rates": {
+                "base_rate": 3.2,
+                "max_rate": 4.1
+              },
+              "rate_bases": {
+                "base_rate": "advertised_base_rate",
+                "max_rate": "advertised_max_rate"
+              },
+              "term_months": 12,
+              "disclosure_month": "202611"
+            },
+            {
+              "kind": "F",
+              "field": "special_condition",
+              "value": "자동이체 조건 충족 시 우대금리 적용 (가상)",
+              "unit": null,
+              "status": "verified",
+              "target_name": "가상 적금 A",
+              "institution_name": "가상 은행 A",
+              "as_of": "2026-11-30",
+              "entity_ref": {
+                "kind": "product_id",
+                "id": "fixture_savings"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "fixture_only": false
+  }
+]
