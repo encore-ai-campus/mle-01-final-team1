@@ -257,6 +257,7 @@
 .fp-row-detail .fp-candidate { border-radius: var(--radius-sm); }
 .fp-rate { border-radius: var(--radius-sm) !important; }
 .fp-rate { background: transparent !important; border: 1px solid var(--border); }
+.fp-rate strong { color: var(--text); }
 /* 서술형 상담 설명(adviceNarrative)도 같은 문서 흐름: 요약 아래 카드 상자 대신 구분선, 메시지 단계(제목 15·본문 14) */
 .fp-result > details.fp-narrative.card { border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; padding: 14px 0 0; }
 .fp-narrative > summary { font-size: var(--fs-body); font-weight: 700; color: var(--text); }
@@ -264,7 +265,6 @@
 .fp-narrative-section p { font-size: var(--fs-body-sm); color: var(--text-2); max-width: 72ch; }
 .fp-narrative-extra.card { border-radius: var(--radius-sm); background: var(--bg-sunken); border-color: transparent; max-width: 72ch; color: var(--text-2); }
 .fp-cautions.card { border-radius: var(--radius-sm); }
-.fp-rate strong { color: var(--text); }
 .chat-composer, .composer, .ask-bar { border-radius: var(--radius-sm) !important; }
 .goal-item { border-radius: 0 !important; }
 .goal-item.on { background: color-mix(in srgb, var(--primary) 5%, transparent) !important; box-shadow: inset 3px 0 0 var(--primary); }
@@ -340,3 +340,7 @@ body { font-size: var(--fs-body); font-weight: 400; line-height: 1.6; }
 .sidebar-nav::-webkit-scrollbar { width: 6px; }
 .sidebar-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,.22); border-radius: 3px; }
 .sidebar-foot { flex: none; padding-top: 10px; }
+
+/* 체크리스트 전체 진행 카드: 두 단 배치일 때만 따라오고, 한 단(900px 이하)에서는 목록을 덮지 않게 고정 해제 */
+.checklist-summary { align-self: start; position: sticky; top: 78px; }
+@media (max-width: 900px) { .checklist-summary { position: static; } }

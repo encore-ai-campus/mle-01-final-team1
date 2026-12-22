@@ -35,7 +35,7 @@ export default function Checklist() {
         </div>
       </div>
       <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,2.2fr)' }}>
-        <div className="card" style={{ alignSelf: 'start', position: 'sticky', top: 78 }}>
+        <div className="card checklist-summary">
           <div className="stat-label" style={{ textAlign: 'left' }}>전체 진행</div>
           <div className="row between" style={{ alignItems: 'baseline', marginTop: 4 }}><span className="num" style={{ fontSize: 'var(--fs-page)', fontWeight: 800 }}>{pct(done, all.length)}%</span><span className="small muted num">{done}/{all.length} 완료</span></div>
           <div className="bar" style={{ marginTop: 8 }}><span style={{ width: `${pct(done, all.length)}%` }} /></div>
