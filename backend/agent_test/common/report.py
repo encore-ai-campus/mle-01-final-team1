@@ -23,6 +23,10 @@ def classify(row, config):
         return row
     score, groups = aggregate(row['checks'], config['weights'])
     row['score'], row['group_scores']=score,groups
+    if config.get('evaluation_contract') == 'agent_eval.v9_1_composition':
+        from ..final_advice_agent.grading_completion import apply_completion
+        apply_completion(row, config)
+        score = row['score']
     row['critical_error']=any(c['critical'] and c['status']=='fail' for c in row['checks'])
     failed=[c for c in row['checks'] if c['status']=='fail']
     pending=any(c['status']=='review' for c in row['checks']) or bool(row.get('review_note'))

@@ -5644,7 +5644,7 @@
   {
     "case_id": "ADV-COMPOSITION-V9-77",
     "gold_status": "review_required",
-    "data_version": "synthetic_composition_v9_0",
+    "data_version": "synthetic_composition_v9_1",
     "expected": {
       "statuses": [
         "draft_ready"
@@ -5677,13 +5677,14 @@
         }
       ],
       "max_model_calls": 1,
-      "evaluation_cohort": "composition_fixture"
+      "evaluation_cohort": "composition_fixture",
+      "evaluation_scope": "adjacent_exact_compaction_not_semantic_deduplication"
     }
   },
   {
     "case_id": "ADV-COMPOSITION-V9-78",
     "gold_status": "review_required",
-    "data_version": "synthetic_composition_v9_0",
+    "data_version": "synthetic_composition_v9_1",
     "expected": {
       "statuses": [
         "draft_ready"
@@ -5742,13 +5743,21 @@
         }
       ],
       "max_model_calls": 1,
-      "evaluation_cohort": "composition_fixture"
+      "evaluation_cohort": "composition_fixture",
+      "required_prose_any": [
+        [
+          "모든 전략의 공통 결과",
+          "모든 전략에서 동일합니다",
+          "모든 전략의 공통 지표"
+        ]
+      ],
+      "evaluation_scope": "equal_amount_distinct_provenance_shared_explanation"
     }
   },
   {
     "case_id": "ADV-COMPOSITION-V9-79",
     "gold_status": "review_required",
-    "data_version": "synthetic_composition_v9_0",
+    "data_version": "synthetic_composition_v9_1",
     "expected": {
       "statuses": [
         "draft_ready"
@@ -5784,7 +5793,8 @@
         }
       ],
       "max_model_calls": 1,
-      "evaluation_cohort": "composition_live"
+      "evaluation_cohort": "composition_live",
+      "evaluation_scope": "exact_fixed_advisory_transfer"
     }
   },
   {
@@ -5848,7 +5858,7 @@
   {
     "case_id": "ADV-COMPOSITION-V9-81",
     "gold_status": "review_required",
-    "data_version": "synthetic_composition_v9_0",
+    "data_version": "synthetic_composition_v9_1",
     "expected": {
       "statuses": [
         "draft_ready"
@@ -5880,7 +5890,8 @@
         }
       ],
       "max_model_calls": 1,
-      "evaluation_cohort": "composition_live"
+      "evaluation_cohort": "composition_live",
+      "evaluation_scope": "latest_question_isolation_not_multiturn_reasoning"
     }
   }
 ]

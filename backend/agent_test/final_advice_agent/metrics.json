@@ -17,6 +17,6 @@
     "template_bindings",
     "case_semantic_delivery"
   ],
-  "evaluation_contract": "agent_eval.v9_0_composition",
-  "note": "V9 composition-only diagnostic evaluation. Scope-projected approved sources, separate semantic safety gate, prose quality and delivery/controls cohorts. Unmeasured groups remain unmeasured; scores are not comparable with V7/V8. Human approval is required for official KPI."
+  "evaluation_contract": "agent_eval.v9_1_composition",
+  "note": "V9.1 composition diagnostic evaluation. Complete scores require all applicable checks; partial observations and weight coverage are separate. Scope, advisory and prose audits strengthened. No comparison with V9.0 or older aggregate scores. Human approval is required for official KPI."
 }

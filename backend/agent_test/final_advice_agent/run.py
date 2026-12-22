@@ -57,9 +57,13 @@ def main(argv=None):
     from .composition_evaluation import exit_code
     for row in (summary or {}).values():
         print('Diagnostic:', row.get('diagnostic_status_counts', row.get('status_counts', {})))
+        print('Grading completion:', (row.get('grading_completion') or {}).get('grading_status_counts', {}))
         if row.get('status_counts', {}).get('review_required'):
-            print('Gold/Judge review remains; diagnostic execution is not official approval.')
-    return exit_code(summary, strict_gold=args.strict_gold)
+            print('Gold approval and grading completion are separate; see grading_completion.')
+    code = exit_code(summary, strict_gold=args.strict_gold)
+    if code == 2:
+        print('Evaluation grading incomplete; inspect pending checks and Judge status.')
+    return code
 
 
 if __name__ == '__main__':

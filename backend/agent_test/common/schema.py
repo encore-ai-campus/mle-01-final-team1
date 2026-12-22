@@ -121,7 +121,10 @@ def append_case(folder, question, answer):
     if question.get('case_id') in {r['case_id'] for r in questions}:
         raise ValueError('case_id exists; never overwrite existing gold')
     new_q, new_a = [*questions, question], [*answers, answer]
-    validate_pair(new_q, new_a, str(folder))
+    new_cases = validate_pair(new_q, new_a, str(folder))
+    if folder.name == 'golden_set' and folder.parent.name == 'final_advice_agent':
+        from ..final_advice_agent.gold_validation import validate_v9_cases
+        validate_v9_cases(new_cases)
     qp, ap = folder / 'questions.json', folder / 'answers.json'
     old_q, old_a = qp.read_bytes(), ap.read_bytes()
     if json.loads(old_q.decode('utf-8-sig')) != questions or json.loads(old_a.decode('utf-8-sig')) != answers:

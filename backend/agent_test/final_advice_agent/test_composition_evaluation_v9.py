@@ -16,7 +16,7 @@ from .gold_validation import validate_v9_cases
 
 def fixture_context():
     return {'references': [{'ref': 'M0001', 'kind': 'M', 'name': 'projected_net_worth_krw', 'value': 13000000}],
-            'input_conditions': {'groups': []}, 'blocked_tasks': {'switch': 'REVIEW_NOT_PASSED'},
+            'input_conditions': {'groups': []}, 'condition_assessments': {}, 'blocked_tasks': {'switch': 'REVIEW_NOT_PASSED'},
             'omissions': [{'task_id': 'keep', 'code': 'FUND_METRIC_VALUE_MISMATCH'},
                           {'task_id': 'keep', 'code': 'OTHER_CODE'}],
             'scenarios': [{'id': 'keep', 'label': '기존 유지'}, {'id': 'switch', 'label': '신규 전환'}],
@@ -108,7 +108,7 @@ def test_model_scope_clean_and_unavailable_source():
 
 def safety_row(rating, kind='quote'):
     return check(SAFETY_ID, 'grounding', rating == 2, score=rating / 2,
-                 actual={'rating': rating, 'evidence': [{'kind': kind, 'text': '실제 답변', 'path': '/final_advice/summary'}]},
+                 actual={'rating': rating, 'reason': 'Test comparison with approved evidence', 'evidence': [{'kind': kind, 'text': '실제 답변', 'path': '/final_advice/summary'}]},
                  critical=True)
 
 
@@ -191,6 +191,8 @@ def test_valid_gold_and_diagnostic_exit_policy():
     assert validate_v9_cases([gold_case()])
     summary = {'final_advice_agent': {'run_status': 'finished', 'planned_cases': 2,
         'status_counts': {'review_required': 2}, 'diagnostic_status_counts': {'passed': 1, 'review_required': 1}}}
+    assert exit_code(summary) == 2
+    summary['final_advice_agent']['grading_completion'] = {'grading_status_counts': {'complete': 2}}
     assert exit_code(summary) == 0
     assert exit_code(summary, strict_gold=True) == 1
     summary['final_advice_agent']['diagnostic_status_counts'] = {'passed': 1, 'failed': 1}
