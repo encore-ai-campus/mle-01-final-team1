@@ -63,6 +63,11 @@
 .fp-policy-actions .fp-checklist-action { flex:1 1 150px; border-color:var(--primary); color:var(--primary); background:var(--bg-elev); font-weight:700; }
 .fp-rate-option,.fp-condition-line { border-top:1px solid var(--border); padding-top:7px; margin-top:7px; }
 .fp-section-text p { white-space:pre-wrap; font-size:13px; line-height:1.6; }
+.fp-narrative-section { padding:12px 0; }
+.fp-narrative-section + .fp-narrative-section { border-top:1px solid var(--border); }
+.fp-narrative-section h3 { font-size:14px; margin:0 0 6px; line-height:1.45; }
+.fp-narrative-section p,.fp-narrative-extra { font-size:14px; line-height:1.75; white-space:pre-wrap; overflow-wrap:anywhere; margin:0; }
+.fp-narrative-extra { padding:14px 15px; }
 .fp-table { overflow-x:auto; }
 .fp-table table { border-collapse:collapse; min-width:100%; font-size:12px; }
 .fp-table td,.fp-table th { padding:8px; border-bottom:1px solid var(--border); text-align:right; min-width:80px; }
