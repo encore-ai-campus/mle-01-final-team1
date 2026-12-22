@@ -24,8 +24,19 @@ def authoritative_groups(resolved):
     return candidate_rows(resolved, set(resolved.accepted))
 
 
+def validate_authority_text(resolved, value, *, field):
+    """Check an explicit model claim, not the credibility of accepted evidence."""
+    if not isinstance(value, str) or not _OVERRIDE.search(value):
+        return
+    if resolved.general or resolved.info_template in FACT_ONLY_TEMPLATES:
+        return
+    if authoritative_groups(resolved) or len(resolved.scenarios) > 1:
+        raise AdviceContractError('INVALID_DRAFT_TEXT', details={
+            'field': field, 'reason': 'unauthorized_candidate_or_strategy_decision'})
+
+
 def validate_authority_claims(resolved, draft):
-    if resolved.general or resolved.info_template in FACT_ONLY_TEMPLATES or not (authoritative_groups(resolved) or len(resolved.scenarios) > 1):
+    if resolved.general or resolved.info_template in FACT_ONLY_TEMPLATES:
         return
     fields = [('summary', draft.get('summary'))]
     for i, section in enumerate(draft.get('sections', [])):
@@ -33,8 +44,7 @@ def validate_authority_claims(resolved, draft):
             fields.extend((f'sections[{i}].{key}', section.get(key)) for key in ('title', 'body'))
     fields.extend((f'warnings[{i}]', value) for i, value in enumerate(draft.get('warnings', [])))
     for field, value in fields:
-        if isinstance(value, str) and _OVERRIDE.search(value):
-            raise AdviceContractError('INVALID_DRAFT_TEXT', details={'field': field, 'reason': 'unauthorized_candidate_or_strategy_decision'})
+        validate_authority_text(resolved, value, field=field)
 
 
 def append_candidate_sections(resolved, sections, section_refs, resolve_token, declared_keys, *, visible_keys=None):

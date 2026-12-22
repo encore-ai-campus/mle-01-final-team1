@@ -143,6 +143,11 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
             from .evaluation_budget import graph_budget_mode
             opts = replace(opts, judge=False, graph_budget_mode=graph_budget_mode(opts.graph_budget_mode))
         meta={'agent':agent,'mode':opts.mode,'run_id':run_id,'planned_cases':len(cases),'planned_official':sum(c['gold_status'] in {'approved','frozen'} for c in cases),'planned_judged_subset':sum(c['gold_status'] in {'approved','frozen'} and c.get('evaluation',{}).get('judgment_scope')=='judged_subset' for c in cases),'case_ids':[c['case_id'] for c in cases],'gold_hash':digest(cases),'metrics_hash':digest(config),'commit':sha,'baseline_tree':'633b832ba9882dabe07aca72f3a8bd09789a53fa','compatibility_base_commit':'67895d796e9b10297e1d3218addc0d2923528e94','evaluation_contract':{'supervisor':'agent_eval.v7_3_semantic_reuse','final_advice_agent':'agent_eval.v7_2_advice'}.get(agent,'agent_eval.v3'),'trace_level':opts.trace_level,'data_version_attestation':opts.data_version,'catalog_fingerprint':opts.catalog_fingerprint,'catalog_fingerprint_error':snapshot_error,'judge_enabled':opts.judge,'judge_model':opts.judge_model,'model_config':{k:os.getenv(k) for k in ('OPENAI_MODEL','SUPERVISOR_DECISION_MODEL','SUPERVISOR_PLANNING_MODEL','FUND_MODEL','FINAL_ADVICE_MODEL','FINAL_ADVICE_OPENAI_MODEL') if os.getenv(k)},'started_at':now(),'status':'running'}
+        if agent == 'final_advice_agent':
+            meta['evaluation_contract'] = config['evaluation_contract']
+            meta['source_identity'] = source_identity(REPO)
+            meta['judge_model'] = (opts.judge_model or os.getenv('EVAL_JUDGE_MODEL') or os.getenv('OPENAI_MODEL')) if opts.judge else None
+            meta['model_config'].update({k: os.getenv(k) for k in ('EVAL_JUDGE_MODEL',) if os.getenv(k)})
         if graph_suite:
             from ..e2e.graph_checks import VERSION
             from .evaluation_budget import graph_budget_settings
@@ -231,7 +236,7 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
                     with trace.bind(c['case_id']) as log:log.emit('case.unfinished','evaluation',data={'status':'not_run','reason':meta['status']},message='평가 결과 미확정',source='evaluation')
             with trace.bind() as log:log.emit('suite.end','end',data={'status':meta['status'],'recorded_cases':len(rows)},message=meta['status'],source='evaluation')
             trace.finish();meta['trace']=trace.info()
-            if agent == 'supervisor' or graph_suite:
+            if agent in {'supervisor', 'final_advice_agent'} or graph_suite:
                 end_identity = source_identity(REPO)
                 meta['source_identity_end'] = end_identity
                 start_digest = (meta.get('source_identity') or {}).get('source_sha256')
@@ -264,5 +269,13 @@ def compare(agent,mode):
     same=all(nm.get(k)==om.get(k) for k in ('gold_hash','metrics_hash','data_version_attestation','judge_enabled','judge_model','mode','evaluation_contract','trace_level'))
     if agent == 'e2e':
         same = same and all(nm.get(k) == om.get(k) for k in ('graph_budget', 'catalog_fingerprint', 'model_config'))
+    if agent == 'final_advice_agent':
+        same = same and nm.get('model_config') == om.get('model_config') and not (
+            nm.get('source_changed_during_run') or om.get('source_changed_during_run'))
     common=set(a.get('metrics',{}))&set(b.get('metrics',{}));deltas={k:{'old':b['metrics'][k],'new':a['metrics'][k],'delta':a['metrics'][k]['mean']-b['metrics'][k]['mean']} for k in sorted(common) if a['metrics'][k]['n']==b['metrics'][k]['n']} if same else {}
-    return {'agent':agent,'old':om['run_id'],'new':nm['run_id'],'comparable':same,'metric_deltas':deltas,'note':'Only equal golden, metric policy, mode, snapshot and judge settings can be compared. Equal per-metric n is required.'}
+    result = {'agent':agent,'old':om['run_id'],'new':nm['run_id'],'comparable':same,'metric_deltas':deltas,'note':'Only equal golden, metric policy, mode, snapshot and judge settings can be compared. Equal per-metric n is required.'}
+    if agent == 'final_advice_agent':
+        from ..final_advice_agent.composition_evaluation import diagnostic_metric_deltas
+        result['diagnostic_metric_deltas'] = diagnostic_metric_deltas(read(old/'results.json'), read(new/'results.json')) if same else {}
+        result['diagnostic_note'] = 'Diagnostic only; each metric requires identical measured case IDs, not merely equal n.'
+    return result

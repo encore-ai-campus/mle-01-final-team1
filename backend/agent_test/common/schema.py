@@ -102,7 +102,11 @@ def load_cases(agent):
         from ..reflection_agent.suite import registered_cases
         return registered_cases(ROOT / agent)
     questions, answers = _read_pair(ROOT / agent / 'golden_set')
-    return validate_pair(questions, answers, agent)
+    cases = validate_pair(questions, answers, agent)
+    if agent == 'final_advice_agent':
+        from ..final_advice_agent.gold_validation import validate_v9_cases
+        validate_v9_cases(cases)
+    return cases
 
 
 def append_case(folder, question, answer):

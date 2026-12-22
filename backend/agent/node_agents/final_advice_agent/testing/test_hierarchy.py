@@ -105,11 +105,69 @@ class HierarchyTests(TestCase):
         self.assertEqual(result['status'], 'draft_ready', result['diagnostics'])
         self.assertFalse(any(s['title'].startswith('검증 후보 목록') for s in result['final_advice']['sections']))
 
-    def test_candidate_override_rejected(self):
+    def test_candidate_override_repaired(self):
         for body in ('[[C0001]]을 최우선으로 추천합니다.', '[[C0002]]를 후보에서 제외합니다.'):
-            result = run_final_advice(case('candidate'), model=ReplayModel(draft(body, ['C0001','C0002'])))
-            self.assertEqual(result['status'], 'failed')
-            self.assertEqual(result['diagnostics']['error_details']['reason'], 'unauthorized_candidate_or_strategy_decision')
+            with self.subTest(body=body):
+                from agent.nodes.output_guard import validate_advice
+                from ..contracts import AdviceContractError
+
+                state = case('candidate')
+                before = deepcopy(state)
+                value = draft(body, ['C0001', 'C0002'])
+                resolved, comparison, _ = prepare_advice(state)
+
+                with self.assertRaises(AdviceContractError) as rejected:
+                    build_advice(resolved, value, comparison)
+
+                self.assertEqual(
+                    rejected.exception.details['reason'],
+                    'unauthorized_candidate_or_strategy_decision',
+                )
+
+                model = ReplayModel(value)
+                drafts = []
+                result = run_final_advice(
+                    state, model=model, draft_sink=drafts.append
+                )
+
+                self.assertEqual(
+                    result['status'], 'draft_ready',
+                    result['diagnostics'],
+                )
+                self.assertEqual(model.calls, 1)
+                self.assertEqual(state, before)
+                self.assertEqual(len(drafts), 1)
+
+                self.assertTrue(any(
+                    row.get('reason') ==
+                    'unauthorized_candidate_or_strategy_decision'
+                    for row in result['diagnostics']['draft_recovery']
+                ))
+
+                self.assertEqual(
+                    set(candidate_ids(result)),
+                    {'product:fixture1', 'product:fixture2'},
+                )
+
+                advice = result['final_advice']
+                prose = '\n'.join([
+                    advice['summary'],
+                    *(s['title'] + '\n' + s['body']
+                      for s in advice['sections']),
+                    *advice['warnings'],
+                ])
+
+                self.assertNotIn(body.split(']]', 1)[1], prose)
+
+                for candidate in state['agent_results']['product']['data']['candidates']:
+                    self.assertIn(candidate['name'], prose)
+
+                approved, issues = validate_advice(
+                    {**state, 'final_advice': advice}, drafts[0]
+                )
+                self.assertEqual(issues, [])
+                self.assertIsNotNone(approved)
+                self.assertEqual(approved['validation'], 'passed')
 
     def test_conditional_advice_allowed(self):
         result = run_final_advice(case('candidate'), model=ReplayModel(draft('[[C0001]]은 가입 조건을 확인한 뒤 검토할 수 있습니다.', ['C0001'])))

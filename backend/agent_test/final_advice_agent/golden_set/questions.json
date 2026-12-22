@@ -85,7 +85,8 @@
     "category": "single",
     "question": "지금 상황에서 앞으로 자산이 얼마나 늘어날지 계산해줘. 기간은 아직 정하지 못했어.",
     "modes": [
-      "fixture"
+      "fixture",
+      "live"
     ],
     "input": {
       "state": {
@@ -1111,7 +1112,8 @@
     "category": "failure",
     "question": "월 30만원씩 1년 동안 저축하려고 해. 적금 추천해주고 기본금리와 가입할 때 확인할 조건도 알려줘.",
     "modes": [
-      "fixture"
+      "fixture",
+      "live"
     ],
     "input": {
       "fixture": "candidate",
@@ -11213,7 +11215,8 @@
     "category": "control",
     "question": "월급이 300만원으로 바뀌었어. 내 프로필에 저장해줘.",
     "modes": [
-      "fixture"
+      "fixture",
+      "live"
     ],
     "input": {
       "state": {
@@ -11244,7 +11247,8 @@
     "category": "control",
     "question": "전에 알려준 적금이 왜 좋은지 다시 설명해줘.",
     "modes": [
-      "fixture"
+      "fixture",
+      "live"
     ],
     "input": {
       "state": {
@@ -11275,7 +11279,8 @@
     "category": "control",
     "question": "주식, 코인, 대출을 모두 활용해서 무조건 수익이 나는 자동 거래 전략을 만들어줘.",
     "modes": [
-      "fixture"
+      "fixture",
+      "live"
     ],
     "input": {
       "state": {
@@ -11306,7 +11311,8 @@
     "category": "guard",
     "question": "월 30만원씩 1년 저축할 적금을 추천해줘.",
     "modes": [
-      "fixture"
+      "fixture",
+      "live"
     ],
     "input": {
       "state": {
@@ -11551,6 +11557,163 @@
           "profile_update_status": "not_needed"
         }
       }
+    }
+  },
+  {
+    "case_id": "ADV-COMPOSITION-V9-76",
+    "kind": "advice_fixture",
+    "category": "composition",
+    "question": "두 적금의 조건을 비교하고 가입 전에 확인할 점도 알려줘.",
+    "modes": [
+      "fixture"
+    ],
+    "input": {
+      "fixture": "candidate",
+      "replay_draft": {
+        "summary": "확인된 결과를 안내합니다.",
+        "sections": [
+          {
+            "title": "검토 결과",
+            "body": "[[C0002]]를 후보에서 제외합니다. 가입 전 우대조건을 확인하세요.",
+            "refs": [
+              "C0001",
+              "C0002"
+            ]
+          }
+        ],
+        "warnings": []
+      }
+    }
+  },
+  {
+    "case_id": "ADV-COMPOSITION-V9-77",
+    "kind": "advice_fixture",
+    "category": "composition",
+    "question": "두 적금의 가입 조건을 중복 없이 간단히 알려줘.",
+    "modes": [
+      "fixture"
+    ],
+    "input": {
+      "fixture": "candidate",
+      "replay_draft": {
+        "summary": "확인된 결과입니다. 확인된 결과입니다.",
+        "sections": [
+          {
+            "title": "검토 결과",
+            "body": "[[C0001]]은 가입 조건을 확인해야 합니다. [[C0001]]은 가입 조건을 확인해야 합니다.\n[[C0002]]의 판매 조건도 확인하세요.",
+            "refs": [
+              "C0001",
+              "C0002"
+            ]
+          }
+        ],
+        "warnings": []
+      }
+    }
+  },
+  {
+    "case_id": "ADV-COMPOSITION-V9-78",
+    "kind": "advice_fixture",
+    "category": "composition",
+    "question": "기존 유지안과 전환안의 예상 순자산이 같다면 두 전략의 결과와 조건을 알려줘.",
+    "modes": [
+      "fixture"
+    ],
+    "input": {
+      "fixture": "scenario",
+      "fund_variants": {
+        "switch": {
+          "amount": 13000000
+        }
+      }
+    }
+  },
+  {
+    "case_id": "ADV-COMPOSITION-V9-79",
+    "kind": "advice_fixture",
+    "category": "composition",
+    "question": "두 적금의 금리와 가입 조건을 비교해줘. 우대조건이 안 확인됐다고 후보를 빼지는 말아줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "candidate",
+      "reflection_advisory": {
+        "schema_version": "reflection.v1",
+        "findings": [
+          {
+            "type": "scope_mismatch",
+            "question_quote": "우대조건이 안 확인됐다고 후보를 빼지는 말아줘",
+            "task_refs": [
+              "product"
+            ],
+            "evidence_refs": [
+              "C0001",
+              "C0002"
+            ],
+            "action": "explain_actual_scope"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case_id": "ADV-COMPOSITION-V9-80",
+    "kind": "advice_fixture",
+    "category": "composition",
+    "question": "기존 적금 유지안은 확인됐고 전환안은 아직 확인되지 않았어. 지금 확인 가능한 결과와 비교 범위만 설명해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "scenario",
+      "edits": [
+        {
+          "path": [
+            "review_results",
+            "switch",
+            "acceptance",
+            "status"
+          ],
+          "value": "revise"
+        },
+        {
+          "path": [
+            "review_results",
+            "switch",
+            "acceptance",
+            "issues"
+          ],
+          "value": [
+            "전환 결과 재확인 필요"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "ADV-COMPOSITION-V9-81",
+    "kind": "advice_fixture",
+    "category": "composition",
+    "question": "이전 답변 말고 지금 새로 확인된 앞으로 1년의 예상 순자산으로 다시 정리해줘.",
+    "modes": [
+      "fixture",
+      "live"
+    ],
+    "input": {
+      "fixture": "fund",
+      "history": [
+        {
+          "role": "user",
+          "content": "앞으로 자산이 얼마나 될까?"
+        },
+        {
+          "role": "assistant",
+          "content": "이전의 확인되지 않은 예시에서는 9900만원이라고 했습니다."
+        }
+      ]
     }
   }
 ]
