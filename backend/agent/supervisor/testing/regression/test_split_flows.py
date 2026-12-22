@@ -63,6 +63,33 @@ class SplitFlowTests(unittest.TestCase):
     def test_no_accidental_direct_route_for_recommendation_or_corrections(self):
         for q in ('월 5만원 1년 3% 적금 추천해줘','내 적금 해지하고 3% 적금에 갈아탈까?','5만원씩 3%에 적금하면 좋을지 추천해줘','5만원씩 3%가 아니라 4%에 적금하면','100만원씩 3% 예금하면','5만원씩 130%에 적금하면'):
             with self.subTest(q=q):self.assertIsNone(parse_calculation(q))
+    def test_savings_principal_explicitly_excludes_interest(self):
+        questions = (
+            '매달 10만 원씩 12개월 동안 저축하면 이자 제외한 납입 원금은 얼마인가요?',
+            '10만 원씩 1년간 적금하면 이자를 제외하고 총 납입액을 알려주세요.',
+        )
+        for question in questions:
+            with self.subTest(question=question):
+                match = parse_calculation(question)
+                self.assertIsNotNone(match)
+                template, facts = match
+                self.assertEqual(template, 'savings_principal')
+                self.assertEqual(facts['monthly_contribution_krw']['value'], 100000)
+                self.assertEqual(facts['monthly_contribution_krw']['quote'], '10만 원')
+                self.assertEqual(facts['term_months']['value'], 12)
+                decision = calculation_decision(template, question, source(question))
+                self.assertEqual(decision['kind'], 'submit_plan')
+                self.assertIsNone(decision['intent'].get('analysis_mode'))
+                self.assertEqual([task['agent'] for task in decision['execution_plan']['tasks']], ['fund'])
+
+    def test_principal_phrase_does_not_override_additional_requests(self):
+        for question in (
+            '매달 10만 원씩 12개월 저축하면 이자 제외한 원금은 얼마야? 적금도 추천해줘.',
+            '매달 10만 원씩 12개월 저축하면 연 3% 이자를 포함한 원금은 얼마야?',
+        ):
+            with self.subTest(question=question):
+                self.assertIsNone(parse_calculation(question))
+
     def test_fixed_rate_branch_independence(self):
         q=CALCULATIONS['fixed_rate_comparison'].example;r,_=self.engine.run(q)
         self.assertEqual(r['scenario_mode'],'strategy_compare');self.assertEqual(r['waves'],[['rate_a_calculation','rate_b_calculation']])

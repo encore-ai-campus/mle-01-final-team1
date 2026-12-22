@@ -60,8 +60,14 @@ PATS=[]
 def add(tid,*patterns):PATS.extend((tid,re.compile(x)) for x in patterns)
 # Priority: fully explicit interest comparison before the one-rate calculation.
 add('fixed_rate_comparison', AMOUNT+d()+K+p('rate_a_pct')+r'(?:와|과|랑|대|vs\.?|,|/)' + p('rate_b_pct')+r'(?:의)?(?:이자|만기금액|만기금|수령액)?(?:을|를)?비교(?:해줘|해주세요|해|해줄래)?')
-add('savings_principal',r'(?:매달|매월|월)'+a('monthly_contribution_krw')+r'(?:씩|을|를)?'+d()+r'(?:저축|적금|납입|모으)(?:하면|면|한다면|고나면)'+r'(?:원금|납입원금|총원금|총납입액)'+END,
-    a('monthly_contribution_krw')+r'씩'+d()+r'(?:저축|적금|납입|모으)(?:하면|면)'+r'(?:원금|납입원금|총원금|총납입액)'+END)
+PRINCIPAL_RESULT = r'(?:이자(?:를)?제외(?:한|하고))?(?:원금|납입원금|총원금|총납입액)' + END
+add(
+    'savings_principal',
+    r'(?:매달|매월|월)' + a('monthly_contribution_krw') + r'(?:씩|을|를)?'
+    + d() + r'(?:저축|적금|납입|모으)(?:하면|면|한다면|고나면)' + PRINCIPAL_RESULT,
+    a('monthly_contribution_krw') + r'씩'
+    + d() + r'(?:저축|적금|납입|모으)(?:하면|면)' + PRINCIPAL_RESULT,
+)
 # Single hypothetical savings/deposit maturity: duration/rate may be absent;
 # require an explicit conditional or calculation/question ending.
 add('simple_calculation',AMOUNT+p()+d()+K+COND+RESULT,AMOUNT+d()+p()+K+COND+RESULT,AMOUNT+p()+K+COND+RESULT,

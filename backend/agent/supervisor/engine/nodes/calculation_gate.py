@@ -60,8 +60,13 @@ def calculation_decision(template_id, question, source, *, answer_checker=None):
         if not seen:return None
     if not valid_calculation(template_id,facts):return None
     missing=[f for f in spec.fields if f.key not in facts]
-    intent={'purpose':question,'operation':'compare' if template_id=='fixed_rate_comparison' else 'continue' if resume else 'new',
-            'analysis_mode':'strategy_compare' if template_id=='fixed_rate_comparison' else 'candidate_compare','supplied_values':{}}
+    intent = {
+        'purpose': question,
+        'operation': 'continue' if resume else 'new',
+        'supplied_values': {},
+    }
+    if template_id == 'fixed_rate_comparison':
+        intent.update(operation='compare', analysis_mode='strategy_compare')
     if missing:
         return {'kind':'ask_user','reason':'검색 없는 계산에 필요한 입력만 확인','intent':intent,
                 'pending_input':[{'question':f'{f.label}을(를) 알려주세요.','fields':[f.key],'target':'supervisor'} for f in missing]}
