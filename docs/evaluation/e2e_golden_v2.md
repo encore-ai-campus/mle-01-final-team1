@@ -24,6 +24,6 @@ uv run python scripts/run_e2e_golden.py --dry-run
 uv run python scripts/run_e2e_golden.py --run
 ```
 
-실행기는 기본적으로 v2를 읽는다. 이전 버전을 재현할 때는 `--golden ../data/evaluation/e2e_golden_cases.csv`를 명시한다. Q6은 Q5와 동일 실행·세션이 필요하므로 일부 실행 시 `--only Q5 Q6`을 사용한다. 실행 결과는 `backend/data/evaluation/results/<실행시각>/`에 저장된다. 실제 실행은 테스트 DB에 상담 기록을 남길 수 있으므로 합성 계정과 테스트 환경을 사용한다.
+독립 실행기 `scripts/run_e2e_golden.py`는 기본적으로 v2를 읽는다. 이전 버전을 재현할 때는 `--golden ../data/evaluation/e2e_golden_cases.csv`를 명시한다. Q6은 Q5가 같은 실행·세션에서 `completed` 또는 `partial`로 끝나야 시작하므로 일부 실행 시 `--only Q5 Q6`을 사용한다. 실행 결과는 `backend/data/evaluation/results/<실행시각>/`에 저장된다. 실제 실행은 테스트 DB에 상담 기록을 남길 수 있으므로 합성 계정과 테스트 환경을 사용한다.
 
-현재 실행기는 HTTP 결과·상담 응답을 수집하고 `grading_status=NOT_GRADED`로 남긴다. `gold_status=REVISED_V2_NOT_RUN`도 수정 데이터의 **미실행** 상태다. `pass_score_threshold`와 `critical_error_rule`은 제안값이므로 실제 점수 비교 전에 팀이 확정해야 한다. 동일 코드·DB·모델·평가 기준을 기록한 최초 실행을 baseline으로 저장하고, 이후 개선판에서 같은 v2를 재사용한다. 실제 은행 지급액이나 가입 가능 여부는 고정 시뮬레이션만으로 확정하지 않는다.
+현재 독립 실행기는 HTTP 결과·상담 응답을 수집하고 `grading_status=NOT_GRADED`로 남긴다. `agent_test/e2e/evaluator.py`의 통합 평가기는 아직 v1 CSV와 기존 JSON 정답을 읽으므로 v2의 공식 채점 경로가 아니다. `gold_status=REVISED_V2_NOT_RUN`도 수정 데이터의 **미실행** 상태다. `pass_score_threshold`와 `critical_error_rule`은 제안값이므로 실제 점수 비교 전에 팀이 확정해야 한다. 동일 코드·DB·모델·평가 기준을 기록한 최초 실행을 baseline으로 저장하고, 이후 개선판에서 같은 v2를 재사용한다. 실제 은행 지급액이나 가입 가능 여부는 고정 시뮬레이션만으로 확정하지 않는다.

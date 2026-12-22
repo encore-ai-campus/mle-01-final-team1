@@ -172,12 +172,15 @@ def run() -> int:
     out_dir = args.out / run_stamp
     out_dir.mkdir(parents=True, exist_ok=False)
     sessions: dict[str, str] = {}
+    completed_cases: dict[str, str] = {}
     results: list[dict] = []
     for case in rows:
         cid = case['test_id']
         group = case['session_group'] or cid
-        if case.get('depends_on') and group not in sessions:
-            entry = {'test_id': cid, 'status': 'blocked_dependency', 'reason': 'missing_prior_session'}
+        prerequisite = (case.get('depends_on') or '').removesuffix('_same_session')
+        if prerequisite and (group not in sessions or completed_cases.get(prerequisite) != group):
+            entry = {'test_id': cid, 'status': 'blocked_dependency',
+                     'reason': 'prior_case_not_completed_in_same_session', 'depends_on': prerequisite}
             results.append(entry)
             print(f'{cid}: BLOCKED (dependent session missing)')
             continue
@@ -246,6 +249,8 @@ def run() -> int:
             final = compact_response(resp)
             if blocker:
                 status = 'blocked_followup'
+            if status in ('completed', 'partial') and not blocker and group in sessions:
+                completed_cases[cid] = group
             entry = {'test_id': cid, 'session_group': group,
                      'consultation_id': consultation_id, 'status': status,
                      'blocker': blocker, 'duration_ms_client': duration_ms,
