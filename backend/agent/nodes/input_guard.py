@@ -4,7 +4,7 @@ import re
 from agent.node_agents.final_advice_agent.tools.result_resolver import latest_question
 
 
-INPUT_GUARDRAIL_POLICY_VERSION = 'loan-scope-v2'
+INPUT_GUARDRAIL_POLICY_VERSION = 'loan-scope-v3'
 
 _UNSUPPORTED_LOAN_SEARCH = re.compile(
     r"""
@@ -12,10 +12,11 @@ _UNSUPPORTED_LOAN_SEARCH = re.compile(
     (?:(?:가입할|신청할)\s+수\s+있는\s+)?
     (?:신용\s*대출|주택\s*담보\s*대출|주담대)
     (?:
-        (?:의)?\s*(?:상품(?:\s*(?:목록|리스트|금리))?|금리)(?:을|를|은|는|가|이)?
-        \s*(?:
-            (?:찾아|알려|보여|(?:추천|조회|비교)\s*해)\s*(?:줘(?:요)?|주세요|줄래(?:요)?)
-            | 추천 | 조회 | 비교 | (?:어디가\s+)?(?:낮아(?:요)?|저렴해(?:요)?)
+        (?:의)?\s*(?:상품(?:\s*(?:목록|리스트|금리))?|금리)(?:을|를|은|는|가|이|에는)?
+        \s*(?:좀\s+)?(?:
+            (?:찾아|알려|보여|(?:추천|조회|비교|검색)\s*해)\s*(?:줘(?:요)?|주세요|줄래(?:요)?)
+            | 추천 | 조회 | 비교 | 어디가\s+(?:낮아(?:요)?|저렴해(?:요)?)
+            | (?:어떤\s*게|뭐가)\s*(?:있어(?:요)?|있나요)
         )
         |
         (?:을|를)?\s*
