@@ -51,7 +51,7 @@ JUDGE_GUIDANCE = (
 )
 
 
-def answer_coverage(rows, *, mode):
+def answer_coverage(rows, *, mode, contract_version=None):
     """Denominators are gold intent, not just responses that happened to succeed."""
     answer_states = {'draft_ready', 'partial'}
     no_answer_states = {'needs_input', 'blocked', 'failed'}
@@ -84,7 +84,7 @@ def answer_coverage(rows, *, mode):
     counts['expected_answer_not_generated'] = n - counts['expected_answers_generated']
     counts['expected_answer_generation_rate'] = counts['expected_answers_generated'] / n if n else None
     counts['expected_answer_quality_coverage'] = counts['fully_scored_expected_answers'] / n if n and mode == 'live' else None
-    counts.update(delivery_breakdown(rows))
+    counts.update(delivery_breakdown(rows, contract_version=contract_version))
     counts['quality_scored_share_of_delivered_answers'] = (
         counts['fully_scored_answers'] / counts['answers_generated']
         if counts['answers_generated'] and mode == 'live' else None)

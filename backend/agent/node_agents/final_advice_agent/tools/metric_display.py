@@ -292,10 +292,20 @@ for (_name, _basis), _label in RATE_BASIS_LABEL.items():
     _LABEL_ALIASES.setdefault(_label, set()).add(_name)
     _STRICT_LABELS.add(_label)
 
+# Whitespace variants of the native rate labels have the same exact identity.
+# Keep the original strictness: a base rate cannot become a maximum rate.
+for _label, _names in list(_LABEL_ALIASES.items()):
+    if _label.endswith('금리') and len(_label) > 2 and _label[-3] != ' ':
+        _spaced = _label[:-2] + ' 금리'
+        _LABEL_ALIASES.setdefault(_spaced, set()).update(_names)
+        if _label in _STRICT_LABELS:
+            _STRICT_LABELS.add(_spaced)
+
 _LABEL_PATTERN = re.compile(
     r'(?<!\w)(?P<label>'
     + '|'.join(re.escape(label) for label in sorted(_LABEL_ALIASES, key=lambda x: (-len(x), x)))
-    + r')\s*(?:(?P<joiner>은|는|이|가|[:：=])\s*)?(?P<token>\[\[(?P<key>M[0-9]{4})(?::v)?\]\])'
+    + r')\s*(?:(?P<joiner>은|는|이|가|[:：=])\s*)?(?P<distribution>(?:각각|각)\s+)?'
+    r'(?P<token>\[\[(?P<key>M[0-9]{4})(?::v)?\]\])'
 )
 
 
@@ -326,7 +336,7 @@ def normalize_metric_labels(value, items, *, field, keep_matching=False):
             })
         # The token supplies the canonical label; remove only the redundant
         # directly attached label/particle, not surrounding meaning.
-        return match.group(0) if keep_matching else match.group('token')
+        return match.group(0) if keep_matching else (match.group('distribution') or '') + match.group('token')
     # Policy estimates are not payment confirmations. The current resolver
     # does not expose an independent verified public-disclosure status for M.
     # Reject only a directly attached affirmative label, not arbitrary prose.

@@ -230,3 +230,36 @@ def test_other_agent_legacy_aggregation_unchanged():
                     check('quality', 'quality')]}, old_policy)
     assert row['score'] == 100 and row['status'] == 'review_required'
     assert 'grading_status' not in row
+
+
+def test_metrics_config_uses_current_contract():
+    config = schema.load_metrics('final_advice_agent')
+    assert config['evaluation_contract'] == VERSION
+    row = classify({
+        'gold_status': 'approved',
+        'checks': [
+            check('source', 'grounding', True),
+            check('readability', 'quality'),
+        ],
+        'case_metrics': {},
+    }, config)
+    assert row['grading_status'] == 'incomplete'
+    assert row['observed_score'] == 100
+    assert row['score'] is None
+
+
+@pytest.mark.parametrize(
+    'contract', ['agent_eval.v9_1_composition', VERSION]
+)
+def test_completion_version_compatibility(contract):
+    config = {**POLICY, 'evaluation_contract': contract}
+    row = classify({
+        'gold_status': 'approved',
+        'checks': [
+            check('source', 'grounding', True),
+            check('quality', 'quality'),
+        ],
+        'case_metrics': {},
+    }, config)
+    assert row['grading_status'] == 'incomplete'
+    assert row['score'] is None

@@ -32,6 +32,12 @@ def fixture_coverage():
 
 
 def stub_source():
+    from importlib import import_module
+
+    # Load real dependencies before replacing modules with test doubles.
+    for name in ('semantic_contract', 'calculation_inputs', 'input_conditions'):
+        import_module('agent.node_agents.final_advice_agent.tools.' + name)
+
     builder = ModuleType('agent.node_agents.final_advice_agent.tools.response_builder')
     builder.make_context = lambda *_: fixture_context()
     presentation = ModuleType('agent.nodes.presentation')
@@ -42,6 +48,7 @@ def stub_source():
 
 def resolved_fixture():
     return SimpleNamespace(general=False, accepted={'keep': {}}, items={'M0001': {
+        'kind': 'M', 'context': {}, 'internal': {},
         'payload': {'source_task_id': 'keep', 'source_run_id': 'run_keep', 'scenario_id': 'keep',
                     'evidence_ref': 'calc:keep'}}})
 

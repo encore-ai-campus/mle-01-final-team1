@@ -8,6 +8,7 @@ from copy import deepcopy
 from ..common.judge import semantic_checks as common_semantic_checks
 from ..common.judge_evidence import normalize_judge_evidence, validate_evidence
 from ..common.metrics import check
+from .judge_reference_repair import repair_exact_prose, valid_item, visible_paths
 
 PROSE_PATH = re.compile(
     r'^/final_advice/(?:summary|sections/(?:0|[1-9][0-9]*)/(?:title|body)|warnings/(?:0|[1-9][0-9]*))$'
@@ -85,6 +86,7 @@ def audit_semantic_rows(rows, judge, actual, criteria):
         return pending, metadata
     result = []
     repaired_count = scope_review = invalid = 0
+    legacy_measured = original_invalid_items = repaired_items = total_items = 0
     for row in rows:
         c = byid[row['name']]
         rating = row.get('actual')
@@ -93,7 +95,20 @@ def audit_semantic_rows(rows, judge, actual, criteria):
                     and isinstance(rating.get('reason'), str))
         evidence, repaired = canonical_prose_evidence(observed, rating) if eligible else (None, False)
         prior_measured = row.get('status') in ('pass', 'fail') and row.get('score') is not None
-        recoverable = (row.get('status') == 'review' and row.get('note') == _INVALID_NOTE and repaired)
+        original = rating.get('evidence') if eligible else None
+        if isinstance(original, list):
+            total_items += len(original)
+            original_invalid_items += sum(not valid_item(observed, item) for item in original)
+        transport_rejected = row.get('status') == 'review' and row.get('note') == _INVALID_NOTE
+        legacy_ok = bool(eligible and evidence is not None and (prior_measured or (transport_rejected and repaired)))
+        legacy_measured += int(legacy_ok)
+        repair_mode = 'outer_actual_prefix' if repaired else None
+        if eligible and evidence is None and (prior_measured or transport_rejected):
+            evidence, count = repair_exact_prose(observed, original)
+            if evidence is not None and count:
+                repaired = True
+                repair_mode = 'exact_unique_prose_pointer'
+        recoverable = transport_rejected and repaired
         if eligible and evidence is not None and (prior_measured or recoverable):
             # The common rating is unchanged: rating 1 remains a half score/fail.
             value = {**rating, 'evidence': evidence}
@@ -103,8 +118,10 @@ def audit_semantic_rows(rows, judge, actual, criteria):
                            note='semantic judge: strict user-visible prose verified')
             if repaired:
                 graded['original_evidence'] = rating['evidence']
-                graded['evidence_repair'] = 'outer_actual_prefix'
+                graded['evidence_repair'] = repair_mode
                 repaired_count += 1
+                repaired_items += sum(a != b for a, b in zip(original, evidence))
+            graded['legacy_judge_score'] = rating['rating'] / 2 if legacy_ok else None
             result.append(graded)
         else:
             invalid += 1
@@ -120,14 +137,21 @@ def audit_semantic_rows(rows, judge, actual, criteria):
     metadata.update(judge_original_invalid_evidence_count=judge.get('judge_invalid_evidence_count', 0),
                     judge_invalid_evidence_count=invalid,
                     judge_evidence_repaired_count=repaired_count,
+                    judge_evidence_items=total_items, judge_original_invalid_items=original_invalid_items,
+                    judge_repaired_items=repaired_items, judge_legacy_measured_criteria=legacy_measured,
+                    judge_measured_criteria=len(result) - invalid, judge_pending_criteria=invalid,
                     judge_prose_scope_review_count=scope_review,
                     judge_status='review' if invalid else 'scored',
-                    judge_evidence_contract='final_advice_prose_pointer.v3')
+                    judge_evidence_contract='final_advice_prose_pointer.v5')
     return result, metadata
 
 
 def semantic_checks(case, actual, criteria, *, enabled, model=None, guidance=None):
     # One existing common call; no retry, no duplicate input or external lookup.
+    paths = visible_paths(actual)
+    # No duplicated answer text; copy only an existing exact pointer.
+    if enabled and paths:
+        guidance = (guidance or '') + '\nCopy a pointer verbatim and quote a contiguous exact substring of that leaf. Do not JSON-encode the quote text. Available pointers: ' + ', '.join(paths)
     rows, metadata = common_semantic_checks(case, actual, criteria, enabled=enabled,
                                            model=model, guidance=guidance)
     return audit_semantic_rows(rows, metadata, actual, criteria)
