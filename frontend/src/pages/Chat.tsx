@@ -501,7 +501,15 @@ export default function Chat() {
 
   const last = [...msgs]
     .reverse()
-    .find(m => m.role === 'bot' && m.result)
+    .find(m => {
+      if (m.role !== 'bot' || !m.result) return false
+      const isRestrictedFollowup =
+        m.result.consultation_id === session.current &&
+        (m.request?.clarificationReply || !!Object.keys(m.request?.answers || {}).length) &&
+        ['PRIVATE_INFORMATION_REQUEST', 'INTERNAL_INSTRUCTION_REQUEST', 'INPUT_GUARDRAIL_CHECK_FAILED']
+          .includes(m.result.error_code || '')
+      return !isRestrictedFollowup
+    })
     ?.result
 
   const pending =

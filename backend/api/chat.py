@@ -261,12 +261,17 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     409,
                     '먼저 상담 정보를 확인해 주세요.'
                 )
-            elif not body.clarification_reply and not body.answers:
-                # This shared route also handles requests that stop before LangGraph.
+            else:
+                # Check free text and structured answer strings before processing the turn.
                 input_guardrail_code = None
                 try:
                     input_guardrail_code = input_safety_violation(question)
-                    if input_guardrail_code is None and is_unsupported_loan_search(question):
+                    for fields in body.answers.values():
+                        for value in fields.values():
+                            if input_guardrail_code is None and isinstance(value, str):
+                                input_guardrail_code = input_safety_violation(value)
+                    if (input_guardrail_code is None and not body.clarification_reply
+                            and not body.answers and is_unsupported_loan_search(question)):
                         input_guardrail_code = 'UNSUPPORTED_LOAN_SEARCH'
                 except Exception:
                     input_guardrail_code = 'INPUT_GUARDRAIL_CHECK_FAILED'
