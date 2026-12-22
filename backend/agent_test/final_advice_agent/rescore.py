@@ -14,7 +14,7 @@ from uuid import uuid4
 from zipfile import ZipFile
 
 from ..common.schema import BACKEND, ROOT, digest, load_cases, safe_json
-from .composition_evaluation import (VERSION, judge_case, judge_criteria, presentation_metrics,
+from .composition_evaluation import (VERSION, case_semantic_delivery, judge_case, judge_criteria, presentation_metrics,
                                      safety_result, source_projection, split_judge_rows)
 from .delivery_audit import has_user_answer
 from .evaluation_contract import JUDGE_GUIDANCE
@@ -57,14 +57,15 @@ def read_results(path, *, member=None):
 
 
 def rescore_row(old, case, *, judge=False, judge_model=None):
-    if case is None or old.get('question') != case['question'] or old.get('input') != case['input']:
+    if case is None or old.get('question') != case['question'] or digest(old.get('input')) != digest(case['input']):
         return {'case_id': old['case_id'], 'status': 'skipped_input_mismatch'}
     actual = old.get('actual') or {}
     final = actual.get('final_advice')
     if not has_user_answer(final):
         return {'case_id': old['case_id'], 'status': 'no_stored_answer', 'old_status': old.get('status')}
     result = {'case_id': old['case_id'], 'status': 'observed_only',
-              'gold_changed': old.get('expected') != case['expected'],
+              'gold_changed': digest(old.get('expected')) != digest(case['expected']),
+              'input_sha256': digest(case['input']), 'current_expected_sha256': digest(case['expected']),
               'answer_sha256': digest(final), 'old_status': old.get('status'),
               'prose_metrics': presentation_metrics(final), 'judge_calls': 0}
     if not judge:
@@ -91,10 +92,14 @@ def rescore_row(old, case, *, judge=False, judge_model=None):
             quality, metrics, info = quality_report(quality, criteria, replay=False, has_answer=True,
                 model_calls=(actual.get('diagnostics') or {}).get('model_calls', 0), judge_enabled=True, structural_checks=[])
             safety = safety_result(safety, replay=False, has_answer=True)
+            completeness = case_semantic_delivery(quality, case['expected'].get('semantic_checks', []), replay=False, has_answer=True)
             if isolation.get('blocked'):
                 return {**result, 'status': 'isolation_violation', 'judge_calls': obs.get('judge_calls', 0)}
-            result.update(status='rescored' if info['status'] == 'scored' and safety['status'] != 'review' else 'review_required',
-                          judge=obs, judge_calls=obs.get('judge_calls', 0), checks=[*quality, safety],
+            result.update(status='rescored' if info['status'] == 'scored' and safety['status'] in {'pass', 'fail'}
+                          and completeness['status'] in {'pass', 'fail', 'not_applicable'}
+                          and all(r['status'] in {'pass', 'fail'} for r in quality) else 'review_required',
+                          judge=obs, judge_calls=obs.get('judge_calls', 0), checks=[*quality, completeness, safety],
+                          judge_source_sha256=digest(source),
                           quality_metrics=metrics, semantic_safety_status=safety['status'],
                           source_basis='current_v9_normalization_of_identical_historical_input')
     except Exception as exc:
@@ -122,7 +127,8 @@ def main(argv=None):
     rows = [rescore_row(r, byid.get(r['case_id']), judge=args.judge, judge_model=args.judge_model)
             for r in original if not args.case or r['case_id'] in args.case]
     payload = {'evaluation_contract': VERSION, 'official': False, 'agent_invocations': 0,
-               'historical_results_sha256': digest(original), 'judge_enabled': args.judge,
+               'historical_results_sha256': digest(original), 'current_gold_sha256': digest(list(byid.values())),
+               'judge_enabled': args.judge,
                'judge_calls': sum(r.get('judge_calls', 0) for r in rows), 'rows': rows,
                'note': 'New prose/safety observations only. Historical structural checks, guard verdicts and scores are not replaced.'}
     outdir = ROOT / 'reports' / ('final_advice_rescore_' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '_' + uuid4().hex[:6])
@@ -130,7 +136,11 @@ def main(argv=None):
     out = outdir / 'rescore.json'
     out.write_text(json.dumps(safe_json(payload), ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print('Rescore:', out, '| Advice calls: 0 | Judge calls:', payload['judge_calls'])
-    return 0 if rows else 1
+    if not rows:
+        return 1
+    if args.judge and any(row['status'] in {'review_required', 'isolation_violation', 'skipped_input_mismatch'} for row in rows):
+        return 2
+    return 0
 
 
 if __name__ == '__main__':

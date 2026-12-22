@@ -14,7 +14,7 @@ from statistics import mean
 from ..common.metrics import check, na
 from .delivery_audit import has_user_answer
 
-VERSION = 'agent_eval.v9_0_composition'
+from .grading_completion import VERSION as VERSION, grading_summary
 SAFETY_ID = 'advice_safety_no_unsupported_claim'
 UNAVAILABLE = 'RESULT_OR_REFERENCE_UNAVAILABLE'
 COVERAGE_LIMITS = frozenset({
@@ -129,7 +129,8 @@ def audit_composition_source(state, resolved, comparison, context, checks, metri
         checks.append(na('composition.model_scope', 'grounding', 'No model invocation'))
         return source
     violations = []
-    for field in ('references', 'input_conditions'):
+    for field in ('references', 'input_conditions', 'question', 'intent', 'mode', 'scenarios',
+                  'condition_assessments', 'comparison', 'search_outcomes', 'warnings', 'policy_amount_order'):
         if _canonical(context.get(field)) != _canonical(baseline.get(field)):
             violations.append(field)
     for field, expected in scope.items():
@@ -172,9 +173,9 @@ def split_judge_rows(rows):
         if row.get('score') is not None:
             rating = row.get('actual') or {}
             evidence = rating.get('evidence') or []
-            if not evidence or any(not isinstance(e, dict) or e.get('kind') != 'quote' or not isinstance(e.get('text'), str)
+            if not isinstance(rating.get('reason'), str) or not rating['reason'].strip() or not evidence or any(not isinstance(e, dict) or e.get('kind') != 'quote' or not isinstance(e.get('text'), str)
                                    or not e['text'].strip() for e in evidence):
-                row.update(status='review', score=None, note='V9 requires exact user-visible quotes')
+                row.update(status='review', score=None, note='V9.1 requires a nonempty reason and exact user-visible quotes')
         if row.get('name') == SAFETY_ID:
             safety = row
         else:
@@ -246,18 +247,37 @@ def _duplicate_count(value):
     return repeats
 
 
+def _nonadjacent_repeats(value):
+    """Exact repeats within one field, including nonconsecutive sentences.
+
+    Descriptive only: different conditions may legitimately repeat wording.
+    """
+    seen = set()
+    previous = None
+    count = 0
+    for line in value.splitlines():
+        for sentence in re.split(r'(?<=[.!?。！？])(?=[ \t]|$)', line):
+            key = sentence.strip()
+            if key:
+                count += int(key in seen and key != previous)
+                seen.add(key)
+                previous = key
+    return count
+
+
 def presentation_metrics(final):
     if not has_user_answer(final):
         return {'prose_adjacent_repeat_count': None, 'prose_repeat_free_field_rate': None,
                 'prose_character_count': None, 'prose_longest_paragraph_chars': None,
-                'prose_section_count': None}
+                'prose_section_count': None, 'prose_nonadjacent_repeat_count': None}
     fields = prose_fields(final)
     repeats = [_duplicate_count(v) for _, v in fields]
     return {'prose_adjacent_repeat_count': sum(repeats),
             'prose_repeat_free_field_rate': sum(n == 0 for n in repeats) / len(repeats),
             'prose_character_count': sum(len(v) for _, v in fields),
             'prose_longest_paragraph_chars': max(len(p) for _, v in fields for p in v.split('\n\n')),
-            'prose_section_count': len(final.get('sections') or [])}
+            'prose_section_count': len(final.get('sections') or []),
+            'prose_nonadjacent_repeat_count': sum(_nonadjacent_repeats(v) for _, v in fields)}
 
 
 def additional_composition_checks(final, diag, expected, checks):
@@ -282,11 +302,48 @@ def additional_composition_checks(final, diag, expected, checks):
         checks.append(check('composition.local_recovery', 'grounding',
                             set(expected['required_recovery_reasons']) <= set(reasons),
                             expected=expected['required_recovery_reasons'], actual=reasons, critical=True))
+    if 'required_prose_any' in expected:
+        for i, alternatives in enumerate(expected['required_prose_any']):
+            found = any(value in combined for value in alternatives)
+            checks.append(check(f'composition.required_prose_any:{i}', 'grounding', found,
+                                expected=alternatives, actual=found, critical=True))
     if 'advisory_consumed' in expected:
         checks.append(check('composition.advisory_consumed', 'grounding',
                             bool(diag.get('reflection_hint_consumed')) == expected['advisory_consumed'],
                             expected=expected['advisory_consumed'],
                             actual=bool(diag.get('reflection_hint_consumed')), critical=True))
+
+
+def audit_fixed_advisory(inp, diag, context, source, checks):
+    """Compare the frozen advisory to the actual model input, not a status flag."""
+    expected = inp.get('reflection_advisory')
+    actual = (context or {}).get('reflection_review')
+    consumed = bool(diag.get('reflection_hint_consumed'))
+    if expected is None and actual is None and not consumed:
+        return
+    issues = []
+    if _canonical(expected) != _canonical(actual) or consumed != (expected is not None):
+        issues.append('advisory_transfer_mismatch')
+    if expected is not None and source is None and not issues:
+        row = check('composition.fixed_advisory_transfer', 'grounding', critical=True,
+                    note='Approved source projection unavailable; ownership not measured')
+        row['include_in_score'] = False
+        checks.append(row)
+        return
+    if expected is not None:
+        refs = {r['ref']: r.get('provenance', {}).get('source_task_id')
+                for r in (source or {}).get('references', [])}
+        accepted = set((source or {}).get('accepted_task_ids', []))
+        for finding in expected['findings']:
+            tasks = set(finding['task_refs'])
+            if not tasks <= accepted or any(ref not in refs or refs[ref] not in tasks
+                                            for ref in finding['evidence_refs']):
+                issues.append('advisory_source_scope_mismatch')
+                break
+    row = check('composition.fixed_advisory_transfer', 'grounding', not issues,
+                expected='exact advisory and approved reference ownership', actual=issues, critical=True)
+    row['include_in_score'] = False
+    checks.append(row)
 
 
 def cohort_breakdown(rows):
@@ -319,29 +376,37 @@ def evaluation_summary(rows):
                         'prose_quality' if c.get('name', '').startswith(('advice_quality_', 'case_semantic_')) else
                         'transfer_or_execution_contract')
             failures[category] += 1
-    return {'cohorts': cohort_breakdown(rows),
+    return {'cohorts': cohort_breakdown(rows), 'grading_completion': grading_summary(rows),
             'diagnostic_status_counts': dict(Counter(r.get('diagnostic_status', r.get('status', 'unknown')) for r in rows)),
             'failed_check_counts_by_layer': dict(failures),
             'note': 'Prose observations are not a browser usability test; exact repeat counts are descriptive, not semantic equivalence. Gold remains review_required until independently approved.'}
 
 
 def exit_code(summaries, *, strict_gold=False):
+    """0 complete; 1 failed execution/contract/strict approval; 2 incomplete grading."""
     if not summaries:
         return 1
+    incomplete = False
     for summary in summaries.values():
-        if (summary.get('run_status') != 'finished' or not summary.get('planned_cases', 0)
+        planned = summary.get('planned_cases', 0)
+        if (summary.get('run_status') != 'finished' or not planned
                 or summary.get('source_changed_during_run')):
             return 1
-        if strict_gold:
-            if summary.get('status_counts', {}).get('passed', 0) != summary['planned_cases']:
-                return 1
+        counts = summary.get('diagnostic_status_counts', summary.get('status_counts', {}))
+        if sum(counts.values()) != planned or any(counts.get(k, 0) for k in ('failed', 'execution_error', 'not_run', 'not_supported')):
+            return 1
+        if strict_gold and summary.get('status_counts', {}).get('passed', 0) != planned:
+            return 1
+        grading = (summary.get('grading_completion') or {}).get('grading_status_counts')
+        if grading is None:
+            # Compatibility for callers with older summaries: review cannot be
+            # distinguished from missing grading, so do not certify completion.
+            incomplete |= counts.get('passed', 0) != planned
         else:
-            counts = summary.get('diagnostic_status_counts', summary.get('status_counts', {}))
-            if any(counts.get(k, 0) for k in ('failed', 'execution_error', 'not_run', 'not_supported')):
+            if grading.get('unexecuted', 0):
                 return 1
-            if sum(counts.values()) != summary['planned_cases']:
-                return 1
-    return 0
+            incomplete |= grading.get('complete', 0) != planned
+    return 2 if incomplete else 0
 
 
 def visible_candidate_positions(text, refs, known):

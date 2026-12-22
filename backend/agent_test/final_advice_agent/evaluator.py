@@ -13,7 +13,7 @@ from .quality_audit import add_quality_criteria, quality_report
 from .roadmap_metric_sources import fund_metric_source_rows
 from .evaluation_contract import JUDGE_GUIDANCE
 from .delivery_audit import delivery_metrics, has_user_answer, presence_check
-from .composition_evaluation import (additional_composition_checks, case_semantic_delivery, judge_case as scoped_judge_case,
+from .composition_evaluation import (additional_composition_checks, audit_fixed_advisory, case_semantic_delivery, judge_case as scoped_judge_case,
                                      judge_criteria, presentation_metrics, safety_result, split_judge_rows,
                                      visible_candidate_positions)
 
@@ -198,8 +198,7 @@ def _additional_gold_checks(final, diag, context, exp, checks, metrics, *, check
     """
     def subset(item, rule):
         return isinstance(item, dict) and all(
-            key in item and item[key] == value
-            and (not isinstance(value, bool) or type(item[key]) is bool)
+            key in item and same(item[key], value)
             for key, value in rule.items())
 
     sections = final.get('sections') or []
@@ -311,6 +310,7 @@ def run(case, opts):
     metrics.update(presentation_metrics(final))
     contract_audit = audit_final_advice(input_snapshot, out, drafts, model.context,
                                         general=inp.get('general', False), checks=checks, metrics=metrics)
+    audit_fixed_advisory(inp, diag, model.context, contract_audit.get('judge_source'), checks)
     log.emit('advice.contract_audit', 'process', data=contract_audit,
              message='Final Advice output guard and evidence audit', source='returned_record')
     for path, value in exp.get('output_paths', {}).items():
@@ -353,8 +353,7 @@ def run(case, opts):
     sem, quality_metrics, quality_evaluation = quality_report(
         sem, criteria, replay=replay, has_answer=has_answer, model_calls=model.calls,
         judge_enabled=opts.judge, structural_checks=structural_checks)
-    # Case-specific semantic safety checks remain critical gates and retain their
-    # own scores, but do not multiply the common prose composite weight.
+    # Case-specific completeness remains a separate gate, not extra quality weight.
     for row in sem:
         if row['name'] in {c['id'] for c in exp.get('semantic_checks', [])}:
             row['include_in_score'] = False

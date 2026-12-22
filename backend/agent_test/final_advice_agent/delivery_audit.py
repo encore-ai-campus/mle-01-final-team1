@@ -128,7 +128,7 @@ def delivery_breakdown(rows):
                 judge[key] += obs[key]
         if obs.get('judge_status') in ('review', 'error', 'unavailable'):
             judge['cases_' + obs['judge_status']] += 1
-    return {'contract_version': 'agent_eval.v9_0_composition',
+    return {'contract_version': 'agent_eval.v9_1_composition',
             'delivery_outcomes': dict(outcomes),
             'unexecuted_by_expectation': dict(unexecuted_by_expectation),
             'attempted_expected_answer_cases': attempted_expected_answers,
