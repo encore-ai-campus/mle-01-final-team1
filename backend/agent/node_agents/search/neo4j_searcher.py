@@ -21,8 +21,9 @@ from .amount_limits import explicit_limits
 from .catalog_conditions import capture_catalog_conditions
 from .validation import filter_and_order, enrich_policy_benefits
 from .retrieval_stability import (
-    VERIFIED_NATIONWIDE_POLICIES, balanced_pool, known_benefit_conflict, order_policy_hits,
-    profile_sido, region_info, required_benefits_confirmed, use_policy_benefit_priority, validate_region_codebook,
+    VERIFIED_NATIONWIDE_POLICIES, balanced_pool, known_benefit_conflict, local_only_policy, order_policy_hits,
+    profile_sido, region_info, required_benefits_confirmed, residence_unknown, use_policy_benefit_priority,
+    validate_region_codebook,
 )
 
 EMBEDDING_MODEL = 'text-embedding-3-small'
@@ -685,7 +686,9 @@ class Neo4jSearcher:
         # Compare a bounded batch of relevant recommendations before applying the result limit.
         has_region=bool(self.region_codebook and profile_sido(profile,self.region_codebook))
         has_constraints=bool(spec.get('review_constraints'))
-        deeper=has_region or has_constraints
+        unknown_residence=residence_unknown(profile,spec)
+        # 지역 한정 정책을 빼면 같은 수의 상세 조회로 채워지는 후보가 줄어 더 읽는다.
+        deeper=has_region or has_constraints or unknown_residence
         compare_benefits=use_policy_benefit_priority(spec)
         for pool in (50,100):
             rows=self._run(POLICY_VECTOR,index=VECTOR_INDEX,pool=pool,vector=vector)
@@ -726,6 +729,10 @@ class Neo4jSearcher:
                     if snapshot is not None: full[HIT_KEY] = snapshot
                     enrich_policy_benefits(full)
                     if known_benefit_conflict(full,spec): continue
+                    # 사는 곳을 모르면 지역 한정 정책은 신청할 수 있는지부터 알 수 없어 추천 후보에서 뺀다.
+                    if unknown_residence and local_only_policy(full['key_attributes'],pid):
+                        if 'POLICY_LOCAL_SKIPPED_RESIDENCE_UNKNOWN' not in warnings: warnings.append('POLICY_LOCAL_SKIPPED_RESIDENCE_UNKNOWN')
+                        continue
                     info=region_info(full['key_attributes'].get('region_codes',[]),profile,self.region_codebook,policy_id=pid)
                     if info:
                         full['key_attributes']['region_match']=info

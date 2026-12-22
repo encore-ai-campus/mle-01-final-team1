@@ -24,11 +24,18 @@ def product(pid, kind='savings', rate=4.0, term=12):
             'options':[{'rate_option_id':pid+':'+str(term),'base_rate':rate,'base_rate_basis':'advertised_base_rate','term_months':term}]}
 
 
-def policy(pid, score, region='local-b', benefit='일반 지원 내용'):
+# 지역을 지정하지 않은 고정 정책은 전국형(적용 지역 200곳 이상)이다. 사용자 지역을 모르면
+# 지역 한정 정책은 추천 후보에서 빠지므로, 지역과 무관한 기능 테스트가 그 규칙에 걸리지 않게 한다.
+NATIONWIDE_REGIONS=[f'nation-{i:03d}' for i in range(200)]
+# 'local-a'(종로구 1곳) 정책을 쓰는 테스트의 사용자 지역.
+JONGNO={'basic_profile':{'age':25,'region_sido':'서울','region_sigungu':'종로구'},'financial_profile':{}}
+
+
+def policy(pid, score, region=None, benefit='일반 지원 내용'):
     row={'id':pid,'name':pid,'age_limit_flag':'Y','min_age':19,'max_age':34,
          'application_start_date':'2026-01-01','application_end_date':'2026-12-31','score':score}
     detail={**row,'evidence':[],'benefits':[{'benefit':{'benefit_id':pid+':1','description':benefit},'evidence':[]}],
-            'regions':[region],'institutions':['Fixture Institution']}
+            'regions':NATIONWIDE_REGIONS if region is None else [region],'institutions':['Fixture Institution']}
     return row,detail
 
 
@@ -170,7 +177,7 @@ def test_policy_review_uses_citable_refs_without_losing_output_provenance():
         assert len(ctx['hits'][0]['evidence_refs'])<100
         return review_all(ctx)
     agent=fixed_agent(build_policy_agent,search,review)
-    result=agent.invoke(payload('policy',{'mode':'recommendations','semantic_query':'주거 지원'},limit=1))
+    result=agent.invoke(payload('policy',{'mode':'recommendations','semantic_query':'주거 지원'},limit=1,profile=JONGNO))
     assert result['status']=='completed',result
     assert len(result['data']['candidates'][0]['evidence_refs'])>3000
 
@@ -224,7 +231,7 @@ def test_policy_review_trims_lowest_ranked_hits_instead_of_failing_on_size():
     def review(ctx):
         seen.append([h['source_id'] for h in ctx['hits']]); assert ctx['review_limit']==len(ctx['hits'])
         return review_all(ctx)
-    result=fixed_agent(build_policy_agent,search,review).invoke(payload('policy',{'mode':'recommendations','semantic_query':'주거 지원'},limit=3))
+    result=fixed_agent(build_policy_agent,search,review).invoke(payload('policy',{'mode':'recommendations','semantic_query':'주거 지원'},limit=3,profile=JONGNO))
     assert result['status']=='completed',result
     assert seen==[['policy-a','policy-b']]
     assert [c['policy_id'] for c in result['data']['candidates']]==['policy-a','policy-b']
@@ -473,3 +480,76 @@ def test_fact_field_completion_leaves_id_and_record_targets_unchanged():
     assert _complete_fact_fields(named)['fact_fields']==['rate_options','product_name']
     rec={'mode':'recommendations','product_types':['savings']}
     assert _complete_fact_fields(rec) is rec
+
+
+def test_policy_for_organizations_is_dropped_only_with_grounded_quote():
+    # 채용 기업에 지급하는 지원금, 기관 설치·운영 사업은 개인 추천이 아니다(2·3차 평가에서 반복 선택).
+    # 선택기가 기업·기관으로 판단해도 근거 인용이 원문에 없으면 쓰지 않고 후보를 유지한다.
+    db=FakeNeo4j(policies=[policy('policy-a',0.9,'local-a','중소기업에 신규채용시 1인당 월 70만원 지급'),
+                           policy('policy-b',0.8,'local-a','청년 본인에게 월세 20만원 지원'),
+                           policy('policy-c',0.7,'local-a','청년 취업 상담 제공')],book=BOOK)
+    def review(ctx):
+        def applicant(h):
+            ref=next(t['evidence_ref'] for t in h['review_text'] if '지급' in t['text'] or '지원' in t['text'] or '제공' in t['text'])
+            return {'policy-a':{'type':'organization','quote':'중소기업에 신규채용시','evidence_ref':ref},
+                    'policy-b':{'type':'individual','quote':'청년 본인에게','evidence_ref':ref},
+                    'policy-c':{'type':'organization','quote':'원문에 없는 문구','evidence_ref':ref}}[h['source_id']]
+        return {'mode':'recommendations','needed_fields':[],'selected':[
+            {'source_id':h['source_id'],'reason':'fixture','review_checks':[],'constraint_checks':[],'applicant':applicant(h)}
+            for h in ctx['hits']]}
+    result=fixed_agent(build_policy_agent,db,review).invoke(payload('policy',{'mode':'recommendations','semantic_query':'청년 지원'},limit=3,profile=JONGNO))
+    assert result['status']=='completed',result
+    assert [c['policy_id'] for c in result['data']['candidates']]==['policy-b','policy-c']
+    assert 'APPLICANT_NOT_INDIVIDUAL' in result['warnings']
+
+
+def test_policy_selector_schema_requires_applicant_but_product_schema_does_not():
+    from agent.node_agents.search.selector import POLICY_SCHEMA, SCHEMA
+    policy_item=POLICY_SCHEMA['properties']['selected']['items']; product_item=SCHEMA['properties']['selected']['items']
+    assert 'applicant' in policy_item['required'] and policy_item['properties']['applicant']['properties']['type']['enum']==['individual','organization','unclear']
+    assert 'applicant' not in product_item['properties'] and 'applicant' not in product_item['required']
+
+
+def test_local_policies_are_skipped_only_when_residence_is_unknown():
+    # 사는 곳을 모르면 지역 한정 정책(적용 지역 200곳 미만)은 신청 가능 여부를 알 수 없어 후보에서 뺀다.
+    # 지역을 알면 지금처럼 지역 정책도 후보에 남는다.
+    db=FakeNeo4j(policies=[policy('local',0.99,'local-a'),policy('nationwide',0.9)],book=BOOK)
+    spec={'mode':'recommendations','semantic_query':'청년 지원'}
+    unknown=db(request('policy',spec))
+    assert [h['source_id'] for h in unknown['hits']]==['nationwide']
+    assert 'POLICY_LOCAL_SKIPPED_RESIDENCE_UNKNOWN' in unknown['warnings']
+    known=db(request('policy',spec,profile=JONGNO))
+    assert {h['source_id'] for h in known['hits']}=={'local','nationwide'}
+    assert 'POLICY_LOCAL_SKIPPED_RESIDENCE_UNKNOWN' not in known['warnings']
+
+
+def test_recovery_merges_new_candidates_instead_of_dropping_the_first_result():
+    # 재계획 전후 결과 중 하나만 고르면, 버린 쪽에만 있던 후보(정답 포함)를 잃었다.
+    # 추천 모드에서는 첫 결과를 앞에 두고 재계획에서 새로 찾은 후보만 한도까지 붙인다.
+    from agent.supervisor.candidate_budget import validate_candidate_output
+    from agent.contracts.search_spec import delegate_spec
+    db=FakeNeo4j(policies=[policy('policy-a',0.9),policy('policy-b',0.8),policy('policy-c',0.7)])
+    def search(req):
+        found=db(req); found['outcome']='partial'  # 검토 후보가 잘려 후보가 모자란 상황
+        return found
+    picks=iter([['policy-a'],['policy-a','policy-b']])
+    def review(ctx):
+        chosen=next(picks)
+        return {'mode':'recommendations','needed_fields':[],'selected':[
+            {'source_id':h['source_id'],'reason':'fixture','review_checks':[],'constraint_checks':[]} for h in ctx['hits'] if h['source_id'] in chosen]}
+    def planner(domain,question,*,objective=None,request=None,feedback=None):
+        query='청년 지원' if feedback is None else '청년 지원 정책'
+        return {'search_specs':[{'mode':'recommendations','semantic_query':query}],'supplied_profile':{},'clarification':''}
+    agent=build_policy_agent(search,selector=review,planner=planner); agent.today=lambda:date.fromisoformat(AS_OF)
+    request=delegate_spec('policy',{'mode':'recommendations'})
+    out=agent.invoke({**payload('policy',{'mode':'recommendations','semantic_query':'청년 지원'}),'search_spec':request})
+    assert out['status']=='completed',out
+    assert [c['policy_id'] for c in out['data']['candidates']]==['policy-a','policy-b']
+    assert [c['rank'] for c in out['data']['candidates']]==[1,2]
+    meta=out['data']['search_meta']
+    assert meta['selected_count']==2 and meta['plan_source']=='agent_model' and meta['recovery_spec']['semantic_query']=='청년 지원 정책'
+    assert 'SEARCH_SELF_RECOVERY_MERGED' in out['warnings'] and 'SEARCH_SELF_RECOVERED' not in out['warnings']
+    assert set(out['data']['candidates'][1]['evidence_refs'])<=set(out['evidence_refs'])
+    task={'task_id':'test-task','run_id':'test-run','scenario_id':None,'agent':'policy','depends_on':[],
+          'search_spec':request,'candidate_limit':3,'fact_limit':None}
+    validate_candidate_output(task,out)

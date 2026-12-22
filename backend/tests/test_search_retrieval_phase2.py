@@ -325,6 +325,21 @@ class SearchRetrievalTests(unittest.TestCase):
         self.assertEqual(len(read), r.LOCAL_VECTOR_POOL + r.base.POLICY_DETAIL_MAX)
         self.assertEqual(sum(pid.startswith('vec-') for pid in read), r.base.POLICY_DETAIL_MAX)
 
+    def test_hybrid_skips_local_policies_when_residence_is_unknown(self):
+        # 사용자 지역도 계획의 대상 지역도 없으면 지역 한정 정책은 후보에서 빠진다(전국형은 200곳 이상).
+        searcher = r.Phase2Neo4jSearcher(None)
+        nationwide = [f'n{i:03d}' for i in range(200)]
+        rows, details = self._policy_rows(('local-only', ['28185']), ('nationwide', nationwide))
+        spec = normalize_spec('policy', {'mode': 'recommendations', 'semantic_query': '청년 지원',
+                                         'retrieval': {'strategy': 'hybrid', 'keywords': {'preferred': ['청년']}}})
+        request = {**self._hybrid_request(), 'search_spec': spec}
+        with patch.object(searcher, '_lexical_rows', return_value=([], False, [])), \
+             patch.object(searcher, '_vector_rows', return_value=(rows, False)), \
+             patch.object(searcher, '_run', return_value=details):
+            hits, _, _, warnings = searcher._policy_lexical(request, 'hybrid')
+        self.assertEqual([h['source_id'] for h in hits], ['nationwide'])
+        self.assertIn('POLICY_LOCAL_SKIPPED_RESIDENCE_UNKNOWN', warnings)
+
     def test_local_vector_channel_failure_keeps_other_results(self):
         searcher = self._yeonsu_searcher()
         rows, details = self._policy_rows(('startup-yeonsu', ['28185']))

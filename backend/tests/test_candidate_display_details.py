@@ -128,7 +128,7 @@ def test_integration_product_search_candidate_only_same_core_and_db_llm_counts(m
 
 def test_integration_policy_search_same_review_scope_and_display_fields():
     from test_search_agent_stability import FakeNeo4j, policy, payload, fixed_agent, review_all, build_policy_agent
-    row,detail=policy('policy-a',0.9,'local-a');detail['display_properties']={'submission_document':'신분증','screening_method':'서류 심사'}
+    row,detail=policy('policy-a',0.9);detail['display_properties']={'submission_document':'신분증','screening_method':'서류 심사'}
     calls=[]
     def review(ctx):
         calls.append(ctx); assert all(HIT_KEY not in h for h in ctx['hits']);return review_all(ctx)

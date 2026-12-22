@@ -21,7 +21,10 @@ search_spec.review_constraints의 각 필수 조건을 확인한다. constraint_
 공시 조건에 맞는 후보 비교·추천 자체는 개인 자격이 미확인이어도 기존 needs_check와 실제 근거를 사용해 조건부로 진행한다. 명시적인 확정 자격/승인 판단 또는 요구 필수 조건 때문에 실제로 유의미한 후보를 제공할 수 없는 경우에만 needs_input 및 비어 있는 허용 프로필 필드를 최대 3개 반환한다. 이미 제공된 상담 값이나 조회된 프로필을 다시 묻지 않는다. 필수 조건 검증과 ineligible 제외는 그대로 유지한다. 나이 확인이 정말 필수이고 age가 없다면 basic_profile.birth_date를 요청한다. age는 View 전용이다.
 reason은 해당 자료와 목적의 관련성만 350자 이내로 설명한다. 새 수치·자격 보장·계산 결과를 쓰지 않는다.
 """
-POLICY = "정책 담당: 신청 기간, 연령·지역·가구·소득의 자격 및 지원 혜택을 중심으로 선택한다. 정책 출처의 청년 적금, 정책대출은 정책 혜택으로 조사한다. 정부 매칭지원금과 금융기관 계약금리를 구분한다. 지원금 적립과 실제 지급 시점, 최대 지원액과 개인 수혜액, 대출 원금과 지원금을 혼동하지 않는다."
+POLICY = ("정책 담당: 신청 기간, 연령·지역·가구·소득의 자격 및 지원 혜택을 중심으로 선택한다. 정책 출처의 청년 적금, 정책대출은 정책 혜택으로 조사한다. 정부 매칭지원금과 금융기관 계약금리를 구분한다. 지원금 적립과 실제 지급 시점, 최대 지원액과 개인 수혜액, 대출 원금과 지원금을 혼동하지 않는다.\n"
+          "선택한 각 후보의 applicant에 지원을 신청하고 받는 주체를 적는다. 지원금·컨설팅·사업비를 기업·기관·단체가 받거나(예: 채용한 기업에 지급, 기업당 지원), 기관·시설의 설치·운영 사업이면 organization이다. "
+          "청년 개인이 직접 신청해 지원·서비스를 받으면 individual, 원문으로 판단할 수 없으면 unclear이다. organization과 individual은 그 판단의 근거가 되는 review_text 원문 또는 정책명의 정확한 부분 인용을 quote에, 해당 evidence_ref를 넣는다. "
+          "organization으로 확인된 후보는 서버가 개인 추천에서 제외한다.")
 PRODUCT = "상품 담당: 예금·적금·대출 등의 계약, 가입 조건, 공시 기준일, 기간, 납입과 금리 옵션을 구분한다. 기본/최고/평균 금리를 구분하고 우대를 보장하지 않는다. 해지 이율은 원문 자료만 사용한다. 계산은 Fund 담당이다."
 SCHEMA = {"type":"object", "additionalProperties":False, "properties":{
     "mode":{"type":"string", "enum":["recommendations","no_match","needs_input"]},
@@ -33,6 +36,16 @@ SCHEMA = {"type":"object", "additionalProperties":False, "properties":{
                       "constraint_checks":{"type":"array","items":{"type":"object","additionalProperties":False,"properties":{"index":{"type":"integer"},"status":{"type":"string","enum":["matched","not_matched","unknown"]},"quote":{"type":"string"},"evidence_ref":{"type":"string"}},"required":["index","status","quote","evidence_ref"]}}},"required":["source_id","reason","review_checks","constraint_checks"]}},
     "needed_fields":{"type":"array","items":{"type":"string"}}},
     "required":["mode","selected","needed_fields"]}
+# 정책 후보는 신청 주체를 함께 받는다. 프롬프트 규칙 문장으로는 기업·기관 대상 사업을
+# 걸러내지 못해(2·3차 시도), 판단을 출력 항목으로 받고 제외는 서버가 근거를 확인해 한다.
+APPLICANT = {"type":"object","additionalProperties":False,
+             "properties":{"type":{"type":"string","enum":["individual","organization","unclear"]},
+                           "quote":{"type":"string"},"evidence_ref":{"type":"string"}},
+             "required":["type","quote","evidence_ref"]}
+POLICY_SCHEMA = json.loads(json.dumps(SCHEMA))
+_POLICY_ITEM = POLICY_SCHEMA["properties"]["selected"]["items"]
+_POLICY_ITEM["properties"]["applicant"] = APPLICANT
+_POLICY_ITEM["required"] = [*_POLICY_ITEM["required"], "applicant"]
 
 
 class LiveReviewError(RuntimeError):
@@ -102,7 +115,7 @@ class OpenAISelector:
                 input_data['repair_instruction']='원래 검색 조건과 근거를 보존하고 기존 후보 ID만 사용하여 반환 형식을 교정한다.'
             body = {"model":self.model,"instructions":instructions,
                     "input":json.dumps(input_data,ensure_ascii=False,default=str,separators=(",",":")),
-                    "tools":[{"type":"function","name":"select_search_results","description":"선별 결과만 반환", "parameters":SCHEMA,"strict":True}],
+                    "tools":[{"type":"function","name":"select_search_results","description":"선별 결과만 반환", "parameters":POLICY_SCHEMA if domain == "policy" else SCHEMA,"strict":True}],
                     "tool_choice":{"type":"function","name":"select_search_results"}, "parallel_tool_calls":False,
                     "store":False}
             apply_reasoning(body, "SEARCH_AGENT")
