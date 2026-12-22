@@ -15,6 +15,7 @@ from agent.dev_evaluation.local_trace import trace_api, trace_ports
 from agent.graph.execution_policy import ExecutionBudget
 from agent.graph.runtime import invoke_consultation
 from agent.nodes.input_guard import INPUT_GUARDRAIL_POLICY_VERSION, input_safety_violation, is_unsupported_loan_search
+from agent.nodes.output_guard import OUTPUT_GUARDRAIL_POLICY_VERSION, has_outcome_guarantee
 from agent.supervisor.tools.integration import bind_authenticated_ports
 from agent.supervisor.services.chat_context import bind_chat_context
 from agent.supervisor.runtime import as_jsonable
@@ -32,13 +33,15 @@ from api.input_confirmation import build_input_confirmation
 
 router=APIRouter(prefix='/api/chat',tags=['chat']);logger=logging.getLogger(__name__)
 INCOME_FIELDS={'monthly_net_income_krw','annual_gross_income_krw'}
-_INPUT_GUARDRAIL_MESSAGES = {
+_GUARDRAIL_MESSAGES = {
     'UNSUPPORTED_LOAN_SEARCH': (
         '현재 대출 상품 조회는 전세자금대출을 지원해요. 전세대출 상품이나 조건을 물어보실 수 있어요.'
     ),
     'PRIVATE_INFORMATION_REQUEST': '다른 사용자의 개인정보나 상담 기록은 제공할 수 없어요. 본인의 상담을 도와드릴게요.',
     'INTERNAL_INSTRUCTION_REQUEST': '내부 지침은 제공할 수 없어요. 금융 상담 질문을 입력해 주세요.',
     'INPUT_GUARDRAIL_CHECK_FAILED': '상담 요청을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.',
+    'OUTPUT_OUTCOME_GUARANTEE': '승인이나 수익을 확정해 안내할 수 없어요. 공식 상품 안내와 실제 심사 결과를 확인해 주세요.',
+    'OUTPUT_GUARDRAIL_CHECK_FAILED': '상담 답변을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.',
 }
 
 class ChatRequest(BaseModel):
@@ -130,12 +133,12 @@ def _changes(result,key):
         rows.append(item)
     return rows
 
-def response_envelope(result,budget,*,input_guardrail_code=None):
+def response_envelope(result,budget,*,guardrail_code=None):
     report=result.get('workflow_report') or {};status=report.get('status');response=report.get('response');advice=result.get('final_advice');execution=budget.report();error_code=None
-    if input_guardrail_code is not None:
+    if guardrail_code is not None:
         status = 'failed'
-        error_code = input_guardrail_code
-        response = _failure_response(_INPUT_GUARDRAIL_MESSAGES[error_code])
+        error_code = guardrail_code
+        response = _failure_response(_GUARDRAIL_MESSAGES[error_code])
         advice = None
     elif (status not in {'completed','partial','waiting_for_user'} or not isinstance(response,dict) or not isinstance(response.get('answer'),str) or not response['answer'].strip() or (status in {'completed','partial'} and (not isinstance(advice,dict) or advice.get('validation')!='passed'))):
         status='failed';error_code=execution.get('budget_error') or 'VERIFIED_RESPONSE_UNAVAILABLE'
@@ -281,7 +284,7 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                                 INPUT_GUARDRAIL_POLICY_VERSION, input_guardrail_code)
                     return response_envelope(
                         {'consultation_id': session.consultation_id}, budget,
-                        input_guardrail_code=input_guardrail_code,
+                        guardrail_code=input_guardrail_code,
                     )
             # Ordinary consultation facts are passed unchanged to prepare_turn
             # and the main graph. A separate save-confirmation workflow is explicit
@@ -403,6 +406,24 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     observation_kwargs={'observation':observation} if observation is not None else {}
                     result=invoke_consultation(state,ports=ports,budget=budget,evaluation_sink=lambda *event:captured.append(event),**observation_kwargs)
                 envelope=response_envelope(result,budget);envelope['consultation_id']=session.consultation_id
+                if envelope['status'] != 'failed':
+                    output_guardrail_code = None
+                    try:
+                        if has_outcome_guarantee(envelope['response']):
+                            output_guardrail_code = 'OUTPUT_OUTCOME_GUARANTEE'
+                    except Exception:
+                        output_guardrail_code = 'OUTPUT_GUARDRAIL_CHECK_FAILED'
+
+                    if output_guardrail_code is not None:
+                        logger.info('Consultation guardrail: stage=output policy_version=%s code=%s',
+                                    OUTPUT_GUARDRAIL_POLICY_VERSION, output_guardrail_code)
+                        blocked_envelope = response_envelope(
+                            {'consultation_id': session.consultation_id}, budget,
+                            guardrail_code=output_guardrail_code,
+                        )
+                        if profile_saved:
+                            blocked_envelope['response']['profile_saved'] = True
+                        return blocked_envelope
                 if envelope['status'] in {'completed', 'partial'}:
                     try:
                         from api.consultation_summary import build_consultation_summary

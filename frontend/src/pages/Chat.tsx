@@ -52,6 +52,8 @@ const errorsThatPreserveConsultation = new Set([
   'PRIVATE_INFORMATION_REQUEST',
   'INTERNAL_INSTRUCTION_REQUEST',
   'INPUT_GUARDRAIL_CHECK_FAILED',
+  'OUTPUT_OUTCOME_GUARANTEE',
+  'OUTPUT_GUARDRAIL_CHECK_FAILED',
 ])
 
 const statusNames: Record<string, string> = {

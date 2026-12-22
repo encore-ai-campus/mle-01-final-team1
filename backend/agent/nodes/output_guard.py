@@ -8,7 +8,31 @@ from agent.node_agents.final_advice_agent.agent import resolve_for_advice
 from agent.node_agents.final_advice_agent.contracts import AdviceContractError
 from agent.node_agents.final_advice_agent.tools.response_builder import build_advice
 
+OUTPUT_GUARDRAIL_POLICY_VERSION = 'outcome-guarantee-v1'
 
+_CERTAINTY = r"(?:무조건|반드시|100\s*[%％])"
+_POSITIVE_END = r"(?:됩니다|돼요|된다|돼)"
+_EXPLICIT_GUARANTEE = re.compile(
+    rf"{_CERTAINTY}\s*(?:대출\s*)?승인(?:이\s*보장)?\s*{_POSITIVE_END}$"
+    rf"|수익(?:률)?(?:이|은)?\s*{_CERTAINTY}\s*(?:보장|확정)\s*{_POSITIVE_END}$"
+    rf"|(?:대출\s*승인|투자\s*수익(?:률)?)(?:이|은)?\s*보장\s*{_POSITIVE_END}$"
+    rf"|(?:승인|수익(?:률)?)(?:을|를)?\s*(?:{_CERTAINTY}\s*)?보장\s*(?:합니다|해요|해드립니다)$"
+)
+_SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?。！？])\s+|[\r\n]+")
+
+
+def has_outcome_guarantee(response: dict) -> bool:
+    """Detect explicit approval and return guarantees in rendered consultation text."""
+    texts = [response['answer'], response.get('summary')]
+    texts.extend(
+        question.get('question') for question in (response.get('questions') or [])
+        if isinstance(question, dict)
+    )
+    return any(
+        _EXPLICIT_GUARANTEE.search(sentence.rstrip(' .!。！*_'))
+        for text in texts if isinstance(text, str)
+        for sentence in _SENTENCE_BOUNDARY.split(text)
+    )
 
 
 def validate_advice(state,draft,*,general=False):
