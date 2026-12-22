@@ -90,6 +90,7 @@ def _check(condition: dict, profile: dict) -> str:
 
 
 POLICY_OPEN_ENDED_CHECK = "신청 종료일이 공시되지 않아 현재 모집 여부 확인 필요"
+POLICY_NO_VERIFIED_CHECK = "사용자 정보로 확인한 자격 조건이 없어 신청 요건 원문 확인 필요"
 
 
 def _eligibility(hit: dict, profile: dict) -> dict:
@@ -121,6 +122,11 @@ def _eligibility(hit: dict, profile: dict) -> dict:
         unknown.append("거주 지역 요건 확인 필요" + (f" (정책 대상 지역: {labels})" if labels else ""))
     if hit["availability"] in ("expired", "upcoming"):
         failed.append("신청 또는 판매 종료" if hit["availability"]=="expired" else "신청 또는 판매 시작 전")
+    if hit.get("domain") == "policy" and not failed and not unknown and not matched and not any(
+            r["field"] == "income_condition_note" and r["status"] == "no_restriction" for r in catalog_records(hit) or []):
+        # 나이·소득 등 사용자 정보와 대조한 조건이 없고 '조건 없음'이 명시되지도 않았으면
+        # (연령 표시 N + 소득 원문 미기재) '가능'으로 확정할 근거가 없다.
+        unknown.append(POLICY_NO_VERIFIED_CHECK)
     status = "ineligible" if failed else "needs_check" if unknown else "eligible"
     return {"status": status, "checks": checks, "matched_conditions": matched,
             "unverified_conditions": unknown, "unmatched_conditions": failed,

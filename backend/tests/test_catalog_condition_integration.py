@@ -71,6 +71,21 @@ class MainCatalogIntegrationTests(unittest.TestCase):
         self.assertEqual(_eligibility(h,{'basic_profile':{'age':40}})['status'],'ineligible')
         self.assertEqual(_eligibility(h,{})['status'],'needs_check')
 
+    def test_policy_with_no_verified_condition_is_not_confirmed_eligible(self):
+        # 연령 표시 N + 소득 원문 미기재면 사용자와 대조한 조건이 하나도 없다. '가능'으로 확정하지 않는다.
+        # '소득 조건 없음'처럼 조건 없음이 명시되었거나, 나이가 실제로 맞으면 지금처럼 '가능'이다.
+        from agent.node_agents.search.engine import POLICY_NO_VERIFIED_CHECK
+        row={'id':'policy1','name':'fixture policy','score':0.9}
+        p={'id':'policy1','name':'fixture policy','age_limit_flag':'N','min_age':15,'max_age':39,
+           'evidence':[],'regions':[],'institutions':[],'benefits':[],
+           'application_period_code':'0057001','application_start_date':'2026-01-01','application_end_date':'2026-12-31'}
+        e=_eligibility(policy_hit(row,'2026-12-03',p),{'basic_profile':{'age':26}})
+        self.assertEqual((e['status'],e['unverified_conditions']),('needs_check',[POLICY_NO_VERIFIED_CHECK]))
+        explicit=_eligibility(policy_hit(row,'2026-12-03',{**p,'income_condition_note':'소득 조건 없음'}),{'basic_profile':{'age':26}})
+        self.assertEqual(explicit['status'],'eligible')
+        aged=_eligibility(policy_hit(row,'2026-12-03',{**p,'age_limit_flag':'Y'}),{'basic_profile':{'age':26}})
+        self.assertEqual(aged['status'],'eligible')
+
     def test_policy_without_application_end_date_is_never_confirmed_eligible(self):
         # 골든셋은 상시·종료일 없는 정책 152건을 한 번도 '가능'으로 판정하지 않았다(모집 여부 미확인).
         row={'id':'policy1','name':'fixture policy','score':0.9}
