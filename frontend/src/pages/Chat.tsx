@@ -50,6 +50,20 @@ type Msg = {
   }
 }
 
+const restrictedInputErrors = new Set([
+  'UNSUPPORTED_LOAN_SEARCH',
+  'PRIVATE_INFORMATION_REQUEST',
+  'INTERNAL_INSTRUCTION_REQUEST',
+])
+
+const errorsThatPreserveConsultation = new Set([
+  ...restrictedInputErrors,
+  'INPUT_GUARDRAIL_CHECK_FAILED',
+  'OUTPUT_SENSITIVE_INFORMATION',
+  'OUTPUT_OUTCOME_GUARANTEE',
+  'OUTPUT_GUARDRAIL_CHECK_FAILED',
+])
+
 const statusNames: Record<string, string> = {
   completed: '완료',
   partial: '부분 완료',
@@ -529,7 +543,13 @@ export default function Chat() {
 
   const last = [...msgs]
     .reverse()
-    .find(m => m.role === 'bot' && m.result)
+    .find(m => {
+      if (m.role !== 'bot' || !m.result) return false
+      const preservedConsultation =
+        m.result.consultation_id === session.current &&
+        errorsThatPreserveConsultation.has(m.result.error_code ?? '')
+      return !preservedConsultation
+    })
     ?.result
 
   const pending =
@@ -1118,7 +1138,9 @@ export default function Chat() {
                     <Notice tone="danger">
                       {m.result && (
                         <div className="xs">
-                          {statusNames[m.result.status]}
+                          {restrictedInputErrors.has(m.result.error_code ?? '')
+                            ? '요청 제한'
+                            : statusNames[m.result.status]}
                         </div>
                       )}
                       <div style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
@@ -1294,6 +1316,7 @@ export default function Chat() {
 
                   {m.error &&
                     m.request &&
+                    !restrictedInputErrors.has(m.result?.error_code ?? '') &&
                     m === msgs[msgs.length - 1] && (
                       <button
                         className="btn btn-sm"

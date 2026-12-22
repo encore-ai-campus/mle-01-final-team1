@@ -3,7 +3,7 @@ Uses the same verified token resolver, builder and downstream Output Guard as th
 """
 from __future__ import annotations
 from .agent import resolve_for_advice
-from .tools.response_builder import build_advice
+from .tools.response_builder import build_advice, search_outcome_draft
 from agent.supervisor.adaptive_decision import public_rate_query
 from agent.node_agents.search.catalog_conditions import public_condition_summary, rate_caveat
 
@@ -38,9 +38,7 @@ def public_rate_draft(resolved, query):
     if len(sections) < query.count:
         warnings.append("요청 수만큼의 검증된 후보를 확보하지 못했습니다.")
     if not sections:
-        if resolved.items or not resolved.outcomes:
-            return None
-        sections = [{"title": "검색 결과 안내", "body": "현재 검색 범위에서 해당 조건의 검증된 후보를 확보하지 못했습니다. 전체 상품이 없다는 의미는 아닙니다.", "refs": []}]
+        return search_outcome_draft(resolved)
     return {"summary": "요청하신 공시 금리 기준의 금융상품 조회 결과입니다.", "sections": sections, "warnings": warnings}
 
 

@@ -96,6 +96,72 @@ class FinalAdviceTests(unittest.TestCase):
         out=self.run_case('no_match'); self.assertEqual(out['status'],'partial'); self.assertIsNotNone(out['final_advice'])
         self.assertTrue(any('존재 여부' in w for w in out['final_advice']['warnings']))
 
+    def test_search_outcome_without_references_uses_only_server_notice(self):
+        from agent.nodes.output_guard import validate_advice
+        from agent.nodes.renderer import render_response
+
+        invented_claim = '조건에 맞는 적금을 찾았고 별도 가입 조건이 없습니다.'
+        notices = {
+            'no_match': '조건을 충족하는 금융상품 후보를 찾지 못했습니다.',
+            'error': '금융상품 검색 중 오류가 발생했습니다.',
+            'partial': '금융상품 검색에서 확인이 끝나지 않은 항목이 있습니다.',
+            'unsupported_scope': '요청하신 조건이 현재 금융상품 검색 범위에 포함되지 않습니다.',
+        }
+        for outcome, notice in notices.items():
+            with self.subTest(outcome=outcome):
+                s = case('no_match')
+                s['agent_results']['product']['data']['search_meta']['outcome'] = outcome
+                model = ReplayModel({
+                    'summary': invented_claim,
+                    'sections': [{'title': '검토 결과', 'body': invented_claim, 'refs': []}],
+                    'warnings': [],
+                })
+                drafts = []
+                result = run_final_advice(s, model=model, draft_sink=drafts.append)
+                self.assertEqual(result['status'], 'partial')
+                self.assertEqual(model.calls, 0)
+                self.assertEqual(result['diagnostics']['composition_mode'], 'search_outcome')
+                validated, issues = validate_advice({**s, 'final_advice': result['final_advice']}, drafts[0])
+                self.assertEqual(issues, [])
+                response = render_response({**s, 'final_advice': validated})
+                self.assertIn(notice, response['answer'])
+                self.assertNotIn(invented_claim, response['answer'])
+                self.assertEqual(response['candidate_cards'], [])
+
+    def test_combined_empty_search_notices_appear_once_in_the_answer(self):
+        from agent.nodes.output_guard import validate_advice
+        from agent.nodes.renderer import render_response
+        from .fixtures import policy, product, state, task
+
+        product_task = task('product', 'product')
+        policy_task = task('policy', 'policy')
+        policies = policy(policy_task)
+        policies['data']['candidates'] = []
+        policies['data']['search_meta']['outcome'] = 'no_match'
+        s = state('금융상품과 청년정책을 찾아줘.', [product_task, policy_task],
+                  [product(product_task, count=0), policies])
+        drafts = []
+        result = run_final_advice(s, model=ReplayModel(), draft_sink=drafts.append)
+        advice, issues = validate_advice({**s, 'final_advice': result['final_advice']}, drafts[0])
+        self.assertEqual(issues, [])
+        response = render_response({**s, 'final_advice': advice})
+        for label in ('금융상품', '청년정책'):
+            notice = f'조건을 충족하는 {label} 후보를 찾지 못했습니다.'
+            self.assertEqual(response['answer'].count(notice), 1)
+
+    def test_output_guard_rejects_replaced_search_outcome_text(self):
+        from agent.nodes.output_guard import validate_advice
+
+        s = case('no_match')
+        drafts = []
+        result = run_safe_fallback(s, draft_sink=drafts.append)
+        self.assertEqual(result['status'], 'partial')
+        draft = drafts[0]
+        draft['sections'][0]['body'] = '조건에 맞는 적금을 찾았습니다.'
+        advice, issues = validate_advice({**s, 'final_advice': result['final_advice']}, draft)
+        self.assertIsNone(advice)
+        self.assertEqual(issues, ['OUTPUT_CONTRACT_UNVERIFIED_EMPTY_SEARCH_DRAFT'])
+
     def test_unreviewed_blocks(self):
         s=case('fund'); s['review_results']={}; model=ReplayModel()
         out=run_final_advice(s,model=model); self.assertEqual(out['status'],'blocked'); self.assertEqual(model.calls,0)
