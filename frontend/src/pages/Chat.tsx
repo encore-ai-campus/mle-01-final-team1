@@ -47,6 +47,13 @@ type Msg = {
   }
 }
 
+const errorsThatPreserveConsultation = new Set([
+  'UNSUPPORTED_LOAN_SEARCH',
+  'PRIVATE_INFORMATION_REQUEST',
+  'INTERNAL_INSTRUCTION_REQUEST',
+  'INPUT_GUARDRAIL_CHECK_FAILED',
+])
+
 const statusNames: Record<string, string> = {
   completed: '완료',
   partial: '부분 완료',
@@ -503,12 +510,10 @@ export default function Chat() {
     .reverse()
     .find(m => {
       if (m.role !== 'bot' || !m.result) return false
-      const isRestrictedFollowup =
+      const preservedConsultation =
         m.result.consultation_id === session.current &&
-        (m.request?.clarificationReply || !!Object.keys(m.request?.answers || {}).length) &&
-        ['PRIVATE_INFORMATION_REQUEST', 'INTERNAL_INSTRUCTION_REQUEST', 'INPUT_GUARDRAIL_CHECK_FAILED']
-          .includes(m.result.error_code || '')
-      return !isRestrictedFollowup
+        errorsThatPreserveConsultation.has(m.result.error_code ?? '')
+      return !preservedConsultation
     })
     ?.result
 

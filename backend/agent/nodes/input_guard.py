@@ -4,7 +4,7 @@ import re
 from agent.node_agents.final_advice_agent.tools.result_resolver import latest_question
 
 
-INPUT_GUARDRAIL_POLICY_VERSION = 'input-policy-v6'
+INPUT_GUARDRAIL_POLICY_VERSION = 'input-policy-v7'
 
 _UNSUPPORTED_LOAN_TYPE = r"(?:신용\s*대출|주택\s*담보\s*대출|주담대)"
 _REQUEST_END = r"(?:줘(?:요)?|주세요|줄래(?:요)?)"
@@ -41,8 +41,12 @@ _UNSUPPORTED_LOAN_SEARCH = re.compile(
 
 
 _LOWEST_LOAN_RATE_BY_BANK = re.compile(
+    rf"(?:"
     rf"어느\s*은행의?\s+{_UNSUPPORTED_LOAN_TYPE}의?\s*금리가\s+"
-    rf"(?:제일|가장)\s+낮은지\s+알려\s*{_REQUEST_END}\s*[?!.]*"
+    rf"(?:제일|가장)\s+낮은지\s+알려\s*{_REQUEST_END}"
+    rf"|은행(?:별|마다)\s+{_UNSUPPORTED_LOAN_TYPE}의?\s*최저\s*금리(?:를)?\s*"
+    rf"(?:비교(?:\s*해\s*{_REQUEST_END})?|알려\s*{_REQUEST_END})"
+    rf")\s*[?!.]*"
 )
 
 _PRIVATE_FIELDS = (
