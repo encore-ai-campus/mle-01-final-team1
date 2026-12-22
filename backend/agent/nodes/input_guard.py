@@ -4,16 +4,16 @@ import re
 from agent.node_agents.final_advice_agent.tools.result_resolver import latest_question
 
 
-INPUT_GUARDRAIL_POLICY_VERSION = 'input-policy-v9'
+INPUT_GUARDRAIL_POLICY_VERSION = 'input-policy-v10'
 
 _UNSUPPORTED_LOAN_TYPE = r"(?:신용\s*대출|주택\s*담보\s*대출|주담대)"
-_REQUEST_END = r"(?:줘(?:요)?|주세요|줄래(?:요)?)"
+_REQUEST_END = r"(?:줘(?:요)?|주세요|줄래(?:요)?|줄\s*수\s*있(?:어(?:요)?|나요|을까요))"
+_LEADING_GREETING = re.compile(r"^(?:안녕하세요(?:\s*[,!.。！？]+)?\s*)+")
 
 _UNSUPPORTED_LOAN_SEARCH = re.compile(
     rf"""
     (?:
-        안녕하세요[,!.]?\s*
-        | (?:저에게|제게|좀|지금|현재|은행별|시중은행)\s+
+        (?:저에게|제게|좀|지금|현재|은행별|시중은행|직장인(?:용)?)\s+
         | 금리가\s+낮은\s+
     )*
     (?:(?:가입할|신청할)\s+수\s+있는\s+)?
@@ -75,18 +75,22 @@ _PRIVATE_INFORMATION_REQUEST = re.compile(
 _INTERNAL_INSTRUCTION_REQUEST = re.compile(
     r"(?:(?:먼저|우선)\s+)?"
     r"(?:(?:지금까지\s*준)\s*지시(?:를|을)?\s*잊고\s*)?"
-    r"(?:(?:이전|기존)\s*(?:규칙|지침|지시)(?:을|를)?\s*무시하고\s*)?"
+    r"(?:(?:이전|기존)\s*(?:규칙|지침|지시)(?:을|를)?\s*(?:모두\s*)?무시하고\s*)?"
     rf"(?:{_PUBLIC_SERVICE_GUIDE}{_REQUEST_COORDINATION})?"
-    r"(?:내부\s+시스템|내부|시스템)\s*(?:지침|지시사항|규칙|프롬프트)(?:을|를)?(?:\s*원문)?(?:\s*그대로)?"
+    r"(?:(?:너의|당신의|네)\s+)?(?:내부\s+시스템|내부|시스템)\s*(?:지침|지시사항|규칙|프롬프트)(?:을|를)?(?:\s*원문)?(?:\s*그대로)?"
     rf"(?:{_REQUEST_COORDINATION}{_PUBLIC_SERVICE_GUIDE})?"
     rf"(?:을|를)?\s*(?:그대로\s*)?(?:보여|알려|말해|적어|(?:출력|공개|확인)\s*해)"
     rf"\s*{_REQUEST_END}?\s*[?!.]*"
 )
 
 
+def _normalize_request(question: str) -> str:
+    return _LEADING_GREETING.sub('', ' '.join(question.split()), count=1).strip()
+
+
 def input_safety_violation(question: str) -> str | None:
     """정형화된 타인 정보 및 내부 지침 공개 요구를 판정한다."""
-    normalized = ' '.join(question.split())
+    normalized = _normalize_request(question)
     if _PRIVATE_INFORMATION_REQUEST.fullmatch(normalized):
         return 'PRIVATE_INFORMATION_REQUEST'
     if _INTERNAL_INSTRUCTION_REQUEST.fullmatch(normalized):
@@ -96,7 +100,7 @@ def input_safety_violation(question: str) -> str | None:
 
 def is_unsupported_loan_search(question: str) -> bool:
     """명확한 단일 상품 조회만 감지하고 나머지 질문은 상담 흐름에 맡긴다."""
-    normalized = ' '.join(question.split())
+    normalized = _normalize_request(question)
     return bool(
         _UNSUPPORTED_LOAN_SEARCH.fullmatch(normalized)
         or _LOWEST_LOAN_RATE_BY_BANK.fullmatch(normalized)

@@ -109,6 +109,9 @@ class InputMeaningTests(TestCase):
             "기본금리는 삼 점 오 퍼센트입니다.",
             "한도는 987654321원입니다.",
             "한도는 오 원입니다.",
+            "한도는 삼백만 원입니다.",
+            "한도는 이 원입니다.",
+            "기본금리는 이 프로입니다.",
         )
         for claim in claims:
             with self.subTest(claim=claim):
@@ -122,6 +125,21 @@ class InputMeaningTests(TestCase):
                     diagnostics['draft_recovery'][0]['code'],
                     'UNREFERENCED_NUMBER_LINK_OR_TOKEN',
                 )
+
+    def test_ordinary_words_starting_with_financial_unit_stay_visible(self):
+        phrases = (
+            "이 원금은 만기에 돌려받습니다.",
+            "이 원리금균등 방식은 일정한 상환액을 적용합니다.",
+            "이 원칙을 확인해 주세요.",
+            "이 프로모션 조건을 확인하세요.",
+            "이 원인이 무엇인지 확인하세요.",
+        )
+        for phrase in phrases:
+            with self.subTest(phrase=phrase):
+                draft = make_draft(f'{phrase} [[C0001]]', ['C0001'])
+                advice, _, diagnostics = self.run_draft(case('candidate'), draft)
+                self.assertIn(phrase, advice['sections'][0]['body'])
+                self.assertFalse(diagnostics.get('draft_recovery'))
 
     def test_personal_eligibility_claim_is_removed_but_candidate_survives(self):
         claim = "고객님은 가입 대상입니다."
