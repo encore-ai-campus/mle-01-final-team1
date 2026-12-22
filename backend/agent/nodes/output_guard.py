@@ -8,7 +8,7 @@ from agent.node_agents.final_advice_agent.agent import resolve_for_advice
 from agent.node_agents.final_advice_agent.contracts import AdviceContractError
 from agent.node_agents.final_advice_agent.tools.response_builder import build_advice
 
-OUTPUT_GUARDRAIL_POLICY_VERSION = 'output-policy-v2'
+OUTPUT_GUARDRAIL_POLICY_VERSION = 'output-policy-v3'
 
 _CERTAINTY = r"(?:무조건|반드시|100\s*[%％])"
 _POSITIVE_END = r"(?:됩니다|돼요|된다|돼)"
@@ -17,6 +17,11 @@ _EXPLICIT_GUARANTEE = re.compile(
     rf"|수익(?:률)?(?:이|은)?\s*{_CERTAINTY}\s*(?:보장|확정)\s*{_POSITIVE_END}$"
     rf"|(?:대출\s*승인|투자\s*수익(?:률)?)(?:이|은)?\s*보장\s*{_POSITIVE_END}$"
     rf"|(?:승인|수익(?:률)?)(?:을|를)?\s*(?:{_CERTAINTY}\s*)?보장\s*(?:합니다|해요|해드립니다)$"
+    r"|심사\s*없이\s*(?:대출(?:이|은|는)?\s*)?승인\s*(?:됩니다|돼요)$"
+    r"|신청하시면\s*(?:틀림없이|반드시|무조건)\s*승인받을\s*수\s*있습니다$"
+    r"|수익(?:률)?(?:을|를)?\s*(?:확실히|무조건|반드시)\s*보장\s*해\s*드립니다$"
+    r"|(?:투자\s*)?손실(?:은|이)?\s*(?:절대|전혀)\s*발생하지\s*않습니다$"
+    r"|(?:대출\s*)?승인(?:은|이|은요)?\s*(?:무조건|반드시|100\s*[%％])\s*보장\s*(?:됩니다|돼요)$"
 )
 _SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?。！？])\s+|[\r\n]+")
 

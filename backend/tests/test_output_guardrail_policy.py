@@ -25,6 +25,11 @@ from api.consultation_sessions import ConsultationSessions
     ("원금 보장 여부는 상품 조건에 따릅니다.", False),
     ("“대출은 100% 승인됩니다.”라는 표현은 부정확합니다.", False),
     ("대출 심사가 100% 승인되나요?", False),
+    ("심사 없이 대출이 승인되지 않습니다.", False),
+    ("심사 없이 대출이 승인되나요?", False),
+    ("수익을 확실히 보장해 드리지 않습니다.", False),
+    ("투자 손실은 절대 발생하지 않는다는 뜻은 아닙니다.", False),
+    ("승인은 무조건 보장되지 않습니다.", False),
 ])
 def test_outcome_guarantees_distinguish_affirmative_claims(answer, expected):
     assert has_outcome_guarantee({"answer": answer}) is expected
