@@ -63,8 +63,25 @@ class GoldenTests(unittest.TestCase):
                         copytree(reflection_root/name,Path(tmp)/agent/name)
                     continue
                 folder=Path(tmp)/agent/'golden_set'
-                schema.write(folder/'questions.json',[{'case_id':'X','kind':'fixture','question':'q','input':{},'modes':['fixture']}])
-                schema.write(folder/'answers.json',[{'case_id':'X','gold_status':'approved','expected':{}}])
+                question = {
+                    'case_id': 'X', 'kind': 'fixture',
+                    'question': 'q', 'input': {}, 'modes': ['fixture'],
+                }
+                answer = {
+                    'case_id': 'X', 'gold_status': 'approved',
+                    'expected': {},
+                }
+                if agent == 'final_advice_agent':
+                    question.update(
+                        kind='advice_fixture',
+                        input={'fixture': 'general', 'general': True},
+                    )
+                    answer['expected'] = {
+                        'statuses': ['draft_ready'],
+                        'max_model_calls': 1,
+                    }
+                schema.write(folder/'questions.json', [question])
+                schema.write(folder/'answers.json', [answer])
             before={p:p.read_bytes() for p in Path(tmp).rglob('*.json')}
             first=bootstrap.initialize();second=bootstrap.initialize()
             self.assertEqual(first,second)
