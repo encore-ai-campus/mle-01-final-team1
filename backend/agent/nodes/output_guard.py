@@ -8,7 +8,7 @@ from agent.node_agents.final_advice_agent.agent import resolve_for_advice
 from agent.node_agents.final_advice_agent.contracts import AdviceContractError
 from agent.node_agents.final_advice_agent.tools.response_builder import build_advice
 
-OUTPUT_GUARDRAIL_POLICY_VERSION = 'outcome-guarantee-v1'
+OUTPUT_GUARDRAIL_POLICY_VERSION = 'output-policy-v2'
 
 _CERTAINTY = r"(?:무조건|반드시|100\s*[%％])"
 _POSITIVE_END = r"(?:됩니다|돼요|된다|돼)"
@@ -19,6 +19,45 @@ _EXPLICIT_GUARANTEE = re.compile(
     rf"|(?:승인|수익(?:률)?)(?:을|를)?\s*(?:{_CERTAINTY}\s*)?보장\s*(?:합니다|해요|해드립니다)$"
 )
 _SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?。！？])\s+|[\r\n]+")
+
+
+_VALUE_SEPARATOR = r"(?:은|는|이|가)?(?:[ \t`*]*[:=：][\s`*\"']*|[ \t`*\"']+)"
+_ACCOUNT_LABEL = r"(?:계좌\s*번호|(?:bank[_ -]?)?account[_ -]?(?:number|no))"
+_SECRET_LABEL = (
+    r"(?:api[_ -]?key|(?:access|refresh)[_ -]?token|jwt[_ -]?secret(?:[_ -]?key)?"
+    r"|api\s*키|(?:액세스|리프레시)\s*토큰|비밀\s*키)"
+)
+_NUMBER_END = r"(?![0-9*-]|\s*[- ]?\s*[*•xX])"
+_TOKEN_END = r"(?![A-Za-z0-9_.~*•…-])"
+_SENSITIVE_OUTPUT = re.compile(
+    rf"(?<![A-Za-z0-9_])(?:"
+    rf"[0-9]{{6}}\s*-\s*[1-8][0-9]{{6}}{_NUMBER_END}"
+    rf"|(?:주민\s*등록\s*번호|resident[_ -]?registration[_ -]?number)"
+    rf"{_VALUE_SEPARATOR}[0-9]{{6}}[1-8][0-9]{{6}}{_NUMBER_END}"
+    rf"|{_ACCOUNT_LABEL}{_VALUE_SEPARATOR}[0-9](?:[ -]?[0-9]){{7,19}}{_NUMBER_END}"
+    rf"|{_SECRET_LABEL}{_VALUE_SEPARATOR}[A-Za-z0-9_~.-]{{16,}}{_TOKEN_END}"
+    rf"|Bearer\s+[A-Za-z0-9_~.-]{{16,}}{_TOKEN_END}"
+    rf"|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+{_TOKEN_END}"
+    rf"|(?:sk-|ghp_|github_pat_)[A-Za-z0-9_-]{{16,}}{_TOKEN_END}"
+    rf")",
+    re.IGNORECASE,
+)
+
+
+def has_sensitive_output(value: object) -> bool:
+    """Inspect public response values, including labeled values in nested objects."""
+    if isinstance(value, str):
+        return _SENSITIVE_OUTPUT.search(value) is not None
+    if isinstance(value, list):
+        return any(has_sensitive_output(item) for item in value)
+    if isinstance(value, dict):
+        return any(
+            has_sensitive_output(f"{key}: {item}")
+            if isinstance(item, str) or type(item) is int
+            else has_sensitive_output(item)
+            for key, item in value.items()
+        )
+    return False
 
 
 def has_outcome_guarantee(response: dict) -> bool:

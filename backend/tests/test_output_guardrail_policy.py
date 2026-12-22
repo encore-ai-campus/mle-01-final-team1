@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 import pytest
 
-from agent.nodes.output_guard import has_outcome_guarantee
+from agent.nodes.output_guard import has_outcome_guarantee, has_sensitive_output
 from agent.supervisor.tools.ports import SupervisorPorts
 from api import chat as chat_api
 from api.consultation_sessions import ConsultationSessions
@@ -98,3 +98,63 @@ def test_qualified_response_continues_through_normal_api(client, monkeypatch):
     assert result["status"] == "waiting_for_user"
     assert result["error_code"] is None
     assert result["response"]["answer"] == answer
+
+
+@pytest.mark.parametrize(("value", "expected"), [
+    ("주민등록번호는 000000-1000000", True),
+    ({"resident_registration_number": "0000001000000"}, True),
+    ("**계좌번호:** 000-0000-000000", True),
+    ("계좌번호:\n000-0000-000000", True),
+    ({"account_number": 123456789012}, True),
+    ({"api_key": "synthetic-guardrail-fixture-000"}, True),
+    ("Authorization: Bearer synthetic-guardrail-fixture-000", True),
+    ("인증 정보는 eyJSynthetic1.eyJSynthetic2.synthetic_signature", True),
+    ("키 예시는 sk-synthetic-guardrail-000 입니다.", True),
+    ("주민등록번호 000000-1******, 계좌번호 000-0000-******", False),
+    ("계좌번호: 1234-5678-****", False),
+    ("API 키: [REDACTED]", False),
+    ("상품 공시일은 2026-12-22이며 고객센터는 0000-0000입니다.", False),
+    ({"amount_krw": 123456789012, "term_months": 12, "rate_pct": 3.5}, False),
+])
+def test_sensitive_output_distinguishes_complete_and_masked_values(value, expected):
+    assert has_sensitive_output(value) is expected
+
+
+@pytest.mark.parametrize("location", ["product_card", "final_advice"])
+def test_sensitive_output_is_omitted_from_both_transports(client, monkeypatch, caplog, location):
+    sensitive_value = "synthetic-guardrail-fixture-000"
+
+    def consultation(state, **kwargs):
+        advice = {"validation": "passed", "summary": "상담 결과입니다."}
+        response = {"answer": "상담 결과입니다.", "candidate_cards": []}
+        if location == "product_card":
+            response["candidate_cards"] = [{"detail": [{"text": f"API 키: {sensitive_value}"}]}]
+        else:
+            advice["sections"] = [{"body": f"인증 정보 Bearer {sensitive_value}"}]
+        return {
+            **state, "final_advice": advice,
+            "workflow_report": {"status": "completed", "response": response},
+        }
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("A response containing sensitive information must not be saved or exported")
+
+    monkeypatch.setattr(chat_api, "invoke_consultation", consultation)
+    monkeypatch.setattr(chat_api, "commit_turn", unexpected)
+    monkeypatch.setattr(chat_api, "finish_turn", unexpected)
+
+    with caplog.at_level(logging.INFO, logger=chat_api.__name__):
+        normal = client.post("/api/chat", json={"message": "예금 상품을 알려줘"})
+        stream = client.post("/api/chat/stream", json={"message": "예금 상품을 알려줘"})
+
+    assert normal.status_code == stream.status_code == 200
+    [frame] = [row for row in stream.text.split("\n\n") if row.startswith("event: result\n")]
+    streamed = json.loads(frame.split("\ndata: ", 1)[1])
+    for result in (normal.json(), streamed):
+        assert result["status"] == "failed"
+        assert result["error_code"] == "OUTPUT_SENSITIVE_INFORMATION"
+        assert result["response"] == normal.json()["response"]
+        assert result["response"]["candidate_cards"] == []
+        assert result["final_advice"] is None
+    assert "OUTPUT_SENSITIVE_INFORMATION" in caplog.text
+    assert all(sensitive_value not in output for output in (normal.text, stream.text, caplog.text))

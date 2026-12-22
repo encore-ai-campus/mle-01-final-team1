@@ -15,7 +15,11 @@ from agent.dev_evaluation.local_trace import trace_api, trace_ports
 from agent.graph.execution_policy import ExecutionBudget
 from agent.graph.runtime import invoke_consultation
 from agent.nodes.input_guard import INPUT_GUARDRAIL_POLICY_VERSION, input_safety_violation, is_unsupported_loan_search
-from agent.nodes.output_guard import OUTPUT_GUARDRAIL_POLICY_VERSION, has_outcome_guarantee
+from agent.nodes.output_guard import (
+    OUTPUT_GUARDRAIL_POLICY_VERSION,
+    has_outcome_guarantee,
+    has_sensitive_output,
+)
 from agent.supervisor.tools.integration import bind_authenticated_ports
 from agent.supervisor.services.chat_context import bind_chat_context
 from agent.supervisor.runtime import as_jsonable
@@ -40,6 +44,7 @@ _GUARDRAIL_MESSAGES = {
     'PRIVATE_INFORMATION_REQUEST': '다른 사용자의 개인정보나 상담 기록은 제공할 수 없어요. 본인의 상담을 도와드릴게요.',
     'INTERNAL_INSTRUCTION_REQUEST': '내부 지침은 제공할 수 없어요. 금융 상담 질문을 입력해 주세요.',
     'INPUT_GUARDRAIL_CHECK_FAILED': '상담 요청을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.',
+    'OUTPUT_SENSITIVE_INFORMATION': '민감정보가 포함된 답변은 표시할 수 없어요. 필요한 금융 조건을 다시 물어봐 주세요.',
     'OUTPUT_OUTCOME_GUARANTEE': '승인이나 수익을 확정해 안내할 수 없어요. 공식 상품 안내와 실제 심사 결과를 확인해 주세요.',
     'OUTPUT_GUARDRAIL_CHECK_FAILED': '상담 답변을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.',
 }
@@ -406,24 +411,6 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     observation_kwargs={'observation':observation} if observation is not None else {}
                     result=invoke_consultation(state,ports=ports,budget=budget,evaluation_sink=lambda *event:captured.append(event),**observation_kwargs)
                 envelope=response_envelope(result,budget);envelope['consultation_id']=session.consultation_id
-                if envelope['status'] != 'failed':
-                    output_guardrail_code = None
-                    try:
-                        if has_outcome_guarantee(envelope['response']):
-                            output_guardrail_code = 'OUTPUT_OUTCOME_GUARANTEE'
-                    except Exception:
-                        output_guardrail_code = 'OUTPUT_GUARDRAIL_CHECK_FAILED'
-
-                    if output_guardrail_code is not None:
-                        logger.info('Consultation guardrail: stage=output policy_version=%s code=%s',
-                                    OUTPUT_GUARDRAIL_POLICY_VERSION, output_guardrail_code)
-                        blocked_envelope = response_envelope(
-                            {'consultation_id': session.consultation_id}, budget,
-                            guardrail_code=output_guardrail_code,
-                        )
-                        if profile_saved:
-                            blocked_envelope['response']['profile_saved'] = True
-                        return blocked_envelope
                 if envelope['status'] in {'completed', 'partial'}:
                     try:
                         from api.consultation_summary import build_consultation_summary
@@ -446,6 +433,26 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     for q in envelope['pending_input']:
                         q['partial_values']={f:v for f,v in partial.get(q['id'],{}).items() if f in q['fields']}
                     envelope['response']['questions']=envelope['pending_input']
+                if envelope['status'] != 'failed':
+                    output_guardrail_code = None
+                    try:
+                        if has_sensitive_output(envelope):
+                            output_guardrail_code = 'OUTPUT_SENSITIVE_INFORMATION'
+                        elif has_outcome_guarantee(envelope['response']):
+                            output_guardrail_code = 'OUTPUT_OUTCOME_GUARANTEE'
+                    except Exception:
+                        output_guardrail_code = 'OUTPUT_GUARDRAIL_CHECK_FAILED'
+
+                    if output_guardrail_code is not None:
+                        logger.info('Consultation guardrail: stage=output policy_version=%s code=%s',
+                                    OUTPUT_GUARDRAIL_POLICY_VERSION, output_guardrail_code)
+                        blocked_envelope = response_envelope(
+                            {'consultation_id': session.consultation_id}, budget,
+                            guardrail_code=output_guardrail_code,
+                        )
+                        if profile_saved:
+                            blocked_envelope['response']['profile_saved'] = True
+                        return blocked_envelope
                 if envelope['status'] in {'completed','partial','waiting_for_user'}:
                     commit_turn(
                         session,
