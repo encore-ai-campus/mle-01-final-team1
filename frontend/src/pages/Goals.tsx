@@ -4,7 +4,7 @@ import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Too
 import { ArrowLeft, Calculator, ChevronDown, Flag, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { Goal } from '../data/mock'
 import { projection } from '../data/calc'
-import { MAX_GOALS, man, pct, useStore, won } from '../store'
+import { MAX_GOALS, man, pct, pctLabel, useStore, won } from '../store'
 import { Modal, Notice } from '../components/ui'
 import { getSavedConsultationItems, saveConsultationItem, type SavedItem } from '../api/savedConsultations'
 import { goalPlanProjection, planSummary, type GoalPlanDraft } from '../data/goalPlan'
@@ -78,7 +78,7 @@ export default function Goals() {
 
       <div className="kpi-row">
         <div><div className="stat-label">목표 총액</div><div className="v num">{man(total)}</div><div className="s">목표 {goals.length}개</div></div>
-        <div><div className="stat-label">현재 금액</div><div className="v num">{man(cur)}</div><div className="s">달성률 {pct(cur, total)}%</div></div>
+        <div><div className="stat-label">현재 금액</div><div className="v num">{man(cur)}</div><div className="s">달성률 {pctLabel(cur, total)}</div></div>
         <div><div className="stat-label">남은 금액</div><div className="v num">{man(total - cur)}</div><div className="s">모든 목표 합계</div></div>
         <div><div className="stat-label">필요 월 저축액</div><div className="v num" style={{ color: conflict ? 'var(--red)' : undefined }}>{man(monthlyNeed)}</div><div className="s">저축 가능액 {man(profile.monthlySavable)}</div></div>
       </div>
@@ -118,7 +118,7 @@ export default function Goals() {
                   </div>
                   <div className="row between" style={{ marginTop: 10 }}>
                     <span className="small muted num">{man(g.current)} / {man(g.target)}</span>
-                    <b className="num" style={{ fontSize: 'var(--fs-title)' }}>{p}%</b>
+                    <b className="num" style={{ fontSize: 'var(--fs-title)' }}>{pctLabel(g.current, g.target)}</b>
                   </div>
                   <div className="bar" style={{ marginTop: 6 }}><span style={{ width: `${p}%` }} /></div>
                   <div className="xs faint" style={{ marginTop: 6 }}>남은 금액 {man(g.target - g.current)} · {g.months}개월 · 월 {man(need)} 필요{g.targetDate ? ` · ${g.targetDate.slice(0, 7)}까지` : ''}</div>
