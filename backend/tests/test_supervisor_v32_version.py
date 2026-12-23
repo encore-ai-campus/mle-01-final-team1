@@ -185,9 +185,9 @@ def test_versioned_db_projection_is_one_read_per_domain_and_scoped():
                   Column("version", Integer), Column("goals", JSON))
     financial = Table("financial_profiles", metadata, Column("user_id", Uuid),
                       Column("version", Integer), Column(NET, Integer))
-    # Use the pinned service's existing exported tables and SessionLocal.
+    # Same shape as the real service: TABLES holds lazy table factories, not Table objects.
     db_module = ModuleType(profile_package_name + ".profile_db_service")
-    db_module.TABLES = {"basic_profile": basic, "financial_profile": financial}
+    db_module.TABLES = {"basic_profile": lambda: basic, "financial_profile": lambda: financial}
     session = MagicMock()
     context = MagicMock()
     context.__enter__.return_value = session
@@ -274,7 +274,7 @@ def test_authenticated_binding_legacy_profile_and_sqlite_snapshot():
             raise AssertionError("ordinary field read is unnecessary for the explicit candidate")
     db_module = ModuleType("agent.profile.profile_db_service")
     db_module.ProfileDBService = LegacyProfileService
-    db_module.TABLES = {"basic_profile": basic, "financial_profile": financial}
+    db_module.TABLES = {"basic_profile": lambda: basic, "financial_profile": lambda: financial}
     db_module.SessionLocal = sessionmaker(bind=engine)
     memory_module = ModuleType("agent.memory.postgres_memory_service")
     memory_module.PostgresMemoryService = lambda: SimpleNamespace()

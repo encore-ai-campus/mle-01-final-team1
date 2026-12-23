@@ -87,6 +87,9 @@ def execute_supervisor_context(
     from agent.profile.scoped_consultation_adapter import (
         extract_scoped_consultation_information,
     )
+    from agent.profile.scoped_extraction import (
+        supplement_scoped_information,
+    )
 
     # 1. Validate trusted server context.
     if not isinstance(authenticated_user_id, UUID):
@@ -136,6 +139,14 @@ def execute_supervisor_context(
         *existing["prior_observations"],
         *scoped,
     ]
+
+    # Required values the literal grammar missed: a model may only point at
+    # an unused amount or period in the user's own words.
+    observations.extend(supplement_scoped_information(
+        converted,
+        [*observations, *existing["answer_observations"]],
+        model=agent.scoped_model,
+    ))
 
     # 5. Execute the existing unified agent exactly once.
     internal_request = converted["internal_request"]

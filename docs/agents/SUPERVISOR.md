@@ -9,6 +9,8 @@
 | 기준 코드 | main `6b9fb89b697c721f99ce2992bc3a57f507bfcfd8` + v7.4~v7.6 로컬 적용 패치 |
 
 > 현재 동작 명세는 7차 안정화 패치 적용 상태를 기준으로 한다. 공개 계약의 버전 전체를 v7.6으로 변경한 것은 아니다. 실제 등록 업무와 실행 가능 범위는 Registry, Requirements, Recipe, Validator가 결정한다. 원격 main에 모든 로컬 패치가 병합되었다는 의미는 아니다.
+>
+> 2026-12-23에 Profile의 상담 값 보완 추출(6.2절)과 독립된 추천의 입력 분리(6.6절)를 반영했다. 배경과 검증은 [Supervisor·Profile 연동 개선 보고서](../test_and_fix/261223_Supervisor·Profile_연동_개선보고서.md)에 있다.
 
 ## 1. 역할과 설계 원칙
 
@@ -354,6 +356,8 @@ Supervisor 내부의 `context.resolve.v1` 요청은 `context/profile/profile_con
 
 `decode_response()` 및 `resolver.validate_response()`는 요청 ID, field/scope, 출처, 값, 원문 또는 검증 답변, 질문 범위, 저장 결과를 검사한다. 허용 상태는 `ready`, `ready_with_gaps`, `waiting_for_user`, `failed`이다. 결과가 실패했거나 필수 입력이 미확정인 경우 이를 정상 입력으로 변환하지 않는다. 부가 정보만 누락된 경우 불필요한 재질문을 하지 않는다.
 
+상담용 필수 금액·기간은 Profile의 규칙 추출이 먼저 처리한다. 규칙이 놓친 항목이 있고 원문에 쓰이지 않은 금액·기간 표현이 있으면 `profile/scoped_extraction.py`가 모델을 최대 1회 호출한다. 모델은 원문 표현을 항목에 연결하기만 하고, 숫자는 서버가 해석한다. 연결을 확인할 수 없으면 값을 채우지 않고 확인 질문으로 남긴다. 이 호출은 Profile 내부 호출이며 2.2절의 Supervisor 호출 상한에 포함되지 않는다.
+
 Profile의 확인 질문은 기존 `pending_input`으로 검증해 발행한다. 질문에 대한 검증된 답변이 동일 상담에 해당하면 `prepared_resume`의 기존 선택을 재사용할 수 있다. 서로 다른 업무의 동일 이름 필드를 하나의 값으로 섞거나, 저장 확인 영수증 없이 기존 영속 Profile을 덮어쓰지 않는다.
 
 ### 6.3 단기 상담 문맥과 장기 기억
@@ -411,13 +415,34 @@ Profile은 인증된 기록에서 검증된 추천 식별자를 반환한다. Su
 
 상담의 실제/가상/미확정 여부(`consultation_reality`)와 명시적인 기억 사용·저장 금지 근거를 구분한다. 기존 저장 판단용 `consultation_kind`, `consultation_purpose`, `is_hypothetical` 등 메타데이터 전달 계약을 유지한다. 이러한 정보는 승인 자체가 아니다. 실제 영속 저장 및 변경은 통합 Profile과 상위 인증·저장 정책의 책임이다. 가상 수치와 검증되지 않은 추론을 실제 사용자 정보로 저장하지 않는다.
 
+### 6.6 독립된 추천의 입력 분리
+
+`consultation_context['facts']`는 필드마다 값을 하나만 보관한다. 한 질문에서 적금 12개월과 예금 6개월을 함께 추천받는 경우처럼 여러 업무가 같은 필드를 쓰면, 서버 전용 기록 `consultation_context['template_inputs_v1']`에 업무별로 나누어 보관한다. Supervisor만 이 기록을 만들고 다른 노드는 읽기만 한다.
+
+| 필드 | 내용 |
+|---|---|
+| `version`, `consultation_id` | 기록 버전과 소유 상담. 다른 상담의 값은 재사용하지 않음 |
+| `scopes` | `template:<id>`별 원문(`quote`)과 검증된 값(`facts`) |
+| `questions` | 여러 업무가 공유하는 필드의 질문 ID와 해당 업무 |
+| `tasks` | 발행한 작업 ID와 해당 업무 |
+
+**적용 조건:** 다음을 모두 만족할 때만 분리한다. 그 밖의 필드 충돌은 `LOCKED_DISTINCT_SCOPE_BINDING_UNSUPPORTED` 등 기존 경로로 보류한다.
+
+- `saving_recommendation`과 `deposit_allocation`을 함께 선택했다. 정책 업무는 추가할 수 있다.
+- 시나리오, 분기, 과거 참조가 없다.
+- 두 추천의 원문 구간이 질문에 각각 한 번만 나오고 서로 겹치지 않는다.
+
+**전달 규칙:** 모든 발행 작업은 업무 하나에 연결된다. 후보별 계산 작업은 `candidate_source_task_id`의 연결을 따른다. 각 작업은 해당 업무의 값과 원문, 그리고 질문에서 밝힌 나이·지역 같은 기본 정보만 받는다. 연결이 없는 작업에는 금융 값을 전달하지 않는다.
+
+**추가 질문:** 공유 필드가 여러 업무에서 비어 있으면 업무 이름을 붙여 한 번에 하나씩 묻는다. 답변은 질문 ID로 해당 업무에 연결하며, 이미 확인한 값은 상담 재개 후에도 유지한다.
+
 ## 7. 실행 계획 및 전문 Agent 연결
 
 ### 7.1 템플릿 기반 계획 컴파일
 
 `native_runtime.enter()`는 확정 선택과 Profile에서 검증된 정보를 사용해 `locked_runtime.compile_selection()` 및 필요한 scoped compiler를 호출한다. Registry/Recipe의 작업 목적, 조건, 의존성을 `TaskDraft` 형태로 구성한다. LLM이 작성한 자유형 DAG는 사용하지 않는다.
 
-계획은 각 작업의 `task_id`, `agent`, `objective`, `depends_on`, `scenario_id` 및 필요할 때 `search_spec`, `candidate_source_task_id`를 포함한다. 기본 및 조건부 업무, 제외된 업무와 해당 의존 작업의 처리도 등록 규칙에 따른다. 필수 업무를 제외하거나 입력 scope를 안전하게 분리할 수 없는 경우 해당 실행을 보류한다.
+계획은 각 작업의 `task_id`, `agent`, `objective`, `depends_on`, `scenario_id` 및 필요할 때 `search_spec`, `candidate_source_task_id`를 포함한다. 기본 및 조건부 업무, 제외된 업무와 해당 의존 작업의 처리도 등록 규칙에 따른다. 필수 업무를 제외하거나 입력 scope를 안전하게 분리할 수 없는 경우 해당 실행을 보류한다. 독립된 적금·예금 추천의 입력 분리는 6.6절을 따른다.
 
 상위 LangGraph의 `plan_validator`가 실제 계획을 검증한 뒤 `dispatcher`가 의존 작업을 wave 단위로 준비한다. `task_runner`에서 전문 Agent를 실행하고 `collector` 및 검수 경로에서 현재 결과의 ID, revision, 분기, 근거 등을 확인한다. 선행 결과가 필요한 Fund 작업과 검증된 후보별 fan-out은 등록된 의존성에 따라 진행되며, 이 과정에서 Supervisor가 템플릿을 새로 고르지 않는다. 상위 Graph의 기존 보호·복구 경로가 존재하더라도 새 자유 Planner를 사용하는 구조는 아니다.
 
@@ -460,6 +485,7 @@ Collector는 현재 실행에서 검수된 전문 Agent 결과를 보존한다. 
 |---|---|---|
 | `매달 5만원씩 1년 모으면 원금은 얼마야?` | `savings_principal` | 정확 문법에 해당하면 Decision 없이 기존 계산 경로 사용 |
 | `월 50만원씩 2년 적금 추천하고 청년 지원 정책도 찾아줘.` | `saving_recommendation` + `policy_eligibility` | 두 목적의 입력 범위 검증, 필요한 Profile 정보 확인, 등록된 상품·정책 업무 구성 |
+| `월 25만원으로 12개월 적금 추천과 별도 현금 700만원 중 비상금 200만원을 뺀 6개월 예금 추천을 모두 받고 싶어.` | `saving_recommendation` + `deposit_allocation` | 6.6절에 따라 적금(월 25만원·12개월)과 예금(원금 500만원·6개월) 입력을 분리하고 검색·계산을 각각 구성 |
 | `세후 월급 290만원, 생활비 140만원, 월 의무상환 35만원이야. 지속 가능한 저축액을 정하고 적금도 추천해줘.` | `savings_capacity_planning` | 추천 요청을 의미 정보로 확인하고 Fund 산정 결과를 Product에 연결 |
 | `매달 40만원을 적금에 넣을지 대출을 더 갚을지 1년 비교해줘.` | `debt_vs_savings` | 공통 가용 예산과 필요한 대출 조건 확인 후 저축/상환 대안을 독립 구성 |
 | `지난번 추천한 적금의 가입조건을 다시 알려줘.` | `product_lookup` | 정확한 단일 참조 문법과 문맥 조건 충족 시 추출 생략. Profile에서 추천 ID를 확인하고 현재 가입조건 조회 |
@@ -495,6 +521,7 @@ Supervisor 내부 경로는 `backend/agent/supervisor/` 기준이다.
 | `context/continuity/session.py`, `relation.py`, `historical.py`, `history_reference.py` | 활성 상담, 관계, 과거 추천 대상의 공통 식별·검증 |
 | `engine/execution/native_runtime.py`, `locked_runtime.py`, `recipe_runtime.py` | 확정 선택과 정보 검증 후 기존 계획 발행 |
 | `engine/execution/prepared_runtime.py`, `prepared_resume.py`, `historical_runtime.py`, `scoped_runtime.py` | 통합 Profile 연결 및 재개, 과거 ID 조회 연결, 고정 계산 계약 |
+| `engine/execution/template_scopes.py` | 독립된 추천의 입력 분리, 업무별 질문, 작업 연결(6.6절). 읽기는 `backend/agent/consultation/template_inputs.py` |
 | `services/llm/model_settings.py`, `services/unified_context_adapter.py`, `services/ports.py` | 모델/인증된 운영 포트 설정 |
 | `testing/` | 독립 회귀 및 미리보기 도구 |
 
@@ -543,7 +570,7 @@ uv run --no-sync python -m agent_test.run --agent supervisor --mode live
 
 ### 11.4 현재 기준 성능 및 검증 범위
 
-7차 단독 라이브 평가(2026-12-18, 71개 동일 진단 사례)의 사용자 제공 보고서 기준이다.
+7차 단독 라이브 평가(2026-12-18, 71개 동일 진단 사례)의 사용자 제공 보고서 기준이다. 6.6절의 입력 분리와 Profile 보완 추출을 적용하기 전의 수치이며, 적용 후 라이브 평가는 아직 실행하지 않았다.
 
 | 지표 | 관측 결과 |
 |---|---:|

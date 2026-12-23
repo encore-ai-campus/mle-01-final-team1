@@ -12,6 +12,9 @@ from agent.profile.context_classification_api import (
 from agent.profile.fallback_extraction_api import (
     OpenAIFallbackExtractor,
 )
+from agent.profile.scoped_extraction import (
+    OpenAIScopedExtractor,
+)
 from agent.memory.postgres_memory_service import (
     PostgresMemoryService,
 )
@@ -50,6 +53,12 @@ def create_unified_profile_agent(
         else None
     )
 
+    scoped_model = (
+        OpenAIScopedExtractor.from_env()
+        if enable_fallback
+        else None
+    )
+
     embedding_service = MemoryEmbeddingService()
 
     return UnifiedProfileAgent(
@@ -58,6 +67,7 @@ def create_unified_profile_agent(
         memory_service=memory_service,
         classification_model=classification_model,
         fallback_model=fallback_model,
+        scoped_model=scoped_model,
         embedding_service=embedding_service,
         codebook=codebook,
     )

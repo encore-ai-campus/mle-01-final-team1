@@ -10,6 +10,10 @@ from agent.supervisor.planning.semantic.composer import scope_fields, request_fo
 from agent.supervisor.context.profile.profile_contract import prepare_request, decode_response
 from agent.supervisor.context.profile.resolver import public_questions
 from agent.supervisor.context.continuity.session import prior_rows, known_rows
+from agent.supervisor.engine.execution.template_scopes import (
+    KEY as TEMPLATE_INPUTS, answer_key, independent, overlapping_fields, prior_fact,
+    scoped_questions, store_inputs,
+)
 
 
 def seed_facts(request, source, validator):
@@ -24,8 +28,7 @@ def seed_facts(request, source, validator):
             value=(source.get(domain) or {}).get(name)
             origin='authenticated_profile'; ref=source['turn_id']
         else:
-            if counts[field]!=1: continue
-            row=facts.get(field) or {}
+            row=(facts.get(field) if counts[field]==1 else prior_fact(source,scope,field)) or {}
             if row.get('source') not in {'user_reported','derived'}: continue
             value=row.get('value'); origin='derived' if row['source']=='derived' else 'validated_session'
             ref=row.get('source_turn_id') or source['turn_id']
@@ -52,8 +55,8 @@ def seed_facts(request, source, validator):
         if q.get('status')!='resolved' or q.get('scenario_id') is not None or q.get('target') not in {'profile','supervisor'}: continue
         for field,value in (q.get('answers') or {}).items():
             matches=[key for key in allowed if key[1]==field]
-            if len(matches)!=1: continue
-            key=matches[0]
+            key=matches[0] if len(matches)==1 else answer_key(source,q['id'],matches)
+            if key is None: continue
             value=validator.validate_value(field,value)
             if key in seed and seed[key]['value']!=value and key[0]!='authenticated_profile':
                 raise ContractError('CONFLICT_WITH_SERVER_VALIDATED_INPUT')
@@ -139,10 +142,10 @@ def prepare(supervisor, source, selection, fields, validator):
                 'result':{'status':'completed','profile':deepcopy(profile),'verified_read':True,'verified_fields':deepcopy(profile),'field_status':statuses,'missing_info':[]}})
         source_with_reads(work)
         if committed: work['prepared_profile_domains']=sorted(committed)
-        # Project only one unique consultation value per field. The parent graph
-        # still uses common consultation inputs, so overlapping scopes stay guided.
-        keys=scope_fields(req)
-        overlapping={f for s,f in keys if s!='authenticated_profile' and sum(1 for ss,ff in keys if ss!='authenticated_profile' and ff==f)>1}
+        # The common namespace holds one value per field. Independent templates
+        # keep their own inputs; any other overlapping scopes stay guided.
+        overlapping=overlapping_fields(req)
+        selection.scoped_inputs=independent(selection)
         context=deepcopy(src.get('consultation_context') or {}); facts=context.setdefault('facts',{})
         projected=False
         for (scope,field),row in ctx['resolved'].items():
@@ -164,6 +167,11 @@ def prepare(supervisor, source, selection, fields, validator):
             if not quote and row['source']=='current_message': raise ContractError('CURRENT_FACT_PROVENANCE_REQUIRED')
             facts[field]={'value':deepcopy(row['value']),'source':'user_reported','quote':quote or '구조화 답변','source_turn_id':source['turn_id']}
             projected=True
+        questions,owners=ctx['questions'],{}
+        if selection.scoped_inputs:
+            questions,owners=scoped_questions(selection,questions)
+            store_inputs(context,selection,ctx,source,owners); projected=True
+        elif context.pop(TEMPLATE_INPUTS,None) is not None: projected=True
         if projected:
             src['consultation_context']=context; work['prepared_context_verified']=True
         selection.resolved_guidance={'status':ctx['status'],
@@ -172,13 +180,13 @@ def prepare(supervisor, source, selection, fields, validator):
              'memory_context':list(ctx['memory'].values()),
              'profile_update_count':len(ctx['profile_updates'])}
         selection.prepared_context=ctx
-        selection.scope_collision=bool(overlapping)
-        if ctx['questions'] and not overlapping:
+        selection.scope_collision=bool(overlapping) and not selection.scoped_inputs
+        if questions and not selection.scope_collision:
             # Drop agent-side IDs; merge_pending_questions creates native IDs.
             # Explicit unresolved historical references are translated to the
             # server-owned intended_subject question by native_runtime.enter.
             from agent.supervisor.engine.execution.historical_runtime import required_specs
-            questions = [q for q in ctx['questions'] if not (
+            questions = [q for q in questions if not (
                 required_specs(selection) and 'context_reference' in q['fields'])]
             if questions:
                 selection.resolved_guidance['pending_questions']=validate_questions(public_questions(questions))
