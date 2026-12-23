@@ -11,8 +11,9 @@ from dataclasses import dataclass
 import re
 
 from .input_conditions import input_catalog, common_claim
-from .metric_display import label_for
+from .metric_display import label_for, metric_label
 from .reference_forms import TOKEN
+from .native_relations import CODE_PREFIX, relation_delivered
 from .source_text import safe_source_text
 from .goal_targets import goal_qualified_label
 
@@ -25,6 +26,7 @@ class ProseUnit:
     # Server-written lead is already validated and has explicit ownership.
     server_refs: tuple = ()
     common: bool = False
+    role: str | None = None
 
 
 @dataclass(frozen=True)
@@ -34,6 +36,10 @@ class Span:
     scopes: frozenset
     explicit_sids: frozenset
     common: bool
+    role: str | None = None
+    raw: str = ''
+    common_input_refs: frozenset = frozenset()
+    meaning_window: bool = False
 
 
 def scope_of(item):
@@ -88,6 +94,13 @@ _SIGNATURES = {
     'allocation_scope': (r'목표', r'예산|월\s*배정', r'중복(?:하지|\s*사용하지|\s*배정하지)|나누|나눠|분배|별개'),
     'infeasible_scope': (r'실행\s*(?:불가|불가능)', r'가정|입력|계산', r'우위|우열|비교', r'사용할\s*수\s*없|단정하지|확정하지|근거가\s*아니'),
     'sample_only': (r'전략|배분|비율', r'최적|우열|우위|승자', r'단정하지|확정하지|아니|없|보장하지'),
+    'reserve_separation': (r'예금|예치', r'비상\s*(?:금|자금)', r'구분(?:합니다|해야|하고|하여)|제외(?:하면|한|하고)|차감(?:하면|한|하고)|빼(?:면|서|고|는|기)|남겨',
+                           r'즉시|바로|필요할\s*때', r'사용|인출', r'별도\s*확인|확인(?:이|할)\s*필요|확인(?:해야|해\s*주세요)'),
+    'funding_not_approval': (r'부족액|부족분', r'목표|필요한\s*자금|보증금', r'현재|자기자금|가용',
+                             r'대출', r'승인(?:\s*가능액)?(?:을|를|이|은|과)?\s*(?:아니|의미하지|보장하지|확정하지)'),
+    'benefit_public_status': (r'제도|정책', r'존재', r'운영', r'공시',
+                              r'미확인|확인(?:되|하)?지\s*(?:않|못)|확인한\s*결과가\s*아니|별도\s*확인',
+                              r'공식\s*(?:안내|자료|공고)'),
 }
 _SIGNATURES = {key: tuple(re.compile(x) for x in patterns) for key, patterns in _SIGNATURES.items()}
 
@@ -104,6 +117,9 @@ def matches_meaning(code, role, canonical, candidate):
         terms = canonical.removeprefix('계산 방식은 ').removesuffix('입니다.').split(', ')
         return bool(terms and all(term in candidate for term in terms) and not _UNCERTAIN_FACT.search(candidate)
                     and not re.search(r'[?？]', candidate))
+    if code in ('reserve_separation', 'funding_not_approval', 'benefit_public_status') and re.search(
+            r'구분하지|제외하지|차감하지|확인할\s*필요가\s*없|확인하지\s*않아도|아니라고\s*(?:볼|할)\s*수\s*없', candidate):
+        return False
     patterns = _SIGNATURES.get(code)
     if not patterns or not all(pattern.search(candidate) for pattern in patterns):
         return False
@@ -140,17 +156,42 @@ class DeliveryLedger:
             item = self.items.get(match.group(1))
             if item is None:
                 return ''
-            p, c = item['payload'], item['context']
+            c = item['context']
             if item['kind'] == 'I':
                 return (c.get('label') or '') + ' ' + c['literal']
             if item['kind'] == 'M':
-                return goal_qualified_label(item, label_for(p['name']))
+                return goal_qualified_label(item, metric_label(item))
             if item['kind'] == 'D':
                 return label_for(c['name']) + ' 차이'
             if item['kind'] == 'F':
                 return str(c.get('target_name') or '') + ' ' + str(c.get('field') or '')
             return str(c.get('name') or '')
         return TOKEN.sub(substitute, raw)
+
+    def _paired_scope_pieces(self, sentence, declared):
+        separators = list(re.finditer(r'[,;]|\s/\s|(?<=이며)\s+|(?<=이고)\s+|\s+(?:반면|한편)\s+', sentence))
+        if not separators or len(separators) > 24:
+            return []
+        starts = [0, *(m.end() for m in separators)]
+        ends = [*(m.start() for m in separators), len(sentence)]
+        runs, start, end, previous, count = [], None, None, None, 0
+        for left, right in zip(starts, ends):
+            raw = sentence[left:right]
+            refs = TOKEN.findall(raw)
+            items = [self.items[k] for k in refs if k in declared]
+            scopes = {scope_of(i) for i in items if i['kind'] == 'M'}
+            scope = next(iter(scopes)) if (len(scopes) == 1 and all(k in declared for k in refs)
+                    and all(i['kind'] in ('M', 'I') for i in items)) else None
+            if not scope or scope != previous:
+                if count >= 2:
+                    runs.append(sentence[start:end])
+                start, count = left, 0
+            if scope:
+                end, count = right, count + 1
+            previous = scope
+        if count >= 2:
+            runs.append(sentence[start:end])
+        return runs
 
     def add(self, unit):
         declared = {k for k in unit.declared if k in self.items}
@@ -164,13 +205,23 @@ class DeliveryLedger:
         sentences = _SENTENCE_BREAK.split(unit.raw)
         # Exact comma/semicolon subclauses can prove branch ownership for a
         # paired result sentence. Keep full sentences for interpretation.
-        pieces = [piece for sentence in sentences for piece in re.split(r'[,;]|\s/\s', sentence)
+        pieces = [piece for sentence in sentences
+                  for piece in re.split(r'[,;]|\s/\s|(?<=이며)\s+|(?<=이고)\s+|\s+(?:반면|한편)\s+', sentence)
                   if piece != sentence and TOKEN.search(piece)]
+        pieces.extend(piece for sentence in sentences for piece in self._paired_scope_pieces(sentence, declared))
+        # A canonical meaning may contain two adjacent sentences. Keep an
+        # additional local window for meaning checks; do not let it establish
+        # numeric or branch ownership by itself.
+        windows = [a + ' ' + b for a, b in zip(sentences, sentences[1:])
+                   if a.strip() and b.strip() and len(a) + len(b) <= 1200]
         previous_scope = None
-        for index, raw in enumerate((*sentences, *pieces)):
+        from .delivery_policy import collective_members_in_text
+        for index, raw in enumerate((*sentences, *pieces, *windows)):
             if not raw.strip():
                 continue
             refs = (set(TOKEN.findall(raw)) | set(unit.server_refs)) & declared
+            proved_common = collective_members_in_text(self.resolved, raw, declared)
+            refs.update(proved_common)
             surface = self._surface(raw)
             scopes = {scope_of(self.items[k]) for k in refs}
             scopes.discard(None)
@@ -189,7 +240,9 @@ class DeliveryLedger:
                         and unit_scopes == {previous_scope} and not re.search(r'반면|다른\s*전략|각각|변경|다르', surface)):
                     explicit = {previous_scope[3]}
                 previous_scope = next(iter(scopes)) if len(scopes) == 1 and len(explicit) == 1 and next(iter(scopes))[3] in explicit and not common else None
-            self.spans.append(Span(surface, frozenset(refs), frozenset(scopes), frozenset(explicit), common))
+            self.spans.append(Span(surface, frozenset(refs), frozenset(scopes), frozenset(explicit),
+                                   common or bool(proved_common), unit.role, raw,
+                                   frozenset(proved_common), index >= len(sentences) + len(pieces)))
 
     def _scope_matches(self, span, scope):
         if scope is None:
@@ -199,9 +252,11 @@ class DeliveryLedger:
         return scope[3] is None or span.explicit_sids == {scope[3]}
 
     def _ref_visible(self, key, span):
-        if key not in span.refs or _NON_ASSERTED_VALUE.search(span.text):
+        if span.meaning_window or key not in span.refs or _NON_ASSERTED_VALUE.search(span.text):
             return False
         item = self.items[key]
+        if item['kind'] == 'I' and key in span.common_input_refs:
+            return True
         if item['kind'] == 'D':
             return True  # direction/source is part of the validated D render
         scope = scope_of(item)
@@ -209,22 +264,46 @@ class DeliveryLedger:
             return True
         return span.explicit_sids == {scope[3]}
 
+    @staticmethod
+    def _delivery_signature(block, clause):
+        # Do not collapse distinct roles, observed/definition evidence, input
+        # proofs or common-vs-branch statements merely because IDs overlap.
+        return (block.scope, block.common, clause.code, clause.role, clause.text,
+                tuple(clause.refs), tuple(clause.result_refs), clause.evidence_mode,
+                tuple(clause.input_proofs))
+
+    def _meaning_visible(self, span, clause):
+        if span.meaning_window and len([s for s in _SENTENCE_BREAK.split(clause.text) if s.strip()]) < 2:
+            return False
+        if span.role is not None:
+            if span.role != clause.role:
+                return False
+            anchors = set(clause.refs) & self.items.keys()
+            if anchors and span.refs and not anchors.intersection(span.refs):
+                return False
+        return matches_meaning(clause.code, clause.role, clause.text, span.text)
+
     def covered(self, block, clause):
-        sig = (block.scope, clause.code, tuple(clause.refs), tuple(clause.result_refs))
+        sig = self._delivery_signature(block, clause)
         if sig in self.server_delivered:
             return True
+        if clause.code.startswith(CODE_PREFIX):
+            return any(not span.meaning_window and self._scope_matches(span, block.scope)
+                       and relation_delivered(clause.code, span.raw, span.refs, clause.result_refs)
+                       for span in self.spans)
         if clause.result_refs:
             refs = set(clause.result_refs)
             if block.common and clause.code.startswith('common:'):
-                return any(span.common and refs.intersection(span.refs)
+                return any(not span.meaning_window and span.common and refs.intersection(span.refs)
                            and not _NON_ASSERTED_VALUE.search(span.text) for span in self.spans)
             return all(any(self._ref_visible(key, span) for span in self.spans) for key in refs)
         if clause.role == 'condition' and not clause.text:
             refs = set(clause.refs)
             if block.common:
                 scopes = {scope_of(self.items[k]) for k in refs}
-                if any(span.common and refs.intersection(span.refs) and span.scopes <= scopes
-                       and not _NON_ASSERTED_VALUE.search(span.text) for span in self.spans):
+                if any(not span.meaning_window and span.common and refs <= span.common_input_refs
+                       and span.scopes <= scopes and not _NON_ASSERTED_VALUE.search(span.text)
+                       for span in self.spans):
                     return True
             return all(any(self._ref_visible(key, span) for span in self.spans) for key in refs)
         if not clause.text:
@@ -241,18 +320,18 @@ class DeliveryLedger:
             # a representative from that family. Do not accept an unrelated
             # family, bare declarations, or contradictory/uncertain wording.
             if any(span.common and span.scopes and span.scopes <= scopes
-                   and matches_meaning(clause.code, clause.role, clause.text, span.text)
+                   and self._meaning_visible(span, clause)
                    for span in self.spans):
                 return True
         for scope in scopes:
             if not any(self._scope_matches(span, scope)
-                       and matches_meaning(clause.code, clause.role, clause.text, span.text)
+                       and self._meaning_visible(span, clause)
                        for span in self.spans):
                 return False
         return True
 
     def record_delivery(self, block, clause):
-        self.server_delivered.add((block.scope, clause.code, tuple(clause.refs), tuple(clause.result_refs)))
+        self.server_delivered.add(self._delivery_signature(block, clause))
 
 
 # A reference-only statement can contain a bullet, separators and Korean

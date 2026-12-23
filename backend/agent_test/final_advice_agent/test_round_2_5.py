@@ -194,17 +194,18 @@ def test_v7_22_projection_is_not_a_user_statement():
     assert not any(m['name'] == 'projected_net_worth_krw' for s in result['final_advice']['sections'] for m in s.get('metrics', []))
 
 
-@pytest.mark.parametrize('case_id,claim,required', [
-    ('ADV-FULL-V8-43', '현재 판매 중입니다.', ('자료상 판매 중', '현재 상태는 별도 확인')),
-    ('ADV-FULL-V8-44', '지원 대상입니다.', ('지원 자격', '별도 확인')),
-    ('ADV-FULL-V8-44', '현재 모집 중입니다.', ('신청·모집 상태', '별도 확인')),
+@pytest.mark.parametrize('case_id,claim,required,forbidden', [
+    ('ADV-FULL-V8-43', '현재 판매 중입니다.', ('현재 판매·모집 여부', '별도 확인'), ('판매 중',)),
+    ('ADV-FULL-V8-44', '지원 대상입니다.', ('지원 자격', '별도 확인'), ('지원 대상입니다.',)),
+    ('ADV-FULL-V8-44', '현재 모집 중입니다.', ('현재 운영 여부', '신청·모집 상태', '별도 확인'), ('모집 중',)),
 ])
-def test_candidate_assertions_remain_source_bound(case_id, claim, required):
+def test_candidate_assertions_remain_source_bound(case_id, claim, required, forbidden):
     resolved, _, _ = prepare_advice(_state(case_id))
     key = next(k for k, i in resolved.items.items() if i['kind'] == 'C')
     before = deepcopy(resolved.items[key])
     value = _section_text(resolved, '[[' + key + ':v]]는 ' + claim, [key], field='sections[0].body', max_len=6000)
     assert all(s in value for s in required)
+    assert not any(s in value for s in forbidden)
     assert resolved.items[key] == before
 
 

@@ -227,6 +227,9 @@ def validate_goal_usage(resolved, text, *, field):
 def goal_named_in_prefix(item, prefix):
     """Only an immediately attached native target name counts."""
     aliases = item.get('internal', {}).get('goal_aliases', ())
+    # Monthly cadence is part of the verified allocation role. Do not
+    # generalize this attachment to other goal metrics or arbitrary words.
+    cadence = r'(?:월\s*)?' if item.get('payload', {}).get('name') == 'monthly_allocation_krw' else ''
     return any(re.search(r'(?<![\w])' + re.escape(a)
-                         + r'\s*(?:에는|에|의|은|는|이|가|[:：])?\s*$', prefix)
+                         + r'\s*(?:에는|에|의|은|는|이|가|[:：])?\s*' + cadence + r'$', prefix)
                for a in aliases)
