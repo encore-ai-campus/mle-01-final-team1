@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { realChecklist, emptyProfile, type ChecklistGroup, type Goal, type HeldProduct, type Profile } from './data/mock'
+import { emptyProfile, type ChecklistGroup, type Goal, type HeldProduct, type Profile } from './data/mock'
 import { currentUserApi, type LoginResponse } from './api/auth'
 import { approveProfileChange, getMyProfile, replaceGoals } from './api/profile'
 import { mapGoals, mapHeldProducts, mapProfile, toGoalReplacement } from './data/profileMapper'
 import { tidyPolicyChecklist } from './components/policyChecklist'
 import { clearChatSession } from './chatSession'
+import { dropLegacyChecklist, loadChecklist, saveChecklist } from './data/checklistStorage'
 
-// 인증 사용자 데이터는 API에서 읽고 저장한다. localStorage에는 비계정별 UI 설정만 둔다.
+// 인증 사용자 데이터는 API에서 읽고 저장한다. localStorage에는 UI 설정과 계정별 체크리스트(서버 저장 전 임시)만 둔다.
 
 type User = { id: string; name: string; gender: string; birth: string }
 type ProfileChange = { at: string; field: string; from: string; to: string }
@@ -73,8 +74,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [dataLoading, setDataLoading] = useState(false)
   const [dataError, setDataError] = useState<string | null>(null)
   const activeUserId = useRef<string | null>(user?.id ?? null)
-  // 체크리스트 진행상태는 아직 계정 데이터가 아닌 화면 설정으로만 유지한다.
-  const [checklist, setChecklist] = useState<ChecklistGroup[]>(() => tidyPolicyChecklist(load('checklist.v2', realChecklist)))
+  // 체크리스트는 이 브라우저에서 계정별로 보관한다. owner로 어느 계정 목록인지 함께 들고 있어
+  // 계정이 바뀌는 순간 이전 계정 목록이 새 계정 칸에 저장되거나 화면에 보이지 않게 한다.
+  const [checklistState, setChecklistState] = useState<{ owner: string | null; groups: ChecklistGroup[] }>(() => ({
+    owner: user?.id ?? null,
+    groups: tidyPolicyChecklist(loadChecklist(localStorage, user?.id)),
+  }))
+  const checklist = checklistState.owner === (user?.id ?? null) ? checklistState.groups : []
+  const setChecklist = useCallback((update: (groups: ChecklistGroup[]) => ChecklistGroup[]) => {
+    setChecklistState((state) => state.owner && state.owner === activeUserId.current ? { ...state, groups: update(state.groups) } : state)
+  }, [])
   const [toastMsg, setToast] = useState<string | null>(null)
   const [theme, setThemeState] = useState<'light' | 'dark' | 'system'>(() => load('theme', 'system'))
 
@@ -145,7 +154,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     void refreshData()
   }, [user, refreshData])
 
-  useEffect(() => save('checklist.v2', checklist), [checklist])
+  useEffect(() => { dropLegacyChecklist(localStorage) }, [])
+  useEffect(() => {
+    const owner = user?.id ?? null
+    setChecklistState((state) => state.owner === owner ? state : { owner, groups: tidyPolicyChecklist(loadChecklist(localStorage, owner)) })
+  }, [user?.id])
+  useEffect(() => {
+    if (checklistState.owner && checklistState.owner === user?.id) saveChecklist(localStorage, checklistState.owner, checklistState.groups)
+  }, [checklistState, user?.id])
   useEffect(() => {
     save('theme', theme)
     if (theme === 'system') document.documentElement.removeAttribute('data-theme')
@@ -220,7 +236,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     toastMsg,
     theme,
     setTheme: setThemeState,
-  }), [user, profile, profileConfirmed, profileHistory, goals, persistGoals, heldProducts, dataLoading, dataError, refreshData, checklist, toast, toastMsg, theme])
+  }), [user, profile, profileConfirmed, profileHistory, goals, persistGoals, heldProducts, dataLoading, dataError, refreshData, checklist, setChecklist, toast, toastMsg, theme])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
