@@ -149,7 +149,7 @@ def make_agent(inp, mode, log):
     agent = UnifiedProfileAgent(authenticated_user_id=owner, persistence_service=persistence,
                                 memory_service=memory, classification_model=models.classification,
                                 fallback_model=models.fallback if inp.get('enable_fallback', True) else None,
-                                embedding_service=None)
+                                embedding_service=None, codebook=inp.get('codebook'))
     return agent, profile, memory, models
 
 
@@ -183,6 +183,12 @@ def grade_prepare(result, request, expected, profile, memory, checks):
     if 'memory_refs' in expected:
         refs = sorted({item['source_ref'] for ctx in contexts for item in ctx['items']})
         checks.append(exact('historical_memory_refs', 'memory', refs, sorted(expected['memory_refs']), critical=True))
+    if 'memory_search_requests' in expected:
+        actual_requests = [call['request'] for call in memory.searches]
+        wanted = expected['memory_search_requests']
+        checks.append(check('memory_search_requests', 'memory',
+                            len(actual_requests) == len(wanted) and all(_subset(row, rule) for row, rule in zip(actual_requests, wanted)),
+                            expected=wanted, actual=actual_requests, critical=True))
     items = [item for ctx in contexts for item in ctx['items']]
     checks.append(check('historical_only', 'memory', all(x['origin'] == 'memory' and x['usage'] == 'reference_only' and x['memory_type'] in {'recommendation', 'consultation_summary', 'user_decision'} for x in items), actual=items, critical=True))
     checks.append(check('prepare_read_only', 'extract_update', not profile.writes and not memory.writes and not result['profile_updates'], critical=True))
@@ -194,6 +200,13 @@ def grade_record(results, expected, memory, checks):
     if 'record_types' in expected:
         actual = sorted({r['memory_type'] for call in memory.writes for r in call['records']})
         checks.append(exact('record_types', 'memory', actual, sorted(expected['record_types']), critical=True))
+
+    if 'record_fields' in expected:
+        rows = [r for call in memory.writes for r in call['records']]
+        wanted = expected['record_fields']
+        checks.append(check('record_fields', 'memory',
+                            len(rows) == len(wanted) and all(_subset(row, rule) for row, rule in zip(rows, wanted)),
+                            expected=wanted, actual=rows, critical=True))
 
 
 def run(case, opts):

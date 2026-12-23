@@ -990,5 +990,275 @@
     },
     "evaluation": {},
     "forbidden": []
+  },
+  {
+    "case_id": "PRO-PM-NEW-01",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0,
+      "statuses": [
+        "ready"
+      ],
+      "resolved": [
+        {
+          "scope": "authenticated_profile",
+          "field": "financial_profile.monthly_net_income_krw",
+          "value": 3000000,
+          "source": "authenticated_profile"
+        }
+      ],
+      "pending": [],
+      "memory_calls": 1,
+      "memory_refs": [
+        "advice_named"
+      ],
+      "memory_context": [
+        {
+          "scope": "template:saving_recommendation",
+          "retrieval_status": "found",
+          "reference_status": "resolved"
+        }
+      ],
+      "memory_search_requests": [
+        {
+          "search_mode": "metadata",
+          "memory_types": [
+            "recommendation"
+          ],
+          "recommendation_category": "savings"
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-PM-NEW-02",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0,
+      "statuses": [
+        "ready"
+      ],
+      "resolved": [
+        {
+          "scope": "authenticated_profile",
+          "field": "financial_profile.monthly_net_income_krw",
+          "value": 3000000,
+          "source": "authenticated_profile"
+        }
+      ],
+      "pending": [],
+      "memory_calls": 1,
+      "memory_refs": [
+        "advice_named"
+      ],
+      "memory_context": [
+        {
+          "scope": "template:saving_recommendation",
+          "retrieval_status": "found",
+          "reference_status": "resolved"
+        }
+      ],
+      "memory_search_requests": [
+        {
+          "search_mode": "metadata",
+          "memory_types": [
+            "recommendation"
+          ],
+          "recommendation_category": "savings"
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-PM-NEW-03",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0,
+      "statuses": [
+        "ready"
+      ],
+      "resolved": [
+        {
+          "scope": "authenticated_profile",
+          "field": "financial_profile.monthly_net_income_krw",
+          "value": 3000000,
+          "source": "authenticated_profile"
+        }
+      ],
+      "pending": [],
+      "memory_calls": 1,
+      "memory_refs": [
+        "advice_named"
+      ],
+      "memory_context": [
+        {
+          "scope": "template:saving_recommendation",
+          "retrieval_status": "found",
+          "reference_status": "resolved"
+        }
+      ],
+      "memory_search_requests": [
+        {
+          "memory_types": [
+            "consultation_summary",
+            "recommendation",
+            "user_decision"
+          ]
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-PM-NEW-04",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_calls": 0,
+      "record_statuses": [
+        "saved"
+      ],
+      "record_types": [
+        "consultation_summary"
+      ],
+      "memory_writes": 1,
+      "max_embedding_calls": 0,
+      "record_fields": [
+        {
+          "memory_type": "consultation_summary",
+          "source_ref": "advice_PRO-PM-NEW-04",
+          "content": "상담 목적: 재무 계획\n상담 결과: 현재 자산 300만원과 월 저축액 50만원을 기준으로 36개월 후 예상 자산 2100만원을 계산했습니다."
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-PM-NEW-05",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_writes": 0,
+      "max_embedding_calls": 0,
+      "statuses": [
+        "ready"
+      ],
+      "resolved": [
+        {
+          "scope": "template:saving_recommendation",
+          "field": "monthly_contribution_krw",
+          "value": 500000,
+          "source": "current_message",
+          "source_ref": "profile_eval_turn"
+        },
+        {
+          "scope": "template:saving_recommendation",
+          "field": "term_months",
+          "value": 24,
+          "source": "current_message",
+          "source_ref": "profile_eval_turn"
+        },
+        {
+          "scope": "authenticated_profile",
+          "field": "basic_profile.region_sido",
+          "value": "서울특별시",
+          "source": "current_message",
+          "source_ref": "profile_eval_turn"
+        },
+        {
+          "scope": "authenticated_profile",
+          "field": "basic_profile.region_sigungu",
+          "value": "마포구",
+          "source": "current_message",
+          "source_ref": "profile_eval_turn"
+        },
+        {
+          "scope": "authenticated_profile",
+          "field": "basic_profile.employment_status",
+          "value": "employed",
+          "source": "current_message",
+          "source_ref": "profile_eval_turn"
+        },
+        {
+          "scope": "authenticated_profile",
+          "field": "financial_profile.monthly_net_income_krw",
+          "value": 2800000,
+          "source": "current_message",
+          "source_ref": "profile_eval_turn"
+        }
+      ],
+      "pending": [],
+      "max_memory_calls": 0
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-PM-NEW-09",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_calls": 0,
+      "record_statuses": [
+        "saved"
+      ],
+      "record_types": [
+        "user_decision"
+      ],
+      "memory_writes": 1,
+      "max_embedding_calls": 0,
+      "record_fields": [
+        {
+          "memory_type": "user_decision",
+          "target_ref": "product_01",
+          "source_ref": "advice_named"
+        }
+      ]
+    },
+    "evaluation": {},
+    "forbidden": []
+  },
+  {
+    "case_id": "PRO-PM-NEW-10",
+    "gold_status": "review_required",
+    "data_version": "synthetic_unified_profile_v1",
+    "evaluation_as_of": "2026-12-16",
+    "expected": {
+      "max_profile_writes": 0,
+      "max_memory_calls": 0,
+      "record_statuses": [
+        "skipped"
+      ],
+      "record_types": [],
+      "max_embedding_calls": 0,
+      "record_fields": [],
+      "max_memory_writes": 0
+    },
+    "evaluation": {},
+    "forbidden": []
   }
 ]
