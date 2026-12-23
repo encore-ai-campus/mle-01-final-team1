@@ -1,7 +1,6 @@
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, CalendarPlus, ExternalLink, ListChecks, MessageCircle, RotateCw } from 'lucide-react'
 import { realChecklist } from '../data/mock'
-import { matchPolicyRule } from '../data/policyRule'
 import { catalogItemId, termRates } from '../data/catalog'
 import { CatalogNotFoundError, errorText, fetchCatalogItem } from '../api/catalog'
 import { useApiRequest } from '../api/useApiRequest'
@@ -21,7 +20,7 @@ export default function InfoDetail() {
   const { id = '' } = useParams()
   const nav = useNavigate()
   const fromChat = (useLocation().state as { from?: string } | null)?.from === 'chat'
-  const { profile, checklist, addChecklist, toast } = useStore()
+  const { checklist, addChecklist, toast } = useStore()
   const key = decodeURIComponent(id)
   const { data, error, loading, retry } = useApiRequest(key, (signal) => fetchCatalogItem(catalogItemId(key), signal))
   const card = data ? null : loadCardInfo(key)
@@ -93,7 +92,7 @@ export default function InfoDetail() {
             <section className="detail-section" style={{ paddingTop: 4 }}>
               <h2>내 조건과 비교</h2>
               <dl className="detail-kv">
-                {(fromCard ? fromCard.match : matchPolicyRule(data?.policyRule, profile)).map((r) => <div key={r.label} style={{ display: 'contents' }}><dt>{r.label}</dt><dd className="row between">{r.note ?? ''}<MatchBadge m={r.m} /></dd></div>)}
+                {(fromCard ? fromCard.match : data?.eligibility ?? [{ label: '자격 조건', m: 'unknown' as const, note: '조건 데이터 없음' }]).map((r) => <div key={r.label} style={{ display: 'contents' }}><dt>{r.label}</dt><dd className="row between">{r.note ?? ''}<MatchBadge m={r.m} /></dd></div>)}
               </dl>
               <p className="xs faint" style={{ marginTop: 8 }}>신청 가능 여부를 확정하지 않아요. 최종 자격은 운영기관 심사로 결정돼요.</p>
             </section>

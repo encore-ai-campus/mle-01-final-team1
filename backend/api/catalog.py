@@ -4,7 +4,9 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from api.auth import get_current_user
-from api.catalog_data import POLICY_QUERY, PRODUCT_QUERY, CatalogCache
+import logging
+
+from api.catalog_data import POLICY_QUERY, PRODUCT_QUERY, CatalogCache, assess_policy
 
 router = APIRouter(prefix="/api/catalog", tags=["Catalog"])
 
@@ -17,6 +19,21 @@ def _load_rows():
 
 
 cache = CatalogCache(_load_rows)
+logger = logging.getLogger(__name__)
+
+
+def _basic_profile(user_id: str) -> dict | None:
+    """자격 비교용 기본 프로필(읽기 전용). 읽지 못하면 None — 비교 행은 '정보 없음'으로 표시된다."""
+    from sqlalchemy import select
+    from services.database import SessionLocal
+    from agent.profile.profile_approval_service import basic_profiles
+    try:
+        with SessionLocal() as db:
+            row = db.execute(select(basic_profiles()).where(basic_profiles().c.user_id == user_id)).mappings().one_or_none()
+        return dict(row) if row else None
+    except Exception:
+        logger.warning("catalog eligibility: basic profile unavailable", exc_info=True)
+        return None
 
 
 def _catalog():
@@ -59,10 +76,14 @@ def get_item(item_id: str, current_user: dict = Depends(get_current_user)):
     item = entry["item"]
     related = [e["item"] for e in catalog.entries
                if e["item"]["category"] == item["category"] and e["item"]["id"] != item_id][:5]
+    eligibility = None
+    if item["category"] == "policy":
+        eligibility = assess_policy(entry.get("policy_rule"), _basic_profile(current_user["user_id"]), catalog.today)
     return {
         "item": item,
         "rate_options": entry.get("rate_options") or [],
         "policy_rule": entry.get("policy_rule"),
+        "eligibility": eligibility,
         "related": related,
     }
 

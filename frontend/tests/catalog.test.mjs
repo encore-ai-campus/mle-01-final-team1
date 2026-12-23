@@ -21,6 +21,8 @@ test('page response fills missing counts with zero', () => {
 test('detail response requires an item', () => {
   assert.throws(() => parseCatalogDetail({}))
   const detail = parseCatalogDetail({ item: { id: 'x' }, rate_options: null, policy_rule: null })
+  assert.equal(detail.eligibility, null)
+  assert.deepEqual(parseCatalogDetail({ item: { id: 'p' }, eligibility: [{ label: '거주지역', m: 'ok' }] }).eligibility, [{ label: '거주지역', m: 'ok' }])
   assert.deepEqual(detail.rateOptions, [])
   assert.deepEqual(detail.related, [])
 })
