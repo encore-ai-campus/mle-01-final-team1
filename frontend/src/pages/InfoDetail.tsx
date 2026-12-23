@@ -1,9 +1,9 @@
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, CalendarPlus, ExternalLink, ListChecks, MessageCircle, RotateCw } from 'lucide-react'
 import { realChecklist } from '../data/mock'
-import { matchPolicyRule } from '../data/policyRule'
-import { termRates } from '../data/catalog'
-import { CatalogNotFoundError, errorText, fetchCatalogItem, useCatalogRequest } from '../api/catalog'
+import { catalogItemId, termRates } from '../data/catalog'
+import { CatalogNotFoundError, errorText, fetchCatalogItem } from '../api/catalog'
+import { useApiRequest } from '../api/useApiRequest'
 import { googleCalendarUrl } from '../data/schedule'
 import { useStore } from '../store'
 import { FreshBadge, MatchBadge, Notice } from '../components/ui'
@@ -13,16 +13,16 @@ import { loadCardInfo } from '../data/cardInfo'
 
 // 상품·정책 상세 페이지 (기존 서랍 → 별도 주소 /info/:id)
 // 레퍼런스: 금융상품한눈에 상품 상세(금리 → 가입 조건 표 → 우대조건), 온통청년 정책 상세(요약 → 신청 자격 표 → 신청 방법)
-// 우대조건은 기본금리만 크게 보여 주고 조건은 나열만 한다(충족 판정·최고금리 계산 안 함, 골든셋 방향과 같음).
+// 기본금리를 크게, 공시 최고금리는 '우대조건 모두 충족 시'로 함께 보여 준다. 우대조건은 나열만 한다(충족 판정 안 함).
 // 데이터는 GET /api/catalog/items/:id. 그래프에 없거나 불러오지 못하면 상담 카드에 담긴 내용(cardInfo)으로 보여 준다.
 
 export default function InfoDetail() {
   const { id = '' } = useParams()
   const nav = useNavigate()
   const fromChat = (useLocation().state as { from?: string } | null)?.from === 'chat'
-  const { profile, checklist, addChecklist, toast } = useStore()
+  const { checklist, addChecklist, toast } = useStore()
   const key = decodeURIComponent(id)
-  const { data, error, loading, retry } = useCatalogRequest(key, (signal) => fetchCatalogItem(key, signal))
+  const { data, error, loading, retry } = useApiRequest(key, (signal) => fetchCatalogItem(catalogItemId(key), signal))
   const card = data ? null : loadCardInfo(key)
   const fromCard = !data && !loading ? card : null
   const item = data?.item ?? fromCard?.item
@@ -38,6 +38,7 @@ export default function InfoDetail() {
 
   const isPolicy = item.category === 'policy'
   const base = item.conditions.find((c) => c.label.startsWith('기본금리'))
+  const top = item.conditions.find((c) => c.label.startsWith('최고금리'))
   const pref = condValue(item, '우대조건')
   const terms = termRates(data?.rateOptions ?? [])
   const rows = item.conditions.filter((c) => !c.label.startsWith('우대조건') && !c.label.startsWith('기본금리') && !c.label.startsWith('최고금리'))
@@ -62,7 +63,8 @@ export default function InfoDetail() {
             {!isPolicy && base && (
               <div className="rate-hero" style={{ marginTop: 18 }}>
                 <div><div className="lbl">{base.label}</div><div className="big num">{base.value}</div></div>
-                {terms.length > 1 && <div className="small muted" style={{ paddingBottom: 4 }}>기간별 기본금리 {terms.filter((t) => t.base != null).map((t) => `${t.term}개월 ${t.base}%`).join(' · ')}</div>}
+                {top && top.value !== base.value && <div><div className="lbl">{top.label} · 우대조건 모두 충족 시</div><div className="num" style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-2)' }}>{top.value}</div></div>}
+                {terms.length > 1 && <div className="small muted" style={{ paddingBottom: 4 }}>기간별 기본/최고 {terms.filter((t) => t.base != null).map((t) => `${t.term}개월 ${t.base}${t.max != null && t.max !== t.base ? `/${t.max}` : ''}%`).join(' · ')}</div>}
               </div>
             )}
             {isPolicy && <p style={{ margin: '14px 0 0', fontSize: 'var(--fs-body)', lineHeight: 1.65 }}>{item.summary}</p>}
@@ -90,7 +92,7 @@ export default function InfoDetail() {
             <section className="detail-section" style={{ paddingTop: 4 }}>
               <h2>내 조건과 비교</h2>
               <dl className="detail-kv">
-                {(fromCard ? fromCard.match : matchPolicyRule(data?.policyRule, profile)).map((r) => <div key={r.label} style={{ display: 'contents' }}><dt>{r.label}</dt><dd className="row between">{r.note ?? ''}<MatchBadge m={r.m} /></dd></div>)}
+                {(fromCard ? fromCard.match : data?.eligibility ?? [{ label: '자격 조건', m: 'unknown' as const, note: '조건 데이터 없음' }]).map((r) => <div key={r.label} style={{ display: 'contents' }}><dt>{r.label}</dt><dd className="row between">{r.note ?? ''}<MatchBadge m={r.m} /></dd></div>)}
               </dl>
               <p className="xs faint" style={{ marginTop: 8 }}>신청 가능 여부를 확정하지 않아요. 최종 자격은 운영기관 심사로 결정돼요.</p>
             </section>

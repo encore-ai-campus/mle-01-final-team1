@@ -1,4 +1,5 @@
 // 금융상품·청년정책 조회 API(/api/catalog) 요청·응답 변환. 데이터는 백엔드가 Neo4j 그래프에서 읽어 온다.
+import type { Match } from '../components/ui'
 import type { InfoCategory, InfoItem } from './mock'
 import type { PolicyRule, RateOption } from './real.gen'
 
@@ -17,10 +18,14 @@ export type CatalogPage = {
   disclosure: string
 }
 
+/** 정책 조건 ↔ 내 프로필 비교 한 줄 (서버 판정, 참고용) */
+export type MatchRow = { label: string; m: Match; note?: string }
+
 export type CatalogDetail = {
   item: InfoItem
   rateOptions: RateOption[]
   policyRule: PolicyRule | null
+  eligibility: MatchRow[] | null
   related: InfoItem[]
 }
 
@@ -57,9 +62,13 @@ export function parseCatalogDetail(data: any): CatalogDetail {
     item: data.item as InfoItem,
     rateOptions: list<RateOption>(data.rate_options),
     policyRule: data.policy_rule ?? null,
+    eligibility: Array.isArray(data.eligibility) ? data.eligibility : null,
     related: list<InfoItem>(data.related),
   }
 }
+
+/** 상담 카드 ID(`product:…`, `policy:…`)를 그래프 ID로 바꾼다. 정보 목록 ID는 그대로 둔다. */
+export const catalogItemId = (id: string) => id.trim().replace(/^(product|policy):/, '')
 
 export const parseRateOptions = (data: any): RateOption[] => list<RateOption>(data?.options)
 

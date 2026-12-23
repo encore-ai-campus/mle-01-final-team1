@@ -253,6 +253,59 @@ def build_policy(row: dict, today: str) -> dict | None:
     return {"item": item, "policy_rule": rule, "updated": policy.get("updated_at") or ""}
 
 
+# ------------------------------------------------------------------ 정책 자격 비교(내 조건과 비교)
+PROFILE_SIDO = [
+    ("전남광주", "12"), ("서울", "11"), ("부산", "26"), ("대구", "27"), ("인천", "28"), ("광주", "29"), ("대전", "30"),
+    ("울산", "31"), ("세종", "36"), ("경기", "41"), ("강원", "51"), ("충청북", "43"), ("충북", "43"), ("충청남", "44"),
+    ("충남", "44"), ("전북", "52"), ("전라북", "52"), ("전라남", "46"), ("전남", "46"), ("경상북", "47"), ("경북", "47"),
+    ("경상남", "48"), ("경남", "48"), ("제주", "50"),
+]
+# 개편 전후 코드가 섞여 있다: 강원 42→51, 전북 45→52, 광주·전남은 통합 코드 12로도 들어온다.
+SAME_SIDO = {"51": {"51", "42"}, "52": {"52", "45"}, "29": {"29", "46", "12"}, "46": {"46", "29", "12"},
+             "12": {"12", "29", "46"}}
+
+
+def profile_sido(region) -> str | None:
+    text = _text(region)
+    return next((code for prefix, code in PROFILE_SIDO if text.startswith(prefix)), None)
+
+
+def korean_age(birth, today: str) -> int | None:
+    born, now = _day(birth), _day(today)
+    if not born or not now:
+        return None
+    b, t = date.fromisoformat(born), date.fromisoformat(now)
+    return t.year - b.year - ((t.month, t.day) < (b.month, b.day))
+
+
+def assess_policy(rule: dict | None, basic: dict | None, today: str) -> list[dict]:
+    """정책 조건과 사용자 기본 프로필을 비교한다. 결과는 참고용이고 최종 자격은 운영기관 심사로 정해진다.
+
+    m: ok(충족) / fail(불충족) / check(증빙 확인 필요) / unknown(프로필 정보 없음)
+    """
+    if not rule:
+        return [{"label": "자격 조건", "m": "unknown", "note": "조건 데이터 없음"}]
+    basic = basic or {}
+    rows = []
+    lo, hi = rule.get("minAge"), rule.get("maxAge")
+    if lo is not None and hi is not None:
+        age = korean_age(basic.get("birth_date"), today)
+        label = f"만 {lo}~{hi}세"
+        rows.append({"label": label, "m": "unknown", "note": "나이 정보 없음"} if age is None
+                    else {"label": label, "m": "ok" if lo <= age <= hi else "fail", "note": f"만 {age}세"})
+    region = " ".join(x for x in (_text(basic.get("region_sido")), _text(basic.get("region_sigungu"))) if x)
+    if rule.get("nationwide"):
+        rows.append({"label": "거주지역 전국", "m": "ok"})
+    else:
+        code = profile_sido(basic.get("region_sido"))
+        same = bool(code) and bool(SAME_SIDO.get(code, {code}) & set(rule.get("sidos") or []))
+        rows.append({"label": "거주지역", "m": ("ok" if same else "fail") if code else "unknown",
+                     "note": region or "지역 정보 없음"})
+    if rule.get("incomeLimited"):
+        rows.append({"label": "소득 기준", "m": "check", "note": "가구·소득 증빙 필요"})
+    return rows
+
+
 # ------------------------------------------------------------------ 카탈로그
 class Catalog:
     """한 시점의 전체 카탈로그. 목록은 화면 탭 순서(적금·예금·대출·정책)와 탭별 기본 정렬을 따른다."""

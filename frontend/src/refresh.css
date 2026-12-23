@@ -186,8 +186,18 @@
 .chat-scroll { padding: var(--sp-5); }
 .composer-box { border-radius: var(--radius) !important; background: var(--bg-elev) !important; border: 1px solid var(--border-strong) !important; padding: 6px 6px 6px 14px !important; }
 .composer-box .btn-icon { width: 36px !important; height: 36px !important; border-radius: var(--radius-sm); }
-.side-panel { display: flex !important; flex-direction: column; gap: 12px; width: 320px; flex: none; position: sticky; top: 78px; max-height: calc(100vh - 100px); overflow-y: auto; padding-bottom: 4px; }
-.side-panel .card { padding: 16px !important; }
+.side-panel { display: flex !important; flex-direction: column; align-items: stretch; gap: 12px; width: 320px; flex: none; position: sticky; top: 78px; max-height: calc(100vh - 100px); overflow-y: auto; padding-bottom: 4px; }
+.side-panel .card { padding: 16px !important; width: 100%; margin-top: 0 !important; }
+/* 오른쪽 박스 머리글: 제목(아이콘+텍스트) 왼쪽, 보조 링크는 같은 작은 글씨로 오른쪽 */
+.side-panel .side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.side-panel .side-head .card-title { margin: 0; }
+.side-panel .side-link { font-size: var(--fs-detail, 12px); color: var(--text-3); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: none; }
+.side-panel .side-link:hover { color: var(--text); }
+/* 오른쪽 박스 본문: 설명·데이터 13px, 보조 정보 12px, 문단 간격 6px */
+.side-panel .card p { margin: 0 !important; font-size: var(--fs-detail); line-height: 1.6; }
+.side-panel .card p + p { margin-top: 6px !important; }
+.side-panel .cl-item { font-size: var(--fs-detail); }
+.side-panel .fp-saved-list { margin-top: 8px; }
 .agent-log summary::-webkit-details-marker { display: none; }
 .chat-checklist-mobile { display: none; }
 .fp-candidate { box-shadow: none !important; }

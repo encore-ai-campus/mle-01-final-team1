@@ -3,7 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, RotateCw, Search } from 'lucide-react'
 import type { InfoCategory, InfoItem } from '../data/mock'
 import { pagerWindow, type CatalogQuery } from '../data/catalog'
-import { errorText, fetchCatalogPage, useCatalogRequest } from '../api/catalog'
+import { errorText, fetchCatalogPage } from '../api/catalog'
+import { useApiRequest } from '../api/useApiRequest'
 import { Notice } from '../components/ui'
 
 // SCR-005 금융 정보 (FR-006, FR-009, FR-010, FR-017 / NFR-005)
@@ -19,7 +20,11 @@ export function keyFigure(i: InfoItem) {
   if (i.category === 'policy') return condValue(i, '신청기간') || i.status || ''
   if (i.category === 'loan') return i.conditions.find((c) => /금리/.test(c.label))?.value || i.highlight
   const base = i.conditions.find((c) => c.label.startsWith('기본금리'))
-  return base ? `${base.value} (${base.label.replace(/^기본금리\s*/, '').replace(/[()]/g, '')})` : i.highlight
+  const top = i.conditions.find((c) => c.label.startsWith('최고금리'))
+  if (!base) return i.highlight
+  const term = base.label.replace(/^기본금리\s*/, '').replace(/[()]/g, '')
+  const max = top && top.value !== base.value ? ` · 최고 ${top.value.replace(/^연\s*/, '')}` : ''
+  return `${base.value}${max}${term ? ` (${term})` : ''}`
 }
 
 export default function InfoPage() {
@@ -33,13 +38,13 @@ export default function InfoPage() {
   const query: CatalogQuery = { category: cat, q: q.trim(), openOnly: onlyOpen, page, size: PAGE }
   const key = JSON.stringify(query)
   // 검색어 입력 중에는 잠깐 기다렸다가 요청한다.
-  const { data, last, error, loading, retry } = useCatalogRequest(key, (signal) => fetchCatalogPage(query, signal), 250)
+  const { data, last, error, loading, retry } = useApiRequest(key, (signal) => fetchCatalogPage(query, signal), 250)
   const view = data ?? last
   const shown = view?.items ?? []
   const total = view?.total ?? 0
   const pages = Math.max(1, Math.ceil(total / PAGE))
   const goPage = (p: number) => { setPage(Math.min(Math.max(1, p), pages)); window.scrollTo({ top: 0 }) }
-  const figHead = cat === 'policy' ? '신청 기간' : cat === 'all' ? '기본금리 · 신청 기간' : cat === 'loan' ? '금리' : '기본금리'
+  const figHead = cat === 'policy' ? '신청 기간' : cat === 'all' ? '금리 · 신청 기간' : cat === 'loan' ? '금리' : '기본 · 최고금리'
 
   return (
     <div className="page">

@@ -58,6 +58,7 @@ POLICIES = [
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setattr(catalog_api, "cache", CatalogCache(lambda: (PRODUCTS, POLICIES), today=lambda: TODAY))
+    monkeypatch.setattr(catalog_api, "_basic_profile", lambda user_id: None)  # 테스트에서 DB 조회 안 함
     app.dependency_overrides[get_current_user] = lambda: {"user_id": "u-test"}
     with TestClient(app) as test_client:
         yield test_client
@@ -185,3 +186,41 @@ def test_unavailable_graph_returns_503(client, monkeypatch):
     response = client.get("/api/catalog/items")
     assert response.status_code == 503
     assert "secret-host" not in response.text
+
+
+# ------------------------------------------------------------------ 정책 자격 비교
+from api.catalog_data import assess_policy, korean_age  # noqa: E402
+
+RULE = {"minAge": 19, "maxAge": 34, "sidos": ["12"], "nationwide": False, "incomeLimited": True}
+
+
+def test_korean_age_counts_birthday():
+    assert korean_age("2000-12-24", TODAY) == 25
+    assert korean_age("2000-12-23", TODAY) == 26
+    assert korean_age(None, TODAY) is None
+
+
+def test_assess_policy_with_merged_sido_and_income_check():
+    rows = assess_policy(RULE, {"birth_date": date(2000, 1, 1), "region_sido": "광주", "region_sigungu": "북구"}, TODAY)
+    assert [(r["label"], r["m"]) for r in rows] == [("만 19~34세", "ok"), ("거주지역", "ok"), ("소득 기준", "check")]
+    assert rows[1]["note"] == "광주 북구"
+    rows = assess_policy(RULE, {"birth_date": "1980-01-01", "region_sido": "서울"}, TODAY)
+    assert [r["m"] for r in rows[:2]] == ["fail", "fail"]
+
+
+def test_assess_policy_without_profile_or_rule():
+    assert [r["m"] for r in assess_policy(RULE, None, TODAY)] == ["unknown", "unknown", "check"]
+    assert assess_policy({**RULE, "nationwide": True}, None, TODAY)[1] == {"label": "거주지역 전국", "m": "ok"}
+    assert assess_policy(None, None, TODAY)[0]["m"] == "unknown"
+
+
+def test_detail_includes_eligibility_for_policies_only(client, monkeypatch):
+    monkeypatch.setattr(catalog_api, "_basic_profile", lambda user_id: {"birth_date": "2000-01-01", "region_sido": "서울특별시"})
+    rows = client.get("/api/catalog/items/p-open").json()["eligibility"]
+    assert [(r["label"], r["m"]) for r in rows] == [("만 19~34세", "ok"), ("거주지역", "ok")]
+    assert client.get("/api/catalog/items/s1").json()["eligibility"] is None
+
+
+def test_profile_failure_shows_unknown(client):
+    rows = client.get("/api/catalog/items/p-open").json()["eligibility"]
+    assert [r["m"] for r in rows] == ["unknown", "unknown"]

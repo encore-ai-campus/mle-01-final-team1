@@ -1,7 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { catalogSearchParams, pagerWindow, parseCatalogDetail, parseCatalogPage, termRates } from '../src/data/catalog.ts'
-import { matchPolicyRule } from '../src/data/policyRule.ts'
+import { catalogItemId, catalogSearchParams, pagerWindow, parseCatalogDetail, parseCatalogPage, termRates } from '../src/data/catalog.ts'
 
 test('search params skip defaults and trim the query', () => {
   assert.equal(catalogSearchParams({ category: 'all', q: '  ', openOnly: false, page: 1, size: 12 }), 'page=1&size=12')
@@ -21,6 +20,8 @@ test('page response fills missing counts with zero', () => {
 test('detail response requires an item', () => {
   assert.throws(() => parseCatalogDetail({}))
   const detail = parseCatalogDetail({ item: { id: 'x' }, rate_options: null, policy_rule: null })
+  assert.equal(detail.eligibility, null)
+  assert.deepEqual(parseCatalogDetail({ item: { id: 'p' }, eligibility: [{ label: '거주지역', m: 'ok' }] }).eligibility, [{ label: '거주지역', m: 'ok' }])
   assert.deepEqual(detail.rateOptions, [])
   assert.deepEqual(detail.related, [])
 })
@@ -39,11 +40,8 @@ test('pager shows a window around the current page', () => {
   assert.deepEqual(pagerWindow(335, 335), [1, 0, 333, 334, 335])
 })
 
-test('policy rule matching handles merged sido codes and missing rules', () => {
-  const rule = { minAge: 19, maxAge: 34, sidos: ['12'], nationwide: false, incomeLimited: true }
-  const rows = matchPolicyRule(rule, { age: 27, region: '광주광역시 북구' })
-  assert.deepEqual(rows.map((r) => r.m), ['ok', 'ok', 'check'])
-  assert.equal(matchPolicyRule(rule, { age: 40, region: '서울특별시' }).filter((r) => r.m === 'fail').length, 2)
-  assert.equal(matchPolicyRule({ ...rule, minAge: null, maxAge: null }, { age: 27, region: '' })[0].m, 'unknown')
-  assert.equal(matchPolicyRule(null, { age: 27, region: '서울' })[0].note, '조건 데이터 없음')
+test('consultation card ids map to graph ids', () => {
+  assert.equal(catalogItemId('product:fss:saving:0011551:310024'), 'fss:saving:0011551:310024')
+  assert.equal(catalogItemId('policy:20261109005400214804'), '20261109005400214804')
+  assert.equal(catalogItemId('fss:saving:0011551:310024'), 'fss:saving:0011551:310024')
 })
