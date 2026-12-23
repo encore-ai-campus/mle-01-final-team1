@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowLeft, Loader2, Save } from 'lucide-react'
-import { compareHeld, monthsNeeded, projection } from '../data/calc'
+import { compareHeld, monthsNeeded } from '../data/calc'
+import { simulateSavings } from '../api/simulation'
+import { simulationRequest, type InterestType, type SavingsSimulationInput, type SavingsSimulationResult } from '../data/savingsSimulation'
 import { savingRates12 } from '../data/match'
 import type { RateOption } from '../data/real.gen'
 import { man, pct, useStore, won } from '../store'
@@ -91,36 +93,39 @@ function GoalSimContent({ goal, savedPlan }: { goal: Goal; savedPlan: SavedItem 
   // 다시 켜려면 ?strategy= 값으로 전략을 찾아 초기 금리·월 저축액과 배지에 연결한다.
   const planRate = Number(savedPlan?.plan?.inputs.annual_rate_pct)
   const initialRate = Number.isFinite(planRate) && planRate > 0 ? planRate : savingRates12[0]?.base ?? 3
+  const initialInterest: InterestType = savedPlan?.plan?.inputs.interest_type === 'compound' ? 'compound' : 'simple'
   const [target, setTarget] = useState(goal.target)
   const [current, setCurrent] = useState(goal.current)
   const [monthly, setMonthly] = useState(savedSummary?.monthly ?? Math.max(0, goal.target - goal.current) / goal.months)
   const [months, setMonths] = useState(savedSummary?.months ?? goal.months)
   const [rate, setRate] = useState(initialRate)
+  const [interestType, setInterestType] = useState<InterestType>(initialInterest)
   const [picked, setPicked] = useState<string>('')
   const [confirm, setConfirm] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
-  const [calcing, setCalcing] = useState(false)
-  const planModified = !!savedSummary && (monthly !== savedSummary.monthly || months !== savedSummary.months || rate !== initialRate || !!picked)
+  const planModified = !!savedSummary && (monthly !== savedSummary.monthly || months !== savedSummary.months || rate !== initialRate || interestType !== initialInterest || !!picked)
 
   const missingInputs = !Number.isFinite(target) || !Number.isFinite(current) || !Number.isFinite(monthly) || !Number.isFinite(months)
+  const err = target <= 0 ? '목표 금액을 입력해 주세요.' : months < 1 || months > 120 ? '기간은 1~120개월이에요.' : monthly < 0 ? '월 저축액을 확인해 주세요.' : rate < 0 || rate > 20 ? '금리는 0~20% 범위로 입력해 주세요.' : ''
+  const useSavedPlan = !!savedSummary && !planModified
+  // 저장된 상품 계획이 아니면 상담과 같은 계산식(백엔드 Fund Agent)으로 계산한다. 로컬 계산으로 대체하지 않는다.
+  const sim = useSavingsSimulation(missingInputs || err || useSavedPlan ? null : { monthly, months, annualRate: rate, interestType, current })
+
   if (missingInputs) {
     return <div className="card"><Notice tone="info">이 목표의 금액·현재 금액·기간 또는 월 저축 계획이 확인되지 않았습니다. 목표 대시보드에서 값을 확인해 주세요.</Notice></div>
   }
 
-  const err = target <= 0 ? '목표 금액을 입력해 주세요.' : months < 1 || months > 120 ? '기간은 1~120개월이에요.' : monthly < 0 ? '월 저축액을 확인해 주세요.' : rate < 0 || rate > 20 ? '금리는 0~20% 범위로 입력해 주세요.' : ''
-
-  const data = savedSummary && !planModified
-    ? goalPlanProjection(savedSummary, current)
-    : projection(current, monthly, months, rate)
-  const finalBal = data[data.length - 1].balance
-  const mat = { interest: finalBal - data[data.length - 1].principal }
+  const shown = sim.result ?? sim.last
+  const data = useSavedPlan && savedSummary ? goalPlanProjection(savedSummary, current) : err ? null : shown?.points ?? null
+  const finalBal = data ? data[data.length - 1].balance : 0
+  const mat = { interest: data ? finalBal - data[data.length - 1].principal : 0 }
   const gap = target - finalBal
   const achieve = pct(finalBal, target)
   const needMonthly = Math.max(0, Math.ceil((target - current) / months / 10_000) * 10_000)
   const needMonths = monthsNeeded(target - current, monthly)
 
-  const recalc = (fn: () => void) => { fn(); setCalcing(true); setTimeout(() => setCalcing(false), 250) }
+  const recalc = (fn: () => void) => fn()
 
   const save = async () => {
     if (saving || (savedSummary && planModified)) return
@@ -151,16 +156,30 @@ function GoalSimContent({ goal, savedPlan }: { goal: Goal; savedPlan: SavedItem 
         <Slider label="현재 모은 금액" unit="만원" scale={10_000} hardMax={2_000_000_000} value={current} min={0} max={50_000_000} step={500_000} fmt={man} onChange={(v) => recalc(() => setCurrent(v))} />
         <Slider label="월 저축액" unit="만원" scale={10_000} hardMax={50_000_000} value={monthly} min={0} max={3_000_000} step={50_000} fmt={man} onChange={(v) => recalc(() => setMonthly(v))} />
         <Slider label="목표 기간" unit="개월" hardMax={120} value={months} min={1} max={60} step={1} fmt={(v) => `${v}개월`} onChange={(v) => recalc(() => setMonths(v))} />
-        <RatePicker value={picked} onPick={(label, r) => { setPicked(label); recalc(() => setRate(r)) }} />
+        <RatePicker value={picked} onPick={(label, r, compound) => { setPicked(label); setInterestType(compound ? 'compound' : 'simple'); setRate(r) }} />
+        <div className="field">
+          <span className="small muted">이자 방식</span>
+          <div className="seg" role="group" aria-label="이자 방식">
+            {(['simple', 'compound'] as const).map((k) => <button key={k} type="button" className={interestType === k ? 'on' : ''} aria-pressed={interestType === k} onClick={() => { setPicked(''); setInterestType(k) }}>{k === 'simple' ? '단리' : '월복리'}</button>)}
+          </div>
+        </div>
         <Slider label="적용 금리 (연)" unit="%" decimals={2} hardMax={20} value={rate} min={0} max={15} step={0.05} fmt={(v) => `${v.toFixed(2)}%`} onChange={(v) => { setPicked(''); recalc(() => setRate(v)) }} />
         {err && <div className="err-text">{err}</div>}
         <div className="xs faint">{savedSummary && !planModified
           ? `현재 목표 자금 ${won(current)}을 별도로 합산했습니다. 상품 ${savedSummary.basis} 예상 만기금 ${won(savedSummary.maturity)}을 사용한 계획입니다.`
-          : '변경한 조건은 세전 · 월복리 단순 가정으로 다시 계산합니다. 상담 상품의 검증된 계산 결과와 다릅니다.'}</div>
+          : `${shown?.assumptions.join(' · ') ?? '상담과 같은 계산식으로 계산합니다.'} 실제 상품의 우대조건·납입 한도는 상담에서 확인해 주세요.`}</div>
       </div>
 
       <div className="stack" style={{ gap: 16 }}>
-        <div className="card" style={{ opacity: calcing ? 0.6 : 1, transition: 'opacity .2s' }}>
+        {!data ? (
+          <div className="card stack" style={{ gap: 12 }}>
+            {err ? <Notice tone="info">입력 조건을 확인하면 예상 금액을 계산해요.</Notice>
+              : sim.error ? <><Notice tone="danger">{sim.error}</Notice><button type="button" className="btn btn-sm" style={{ alignSelf: 'flex-start' }} onClick={sim.retry}>다시 계산</button></>
+              : <Notice tone="info"><Loader2 size={14} className="spin" /> 예상 금액을 계산하는 중입니다.</Notice>}
+          </div>
+        ) : (
+        <div className="card" style={{ opacity: !useSavedPlan && sim.loading ? 0.6 : 1, transition: 'opacity .2s' }}>
+          {!useSavedPlan && sim.error && <div style={{ marginBottom: 12 }}><Notice tone="danger">{sim.error} 아래 값은 이전 조건의 계산 결과예요. <button type="button" className="btn btn-sm" onClick={sim.retry}>다시 계산</button></Notice></div>}
           <div className="row between wrap" style={{ alignItems: 'flex-start' }}>
             <div>
               <div className="stat-label">{months}개월 후 예상 금액</div>
@@ -197,6 +216,7 @@ function GoalSimContent({ goal, savedPlan }: { goal: Goal; savedPlan: SavedItem 
             </ResponsiveContainer>
           </div>
         </div>
+        )}
         <div className="kpi-row kpi-3">
           <div><div className="stat-label">목표 기간 내 달성에 필요한 월 저축</div><div className="v num">{man(needMonthly)}</div></div>
           <div><div className="stat-label">현재 저축액으로 걸리는 기간</div><div className="v num">{Number.isFinite(needMonths) ? `${needMonths}개월` : '-'}</div></div>
@@ -228,6 +248,34 @@ function GoalSimContent({ goal, savedPlan }: { goal: Goal; savedPlan: SavedItem 
       </Modal>
     </div>
   )
+}
+
+// 입력이 바뀌면 잠깐 기다렸다가 계산 API를 부른다. 이전 결과는 새 결과가 올 때까지 흐리게 보여준다.
+function useSavingsSimulation(input: SavingsSimulationInput | null) {
+  const [state, setState] = useState<{ key: string; result?: SavingsSimulationResult; error?: string }>({ key: '' })
+  const [last, setLast] = useState<SavingsSimulationResult | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const key = input ? JSON.stringify(simulationRequest(input)) : ''
+  useEffect(() => {
+    if (!input) return
+    const ctrl = new AbortController()
+    const timer = setTimeout(() => {
+      simulateSavings(input, ctrl.signal)
+        .then((result) => { if (!ctrl.signal.aborted) { setState({ key, result }); setLast(result) } })
+        .catch((e) => { if (!ctrl.signal.aborted) setState({ key, error: e instanceof Error ? e.message : '시뮬레이션 계산에 실패했습니다.' }) })
+    }, 300)
+    return () => { clearTimeout(timer); ctrl.abort() }
+    // key가 입력 전체를 대표한다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, attempt])
+  const settled = state.key === key ? state : null
+  return {
+    result: settled?.result ?? null,
+    last,
+    error: settled?.error ?? '',
+    loading: !!input && !settled,
+    retry: () => { setState({ key: '' }); setAttempt((n) => n + 1) },
+  }
 }
 
 // 슬라이더 + 직접 입력 칸. 레퍼런스: NerdWallet 저축 계산기(숫자 칸과 슬라이더가 같은 값을 공유)
@@ -266,7 +314,7 @@ function Slider({ label, value, min, max, step, fmt, onChange, unit, scale = 1, 
 }
 
 /** 실데이터 적금 12개월 금리 불러오기 (기본/최고) */
-function RatePicker({ value, onPick }: { value: string; onPick: (label: string, rate: number) => void }) {
+function RatePicker({ value, onPick }: { value: string; onPick: (label: string, rate: number, compound: boolean) => void }) {
   const opts = savingRates12.slice(0, 12)
   const fmt = (o: RateOption, k: 'base' | 'max') => `${o.provider} · ${o.name} · ${k === 'base' ? '기본' : '최고'} ${o[k]}%${o.compound ? ' (복리)' : ''}`
   return (
@@ -275,7 +323,7 @@ function RatePicker({ value, onPick }: { value: string; onPick: (label: string, 
       <select id="rate-pick" className="select" value={value} onChange={(e) => {
         const [id, k] = e.target.value.split('|') as [string, 'base' | 'max']
         const o = opts.find((x) => x.productId === id)
-        if (o && o[k] != null) onPick(e.target.value, o[k]!)
+        if (o && o[k] != null) onPick(e.target.value, o[k]!, o.compound)
       }}>
         <option value="">직접 입력</option>
         {opts.map((o) => (['base', 'max'] as const).filter((k) => o[k] != null).map((k) => <option key={o.productId + k} value={`${o.productId}|${k}`}>{fmt(o, k)}</option>))}
