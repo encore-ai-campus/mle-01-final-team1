@@ -95,8 +95,7 @@ function GoalSimContent({ goal, savedPlan }: { goal: Goal; savedPlan: SavedItem 
   const { profile, upsertGoal, toast } = useStore()
   const navigate = useNavigate()
   const savedSummary = planSummary(savedPlan?.plan)
-  // '피니 추천' 조합 전략(data/chatEngine.ts strategiesFor, 규칙 기반 목업)은 12-22 숨김.
-  // 다시 켜려면 ?strategy= 값으로 전략을 찾아 초기 금리·월 저축액과 배지에 연결한다.
+  // '피니 추천' 조합 전략(규칙 기반 목업)은 12-22 숨김, 12-23 목업 코드 삭제. 백엔드 조합 결과가 생기면 다시 연결한다.
   const planRate = Number(savedPlan?.plan?.inputs.annual_rate_pct)
   const initialRate = Number.isFinite(planRate) && planRate > 0 ? planRate : DEFAULT_RATE
   const initialInterest: InterestType = savedPlan?.plan?.inputs.interest_type === 'compound' ? 'compound' : 'simple'

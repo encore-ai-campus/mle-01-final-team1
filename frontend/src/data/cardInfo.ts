@@ -1,5 +1,5 @@
 import type { InfoCategory, InfoItem } from './mock'
-import type { MatchRow } from './policyRule'
+import type { MatchRow } from './catalog'
 import { obj, rows, safeUrl, str, policyCardDetails, type Obj } from '../components/consultationView'
 
 // 상담 결과 카드 → 상품·정책 상세 페이지(/info/:id) 연결
