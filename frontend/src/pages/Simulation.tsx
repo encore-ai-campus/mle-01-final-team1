@@ -5,7 +5,7 @@ import { ArrowLeft, Loader2, Save } from 'lucide-react'
 import { compareHeld, monthsNeeded } from '../data/calc'
 import { useSavingsSimulation } from '../api/useSavingsSimulation'
 import type { InterestType } from '../data/savingsSimulation'
-import { savingRates12 } from '../data/match'
+import { errorText, fetchRateOptions, useCatalogRequest } from '../api/catalog'
 import type { RateOption } from '../data/real.gen'
 import { man, pct, useStore, won } from '../store'
 import { Modal, Notice, Progress, ScenarioTag } from '../components/ui'
@@ -13,6 +13,9 @@ import type { Goal } from '../data/mock'
 import { getSavedConsultationItems, type SavedItem } from '../api/savedConsultations'
 import { goalPlanProjection, planSummary } from '../data/goalPlan'
 import { hasChatSession } from '../chatSession'
+
+// 저장된 상담 계획이 없을 때 시작 금리. 실제 상품 금리는 '금리 불러오기'에서 고른다.
+const DEFAULT_RATE = 3
 
 // SCR-002-03 시뮬레이션 + FR-015 유지·해지·교체 비교 / NFR-010 가정값 분리
 export default function Simulation() {
@@ -92,7 +95,7 @@ function GoalSimContent({ goal, savedPlan }: { goal: Goal; savedPlan: SavedItem 
   // '피니 추천' 조합 전략(data/chatEngine.ts strategiesFor, 규칙 기반 목업)은 12-22 숨김.
   // 다시 켜려면 ?strategy= 값으로 전략을 찾아 초기 금리·월 저축액과 배지에 연결한다.
   const planRate = Number(savedPlan?.plan?.inputs.annual_rate_pct)
-  const initialRate = Number.isFinite(planRate) && planRate > 0 ? planRate : savingRates12[0]?.base ?? 3
+  const initialRate = Number.isFinite(planRate) && planRate > 0 ? planRate : DEFAULT_RATE
   const initialInterest: InterestType = savedPlan?.plan?.inputs.interest_type === 'compound' ? 'compound' : 'simple'
   const [target, setTarget] = useState(goal.target)
   const [current, setCurrent] = useState(goal.current)
@@ -285,9 +288,10 @@ function Slider({ label, value, min, max, step, fmt, onChange, unit, scale = 1, 
   )
 }
 
-/** 실데이터 적금 12개월 금리 불러오기 (기본/최고) */
+/** 적금 12개월 금리 불러오기 (기본/최고, GET /api/catalog/rate-options) */
 function RatePicker({ value, onPick }: { value: string; onPick: (label: string, rate: number, compound: boolean) => void }) {
-  const opts = savingRates12.slice(0, 12)
+  const { data, error, loading, retry } = useCatalogRequest('saving-12', (signal) => fetchRateOptions('saving', 12, 12, signal))
+  const opts = data ?? []
   const fmt = (o: RateOption, k: 'base' | 'max') => `${o.provider} · ${o.name} · ${k === 'base' ? '기본' : '최고'} ${o[k]}%${o.compound ? ' (복리)' : ''}`
   return (
     <div className="field">
@@ -297,10 +301,12 @@ function RatePicker({ value, onPick }: { value: string; onPick: (label: string, 
         const o = opts.find((x) => x.productId === id)
         if (o && o[k] != null) onPick(e.target.value, o[k]!, o.compound)
       }}>
-        <option value="">직접 입력</option>
+        <option value="">{loading ? '금리 불러오는 중…' : '직접 입력'}</option>
         {opts.map((o) => (['base', 'max'] as const).filter((k) => o[k] != null).map((k) => <option key={o.productId + k} value={`${o.productId}|${k}`}>{fmt(o, k)}</option>))}
       </select>
-      <span className="xs faint">최고금리는 우대조건을 모두 충족했을 때 기준이에요.</span>
+      {error
+        ? <span className="xs" style={{ color: 'var(--amber)' }}>{errorText(error)} <button type="button" className="btn btn-sm" onClick={retry}>다시 시도</button></span>
+        : <span className="xs faint">최고금리는 우대조건을 모두 충족했을 때 기준이에요.</span>}
     </div>
   )
 }
@@ -310,7 +316,7 @@ function HeldSim() {
   const h = heldProducts[0]
   if (!h) return <div className="card"><Notice tone="info">로그인한 계정에 저장된 가입 상품 정보가 없습니다. 상품을 먼저 프로필에 저장해 주세요.</Notice></div>
   if (h.termMonths <= 0) return <div className="card"><Notice tone="info">가입 상품의 만기·납입 횟수 정보가 없어 유지·해지·교체 비교를 계산할 수 없습니다.</Notice></div>
-  const [newRate, setNewRate] = useState(savingRates12[0]?.base ?? 3)
+  const [newRate, setNewRate] = useState(DEFAULT_RATE)
   const [picked, setPicked] = useState('')
   const [horizon, setHorizon] = useState(24)
   const rows = compareHeld({ ...h, newRate, horizon })

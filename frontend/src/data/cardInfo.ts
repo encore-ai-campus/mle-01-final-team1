@@ -1,11 +1,10 @@
 import type { InfoCategory, InfoItem } from './mock'
-import { infoItems } from './mock'
-import type { MatchRow } from './match'
+import type { MatchRow } from './policyRule'
 import { obj, rows, safeUrl, str, policyCardDetails, type Obj } from '../components/consultationView'
 
 // 상담 결과 카드 → 상품·정책 상세 페이지(/info/:id) 연결
 // 카드의 candidate_id는 data/processed의 product_id·policy_id와 같다.
-// 정보 목록(infoItems)에 있으면 그 페이지로, 없으면 카드에 담긴 내용으로 같은 상세 화면을 만든다.
+// 상세 화면은 /api/catalog에서 먼저 찾고, 없거나 불러오지 못하면 여기 저장한 카드 내용으로 보여 준다.
 
 const KEY = 'finpath:card-info.v1'
 const MAX = 60
@@ -123,11 +122,10 @@ function readAll(): Record<string, CardInfo> {
   try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {} } catch { return {} }
 }
 
-/** 카드 내용을 저장하고 상세 페이지 주소를 돌려준다. 정보 목록에 있는 항목이면 저장 없이 그 주소. */
+/** 카드 내용을 저장하고 상세 페이지 주소를 돌려준다. */
 export function rememberCard(card: Obj): string | null {
   const id = cardInfoId(card)
   if (!id) return null
-  if (infoItems.some((i) => i.id === id)) return detailPath(id)
   const info = cardToInfo(card)
   if (!info) return null
   try {
