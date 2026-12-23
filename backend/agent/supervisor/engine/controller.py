@@ -200,6 +200,8 @@ class TemplateSupervisor(ContractSupport):
         self.locked_active=False
         self.continuity_guidance=None
         self.last_template_id=None;self.last_template_preview=None;self.phase2_context=None;self._first_decision=None;self.template_gate=None
+        # Server-owned, request-local nonblocking Profile action. Never a model output.
+        self.profile_action=None
         if self.strict_runtime:
             from agent.supervisor.engine.execution.strict_runtime import initial
             return initial(self, main_state)

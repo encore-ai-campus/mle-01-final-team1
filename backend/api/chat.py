@@ -193,6 +193,9 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
     user_id=_owner(current_user)
     try:
         with sessions.checkout(str(user_id),body.consultation_id) as session:
+            from agent.profile.explicit_registration import normalize_statement_reply
+            question = normalize_statement_reply(question, body.answers,
+                                                 (session.continuation or {}).get('pending_input'))
             budget=ExecutionBudget.from_env()
             profile_saved = False
             # 사용자 상담 정보 확인 처리
@@ -411,6 +414,22 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     observation_kwargs={'observation':observation} if observation is not None else {}
                     result=invoke_consultation(state,ports=ports,budget=budget,evaluation_sink=lambda *event:captured.append(event),**observation_kwargs)
                 envelope=response_envelope(result,budget);envelope['consultation_id']=session.consultation_id
+                # Only an explicit server-generated action that has passed the
+                # graph guardrails can prepare this read-only approval proposal.
+                from agent.profile.explicit_registration import CONTRACT_ACTION, MESSAGES, prepare_registration
+                explicit_suggestion = None
+                profile_action = (result.get('workflow_report') or {}).get('profile_action')
+                if (profile_action == CONTRACT_ACTION and envelope['status'] == 'waiting_for_user'
+                        and ports is not None and not envelope['pending_input']
+                        and not (envelope['basic_profile_changes'] or envelope['financial_profile_changes'])
+                        and not result.get('execution_plan')):
+                    registration_status, explicit_suggestion = prepare_registration(
+                        question, result.get('turn_id'), session.consultation_id,
+                        getattr(ports, 'get_profile_change_snapshot', None), budget=budget)
+                    envelope['response']['answer'] = MESSAGES[registration_status]
+                    envelope['post_response']['answer'] = envelope['response']['answer']
+                    envelope['response']['profile_registration_suggestions'] = [as_jsonable(explicit_suggestion)] if explicit_suggestion else []
+                    envelope['execution']['profile_registration'] = {'status': registration_status, 'count': int(explicit_suggestion is not None)}
                 if envelope['status'] in {'completed', 'partial'}:
                     try:
                         from api.consultation_summary import build_consultation_summary
@@ -453,6 +472,20 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                         if profile_saved:
                             blocked_envelope['response']['profile_saved'] = True
                         return blocked_envelope
+                if explicit_suggestion is not None and envelope['status'] == 'waiting_for_user':
+                    # Only publish the same version-sealed proposal after the
+                    # enriched API envelope has passed output safety checks.
+                    from api.contract_suggestions import publish_suggestion
+                    try:
+                        offered = publish_suggestion(session, explicit_suggestion)
+                    except Exception as exc:
+                        logger.warning('Explicit contract suggestion unavailable: %s', type(exc).__name__)
+                        offered = []
+                    if not offered:
+                        envelope['response']['answer'] = MESSAGES['unavailable']
+                        envelope['post_response']['answer'] = MESSAGES['unavailable']
+                        envelope['execution']['profile_registration'] = {'status': 'unavailable', 'count': 0}
+                    envelope['response']['profile_registration_suggestions'] = as_jsonable(offered)
                 if envelope['status'] in {'completed','partial','waiting_for_user'}:
                     commit_turn(
                         session,
@@ -497,8 +530,11 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     # 정상적으로 상담이 시작된 후 확인 대기 상태 해제
                     if body.confirmation_action in ('confirm', 'consult_only'):
                         session.input_confirmation = None
+                from agent.profile.explicit_registration import STATEMENT_FIELD
                 if (body.consultation_id and body.confirmation_action is None
                         and envelope['status'] in {'completed', 'partial', 'waiting_for_user'}
+                        and not profile_action
+                        and not any(STATEMENT_FIELD in q.get('fields', []) for q in envelope['pending_input'])
                         and not (envelope['basic_profile_changes'] or envelope['financial_profile_changes'])):
                     try:
                         from api.profile_save import offer_profile_save

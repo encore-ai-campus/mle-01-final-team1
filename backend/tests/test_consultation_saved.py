@@ -186,20 +186,20 @@ def rebased_chat(mod,monkeypatch):
     def resolve(s,user,ref,action):
         events.append(('resolve',action))
         return {'change_id':ref,'status':'approved' if action=='approve' else 'rejected'}
-    class Budget:
-        @classmethod
-        def from_env(cls):return cls()
-        def report(self):return {}
-    class ClarificationInputError(Exception):pass
+    # Keep shared consultation modules real; isolate only external calls.
+    from importlib import import_module
+    for module_name in (
+        'agent.candidates.partial_fund',
+        'agent.consultation.clarification',
+        'agent.consultation.context',
+        'agent.graph.execution_policy',
+        'agent.supervisor.runtime',
+    ):
+        import_module(module_name)
     stub('api.consultation_followup_final',prepare_turn=prepare,commit_turn=commit)
     stub('agent.dev_evaluation.api_boundary_final',finish_turn=finish,approval_event=lambda s,ref,event,status:events.append((event,status)))
-    stub('agent.graph.execution_policy',ExecutionBudget=Budget)
     stub('agent.graph.runtime',invoke_consultation=invoke)
     stub('agent.supervisor.tools.integration',bind_authenticated_ports=lambda **kw:object())
-    stub('agent.supervisor.runtime',as_jsonable=lambda x:deepcopy(x))
-    stub('agent.consultation.context',field_info=lambda f:(f,'money'))
-    stub('agent.candidates.partial_fund',LABELS={'principal_krw':'확인할 원금'})
-    stub('agent.consultation.clarification',ClarificationInputError=ClarificationInputError)
     stub('api.consultation_saved',router=mod.router,publish_actions=publish)
     stub('api.contract_suggestions',collect_suggestions=collect,resolve_optional=resolve)
     # Profile confirmation intake is a separate API boundary (covered by test_consultation_intake).
@@ -208,6 +208,8 @@ def rebased_chat(mod,monkeypatch):
     path=Path(__file__).resolve().parents[1]/'api'/'chat.py'
     spec=spec_from_file_location('_finpath_rebased_chat_test',path)
     chat=module_from_spec(spec);monkeypatch.setitem(sys.modules,spec.name,chat);spec.loader.exec_module(chat)
+    monkeypatch.setattr(chat, 'FOLLOWUP_LABELS',
+                        {**chat.FOLLOWUP_LABELS, **{'principal_krw': '\ud655\uc778\ud560 \uc6d0\uae08'}})
     app=FastAPI();app.include_router(chat.router)
     app.dependency_overrides[chat.get_current_user]=lambda:{'user_id':owner_id}
     return SimpleNamespace(client=TestClient(app),context=context,events=events,sid=sid,session=session)

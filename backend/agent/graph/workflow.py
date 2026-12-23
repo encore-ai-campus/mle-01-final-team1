@@ -323,6 +323,12 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         report["supervisor_route"] = command.goto
         target = first_advice_stage if command.goto in ("final_advice", "final_advice_stage") else command.goto
         update=dict(command.update)
+        from agent.profile.explicit_registration import NONBLOCKING_ACTIONS
+        profile_action = getattr(instance, 'profile_action', None)
+        if (complete and command.goto == 'ask_user' and isinstance(profile_action, str) and profile_action in NONBLOCKING_ACTIONS
+                and not any(update.get(k) for k in ('basic_profile_changes', 'financial_profile_changes', 'execution_plan'))
+                and not any(state.get(k) for k in ('basic_profile_changes', 'financial_profile_changes', 'execution_plan'))):
+            report['profile_action'] = profile_action
         intake=getattr(instance,"phase2_context",None)
         if isinstance(intake,dict):
             # Preserve the verified Supervisor patch before adding contract facts.
@@ -823,6 +829,14 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         if complete: report['response']=_questions_response(state)
         budget=get_budget(config)
         if budget is not None: report['execution']=budget.report()
+        from agent.profile.explicit_registration import NONBLOCKING_ACTIONS
+        if complete and report.get('profile_action') in NONBLOCKING_ACTIONS:
+            # The user approves/rejects the existing contract suggestion card.
+            # Do not issue a second generic question that could be answered as
+            # consent or leave a phantom pending continuation.
+            report['response']['questions'] = []
+            return {"phase":"waiting_for_user","pending_input":[],"final_advice":None,
+                    "advice_draft":None,"workflow_report":report}
         return {"phase":"waiting_for_user","final_advice":None,"advice_draft":None,"workflow_report":report}
 
     def add_observed_node(name, action, **options):

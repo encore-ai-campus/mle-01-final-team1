@@ -265,9 +265,15 @@ def resolve_intake(pending, context, question, turn_id, explicit=None, previous_
             ref = (qid, f); label, kind = field_info(f)
             if count[canonical(f)] == 1 and (not scoped or all_fields == 1):
                 value = _answer_natural(f, question, fresh, single=all_fields == 1) if actual_text(question) else None
+                # An isolated server-issued profile restatement expects the full
+                # current sentence, not an LLM-selected fragment or old facts.
+                if (f == 'profile_update_statement' and all_fields == 1 and not scoped
+                        and q.get('target') == 'supervisor' and actual_text(question)
+                        and 0 < len(question.strip()) <= 500 and '\x00' not in question):
+                    value = question.strip()
                 if value is not None:
                     natural[ref] = (value, (fresh.get(canonical(f)) or {}).get('quote', question[:500]))
-                elif not paired_savings and kind != 'unsupported' and actual_text(question):
+                elif f != 'profile_update_statement' and not paired_savings and kind != 'unsupported' and actual_text(question):
                     allowed[ref] = {'question_id': qid, 'field': f, 'label': label, 'question': q['question'], 'kind': kind}
     # First merge deterministic and explicit values; resolve simple derived reserve
     # before deciding whether any model call is necessary.
