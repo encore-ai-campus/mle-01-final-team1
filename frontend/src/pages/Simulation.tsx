@@ -2,17 +2,23 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowLeft, Loader2, Save } from 'lucide-react'
-import { compareHeld, monthsNeeded } from '../data/calc'
+import { monthsNeeded } from '../data/calc'
+import { heldBlocker, heldRequest, remainingMonths } from '../data/heldComparison'
 import { useSavingsSimulation } from '../api/useSavingsSimulation'
+import { compareHeldSavings } from '../api/simulation'
 import type { InterestType } from '../data/savingsSimulation'
-import { savingRates12 } from '../data/match'
+import { errorText, fetchRateOptions } from '../api/catalog'
+import { useApiRequest } from '../api/useApiRequest'
 import type { RateOption } from '../data/real.gen'
 import { man, pct, useStore, won } from '../store'
 import { Modal, Notice, Progress, ScenarioTag } from '../components/ui'
-import type { Goal } from '../data/mock'
+import type { Goal, HeldProduct } from '../data/mock'
 import { getSavedConsultationItems, type SavedItem } from '../api/savedConsultations'
 import { goalPlanProjection, planSummary } from '../data/goalPlan'
 import { hasChatSession } from '../chatSession'
+
+// 저장된 상담 계획이 없을 때 시작 금리. 실제 상품 금리는 '금리 불러오기'에서 고른다.
+const DEFAULT_RATE = 3
 
 // SCR-002-03 시뮬레이션 + FR-015 유지·해지·교체 비교 / NFR-010 가정값 분리
 export default function Simulation() {
@@ -89,10 +95,9 @@ function GoalSimContent({ goal, savedPlan }: { goal: Goal; savedPlan: SavedItem 
   const { profile, upsertGoal, toast } = useStore()
   const navigate = useNavigate()
   const savedSummary = planSummary(savedPlan?.plan)
-  // '피니 추천' 조합 전략(data/chatEngine.ts strategiesFor, 규칙 기반 목업)은 12-22 숨김.
-  // 다시 켜려면 ?strategy= 값으로 전략을 찾아 초기 금리·월 저축액과 배지에 연결한다.
+  // '피니 추천' 조합 전략(규칙 기반 목업)은 12-22 숨김, 12-23 목업 코드 삭제. 백엔드 조합 결과가 생기면 다시 연결한다.
   const planRate = Number(savedPlan?.plan?.inputs.annual_rate_pct)
-  const initialRate = Number.isFinite(planRate) && planRate > 0 ? planRate : savingRates12[0]?.base ?? 3
+  const initialRate = Number.isFinite(planRate) && planRate > 0 ? planRate : DEFAULT_RATE
   const initialInterest: InterestType = savedPlan?.plan?.inputs.interest_type === 'compound' ? 'compound' : 'simple'
   const [target, setTarget] = useState(goal.target)
   const [current, setCurrent] = useState(goal.current)
@@ -285,9 +290,10 @@ function Slider({ label, value, min, max, step, fmt, onChange, unit, scale = 1, 
   )
 }
 
-/** 실데이터 적금 12개월 금리 불러오기 (기본/최고) */
+/** 적금 12개월 금리 불러오기 (기본/최고, GET /api/catalog/rate-options) */
 function RatePicker({ value, onPick }: { value: string; onPick: (label: string, rate: number, compound: boolean) => void }) {
-  const opts = savingRates12.slice(0, 12)
+  const { data, error, loading, retry } = useApiRequest('saving-12', (signal) => fetchRateOptions('saving', 12, 12, signal))
+  const opts = data ?? []
   const fmt = (o: RateOption, k: 'base' | 'max') => `${o.provider} · ${o.name} · ${k === 'base' ? '기본' : '최고'} ${o[k]}%${o.compound ? ' (복리)' : ''}`
   return (
     <div className="field">
@@ -297,10 +303,12 @@ function RatePicker({ value, onPick }: { value: string; onPick: (label: string, 
         const o = opts.find((x) => x.productId === id)
         if (o && o[k] != null) onPick(e.target.value, o[k]!, o.compound)
       }}>
-        <option value="">직접 입력</option>
+        <option value="">{loading ? '금리 불러오는 중…' : '직접 입력'}</option>
         {opts.map((o) => (['base', 'max'] as const).filter((k) => o[k] != null).map((k) => <option key={o.productId + k} value={`${o.productId}|${k}`}>{fmt(o, k)}</option>))}
       </select>
-      <span className="xs faint">최고금리는 우대조건을 모두 충족했을 때 기준이에요.</span>
+      {error
+        ? <span className="xs" style={{ color: 'var(--amber)' }}>{errorText(error)} <button type="button" className="btn btn-sm" onClick={retry}>다시 시도</button></span>
+        : <span className="xs faint">최고금리는 우대조건을 모두 충족했을 때 기준이에요.</span>}
     </div>
   )
 }
@@ -309,12 +317,22 @@ function HeldSim() {
   const { heldProducts } = useStore()
   const h = heldProducts[0]
   if (!h) return <div className="card"><Notice tone="info">로그인한 계정에 저장된 가입 상품 정보가 없습니다. 상품을 먼저 프로필에 저장해 주세요.</Notice></div>
-  if (h.termMonths <= 0) return <div className="card"><Notice tone="info">가입 상품의 만기·납입 횟수 정보가 없어 유지·해지·교체 비교를 계산할 수 없습니다.</Notice></div>
-  const [newRate, setNewRate] = useState(savingRates12[0]?.base ?? 3)
+  const blocker = heldBlocker(h)
+  if (blocker) return <div className="card"><Notice tone="info">{blocker}</Notice></div>
+  return <HeldSimContent key={h.id} h={h} />
+}
+
+/** 유지·교체·해지 비교 (POST /api/simulation/held-comparison, Fund Agent 계산식) */
+function HeldSimContent({ h }: { h: HeldProduct }) {
+  const remain = remainingMonths(h)
+  const [newRate, setNewRate] = useState(DEFAULT_RATE)
   const [picked, setPicked] = useState('')
-  const [horizon, setHorizon] = useState(24)
-  const rows = compareHeld({ ...h, newRate, horizon })
-  const best = rows.reduce((a, b) => (b.total > a.total ? b : a))
+  const [horizon, setHorizon] = useState(Math.max(24, remain))
+  const body = heldRequest(h, newRate, horizon)
+  const { data, last, error, loading, retry } = useApiRequest(JSON.stringify(body), (signal) => compareHeldSavings(body, signal), 300)
+  const view = data ?? last
+  const rows = view?.scenarios ?? []
+  const best = rows.length ? rows.reduce((a, b) => (b.total > a.total ? b : a)) : null
   const colorsMap: Record<string, string> = { keep: '#2f9e6a', swap: '#437cef', cancel: '#e2476b' }
   return (
     <div className="stack" style={{ gap: 16 }}>
@@ -327,17 +345,19 @@ function HeldSim() {
             <div className="small muted num">월 {man(h.monthly)} · 연 {h.rate}% · {h.paidMonths}/{h.termMonths}회 · 중도해지 연 {h.earlyRate}%</div>
           </div>
           <div className="row between small"><span className="muted">기준일</span><b className="num">{new Date().toISOString().slice(0, 10)}</b></div>
-          <Slider label="평가 기간" unit="개월" hardMax={120} value={horizon} min={6} max={36} step={1} fmt={(v) => `${v}개월`} onChange={setHorizon} />
+          <Slider label="평가 기간" unit="개월" hardMax={120} value={horizon} min={remain} max={Math.max(36, remain + 12)} step={1} fmt={(v) => `${v}개월`} onChange={setHorizon} />
           <RatePicker value={picked} onPick={(label, r) => { setPicked(label); setNewRate(r) }} />
           <Slider label="갈아탈 상품 금리" unit="%" decimals={2} hardMax={20} value={newRate} min={0} max={15} step={0.05} fmt={(v) => `${v.toFixed(2)}%`} onChange={(v) => { setPicked(''); setNewRate(v) }} />
-          <div className="xs faint">동일 기준일·평가기간 적용 · 월 납입액 동일 · 세전 단리 가정 · 중도해지 이율은 가입 상품 정보(입력값) 기준</div>
+          <div className="xs faint">평가 기간은 남은 기간({remain}개월) 이상 · 월 납입액 동일 · 중도해지 이율은 가입 상품 정보(입력값) 기준</div>
         </div>
         <div className="card">
           <div className="card-head">
             <h3 className="card-title">평가기간 말 예상 금액</h3>
-            <span className="badge b-green">권장: {best.name}</span>
+            {best && <span className="badge b-green">권장: {best.name}</span>}
           </div>
-          <div style={{ height: 240, marginLeft: -10 }}>
+          {error && <Notice tone="warn"><span className="row between" style={{ gap: 12 }}>{errorText(error)}<button className="btn btn-sm" onClick={retry}>다시 시도</button></span></Notice>}
+          {!view && loading && <div className="muted small" style={{ padding: 40, textAlign: 'center' }}>계산 중…</div>}
+          {view && <div style={{ height: 240, marginLeft: -10, opacity: loading ? 0.6 : 1, transition: 'opacity .15s' }}>
             <ResponsiveContainer>
               <BarChart data={rows} layout="vertical" margin={{ left: 10, right: 30 }}>
                 <CartesianGrid horizontal={false} stroke="var(--border)" />
@@ -349,16 +369,17 @@ function HeldSim() {
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-          </div>
+          </div>}
+          {view?.breakEvenRate != null && <p className="small" style={{ margin: '8px 0 0' }}>새 상품 금리가 <b className="num">연 {view.breakEvenRate}%</b> 이상이면 만기 시점 기준으로 교체가 유지보다 유리해요.</p>}
         </div>
       </div>
-      <div className="card" style={{ overflowX: 'auto' }}>
+      {view && <div className="card" style={{ overflowX: 'auto' }}>
         <table className="table">
           <thead><tr><th>시나리오</th><th>설명</th><th className="r">납입 원금</th><th className="r">이자(세전)</th><th className="r">예상 금액</th><th className="r">유지 대비</th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.key}>
-                <td><span className="row" style={{ gap: 8 }}><span className="dot" style={{ color: colorsMap[r.key], width: 9, height: 9 }} /><b>{r.name}</b>{r.key === best.key && <span className="badge b-green">유리</span>}</span></td>
+                <td><span className="row" style={{ gap: 8 }}><span className="dot" style={{ color: colorsMap[r.key], width: 9, height: 9 }} /><b>{r.name}</b>{r.key === best?.key && <span className="badge b-green">유리</span>}</span></td>
                 <td className="muted small">{r.desc}</td>
                 <td className="r num">{won(r.principal)}</td>
                 <td className="r num">{won(r.interest)}</td>
@@ -368,7 +389,8 @@ function HeldSim() {
             ))}
           </tbody>
         </table>
-      </div>
+        {view.assumptions.length > 0 && <div className="xs faint" style={{ marginTop: 10 }}>{view.assumptions.join(' · ')}</div>}
+      </div>}
       <Notice tone="warn">해지 시나리오는 납입을 멈추는 경우라 원금 자체가 적어요. 실제 해지·가입은 이 서비스에서 실행되지 않으며, 금융회사에서 직접 확인해 주세요.</Notice>
     </div>
   )

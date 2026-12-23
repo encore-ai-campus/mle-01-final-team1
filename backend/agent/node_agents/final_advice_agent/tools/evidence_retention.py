@@ -97,7 +97,7 @@ def _single_scope_target(resolved, sections, scope):
            or len(branches[0].get('evaluations', [])) > 1):
         return None
     for section in sections:
-        if ('comparison' in section or section['title'].startswith(('검증 후보 목록', '시나리오별 지표 비교 요약'))):
+        if ('comparison' in section or section['title'].startswith(('조회 후보 목록', '검증 후보 목록', '시나리오별 지표 비교 요약'))):
             continue
         # Keep the exact option/evidence selection of a displayed rate section.
         if any(is_rate_option_payload(p) for p in section.get('fact_refs', [])):

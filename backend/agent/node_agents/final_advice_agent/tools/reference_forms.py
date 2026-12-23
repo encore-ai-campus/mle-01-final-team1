@@ -31,7 +31,7 @@ def compact_requested(match):
     return match.group(0).endswith(':v]]')
 
 
-def input_expression(item, prefix, suffix='', *, compact=False, scenarios=(), collective=None):
+def input_expression(item, prefix, suffix='', *, compact=False, scenarios=(), collective=None, common_members=None):
     c = item['context']
     literal = c['literal']
     role, source = c['role'], c['source']
@@ -58,15 +58,17 @@ def input_expression(item, prefix, suffix='', *, compact=False, scenarios=(), co
     label = ('비교 기간' if source == 'scenario' else c.get('label') or _FIELDS.get(c.get('field'), ('계산 조건',))[0])
     common = (common_claim(prefix) and not re.search(r'반면|각각|개별|변경|차이|다르', prefix)
               if collective is None else collective)
-    if c.get('common_refs') and common:
+    from .reference_semantics import input_label_is_attached
+    attached = input_label_is_attached(item, prefix, label)
+    if common and (c.get('common_refs') if common_members is None else common_members):
         monthly = c.get('field') in ('monthly_contribution_krw', 'new_savings_monthly_contribution_krw') and re.search(r'(?:매달|매월|월말|월초)\s*(?:말|초)?\s*$', prefix)
         suffix_has_period_role = bool(collective is True and re.match(
             r'\s*(?:은|는|이|가)\s*(?:두|세|모든|전체|양쪽|공통|동일한|같은)[^.!?\n;]{0,45}기간', suffix))
-        return literal if label in prefix or monthly or (role == 'period' and (
+        return literal if attached or monthly or (role == 'period' and (
             '기간' in prefix or suffix_has_period_role or re.match(r'\s*(?:뒤|후|동안|간)', suffix))) else label + ' ' + literal
     # A field name already in the same clause supplies its identity. Keep a
     # scenario qualifier unless that exact branch is independently visible.
-    if label in prefix:
+    if attached:
         sid = c.get('scenario_id')
         if sid is None:
             return literal + (' (계산 입력)' if '계산' not in prefix and '가정' not in prefix else '')
@@ -80,12 +82,19 @@ def input_expression(item, prefix, suffix='', *, compact=False, scenarios=(), co
 
 def difference_expression(item, prefix, format_number, default, *, compact=False):
     """A compact D is allowed only when its metric identity is already stated."""
-    from .metric_display import label_for
+    from .metric_display import _LABEL_ALIASES, label_for
     from .result_resolver import number
-    label = label_for(item['context']['name'])
-    attached = re.search(r'(?<!\w)' + re.escape(label)
+    name = item['context']['name']
+    label = label_for(name)
+    aliases = {label, *(alias for alias, names in _LABEL_ALIASES.items() if names == {name})}
+    attached = re.search(r'(?<!\w)(?:' + '|'.join(re.escape(a) for a in sorted(aliases, key=lambda a: (-len(a), a))) + ')'
                          + r'\s*(?:의\s*)?(?:차이|차액)\s*(?:(?:은|는|이|가|[:：=])\s*)?$', prefix)
     if not attached and (not compact or label not in prefix or not re.search(r'차이|차액', prefix)):
+        from .delivery_policy import exact_role_tail
+        # The metric role is present, but the difference role is not.
+        # Keep the difference marker, branch direction and approved value.
+        if exact_role_tail(prefix, aliases) and default.startswith(label + ' 차이 '):
+            return default[len(label) + 1:]
         return default
     p = item['payload']
     labels = item.get('internal', {}).get('scenario_labels', {})

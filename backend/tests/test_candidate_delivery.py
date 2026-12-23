@@ -111,8 +111,9 @@ def test_real_omitted_candidate_is_restored_in_final_advice():
     assert card['ref']==response['dashboard']['candidate_catalog'][0]['ref']
     assert card['selected_for_answer'] is True
     assert any(
-        section['title'].startswith('\uac80\uc99d \ud6c4\ubcf4 \ubaa9\ub85d')
+        section['title'].startswith('조회 후보 목록')
         and card['name'] in section['body']
+        and card['ref'] in section.get('candidate_refs', [])
         for section in response['sections']
     )
     assert card['eligibility']['status']=='needs_check'

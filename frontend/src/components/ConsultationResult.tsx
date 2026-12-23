@@ -262,7 +262,7 @@ function CandidateCard({card,result,groups,busy,registerBlocked,onRegister}:{car
         {policy.income && <div><dt>소득 조건</dt><dd>{policy.income}</dd></div>}
       </dl>
     </div>}
-    {rates.length>0&&<div className="fp-rate">{rates.slice(0,3).map((rate,i)=><div key={i} className="fp-rate-preview"><span className="xs muted">{fmt(obj(rate.term_months).value,obj(rate.term_months).unit)}{rates.length>1?' · 공시 옵션 '+(i+1):''}</span>{/* 우대금리는 판정하지 않으므로 기본금리(대출은 평균·최저)만 보여 준다 */}{['base_rate','average_rate','min_rate'].filter(k=>obj(rate[k]).value!=null).map(k=><div className="fp-value-row" key={k}><span>{label(k)}</span><strong className="num">{fmt(obj(rate[k]).value,obj(rate[k]).unit)}</strong></div>)}</div>)}{rates.length>3&&<span className="xs muted">나머지 옵션은 상세 정보에서 확인</span>}</div>}
+    {rates.length>0&&<div className="fp-rate">{rates.slice(0,3).map((rate,i)=><div key={i} className="fp-rate-preview"><span className="xs muted">{fmt(obj(rate.term_months).value,obj(rate.term_months).unit)}{rates.length>1?' · 공시 옵션 '+(i+1):''}</span>{/* 우대조건 충족 여부는 판정하지 않는다. 최고금리는 공시값 그대로 '우대조건 충족 시'로 표시한다 */}{['base_rate','max_rate','average_rate','min_rate'].filter(k=>obj(rate[k]).value!=null).map(k=><div className="fp-value-row" key={k}><span>{label(k)}{k==='max_rate'&&obj(rate.base_rate).value!=null?' (우대조건 충족 시)':''}</span><strong className="num">{fmt(obj(rate[k]).value,obj(rate[k]).unit)}</strong></div>)}</div>)}{rates.length>3&&<span className="xs muted">나머지 옵션은 상세 정보에서 확인</span>}</div>}
     {(()=>{const pref=rows(cond.conditions).find(c=>c.field==='special_condition'&&str(c.source_text).trim());if(!pref||card.agent==='policy')return null;const list=splitConditions(str(pref.source_text));return <div className="fp-pref"><b className="small">우대조건</b><ol className="pref-list">{list.slice(0,4).map((t,k)=><li key={k}><span className="n">{k+1}</span><span>{t}</span></li>)}</ol>{list.length>4&&<span className="xs muted">외 {list.length-4}개 조건은 상품 상세 정보에서 확인</span>}<span className="xs muted">조건 충족 여부와 적용 금리는 가입 금융기관에서 확인하세요.</span></div>})()}
     <div className="fp-condition small row" style={{ gap: 7, alignItems: 'flex-start' }}><ToneIcon tone={headlineTone(card)}/><span>{candidateConditionHeadline(card)}</span></div>
     {sources.length>0&&<div className="source"><FileText size={15} style={{ marginTop: 1, color: 'var(--text-3)', flexShrink: 0 }}/><div style={{ flex: 1, minWidth: 0 }}><div className="faint">출처</div><div style={{ fontWeight: 600 }}>{sources.map((name,index)=><span key={`${name}-${index}`}>
@@ -337,7 +337,8 @@ function rateText(card: Obj) {
   const o = rows(obj(card.key_attributes).rate_options)[0] || {}
   const v = (k: string) => { const n = obj(o[k]).value; return typeof n === 'number' && Number.isFinite(n) ? n : null }
   const term = v('term_months')
-  if (v('base_rate') !== null) return { main: `연 ${v('base_rate')}%`, sub: term ? `${term}개월 기본금리` : '기본금리' }
+  const max = v('max_rate'), base = v('base_rate')
+  if (base !== null) return { main: `연 ${base}%`, sub: (term ? `${term}개월 기본금리` : '기본금리') + (max !== null && max > base ? ` · 최고 ${max}%` : '') }
   if (v('min_rate') !== null || v('max_rate') !== null) return { main: [v('min_rate'), v('max_rate')].filter(x => x !== null).map(x => `${x}%`).join(' ~ '), sub: '연 금리 범위' }
   if (v('average_rate') !== null) return { main: `연 ${v('average_rate')}%`, sub: '평균금리' }
   return { main: '-', sub: '' }

@@ -87,6 +87,7 @@ def audit_semantic_rows(rows, judge, actual, criteria):
     result = []
     repaired_count = scope_review = invalid = 0
     legacy_measured = original_invalid_items = repaired_items = total_items = 0
+    evidence_issues = {}
     for row in rows:
         c = byid[row['name']]
         rating = row.get('actual')
@@ -98,7 +99,21 @@ def audit_semantic_rows(rows, judge, actual, criteria):
         original = rating.get('evidence') if eligible else None
         if isinstance(original, list):
             total_items += len(original)
-            original_invalid_items += sum(not valid_item(observed, item) for item in original)
+            for item in original:
+                if valid_item(observed, item):
+                    continue
+                original_invalid_items += 1
+                if not isinstance(item, dict):
+                    reason = 'invalid_item'
+                elif not isinstance(item.get('path'), str) or not PROSE_PATH.fullmatch(item['path'].removeprefix('/actual')):
+                    reason = 'invalid_pointer'
+                elif item['path'].removeprefix('/actual') not in visible_paths(observed):
+                    reason = 'missing_leaf'
+                elif item.get('kind') not in ('quote', 'value') or not normalize_judge_evidence([item]):
+                    reason = 'invalid_evidence_format'
+                else:
+                    reason = 'exact_text_mismatch'
+                evidence_issues[reason] = evidence_issues.get(reason, 0) + 1
         transport_rejected = row.get('status') == 'review' and row.get('note') == _INVALID_NOTE
         legacy_ok = bool(eligible and evidence is not None and (prior_measured or (transport_rejected and repaired)))
         legacy_measured += int(legacy_ok)
@@ -142,8 +157,28 @@ def audit_semantic_rows(rows, judge, actual, criteria):
                     judge_measured_criteria=len(result) - invalid, judge_pending_criteria=invalid,
                     judge_prose_scope_review_count=scope_review,
                     judge_status='review' if invalid else 'scored',
-                    judge_evidence_contract='final_advice_prose_pointer.v5')
+                    judge_evidence_contract='final_advice_prose_pointer.v5',
+                    judge_evidence_issue_counts=evidence_issues)
     return result, metadata
+
+
+def exact_quote_hints(actual, *, max_chars=1200, max_items=20):
+    """Bounded copy aids from the exact, existing visible leaves only."""
+    result, remaining = [], max_chars
+    for path, value in visible_paths(actual).items():
+        if len(result) >= max_items or remaining < 16:
+            break
+        chunks = [m.group().strip() for m in re.finditer(r'[^\n;.!?。！？]+[.!?。！？]?', value)]
+        choices = [text for text in chunks if 12 <= len(text) <= 90 and text in value]
+        if not choices:
+            continue
+        text = choices[0]
+        cost = len(path) + len(text)
+        if cost > remaining:
+            continue
+        result.append({'path': path, 'text': text})
+        remaining -= cost
+    return result
 
 
 def semantic_checks(case, actual, criteria, *, enabled, model=None, guidance=None):
@@ -151,7 +186,30 @@ def semantic_checks(case, actual, criteria, *, enabled, model=None, guidance=Non
     paths = visible_paths(actual)
     # No duplicated answer text; copy only an existing exact pointer.
     if enabled and paths:
-        guidance = (guidance or '') + '\nCopy a pointer verbatim and quote a contiguous exact substring of that leaf. Do not JSON-encode the quote text. Available pointers: ' + ', '.join(paths)
+        guidance = (guidance or '') + (
+            '\nUse only the final_advice leaves listed below. For kind=quote, set text to an exact contiguous '
+            'substring copied from that leaf and value_json=null. Prefer one short, distinctive clause; '
+            'do not merge sentences, omit words, translate, paraphrase, or include quote delimiters. '
+            'If a claim has no exact visible support, do not manufacture evidence. Pointers: ' + ', '.join(paths)
+        )
+    if enabled:
+        guidance = (guidance or '') + ('\nDistinguish a returned catalog status (including active) from '
+                                       'verified current operation/sale, individual eligibility, and actual payment. '
+                                       'A caveat that current status is unverified is not a contradiction of a catalog record.')
+    if enabled and paths:
+        guidance = (guidance or '') + (
+            '\nFor each criterion choose the evidence leaf first, then copy the shortest distinctive '
+            'exact phrase from that leaf, rather than reconstructing the explanation from memory. '
+            'For a short entire leaf you may use kind=value with its exact JSON string. '
+            'Use separate items for separate leaves; never concatenate fragments. '
+            'A structured comparison row is not prose evidence in this evaluation; score only the '
+            'observed final answer text, while structural comparison coverage is evaluated separately.')
+    if enabled and paths and isinstance(case.get('input'), dict):
+        hints = exact_quote_hints(actual)
+        if hints:
+            case = {**case, 'input': {**case['input'], 'visible_quote_copy_aids': hints}}
+            guidance = (guidance or '') + ('\nThe visible_quote_copy_aids in input are optional exact copy aids from actual; '
+                                          'cite their actual path, never an input pointer. Choose other actual text when needed.')
     rows, metadata = common_semantic_checks(case, actual, criteria, enabled=enabled,
                                            model=model, guidance=guidance)
     return audit_semantic_rows(rows, metadata, actual, criteria)

@@ -46,7 +46,7 @@ def empty_search_summary(resolved, catalog):
     lead = ('질문에서 제시한 조건(' + ', '.join('[[' + k + ':v]]' for k in keys) + ')을 고려했지만, '
             if keys else '')
     return (lead + f'현재 조회 범위에서 요청하신 {target} 후보를 확인하지 못했습니다. '
-            '다른 조건이나 조회 범위를 확인할 수 있습니다. 전체 시장에 해당 후보가 없다는 뜻은 아닙니다.', keys)
+            '전체 시장에 해당 후보가 없다는 뜻은 아닙니다.', keys)
 
 
 _BUDGET_LABELS = {
@@ -302,7 +302,7 @@ def normalize_attached_basis(resolved, value, *, field):
 _CANDIDATE_ASSERTION = re.compile(
     r'(?P<token>\[\[(?P<key>C[0-9]{4})(?::v)?\]\])\s*(?:은|는|이|가)\s*'
     r'(?:(?:현재|실제로|확실히)\s*)?'
-    r'(?P<claim>판매\s*중|모집\s*중|신청\s*가능|가입\s*가능|지원\s*대상|지원\s*자격\s*충족|가입\s*자격\s*충족)'
+    r'(?P<claim>판매\s*중|모집\s*중|운영\s*중|신청\s*가능|가입\s*가능|수급\s*가능|지원금\s*수령\s*가능|혜택\s*수령\s*가능|지원\s*대상|지원\s*자격\s*충족|가입\s*자격\s*충족)'
     r'\s*(?:입니다|합니다|됩니다)(?P<end>[.。]?(?=\s|$))'
 )
 
@@ -314,23 +314,8 @@ def qualify_candidate_assertions(resolved, value):
         if not item or item['kind'] != 'C':
             return match.group()
         c = item['context']
-        policy = c.get('agent') == 'policy'
         claim = re.sub(r'\s+', '', match['claim'])
-        if claim in ('판매중', '모집중'):
-            if (claim == '모집중') != policy:
-                return match['token'] + '의 판매·모집 상태는 별도 확인이 필요합니다' + match['end']
-            if c.get('availability') == 'active':
-                status = '모집 중' if policy else '판매 중'
-                phrase = '은 자료상 ' + status + '으로 표시되며 현재 상태는 별도 확인해야 합니다'
-            else:
-                phrase = '의 ' + ('신청·모집' if policy else '판매·모집') + ' 상태는 별도 확인해야 합니다'
-        elif claim in ('지원자격충족', '가입자격충족', '지원대상'):
-            kind = '지원' if policy else '가입'
-            if c.get('eligibility', {}).get('status') == 'eligible' and ((claim.startswith('지원')) == policy):
-                phrase = '은 제공 자료상 ' + kind + ' 자격 조건을 충족하며 실제 적용은 별도 확인해야 합니다'
-            else:
-                phrase = '의 ' + kind + ' 자격은 별도 확인해야 합니다'
-        else:
-            phrase = '의 ' + ('신청 자격과 모집 상태' if policy else '가입 자격과 판매 상태') + '는 별도 확인해야 합니다'
+        from .candidate_status import candidate_claim_limitation
+        phrase = candidate_claim_limitation(c, claim)
         return match['token'] + phrase + match['end']
     return _CANDIDATE_ASSERTION.sub(replace, value)

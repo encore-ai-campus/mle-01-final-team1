@@ -8,7 +8,11 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 
+# Only explicitly registered learned selection models use the local wire protocol.
+LOCAL_SELECTION_MODELS = frozenset({'supervisor-qwen3-8b-lora-selection-v2'})
+
 _MODEL_KEYS = {
+    'selection': ('SUPERVISOR_DECISION_MODEL', 'OPENAI_MODEL', 'SUPERVISOR_PLANNING_MODEL'),
     'decision': ('SUPERVISOR_DECISION_MODEL', 'OPENAI_MODEL', 'SUPERVISOR_PLANNING_MODEL'),
     'planning': ('SUPERVISOR_PLANNING_MODEL', 'OPENAI_MODEL'),
 }
@@ -24,8 +28,16 @@ def model_for(role: str, environ: Mapping[str, str] | None = None) -> str:
     if role not in _MODEL_KEYS:
         raise ValueError('UNKNOWN_SUPERVISOR_MODEL_ROLE')
     source = os.environ if environ is None else environ
+    # A learned selector cannot consume extraction or planner schemas.
+    # Preserve every existing OpenAI override and blank-inheritance path.
+    if role == 'selection':
+        override = source.get('SUPERVISOR_DECISION_MODEL', '').strip()
+        if override in LOCAL_SELECTION_MODELS:
+            return override
+        return model_for('decision', source)
     return next((value for name in _MODEL_KEYS[role]
-                 if (value := source.get(name, '').strip())), '')
+                 if (value := source.get(name, '').strip())
+                 and (role != 'decision' or value not in LOCAL_SELECTION_MODELS)), '')
 
 
 def semantic_routing_enabled(environ: Mapping[str, str] | None = None) -> bool:

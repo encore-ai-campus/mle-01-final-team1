@@ -1544,16 +1544,13 @@ export default function Chat() {
           className="card"
           style={{ padding: 18 }}
         >
-          <div className="card-head" style={{ marginBottom: 10 }}>
+          <div className="side-head">
             <h3 className="card-title">
               <UserRound size={15} />
               내 금융 프로필
             </h3>
 
-            <Link
-              to="/profile"
-              className="btn btn-sm btn-ghost"
-            >
+            <Link to="/profile" className="side-link">
               관리
             </Link>
           </div>
@@ -1625,12 +1622,12 @@ export default function Chat() {
           className="card agent-log"
           style={{ padding: 18 }}
         >
-          <summary className="card-head" style={{ marginBottom: 0, cursor: 'pointer', listStyle: 'none' }}>
+          <summary className="side-head" style={{ marginBottom: 0, cursor: 'pointer', listStyle: 'none' }}>
             <h3 className="card-title">
               <Activity size={15} />
               Agent 실행 로그
             </h3>
-            <span className="xs faint">펼치기</span>
+            <span className="side-link">펼치기</span>
           </summary>
           <div style={{ marginTop: 10 }}>
 
