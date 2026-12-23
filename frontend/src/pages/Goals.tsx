@@ -3,7 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowLeft, Calculator, ChevronDown, Flag, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { Goal } from '../data/mock'
-import { projection } from '../data/calc'
+import { useSavingsSimulation } from '../api/useSavingsSimulation'
 import { MAX_GOALS, man, pct, pctLabel, useStore, won } from '../store'
 import { Modal, Notice } from '../components/ui'
 import { getSavedConsultationItems, saveConsultationItem, type SavedItem } from '../api/savedConsultations'
@@ -131,7 +131,7 @@ export default function Goals() {
             : sel?.consultationPlanRef
             ? <div className="card"><Notice tone="warn">연결된 상품 계획을 불러오지 못했습니다. 저장된 상담 계획을 확인해 주세요.</Notice></div>
             : sel && Number.isFinite(sel.target) && Number.isFinite(sel.current) && Number.isFinite(sel.months)
-            ? <GoalChart g={sel} color={colors[goals.indexOf(sel)]} monthly={Math.max(0, sel.target - sel.current) / Math.max(1, sel.months)} />
+            ? <GoalChart key={sel.id} g={sel} color={colors[goals.indexOf(sel)]} monthly={Math.max(0, sel.target - sel.current) / Math.max(1, sel.months)} />
             : <div className="card"><Notice tone="info">이 목표의 금액·현재 저축액·기간 중 일부가 DB에 없어 달성 예상 그래프를 표시할 수 없습니다.</Notice></div>}
         </div>
       )}
@@ -160,18 +160,29 @@ export default function Goals() {
   )
 }
 
+// 상품 계획이 없는 목표의 예상 그래프. 시뮬레이션 화면과 같은 계산 API(상담 Fund Agent 계산식)를 쓴다.
+const GOAL_ASSUMED_RATE = 3.5
+
 function GoalChart({ g, color, monthly }: { g: Goal; color: string; monthly: number }) {
-  const data = projection(g.current, monthly, g.months, 3.5)
+  const sim = useSavingsSimulation({ monthly, months: g.months, annualRate: GOAL_ASSUMED_RATE, interestType: 'simple', current: g.current })
+  const shown = sim.result ?? sim.last
+  const data = shown?.points
   return (
     <div className="card">
       <div className="card-head">
         <div>
           <h3 className="card-title">{g.name} 달성 예상</h3>
-          <div className="small faint">월 {man(monthly)} · 연 3.5% 가정</div>
+          <div className="small faint">월 {man(monthly)} · 연 {GOAL_ASSUMED_RATE}% 가정 · {shown?.assumptions[0] ?? '단리 · 가입일 납입 · 세전'}</div>
         </div>
         <span className="badge b-purple">가정값</span>
       </div>
-      <div style={{ height: 280, marginLeft: -10 }}>
+      {!data ? (
+        <div className="stack" style={{ gap: 12 }}>
+          {sim.error ? <><Notice tone="danger">{sim.error}</Notice><button type="button" className="btn btn-sm" style={{ alignSelf: 'flex-start' }} onClick={sim.retry}>다시 계산</button></>
+            : <Notice tone="info">달성 예상 그래프를 계산하는 중입니다.</Notice>}
+        </div>
+      ) : (
+      <div style={{ height: 280, marginLeft: -10, opacity: sim.loading ? 0.6 : 1, transition: 'opacity .2s' }}>
         <ResponsiveContainer>
           <AreaChart data={data}>
             <defs>
@@ -189,6 +200,7 @@ function GoalChart({ g, color, monthly }: { g: Goal; color: string; monthly: num
           </AreaChart>
         </ResponsiveContainer>
       </div>
+      )}
     </div>
   )
 }

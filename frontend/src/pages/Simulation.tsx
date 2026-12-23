@@ -3,8 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowLeft, Loader2, Save } from 'lucide-react'
 import { compareHeld, monthsNeeded } from '../data/calc'
-import { simulateSavings } from '../api/simulation'
-import { simulationRequest, type InterestType, type SavingsSimulationInput, type SavingsSimulationResult } from '../data/savingsSimulation'
+import { useSavingsSimulation } from '../api/useSavingsSimulation'
+import type { InterestType } from '../data/savingsSimulation'
 import { savingRates12 } from '../data/match'
 import type { RateOption } from '../data/real.gen'
 import { man, pct, useStore, won } from '../store'
@@ -248,34 +248,6 @@ function GoalSimContent({ goal, savedPlan }: { goal: Goal; savedPlan: SavedItem 
       </Modal>
     </div>
   )
-}
-
-// 입력이 바뀌면 잠깐 기다렸다가 계산 API를 부른다. 이전 결과는 새 결과가 올 때까지 흐리게 보여준다.
-function useSavingsSimulation(input: SavingsSimulationInput | null) {
-  const [state, setState] = useState<{ key: string; result?: SavingsSimulationResult; error?: string }>({ key: '' })
-  const [last, setLast] = useState<SavingsSimulationResult | null>(null)
-  const [attempt, setAttempt] = useState(0)
-  const key = input ? JSON.stringify(simulationRequest(input)) : ''
-  useEffect(() => {
-    if (!input) return
-    const ctrl = new AbortController()
-    const timer = setTimeout(() => {
-      simulateSavings(input, ctrl.signal)
-        .then((result) => { if (!ctrl.signal.aborted) { setState({ key, result }); setLast(result) } })
-        .catch((e) => { if (!ctrl.signal.aborted) setState({ key, error: e instanceof Error ? e.message : '시뮬레이션 계산에 실패했습니다.' }) })
-    }, 300)
-    return () => { clearTimeout(timer); ctrl.abort() }
-    // key가 입력 전체를 대표한다.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, attempt])
-  const settled = state.key === key ? state : null
-  return {
-    result: settled?.result ?? null,
-    last,
-    error: settled?.error ?? '',
-    loading: !!input && !settled,
-    retry: () => { setState({ key: '' }); setAttempt((n) => n + 1) },
-  }
 }
 
 // 슬라이더 + 직접 입력 칸. 레퍼런스: NerdWallet 저축 계산기(숫자 칸과 슬라이더가 같은 값을 공유)
