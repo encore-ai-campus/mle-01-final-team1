@@ -1,5 +1,8 @@
 ﻿from typing import TypedDict
 
+import logging
+
+from agent.profile.fallback_gate import fallback_skip_reason
 from agent.profile.information_fields import resolve_information_field
 
 from agent.profile.extraction_contracts import (
@@ -11,6 +14,7 @@ from agent.profile.information_extraction import (
 )
 from agent.profile.fallback_extractor import (
     FallbackModel,
+    build_fallback_request,
     supplement_extracted_information,
 )
 from agent.profile.fallback_extraction_contracts import (
@@ -30,6 +34,9 @@ from agent.profile.evidence_validation import (
     EvidenceResult,
     verify_normalized_information,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 class ProcessedInformation(TypedDict):
@@ -67,13 +74,22 @@ def run_extraction_pipeline(
     }
 
     if fallback_model is not None:
-        extraction, fallback = supplement_extracted_information(
-            user_text,
-            extraction,
-            turn_id=turn_id,
-            model=fallback_model,
-            allowed_fields=allowed_fields,
-        )
+        skip_reason = fallback_skip_reason(user_text, extraction)
+        if skip_reason is not None:
+            # Preserve validation/allowed_fields errors on the skip path too.
+            build_fallback_request(
+                user_text, extraction, turn_id=turn_id,
+                allowed_fields=allowed_fields,
+            )
+            logger.info("profile_fallback_skipped reason=%s", skip_reason)
+        else:
+            extraction, fallback = supplement_extracted_information(
+                user_text,
+                extraction,
+                turn_id=turn_id,
+                model=fallback_model,
+                allowed_fields=allowed_fields,
+            )
 
     for item in extraction["information"]:
         item["field"] = resolve_information_field(

@@ -247,7 +247,7 @@ def test_empty_fallback_response():
     classifier = Mock()
 
     result = run_pipeline(
-        "안녕하세요.",
+        "요즘 제 형편을 어떻게 설명해야 할지 모르겠어요.",
         fallback=fallback,
         classifier=classifier,
     )

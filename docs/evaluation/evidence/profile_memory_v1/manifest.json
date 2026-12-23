@@ -1,0 +1,61 @@
+{
+  "order": [
+    "v0",
+    "v1",
+    "v0",
+    "v1",
+    "v0",
+    "v1"
+  ],
+  "runs": [
+    {
+      "version": "v0",
+      "round": 1,
+      "report": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\v0\\backend\\agent_test\\reports\\profile_agent_live_20261223T055016_643444Z_03db65\\profile_agent",
+      "exit_code": 0,
+      "excluded": false,
+      "log": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\01_v0.log"
+    },
+    {
+      "version": "v1",
+      "round": 1,
+      "report": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\v1\\backend\\agent_test\\reports\\profile_agent_live_20261223T055042_657860Z_67da1d\\profile_agent",
+      "exit_code": 0,
+      "excluded": false,
+      "log": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\02_v1.log"
+    },
+    {
+      "version": "v0",
+      "round": 2,
+      "report": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\v0\\backend\\agent_test\\reports\\profile_agent_live_20261223T055104_094755Z_75becd\\profile_agent",
+      "exit_code": 0,
+      "excluded": false,
+      "log": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\03_v0.log"
+    },
+    {
+      "version": "v1",
+      "round": 2,
+      "report": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\v1\\backend\\agent_test\\reports\\profile_agent_live_20261223T055125_772636Z_40a601\\profile_agent",
+      "exit_code": 0,
+      "excluded": false,
+      "log": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\04_v1.log"
+    },
+    {
+      "version": "v0",
+      "round": 3,
+      "report": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\v0\\backend\\agent_test\\reports\\profile_agent_live_20261223T055148_329811Z_0ee732\\profile_agent",
+      "exit_code": 0,
+      "excluded": false,
+      "log": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\05_v0.log"
+    },
+    {
+      "version": "v1",
+      "round": 3,
+      "report": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\v1\\backend\\agent_test\\reports\\profile_agent_live_20261223T055209_160299Z_a7e1fa\\profile_agent",
+      "exit_code": 0,
+      "excluded": false,
+      "log": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\06_v1.log"
+    }
+  ],
+  "stop_on_error": true
+}

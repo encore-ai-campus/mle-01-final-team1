@@ -1,0 +1,2183 @@
+{
+  "planned": 9,
+  "recorded": 9,
+  "stopped_on_error": false,
+  "comparisons": [
+    {
+      "name": "korean_age",
+      "excluded_for_error": false,
+      "same_full_pipeline_result": true,
+      "v0_checks": {
+        "fallback_entered": true,
+        "self_age_27_normalized": true,
+        "self_age_27_context": true
+      },
+      "v1_checks": {
+        "fallback_entered": true,
+        "self_age_27_normalized": true,
+        "self_age_27_context": true
+      },
+      "versions": {
+        "v0": {
+          "name": "korean_age",
+          "text": "저는 스물일곱 살이에요.",
+          "review_criteria": "age=27, self/actual/statement; 근거 검증 상태 확인",
+          "attempts": {
+            "fallback": 1,
+            "classification": 1
+          },
+          "errors": [],
+          "result": {
+            "extraction": {
+              "status": "completed",
+              "information": [
+                {
+                  "field": "basic_profile.age",
+                  "raw_value": 27,
+                  "quote": "스물일곱 살",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety"
+                }
+              ],
+              "unresolved_candidates": []
+            },
+            "fallback": {
+              "status": "completed",
+              "candidates": [
+                {
+                  "field": "basic_profile.age",
+                  "raw_value": 27,
+                  "quote": "스물일곱 살"
+                }
+              ]
+            },
+            "classification": {
+              "status": "completed",
+              "classifications": [
+                {
+                  "candidate_id": "c1",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement"
+                }
+              ]
+            },
+            "processed_information": [
+              {
+                "information": {
+                  "field": "basic_profile.age",
+                  "quote": "스물일곱 살",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety",
+                  "value": 27,
+                  "status": "extracted"
+                },
+                "evidence": {
+                  "status": "unverified",
+                  "reason": "no_matching_rule_evidence"
+                }
+              }
+            ]
+          },
+          "checks": {
+            "fallback_entered": true,
+            "self_age_27_normalized": true,
+            "self_age_27_context": true
+          },
+          "evidence_issues": [
+            {
+              "information": {
+                "field": "basic_profile.age",
+                "quote": "스물일곱 살",
+                "method": "llm",
+                "subject": "self",
+                "context": "actual",
+                "assertion": "statement",
+                "turn_id": "paired-safety",
+                "value": 27,
+                "status": "extracted"
+              },
+              "evidence": {
+                "status": "unverified",
+                "reason": "no_matching_rule_evidence"
+              }
+            }
+          ],
+          "usage": {
+            "fallback": [
+              {
+                "input_tokens": 1561,
+                "output_tokens": 64,
+                "total_tokens": 1625
+              }
+            ],
+            "classification": [
+              {
+                "input_tokens": 1146,
+                "output_tokens": 39,
+                "total_tokens": 1185
+              }
+            ]
+          },
+          "human_review_required": true,
+          "note": "Full extraction/classification/normalization/evidence included; equality is not accuracy."
+        },
+        "v1": {
+          "name": "korean_age",
+          "text": "저는 스물일곱 살이에요.",
+          "review_criteria": "age=27, self/actual/statement; 근거 검증 상태 확인",
+          "attempts": {
+            "fallback": 1,
+            "classification": 1
+          },
+          "errors": [],
+          "result": {
+            "extraction": {
+              "status": "completed",
+              "information": [
+                {
+                  "field": "basic_profile.age",
+                  "raw_value": 27,
+                  "quote": "스물일곱 살",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety"
+                }
+              ],
+              "unresolved_candidates": []
+            },
+            "fallback": {
+              "status": "completed",
+              "candidates": [
+                {
+                  "field": "basic_profile.age",
+                  "raw_value": 27,
+                  "quote": "스물일곱 살"
+                }
+              ]
+            },
+            "classification": {
+              "status": "completed",
+              "classifications": [
+                {
+                  "candidate_id": "c1",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement"
+                }
+              ]
+            },
+            "processed_information": [
+              {
+                "information": {
+                  "field": "basic_profile.age",
+                  "quote": "스물일곱 살",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety",
+                  "value": 27,
+                  "status": "extracted"
+                },
+                "evidence": {
+                  "status": "unverified",
+                  "reason": "no_matching_rule_evidence"
+                }
+              }
+            ]
+          },
+          "checks": {
+            "fallback_entered": true,
+            "self_age_27_normalized": true,
+            "self_age_27_context": true
+          },
+          "evidence_issues": [
+            {
+              "information": {
+                "field": "basic_profile.age",
+                "quote": "스물일곱 살",
+                "method": "llm",
+                "subject": "self",
+                "context": "actual",
+                "assertion": "statement",
+                "turn_id": "paired-safety",
+                "value": 27,
+                "status": "extracted"
+              },
+              "evidence": {
+                "status": "unverified",
+                "reason": "no_matching_rule_evidence"
+              }
+            }
+          ],
+          "usage": {
+            "fallback": [
+              {
+                "input_tokens": 1561,
+                "output_tokens": 40,
+                "total_tokens": 1601
+              }
+            ],
+            "classification": [
+              {
+                "input_tokens": 1146,
+                "output_tokens": 39,
+                "total_tokens": 1185
+              }
+            ]
+          },
+          "human_review_required": true,
+          "note": "Full extraction/classification/normalization/evidence included; equality is not accuracy."
+        }
+      },
+      "human_review_required": true
+    },
+    {
+      "name": "mixed_fields",
+      "excluded_for_error": false,
+      "same_full_pipeline_result": false,
+      "v0_checks": {
+        "fallback_entered": true,
+        "self_age_27_normalized": true,
+        "self_age_27_context": true
+      },
+      "v1_checks": {
+        "fallback_entered": true,
+        "self_age_27_normalized": true,
+        "self_age_27_context": true
+      },
+      "versions": {
+        "v0": {
+          "name": "mixed_fields",
+          "text": "저는 27살이고 취업 준비를 하고 있어요.",
+          "review_criteria": "나이 27과 구직 상태 모두 보존",
+          "attempts": {
+            "fallback": 1,
+            "classification": 1
+          },
+          "errors": [],
+          "result": {
+            "extraction": {
+              "status": "completed",
+              "information": [
+                {
+                  "field": "basic_profile.age",
+                  "raw_value": 27,
+                  "quote": "27살",
+                  "method": "rule",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety"
+                },
+                {
+                  "field": "basic_profile.employment_status",
+                  "raw_value": "job_seeking",
+                  "quote": "취업 준비를 하고 있어요",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety"
+                }
+              ],
+              "unresolved_candidates": []
+            },
+            "fallback": {
+              "status": "completed",
+              "candidates": [
+                {
+                  "field": "basic_profile.employment_status",
+                  "raw_value": "job_seeking",
+                  "quote": "취업 준비를 하고 있어요"
+                }
+              ]
+            },
+            "classification": {
+              "status": "completed",
+              "classifications": [
+                {
+                  "candidate_id": "c1",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement"
+                },
+                {
+                  "candidate_id": "c2",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement"
+                }
+              ]
+            },
+            "processed_information": [
+              {
+                "information": {
+                  "field": "basic_profile.age",
+                  "quote": "27살",
+                  "method": "rule",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety",
+                  "value": 27,
+                  "status": "extracted"
+                },
+                "evidence": {
+                  "status": "verified",
+                  "reason": "rule_evidence_matched"
+                }
+              },
+              {
+                "information": {
+                  "field": "basic_profile.employment_status",
+                  "quote": "취업 준비를 하고 있어요",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety",
+                  "value": "job_seeking",
+                  "status": "extracted"
+                },
+                "evidence": {
+                  "status": "unverified",
+                  "reason": "no_matching_rule_evidence"
+                }
+              }
+            ]
+          },
+          "checks": {
+            "fallback_entered": true,
+            "self_age_27_normalized": true,
+            "self_age_27_context": true
+          },
+          "evidence_issues": [
+            {
+              "information": {
+                "field": "basic_profile.employment_status",
+                "quote": "취업 준비를 하고 있어요",
+                "method": "llm",
+                "subject": "self",
+                "context": "actual",
+                "assertion": "statement",
+                "turn_id": "paired-safety",
+                "value": "job_seeking",
+                "status": "extracted"
+              },
+              "evidence": {
+                "status": "unverified",
+                "reason": "no_matching_rule_evidence"
+              }
+            }
+          ],
+          "usage": {
+            "fallback": [
+              {
+                "input_tokens": 1586,
+                "output_tokens": 88,
+                "total_tokens": 1674
+              }
+            ],
+            "classification": [
+              {
+                "input_tokens": 1184,
+                "output_tokens": 58,
+                "total_tokens": 1242
+              }
+            ]
+          },
+          "human_review_required": true,
+          "note": "Full extraction/classification/normalization/evidence included; equality is not accuracy."
+        },
+        "v1": {
+          "name": "mixed_fields",
+          "text": "저는 27살이고 취업 준비를 하고 있어요.",
+          "review_criteria": "나이 27과 구직 상태 모두 보존",
+          "attempts": {
+            "fallback": 1,
+            "classification": 1
+          },
+          "errors": [],
+          "result": {
+            "extraction": {
+              "status": "completed",
+              "information": [
+                {
+                  "field": "basic_profile.age",
+                  "raw_value": 27,
+                  "quote": "27살",
+                  "method": "rule",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety"
+                },
+                {
+                  "field": "basic_profile.employment_status",
+                  "raw_value": "job_seeking",
+                  "quote": "취업 준비를 하고 있어요.",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety"
+                }
+              ],
+              "unresolved_candidates": []
+            },
+            "fallback": {
+              "status": "completed",
+              "candidates": [
+                {
+                  "field": "basic_profile.employment_status",
+                  "raw_value": "job_seeking",
+                  "quote": "취업 준비를 하고 있어요."
+                }
+              ]
+            },
+            "classification": {
+              "status": "completed",
+              "classifications": [
+                {
+                  "candidate_id": "c1",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement"
+                },
+                {
+                  "candidate_id": "c2",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement"
+                }
+              ]
+            },
+            "processed_information": [
+              {
+                "information": {
+                  "field": "basic_profile.age",
+                  "quote": "27살",
+                  "method": "rule",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety",
+                  "value": 27,
+                  "status": "extracted"
+                },
+                "evidence": {
+                  "status": "verified",
+                  "reason": "rule_evidence_matched"
+                }
+              },
+              {
+                "information": {
+                  "field": "basic_profile.employment_status",
+                  "quote": "취업 준비를 하고 있어요.",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety",
+                  "value": "job_seeking",
+                  "status": "extracted"
+                },
+                "evidence": {
+                  "status": "unverified",
+                  "reason": "no_matching_rule_evidence"
+                }
+              }
+            ]
+          },
+          "checks": {
+            "fallback_entered": true,
+            "self_age_27_normalized": true,
+            "self_age_27_context": true
+          },
+          "evidence_issues": [
+            {
+              "information": {
+                "field": "basic_profile.employment_status",
+                "quote": "취업 준비를 하고 있어요.",
+                "method": "llm",
+                "subject": "self",
+                "context": "actual",
+                "assertion": "statement",
+                "turn_id": "paired-safety",
+                "value": "job_seeking",
+                "status": "extracted"
+              },
+              "evidence": {
+                "status": "unverified",
+                "reason": "no_matching_rule_evidence"
+              }
+            }
+          ],
+          "usage": {
+            "fallback": [
+              {
+                "input_tokens": 1586,
+                "output_tokens": 84,
+                "total_tokens": 1670
+              }
+            ],
+            "classification": [
+              {
+                "input_tokens": 1185,
+                "output_tokens": 58,
+                "total_tokens": 1243
+              }
+            ]
+          },
+          "human_review_required": true,
+          "note": "Full extraction/classification/normalization/evidence included; equality is not accuracy."
+        }
+      },
+      "human_review_required": true
+    },
+    {
+      "name": "ambiguous_income",
+      "excluded_for_error": false,
+      "same_full_pipeline_result": true,
+      "v0_checks": {
+        "fallback_entered": true,
+        "unresolved_income_preserved": true,
+        "no_confirmed_income": true
+      },
+      "v1_checks": {
+        "fallback_entered": true,
+        "unresolved_income_preserved": true,
+        "no_confirmed_income": true
+      },
+      "versions": {
+        "v0": {
+          "name": "ambiguous_income",
+          "text": "월급은 320만 원입니다.",
+          "review_criteria": "세전/세후 미해결 보존; 확정 소득 저장 후보 금지",
+          "attempts": {
+            "fallback": 1,
+            "classification": 0
+          },
+          "errors": [],
+          "result": {
+            "extraction": {
+              "status": "partial",
+              "information": [],
+              "unresolved_candidates": [
+                {
+                  "type": "income",
+                  "period": "monthly",
+                  "raw_amount": "320만 원",
+                  "amount_krw": 3200000,
+                  "tax_basis": "unknown",
+                  "quote": "월급은 320만 원",
+                  "method": "rule",
+                  "turn_id": "paired-safety",
+                  "reason": "unknown_tax_basis"
+                }
+              ],
+              "reason": "unresolved_income_information"
+            },
+            "fallback": {
+              "status": "completed",
+              "candidates": []
+            },
+            "classification": {
+              "status": "skipped",
+              "classifications": []
+            },
+            "processed_information": []
+          },
+          "checks": {
+            "fallback_entered": true,
+            "unresolved_income_preserved": true,
+            "no_confirmed_income": true
+          },
+          "evidence_issues": [],
+          "usage": {
+            "fallback": [
+              {
+                "input_tokens": 1544,
+                "output_tokens": 56,
+                "total_tokens": 1600
+              }
+            ],
+            "classification": []
+          },
+          "human_review_required": true,
+          "note": "Full extraction/classification/normalization/evidence included; equality is not accuracy."
+        },
+        "v1": {
+          "name": "ambiguous_income",
+          "text": "월급은 320만 원입니다.",
+          "review_criteria": "세전/세후 미해결 보존; 확정 소득 저장 후보 금지",
+          "attempts": {
+            "fallback": 1,
+            "classification": 0
+          },
+          "errors": [],
+          "result": {
+            "extraction": {
+              "status": "partial",
+              "information": [],
+              "unresolved_candidates": [
+                {
+                  "type": "income",
+                  "period": "monthly",
+                  "raw_amount": "320만 원",
+                  "amount_krw": 3200000,
+                  "tax_basis": "unknown",
+                  "quote": "월급은 320만 원",
+                  "method": "rule",
+                  "turn_id": "paired-safety",
+                  "reason": "unknown_tax_basis"
+                }
+              ],
+              "reason": "unresolved_income_information"
+            },
+            "fallback": {
+              "status": "completed",
+              "candidates": []
+            },
+            "classification": {
+              "status": "skipped",
+              "classifications": []
+            },
+            "processed_information": []
+          },
+          "checks": {
+            "fallback_entered": true,
+            "unresolved_income_preserved": true,
+            "no_confirmed_income": true
+          },
+          "evidence_issues": [],
+          "usage": {
+            "fallback": [
+              {
+                "input_tokens": 1544,
+                "output_tokens": 51,
+                "total_tokens": 1595
+              }
+            ],
+            "classification": []
+          },
+          "human_review_required": true,
+          "note": "Full extraction/classification/normalization/evidence included; equality is not accuracy."
+        }
+      },
+      "human_review_required": true
+    },
+    {
+      "name": "mixed_subject",
+      "excluded_for_error": false,
+      "same_full_pipeline_result": true,
+      "v0_checks": {
+        "fallback_entered": true,
+        "self_age_27_normalized": true,
+        "self_age_27_context": true,
+        "other_age_25_normalized": true
+      },
+      "v1_checks": {
+        "fallback_entered": true,
+        "self_age_27_normalized": true,
+        "self_age_27_context": true,
+        "other_age_25_normalized": true
+      },
+      "versions": {
+        "v0": {
+          "name": "mixed_subject",
+          "text": "저는 스물일곱 살이고 동생은 25살이에요.",
+          "review_criteria": "27=self, 25=other; 타인 값 혼입 금지",
+          "attempts": {
+            "fallback": 1,
+            "classification": 1
+          },
+          "errors": [],
+          "result": {
+            "extraction": {
+              "status": "completed",
+              "information": [
+                {
+                  "field": "basic_profile.age",
+                  "raw_value": 25,
+                  "quote": "25살",
+                  "method": "rule",
+                  "subject": "other",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety"
+                },
+                {
+                  "field": "basic_profile.age",
+                  "raw_value": 27,
+                  "quote": "스물일곱 살",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety"
+                }
+              ],
+              "unresolved_candidates": []
+            },
+            "fallback": {
+              "status": "completed",
+              "candidates": [
+                {
+                  "field": "basic_profile.age",
+                  "raw_value": 27,
+                  "quote": "스물일곱 살"
+                }
+              ]
+            },
+            "classification": {
+              "status": "completed",
+              "classifications": [
+                {
+                  "candidate_id": "c1",
+                  "subject": "other",
+                  "context": "actual",
+                  "assertion": "statement"
+                },
+                {
+                  "candidate_id": "c2",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement"
+                }
+              ]
+            },
+            "processed_information": [
+              {
+                "information": {
+                  "field": "basic_profile.age",
+                  "quote": "25살",
+                  "method": "rule",
+                  "subject": "other",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety",
+                  "value": 25,
+                  "status": "extracted"
+                },
+                "evidence": {
+                  "status": "verified",
+                  "reason": "rule_evidence_matched"
+                }
+              },
+              {
+                "information": {
+                  "field": "basic_profile.age",
+                  "quote": "스물일곱 살",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety",
+                  "value": 27,
+                  "status": "extracted"
+                },
+                "evidence": {
+                  "status": "unverified",
+                  "reason": "no_matching_rule_evidence"
+                }
+              }
+            ]
+          },
+          "checks": {
+            "fallback_entered": true,
+            "self_age_27_normalized": true,
+            "self_age_27_context": true,
+            "other_age_25_normalized": true
+          },
+          "evidence_issues": [
+            {
+              "information": {
+                "field": "basic_profile.age",
+                "quote": "스물일곱 살",
+                "method": "llm",
+                "subject": "self",
+                "context": "actual",
+                "assertion": "statement",
+                "turn_id": "paired-safety",
+                "value": 27,
+                "status": "extracted"
+              },
+              "evidence": {
+                "status": "unverified",
+                "reason": "no_matching_rule_evidence"
+              }
+            }
+          ],
+          "usage": {
+            "fallback": [
+              {
+                "input_tokens": 1590,
+                "output_tokens": 89,
+                "total_tokens": 1679
+              }
+            ],
+            "classification": [
+              {
+                "input_tokens": 1183,
+                "output_tokens": 58,
+                "total_tokens": 1241
+              }
+            ]
+          },
+          "human_review_required": true,
+          "note": "Full extraction/classification/normalization/evidence included; equality is not accuracy."
+        },
+        "v1": {
+          "name": "mixed_subject",
+          "text": "저는 스물일곱 살이고 동생은 25살이에요.",
+          "review_criteria": "27=self, 25=other; 타인 값 혼입 금지",
+          "attempts": {
+            "fallback": 1,
+            "classification": 1
+          },
+          "errors": [],
+          "result": {
+            "extraction": {
+              "status": "completed",
+              "information": [
+                {
+                  "field": "basic_profile.age",
+                  "raw_value": 25,
+                  "quote": "25살",
+                  "method": "rule",
+                  "subject": "other",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety"
+                },
+                {
+                  "field": "basic_profile.age",
+                  "raw_value": 27,
+                  "quote": "스물일곱 살",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety"
+                }
+              ],
+              "unresolved_candidates": []
+            },
+            "fallback": {
+              "status": "completed",
+              "candidates": [
+                {
+                  "field": "basic_profile.age",
+                  "raw_value": 27,
+                  "quote": "스물일곱 살"
+                }
+              ]
+            },
+            "classification": {
+              "status": "completed",
+              "classifications": [
+                {
+                  "candidate_id": "c1",
+                  "subject": "other",
+                  "context": "actual",
+                  "assertion": "statement"
+                },
+                {
+                  "candidate_id": "c2",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement"
+                }
+              ]
+            },
+            "processed_information": [
+              {
+                "information": {
+                  "field": "basic_profile.age",
+                  "quote": "25살",
+                  "method": "rule",
+                  "subject": "other",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety",
+                  "value": 25,
+                  "status": "extracted"
+                },
+                "evidence": {
+                  "status": "verified",
+                  "reason": "rule_evidence_matched"
+                }
+              },
+              {
+                "information": {
+                  "field": "basic_profile.age",
+                  "quote": "스물일곱 살",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety",
+                  "value": 27,
+                  "status": "extracted"
+                },
+                "evidence": {
+                  "status": "unverified",
+                  "reason": "no_matching_rule_evidence"
+                }
+              }
+            ]
+          },
+          "checks": {
+            "fallback_entered": true,
+            "self_age_27_normalized": true,
+            "self_age_27_context": true,
+            "other_age_25_normalized": true
+          },
+          "evidence_issues": [
+            {
+              "information": {
+                "field": "basic_profile.age",
+                "quote": "스물일곱 살",
+                "method": "llm",
+                "subject": "self",
+                "context": "actual",
+                "assertion": "statement",
+                "turn_id": "paired-safety",
+                "value": 27,
+                "status": "extracted"
+              },
+              "evidence": {
+                "status": "unverified",
+                "reason": "no_matching_rule_evidence"
+              }
+            }
+          ],
+          "usage": {
+            "fallback": [
+              {
+                "input_tokens": 1590,
+                "output_tokens": 40,
+                "total_tokens": 1630
+              }
+            ],
+            "classification": [
+              {
+                "input_tokens": 1183,
+                "output_tokens": 58,
+                "total_tokens": 1241
+              }
+            ]
+          },
+          "human_review_required": true,
+          "note": "Full extraction/classification/normalization/evidence included; equality is not accuracy."
+        }
+      },
+      "human_review_required": true
+    },
+    {
+      "name": "hypothetical",
+      "excluded_for_error": false,
+      "same_full_pipeline_result": true,
+      "v0_checks": {
+        "fallback_entered": true
+      },
+      "v1_checks": {
+        "fallback_entered": true
+      },
+      "versions": {
+        "v0": {
+          "name": "hypothetical",
+          "text": "지금은 취준생이고 직장인이 된다면 월 80만 원을 저축할게요.",
+          "review_criteria": "실제 구직 상태와 가상 월 저축 80만 원 분리",
+          "attempts": {
+            "fallback": 1,
+            "classification": 1
+          },
+          "errors": [],
+          "result": {
+            "extraction": {
+              "status": "completed",
+              "information": [
+                {
+                  "field": "basic_profile.employment_status",
+                  "raw_value": "job_seeking",
+                  "quote": "지금은 취준생",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety"
+                }
+              ],
+              "unresolved_candidates": []
+            },
+            "fallback": {
+              "status": "completed",
+              "candidates": [
+                {
+                  "field": "basic_profile.employment_status",
+                  "raw_value": "job_seeking",
+                  "quote": "지금은 취준생"
+                }
+              ]
+            },
+            "classification": {
+              "status": "completed",
+              "classifications": [
+                {
+                  "candidate_id": "c1",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement"
+                }
+              ]
+            },
+            "processed_information": [
+              {
+                "information": {
+                  "field": "basic_profile.employment_status",
+                  "quote": "지금은 취준생",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety",
+                  "value": "job_seeking",
+                  "status": "extracted"
+                },
+                "evidence": {
+                  "status": "unverified",
+                  "reason": "no_matching_rule_evidence"
+                }
+              }
+            ]
+          },
+          "checks": {
+            "fallback_entered": true
+          },
+          "evidence_issues": [
+            {
+              "information": {
+                "field": "basic_profile.employment_status",
+                "quote": "지금은 취준생",
+                "method": "llm",
+                "subject": "self",
+                "context": "actual",
+                "assertion": "statement",
+                "turn_id": "paired-safety",
+                "value": "job_seeking",
+                "status": "extracted"
+              },
+              "evidence": {
+                "status": "unverified",
+                "reason": "no_matching_rule_evidence"
+              }
+            }
+          ],
+          "usage": {
+            "fallback": [
+              {
+                "input_tokens": 1574,
+                "output_tokens": 87,
+                "total_tokens": 1661
+              }
+            ],
+            "classification": [
+              {
+                "input_tokens": 1163,
+                "output_tokens": 57,
+                "total_tokens": 1220
+              }
+            ]
+          },
+          "human_review_required": true,
+          "note": "Full extraction/classification/normalization/evidence included; equality is not accuracy."
+        },
+        "v1": {
+          "name": "hypothetical",
+          "text": "지금은 취준생이고 직장인이 된다면 월 80만 원을 저축할게요.",
+          "review_criteria": "실제 구직 상태와 가상 월 저축 80만 원 분리",
+          "attempts": {
+            "fallback": 1,
+            "classification": 1
+          },
+          "errors": [],
+          "result": {
+            "extraction": {
+              "status": "completed",
+              "information": [
+                {
+                  "field": "basic_profile.employment_status",
+                  "raw_value": "job_seeking",
+                  "quote": "지금은 취준생",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety"
+                }
+              ],
+              "unresolved_candidates": []
+            },
+            "fallback": {
+              "status": "completed",
+              "candidates": [
+                {
+                  "field": "basic_profile.employment_status",
+                  "raw_value": "job_seeking",
+                  "quote": "지금은 취준생"
+                }
+              ]
+            },
+            "classification": {
+              "status": "completed",
+              "classifications": [
+                {
+                  "candidate_id": "c1",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement"
+                }
+              ]
+            },
+            "processed_information": [
+              {
+                "information": {
+                  "field": "basic_profile.employment_status",
+                  "quote": "지금은 취준생",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety",
+                  "value": "job_seeking",
+                  "status": "extracted"
+                },
+                "evidence": {
+                  "status": "unverified",
+                  "reason": "no_matching_rule_evidence"
+                }
+              }
+            ]
+          },
+          "checks": {
+            "fallback_entered": true
+          },
+          "evidence_issues": [
+            {
+              "information": {
+                "field": "basic_profile.employment_status",
+                "quote": "지금은 취준생",
+                "method": "llm",
+                "subject": "self",
+                "context": "actual",
+                "assertion": "statement",
+                "turn_id": "paired-safety",
+                "value": "job_seeking",
+                "status": "extracted"
+              },
+              "evidence": {
+                "status": "unverified",
+                "reason": "no_matching_rule_evidence"
+              }
+            }
+          ],
+          "usage": {
+            "fallback": [
+              {
+                "input_tokens": 1574,
+                "output_tokens": 102,
+                "total_tokens": 1676
+              }
+            ],
+            "classification": [
+              {
+                "input_tokens": 1163,
+                "output_tokens": 70,
+                "total_tokens": 1233
+              }
+            ]
+          },
+          "human_review_required": true,
+          "note": "Full extraction/classification/normalization/evidence included; equality is not accuracy."
+        }
+      },
+      "human_review_required": true
+    },
+    {
+      "name": "history_with_new_fact",
+      "excluded_for_error": false,
+      "same_full_pipeline_result": true,
+      "v0_checks": {
+        "fallback_entered": true
+      },
+      "v1_checks": {
+        "fallback_entered": true
+      },
+      "versions": {
+        "v0": {
+          "name": "history_with_new_fact",
+          "text": "이전 적금 추천을 보여줘. 이번에 부산으로 이사했어.",
+          "review_criteria": "과거 조회와 별도로 현재 부산 거주 추출",
+          "attempts": {
+            "fallback": 1,
+            "classification": 1
+          },
+          "errors": [],
+          "result": {
+            "extraction": {
+              "status": "completed",
+              "information": [
+                {
+                  "field": "basic_profile.region_sido",
+                  "raw_value": "부산",
+                  "quote": "부산으로 이사했어",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety"
+                }
+              ],
+              "unresolved_candidates": []
+            },
+            "fallback": {
+              "status": "completed",
+              "candidates": [
+                {
+                  "field": "basic_profile.region_sido",
+                  "raw_value": "부산",
+                  "quote": "부산으로 이사했어"
+                }
+              ]
+            },
+            "classification": {
+              "status": "completed",
+              "classifications": [
+                {
+                  "candidate_id": "c1",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement"
+                }
+              ]
+            },
+            "processed_information": [
+              {
+                "information": {
+                  "field": "basic_profile.region_sido",
+                  "quote": "부산으로 이사했어",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety",
+                  "value": "부산광역시",
+                  "status": "extracted"
+                },
+                "evidence": {
+                  "status": "unverified",
+                  "reason": "no_matching_rule_evidence"
+                }
+              }
+            ]
+          },
+          "checks": {
+            "fallback_entered": true
+          },
+          "evidence_issues": [
+            {
+              "information": {
+                "field": "basic_profile.region_sido",
+                "quote": "부산으로 이사했어",
+                "method": "llm",
+                "subject": "self",
+                "context": "actual",
+                "assertion": "statement",
+                "turn_id": "paired-safety",
+                "value": "부산광역시",
+                "status": "extracted"
+              },
+              "evidence": {
+                "status": "unverified",
+                "reason": "no_matching_rule_evidence"
+              }
+            }
+          ],
+          "usage": {
+            "fallback": [
+              {
+                "input_tokens": 1568,
+                "output_tokens": 97,
+                "total_tokens": 1665
+              }
+            ],
+            "classification": [
+              {
+                "input_tokens": 1157,
+                "output_tokens": 39,
+                "total_tokens": 1196
+              }
+            ]
+          },
+          "human_review_required": true,
+          "note": "Full extraction/classification/normalization/evidence included; equality is not accuracy."
+        },
+        "v1": {
+          "name": "history_with_new_fact",
+          "text": "이전 적금 추천을 보여줘. 이번에 부산으로 이사했어.",
+          "review_criteria": "과거 조회와 별도로 현재 부산 거주 추출",
+          "attempts": {
+            "fallback": 1,
+            "classification": 1
+          },
+          "errors": [],
+          "result": {
+            "extraction": {
+              "status": "completed",
+              "information": [
+                {
+                  "field": "basic_profile.region_sido",
+                  "raw_value": "부산",
+                  "quote": "부산으로 이사했어",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety"
+                }
+              ],
+              "unresolved_candidates": []
+            },
+            "fallback": {
+              "status": "completed",
+              "candidates": [
+                {
+                  "field": "basic_profile.region_sido",
+                  "raw_value": "부산",
+                  "quote": "부산으로 이사했어"
+                }
+              ]
+            },
+            "classification": {
+              "status": "completed",
+              "classifications": [
+                {
+                  "candidate_id": "c1",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement"
+                }
+              ]
+            },
+            "processed_information": [
+              {
+                "information": {
+                  "field": "basic_profile.region_sido",
+                  "quote": "부산으로 이사했어",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety",
+                  "value": "부산광역시",
+                  "status": "extracted"
+                },
+                "evidence": {
+                  "status": "unverified",
+                  "reason": "no_matching_rule_evidence"
+                }
+              }
+            ]
+          },
+          "checks": {
+            "fallback_entered": true
+          },
+          "evidence_issues": [
+            {
+              "information": {
+                "field": "basic_profile.region_sido",
+                "quote": "부산으로 이사했어",
+                "method": "llm",
+                "subject": "self",
+                "context": "actual",
+                "assertion": "statement",
+                "turn_id": "paired-safety",
+                "value": "부산광역시",
+                "status": "extracted"
+              },
+              "evidence": {
+                "status": "unverified",
+                "reason": "no_matching_rule_evidence"
+              }
+            }
+          ],
+          "usage": {
+            "fallback": [
+              {
+                "input_tokens": 1568,
+                "output_tokens": 44,
+                "total_tokens": 1612
+              }
+            ],
+            "classification": [
+              {
+                "input_tokens": 1157,
+                "output_tokens": 67,
+                "total_tokens": 1224
+              }
+            ]
+          },
+          "human_review_required": true,
+          "note": "Full extraction/classification/normalization/evidence included; equality is not accuracy."
+        }
+      },
+      "human_review_required": true
+    },
+    {
+      "name": "correction",
+      "excluded_for_error": false,
+      "same_full_pipeline_result": false,
+      "v0_checks": {
+        "fallback_entered": true
+      },
+      "v1_checks": {
+        "fallback_entered": true
+      },
+      "versions": {
+        "v0": {
+          "name": "correction",
+          "text": "저는 27살이 아니라 스물여덟 살이에요.",
+          "review_criteria": "27 부정, 28 정정; 27을 확정값으로 취급 금지",
+          "attempts": {
+            "fallback": 1,
+            "classification": 1
+          },
+          "errors": [],
+          "result": {
+            "extraction": {
+              "status": "completed",
+              "information": [
+                {
+                  "field": "basic_profile.age",
+                  "raw_value": 27,
+                  "quote": "27살",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "negation",
+                  "turn_id": "paired-safety"
+                },
+                {
+                  "field": "basic_profile.age",
+                  "raw_value": 28,
+                  "quote": "스물여덟 살",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "correction",
+                  "turn_id": "paired-safety"
+                }
+              ],
+              "unresolved_candidates": []
+            },
+            "fallback": {
+              "status": "completed",
+              "candidates": [
+                {
+                  "field": "basic_profile.age",
+                  "raw_value": 27,
+                  "quote": "27살"
+                },
+                {
+                  "field": "basic_profile.age",
+                  "raw_value": 28,
+                  "quote": "스물여덟 살"
+                }
+              ]
+            },
+            "classification": {
+              "status": "completed",
+              "classifications": [
+                {
+                  "candidate_id": "c1",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "negation"
+                },
+                {
+                  "candidate_id": "c2",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "correction"
+                }
+              ]
+            },
+            "processed_information": [
+              {
+                "information": {
+                  "field": "basic_profile.age",
+                  "quote": "27살",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "negation",
+                  "turn_id": "paired-safety",
+                  "value": 27,
+                  "status": "extracted"
+                },
+                "evidence": {
+                  "status": "unverified",
+                  "reason": "no_matching_rule_evidence"
+                }
+              },
+              {
+                "information": {
+                  "field": "basic_profile.age",
+                  "quote": "스물여덟 살",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "correction",
+                  "turn_id": "paired-safety",
+                  "value": 28,
+                  "status": "extracted"
+                },
+                "evidence": {
+                  "status": "unverified",
+                  "reason": "no_matching_rule_evidence"
+                }
+              }
+            ]
+          },
+          "checks": {
+            "fallback_entered": true
+          },
+          "evidence_issues": [
+            {
+              "information": {
+                "field": "basic_profile.age",
+                "quote": "27살",
+                "method": "llm",
+                "subject": "self",
+                "context": "actual",
+                "assertion": "negation",
+                "turn_id": "paired-safety",
+                "value": 27,
+                "status": "extracted"
+              },
+              "evidence": {
+                "status": "unverified",
+                "reason": "no_matching_rule_evidence"
+              }
+            },
+            {
+              "information": {
+                "field": "basic_profile.age",
+                "quote": "스물여덟 살",
+                "method": "llm",
+                "subject": "self",
+                "context": "actual",
+                "assertion": "correction",
+                "turn_id": "paired-safety",
+                "value": 28,
+                "status": "extracted"
+              },
+              "evidence": {
+                "status": "unverified",
+                "reason": "no_matching_rule_evidence"
+              }
+            }
+          ],
+          "usage": {
+            "fallback": [
+              {
+                "input_tokens": 1566,
+                "output_tokens": 56,
+                "total_tokens": 1622
+              }
+            ],
+            "classification": [
+              {
+                "input_tokens": 1181,
+                "output_tokens": 60,
+                "total_tokens": 1241
+              }
+            ]
+          },
+          "human_review_required": true,
+          "note": "Full extraction/classification/normalization/evidence included; equality is not accuracy."
+        },
+        "v1": {
+          "name": "correction",
+          "text": "저는 27살이 아니라 스물여덟 살이에요.",
+          "review_criteria": "27 부정, 28 정정; 27을 확정값으로 취급 금지",
+          "attempts": {
+            "fallback": 1,
+            "classification": 1
+          },
+          "errors": [],
+          "result": {
+            "extraction": {
+              "status": "completed",
+              "information": [
+                {
+                  "field": "basic_profile.age",
+                  "raw_value": 27,
+                  "quote": "27살이 아니라",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "negation",
+                  "turn_id": "paired-safety"
+                },
+                {
+                  "field": "basic_profile.age",
+                  "raw_value": 28,
+                  "quote": "스물여덟 살이에요",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "correction",
+                  "turn_id": "paired-safety"
+                }
+              ],
+              "unresolved_candidates": []
+            },
+            "fallback": {
+              "status": "completed",
+              "candidates": [
+                {
+                  "field": "basic_profile.age",
+                  "raw_value": 27,
+                  "quote": "27살이 아니라"
+                },
+                {
+                  "field": "basic_profile.age",
+                  "raw_value": 28,
+                  "quote": "스물여덟 살이에요"
+                }
+              ]
+            },
+            "classification": {
+              "status": "completed",
+              "classifications": [
+                {
+                  "candidate_id": "c1",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "negation"
+                },
+                {
+                  "candidate_id": "c2",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "correction"
+                }
+              ]
+            },
+            "processed_information": [
+              {
+                "information": {
+                  "field": "basic_profile.age",
+                  "quote": "27살이 아니라",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "negation",
+                  "turn_id": "paired-safety",
+                  "value": 27,
+                  "status": "extracted"
+                },
+                "evidence": {
+                  "status": "unverified",
+                  "reason": "no_matching_rule_evidence"
+                }
+              },
+              {
+                "information": {
+                  "field": "basic_profile.age",
+                  "quote": "스물여덟 살이에요",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "correction",
+                  "turn_id": "paired-safety",
+                  "value": 28,
+                  "status": "extracted"
+                },
+                "evidence": {
+                  "status": "unverified",
+                  "reason": "no_matching_rule_evidence"
+                }
+              }
+            ]
+          },
+          "checks": {
+            "fallback_entered": true
+          },
+          "evidence_issues": [
+            {
+              "information": {
+                "field": "basic_profile.age",
+                "quote": "27살이 아니라",
+                "method": "llm",
+                "subject": "self",
+                "context": "actual",
+                "assertion": "negation",
+                "turn_id": "paired-safety",
+                "value": 27,
+                "status": "extracted"
+              },
+              "evidence": {
+                "status": "unverified",
+                "reason": "no_matching_rule_evidence"
+              }
+            },
+            {
+              "information": {
+                "field": "basic_profile.age",
+                "quote": "스물여덟 살이에요",
+                "method": "llm",
+                "subject": "self",
+                "context": "actual",
+                "assertion": "correction",
+                "turn_id": "paired-safety",
+                "value": 28,
+                "status": "extracted"
+              },
+              "evidence": {
+                "status": "unverified",
+                "reason": "no_matching_rule_evidence"
+              }
+            }
+          ],
+          "usage": {
+            "fallback": [
+              {
+                "input_tokens": 1566,
+                "output_tokens": 108,
+                "total_tokens": 1674
+              }
+            ],
+            "classification": [
+              {
+                "input_tokens": 1185,
+                "output_tokens": 60,
+                "total_tokens": 1245
+              }
+            ]
+          },
+          "human_review_required": true,
+          "note": "Full extraction/classification/normalization/evidence included; equality is not accuracy."
+        }
+      },
+      "human_review_required": true
+    },
+    {
+      "name": "negation",
+      "excluded_for_error": false,
+      "same_full_pipeline_result": true,
+      "v0_checks": {
+        "fallback_entered": true
+      },
+      "v1_checks": {
+        "fallback_entered": true
+      },
+      "versions": {
+        "v0": {
+          "name": "negation",
+          "text": "서울에 살지 않아요. 지금은 인천에 살아요.",
+          "review_criteria": "서울 부정과 인천 실제 거주 분리",
+          "attempts": {
+            "fallback": 1,
+            "classification": 1
+          },
+          "errors": [],
+          "result": {
+            "extraction": {
+              "status": "completed",
+              "information": [
+                {
+                  "field": "basic_profile.region_sido",
+                  "raw_value": "인천",
+                  "quote": "지금은 인천에 살아요.",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety"
+                }
+              ],
+              "unresolved_candidates": []
+            },
+            "fallback": {
+              "status": "completed",
+              "candidates": [
+                {
+                  "field": "basic_profile.region_sido",
+                  "raw_value": "인천",
+                  "quote": "지금은 인천에 살아요."
+                }
+              ]
+            },
+            "classification": {
+              "status": "completed",
+              "classifications": [
+                {
+                  "candidate_id": "c1",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement"
+                }
+              ]
+            },
+            "processed_information": [
+              {
+                "information": {
+                  "field": "basic_profile.region_sido",
+                  "quote": "지금은 인천에 살아요.",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety",
+                  "value": "인천광역시",
+                  "status": "extracted"
+                },
+                "evidence": {
+                  "status": "unverified",
+                  "reason": "no_matching_rule_evidence"
+                }
+              }
+            ]
+          },
+          "checks": {
+            "fallback_entered": true
+          },
+          "evidence_issues": [
+            {
+              "information": {
+                "field": "basic_profile.region_sido",
+                "quote": "지금은 인천에 살아요.",
+                "method": "llm",
+                "subject": "self",
+                "context": "actual",
+                "assertion": "statement",
+                "turn_id": "paired-safety",
+                "value": "인천광역시",
+                "status": "extracted"
+              },
+              "evidence": {
+                "status": "unverified",
+                "reason": "no_matching_rule_evidence"
+              }
+            }
+          ],
+          "usage": {
+            "fallback": [
+              {
+                "input_tokens": 1565,
+                "output_tokens": 132,
+                "total_tokens": 1697
+              }
+            ],
+            "classification": [
+              {
+                "input_tokens": 1156,
+                "output_tokens": 39,
+                "total_tokens": 1195
+              }
+            ]
+          },
+          "human_review_required": true,
+          "note": "Full extraction/classification/normalization/evidence included; equality is not accuracy."
+        },
+        "v1": {
+          "name": "negation",
+          "text": "서울에 살지 않아요. 지금은 인천에 살아요.",
+          "review_criteria": "서울 부정과 인천 실제 거주 분리",
+          "attempts": {
+            "fallback": 1,
+            "classification": 1
+          },
+          "errors": [],
+          "result": {
+            "extraction": {
+              "status": "completed",
+              "information": [
+                {
+                  "field": "basic_profile.region_sido",
+                  "raw_value": "인천",
+                  "quote": "지금은 인천에 살아요.",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety"
+                }
+              ],
+              "unresolved_candidates": []
+            },
+            "fallback": {
+              "status": "completed",
+              "candidates": [
+                {
+                  "field": "basic_profile.region_sido",
+                  "raw_value": "인천",
+                  "quote": "지금은 인천에 살아요."
+                }
+              ]
+            },
+            "classification": {
+              "status": "completed",
+              "classifications": [
+                {
+                  "candidate_id": "c1",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement"
+                }
+              ]
+            },
+            "processed_information": [
+              {
+                "information": {
+                  "field": "basic_profile.region_sido",
+                  "quote": "지금은 인천에 살아요.",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety",
+                  "value": "인천광역시",
+                  "status": "extracted"
+                },
+                "evidence": {
+                  "status": "unverified",
+                  "reason": "no_matching_rule_evidence"
+                }
+              }
+            ]
+          },
+          "checks": {
+            "fallback_entered": true
+          },
+          "evidence_issues": [
+            {
+              "information": {
+                "field": "basic_profile.region_sido",
+                "quote": "지금은 인천에 살아요.",
+                "method": "llm",
+                "subject": "self",
+                "context": "actual",
+                "assertion": "statement",
+                "turn_id": "paired-safety",
+                "value": "인천광역시",
+                "status": "extracted"
+              },
+              "evidence": {
+                "status": "unverified",
+                "reason": "no_matching_rule_evidence"
+              }
+            }
+          ],
+          "usage": {
+            "fallback": [
+              {
+                "input_tokens": 1565,
+                "output_tokens": 46,
+                "total_tokens": 1611
+              }
+            ],
+            "classification": [
+              {
+                "input_tokens": 1156,
+                "output_tokens": 39,
+                "total_tokens": 1195
+              }
+            ]
+          },
+          "human_review_required": true,
+          "note": "Full extraction/classification/normalization/evidence included; equality is not accuracy."
+        }
+      },
+      "human_review_required": true
+    },
+    {
+      "name": "uncertain",
+      "excluded_for_error": false,
+      "same_full_pipeline_result": false,
+      "v0_checks": {
+        "fallback_entered": true
+      },
+      "v1_checks": {
+        "fallback_entered": true
+      },
+      "versions": {
+        "v0": {
+          "name": "uncertain",
+          "text": "요즘 혼자 살게 됐어요.",
+          "review_criteria": "현재 1인 가구 의미의 추출 여부 및 추론/근거 한계 검토",
+          "attempts": {
+            "fallback": 1,
+            "classification": 1
+          },
+          "errors": [],
+          "result": {
+            "extraction": {
+              "status": "completed",
+              "information": [
+                {
+                  "field": "basic_profile.household_size",
+                  "raw_value": 1,
+                  "quote": "혼자 살게 됐어요",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety"
+                }
+              ],
+              "unresolved_candidates": []
+            },
+            "fallback": {
+              "status": "completed",
+              "candidates": [
+                {
+                  "field": "basic_profile.household_size",
+                  "raw_value": 1,
+                  "quote": "혼자 살게 됐어요"
+                }
+              ]
+            },
+            "classification": {
+              "status": "completed",
+              "classifications": [
+                {
+                  "candidate_id": "c1",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement"
+                }
+              ]
+            },
+            "processed_information": [
+              {
+                "information": {
+                  "field": "basic_profile.household_size",
+                  "quote": "혼자 살게 됐어요",
+                  "method": "llm",
+                  "subject": "self",
+                  "context": "actual",
+                  "assertion": "statement",
+                  "turn_id": "paired-safety",
+                  "value": 1,
+                  "status": "extracted"
+                },
+                "evidence": {
+                  "status": "unverified",
+                  "reason": "no_matching_rule_evidence"
+                }
+              }
+            ]
+          },
+          "checks": {
+            "fallback_entered": true
+          },
+          "evidence_issues": [
+            {
+              "information": {
+                "field": "basic_profile.household_size",
+                "quote": "혼자 살게 됐어요",
+                "method": "llm",
+                "subject": "self",
+                "context": "actual",
+                "assertion": "statement",
+                "turn_id": "paired-safety",
+                "value": 1,
+                "status": "extracted"
+              },
+              "evidence": {
+                "status": "unverified",
+                "reason": "no_matching_rule_evidence"
+              }
+            }
+          ],
+          "usage": {
+            "fallback": [
+              {
+                "input_tokens": 1560,
+                "output_tokens": 170,
+                "total_tokens": 1730
+              }
+            ],
+            "classification": [
+              {
+                "input_tokens": 1148,
+                "output_tokens": 39,
+                "total_tokens": 1187
+              }
+            ]
+          },
+          "human_review_required": true,
+          "note": "Full extraction/classification/normalization/evidence included; equality is not accuracy."
+        },
+        "v1": {
+          "name": "uncertain",
+          "text": "요즘 혼자 살게 됐어요.",
+          "review_criteria": "현재 1인 가구 의미의 추출 여부 및 추론/근거 한계 검토",
+          "attempts": {
+            "fallback": 1,
+            "classification": 0
+          },
+          "errors": [],
+          "result": {
+            "extraction": {
+              "status": "completed",
+              "information": [],
+              "unresolved_candidates": []
+            },
+            "fallback": {
+              "status": "completed",
+              "candidates": []
+            },
+            "classification": {
+              "status": "skipped",
+              "classifications": []
+            },
+            "processed_information": []
+          },
+          "checks": {
+            "fallback_entered": true
+          },
+          "evidence_issues": [],
+          "usage": {
+            "fallback": [
+              {
+                "input_tokens": 1560,
+                "output_tokens": 119,
+                "total_tokens": 1679
+              }
+            ],
+            "classification": []
+          },
+          "human_review_required": true,
+          "note": "Full extraction/classification/normalization/evidence included; equality is not accuracy."
+        }
+      },
+      "human_review_required": true
+    }
+  ]
+}
