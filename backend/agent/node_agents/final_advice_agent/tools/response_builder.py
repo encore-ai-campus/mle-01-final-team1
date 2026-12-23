@@ -19,9 +19,11 @@ from .metric_display import (label_for, metric_label, metric_relevance,
 from agent.node_agents.search.retrieval_stability import policy_amount_order_requested
 
 from .reference_forms import TOKEN, canonical_tokens, compact_requested
+from .reference_semantics import (candidate_term_claims, contextualize_candidate_lists,
+                                  validate_explicit_input_roles)
 from .tie_display import compact_zero_lines, tied_rows, zero_difference_keys
 from .semantic_contract import Contract, append_contract, compact_common_lines, summary_addition
-from .semantic_delivery import ProseUnit, compact_reference_clauses
+from .semantic_delivery import ProseUnit, compact_reference_clauses, scope_of
 from .prose_compaction import compact_adjacent_prose
 from ..composition_scope import coverage_notice
 from .goal_targets import goal_label, goal_qualified_label, validate_goal_usage
@@ -131,7 +133,7 @@ def _literal_refs(resolved, value, keys, *, title=False):
 
 
 def _section_text(resolved, value, keys, *, field, max_len, title=False,
-                  kinds=None, literal_refs=True, seen_candidates=None):
+                  kinds=None, literal_refs=True, seen_candidates=None, owner_title=''):
     accepted_kinds = kinds if kinds is not None else ({'C', 'I'} if title else TEXT_KINDS)
     allowed = [key for key in keys if has_draft_ref(resolved, key)
                and draft_item(resolved, key)['kind'] in accepted_kinds]
@@ -148,6 +150,9 @@ def _section_text(resolved, value, keys, *, field, max_len, title=False,
     _plain(TOKEN.sub('참조값', value), max_len, field, allowed)
     semantic_text = canonical_tokens(value)
     validate_input_usage(resolved, semantic_text, field=field)
+    validate_explicit_input_roles(resolved, semantic_text, field=field)
+    if not title:
+        candidate_term_claims(resolved, semantic_text, field=field)
     validate_goal_usage(resolved, semantic_text, field=field)
     validate_comparison_prose(resolved, semantic_text, field=field)
     if not title:
@@ -180,8 +185,9 @@ def _section_text(resolved, value, keys, *, field, max_len, title=False,
     # Same-value references from different scopes remain different tokens.
     if not title:
         value = compact_adjacent_prose(value)
+        value = contextualize_candidate_lists(value)
     rendered = render_reference_text(value, TOKEN, resolved, draft_item, render, _format_number,
-                                     title=title).strip()
+                                     title=title, owner_title=owner_title).strip()
     rendered_limit = 1200 if field == 'summary' else (600 if title else 24000)
     if len(rendered) > rendered_limit:
         _invalid('INVALID_DRAFT_TEXT', field, 'expanded_text_too_long', allowed)
@@ -425,12 +431,20 @@ def _retain_summary_refs(resolved, sections, section_keys, summary_keys):
             section_keys[index].append(key)
             sections[index].update(_section_refs(resolved, section_keys[index]))
         else:
-            section_keys.append([key])
-            # The source is already narrated in summary. Label this retained
-            # structured evidence accurately rather than adding empty prose.
+            # The source is already narrated in summary. Reuse a pure
+            # evidence attachment at the same task/run/alias/scenario, even
+            # when the metric basis/value-kind differs. Native payloads are
+            # retained separately; no new calculation relation is implied.
             from .text_display import evidence_body
-            sections.append({'title': '핵심 결론 근거', 'body': evidence_body(resolved, [key]),
-                             **_section_refs(resolved, [key])})
+            from .scoped_recovery import summary_attachment_index
+            target = summary_attachment_index(resolved, sections, section_keys, key, evidence_body)
+            if target is not None:
+                section_keys[target].append(key)
+                sections[target].update(_section_refs(resolved, section_keys[target]))
+            else:
+                section_keys.append([key])
+                sections.append({'title': '핵심 결론 근거', 'body': evidence_body(resolved, [key]),
+                                 **_section_refs(resolved, [key])})
         present.add(key)
 
 
@@ -441,6 +455,112 @@ _SEARCH_STATUS_MESSAGES = {
     'insufficient_input': '{label} 검색에 필요한 조건을 확인해 주세요.',
     'partial': '{label} 검색에서 확인이 끝나지 않은 항목이 있습니다.',
 }
+
+
+def search_next_action(row):
+    """Action depends on an actual reported outcome, never a guessed missing input."""
+    agent, outcome = row.get('agent'), row.get('outcome')
+    if agent not in ('product', 'policy') or outcome == 'found':
+        return ''
+    label = '금융상품' if agent == 'product' else '청년정책'
+    check = ('최신 공시에서 가입 대상·가입 방법·가입 기간·금리·납입 한도와 판매 여부를' if agent == 'product'
+             else '공식 안내에서 신청 기간과 지원 자격을')
+    if outcome == 'no_match':
+        return f'요청 조건을 기준으로 {check} 다시 확인해 보세요.'
+    if outcome == 'unsupported_scope':
+        return f'현재 조회 범위 밖의 {label}은 {check} 확인해 보세요.'
+    if outcome == 'error':
+        return f'{label} 조회 오류가 해소된 뒤 같은 조건으로 다시 확인해 보세요.'
+    if outcome == 'insufficient_input':
+        return f'{label} 조회에 실제로 필요한 조건을 확인한 뒤 보완해 주세요.'
+    if outcome == 'partial':
+        return f'확인되지 않은 {label} 항목은 {check} 별도로 확인해 보세요.'
+    return f'{label} 조회 결과가 확보된 뒤 조건을 다시 확인해 보세요.'
+
+
+def search_follow_ups(resolved):
+    """Retain scenario ownership for partial results; do not infer task types."""
+    actions = []
+    for row in resolved.outcomes:
+        action = search_next_action(row)
+        if not action:
+            continue
+        sid = row.get('scenario_id')
+        label = next((s.get('label') for s in resolved.scenarios if s.get('id') == sid), None)
+        if sid is not None:
+            if not safe_source_text(label) or len(label) > 120 or any(ch in label for ch in '\n\r\t'):
+                continue  # no safe branch label: keep existing coverage notice
+            action = label + ': ' + action
+        actions.append(action)
+    return unique(actions)
+
+
+def calculation_follow_ups(resolved):
+    """Only explicit native Fund omissions/feasibility authorize next steps."""
+    actions = []
+    def append(sid, message):
+        if sid is not None:
+            label = next((s.get('label') for s in resolved.scenarios if s.get('id') == sid), None)
+            if not safe_source_text(label) or len(label) > 120 or any(ch in label for ch in '\n\r\t'):
+                return
+            message = label + ': ' + message
+        actions.append(message)
+    for out in resolved.accepted.values():
+        data = out.get('data') or {}
+        if not isinstance(data, dict) or data.get('result_schema_version') != 'fund.v3':
+            continue
+        records = data.get('calculations') or []
+        if isinstance(records, list) and any(isinstance(r, dict) and r.get('status') != 'completed' for r in records):
+            append(out.get('scenario_id'), '완료되지 않은 계산은 필요한 조건과 계산 가능 여부를 확인한 뒤 다시 진행해 주세요.')
+        if data.get('candidate_calculation_omissions'):
+            append(out.get('scenario_id'), '확인되지 않은 후보별 계산은 해당 상품·정책의 적용 조건과 계산 입력을 확인한 뒤 다시 계산해 보세요.')
+    for item in resolved.items.values():
+        p = item['payload']
+        if item['kind'] == 'M' and not p.get('candidate_id') and p.get('feasible') is False:
+            append(p.get('scenario_id'), '실행 불가로 계산된 계획은 해당 계산의 가정과 실제 가용 자금을 확인한 뒤 실행 여부를 판단해 주세요.')
+    return unique(actions)
+
+
+def _merge_scope(resolved, keys):
+    """One verified calculation/lookup scope; no candidate, option or goal mixing."""
+    identities = set()
+    for key in keys:
+        item = resolved.items.get(key)
+        if not item or item['kind'] not in ('M', 'F'):
+            return None
+        p, internal = item['payload'], item['internal']
+        scope = scope_of(item)
+        if (not scope or not scope[0] or not scope[1] or p.get('candidate_id')
+                or 'rate_option' in internal or goal_label(item)):
+            return None
+        target = item['context'].get('target_name') if item['kind'] == 'F' else None
+        if item['kind'] == 'F' and not target:
+            return None
+        identities.add((scope, item['kind'], target, item['context'].get('institution_name'),
+                        p.get('source_kind'), p.get('status'), p.get('as_of'),
+                        p.get('amount_basis'), p.get('value_kind'), p.get('rate_basis')))
+    return next(iter(identities)) if len(identities) == 1 else None
+
+
+def coalesce_scoped_sections(resolved, sections, section_keys):
+    """Merge adjacent identical headings only after independent validation."""
+    merged, declarations = [], []
+    for section, keys in zip(sections, section_keys, strict=True):
+        scope = _merge_scope(resolved, keys)
+        if (merged and scope is not None and merged[-1]['title'] == section['title']
+                and 'comparison' not in section and 'comparison' not in merged[-1]
+                and _merge_scope(resolved, declarations[-1]) == scope):
+            all_keys = unique([*declarations[-1], *keys])
+            same = keys == declarations[-1] and section['body'] == merged[-1]['body']
+            body = merged[-1]['body'] if same else merged[-1]['body'] + '\n\n' + section['body']
+            if len(all_keys) <= 80 and len(body) <= 24000:
+                merged[-1] = {'title': section['title'], 'body': body, **_section_refs(resolved, all_keys)}
+                declarations[-1] = all_keys
+                continue
+        merged.append(section)
+        declarations.append(keys)
+    sections[:] = merged
+    section_keys[:] = declarations
 
 
 def search_outcome_draft(resolved):
@@ -455,7 +575,8 @@ def search_outcome_draft(resolved):
     ])
     draft = {
         'summary': '현재 표시할 수 있는 검증된 검색 결과가 없습니다.',
-        'sections': [{'title': '검색 결과 안내', 'body': '\n'.join(notices), 'refs': []}],
+        'sections': [{'title': '검색 결과 안내',
+                      'body': '\n\n'.join([*notices, *search_follow_ups(resolved)]), 'refs': []}],
         'warnings': [],
     }
     # Preserve question-only conditions in the canonical server notice.
@@ -467,6 +588,9 @@ def search_outcome_draft(resolved):
         if refs:
             draft['summary'] = summary
             draft['summary_refs'] = refs
+            actions = search_follow_ups(resolved)
+            if actions:
+                draft['sections'][0]['body'] = '\n'.join(actions)
     return draft
 
 
@@ -509,7 +633,12 @@ def build_advice(resolved, draft, comparison):
     section_keys = []
     visible_keys = []
     seen_candidates = set()
-    seen_results = set(key for key in visible_summary if key in resolved.items)
+    # Exact requested facts need their first detailed body presentation.
+    # A summary occurrence alone must not suppress that presentation.
+    from .scoped_recovery import verified_fact_keys
+    detail_facts = set(verified_fact_keys(resolved))
+    seen_results = set(key for key in visible_summary
+                       if key in resolved.items and key not in detail_facts)
     for i, section in enumerate(raw_sections):
         require(isinstance(section, dict) and set(section) == {'title', 'body', 'refs'},
                 'INVALID_SECTION_FIELDS')
@@ -540,7 +669,8 @@ def build_advice(resolved, draft, comparison):
         raw_body = compact_zero_lines(raw_body, TOKEN, comparison, keys)
         raw_body = compact_common_lines(raw_body, keys, semantic)
         body = _section_text(resolved, raw_body, keys, field=field + '.body', max_len=6000,
-                             seen_candidates=seen_candidates)
+                             seen_candidates=seen_candidates, owner_title=title)
+        output_keys = unique([*output_keys, *candidate_term_claims(resolved, _literal_refs(resolved, raw_body, keys), field=field + '.body')])
         sections.append({'title': title, 'body': body, **_section_refs(resolved, output_keys)})
         section_keys.append(output_keys)
         units.append(ProseUnit(raw_body, tuple(keys), title))
@@ -549,7 +679,8 @@ def build_advice(resolved, draft, comparison):
                      if key in resolved.items]
             visible_keys.extend(found)
             seen_results.update(found)
-    result_summary_keys = [key for key in summary_keys if key in resolved.items]
+    result_summary_keys = unique([*(key for key in summary_keys if key in resolved.items),
+                                  *candidate_term_claims(resolved, summary_display, field='summary')])
     _retain_summary_refs(resolved, sections, section_keys, result_summary_keys)
     all_keys = unique([*result_summary_keys, *(key for keys in section_keys for key in keys)])
     if not resolved.general and resolved.items:
@@ -579,6 +710,11 @@ def build_advice(resolved, draft, comparison):
     model_warnings = [repair_comparison_warning(resolved, _plain(w, 500, f'warnings[{i}]'), field=f'warnings[{i}]')
                       for i, w in enumerate(raw_warnings)]
     warnings = list(resolved.warnings)
+    # The empty-search draft already contains its own next steps. Mixed
+    # results keep verified outputs and get only outcome-backed follow-ups.
+    if status_draft is None:
+        warnings.extend(search_follow_ups(resolved))
+        warnings.extend(calculation_follow_ups(resolved))
     if any(item['kind'] == 'M' and item['internal'].get('source_agent') == 'product'
            and item['payload']['name'] in RATE_LABELS for item in resolved.items.values()):
         warnings.append('상품의 자료상 금리는 실제 개인별 적용금리와 다를 수 있습니다.')
@@ -588,6 +724,7 @@ def build_advice(resolved, draft, comparison):
     narrated, semantic_keys = append_contract(resolved, semantic, sections, section_keys, narrated,
                                               _section_refs, _section_text, units=units)
     all_keys = unique([*all_keys, *semantic_keys])
+    coalesce_scoped_sections(resolved, sections, section_keys)
     append_candidate_sections(resolved, sections, _section_refs, _resolve_token, all_keys, visible_keys=visible_keys)
     synthesis_index = len(sections)
     append_metric_summary(resolved, sections, _section_refs, _resolve_token, visible_keys=narrated)
@@ -607,6 +744,10 @@ def build_advice(resolved, draft, comparison):
                 if tied_rows(comparison):
                     if not any(sec['title'] in ('시나리오별 지표 비교 요약', '모든 전략의 공통 결과') for sec in sections):
                         body += '\n동일 기준에서 값이 같은 지표는 차이가 없습니다.'
+                from .scoped_recovery import tied_allocation_guidance
+                guidance = tied_allocation_guidance(resolved, comparison)
+                if guidance:
+                    body += '\n' + guidance
                 unspoken = [key for key in differences if key not in narrated and key not in zero]
                 unspoken.sort(key=lambda key: -metric_relevance(
                     resolved.items[key]['context']['name'], resolved.question))

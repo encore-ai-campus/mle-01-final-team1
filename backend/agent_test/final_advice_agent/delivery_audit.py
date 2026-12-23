@@ -96,6 +96,7 @@ def delivery_breakdown(rows, *, contract_version=None):
     judge = Counter()
     unexecuted_by_expectation = Counter()
     attempted_expected_answers = 0
+    recovery = Counter()
     for row in rows:
         outcome = delivery_outcome(row)
         outcomes[outcome] += 1
@@ -106,6 +107,13 @@ def delivery_breakdown(rows, *, contract_version=None):
         attempted_expected_answers += int(kind == 'answer')
         actual = row.get('actual') or {}
         observed = has_user_answer(actual.get('final_advice'))
+        repair = (actual.get('diagnostics') or {}).get('recovery_outcome')
+        if kind == 'answer' and isinstance(repair, dict) and repair.get('attempted'):
+            recovery['builder_error_cases'] += 1
+            guarded = observed and (actual.get('output_contract_audit') or {}).get('guard_passed') is True
+            recovery['guarded_answer_cases'] += int(guarded)
+            recovery['without_guarded_answer_cases'] += int(not guarded)
+            recovery['fallback_cases'] += int(bool(repair.get('fallback_used')))
         if outcome in {'expected_answer_missing', 'execution_error_no_answer'}:
             diag = actual.get('diagnostics') or {}
             details = diag.get('error_details') or {}
@@ -143,4 +151,7 @@ def delivery_breakdown(rows, *, contract_version=None):
                                            for group, vals in values.items()}
                                     for name, values in conditional.items()},
             'judge_evidence': dict(judge),
+            'recovery_delivery': {**dict(recovery),
+                'guarded_answer_rate': (recovery['guarded_answer_cases'] / recovery['builder_error_cases']
+                                        if recovery['builder_error_cases'] else None)},
             'note': 'User delivery and conditional fidelity are diagnostic views. Missing output remains a failure when expected; conditional metrics do not prove upstream algorithm correctness.'}

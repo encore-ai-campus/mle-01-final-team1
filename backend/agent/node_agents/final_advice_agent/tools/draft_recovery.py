@@ -20,6 +20,10 @@ from .response_builder import (TOKEN, build_advice, _section_text, _resolve_toke
                                _PROFILE_WRITE_CLAIM, SUMMARY_KINDS)
 from .source_text import RAW_LINK
 from .semantic_recovery import bind_result_literals, repair_empty_sections
+from .native_relations import bind_native_relation_literals, relation_for_keys
+from .reference_semantics import rebind_input_roles
+from .scoped_recovery import (bind_exact_fact_sentence, fact_field_replacement,
+                              fact_fallback_draft, recover_scenario_declarations)
 from .goal_targets import bind_goal_literals, goal_label
 from .response_builder import _summary_keys
 from .input_conditions import (input_catalog, bind_scoped_condition_literals,
@@ -135,6 +139,14 @@ def _contextual_text(resolved, keys, *, summary=False, limit=None):
             group = group[:room]
         if not group:
             continue
+        relation = relation_for_keys(resolved, group)
+        if relation is not None and set(group) == set(relation[1]):
+            spec, relation_keys = relation
+            body = spec.sentence.format(*relation_keys)
+            label = ' · '.join('[[' + key + ']]' for key in prefixes)
+            lines.append((label + ': ' if label else '') + body)
+            declared.extend([*prefixes, *relation_keys])
+            continue
         # F and T are rendered as source-qualified phrases by the builder.
         # We do not infer new relationships or a strategy winner.
         label = ' · '.join('[[' + key + ']]' for key in prefixes)
@@ -228,6 +240,88 @@ def _validate_piece(resolved, value, keys, field, *, title=False, summary=False)
                          literal_refs=not summary)
 
 
+def _bind_unavailable_period(resolved, value):
+    """Quote an exact question period in a verified missing-calculation notice.
+
+    This is not permission to attach a question duration to a product or a
+    computed value. A partially completed, non-scenario consultation with no
+    surviving calculation result may explain the unavailable projection.
+    """
+    if (resolved.general or resolved.scenarios or not (resolved.blocked or resolved.omissions)
+            or any(i['kind'] == 'D' or (i['kind'] == 'M' and not i['payload'].get('candidate_id'))
+                   for i in resolved.items.values()) or TOKEN.search(value)):
+        return value, []
+    # Closed grammar: one explicit missing-result statement, not a number
+    # extraction rule for arbitrary financial prose. The period must be the
+    # exact, unique question quotation (no conversion or inferred scope).
+    match = re.fullmatch(
+        r'(?:(?:앞으로|요청하신|질문하신)\s+)?'
+        r'(?P<period>\d{1,3}\s*(?:개월|년)\s*(?:뒤|후))\s*'
+        r'(?:(?:예상|전망)\s*)?(?P<target>순\s*자산|총\s*자산|계산\s*결과|전망\s*결과)'
+        r'\s*(?:은|는|이|가|을|를)\s*(?:(?:현재|아직|이번 상담에서)\s*)?'
+        r'(?:(?:확인|계산|산출)(?:하지\s*못했습니다|할\s*수\s*없습니다|되지\s*않았습니다)'
+        r'|(?:확인된\s*)?(?:자료|계산값|계산\s*결과)(?:가|이)\s*없어\s*'
+        r'(?:금액을\s*)?(?:확인|안내|제시|제공)(?:해\s*드릴\s*수\s*없습니다|드릴\s*수\s*없습니다|할\s*수\s*없습니다))'
+        r'[.。]?', value)
+    if not match or re.sub(r'\s+', '', match['target']) not in re.sub(r'\s+', '', resolved.question or ''):
+        return value, []
+    periods = [(k, i['context']['literal']) for k, i in input_catalog(resolved).items()
+               if i['context'].get('source') == 'user_question' and i['context'].get('role') == 'period']
+    if len(periods) != 1:
+        return value, []
+    key, literal = periods[0]
+    if re.sub(r'\s+', '', literal) != re.sub(r'\s+', '', match['period']):
+        return value, []
+    return value[:match.start('period')] + '[[' + key + ']]' + value[match.end('period'):], [key]
+
+
+def _only_bound_limitation(stats):
+    """An empty declaration list gains only a proven input quotation."""
+    return bool(stats['unavailable_period_bindings'] and not stats['discarded_fragments']
+                and not stats['replaced_fragments'])
+
+
+def _heading_replacement_state(resolved, section, index):
+    """A safe heading can precede a separately recoverable body error.
+
+    Never trust the pending body or change it here. Prove that the existing
+    sentence repair can preserve a verified span, then let the ordinary full
+    builder expose the body error on the next iteration.
+    """
+    if _safe_section(resolved, section, index):
+        return 'verified'
+    if not isinstance(section, dict) or set(section) != {'title', 'body', 'refs'}:
+        return None
+    keys = _declared_refs(resolved, section)
+    body = section['body']
+    if (not isinstance(section['refs'], list) or (section['refs'] and not keys)
+            or _unsafe_field(body) or any(k not in keys for k in TOKEN.findall(body))):
+        return None
+    field = f'sections[{index}]'
+    try:
+        _validate_piece(resolved, section['title'], keys, field + '.title', title=True)
+    except AdviceContractError:
+        return None
+    try:
+        _validate_piece(resolved, body, keys, field + '.body')
+    except AdviceContractError as exc:
+        if not _permitted(exc):
+            return None
+    else:
+        # The complete section failed a different structural check.
+        return None
+    try:
+        repaired, refs, stats = _repair_sentences(resolved, body, keys, field + '.body')
+    except AdviceContractError:
+        return None
+    if not repaired or (not keys and not _only_bound_limitation(stats)):
+        return None
+    if (_visible_output(resolved, repaired, refs) or stats['input_bindings']
+            or stats['condition_reconstructions']):
+        return 'deferred'
+    return None
+
+
 def _repair_sentences(resolved, value, keys, field, *, summary=False, title=False):
     """Return revised field and refs, preserving every independently safe span."""
     result, added = [], []
@@ -243,7 +337,8 @@ def _repair_sentences(resolved, value, keys, field, *, summary=False, title=Fals
         last_rebuilt = rebuilt
 
     stats = {'preserved_fragments': 0, 'replaced_fragments': 0, 'discarded_fragments': 0,
-             'input_bindings': 0, 'result_bindings': 0, 'condition_reconstructions': 0}
+             'input_bindings': 0, 'result_bindings': 0, 'condition_reconstructions': 0,
+             'unavailable_period_bindings': 0, 'native_relation_bindings': 0, 'input_role_bindings': 0}
     if _unsafe_field(value):
         return None, [], stats
     if not summary and any(key not in keys for key in TOKEN.findall(value)):
@@ -255,7 +350,11 @@ def _repair_sentences(resolved, value, keys, field, *, summary=False, title=Fals
         visible = _visible_output(resolved, trimmed, keys)
         # Use a fragment's actual result tokens when available, not a numeric
         # coincidence elsewhere. A literal can only become an I, never an M.
-        target_bound, goal_keys = bind_goal_literals(resolved, trimmed, keys) if not title else (trimmed, [])
+        relation_bound, relation_keys = (bind_native_relation_literals(resolved, trimmed, keys)
+                                         if not title else (trimmed, []))
+        role_bound, role_keys = (rebind_input_roles(resolved, relation_bound, _unique([*keys, *relation_keys]))
+                                 if not title else (relation_bound, []))
+        target_bound, goal_keys = bind_goal_literals(resolved, role_bound, keys) if not title else (role_bound, [])
         # Try the role/scope-bound grammar before the legacy local binder.
         scoped_bound, scoped_keys = (bind_scoped_condition_literals(resolved, target_bound, keys)
                                      if not title and not summary else (target_bound, []))
@@ -263,10 +362,13 @@ def _repair_sentences(resolved, value, keys, field, *, summary=False, title=Fals
             converted, input_keys = scoped_bound, []
         else:
             converted, input_keys = input_refs_in_literal(resolved, scoped_bound, visible or keys, title=title)
-        input_keys = _unique([*scoped_keys, *input_keys])
+        limitation_keys = []
+        if not title and not summary:
+            converted, limitation_keys = _bind_unavailable_period(resolved, converted)
+        input_keys = _unique([*scoped_keys, *input_keys, *limitation_keys, *role_keys])
         converted = repair_input_attribution(resolved, converted)
         converted, result_keys = bind_result_literals(resolved, converted, keys)
-        result_keys = _unique([*goal_keys, *result_keys])
+        result_keys = _unique([*goal_keys, *result_keys, *relation_keys])
         scoped = _unique([*keys, *added, *input_keys, *result_keys])
         try:
             _validate_piece(resolved, converted, scoped, field, title=title, summary=summary)
@@ -274,7 +376,10 @@ def _repair_sentences(resolved, value, keys, field, *, summary=False, title=Fals
             added.extend([*input_keys, *result_keys])
             stats['preserved_fragments'] += 1
             stats['input_bindings'] += len(input_keys)
+            stats['unavailable_period_bindings'] += len(limitation_keys)
             stats['result_bindings'] += len(result_keys)
+            stats['native_relation_bindings'] += int(bool(relation_keys))
+            stats['input_role_bindings'] += len(role_keys)
             continue
         except AdviceContractError as exc:
             if not _permitted(exc, summary=summary):
@@ -435,7 +540,47 @@ def _timed_build(resolved, draft, comparison):
         timing['builder_seconds'] += perf_counter() - start
 
 
-def compose_with_recovery(resolved, draft, comparison):
+def _repair_fact_body(resolved, section, index):
+    """Preserve valid sentences; rebuild only rejected exact-lookup prose."""
+    authority = fact_field_replacement(resolved, section)
+    if authority is None or _unsafe_field(section['body']):
+        return None
+    _, keys = authority
+    field = f'sections[{index}].body'
+    pieces, bound, discarded = [], [], 0
+    for fragment in _SENTENCE_BREAK.split(section['body']):
+        if not fragment.strip():
+            continue
+        original = fragment.strip()
+        revised, refs = bind_exact_fact_sentence(resolved, original, keys)
+        try:
+            _validate_piece(resolved, revised, keys, field)
+        except AdviceContractError as error:
+            if (str(error), (error.details or {}).get('reason')) != (
+                    'UNREFERENCED_NUMBER_LINK_OR_TOKEN', 'unreferenced_number'):
+                return None
+            discarded += 1
+        else:
+            pieces.append(revised)
+            bound.extend(refs)
+    if not bound and not discarded:
+        return None
+    if discarded:
+        narrated = set(TOKEN.findall('\n'.join(pieces)))
+        # All substituted facts were already declared in this exact lookup.
+        # No claim from the invalid sentence survives by numeric similarity.
+        pieces.extend('[[' + key + ']]' for key in keys if key not in narrated)
+    body = '\n'.join(pieces)
+    if not body or body == section['body']:
+        return None
+    _validate_piece(resolved, body, keys, field)
+    return body, keys, {'fact_bindings': len(_unique(bound)),
+                        'discarded_fragments': discarded,
+                        'preserved_fragments': len(pieces) - sum(
+                            piece in {'[[' + key + ']]' for key in keys} for piece in pieces)}
+
+
+def _compose_with_recovery(resolved, draft, comparison):
     """Return advice, validated canonical draft and value-free diagnostics."""
     current = draft
     repairs, repaired_fields = [], set()
@@ -448,13 +593,25 @@ def compose_with_recovery(resolved, draft, comparison):
         repairs.append({'field': 'sections', 'code': 'INVALID_DRAFT_SECTIONS',
                         'reason': 'verified_summary_only_lookup', 'mode': 'minimal_verified_section'})
         repaired_fields.add('sections')
+    previous_draft = previous_error = None
     for _ in range(_MAX_REPAIRS + 1):
+        # Every successful branch below creates a new canonical draft. Do
+        # not spend another builder attempt on an identical repair. The
+        # existing per-field and global bounds remain unchanged.
+        if previous_error is not None and current == previous_draft:
+            resolved.composition_timing['repair_no_progress'] = True
+            raise previous_error
         try:
             return _timed_build(resolved, current, comparison), current, repairs
         except AdviceContractError as exc:
             details = exc.details or {}
             field, reason, code = details.get('field', ''), details.get('reason', ''), str(exc)
+            resolved.recovery_outcome['builder_errors'].append({'field': field, 'code': code, 'reason': reason})
             title_match = _SECTION_FIELD.fullmatch(field)
+            # Track distinct failure signatures. Declaration repair may be
+            # followed by a raw-number or other independent field error.
+            already_tried = any(r['field'] == field and r['code'] == code and r.get('reason') == reason for r in repairs)
+            scoped_declarations = bool(title_match and code == 'UNDECLARED_TEXT_REFERENCE')
             title_repairable = bool(title_match and title_match.group(2) == 'title'
                                     and _repairable_heading(code, reason))
             empty_search = not resolved.items and verified_empty_search(resolved)
@@ -463,11 +620,36 @@ def compose_with_recovery(resolved, draft, comparison):
             if (resolved.general or not resolved.accepted
                     or (not resolved.items and not (empty_search and (field == 'summary' or title_repairable
                                                                       or declaration_error)))
-                    or not isinstance(current, dict) or field in repaired_fields
+                    or not isinstance(current, dict) or field in repaired_fields or already_tried
                     or len(repairs) >= _MAX_REPAIRS
-                    or (not title_repairable and not declaration_error
+                    or (not title_repairable and not declaration_error and not scoped_declarations
                         and not _permitted(exc, summary=field == 'summary'))):
                 raise
+            previous_draft, previous_error = current, exc
+            if scoped_declarations:
+                index, part = int(title_match.group(1)), title_match.group(2)
+                section = current['sections'][index]
+                keys = recover_scenario_declarations(resolved, section, part=part)
+                if keys is not None and not _unsafe_field(section[part]):
+                    try:
+                        _validate_piece(resolved, section[part], keys, field, title=part == 'title')
+                    except AdviceContractError as pending:
+                        # A subsequent numeric presentation error is allowed
+                        # to reach the next full Builder attempt. Scope,
+                        # provenance, authority or unknown refs are not.
+                        if (str(pending), (pending.details or {}).get('reason')) != (
+                                'UNREFERENCED_NUMBER_LINK_OR_TOKEN', 'unreferenced_number'):
+                            raise exc from None
+                    current = deepcopy(current)
+                    current['sections'][index]['refs'] = keys
+                    repairs.append({'field': field, 'code': code, 'reason': reason,
+                                    'mode': 'scoped_scenario_declarations', 'preserved_body': True,
+                                    'input_bindings': len(keys) - len(_unique(section['refs']))})
+                    # Do not mark the whole field repaired: a different
+                    # signature may be exposed on the next Builder attempt.
+                    continue
+                if not title_repairable:
+                    raise
             if declaration_error:
                 index = int(refs_match.group(1))
                 section = current['sections'][index]
@@ -481,14 +663,15 @@ def compose_with_recovery(resolved, draft, comparison):
                 repaired_fields.add(field)
                 continue
             if title_repairable:
-                # A heading is optional presentation. The body and refs must
-                # independently validate and the entire draft is rebuilt.
+                # A heading is optional presentation. Its unchanged body
+                # must validate or be independently proven repairable.
                 index = int(title_match.group(1))
                 section = current['sections'][index]
                 if _unsafe_field(section['title']):
                     raise
                 replacement = {**section, 'title': _neutral_heading(resolved, section)}
                 mode, bindings = 'neutral_title', []
+                body_state = _heading_replacement_state(resolved, replacement, index)
                 # Prefer exact, scope-checked input binding to discarding a
                 # verified period in the heading. Do not bind result numbers.
                 if (code == 'UNREFERENCED_NUMBER_LINK_OR_TOKEN'
@@ -499,17 +682,23 @@ def compose_with_recovery(resolved, draft, comparison):
                             resolved, section['title'], keys, title=True)
                         candidate = {**section, 'title': heading,
                                      'refs': _unique([*keys, *refs])}
-                        if refs and len(candidate['refs']) <= 80 and _safe_section(resolved, candidate, index):
-                            replacement, mode, bindings = candidate, 'sentence_repair', refs
-                # Preserve the existing strict independent body validation.
-                # The complete revised draft is rebuilt on the next iteration.
-                if not _safe_section(resolved, replacement, index):
+                        if refs and len(candidate['refs']) <= 80:
+                            # New heading declarations must not authorize a
+                            # previously undeclared body token. Deferred body
+                            # eligibility is always checked with the old scope.
+                            if body_state and _safe_section(resolved, candidate, index):
+                                replacement, mode, bindings = candidate, 'sentence_repair', refs
+                                body_state = 'verified'
+                # If deferred, the full builder must still check the original
+                # body and the existing body repair must pass on its own.
+                if body_state is None:
                     raise
                 current = deepcopy(current)
                 current['sections'][index] = deepcopy(replacement)
                 repairs.append({'field': field, 'code': code, 'reason': reason,
                                 'mode': mode, 'preserved_body': True,
-                                'preserved_refs': True, 'input_bindings': len(bindings)})
+                                'preserved_refs': True, 'input_bindings': len(bindings),
+                                'body_validation': body_state})
                 repaired_fields.add(field)
                 continue
             if field == 'summary':
@@ -568,13 +757,26 @@ def compose_with_recovery(resolved, draft, comparison):
                 if _unsafe_field(value) or any(key not in _declared_refs(resolved, section) for key in TOKEN.findall(value)):
                     raise
                 keys = _declared_refs(resolved, section)
+                if part == 'body' and (code, reason) == ('UNREFERENCED_NUMBER_LINK_OR_TOKEN', 'unreferenced_number'):
+                    fact_repair = _repair_fact_body(resolved, section, index)
+                    if fact_repair is not None:
+                        body, refs, stats = fact_repair
+                        current = deepcopy(current)
+                        current['sections'][index]['body'] = body
+                        current['sections'][index]['refs'] = refs
+                        repairs.append({'field': field, 'code': code, 'reason': reason,
+                                        'mode': 'verified_fact_sentence_repair', **stats})
+                        repaired_fields.add(field)
+                        continue
                 output_keys = [key for key in keys if key in resolved.items]
                 safe_body = part == 'title' and _safe_section(resolved, {**section, 'title': '확인된 결과'}, index)
-                if not keys and not safe_body:
+                if not keys and (section['refs'] or part == 'title') and not safe_body:
                     raise
                 sibling_ok = any(i != index and _safe_section(resolved, s, i) for i, s in enumerate(sections))
                 summary_ok = any(key in resolved.items for key in current.get('summary_refs', []))
                 repaired, refs, stats = _repair_sentences(resolved, value, keys, field, title=part == 'title')
+                if not keys and not safe_body and not _only_bound_limitation(stats):
+                    raise
                 mode = 'sentence_repair'
                 if (not output_keys and not safe_body and (not repaired or not (
                         stats['input_bindings'] or stats['condition_reconstructions']))):
@@ -605,3 +807,53 @@ def compose_with_recovery(resolved, draft, comparison):
             repairs.append({'field': field, 'code': code, 'reason': reason, 'mode': mode, **stats})
             repaired_fields.add(field)
     raise AssertionError('bounded advice repair loop exhausted')
+
+
+def compose_with_recovery(resolved, draft, comparison):
+    """One bounded, verified fallback after the existing repair loop fails.
+
+    Count every Builder error even if no repair was recorded. Do not turn a
+    blocked state, an unknown reference or an authority error into an answer.
+    The new fallback is deliberately limited to the exact requested F-only
+    lookup contract; other paths retain their existing failure behavior.
+    """
+    outcome = {'builder_errors': [], 'delivered': False, 'fallback_used': False}
+    resolved.recovery_outcome = outcome
+    try:
+        try:
+            result = _compose_with_recovery(resolved, draft, comparison)
+        except AdviceContractError as exc:
+            detail = exc.details or {}
+            code, reason = str(exc), detail.get('reason', '')
+            fallback_allowed = ((code, reason) == ('UNREFERENCED_NUMBER_LINK_OR_TOKEN', 'unreferenced_number')
+                                or (code == 'INVALID_DRAFT_TEXT' and reason in ('empty_or_too_long', 'expanded_text_too_long')))
+            candidate = fact_fallback_draft(resolved, draft) if fallback_allowed else None
+            if candidate is None:
+                raise
+            fields = [draft['summary'], *draft['warnings'],
+                      *(s[p] for s in draft['sections'] for p in ('title', 'body'))]
+            if any(_unsafe_field(value) for value in fields):
+                raise
+            # Original authority must still hold; a fallback is not a way to
+            # hide an explicit unauthorized rank or a profile write claim.
+            from ..individual_advice.candidate_authority import validate_authority_claims
+            validate_authority_claims(resolved, draft)
+            # Try once. The fallback has no untrusted prose and the full
+            # builder retains all semantic rules, warnings and evidence.
+            try:
+                advice = _timed_build(resolved, candidate, comparison)
+            except AdviceContractError as fallback_error:
+                details = fallback_error.details or {}
+                outcome['builder_errors'].append({'field': details.get('field', ''),
+                                                  'code': str(fallback_error), 'reason': details.get('reason', '')})
+                outcome['fallback_failed'] = True
+                raise exc from None
+            repairs = resolved.draft_recovery_attempts
+            repairs.append({'field': 'draft', 'code': code, 'reason': reason, 'mode': 'verified_fact_fallback'})
+            outcome['fallback_used'] = True
+            result = advice, candidate, repairs
+        outcome['delivered'] = bool(result[0])
+        return result
+    finally:
+        outcome['attempted'] = bool(outcome['builder_errors'])
+        outcome['error_count'] = len(outcome['builder_errors'])

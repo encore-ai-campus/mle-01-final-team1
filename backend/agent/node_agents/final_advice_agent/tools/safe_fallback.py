@@ -6,6 +6,7 @@ from agent.contracts.search_spec import compare
 from .response_builder import _resolve_token, search_outcome_draft
 from .metric_display import METRIC_LABELS as METRIC_LABELS
 from .source_text import safe_source_text
+from .candidate_status import candidate_status_sentence
 from agent.node_agents.search.catalog_conditions import catalog_records, public_condition_summary
 
 
@@ -134,7 +135,8 @@ def fallback_draft(resolved, *, lookup=False):
         related=[k for k,v in items.items() if v['internal'].get('candidate_key')==key and v['kind'] in ('T','M')]
         # Prefer exact policy details and known financial metrics. Full descriptions, never truncated.
         chosen=related[:8]; limited=limited or len(related)>len(chosen)
-        lines=[public_condition_summary(item.get('internal',{}).get('candidate',{}))]
+        lines=[public_condition_summary(item.get('internal',{}).get('candidate',{})),
+               candidate_status_sentence(item['context'])]
         lines.extend('- [['+k+']]' for k in chosen)
         append('[['+key+']]',lines,[key,*chosen])
     # Other accepted metrics/facts and their display-only references, separated by task/scenario.

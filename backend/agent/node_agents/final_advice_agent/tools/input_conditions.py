@@ -302,11 +302,13 @@ def shared_input_groups(resolved):
 
 # Positive, explicit collective phrasing. Merely mentioning a common feature
 # or several scenarios in a question does not establish a common assertion.
+_COLLECTIVE_SUBJECT = r'(?:전략|시나리오|계산|전망|저축안|계획|방안|대안|안)'
 _COMMON_MARKER = re.compile(
     r'(?:공통|동일한|같은)\s*(?:계산\s*)?(?:입력\s*)?(?:조건|기간|(?:월\s*)?납입액|금리|가정|결과|지표)|'
-    r'(?:모든|전체|양쪽|두|세|각)\s*(?:전략|시나리오|계산|저축안|안)\s*(?:에서|의|은|는|이|가)?\s*(?:모두|공통|동일|같)|'
-    r'(?:전략|시나리오|계산|저축안|안)\s*(?:모두|공통으로)'
+    r'(?:모든|전체|양쪽|두|세|각)\s*' + _COLLECTIVE_SUBJECT + r'\s*(?:에서|의|은|는|이|가)?\s*(?:모두|공통|동일|같)|'
+    + _COLLECTIVE_SUBJECT + r'\s*(?:모두|공통으로)'
 )
+_COLLECTIVE_COUNT = re.compile(r'(두|세|양쪽)\s*' + _COLLECTIVE_SUBJECT + r'\s*(?:에서|의|은|는|이|가)?\s*(?:모두|공통|동일|같)')
 _COMMON_NEGATION = re.compile(r'공통(?:으로)?\s*(?:아니|않)|동일(?:하지|한\s*것이)\s*않|같지\s*않|서로\s*다르')
 
 
@@ -316,6 +318,9 @@ def common_claim(text):
 
 def _collective_prefix(resolved, prefix):
     if not common_claim(prefix):
+        return False
+    counts = {'두': 2, '양쪽': 2, '세': 3}
+    if any(counts[m.group(1)] != len(resolved.scenarios) for m in _COLLECTIVE_COUNT.finditer(prefix)):
         return False
     tail = prefix[list(_COMMON_MARKER.finditer(prefix))[-1].end():]
     if re.search(r'반면|각각|개별|변경|차이|다르', tail):
@@ -328,9 +333,15 @@ def _collective_prefix(resolved, prefix):
 
 def collective_input_scope(resolved, prefix, suffix=''):
     """Recognize a common input only from an explicit nearby collective role."""
-    if _collective_prefix(resolved, prefix):
-        return True
     tail = re.split(r'[.!?。！？\n;]', suffix, maxsplit=1)[0]
+    if _collective_prefix(resolved, prefix):
+        # Do not erase local ownership in a following contrast or attribution.
+        if re.search(r'^(?:\s*)(?:의\s*)?(?:반면|각각|개별|변경|다르)', tail):
+            return False
+        if any(s.get('label') and re.match(r'\s*(?:은|는|이|가|의)?\s*' + re.escape(s['label']), tail)
+               for s in resolved.scenarios):
+            return False
+        return True
     # A following contrast or another sentence cannot establish common scope.
     if not re.match(r'^\s*(?:은|는|이|가)\s*(?:두|세|모든|전체|양쪽|공통|동일한|같은)', tail):
         return False
@@ -779,14 +790,18 @@ def validate_input_usage(resolved, value, *, field):
             })
     if len(resolved.scenarios) > 1:
         shared_input_groups(resolved)
+        from .delivery_policy import common_input_members
         for match in re.finditer(r'\[\[(I[0-9]{4})(?::v)?\]\]', value):
             item = input_catalog(resolved).get(match.group(1))
-            if not item or item['context']['source'] != 'calculation_input':
+            if not item:
+                continue
+            c = item['context']
+            if c['source'] != 'calculation_input' and not (c['source'] == 'scenario' and c['role'] == 'period'):
                 continue
             prefix = re.split(r'[.!?。！？\n;]', value[:match.start()])[-1]
             # Do not treat a following branch-specific contrast as common.
             if (collective_input_scope(resolved, prefix, value[match.end():])
-                    and not item['context'].get('common_refs')):
+                    and not common_input_members(resolved, match.group(1))):
                 raise AdviceContractError('INPUT_SCOPE_MISMATCH', details={
                     'field': field, 'reason': 'input_not_verified_common', 'reference': match.group(1)})
     match = _INPUT_AS_RESULT.search(value)

@@ -16,6 +16,8 @@ METRIC_LABELS = {'achievement_pct': '목표 달성률',
  'average_rate': '평균금리',
  'base_rate': '기본금리',
  'comparison_assets_krw': '비교 종료일 자산',
+ 'deposit_total_krw': '보유 현금',
+ 'emergency_reserve_krw': '비상금',
  'ending_cash_krw': '예상 가용 현금',
  'extra_principal_repaid_krw': '추가상환한 원금',
  'funding_gap_at_horizon_krw': '평가 종료일 목표 부족액',
@@ -181,6 +183,8 @@ def metric_label(item):
     payload = item['payload']
     name = payload['name']
     label = label_for(name)
+    if name == 'principal_krw' and item.get('internal', {}).get('tool') == 'calculate_deposit_allocation':
+        label = '예금 가능 원금'
     if payload.get('candidate_id'):
         label = RATE_BASIS_LABEL.get((name, payload.get('rate_basis')), label)
         if not label.startswith('자료상'):
@@ -281,8 +285,14 @@ _LABEL_ALIASES = {
 # Generic labels such as '기간' are only a rendering hint, not a new semantic
 # rejection rule. Preserve the original explicit conflict boundary.
 _STRICT_LABELS = set(_LABEL_ALIASES)
+_LABEL_ALIASES.update({'보유 현금': {'deposit_total_krw'}, '비상금': {'emergency_reserve_krw'},
+                       '예금 가능 원금': {'principal_krw'}, '예금 가능한 원금': {'principal_krw'}})
+_LABEL_ALIASES.setdefault('기간', set()).update(('term_months', 'months', 'horizon_months'))
+_LABEL_ALIASES.setdefault('가입 기간', set()).add('term_months')
 for _name, _label in METRIC_LABELS.items():
     _LABEL_ALIASES.setdefault(_label, set()).add(_name)
+# Equivalent native role surfaces; never use equal values to choose a role.
+_LABEL_ALIASES.setdefault('보증금에 묶이는 자기자금', set()).add('locked_own_deposit_krw')
 for _name in (*RATE_NAMES, 'term_months', 'min_subscription_amount_krw', 'monthly_limit_krw', 'max_limit_krw'):
     _label = '자료상 ' + label_for(_name)
     _LABEL_ALIASES.setdefault(_label, set()).add(_name)
@@ -304,7 +314,8 @@ for _label, _names in list(_LABEL_ALIASES.items()):
 _LABEL_PATTERN = re.compile(
     r'(?<!\w)(?P<label>'
     + '|'.join(re.escape(label) for label in sorted(_LABEL_ALIASES, key=lambda x: (-len(x), x)))
-    + r')\s*(?:(?P<joiner>은|는|이|가|[:：=])\s*)?(?P<distribution>(?:각각|각)\s+)?'
+    + r')\s*(?:(?P<joiner>은|는|이|가|[:：=])\s*)?(?P<distribution>(?:각각|각|모두)\s+)?'
+    r'(?P<cadence>(?:월|연)\s+)?'
     r'(?P<token>\[\[(?P<key>M[0-9]{4})(?::v)?\]\])'
 )
 
@@ -315,9 +326,15 @@ _POLICY_LABEL_PATTERN = re.compile(
 )
 
 def attached_metric_labels(value, items):
-    return (match for match in _LABEL_PATTERN.finditer(value)
-            if items.get(match.group("key"), {}).get("payload", {}).get("name")
-            in _LABEL_ALIASES[match.group("label")])
+    for match in _LABEL_PATTERN.finditer(value):
+        item = items.get(match['key'], {})
+        p = item.get('payload', {})
+        if p.get('name') not in _LABEL_ALIASES[match['label']]:
+            continue
+        cadence = (match['cadence'] or '').strip()
+        if cadence and p.get('unit') != {'월': 'KRW/month', '연': '%/year'}[cadence]:
+            continue
+        yield match
 
 
 def normalize_metric_labels(value, items, *, field, keep_matching=False):
@@ -378,6 +395,8 @@ _QUESTION_ALIASES = {
     'refund_krw': ('해지환급', '해지하면얼마'),
     'total_payment_krw': ('총상환',),
     'total_interest_krw': ('총이자',),
+    'projected_total_debt_krw': ('잔여부채', '남은부채', '남은대출잔액'),
+    'total_loan_interest_krw': ('대출이자', '대출총이자', '누적대출이자'),
     'monthly_surplus_krw': ('월잉여', '매달남'),
     'monthly_housing_cost_krw': ('월주거비',),
     'housing_total_cost_krw': ('주거비총액', '총주거비'),

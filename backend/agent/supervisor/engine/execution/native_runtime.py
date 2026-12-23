@@ -102,7 +102,8 @@ def make_selector(budget):
                 yield response
     return OpenAIDecision(model=model, key=key,
                          timeout=env_int('SUPERVISOR_DECISION_TIMEOUT_SECONDS', 20, 1, 120),
-                         opener=opener, apply_reasoning=apply_reasoning, budget=budget, mode=decision_mode())
+                         opener=opener, apply_reasoning=apply_reasoning, budget=budget, mode=decision_mode(),
+                         selection_model=model_for('selection'))
 
 
 def configured_selector(supervisor, explicit, enabled, injected_planner):
