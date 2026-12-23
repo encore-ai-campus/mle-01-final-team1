@@ -199,6 +199,24 @@ def explicit_middle_share(question):
     return value, rows[0][0]
 
 
+_PLAN_LABEL = re.compile(r'(?:저축\s*안|저축\s*계획|플랜|방안|대안)\s*(?P<p>[A-Za-z])(?![A-Za-z])')
+_SENTENCE_END = re.compile(r'[.!?。\n](?!\d)')
+
+
+def _two_plans(text):
+    """The two plan descriptions, or None when their boundary is not explicit."""
+    parts = re.split(r'\s*(?:\bvs\.?\b|대비|와\s+비교할)\s*', text, flags=re.I)
+    if len(parts) == 2:
+        return parts
+    labels = list(_PLAN_LABEL.finditer(text))
+    if [m['p'].upper() for m in labels] != ['A', 'B']:
+        return None
+    first, second = labels
+    # A later sentence states common conditions, not plan B alone.
+    tail = _SENTENCE_END.split(text[second.start():], maxsplit=1)[0]
+    return [text[first.start():second.start()], tail]
+
+
 def extract_scoped(tid, text):
     """Recognize explicit labelled values, plus a narrow ordinary two-plan syntax.
 
@@ -245,13 +263,13 @@ def extract_scoped(tid, text):
         if share is not None:
             add('balanced_savings_share_pct', share[0], share[1])
     if tid=='savings_plan_comparison':
-        # Only two explicitly separated complete plans. Repeated identical
+        # Only two explicitly separated or labelled plans. Repeated identical
         # values remain separately scoped; no broad "find all numbers" rule.
-        parts=re.split(r'\s*(?:\bvs\.?\b|대비|와\s+비교할)\s*',text,flags=re.I)
-        if len(parts)==2:
+        parts=_two_plans(text)
+        if parts:
             for p,part in zip(('a','b'),parts):
                 a=list(re.finditer(rf'(?:매월|매달|월)\s*(?P<v>{MONEY})',part))
-                t=list(re.finditer(rf'(?P<v>{DURATION})\s*(?:동안|저축|적금|만기|,|$)',part))
+                t=list(re.finditer(rf'(?P<v>{DURATION})\s*(?:동안|저축|적금|만기|모으|납입|,|$)',part))
                 r=list(re.finditer(r'(?:연\s*|금리\s*)(?P<v>\d+(?:\.\d+)?\s*%)',part))
                 if len(a)==1:add(p+'_monthly_contribution_krw',parse_money(a[0]['v']),part.strip())
                 if len(t)==1:add(p+'_term_months',parse_months(t[0]['v']),part.strip())

@@ -3,6 +3,7 @@ Existing approval service owns the actual record merge and atomic version update
 """
 from __future__ import annotations
 from copy import deepcopy
+from datetime import date
 from hashlib import sha256
 import json
 import re
@@ -44,19 +45,21 @@ def _status_quote(kind,question):
     return current_status_quote(kind,question)
 
 
-def proposal_draft(result,question):
+def proposal_draft(result,question,*,reextract=None):
     """Re-extract the exact current utterance, never accept a model-made draft.
     One named, ongoing, non-ambiguous contract, already inspected by Phase 2.
     No automatic update of a merely possible match.
+    `reextract` is the server parser that produced the report (default: intake).
     """
-    from agent.supervisor.tools.contract_intake import extract_report
+    if reextract is None:
+        from agent.supervisor.tools.contract_intake import extract_report as reextract
     ctx=result.get('consultation_context') or {}; intake=ctx.get('reported_contracts_v2') or {}; turn=result.get('turn_id')
     if not isinstance(question,str) or not turn or intake.get('source_turn_id')!=turn or intake.get('source_digest')!=sha256(question.encode()).hexdigest(): return None
     if any(result.get(k) for k in ('basic_profile_changes','financial_profile_changes')): return None
     if re.search(r'해지했|해지\s*완료|만기\s*해지|상환\s*완료|수혜\s*종료|등록\s*(?:하지\s*말|안\s*할)|저장\s*(?:하지\s*말|안\s*할)|다른\s*사람',question): return None
     records=intake.get('records') or []
     if len(records)!=1 or not isinstance(records[0],dict):return None
-    report=records[0]; fresh=extract_report(question,turn,ctx.get('scoped_registry'))
+    report=records[0]; fresh=reextract(question,turn,ctx.get('scoped_registry'))
     if not fresh or any(fresh.get(k)!=report.get(k) for k in ('reported_contract_ref','reported_name','reported_institution','product_type','fields','source_turn_id','reported_status')):return None
     match=report.get('profile_match') or {}
     if match.get('status')!='no_matching_loaded_record' or match.get('field_status')!='available': return None
@@ -78,14 +81,18 @@ def proposal_draft(result,question):
         label,code=matches[0];value['liability_type']=code;sources['liability_type']={'source':'user_reported','turn_id':turn,'quote':label}
     if institution and kind!='policy' and _public_name(institution) and institution in question:
         value['institution_name']=institution;sources['institution_name']={'source':'user_reported','turn_id':turn,'quote':institution}
-    allowed={'savings':{'monthly_contribution_krw','principal_krw','annual_rate_pct'},'deposit':{'principal_krw','annual_rate_pct'},
-             'loan':{'original_principal_krw','balance_krw','annual_rate_pct','monthly_payment_krw'},'policy':{'amount_krw'}}[kind]
+    allowed={'savings':{'monthly_contribution_krw','principal_krw','annual_rate_pct','opened_at','maturity_date'},'deposit':{'principal_krw','annual_rate_pct','opened_at','maturity_date'},
+             'loan':{'original_principal_krw','balance_krw','annual_rate_pct','monthly_payment_krw','opened_at','maturity_date'},'policy':{'amount_krw'}}[kind]
     for key,fact in fresh.get('fields',{}).items():
         if key not in allowed or not isinstance(fact,dict) or fact.get('source')!='user_reported' or fact.get('source_turn_id')!=turn:continue
         q=fact.get('quote');v=fact.get('value')
         if not isinstance(q,str) or not q or q not in question:continue
         if key.endswith('_krw') and (type(v) is not int or not 0<=v<=10**15):continue
         if key=='annual_rate_pct' and (type(v) not in (int,float) or not 0<=v<=100):continue
+        if key in ('opened_at','maturity_date'):
+            try:
+                if date.fromisoformat(v).isoformat()!=v:continue
+            except (TypeError,ValueError):continue
         value[key]=v;sources[key]={'source':'user_reported','turn_id':turn,'quote':q}
     # Public identity is a hint only; never copy current catalogue rates or dates.
     public=report.get('public_reference') or {}; domain='policy' if kind=='policy' else 'product'

@@ -199,6 +199,7 @@ class BindingAudit:
 def _ports(owner, db, memory, state, session, wires):
     from agent.profile.context_classification_api import OpenAIContextClassifier
     from agent.profile.fallback_extraction_api import OpenAIFallbackExtractor
+    from agent.profile.scoped_extraction import OpenAIScopedExtractor
     from agent.profile.profile_persistence_service import ProfilePersistenceService
     from agent.profile.unified_profile_agent import UnifiedProfileAgent
     from agent.supervisor.services.chat_context import bind_chat_context
@@ -220,7 +221,8 @@ def _ports(owner, db, memory, state, session, wires):
             raise ValueError('E2E_OWNER_MISMATCH')
         return UnifiedProfileAgent(authenticated_user_id=owner, persistence_service=ReadOnlyPersistence(),
                                    memory_service=memory, classification_model=OpenAIContextClassifier.from_env(),
-                                   fallback_model=OpenAIFallbackExtractor.from_env(), embedding_service=None)
+                                   fallback_model=OpenAIFallbackExtractor.from_env(),
+                                   scoped_model=OpenAIScopedExtractor.from_env(), embedding_service=None)
 
     base = SupervisorPorts(get_profile_fields=db.legacy_read, retrieve_memory=memory.legacy_read,
                            load_memory_context=memory.legacy_read, load_advice_snapshot=session.load_advice)

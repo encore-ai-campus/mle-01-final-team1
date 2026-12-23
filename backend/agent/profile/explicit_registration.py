@@ -7,11 +7,15 @@ from __future__ import annotations
 
 from copy import deepcopy
 from hashlib import sha256
+import logging
 import re
 
 from agent.consultation.reported_contracts import current_status_quote, state_blocked
 from agent.supervisor.services.contract_intake import extract_report, profile_match, UNCERTAIN
 from agent.profile.contract_registration import KIND, proposal_draft, make_suggestion
+from agent.profile.contract_terms import standalone_contract_terms
+
+logger = logging.getLogger(__name__)
 
 STATEMENT_FIELD = 'profile_update_statement'
 CONTRACT_ACTION = 'explicit_contract_registration'
@@ -60,11 +64,15 @@ def is_cancelled(text):
     return isinstance(text, str) and bool(_CANCEL.fullmatch(text))
 
 
-def registration_report(text, turn_id):
-    """A current, named, single report. Unknown terms are not fabricated."""
+def registration_report(text, turn_id, registry=None):
+    """A current, named, single report. Unknown terms are not fabricated.
+
+    The whole utterance is a standalone registration of one contract, so its
+    labelled terms belong to that contract even in a separate clause.
+    """
     if not is_explicit_contract_request(text) or not turn_id:
         return None
-    report = extract_report(text, turn_id)
+    report = extract_report(text, turn_id, registry)
     if not report or not report.get('reported_name'):
         return None
     kind = report.get('product_type')
@@ -74,6 +82,8 @@ def registration_report(text, turn_id):
         # Same supported subtypes as the existing contract draft service.
         if sum(label in report['reported_name'] for label in ('전세', '신용', '주택담보')) != 1:
             return None
+    for field, fact in standalone_contract_terms(text, kind, turn_id).items():
+        report['fields'].setdefault(field, fact)
     return report
 
 
@@ -114,15 +124,17 @@ def prepare_registration(text, turn_id, consultation_id, reader, *, budget=None)
                 'records': [matched],
             }},
         }
-        draft = proposal_draft(source, text)
+        draft = proposal_draft(source, text, reextract=registration_report)
         if draft is None:
             return 'details_required', None
         proposal = make_suggestion(draft, snapshot, consultation_id)
         if proposal is None:
             return 'duplicate_or_conflict', None
         return 'suggested', proposal
-    except Exception:
-        # No private values or raw service exceptions leave this boundary.
+    except Exception as exc:
+        # No private values or raw service exceptions leave this boundary; the
+        # type alone separates a code defect from an unavailable database.
+        logger.warning('Explicit contract registration unavailable: %s', type(exc).__name__)
         # Do not replace a failed read with an assumed empty snapshot.
         return 'unavailable', None
 

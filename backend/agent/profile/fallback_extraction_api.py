@@ -79,6 +79,33 @@ def fallback_schema() -> dict[str, Any]:
 
 
 class OpenAIFallbackExtractor:
+    """Budgeted structured extraction client.
+
+    Subclasses replace only the task contract below; transport, budget and
+    response handling stay shared.
+    """
+
+    role = "profile_fallback"
+    note_prefix = "PROFILE_FALLBACK"
+    instructions = SYSTEM_PROMPT
+    tool_name = "extract_missing_candidates"
+    tool_description = (
+        "Extract missing information candidates "
+        "from the user message."
+    )
+
+    def schema(self, request) -> dict[str, Any]:
+        return fallback_schema()
+
+    def validate_request(self, request) -> None:
+        validate_fallback_request(request)
+
+    def validate_response(self, response, request) -> None:
+        validate_fallback_response(response, request=request)
+
+    def skipped_response(self, request) -> dict[str, Any] | None:
+        """Return the empty result when no model call is needed."""
+        return None if request["allowed_fields"] else {"candidates": []}
 
     def __init__(
         self,
@@ -132,10 +159,12 @@ class OpenAIFallbackExtractor:
         request: FallbackExtractionRequest,
     ) -> FallbackExtractionResponse:
 
-        validate_fallback_request(request)
+        self.validate_request(request)
 
-        if not request["allowed_fields"]:
-            return {"candidates": []}
+        skipped = self.skipped_response(request)
+
+        if skipped is not None:
+            return skipped
 
         budget = current_budget()
 
@@ -149,7 +178,7 @@ class OpenAIFallbackExtractor:
             min_calls=1,
         ):
             budget.note(
-                "PROFILE_FALLBACK_BUDGET_UNAVAILABLE"
+                self.note_prefix + "_BUDGET_UNAVAILABLE"
             )
 
             raise FallbackAPIError(
@@ -158,7 +187,7 @@ class OpenAIFallbackExtractor:
 
         payload = {
             "model": self.model,
-            "instructions": SYSTEM_PROMPT,
+            "instructions": self.instructions,
             "input": json.dumps(
                 request,
                 ensure_ascii=False,
@@ -167,18 +196,15 @@ class OpenAIFallbackExtractor:
             "tools": [
                 {
                     "type": "function",
-                    "name": "extract_missing_candidates",
-                    "description": (
-                        "Extract missing information candidates "
-                        "from the user message."
-                    ),
-                    "parameters": fallback_schema(),
+                    "name": self.tool_name,
+                    "description": self.tool_description,
+                    "parameters": self.schema(request),
                     "strict": True,
                 },
             ],
             "tool_choice": {
                 "type": "function",
-                "name": "extract_missing_candidates",
+                "name": self.tool_name,
             },
             "parallel_tool_calls": False,
             "store": False,
@@ -213,18 +239,18 @@ class OpenAIFallbackExtractor:
             with model_open(
                 http_request,
                 timeout=self.timeout,
-                role="profile_fallback",
+                role=self.role,
                 opener=urlopen,
             ) as response:
                 self.calls += 1
                 return json.loads(response.read().decode("utf-8"))
 
         try:
-            raw = run_transport(read, role="profile_fallback", budget=budget)
+            raw = run_transport(read, role=self.role, budget=budget)
 
         except BudgetExceeded:
             budget.note(
-                "PROFILE_FALLBACK_BUDGET_EXCEEDED"
+                self.note_prefix + "_BUDGET_EXCEEDED"
             )
 
             raise FallbackAPIError(
@@ -233,7 +259,7 @@ class OpenAIFallbackExtractor:
 
         except HTTPError as exc:
             budget.note(
-                "PROFILE_FALLBACK_HTTP_ERROR",
+                self.note_prefix + "_HTTP_ERROR",
                 status_code=exc.code,
             )
 
@@ -249,7 +275,7 @@ class OpenAIFallbackExtractor:
             ValueError,
         ):
             budget.note(
-                "PROFILE_FALLBACK_API_ERROR"
+                self.note_prefix + "_API_ERROR"
             )
 
             raise FallbackAPIError(
@@ -299,7 +325,7 @@ class OpenAIFallbackExtractor:
         if (
             len(calls) != 1
             or calls[0].get("name")
-            != "extract_missing_candidates"
+            != self.tool_name
         ):
             raise FallbackAPIError(
                 "FALLBACK_INVALID_FUNCTION_CALL"
@@ -310,10 +336,7 @@ class OpenAIFallbackExtractor:
                 calls[0]["arguments"]
             )
 
-            validate_fallback_response(
-                result,
-                request=request,
-            )
+            self.validate_response(result, request)
 
         except (KeyError, TypeError, ValueError):
             raise FallbackAPIError(

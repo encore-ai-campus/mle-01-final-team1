@@ -260,3 +260,58 @@ def test_chat_direct_registration_no_phantom_question(registration_client):
     assert reads == [['financial_profile.holdings']]
     with chat_api.sessions.checkout(owner['user_id'], result['consultation_id']) as session:
         assert not session.continuation
+
+
+REPORTED = ('청포도 청년적금에 가입 중이야. 월 30만원, 연 4%, 2026-02-01 가입, 2028-02-01 만기야. '
+            '프로필에 등록해줘')
+
+
+def test_real_change_reader_and_separate_clause_terms(monkeypatch):
+    """The production reader, table factory shape and SQL; only the database is SQLite."""
+    from sqlalchemy import JSON, Column, Integer, MetaData, Table, Uuid, create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from agent.profile import profile_db_service as db_module
+    from agent.supervisor.services.profile_read_adapter import build_profile_change_reader
+
+    engine = create_engine('sqlite://', poolclass=StaticPool, connect_args={'check_same_thread': False})
+    metadata = MetaData()
+    table = Table('financial_profiles', metadata, Column('user_id', Uuid),
+                  Column('holdings', JSON), Column('version', Integer))
+    metadata.create_all(engine)
+    owner = uuid4()
+    with engine.begin() as db:
+        db.execute(table.insert().values(user_id=owner, holdings=[], version=3))
+    monkeypatch.setattr(db_module, 'SessionLocal', sessionmaker(bind=engine))
+    # Patch below TABLES so that its real (callable) structure is exercised.
+    monkeypatch.setattr(db_module, 'reflected_table', metadata.tables.__getitem__)
+    reader = build_profile_change_reader(db_module.ProfileDBService(owner), authenticated_user_id=owner)
+
+    status, proposal = prepare_registration(REPORTED, 'turn-1', 'consultation-1', reader)
+    engine.dispose()
+    assert status == 'suggested' and proposal['expected_version'] == 3
+    assert proposal['proposed_value'] == {
+        'product_name': '청포도 청년적금', 'product_type': 'savings', 'status': 'active',
+        'monthly_contribution_krw': 300000, 'annual_rate_pct': 4.0,
+        'opened_at': '2026-02-01', 'maturity_date': '2028-02-01'}
+    assert proposal['missing_fields'] == ['balance_krw']
+
+
+@pytest.mark.parametrize(('terms', 'expected'), [
+    ('가입일 2026.2.1 만기일 2028년 2월 1일, 기본금리 3.5% 우대금리 1%',
+     {'opened_at': '2026-02-01', 'maturity_date': '2028-02-01', 'annual_rate_pct': 3.5}),
+    ('월 10만원, 월 20만원', {}),
+    ('2028-02-01 가입, 2026-02-01 만기', {}),
+    ('2026-13-01 만기, 우대금리 1%', {}),
+])
+def test_labelled_terms_are_never_guessed(terms, expected):
+    from agent.profile.contract_terms import standalone_contract_terms
+    found = standalone_contract_terms('푸른 적금에 가입 중이야. ' + terms + '. 등록해줘', 'savings', 'turn-1')
+    assert {k: v['value'] for k, v in found.items()} == expected
+
+
+def test_failure_logs_only_the_exception_type(caplog):
+    def fail_reader(_fields):
+        raise ConnectionError('private service details')
+    prepare_registration(SAVINGS, 'turn-1', 'consultation-1', fail_reader)
+    assert 'ConnectionError' in caplog.text and 'private' not in caplog.text
