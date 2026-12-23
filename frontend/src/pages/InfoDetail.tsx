@@ -3,7 +3,8 @@ import { ArrowLeft, CalendarPlus, ExternalLink, ListChecks, MessageCircle, Rotat
 import { realChecklist } from '../data/mock'
 import { matchPolicyRule } from '../data/policyRule'
 import { catalogItemId, termRates } from '../data/catalog'
-import { CatalogNotFoundError, errorText, fetchCatalogItem, useCatalogRequest } from '../api/catalog'
+import { CatalogNotFoundError, errorText, fetchCatalogItem } from '../api/catalog'
+import { useApiRequest } from '../api/useApiRequest'
 import { googleCalendarUrl } from '../data/schedule'
 import { useStore } from '../store'
 import { FreshBadge, MatchBadge, Notice } from '../components/ui'
@@ -22,7 +23,7 @@ export default function InfoDetail() {
   const fromChat = (useLocation().state as { from?: string } | null)?.from === 'chat'
   const { profile, checklist, addChecklist, toast } = useStore()
   const key = decodeURIComponent(id)
-  const { data, error, loading, retry } = useCatalogRequest(key, (signal) => fetchCatalogItem(catalogItemId(key), signal))
+  const { data, error, loading, retry } = useApiRequest(key, (signal) => fetchCatalogItem(catalogItemId(key), signal))
   const card = data ? null : loadCardInfo(key)
   const fromCard = !data && !loading ? card : null
   const item = data?.item ?? fromCard?.item

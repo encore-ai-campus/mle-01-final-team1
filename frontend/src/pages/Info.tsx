@@ -3,7 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, RotateCw, Search } from 'lucide-react'
 import type { InfoCategory, InfoItem } from '../data/mock'
 import { pagerWindow, type CatalogQuery } from '../data/catalog'
-import { errorText, fetchCatalogPage, useCatalogRequest } from '../api/catalog'
+import { errorText, fetchCatalogPage } from '../api/catalog'
+import { useApiRequest } from '../api/useApiRequest'
 import { Notice } from '../components/ui'
 
 // SCR-005 금융 정보 (FR-006, FR-009, FR-010, FR-017 / NFR-005)
@@ -37,7 +38,7 @@ export default function InfoPage() {
   const query: CatalogQuery = { category: cat, q: q.trim(), openOnly: onlyOpen, page, size: PAGE }
   const key = JSON.stringify(query)
   // 검색어 입력 중에는 잠깐 기다렸다가 요청한다.
-  const { data, last, error, loading, retry } = useCatalogRequest(key, (signal) => fetchCatalogPage(query, signal), 250)
+  const { data, last, error, loading, retry } = useApiRequest(key, (signal) => fetchCatalogPage(query, signal), 250)
   const view = data ?? last
   const shown = view?.items ?? []
   const total = view?.total ?? 0

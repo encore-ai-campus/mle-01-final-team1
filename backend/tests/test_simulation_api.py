@@ -75,3 +75,52 @@ def test_series_ends_at_maturity_and_adds_current_savings(client):
 ])
 def test_rejects_invalid_input(client, body):
     assert post(client, **body).status_code == 422
+
+
+# ------------------------------------------------------------------ 가입 상품 비교
+HELD = dict(monthly_contribution_krw=300000, annual_rate_pct=3.5, contract_term_months=24, paid_months=10,
+            early_termination_rate_pct=1.0, new_rate_pct=5.0, horizon_months=14)
+
+
+def held(client, **override):
+    return client.post("/api/simulation/held-comparison", json={**HELD, **override})
+
+
+def test_held_comparison_requires_login():
+    with TestClient(app) as anonymous:
+        assert anonymous.post("/api/simulation/held-comparison", json=HELD).status_code == 401
+
+
+def test_held_comparison_matches_fund_agent_at_maturity(client):
+    data = held(client).json()
+    keep, swap, cancel = data["scenarios"]
+    assert [s["key"] for s in data["scenarios"]] == ["keep", "swap", "cancel"]
+    # 유지: 24개월 단리 월초 3.5% 적금 만기금 (평가 기간 = 남은 기간)
+    assert keep["total_krw"] == calculate_savings_maturity({
+        "monthly_contribution_krw": 300000, "annual_rate_pct": 3.5, "term_months": 24,
+        "interest_type": "simple", "contribution_timing": "beginning"})["gross_maturity_krw"]
+    assert keep["principal_krw"] == swap["principal_krw"] == 300000 * 24
+    assert cancel["principal_krw"] == 300000 * 10
+    # 해지 환급액: 납입원금 + 가정 해지이율 1% 단리 이자
+    assert data["refund_krw"] == 3_013_750
+    assert data["remaining_months"] == 14
+
+
+def test_break_even_rate_makes_keep_and_swap_meet(client):
+    data = held(client).json()
+    rate = data["break_even_rate_pct"]
+    keep, swap, _ = held(client, new_rate_pct=rate).json()["scenarios"]
+    assert 0 <= swap["total_krw"] - keep["total_krw"] < 1_000  # 손익분기 금리는 0.01%p 올림
+    keep, swap, _ = held(client, new_rate_pct=rate - 0.05).json()["scenarios"]
+    assert swap["total_krw"] < keep["total_krw"]
+
+
+def test_longer_horizon_keeps_same_principal(client):
+    keep, swap, _ = held(client, horizon_months=30).json()["scenarios"]
+    assert keep["principal_krw"] == swap["principal_krw"] == 300000 * 40
+
+
+def test_held_comparison_rejects_invalid_periods(client):
+    assert held(client, horizon_months=6).status_code == 422
+    assert held(client, paid_months=24).status_code == 422
+    assert held(client, monthly_contribution_krw=0).status_code == 422
