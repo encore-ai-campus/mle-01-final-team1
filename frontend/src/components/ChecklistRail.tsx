@@ -52,9 +52,9 @@ export default function ChecklistRail({ groupIds, fresh }: { groupIds: string[];
   return (
     <>
       <section className="card chat-checklist" style={{ padding: '16px 18px' }}>
-        <div className="row between">
+        <div className="side-head">
           <h3 className="card-title"><ListChecks size={15} />이번 상담 체크리스트</h3>
-          <Link to="/checklist" className="xs faint">전체 보기</Link>
+          <Link to="/checklist" className="side-link">전체 보기</Link>
         </div>
         {groups.length > 0 && <div className="xs muted" style={{ marginTop: 4 }}>상담 결과에서 자동으로 만들었어요 · 남은 항목 {left}개</div>}
         {body}
