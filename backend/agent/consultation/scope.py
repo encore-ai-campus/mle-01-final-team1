@@ -296,7 +296,8 @@ def trusted_roadmap_call(request, calls):
 def project_inputs(state, task, legacy):
     """Do not pass existing-contract duration or full budget as a candidate's term/amount."""
     out=deepcopy(legacy);reg=registry_for(state)
-    if not reg:return out
+    from agent.consultation.template_inputs import bound_scope
+    if not reg or bound_scope(state.get('consultation_context'),task):return out
     if reg.get('goals'):
         out.pop('term_months',None)
         if task.get('candidate_source_task_id'):out.pop('monthly_contribution_krw',None)

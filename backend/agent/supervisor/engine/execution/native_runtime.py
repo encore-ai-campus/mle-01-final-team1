@@ -55,6 +55,8 @@ class Selected:
     locked: bool = False
     locked_diagnostics: dict | None = None
     scoped_context: dict | None = None
+    # Independent templates own their inputs; see execution.template_scopes.
+    scoped_inputs: bool = False
 
     def guidance(self):
         return {
@@ -554,6 +556,9 @@ def enter(supervisor, source, question, selection):
         if selection.scoped_context is not None:
             work['source']['consultation_context'] = deepcopy(selection.scoped_context)
             work['prepared_context_verified'] = True
+        if selection.scoped_inputs and decision['kind'] == 'submit_plan':
+            from agent.supervisor.engine.execution.template_scopes import bind_tasks
+            bind_tasks(work['source']['consultation_context'], selection, diagnostics)
         if decision['kind']=='ask_user' and (selection.prepared_context is None or selection.scoped_context is not None):
             from agent.supervisor.engine.execution.prepared_resume import update_resume_context
             context=deepcopy(work['source'].get('consultation_context') or {})

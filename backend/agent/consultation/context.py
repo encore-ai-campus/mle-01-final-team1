@@ -314,7 +314,9 @@ def task_inputs(context,task,scenario_state):
     Never broadcast ambiguous parsed figures across scenarios or common facts tasks.
     """
     if task.get('scenario_id') is not None or (scenario_state or {}).get('scenarios'): return {}
-    return deepcopy((context or {}).get('facts') or {})
+    from agent.consultation.template_inputs import bound_facts
+    bound=bound_facts(context,task)
+    return deepcopy((context or {}).get('facts') or {}) if bound is None else bound
 
 
 def scoped_question(task,scenario_state,latest):

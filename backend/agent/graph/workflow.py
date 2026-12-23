@@ -28,6 +28,7 @@ from agent.graph.advice_handoff import recipe_paths, refresh_bindings
 from agent.consultation.context import task_inputs, scoped_question, scoped_quotes, validate_dispatch_scope, scoped_answers
 from agent.candidates.partial_fund import catalog_only_gap
 from agent.consultation.clarification import combined_query
+from agent.consultation.template_inputs import bound_quotes
 from agent.consultation.resume_search import fingerprint, validate_resume
 from agent.candidates.fanout import expand_ready, project_candidate_input, SCOPE
 from agent.node_agents.search.display_details import without_display_details
@@ -164,6 +165,11 @@ def _build_input(binding: AgentBinding, state: WorkflowState, task: dict, *, req
         elif candidate_quotes_isolated(state,task):
             # Absence of a scoped amount does not authorize using existing-contract quotes.
             payload["source_quotes"] = []
+        own = bound_quotes(state.get("consultation_context"), task)
+        if own is not None:
+            # Another template's amounts must not reach this task as text either.
+            payload["source_quotes"] = own
+            payload["user_query"] = "\n추가 답변: ".join(own)
     if upstream:
         payload["upstream_results"] = upstream
     if answers:

@@ -120,9 +120,11 @@ class _Session:
             # Scoped input must not become a shared consultation fact.
             context['facts']=deepcopy(old_context.get('facts') or {})
         if continuation and not state.get('scenario_state'):
+            from agent.consultation.template_inputs import question_scopes
+            owned=question_scopes(old_context)
             # Do not silently retain a contradictory resolved answer and a new fact.
             for q in state.get('pending_input',[]):
-                if q.get('status')!='resolved' or q.get('target')!='supervisor' or q.get('scenario_id') is not None:continue
+                if q.get('status')!='resolved' or q.get('target')!='supervisor' or q.get('scenario_id') is not None or q['id'] in owned:continue
                 for f,val in q.get('answers',{}).items():
                     fact=(context.get('facts') or {}).get(canonical(f))
                     if isinstance(fact,dict) and fact.get('value')!=val:
