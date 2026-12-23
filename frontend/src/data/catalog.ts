@@ -61,6 +61,9 @@ export function parseCatalogDetail(data: any): CatalogDetail {
   }
 }
 
+/** 상담 카드 ID(`product:…`, `policy:…`)를 그래프 ID로 바꾼다. 정보 목록 ID는 그대로 둔다. */
+export const catalogItemId = (id: string) => id.trim().replace(/^(product|policy):/, '')
+
 export const parseRateOptions = (data: any): RateOption[] => list<RateOption>(data?.options)
 
 /** 상세 상단의 기간별 금리: 단리 옵션이 있으면 단리만, 없으면 복리 옵션을 기간순으로. */

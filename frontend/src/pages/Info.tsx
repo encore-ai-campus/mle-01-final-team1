@@ -19,7 +19,11 @@ export function keyFigure(i: InfoItem) {
   if (i.category === 'policy') return condValue(i, '신청기간') || i.status || ''
   if (i.category === 'loan') return i.conditions.find((c) => /금리/.test(c.label))?.value || i.highlight
   const base = i.conditions.find((c) => c.label.startsWith('기본금리'))
-  return base ? `${base.value} (${base.label.replace(/^기본금리\s*/, '').replace(/[()]/g, '')})` : i.highlight
+  const top = i.conditions.find((c) => c.label.startsWith('최고금리'))
+  if (!base) return i.highlight
+  const term = base.label.replace(/^기본금리\s*/, '').replace(/[()]/g, '')
+  const max = top && top.value !== base.value ? ` · 최고 ${top.value.replace(/^연\s*/, '')}` : ''
+  return `${base.value}${max}${term ? ` (${term})` : ''}`
 }
 
 export default function InfoPage() {
@@ -39,7 +43,7 @@ export default function InfoPage() {
   const total = view?.total ?? 0
   const pages = Math.max(1, Math.ceil(total / PAGE))
   const goPage = (p: number) => { setPage(Math.min(Math.max(1, p), pages)); window.scrollTo({ top: 0 }) }
-  const figHead = cat === 'policy' ? '신청 기간' : cat === 'all' ? '기본금리 · 신청 기간' : cat === 'loan' ? '금리' : '기본금리'
+  const figHead = cat === 'policy' ? '신청 기간' : cat === 'all' ? '금리 · 신청 기간' : cat === 'loan' ? '금리' : '기본 · 최고금리'
 
   return (
     <div className="page">

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { catalogSearchParams, pagerWindow, parseCatalogDetail, parseCatalogPage, termRates } from '../src/data/catalog.ts'
+import { catalogItemId, catalogSearchParams, pagerWindow, parseCatalogDetail, parseCatalogPage, termRates } from '../src/data/catalog.ts'
 import { matchPolicyRule } from '../src/data/policyRule.ts'
 
 test('search params skip defaults and trim the query', () => {
@@ -46,4 +46,10 @@ test('policy rule matching handles merged sido codes and missing rules', () => {
   assert.equal(matchPolicyRule(rule, { age: 40, region: '서울특별시' }).filter((r) => r.m === 'fail').length, 2)
   assert.equal(matchPolicyRule({ ...rule, minAge: null, maxAge: null }, { age: 27, region: '' })[0].m, 'unknown')
   assert.equal(matchPolicyRule(null, { age: 27, region: '서울' })[0].note, '조건 데이터 없음')
+})
+
+test('consultation card ids map to graph ids', () => {
+  assert.equal(catalogItemId('product:fss:saving:0011551:310024'), 'fss:saving:0011551:310024')
+  assert.equal(catalogItemId('policy:20261109005400214804'), '20261109005400214804')
+  assert.equal(catalogItemId('fss:saving:0011551:310024'), 'fss:saving:0011551:310024')
 })
