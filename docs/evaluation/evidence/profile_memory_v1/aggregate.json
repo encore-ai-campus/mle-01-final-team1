@@ -1,0 +1,576 @@
+{
+  "runs": [
+    {
+      "version": "v0",
+      "round": 1,
+      "report": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\v0\\backend\\agent_test\\reports\\profile_agent_live_20261223T055016_643444Z_03db65\\profile_agent",
+      "exit_code": 0,
+      "excluded": false,
+      "log": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\01_v0.log",
+      "model_errors": [],
+      "metrics": {
+        "official": {
+          "passed": 8,
+          "n": 9,
+          "rate": 0.8888888888888888
+        },
+        "diagnostic": {
+          "passed": 50,
+          "n": 51,
+          "rate": 0.9803921568627451
+        },
+        "fallback_calls": 19,
+        "classification_calls": 3,
+        "llm_calls": 22,
+        "total_tokens": 34679,
+        "latency_all": {
+          "n": 52,
+          "mean": 0.48230576923076923,
+          "p95": 2.7378
+        },
+        "latency_unified": {
+          "n": 29,
+          "mean": 0.8544413793103448,
+          "p95": 2.7568
+        }
+      }
+    },
+    {
+      "version": "v1",
+      "round": 1,
+      "report": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\v1\\backend\\agent_test\\reports\\profile_agent_live_20261223T055042_657860Z_67da1d\\profile_agent",
+      "exit_code": 0,
+      "excluded": false,
+      "log": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\02_v1.log",
+      "model_errors": [],
+      "metrics": {
+        "official": {
+          "passed": 8,
+          "n": 9,
+          "rate": 0.8888888888888888
+        },
+        "diagnostic": {
+          "passed": 50,
+          "n": 51,
+          "rate": 0.9803921568627451
+        },
+        "fallback_calls": 17,
+        "classification_calls": 3,
+        "llm_calls": 20,
+        "total_tokens": 31622,
+        "latency_all": {
+          "n": 52,
+          "mean": 0.3944134615384615,
+          "p95": 1.6039
+        },
+        "latency_unified": {
+          "n": 29,
+          "mean": 0.6985379310344828,
+          "p95": 1.623
+        }
+      }
+    },
+    {
+      "version": "v0",
+      "round": 2,
+      "report": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\v0\\backend\\agent_test\\reports\\profile_agent_live_20261223T055104_094755Z_75becd\\profile_agent",
+      "exit_code": 0,
+      "excluded": false,
+      "log": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\03_v0.log",
+      "model_errors": [],
+      "metrics": {
+        "official": {
+          "passed": 8,
+          "n": 9,
+          "rate": 0.8888888888888888
+        },
+        "diagnostic": {
+          "passed": 50,
+          "n": 51,
+          "rate": 0.9803921568627451
+        },
+        "fallback_calls": 19,
+        "classification_calls": 3,
+        "llm_calls": 22,
+        "total_tokens": 34789,
+        "latency_all": {
+          "n": 52,
+          "mean": 0.398625,
+          "p95": 1.5843
+        },
+        "latency_unified": {
+          "n": 29,
+          "mean": 0.7109965517241379,
+          "p95": 2.0326
+        }
+      }
+    },
+    {
+      "version": "v1",
+      "round": 2,
+      "report": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\v1\\backend\\agent_test\\reports\\profile_agent_live_20261223T055125_772636Z_40a601\\profile_agent",
+      "exit_code": 0,
+      "excluded": false,
+      "log": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\04_v1.log",
+      "model_errors": [],
+      "metrics": {
+        "official": {
+          "passed": 8,
+          "n": 9,
+          "rate": 0.8888888888888888
+        },
+        "diagnostic": {
+          "passed": 50,
+          "n": 51,
+          "rate": 0.9803921568627451
+        },
+        "fallback_calls": 17,
+        "classification_calls": 3,
+        "llm_calls": 20,
+        "total_tokens": 31456,
+        "latency_all": {
+          "n": 52,
+          "mean": 0.4162211538461538,
+          "p95": 2.2332
+        },
+        "latency_unified": {
+          "n": 29,
+          "mean": 0.7424310344827586,
+          "p95": 2.295
+        }
+      }
+    },
+    {
+      "version": "v0",
+      "round": 3,
+      "report": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\v0\\backend\\agent_test\\reports\\profile_agent_live_20261223T055148_329811Z_0ee732\\profile_agent",
+      "exit_code": 0,
+      "excluded": false,
+      "log": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\05_v0.log",
+      "model_errors": [],
+      "metrics": {
+        "official": {
+          "passed": 8,
+          "n": 9,
+          "rate": 0.8888888888888888
+        },
+        "diagnostic": {
+          "passed": 50,
+          "n": 51,
+          "rate": 0.9803921568627451
+        },
+        "fallback_calls": 19,
+        "classification_calls": 3,
+        "llm_calls": 22,
+        "total_tokens": 34582,
+        "latency_all": {
+          "n": 52,
+          "mean": 0.3827307692307692,
+          "p95": 1.5158
+        },
+        "latency_unified": {
+          "n": 29,
+          "mean": 0.6825413793103449,
+          "p95": 1.7504
+        }
+      }
+    },
+    {
+      "version": "v1",
+      "round": 3,
+      "report": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\v1\\backend\\agent_test\\reports\\profile_agent_live_20261223T055209_160299Z_a7e1fa\\profile_agent",
+      "exit_code": 0,
+      "excluded": false,
+      "log": "C:\\Users\\Playdata\\AppData\\Local\\Temp\\profile_repeat_20261223_144910_074\\06_v1.log",
+      "model_errors": [],
+      "metrics": {
+        "official": {
+          "passed": 8,
+          "n": 9,
+          "rate": 0.8888888888888888
+        },
+        "diagnostic": {
+          "passed": 50,
+          "n": 51,
+          "rate": 0.9803921568627451
+        },
+        "fallback_calls": 17,
+        "classification_calls": 4,
+        "llm_calls": 21,
+        "total_tokens": 32683,
+        "latency_all": {
+          "n": 52,
+          "mean": 0.39997115384615384,
+          "p95": 1.824
+        },
+        "latency_unified": {
+          "n": 29,
+          "mean": 0.7134275862068965,
+          "p95": 1.8729
+        }
+      }
+    }
+  ],
+  "valid_pairs": 3,
+  "pairs": [
+    {
+      "round": 1,
+      "v0": {
+        "official": {
+          "passed": 8,
+          "n": 9,
+          "rate": 0.8888888888888888
+        },
+        "diagnostic": {
+          "passed": 50,
+          "n": 51,
+          "rate": 0.9803921568627451
+        },
+        "fallback_calls": 19,
+        "classification_calls": 3,
+        "llm_calls": 22,
+        "total_tokens": 34679,
+        "latency_all": {
+          "n": 52,
+          "mean": 0.48230576923076923,
+          "p95": 2.7378
+        },
+        "latency_unified": {
+          "n": 29,
+          "mean": 0.8544413793103448,
+          "p95": 2.7568
+        }
+      },
+      "v1": {
+        "official": {
+          "passed": 8,
+          "n": 9,
+          "rate": 0.8888888888888888
+        },
+        "diagnostic": {
+          "passed": 50,
+          "n": 51,
+          "rate": 0.9803921568627451
+        },
+        "fallback_calls": 17,
+        "classification_calls": 3,
+        "llm_calls": 20,
+        "total_tokens": 31622,
+        "latency_all": {
+          "n": 52,
+          "mean": 0.3944134615384615,
+          "p95": 1.6039
+        },
+        "latency_unified": {
+          "n": 29,
+          "mean": 0.6985379310344828,
+          "p95": 1.623
+        }
+      },
+      "changes_and_regressions": []
+    },
+    {
+      "round": 2,
+      "v0": {
+        "official": {
+          "passed": 8,
+          "n": 9,
+          "rate": 0.8888888888888888
+        },
+        "diagnostic": {
+          "passed": 50,
+          "n": 51,
+          "rate": 0.9803921568627451
+        },
+        "fallback_calls": 19,
+        "classification_calls": 3,
+        "llm_calls": 22,
+        "total_tokens": 34789,
+        "latency_all": {
+          "n": 52,
+          "mean": 0.398625,
+          "p95": 1.5843
+        },
+        "latency_unified": {
+          "n": 29,
+          "mean": 0.7109965517241379,
+          "p95": 2.0326
+        }
+      },
+      "v1": {
+        "official": {
+          "passed": 8,
+          "n": 9,
+          "rate": 0.8888888888888888
+        },
+        "diagnostic": {
+          "passed": 50,
+          "n": 51,
+          "rate": 0.9803921568627451
+        },
+        "fallback_calls": 17,
+        "classification_calls": 3,
+        "llm_calls": 20,
+        "total_tokens": 31456,
+        "latency_all": {
+          "n": 52,
+          "mean": 0.4162211538461538,
+          "p95": 2.2332
+        },
+        "latency_unified": {
+          "n": 29,
+          "mean": 0.7424310344827586,
+          "p95": 2.295
+        }
+      },
+      "changes_and_regressions": []
+    },
+    {
+      "round": 3,
+      "v0": {
+        "official": {
+          "passed": 8,
+          "n": 9,
+          "rate": 0.8888888888888888
+        },
+        "diagnostic": {
+          "passed": 50,
+          "n": 51,
+          "rate": 0.9803921568627451
+        },
+        "fallback_calls": 19,
+        "classification_calls": 3,
+        "llm_calls": 22,
+        "total_tokens": 34582,
+        "latency_all": {
+          "n": 52,
+          "mean": 0.3827307692307692,
+          "p95": 1.5158
+        },
+        "latency_unified": {
+          "n": 29,
+          "mean": 0.6825413793103449,
+          "p95": 1.7504
+        }
+      },
+      "v1": {
+        "official": {
+          "passed": 8,
+          "n": 9,
+          "rate": 0.8888888888888888
+        },
+        "diagnostic": {
+          "passed": 50,
+          "n": 51,
+          "rate": 0.9803921568627451
+        },
+        "fallback_calls": 17,
+        "classification_calls": 4,
+        "llm_calls": 21,
+        "total_tokens": 32683,
+        "latency_all": {
+          "n": 52,
+          "mean": 0.39997115384615384,
+          "p95": 1.824
+        },
+        "latency_unified": {
+          "n": 29,
+          "mean": 0.7134275862068965,
+          "p95": 1.8729
+        }
+      },
+      "changes_and_regressions": []
+    }
+  ],
+  "paired_run_distributions": {
+    "v0": {
+      "official": {
+        "per_run": [
+          0.8888888888888888,
+          0.8888888888888888,
+          0.8888888888888888
+        ],
+        "mean": 0.8888888888888888
+      },
+      "diagnostic": {
+        "per_run": [
+          0.9803921568627451,
+          0.9803921568627451,
+          0.9803921568627451
+        ],
+        "mean": 0.9803921568627451
+      },
+      "fallback_calls": {
+        "per_run": [
+          19,
+          19,
+          19
+        ],
+        "mean": 19,
+        "median": 19
+      },
+      "classification_calls": {
+        "per_run": [
+          3,
+          3,
+          3
+        ],
+        "mean": 3,
+        "median": 3
+      },
+      "llm_calls": {
+        "per_run": [
+          22,
+          22,
+          22
+        ],
+        "mean": 22,
+        "median": 22
+      },
+      "total_tokens": {
+        "per_run": [
+          34679,
+          34789,
+          34582
+        ],
+        "mean": 34683.333333333336,
+        "median": 34679
+      },
+      "latency_all": {
+        "mean": {
+          "per_run": [
+            0.48230576923076923,
+            0.398625,
+            0.3827307692307692
+          ],
+          "mean_of_runs": 0.4212205128205128,
+          "median_of_runs": 0.398625
+        },
+        "p95": {
+          "per_run": [
+            2.7378,
+            1.5843,
+            1.5158
+          ],
+          "mean_of_runs": 1.9459666666666666,
+          "median_of_runs": 1.5843
+        }
+      },
+      "latency_unified": {
+        "mean": {
+          "per_run": [
+            0.8544413793103448,
+            0.7109965517241379,
+            0.6825413793103449
+          ],
+          "mean_of_runs": 0.7493264367816092,
+          "median_of_runs": 0.7109965517241379
+        },
+        "p95": {
+          "per_run": [
+            2.7568,
+            2.0326,
+            1.7504
+          ],
+          "mean_of_runs": 2.1799333333333335,
+          "median_of_runs": 2.0326
+        }
+      }
+    },
+    "v1": {
+      "official": {
+        "per_run": [
+          0.8888888888888888,
+          0.8888888888888888,
+          0.8888888888888888
+        ],
+        "mean": 0.8888888888888888
+      },
+      "diagnostic": {
+        "per_run": [
+          0.9803921568627451,
+          0.9803921568627451,
+          0.9803921568627451
+        ],
+        "mean": 0.9803921568627451
+      },
+      "fallback_calls": {
+        "per_run": [
+          17,
+          17,
+          17
+        ],
+        "mean": 17,
+        "median": 17
+      },
+      "classification_calls": {
+        "per_run": [
+          3,
+          3,
+          4
+        ],
+        "mean": 3.3333333333333335,
+        "median": 3
+      },
+      "llm_calls": {
+        "per_run": [
+          20,
+          20,
+          21
+        ],
+        "mean": 20.333333333333332,
+        "median": 20
+      },
+      "total_tokens": {
+        "per_run": [
+          31622,
+          31456,
+          32683
+        ],
+        "mean": 31920.333333333332,
+        "median": 31622
+      },
+      "latency_all": {
+        "mean": {
+          "per_run": [
+            0.3944134615384615,
+            0.4162211538461538,
+            0.39997115384615384
+          ],
+          "mean_of_runs": 0.4035352564102564,
+          "median_of_runs": 0.39997115384615384
+        },
+        "p95": {
+          "per_run": [
+            1.6039,
+            2.2332,
+            1.824
+          ],
+          "mean_of_runs": 1.8870333333333333,
+          "median_of_runs": 1.824
+        }
+      },
+      "latency_unified": {
+        "mean": {
+          "per_run": [
+            0.6985379310344828,
+            0.7424310344827586,
+            0.7134275862068965
+          ],
+          "mean_of_runs": 0.718132183908046,
+          "median_of_runs": 0.7134275862068965
+        },
+        "p95": {
+          "per_run": [
+            1.623,
+            2.295,
+            1.8729
+          ],
+          "mean_of_runs": 1.9303,
+          "median_of_runs": 1.8729
+        }
+      }
+    }
+  },
+  "note": "p95 uses nearest rank; mean/median of per-run p95 is not pooled p95. 3 runs are descriptive only."
+}
