@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowUp, ChevronRight } from 'lucide-react'
 import { buildSchedule, daysUntil, ddayText, kindLabel } from '../data/schedule'
-import { man, pct, useStore } from '../store'
+import { man, pct, pctLabel, useStore } from '../store'
 import { Notice } from '../components/ui'
 import SavedConsultations from '../components/SavedConsultations'
 
@@ -59,7 +59,7 @@ export default function Home() {
                 <Link to="/goals" key={g.id} className="goal-line">
                   <div><div style={{ fontWeight: 650 }}>{g.name}</div><div className="xs faint">{g.kind}{g.targetDate ? ` · ${g.targetDate.slice(0, 7)}까지` : ''}</div></div>
                   <div><div className="bar"><span style={{ width: `${p}%` }} /></div><div className="xs muted num" style={{ marginTop: 6 }}>{man(g.current)} / {man(g.target)}</div></div>
-                  <div className="num" style={{ textAlign: 'right', fontWeight: 750, fontSize: 18 }}>{p}%</div>
+                  <div className="num" style={{ textAlign: 'right', fontWeight: 750, fontSize: 'var(--fs-title)' }}>{pctLabel(g.current, g.target)}</div>
                 </Link>
               )
             })}

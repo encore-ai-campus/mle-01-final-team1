@@ -5,6 +5,7 @@ from collections import Counter
 from statistics import mean
 
 from ..common.metrics import check
+from .grading_completion import VERSION
 
 ANSWER_STATES = frozenset({'draft_ready', 'partial'})
 NO_ANSWER_STATES = frozenset({'needs_input', 'blocked', 'failed'})
@@ -85,7 +86,7 @@ def delivery_outcome(row):
     return 'ambiguous_expectation'
 
 
-def delivery_breakdown(rows):
+def delivery_breakdown(rows, *, contract_version=None):
     """Summary view: no composite score, no additional execution or Judge calls."""
     outcomes = Counter()
     failures = Counter()
@@ -128,7 +129,7 @@ def delivery_breakdown(rows):
                 judge[key] += obs[key]
         if obs.get('judge_status') in ('review', 'error', 'unavailable'):
             judge['cases_' + obs['judge_status']] += 1
-    return {'contract_version': 'agent_eval.v9_1_composition',
+    return {'contract_version': contract_version or VERSION,
             'delivery_outcomes': dict(outcomes),
             'unexecuted_by_expectation': dict(unexecuted_by_expectation),
             'attempted_expected_answer_cases': attempted_expected_answers,

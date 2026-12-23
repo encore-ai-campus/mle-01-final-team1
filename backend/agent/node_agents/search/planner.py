@@ -7,6 +7,7 @@ the Supervisor. A Supervisor request may carry the user's explicit conditions an
 verified IDs; those are constraints the plan must preserve, never rewritten here.
 """
 from __future__ import annotations
+from http.client import HTTPException
 
 from copy import deepcopy
 from datetime import date
@@ -16,6 +17,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from agent.graph.execution_policy import BudgetExceeded, model_open
+from agent.graph.transport_retry import RetryAllowance, run_transport
 
 from agent.contracts.search_spec import (
     FACT_FIELDS, MODES, POLICY_FIELDS, POLICY_SORT, PRODUCT_FIELDS, PRODUCT_SORT,
@@ -454,6 +456,7 @@ class AutoPlanner:
             self.last_calls += 1
             return urlopen(req, timeout=timeout)
 
+        allowance = RetryAllowance()
         for attempt in range(2):
             context = {'domain': domain, 'question': question}
             if objective and objective.strip() != question.strip():
@@ -472,13 +475,15 @@ class AutoPlanner:
                     'tool_choice': {'type': 'function', 'name': 'build_search_plan'}, 'parallel_tool_calls': False, 'store': False}
             req = Request('https://api.openai.com/v1/responses', data=json.dumps(body, ensure_ascii=False).encode('utf-8'),
                           headers={'Authorization': 'Bearer ' + self.selector.api_key, 'Content-Type': 'application/json'}, method='POST')
-            try:
+            def read():
                 with model_open(req, timeout=self.selector.timeout, role=domain + '_planner',
                                 opener=open_attempt) as response:
                     try:
-                        data = json.load(response)
+                        return json.load(response)
                     except (ValueError, TypeError):
                         raise PlanContractIssue('PLAN_RESPONSE_INVALID_JSON') from None
+            try:
+                data = run_transport(read, role=domain + '_planner', allowance=allowance)
                 usage = data.get('usage') if isinstance(data, dict) else None
                 if isinstance(usage, dict):
                     for k, v in usage.items():
@@ -493,7 +498,7 @@ class AutoPlanner:
                 raise ValueError('PLAN_' + str(exc)) from None
             except HTTPError as exc:
                 raise ValueError('PLAN_OPENAI_HTTP_' + str(exc.code)) from None
-            except (URLError, TimeoutError, OSError):
+            except (URLError, TimeoutError, OSError, HTTPException):
                 raise ValueError('PLAN_OPENAI_CONNECTION_FAILED') from None
             except PlanContractIssue as exc:
                 self.last_error_codes.append(str(exc))

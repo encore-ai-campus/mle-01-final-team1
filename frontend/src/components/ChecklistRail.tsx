@@ -60,10 +60,7 @@ export default function ChecklistRail({ groupIds, fresh }: { groupIds: string[];
         {body}
       </section>
 
-      {/* 좁은 화면: 오른쪽에서 열리는 패널 */}
-      <div className="cl-dock chat-checklist-mobile">
-        <button className="cl-fab" onClick={() => setOpen(true)}><ListChecks size={16} />체크리스트{left > 0 && <span className="cnt">{left}</span>}</button>
-      </div>
+      {/* 좁은 화면: 오른쪽에서 열리는 패널. 여는 버튼은 상담 헤더에 있다(Chat.tsx, finpath:open-checklist). */}
       {open && (
         <div className="cl-panel chat-checklist-mobile" role="dialog" aria-label="이번 상담 체크리스트">
           <header><ListChecks size={16} /><b>이번 상담 체크리스트</b><button className="btn btn-ghost btn-icon btn-sm" style={{ marginLeft: 'auto' }} onClick={() => setOpen(false)} aria-label="닫기"><X size={16} /></button></header>

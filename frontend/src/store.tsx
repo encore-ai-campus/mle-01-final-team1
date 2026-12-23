@@ -238,4 +238,7 @@ export const man = (n: number | null | undefined) => {
   if (Math.abs(v) >= 10_000) return (v / 10_000).toFixed(v % 10_000 === 0 ? 0 : 2).replace(/\.?0+$/, '') + '억원'
   return Math.round(v).toLocaleString('ko-KR') + '만원'
 }
-export const pct = (a: number | null | undefined, b: number | null | undefined) => typeof a === 'number' && typeof b === 'number' && b > 0 ? Math.min(100, Math.round((a / b) * 100)) : 0
+const finite = (n: number | null | undefined): n is number => typeof n === 'number' && Number.isFinite(n)
+export const pct = (a: number | null | undefined, b: number | null | undefined) => finite(a) && finite(b) && b > 0 ? Math.min(100, Math.round((a / b) * 100)) : 0
+/** 값이 비어 있으면 0%로 보이지 않게 '-'로 표시한다. */
+export const pctLabel = (a: number | null | undefined, b: number | null | undefined) => finite(a) && finite(b) && b > 0 ? `${pct(a, b)}%` : '-'

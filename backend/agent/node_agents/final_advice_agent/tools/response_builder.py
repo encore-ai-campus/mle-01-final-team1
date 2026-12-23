@@ -170,6 +170,12 @@ def _section_text(resolved, value, keys, *, field, max_len, title=False,
                 result += ' (' + ' · '.join(caveats) + ')'
         return result
 
+    # Native amount_basis is independent of total/net asset type.
+    if not title:
+        from .presentation_refinements import normalize_attached_basis
+        value = normalize_attached_basis(resolved, value, field=field)
+        from .presentation_refinements import qualify_candidate_assertions
+        value = qualify_candidate_assertions(resolved, value)
     # Only compact validated token text, never hide a failed validation.
     # Same-value references from different scopes remain different tokens.
     if not title:
@@ -447,11 +453,21 @@ def search_outcome_draft(resolved):
         .format(label=labels.get(row['agent'], '상담 항목'))
         for row in resolved.outcomes
     ])
-    return {
+    draft = {
         'summary': '현재 표시할 수 있는 검증된 검색 결과가 없습니다.',
         'sections': [{'title': '검색 결과 안내', 'body': '\n'.join(notices), 'refs': []}],
         'warnings': [],
     }
+    # Preserve question-only conditions in the canonical server notice.
+    # Only a completed, accepted no-match search can use this projection.
+    from .input_conditions import input_catalog
+    from .presentation_refinements import empty_search_summary, verified_empty_search
+    if verified_empty_search(resolved):
+        summary, refs = empty_search_summary(resolved, input_catalog(resolved))
+        if refs:
+            draft['summary'] = summary
+            draft['summary_refs'] = refs
+    return draft
 
 
 def build_advice(resolved, draft, comparison):
@@ -543,8 +559,15 @@ def build_advice(resolved, draft, comparison):
     request_text, request_keys = candidate_request_condition(resolved, visible_summary)
     if request_text:
         request_lead = _section_text(resolved, request_text, request_keys, field='request_condition.summary', max_len=1200, literal_refs=False)
-        if request_lead not in summary and len(request_lead) + len(summary) + 1 <= 1200:
-            summary = request_lead + ' ' + summary
+        if request_lead not in summary:
+            if len(request_lead) + len(summary) + 1 <= 1200:
+                summary = request_lead + ' ' + summary
+            elif any(draft_item(resolved, k)['context'].get('source') == 'request_arithmetic'
+                     for k in request_keys):
+                # A full summary must not drop the deterministic request budget.
+                sections.insert(0, {'title': '요청 자금 조건', 'body': request_lead,
+                                    **_section_refs(resolved, [])})
+                section_keys.insert(0, [])
     lead, lead_keys = summary_addition(resolved, semantic, visible_summary, _section_text)
     if lead and lead not in summary and len(lead) + len(summary) + 1 <= 1200:
         summary = lead + ' ' + summary

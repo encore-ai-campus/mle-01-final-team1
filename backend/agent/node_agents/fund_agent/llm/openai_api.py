@@ -1,5 +1,6 @@
 """Supervisor와 동일한 환경변수 및 Responses API 기반 Tool Calling 어댑터."""
 from __future__ import annotations
+from http.client import HTTPException
 import json
 import os
 from pathlib import Path
@@ -7,6 +8,7 @@ from types import SimpleNamespace
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from agent.graph.execution_policy import model_open, apply_reasoning, env_int
+from agent.graph.transport_retry import run_transport
 
 
 class FundAPIError(RuntimeError):
@@ -49,13 +51,15 @@ class _BoundModel:
         req=Request('https://api.openai.com/v1/responses',
                     data=json.dumps(payload,ensure_ascii=False,separators=(',',':')).encode(),
                     headers={'Authorization':f'Bearer {p._key}','Content-Type':'application/json'},method='POST')
-        p.calls+=1
-        try:
+        def read():
+            p.calls+=1
             with model_open(req,timeout=p.timeout,role='fund',opener=urlopen) as response:
-                raw=json.loads(response.read().decode('utf-8'))
+                return json.loads(response.read().decode('utf-8'))
+        try:
+            raw=run_transport(read,role='fund')
         except HTTPError as exc:
             p.last_error=f'OpenAI HTTP {exc.code}: API 요청 실패';raise FundAPIError(p.last_error) from None
-        except (URLError,TimeoutError,OSError,ValueError):
+        except (URLError,TimeoutError,OSError,HTTPException,ValueError):
             p.last_error='OpenAI API 통신/응답 오류';raise FundAPIError(p.last_error) from None
         if not isinstance(raw,dict):
             p.last_error='OpenAI 응답 형식 오류';raise FundAPIError(p.last_error)

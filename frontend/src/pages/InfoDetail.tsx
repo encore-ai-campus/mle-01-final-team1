@@ -52,7 +52,7 @@ export default function InfoDetail() {
                 {terms.length > 1 && <div className="small muted" style={{ paddingBottom: 4 }}>기간별 기본금리 {terms.map((t) => `${t.term}개월 ${t.base}%`).join(' · ')}</div>}
               </div>
             )}
-            {isPolicy && <p style={{ margin: '14px 0 0', fontSize: 15, lineHeight: 1.65 }}>{item.summary}</p>}
+            {isPolicy && <p style={{ margin: '14px 0 0', fontSize: 'var(--fs-body)', lineHeight: 1.65 }}>{item.summary}</p>}
           </header>
 
           {fromCard && <div style={{ padding: '16px 24px 0' }}><Notice tone="info">상담 결과에서 연결된 화면이에요. 상담에 쓰인 정보로 보여 줘요.</Notice></div>}

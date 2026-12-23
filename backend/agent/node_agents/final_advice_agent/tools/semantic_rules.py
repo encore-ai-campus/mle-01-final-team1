@@ -39,6 +39,8 @@ def m(code, text, *, outputs=(), inputs=(), role='interpretation', mode=None, al
 
 APPROVAL = m('not_approval', '계산 결과는 금융기관의 실제 승인 한도를 뜻하지 않습니다.', role='limitation')
 CONTRACT_RATE = m('not_contract_rate', '실제 가입·약정 금리는 별도로 확인해야 합니다.', role='limitation')
+GROSS_RECEIPT = m('gross_not_net_receipt', '세전 계산액은 실제 세후 수령액을 보장하지 않습니다.',
+                  outputs=('gross_interest_krw', 'gross_maturity_krw'), role='limitation')
 CASH_FLOW = m('cashflow_boundary', '추가 지출이나 소득 변화가 있다면 실제 여유자금은 달라질 수 있습니다.', role='limitation')
 CASHFLOW_INPUTS = ('monthly_net_income_krw', 'monthly_living_expenses_krw', 'monthly_debt_payment_krw')
 
@@ -59,10 +61,10 @@ RULES = {
     'calculate_deposit_allocation': Rule(('principal_krw',), ('deposit_total_krw', 'emergency_reserve_krw'), (
         m('reserve_separation', '예금 원금과 남겨 둘 비상자금을 구분합니다. 실제 비상자금의 즉시 사용 가능성은 별도 확인이 필요합니다.', outputs=('principal_krw',)),)),
     'calculate_deposit_maturity': Rule(('net_maturity_krw', 'gross_maturity_krw'), ('net_interest_krw', 'gross_interest_krw'), (
-        m('maturity_principal_interest', '만기액과 그 안에 포함된 이자는 별개 지표입니다. 원금을 만기액에 다시 더하지 않습니다.', outputs=('net_maturity_krw', 'gross_maturity_krw')), CONTRACT_RATE),
+        m('maturity_principal_interest', '만기액과 그 안에 포함된 이자는 별개 지표입니다. 원금을 만기액에 다시 더하지 않습니다.', outputs=('net_maturity_krw', 'gross_maturity_krw')), CONTRACT_RATE, GROSS_RECEIPT),
         ('term_months', 'annual_rate_pct')),
     'calculate_savings_maturity': Rule(('net_maturity_krw', 'gross_maturity_krw'), ('net_interest_krw', 'gross_interest_krw'), (
-        m('maturity_principal_interest', '만기액에는 납입 원금과 계산된 이자가 포함됩니다. 이자를 만기액에 중복 합산하지 않습니다.', outputs=('net_maturity_krw', 'gross_maturity_krw')), CONTRACT_RATE),
+        m('maturity_principal_interest', '만기액에는 납입 원금과 계산된 이자가 포함됩니다. 이자를 만기액에 중복 합산하지 않습니다.', outputs=('net_maturity_krw', 'gross_maturity_krw')), CONTRACT_RATE, GROSS_RECEIPT),
         ('term_months', 'monthly_contribution_krw', 'annual_rate_pct')),
     'calculate_loan_schedule': Rule(('first_month_payment_krw', 'last_month_payment_krw', 'max_payment_krw'), ('total_interest_krw', 'total_payment_krw'), (
         m('loan_schedule_definition', '월 납입액은 원금 상환과 이자를 포함한 가정 상환액이고 총이자는 상환 원금과 구분되는 비용입니다.', outputs=('first_month_payment_krw', 'last_month_payment_krw', 'total_interest_krw')),

@@ -1,6 +1,7 @@
 """Request-local input conditions, separate from verified result evidence.
 
-I references are display-only input quotations. They never enter the result
+I references are display-only input quotations or explicitly derived request
+budgets. They never enter the result
 resolver inventory, a metric, a comparison row or frontend evidence payload.
 The same catalogue is rebuilt from the same accepted state by Output Guard.
 """
@@ -12,6 +13,7 @@ from collections import defaultdict
 from ..contracts import AdviceContractError
 from .source_text import safe_source_text
 from .goal_targets import goal_label
+from .request_money import augment_request_money, budget_cue, mislabeled_budget
 from .calculation_inputs import (EXTRA_FIELDS, NESTED_FIELDS, fair_fields, format_value,
                                  label_for_input, numeric, path_text)
 
@@ -95,6 +97,7 @@ def collect_input_conditions(resolved):
             'field': field, 'value': value, 'source_run_id': run_id, 'calculation_tool': tool,
             'source_path': path, 'position_kind': position_kind, 'position_index': position_index, 'label': label,
         }}
+        return key
 
     question = resolved.question or ''
     for match in _QUESTION_SPAN.finditer(question):
@@ -164,8 +167,8 @@ def collect_input_conditions(resolved):
         formatted = _format(value.value, unit)
         if formatted is None:
             continue
-        prefix = ('시나리오 ' + scenario_labels[sid] + '의 ' if sid in scenario_labels else '') + '계산 입력 '
-        add('calculation_input', role, formatted, prefix + label + ' ' + formatted,
+        prefix = '시나리오 ' + scenario_labels[sid] + '의 ' if sid in scenario_labels else ''
+        add('calculation_input', role, formatted, prefix + label + ' ' + formatted + ' (계산 입력)',
             sid=sid, task_id=tid, alias=alias, field=value.field, value=value.value, run_id=run, tool=tool,
             path=path_text(value.path), position_kind=value.position_kind, position_index=value.position_index, label=label)
         if value.position_kind and value.position_index is not None:
@@ -183,6 +186,7 @@ def collect_input_conditions(resolved):
                         if isinstance(identity, str) and identity:
                             item['internal']['position_identity'] = position_ids.setdefault(identity, len(position_ids) + 1)
                         break
+    augment_request_money(resolved, catalog, add)
     return catalog
 
 
@@ -322,6 +326,17 @@ def _collective_prefix(resolved, prefix):
                    for key in re.findall(r'\[\[(I[0-9]{4})(?::v)?\]\]', tail))
 
 
+def collective_input_scope(resolved, prefix, suffix=''):
+    """Recognize a common input only from an explicit nearby collective role."""
+    if _collective_prefix(resolved, prefix):
+        return True
+    tail = re.split(r'[.!?。！？\n;]', suffix, maxsplit=1)[0]
+    # A following contrast or another sentence cannot establish common scope.
+    if not re.match(r'^\s*(?:은|는|이|가)\s*(?:두|세|모든|전체|양쪽|공통|동일한|같은)', tail):
+        return False
+    return _collective_prefix(resolved, tail)
+
+
 def context_view(resolved):
     """One value/role/path for a shared input, with all original member IDs."""
     catalog = input_catalog(resolved)
@@ -336,7 +351,8 @@ def context_view(resolved):
         entry = {'ref': key, 'value_text': c['literal'], **{
             name: c[name] for name in ('source', 'role', 'scenario_id', 'source_task_id',
                                       'calculation_alias', 'field', 'source_run_id', 'calculation_tool', 'source_path',
-                                      'position_kind', 'position_index', 'label') if c.get(name) is not None}}
+                                      'position_kind', 'position_index', 'label', 'semantic_field', 'unit',
+                                      'operation', 'derived_from') if c.get(name) is not None}}
         if group:
             # ref remains a real I key. members supplies every original ID;
             # local branch attribution must select that branch's member.
@@ -682,6 +698,49 @@ _USER_SUFFIX = re.compile(
 )
 
 
+
+# Computed M values are not direct user statements. Match only a direct source
+# prefix and an exact metric label (not a clause such as '말씀하신 조건에 따라').
+_RESULT_USER_ATTRIBUTION = re.compile(
+    r'(?P<source>' + _USER_SOURCE + r')\s*(?P<label>[가-힣 ]{0,70}?)\s*'
+    r'\[\[(?P<ref>M[0-9]{4})(?::v)?\]\]'
+)
+
+
+_RESULT_USER_SUFFIX = re.compile(
+    r'\[\[(?P<ref>M[0-9]{4})(?::v)?\]\]\s*(?:은|는|이|가)\s*'
+    r'(?P<source>' + _USER_SOURCE + r')\s*(?:값|수치|금액|결과|전망치)'
+    r'(?=\s*(?:입니다|이고|이며|입니다만|[.!?。！？]|$))'
+)
+
+
+def _computed_attributions(resolved, value):
+    from .metric_display import metric_label
+    for match in _RESULT_USER_ATTRIBUTION.finditer(value):
+        item = resolved.items.get(match['ref'])
+        if (not item or item['kind'] != 'M' or item['payload'].get('candidate_id')
+                or item['payload'].get('value_kind') not in ('assumed', 'estimated')
+                or not item['internal'].get('tool')):
+            continue
+        labels = (metric_label(item), '계산 결과', '예상 결과', '전망치', '결과')
+        label = match['label'].strip()
+        if not label or any(label == name + ending for name in labels for ending in ('', '은', '는', '이', '가')):
+            yield match
+    for match in _RESULT_USER_SUFFIX.finditer(value):
+        item = resolved.items.get(match['ref'])
+        if (item and item['kind'] == 'M' and not item['payload'].get('candidate_id')
+                and item['payload'].get('value_kind') in ('assumed', 'estimated')
+                and item['internal'].get('tool')):
+            yield match
+
+
+def _repair_computed_attribution(resolved, value):
+    matches = sorted(_computed_attributions(resolved, value), key=lambda m: m.start('source'), reverse=True)
+    for match in matches:
+        value = value[:match.start('source')] + '입력 조건으로 계산한' + value[match.end('source'):]
+    return value
+
+
 def repair_input_attribution(resolved, value):
     """Only correct explicit false user-source prefixes of declared I tokens.
 
@@ -692,13 +751,25 @@ def repair_input_attribution(resolved, value):
         item = input_catalog(resolved).get(match.group(1))
         if not item or item['context']['source'] == 'user_question':
             return match.group()
-        origin = '시나리오에 설정한' if item['context']['source'] == 'scenario' else '계산에 사용한'
+        origin = {'scenario': '시나리오에 설정한', 'request_arithmetic': '질문 금액으로 산출한'}.get(
+            item['context']['source'], '계산에 사용한')
         return re.sub(_USER_SOURCE, origin, match.group(), count=1)
-    return _USER_ATTRIBUTION.sub(replace, value)
+    return _repair_computed_attribution(resolved, _USER_ATTRIBUTION.sub(replace, value))
 
 
 def validate_input_usage(resolved, value, *, field):
     """Reject explicit input-as-result, false provenance and scope mismatch."""
+    bad_budget = mislabeled_budget(value, input_catalog(resolved))
+    if bad_budget:
+        raise AdviceContractError('INPUT_USED_AS_RESULT', details={
+            'field': field, 'reason': 'request_budget_is_not_approval_or_fund_result',
+            'reference': bad_budget,
+        })
+    for attribution in _computed_attributions(resolved, value):
+        raise AdviceContractError('INPUT_PROVENANCE_MISMATCH', details={
+            'field': field, 'reason': 'computed_result_is_not_user_statement',
+            'reference': attribution['ref'],
+        })
     for attribution in (*_USER_ATTRIBUTION.finditer(value), *_USER_SUFFIX.finditer(value)):
         item = input_catalog(resolved).get(attribution.group(1))
         if item and item['context']['source'] != 'user_question':
@@ -714,7 +785,7 @@ def validate_input_usage(resolved, value, *, field):
                 continue
             prefix = re.split(r'[.!?。！？\n;]', value[:match.start()])[-1]
             # Do not treat a following branch-specific contrast as common.
-            if (_collective_prefix(resolved, prefix)
+            if (collective_input_scope(resolved, prefix, value[match.end():])
                     and not item['context'].get('common_refs')):
                 raise AdviceContractError('INPUT_SCOPE_MISMATCH', details={
                     'field': field, 'reason': 'input_not_verified_common', 'reference': match.group(1)})
@@ -764,6 +835,9 @@ def candidate_request_condition(resolved, visible_summary):
     The template binding is authoritative. Ambiguous several monthly amounts
     or another kind of consultation are left to the normal answer.
     """
+    cue, keys = budget_cue(input_catalog(resolved), visible_summary)
+    if cue:
+        return cue, keys
     templates = {e.get('template_id') for b in getattr(resolved, 'advice_hierarchy', {}).get('branches', [])
                  for e in b.get('evaluations', []) if e.get('binding') in ('direct_stage', 'explicit')}
     if resolved.scenarios or not templates.intersection(('saving_recommendation', 'maintain_and_add')):
@@ -777,3 +851,297 @@ def candidate_request_condition(resolved, visible_summary):
     key = monthly[0]
     prefix = '기존 계약을 유지하려는 요청이며, ' if 'maintain_and_add' in templates else ''
     return prefix + '질문에서 제시한 [[' + key + ':v]]의 저축 예산에 맞는 납입 조건을 확인해야 합니다.', [key]
+
+# Recovery-only typed condition grammar. A literal is never matched to a
+# computed metric, a candidate or a different calculation based on value alone.
+# Unlike _CONDITION_VALUE, punctuation after a complete unit is permitted.
+_RECOVERY_VALUE = re.compile(r'(?<![\d.,+\-])' + _CONDITION_VALUE.pattern.removesuffix(r'(?![\d.,])') + r'(?![\dpP])')
+_RECOVERY_SPLIT = re.compile(r'(;[ \t]*|,[ \t]+|\n+|(?<=[.!?。！？])\s+)')
+_RECOVERY_FRAME = re.compile(r'계산\s*(?:입력|조건)|가정|조건|납입|저축|적립|적금|예금|금리|단리|복리|전망\s*기간|계산\s*기간|가입\s*기간')
+_RECOVERY_LIMIT = re.compile(r'실제\s*(?:적용|수령|지급|금리|가입|승인)|확정|보장|(?:납입|가입|신청|지원|상환)\s*가능|(?:이상|이하|초과|미만|부터|까지|정도)\s*$')
+_RECOVERY_RESULT = re.compile(r'(?:예상|계산된|확정|실제)\s*(?:총\s*자산|순\s*자산|만기액|수익|이자|지원액|수령액)|(?:승인|지급|수령)\s*(?:금액|한도|가능)|(?:더\s*)?(?:많|높|적|낮)\s*(?:습니다|다)|(?:최적|최우선|유일하게)')
+_RECOVERY_MONTH = re.compile(r'(?<!\w)(?:월\s*(?:납입액|저축액|적금액)|월말(?:에)?|월초(?:에)?|매달(?:\s*말|\s*초)?|매월(?:\s*말|\s*초)?|월)\s*(?:은|는|이|가|[:：=])?\s*$')
+_RECOVERY_RATE = re.compile(r'(?<!\w)(?:연(?:\s*금리|\s*이율)?|금리|이율)\s*(?:은|는|이|가|[:：=])?\s*$')
+_RECOVERY_PERIOD = re.compile(r'(?<!\w)(?P<label>전망\s*기간|목표\s*계산\s*기간|계산\s*기간|가입\s*기간|상환\s*기간|기간)\s*(?:은|는|이|가|[:：=])?\s*$')
+_RECOVERY_MONTH_FIELDS = frozenset(('monthly_contribution_krw', 'new_savings_monthly_contribution_krw'))
+_RECOVERY_RATE_FIELDS = frozenset(('annual_rate_pct', 'new_savings_annual_rate_pct', 'new_deposit_annual_rate_pct',
+                                   'loan_annual_rate_pct', 'new_loan_annual_rate_pct'))
+
+
+def _recovery_sids(resolved, clause):
+    """Only explicit, known branch labels, including declared scenario tokens."""
+    from .reference_forms import TOKEN
+    names = set()
+    for scenario in resolved.scenarios:
+        label = scenario.get('label')
+        if _label_ok(label) and re.search(r'(?<!\w)' + re.escape(label)
+                                          + r'(?=$|[^\w]|(?:안|쪽|의|은|는|이|가|을|를|에서는))', clause):
+            names.add(scenario['id'])
+    catalog = input_catalog(resolved)
+    for key in TOKEN.findall(clause):
+        c = catalog.get(key, {}).get('context', {})
+        if c.get('role') == 'scenario_label' and c.get('scenario_id') is not None:
+            names.add(c['scenario_id'])
+    return names
+
+
+def _recovery_specs(clause, *, condition_list=False):
+    """Yield typed input spans with exact role hints, or fail closed per span.
+
+    A generic duration can have several semantic roles. It is not resolved by
+    numeric equality: the binding step requires one role/scope (or one proven
+    common group). No raw financial outputs are accepted here.
+    """
+    bare_duration = bool(condition_list and re.fullmatch(r'\s*\d{1,3}\s*(?:개월|년)\s*[.。]?\s*', clause))
+    if (not _RECOVERY_FRAME.search(clause) and not bare_duration) or _RECOVERY_LIMIT.search(clause):
+        return []
+    specs = []
+    for match in _RECOVERY_VALUE.finditer(clause):
+        prefix, suffix = clause[:match.start()], clause[match.end():]
+        if re.match(r'\s*(?:이상|이하|초과|미만|부터|까지|정도|대(?!출)|/)', suffix):
+            continue
+        n = numeric(match['n'].replace(',', ''))
+        if n is None or n < 0:
+            continue
+        unit, scale, fields, timing, start = match['unit'], match['scale'], (), None, match.start()
+        if unit == '원':
+            label = _RECOVERY_MONTH.search(prefix)
+            if not label or not re.search(r'납입|저축|적립|적금', clause):
+                continue
+            if re.search(r'상환|지원|지급|수령|급여|소득|생활비|수익|이자|만기', prefix[label.start():] + suffix[:14]):
+                continue
+            n *= {None: 1, '천': 1000, '만': 10000, '억': 100000000}[scale]
+            fields = _RECOVERY_MONTH_FIELDS
+            phrase = label.group()
+            if '월말' in phrase or re.search(r'매(?:달|월)\s*말', phrase):
+                timing = 'end'
+            elif '월초' in phrase or re.search(r'매(?:달|월)\s*초', phrase):
+                timing = 'beginning'
+            elif phrase.strip() in ('월', '매달', '매월'):
+                start = label.start()
+            typed_unit = 'KRW'
+        elif unit == '%' and not scale:
+            label = _RECOVERY_RATE.search(prefix)
+            if not label or re.search(r'최고|최저|실제|적용|확정|우대|기본|자료상|공시|약정', prefix[max(0, label.start() - 12):label.start()]):
+                continue
+            fields = _RECOVERY_RATE_FIELDS
+            if re.search(r'적금|예금|저축|납입', clause) and not re.search(r'대출|상환', clause):
+                fields = fields - {'loan_annual_rate_pct', 'new_loan_annual_rate_pct'}
+            elif re.search(r'대출|상환', clause) and not re.search(r'적금|예금|저축', clause):
+                fields = fields & {'loan_annual_rate_pct', 'new_loan_annual_rate_pct', 'annual_rate_pct'}
+            if label.group().strip() == '연':
+                start = label.start()
+            typed_unit = '%'
+        elif unit in ('개월', '년') and not scale:
+            label = _RECOVERY_PERIOD.search(prefix)
+            role = re.sub(r'\s+', '', label['label']) if label else ''
+            if unit == '년':
+                n *= 12
+            if n != n.to_integral_value() or not 0 < n <= 1200:
+                continue
+            if role == '전망기간' or re.match(r'\s*(?:뒤|후)', suffix):
+                fields = ('horizon_months',)
+            elif role == '목표계산기간':
+                fields = ('months', 'target_period_months')
+            elif role == '가입기간':
+                fields = ('term_months', 'new_savings_term_months', 'new_deposit_term_months')
+            elif role == '상환기간':
+                fields = ('loan_term_months', 'new_loan_term_months')
+            elif bare_duration or role in ('기간', '계산기간') or re.match(r'\s*(?:동안|간)', suffix):
+                fields = ('horizon_months', 'months', 'term_months', 'target_period_months',
+                          'new_savings_term_months', 'new_deposit_term_months', 'loan_term_months', 'new_loan_term_months')
+            else:
+                continue
+            typed_unit = 'month'
+        else:
+            continue
+        specs.append((start, match.end(), frozenset(fields), typed_unit, n, timing))
+    return specs
+
+
+def _recovery_candidates(resolved, keys, clause, spec, *, declared_only=False):
+    from .reference_forms import TOKEN
+    _, _, fields, unit, _, _ = spec
+    catalog = input_catalog(resolved)
+    scopes = _declared_calculation_scopes(resolved, keys)
+    explicit = _recovery_sids(resolved, clause)
+    local_keys = TOKEN.findall(clause)
+    if any(k not in keys for k in local_keys):
+        return [], set(), False
+    local = _declared_calculation_scopes(resolved, local_keys)
+    common = common_claim(clause) and not explicit
+    if not scopes or len(explicit) > 1 or (explicit and common_claim(clause)):
+        return [], set(), False
+    if explicit:
+        scopes = {s for s in scopes if s[3] in explicit}
+        if not local <= scopes:
+            return [], set(), False
+    elif local and not common:
+        if not local <= scopes:
+            return [], set(), False
+        scopes = local
+    shared_input_groups(resolved)
+    candidates = [k for k, item in catalog.items()
+                  if (not declared_only or k in keys) and calculation_scope(item) in scopes
+                  and item['context'].get('field') in fields
+                  and _FIELDS.get(item['context'].get('field'), (None, None))[1] == unit]
+    return candidates, scopes, common
+
+
+def _recovery_value_matches(resolved, key, spec):
+    _, _, _, _, value, timing = spec
+    c = input_catalog(resolved)[key]['context']
+    return numeric(c.get('value')) == value and _matches_native_timing(resolved, key, timing)
+
+
+def _recovery_choice(resolved, keys, clause, spec):
+    candidates, scopes, common = _recovery_candidates(resolved, keys, clause, spec)
+    if len(scopes) == 1 and not common and len(candidates) == 1:
+        key = candidates[0]
+        return key if _recovery_value_matches(resolved, key, spec) else None
+    if not common or not candidates:
+        return None
+    catalog = input_catalog(resolved)
+    groups = {tuple(catalog[k]['context'].get('common_refs', ())) for k in candidates}
+    if len(groups) != 1 or not next(iter(groups)):
+        return None
+    group = next(iter(groups))
+    group_scopes = {calculation_scope(catalog[k]) for k in group}
+    # Every named scenario must have a proved member; no common-by-value.
+    if (not scopes <= group_scopes or {s[3] for s in group_scopes} != {s['id'] for s in resolved.scenarios}
+            or not set(candidates) <= set(group) or not all(_recovery_value_matches(resolved, k, spec) for k in group)):
+        return None
+    return group[0]
+
+
+def bind_scoped_condition_literals(resolved, value, keys):
+    """Repair only explicit typed condition clauses within the declared scope."""
+    if not isinstance(value, str) or not keys or not re.search(r'\d', value):
+        return value, []
+    from .reference_forms import TOKEN
+    if any(k not in keys for k in TOKEN.findall(value)):
+        return value, []
+    parts, used = _RECOVERY_SPLIT.split(value), []
+    for index in range(0, len(parts), 2):
+        clause = parts[index]
+        if _RECOVERY_RESULT.search(clause):
+            continue
+        replacements = []
+        for spec in _recovery_specs(clause):
+            key = _recovery_choice(resolved, keys, clause, spec)
+            if key:
+                replacements.append((spec[0], spec[1], key))
+                used.append(key)
+        for start, end, key in reversed(replacements):
+            clause = clause[:start] + '[[' + key + ':v]]' + clause[end:]
+        parts[index] = clause
+    return ''.join(parts), list(dict.fromkeys(used))
+
+
+def scoped_condition_conflict(resolved, value, keys):
+    """Do not let the older question-literal binder mask a branch mismatch."""
+    if len(resolved.scenarios) < 2 or not isinstance(value, str):
+        return False
+    for clause in _RECOVERY_SPLIT.split(value)[::2]:
+        if not _recovery_sids(resolved, clause):
+            continue
+        for spec in _recovery_specs(clause):
+            candidates, scopes, _ = _recovery_candidates(resolved, keys, clause, spec)
+            if scopes and candidates and not any(_recovery_value_matches(resolved, k, spec) for k in candidates):
+                return True
+    return False
+
+
+def rebuild_declared_conditions(resolved, value, keys):
+    """A damaged condition list may be replaced, not reinterpreted.
+
+    Only native inputs owned by already-declared calculation scopes and an independently compiled core
+    semantic contract can be narrated. Every raw number must be a typed input
+    in that verified inventory; no raw text or inferred branch assignment is
+    retained. A missing/false result, arbitrary number, URL or unknown token
+    cannot qualify. The ordinary builder validates the resulting field again.
+    """
+    from .reference_forms import TOKEN
+    from .semantic_contract import metric_scope
+    from .source_text import RAW_LINK
+    if (not isinstance(value, str) or RAW_LINK.search(value) or '<' in value or '>' in value
+            or not _RECOVERY_FRAME.search(value) or _RECOVERY_RESULT.search(value)):
+        return None, []
+    catalog = input_catalog(resolved)
+    if any(k not in keys or k not in catalog for k in TOKEN.findall(value)):
+        return None, []
+    contract = getattr(resolved, 'semantic_contract', None)
+    primary = getattr(contract, 'primary', ())
+    core_scopes = {metric_scope(resolved.items[k]) for k in primary
+                   if k in resolved.items and resolved.items[k]['kind'] == 'M'
+                   and calculation_scope(resolved.items[k]) is not None}
+    if not core_scopes:
+        return None, []
+    # M/D declarations establish native calculation ownership just as an I
+    # declaration does. Without them, use only the original declared I refs.
+    has_result_scope = any(k in resolved.items and resolved.items[k]['kind'] in ('M', 'D') for k in keys)
+    selected = []
+    parts = _RECOVERY_SPLIT.split(value)
+    condition_list = False
+    for clause in parts[::2]:
+        # A bare duration after an explicitly framed condition list has no
+        # inferred role. It may only be reconstructed from declared inputs.
+        condition_list = condition_list or bool(_RECOVERY_FRAME.search(clause))
+        # Remove reference IDs only for numeric residue checks, not for scope.
+        raw = TOKEN.sub('참조', clause)
+        if not re.search(r'\d', raw):
+            continue
+        if _RECOVERY_LIMIT.search(clause):
+            return None, []
+        spans = _recovery_specs(clause, condition_list=condition_list)
+        residue = clause
+        for spec in reversed(spans):
+            candidates, scopes, common = _recovery_candidates(resolved, keys, clause, spec, declared_only=not has_result_scope)
+            matches = [k for k in candidates if calculation_scope(catalog[k]) in core_scopes
+                       and _recovery_value_matches(resolved, k, spec)]
+            if not matches:
+                return None, []
+            if common:
+                # The original text may not distinguish a shared horizon from
+                # a shared product term. Re-express only proved common input
+                # groups, never choose a representative based on value alone.
+                valid = []
+                for key in matches:
+                    group = catalog[key]['context'].get('common_refs', ())
+                    group_scopes = {calculation_scope(catalog[k]) for k in group}
+                    if (group and scopes <= group_scopes
+                            and {s[3] for s in group_scopes} == {s['id'] for s in resolved.scenarios}
+                            and all(_recovery_value_matches(resolved, k, spec) for k in group)):
+                        valid.append(key)
+                if not valid:
+                    return None, []
+                matches = valid
+            # Rebuild the original declared input roles individually. In a
+            # mixed section, no value is attached to a guessed branch.
+            if not common:
+                relevant = [k for k in candidates if calculation_scope(catalog[k]) in core_scopes]
+                if {calculation_scope(catalog[k]) for k in relevant} != scopes:
+                    return None, []
+                # If a role is ambiguous, narrate each verified role, not just
+                # whichever happens to share the raw amount.
+                selected.extend(relevant)
+            else:
+                selected.extend(matches)
+            residue = residue[:spec[0]] + residue[spec[1]:]
+        if re.search(r'\d', TOKEN.sub('참조', residue)):
+            return None, []
+    # Preserve independently typed input quotations already present, too.
+    # Their contextual renderer retains the original source; never promote a
+    # scenario assumption or user statement into a native calculation result.
+    for key in TOKEN.findall(value):
+        item = catalog[key]
+        if item['context'].get('source') == 'calculation_input':
+            if calculation_scope(item) not in core_scopes:
+                return None, []
+        elif item['context'].get('source') not in ('user_question', 'scenario', 'request_arithmetic'):
+            return None, []
+        selected.append(key)
+    selected = list(dict.fromkeys(selected))
+    if not selected or len(selected) > 16:
+        return None, []
+    return '\n'.join('- [[' + key + ']]입니다.' for key in selected), selected
