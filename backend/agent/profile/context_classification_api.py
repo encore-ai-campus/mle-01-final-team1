@@ -3,8 +3,10 @@ import os
 
 from pathlib import Path
 from typing import Any
+from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+from agent.graph.transport_retry import run_transport
 
 from agent.graph.execution_policy import (
     BudgetExceeded,
@@ -221,19 +223,18 @@ class OpenAIContextClassifier:
             method="POST",
         )
 
-        try:
+        def read():
             with model_open(
                 http_request,
                 timeout=self.timeout,
                 role="profile_classification",
                 opener=urlopen,
             ) as response:
-
                 self.calls += 1
+                return json.loads(response.read().decode("utf-8"))
 
-                raw = json.loads(
-                    response.read().decode("utf-8")
-                )
+        try:
+            raw = run_transport(read, role="profile_classification", budget=budget)
 
         except BudgetExceeded:
             budget.note(
@@ -258,6 +259,7 @@ class OpenAIContextClassifier:
             URLError,
             TimeoutError,
             OSError,
+            HTTPException,
             ValueError,
         ):
             budget.note(

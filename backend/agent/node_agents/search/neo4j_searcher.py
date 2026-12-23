@@ -574,10 +574,25 @@ class Neo4jSearcher:
         _env(); key=os.getenv('OPENAI_API_KEY','').strip()
         if not key: raise LiveSearchError('OPENAI_API_KEY_MISSING')
         req=Request('https://api.openai.com/v1/embeddings', data=json.dumps({'model':EMBEDDING_MODEL,'input':text,'dimensions':DIMENSIONS},ensure_ascii=False).encode(),headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},method='POST')
+        from http.client import HTTPException
+        from agent.graph.execution_policy import BudgetExceeded, current_budget, measured
+        from agent.graph.transport_retry import run_transport
+        budget = current_budget()
+        def read():
+            timeout = 45
+            if budget is not None:
+                remaining = budget.planning_capacity()['work_seconds']
+                if remaining < 1:
+                    raise BudgetExceeded('WORK_BUDGET_RESERVED')
+                timeout = min(timeout, remaining)
+            with measured(budget, 'embedding.policy'):
+                with urlopen(req,timeout=timeout) as r:
+                    return json.load(r)
         try:
-            with urlopen(req,timeout=45) as r: raw=json.load(r)
+            raw = run_transport(read, role='policy_embedding', budget=budget, counts_llm=False)
+        except BudgetExceeded: raise LiveSearchError('EMBEDDING_BUDGET_UNAVAILABLE') from None
         except HTTPError as exc: raise LiveSearchError('EMBEDDING_HTTP_'+str(exc.code)) from None
-        except (OSError,TimeoutError): raise LiveSearchError('EMBEDDING_CONNECTION_FAILED') from None
+        except (OSError,TimeoutError,HTTPException): raise LiveSearchError('EMBEDDING_CONNECTION_FAILED') from None
         except (ValueError,TypeError): raise LiveSearchError('EMBEDDING_RESPONSE_INVALID') from None
         if not isinstance(raw,dict): raise LiveSearchError('EMBEDDING_RESPONSE_INVALID')
         if raw.get('model')!=EMBEDDING_MODEL: raise LiveSearchError('EMBEDDING_MODEL_MISMATCH')
