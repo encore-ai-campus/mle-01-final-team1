@@ -158,7 +158,15 @@ class _Session:
 
     def commit(self,question,result,response,*,partial_answers=None):
         report=result.get('workflow_report') or {}
-        if report.get('status')=='waiting_for_user' or result.get('phase')=='waiting_for_user':
+        from agent.profile.explicit_registration import NONBLOCKING_ACTIONS
+        # A contract suggestion uses the existing optional approval store, not
+        # the blocking scalar approval/clarification continuation. The result
+        # is still awaiting user confirmation, never a verified advice result.
+        nonblocking_profile = (report.get('status') == 'waiting_for_user'
+                               and report.get('profile_action') in NONBLOCKING_ACTIONS
+                               and not any(q.get('status') == 'pending' for q in result.get('pending_input') or [])
+                               and not any(result.get(k) for k in ('basic_profile_changes', 'financial_profile_changes', 'execution_plan')))
+        if not nonblocking_profile and (report.get('status')=='waiting_for_user' or result.get('phase')=='waiting_for_user'):
             saved={k:deepcopy(result[k]) for k in ('intent','scenario_state','execution_plan','pending_input','consultation_context','basic_profile_changes','financial_profile_changes') if k in result}
             from agent.consultation.resume_search import snapshot
             cached=snapshot(result)

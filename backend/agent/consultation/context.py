@@ -90,6 +90,8 @@ def canonical(field):
 
 def field_info(field):
     key=canonical(field)
+    if key == 'profile_update_statement':
+        return ('프로필 저장 요청 전체', 'text')
     if key in FIELDS: return FIELDS[key]
     last=key.rsplit('.',1)[-1]
     if last.endswith('_krw'): return (field,'money')
