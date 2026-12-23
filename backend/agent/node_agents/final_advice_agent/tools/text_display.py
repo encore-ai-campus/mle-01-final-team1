@@ -6,7 +6,8 @@ import re
 from .metric_display import attached_metric_labels, metric_label, render_metric
 from .source_text import LABELS, safe_source_text
 from .goal_targets import goal_label, goal_qualified_label, goal_named_in_prefix
-from .reference_forms import compact_requested, input_expression, difference_expression
+from .reference_forms import TOKEN, compact_requested, input_expression, difference_expression
+from .reference_semantics import normalize_input_surface, shared_candidate_term
 from .presentation_refinements import (deduplicate_candidate_prefix, render_directional_sentences,
                                        compact_adjacent_candidate_tokens, inline_request_expression,
                                        request_prefix_with_origin)
@@ -84,7 +85,100 @@ def particle_for(value, particle):
     return pair[0] if jong and not (pair[0] == '으로' and jong == 8) else pair[1]
 
 
-def render_reference_text(value, token_pattern, resolved, lookup, render, format_number, *, title=False):
+def _explicit_candidate_owners(resolved, text):
+    """Find actual native C mentions, not guessed subject or shared amounts."""
+    owners = {key for key in TOKEN.findall(text)
+              if key in resolved.items and resolved.items[key]['kind'] == 'C'}
+    for key, candidate in resolved.items.items():
+        if candidate['kind'] != 'C':
+            continue
+        name = candidate['context'].get('name')
+        if not name:
+            continue
+        # Whole name or a name with an immediately attached Korean particle.
+        if re.search(r'(?<!\w)' + re.escape(name)
+                     + r'(?=$|[^\w]|(?:은|는|이|가|을|를|의|과|와|도|만)(?=$|[^\w]))', text):
+            owners.add(key)
+    return owners
+
+
+def candidate_metric_expression(resolved, item, prefix, replacement, *, owner_title=''):
+    """Multi-candidate values need an unambiguous owner in their own clause."""
+    owner = item.get('internal', {}).get('candidate_key')
+    candidate = resolved.items.get(owner)
+    if not candidate or candidate['kind'] != 'C' or not item['payload'].get('candidate_id'):
+        return replacement
+    if sum(row['kind'] == 'C' for row in resolved.items.values()) < 2:
+        return replacement
+    if shared_candidate_term(resolved, item, prefix):
+        return replacement
+    name = candidate['context']['name']
+    local = _explicit_candidate_owners(resolved, prefix)
+    owned = local == {owner} or (not local and _explicit_candidate_owners(resolved, owner_title) == {owner})
+    native_prefix = name + '의 '
+    if owned:
+        return replacement[len(native_prefix):] if replacement.startswith(native_prefix) else replacement
+    if replacement.startswith(native_prefix) or replacement.startswith(name + ' — '):
+        return replacement
+    return native_prefix + replacement
+
+
+def attached_source_expression(resolved, item, prefix, replacement, *, clause=''):
+    """Keep the native target and field once, only at an exact adjacent role."""
+    if item['kind'] == 'F' and 'rate_option' not in item['internal']:
+        target, label = fact_target(item), fact_label(item)
+    elif item['kind'] == 'T':
+        target, label = item['payload'].get('candidate_name'), item['payload'].get('label')
+    else:
+        return prefix, replacement
+    if not target or not label or not replacement.startswith(target + ' — ' + label + ': '):
+        return prefix, replacement
+    target_pattern = r'(?<!\w)' + re.escape(target)
+    label_pattern = re.escape(label) + r'\s*(?:은|는|이|가|[:：=])?\s*$'
+    if item['kind'] == 'T':
+        owner = item['internal'].get('candidate_key')
+        native = resolved.items.get(owner, {})
+        if native.get('kind') == 'C' and native['context'].get('name') == target:
+            owner_pattern = r'\[\[' + re.escape(owner) + r'(?::v)?\]\]'
+            if re.search(owner_pattern + r'\s*(?:의\s*)?' + label_pattern, clause):
+                return prefix, replacement[len(target + ' — ' + label + ': '):]
+            if re.search(owner_pattern + r'\s*(?:의\s*)?$', clause):
+                return prefix, replacement[len(target + ' — '):]
+    if re.search(target_pattern + r'\s*(?:의\s*)?' + label_pattern, prefix):
+        return prefix, replacement[len(target + ' — ' + label + ': '):]
+    from .delivery_policy import exact_role_tail
+    if exact_role_tail(prefix, (target,)):
+        return prefix, replacement[len(target + ' — '):]
+    # A bare field label at the start of a clause has no other subject.
+    # Insert the exact owner before that label, rather than deleting provenance.
+    bare = re.fullmatch(r'(?P<indent>\s*(?:[-•]\s*)?)' + label_pattern, prefix)
+    if bare:
+        return (bare['indent'] + target + '의 ' + prefix[len(bare['indent']):],
+                replacement[len(target + ' — ' + label + ': '):])
+    return prefix, replacement
+
+
+def repeated_unit_end(value, end, item, replacement, format_number):
+    """Consume only the exact unit already rendered from the native payload."""
+    p = item.get('payload', {})
+    if item['kind'] not in ('M', 'D') or not p.get('unit'):
+        return end
+    number = format_number(p['value'], p['unit'])
+    if number not in replacement:
+        return end
+    zero = format_number(0, p['unit'])
+    unit = zero[1:] if zero.startswith('0') else ''
+    if not unit:
+        return end
+    # A longer unit (e.g. 원/월), a different unit, or an unrelated word
+    # (원금, 원리금) must not be consumed. Keep immediately following grammar.
+    match = re.match(r'[ \t]*' + re.escape(unit)
+                     + r'(?=$|[\s.,!?;:·()\]"\'。！？]|(?:은|는|이|가|을|를|과|와|으로|로|의|도|만|입니다|이에요|예요|이며|이고)(?=$|[^\w]))',
+                     value[end:])
+    return end + match.end() if match else end
+
+
+def render_reference_text(value, token_pattern, resolved, lookup, render, format_number, *, title=False, owner_title=''):
     """Render validated tokens and immediately attached grammar in one pass.
 
     Matching explicit labels are kept once with their particle. The caller
@@ -93,11 +187,12 @@ def render_reference_text(value, token_pattern, resolved, lookup, render, format
     """
     value = compact_adjacent_candidate_tokens(value)
     def regular(piece):
-        return _render_reference_text(piece, token_pattern, resolved, lookup, render, format_number, title=title)
+        return _render_reference_text(piece, token_pattern, resolved, lookup, render, format_number,
+                                      title=title, owner_title=owner_title)
     return regular(value) if title else render_directional_sentences(value, resolved, lookup, format_number, regular)
 
 
-def _render_reference_text(value, token_pattern, resolved, lookup, render, format_number, *, title=False):
+def _render_reference_text(value, token_pattern, resolved, lookup, render, format_number, *, title=False, owner_title=''):
     attached = {} if title else {m.start('token'): m for m in attached_metric_labels(value, resolved.items)}
     chunks, cursor = [], 0
     distribution_item = None
@@ -144,14 +239,23 @@ def _render_reference_text(value, token_pattern, resolved, lookup, render, forma
                 target = goal_label(item) + ' '
                 if replacement.startswith(target) and goal_named_in_prefix(item, local_prefix):
                     replacement = replacement[len(target):]
+                    if (item['payload'].get('name') == 'monthly_allocation_krw'
+                            and re.search(r'(?<!\w)월\s*$', local_prefix)):
+                        # The exact goal and cadence are already present.
+                        # Retain basis, feasibility and all native qualifiers.
+                        replacement = render_metric(item, format_number, include_label=False)
+                        if item['payload'].get('unit') == 'KRW/month':
+                            prefix = re.sub(r'(?<!\w)월\s*$', '', prefix)
             if item['kind'] == 'C':
                 prefix = deduplicate_candidate_prefix(prefix, item, replacement)
             if item['kind'] == 'I':
                 from .input_conditions import collective_input_scope
-                clause = re.split(r'[.!?。！？\n]', value[:match.start()])[-1]
+                from .delivery_policy import common_input_members
+                clause = re.split(r'[.!?。！？\n;]', value[:match.start()])[-1]
+                collective = collective_input_scope(resolved, clause, value[match.end():])
                 replacement = input_expression(item, clause, value[match.end():], compact=compact_requested(match),
-                                               scenarios=resolved.scenarios,
-                                               collective=collective_input_scope(resolved, clause, value[match.end():]))
+                                               scenarios=resolved.scenarios, collective=collective,
+                                               common_members=common_input_members(resolved, key) if collective else ())
                 inline = inline_request_expression(resolved, item, clause, value[match.end():])
                 if inline is not None:
                     phrase, mark_origin = inline
@@ -161,21 +265,22 @@ def _render_reference_text(value, token_pattern, resolved, lookup, render, forma
                             prefix, replacement = marked, phrase
                     else:
                         replacement = phrase
+                prefix, replacement = normalize_input_surface(item, prefix, replacement, value[match.end():])
             elif item['kind'] == 'D':
                 clause = re.split(r'[.!?。！？\n]', value[:match.start()])[-1]
                 replacement = difference_expression(item, clause, format_number, replacement, compact=compact_requested(match))
-            if item['kind'] == 'F' and 'rate_option' not in item['internal']:
-                target = fact_target(item)
-                label = fact_label(item)
-                raw_prefix = re.split(r'[.!?。！？\n]', value[:match.start()])[-1].strip()
-                name = item['context'].get('target_name')
-                # Suppress only an explicitly repeated target/field in the same
-                # clause. Keep a source identity for standalone recovery tokens.
-                if target and isinstance(name, str) and name in raw_prefix and replacement.startswith(target + ' — '):
-                    replacement = replacement[len(target + ' — '):]
-                    if label in raw_prefix and replacement.startswith(label + ': '):
-                        replacement = replacement[len(label + ': '):]
-        end = match.end()
+            if item['kind'] in ('F', 'T'):
+                clause = re.split(r'[.!?。！？\n;]', value[:match.start()])[-1]
+                prefix, replacement = attached_source_expression(resolved, item, prefix, replacement,
+                                                                 clause=clause)
+        if item['kind'] == 'M' and not title:
+            local_prefix = re.split(r'[.!?。！？\n;]', value[:match.start()])[-1]
+            replacement = candidate_metric_expression(resolved, item, local_prefix, replacement,
+                                                      owner_title=owner_title)
+        end = match.end() if title else repeated_unit_end(value, match.end(), item, replacement, format_number)
+        if not title and item['kind'] == 'I':
+            from .reference_semantics import input_role_suffix_end
+            end += input_role_suffix_end(item, value[end:], replacement)
         particle = _PARTICLE.match(value, end)
         if particle:
             # A rendered parenthetical can follow a noun; agreement follows

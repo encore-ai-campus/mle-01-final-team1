@@ -47,6 +47,11 @@ def validate_authority_claims(resolved, draft):
         validate_authority_text(resolved, value, field=field)
 
 
+def _candidate_status_sentence(context):
+    from ..tools.candidate_status import candidate_status_sentence
+    return candidate_status_sentence(context)
+
+
 def append_candidate_sections(resolved, sections, section_refs, resolve_token, declared_keys, *, visible_keys=None):
     """Recover omitted/reordered candidates without a second model call.
 
@@ -68,14 +73,12 @@ def append_candidate_sections(resolved, sections, section_refs, resolve_token, d
         # The original resolver bounds total refs; every candidate is retained.
         for start in range(0, len(candidates), 32):
             batch = candidates[start:start + 32]
-            body = ['검증된 후보의 반환 순서이며, 전체 전략 순위는 아닙니다. '
-                    '표시된 자격과 판매·모집 상태는 자료 기준이며 실제 개인별 적용과 현재 상태는 별도 확인이 필요합니다.']
+            body = ['조회 자료에서 확인한 후보를 반환 순서대로 정리했습니다. 전체 전략의 순위는 아닙니다. '
+                    '실제 개인별 자격, 현재 운영·판매·모집 여부와 혜택 적용은 공식 안내에서 확인해 주세요.']
             for c in batch:
-                policy = resolved.items[c['ref']]['context']['agent'] == 'policy'
-                status = ('자료상 지원 자격 충족' if c['eligibility'] == 'eligible' else '지원 자격 추가 확인 필요') if policy else ('자료상 자격 충족' if c['eligibility'] == 'eligible' else '자격 추가 확인 필요')
-                availability = ('자료상 모집 중' if c['availability'] == 'active' else '신청·모집 상태 확인 필요') if policy else ('자료상 판매 중' if c['availability'] == 'active' else '판매·모집 상태 확인 필요')
-                body.append('- ' + resolve_token(resolved.items[c['ref']]) + ' — ' + status + ', ' + availability)
-            title = '검증 후보 목록'
+                item = resolved.items[c['ref']]
+                body.append('- ' + resolve_token(item) + ': ' + _candidate_status_sentence(item['context']))
+            title = '조회 후보 목록'
             label = labels.get(group['scenario_id'])
             if isinstance(label, str) and 0 < len(label) <= 120 and not any(ch in label for ch in '<>\n\r'):
                 title += ' · ' + label

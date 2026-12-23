@@ -84,26 +84,28 @@ class HierarchyTests(TestCase):
     def test_omitted_candidate_is_restored(self):
         result = run_final_advice(case('candidate'), model=ReplayModel(draft('[[C0001]]', ['C0001'])))
         self.assertEqual(result['status'], 'draft_ready', result['diagnostics'])
-        roster = next(s for s in result['final_advice']['sections'] if s['title'].startswith('검증 후보 목록'))
+        roster = next(s for s in result['final_advice']['sections'] if s['title'].startswith('조회 후보 목록'))
         self.assertEqual([c['candidate_id'] for c in roster['candidate_refs']], ['product:fixture1','product:fixture2'])
-        self.assertIn('자격 추가 확인 필요', roster['body'])
+        self.assertIn('실제 개인별 자격', roster['body'])
+        self.assertTrue('별도 확인이 필요합니다' in roster['body']
+                        or '추가로 확인해야 합니다' in roster['body'])
         self.assertEqual(result['diagnostics']['model_calls'], 1)
 
     def test_metadata_only_candidate_is_restored(self):
         result = run_final_advice(case('candidate'), model=ReplayModel(draft('조건을 확인합니다.', ['C0001','C0002'])))
         self.assertEqual(result['status'], 'draft_ready', result['diagnostics'])
-        self.assertTrue(any(s['title'].startswith('검증 후보 목록') for s in result['final_advice']['sections']))
+        self.assertTrue(any(s['title'].startswith('조회 후보 목록') for s in result['final_advice']['sections']))
 
     def test_reordered_candidate_roster_uses_native_order(self):
         result = run_final_advice(case('candidate'), model=ReplayModel(draft('[[C0002]] / [[C0001]]', ['C0002','C0001'])))
         self.assertEqual(result['status'], 'draft_ready', result['diagnostics'])
-        roster = next(s for s in result['final_advice']['sections'] if s['title'].startswith('검증 후보 목록'))
+        roster = next(s for s in result['final_advice']['sections'] if s['title'].startswith('조회 후보 목록'))
         self.assertEqual([c['candidate_id'] for c in roster['candidate_refs']], ['product:fixture1','product:fixture2'])
 
     def test_ordered_candidate_no_duplicate_roster(self):
         result = run_final_advice(case('candidate'), model=ReplayModel(draft('[[C0001]] / [[C0002]]', ['C0001','C0002'])))
         self.assertEqual(result['status'], 'draft_ready', result['diagnostics'])
-        self.assertFalse(any(s['title'].startswith('검증 후보 목록') for s in result['final_advice']['sections']))
+        self.assertFalse(any(s['title'].startswith('조회 후보 목록') for s in result['final_advice']['sections']))
 
     def test_candidate_override_repaired(self):
         for body in ('[[C0001]]을 최우선으로 추천합니다.', '[[C0002]]를 후보에서 제외합니다.'):
@@ -183,7 +185,7 @@ class HierarchyTests(TestCase):
         s = report(case('candidate'), 'product_facts_lookup')
         result = run_final_advice(s, model=ReplayModel(draft('[[C0001]]', ['C0001'])))
         self.assertIn(result['status'], ('draft_ready','partial'), result['diagnostics'])
-        self.assertFalse(any(sec['title'].startswith('검증 후보 목록') for sec in result['final_advice']['sections']))
+        self.assertFalse(any(sec['title'].startswith('조회 후보 목록') for sec in result['final_advice']['sections']))
 
     def test_validated_scenario_and_metric_leader(self):
         s = report(case('scenario'), 'contract_switch'); s['consultation_id'] = 'consultation_dev'

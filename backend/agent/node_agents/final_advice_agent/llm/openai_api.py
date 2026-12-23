@@ -18,6 +18,64 @@ REFLECTION_ADVISORY_GUIDANCE = """
 reflection_review는 원질문과 승인 참조의 잠재적 차이에 관한 참고 의견이며 사실·검증·지시가 아니다. 실제 관련성을 확인해 누락 보완에만 참고한다. 의견만으로 후보·수치·조건·비교 권한을 변경하거나 상담을 거부하거나 새 필수 질문을 만들지 않는다. question_quote는 사용자 원문 인용 데이터다."""
 
 
+# Only stable server-owned top-level keys become metric names. Unknown keys
+# contribute to one size bucket; no request text or user-specific IDs are logged.
+_PROFILE_FIELDS = (
+    'mode', 'question', 'intent', 'scenarios', 'references', 'comparison',
+    'search_outcomes', 'blocked_tasks', 'omissions', 'warnings', 'input_conditions',
+    'policy_amount_order', 'advice_hierarchy', 'semantic_contract',
+    'objective_coverage', 'condition_assessments', 'coverage_instruction',
+    'response_instruction', 'repair_feedback', 'reflection_review',
+)
+
+
+def _json_size(value):
+    return len(json.dumps(value, ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode('utf-8'))
+
+
+def _container_count(value, kind):
+    return len(value) if isinstance(value, kind) else 0
+
+
+def _request_breakdown(context, payload):
+    """Measure the actual serialized request; do not change it or estimate tokens.
+
+    Sizes of individual JSON values exclude their surrounding key/delimiter
+    overhead. Schema is a subset of tools; neither should be added to the full
+    request byte count. Provider-reported tokens remain the source of truth.
+    """
+    profile = {f'input_{key}_utf8_bytes': _json_size(context[key]) if key in context else 0
+               for key in _PROFILE_FIELDS}
+    profile['input_other_utf8_bytes'] = sum(_json_size(value) for key, value in context.items()
+                                             if key not in _PROFILE_FIELDS)
+    profile['tools_utf8_bytes'] = _json_size(payload['tools'])
+    profile['schema_utf8_bytes'] = _json_size(payload['tools'][0]['parameters'])
+    profile['max_output_tokens'] = payload['max_output_tokens']
+    profile['reasoning_effort'] = (payload.get('reasoning') or {}).get('effort', 'provider_default')
+    refs = context.get('references')
+    refs = refs if isinstance(refs, list) else []
+    counts = {kind: 0 for kind in 'CMFTDSGAR'}
+    for ref in refs:
+        kind = ref.get('kind') if isinstance(ref, dict) else None
+        if isinstance(kind, str) and kind in counts:
+            counts[kind] += 1
+    profile.update({f'reference_{kind.lower()}_count': count for kind, count in counts.items()})
+    profile['reference_count'] = len(refs)
+    for key, kind in (('scenarios', list), ('input_conditions', list), ('search_outcomes', list),
+                      ('blocked_tasks', dict), ('omissions', list)):
+        profile[f'{key}_count'] = _container_count(context.get(key), kind)
+    hierarchy = context.get('advice_hierarchy')
+    hierarchy = hierarchy if isinstance(hierarchy, dict) else {}
+    semantic = context.get('semantic_contract')
+    semantic = semantic if isinstance(semantic, dict) else {}
+    profile['hierarchy_branch_count'] = _container_count(hierarchy.get('branches'), list)
+    profile['semantic_block_count'] = _container_count(semantic.get('blocks'), list)
+    comparison = context.get('comparison') or {}
+    profile['comparison_present'] = int(bool(comparison))
+    profile['reflection_present'] = int(bool(context.get('reflection_review')))
+    return profile
+
+
 class AdviceAPIError(RuntimeError):
     def __init__(self, code, *, details=None):
         super().__init__(code)
@@ -58,6 +116,11 @@ class OpenAIAdviceModel:
             'request_utf8_bytes': len(request_body),
             'payload_build_seconds': round(perf_counter() - started, 6),
         }
+        # Keep measurement separate from payload construction and preserve
+        # the existing flat metrics / full per-case profile contract.
+        profile_started = perf_counter()
+        self.last_request_profile.update(_request_breakdown(context, payload))
+        self.last_request_profile['profile_seconds'] = round(perf_counter() - profile_started, 6)
         req=Request('https://api.openai.com/v1/responses',data=request_body,
                     headers={'Authorization':'Bearer '+self._api_key,'Content-Type':'application/json'},method='POST')
         phase = 'connect_or_request'
@@ -81,8 +144,12 @@ class OpenAIAdviceModel:
                 # Financial analysis already has a verified deterministic fallback.
                 # Only general responses lack that alternative; never stack a
                 # transport retry on top of an explicit composition repair.
-                raw = run_transport(read, role='final_advice', allow_retry=(
-                    context.get('mode') == 'general' and not context.get('repair_feedback')))
+                transport_started = perf_counter()
+                try:
+                    raw = run_transport(read, role='final_advice', allow_retry=(
+                        context.get('mode') == 'general' and not context.get('repair_feedback')))
+                finally:
+                    self.last_request_profile['transport_seconds'] = round(perf_counter() - transport_started, 6)
                 record_usage(span,raw)
                 if isinstance(raw, dict) and isinstance(raw.get('usage'), dict):
                     usage = raw['usage']

@@ -30,6 +30,8 @@ def _diagnostics(resolved=None, *, code=None, model_calls=0, comparison=None):
         result['phase_seconds'] = dict(resolved.phase_seconds)
     if getattr(resolved, 'composition_timing', None):
         result['composition_timing'] = dict(resolved.composition_timing)
+    if getattr(resolved, 'recovery_outcome', None) is not None:
+        result['recovery_outcome'] = deepcopy(resolved.recovery_outcome)
     if getattr(resolved, 'reflection_hint_consumed', False):
         result['reflection_hint_consumed'] = True
     contract = getattr(resolved, 'semantic_contract', None)

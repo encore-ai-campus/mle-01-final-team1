@@ -75,7 +75,7 @@ def _candidate_checks(state, final, exp, checks, metrics):
             items = visible.setdefault(tid, [])
             if cid not in items:
                 items.append(cid)
-            if str(section.get('title', '')).startswith('검증 후보 목록'):
+            if str(section.get('title', '')).startswith(('조회 후보 목록', '검증 후보 목록')):
                 entries = roster.setdefault(tid, [])
                 if cid not in entries:
                     entries.append(cid)
@@ -393,6 +393,7 @@ def run(case, opts):
            'replay_calls': model.calls if replay else 0, 'model_attempts': model.calls,
            'advice_token_breakdown': token_breakdown, 'advice_request_profile': request_profile,
            'advice_phase_seconds': phases,
+           'advice_recovery_outcome': diag.get('recovery_outcome'),
            'model': getattr(model.model, 'model', None), 'drafts': drafts,
            'source': 'replay_contract_only' if replay else ('live_llm_with_synthetic_verified_state' if model.calls else 'deterministic_or_no_answer'),
            'boundary': 'final_advice_only_fixed_input_no_upstream_execution',

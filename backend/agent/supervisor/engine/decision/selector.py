@@ -6,7 +6,8 @@ import os
 from urllib.request import Request, urlopen
 from agent.graph.transport_retry import RetryAllowance, run_transport
 from agent.supervisor.engine.semantic_contracts import AGENTS, ContractError, Route, Selection
-from agent.supervisor.services.llm.model_settings import model_for
+from agent.supervisor.services.llm.model_settings import LOCAL_SELECTION_MODELS, model_for
+from agent.supervisor.services.llm import local_selection
 from agent.supervisor.planning.scenarios.composition import options_view
 from .selection_support import grounded_span, core_purpose_view, compact_template_view
 from .info_contract import validate_info
@@ -147,8 +148,12 @@ info는 원문에 명시된 이름·기관·종류·항목·개수만 담는다.
 route가 template이 아니면 selections는 빈 배열이다.'''
 
 class OpenAIDecision:
-    def __init__(self, model=None, key=None, *, timeout=20, opener=None, apply_reasoning=None, budget=None, mode="integrated"):
+    def __init__(self, model=None, key=None, *, timeout=20, opener=None, apply_reasoning=None, budget=None, mode="integrated", selection_model=None):
         self.model=(model or '').strip() or model_for('decision')
+        self.selection_model=(selection_model or '').strip() or self.model
+        if self.model in LOCAL_SELECTION_MODELS or (
+                self.selection_model in LOCAL_SELECTION_MODELS and mode != 'structured'):
+            raise ContractError('LOCAL_SELECTION_REQUIRES_STRUCTURED_PRIMARY')
         self.key=key or os.getenv('OPENAI_API_KEY','').strip()
         if not self.model or not self.key:
             raise ContractError('DECISION_MODEL_NOT_CONFIGURED')
@@ -173,24 +178,37 @@ class OpenAIDecision:
         if self.budget is not None and not self.budget.can_work(min_seconds=4, min_calls=1):
             raise ContractError('DECISION_BUDGET_UNAVAILABLE')
         self.attempts += 1  # Logical decision stages; physical retries are tracked separately.
+        is_primary = self.mode == 'structured' and name == 'supervisor_primary'
+        request_model = self.selection_model if is_primary else self.model
+        use_local = is_primary and request_model in LOCAL_SELECTION_MODELS
+        if use_local:
+            data = local_selection.project_input(data)
+            instructions = local_selection.LEARNED_PROMPT
+            if self.budget is not None:
+                self.budget.note('SUPERVISOR_LOCAL_SELECTION', role='decision', model=request_model)
         def size(value):
             return len(json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
         self.request_sizes.append({'stage': name, 'instructions_bytes': len(instructions.encode('utf-8')),
-                                   'schema_bytes': size(response_schema), 'input_bytes': size(data),
+                                   'schema_bytes': 0 if use_local else size(response_schema), 'input_bytes': size(data),
                                    'input_section_bytes': {k: size(v) for k, v in data.items()}})
-        payload = {'model': self.model, 'instructions': instructions, 'input': json.dumps(data, ensure_ascii=False),
-                   'text': {'format': {'type': 'json_schema', 'name': name, 'strict': True, 'schema': response_schema}},
-                   'max_output_tokens': 2400, 'store': False}
-        if self.apply_reasoning:
-            self.apply_reasoning(payload, 'SUPERVISOR_DECISION')
-        req = Request('https://api.openai.com/v1/responses', data=json.dumps(payload, ensure_ascii=False).encode(),
-                      headers={'Authorization': 'Bearer ' + self.key, 'Content-Type': 'application/json'}, method='POST')
+        if use_local:
+            req = local_selection.build_request(request_model, data)
+        else:
+            payload = {'model': request_model, 'instructions': instructions, 'input': json.dumps(data, ensure_ascii=False),
+                       'text': {'format': {'type': 'json_schema', 'name': name, 'strict': True, 'schema': response_schema}},
+                       'max_output_tokens': 2400, 'store': False}
+            if self.apply_reasoning:
+                self.apply_reasoning(payload, 'SUPERVISOR_DECISION')
+            req = Request('https://api.openai.com/v1/responses', data=json.dumps(payload, ensure_ascii=False).encode(),
+                          headers={'Authorization': 'Bearer ' + self.key, 'Content-Type': 'application/json'}, method='POST')
         def read():
             self.transport_attempts += 1
             with self.opener(req, timeout=self.timeout) as res:
                 return json.load(res)
         raw = run_transport(read, role='decision', allowance=self._transport_allowance,
                             budget=self.budget)
+        if use_local:
+            raw = local_selection.normalize_response(raw, request_model)
         if isinstance(raw.get('usage'), dict):
             usage = {k: raw['usage'][k] for k in ('input_tokens', 'output_tokens', 'total_tokens') if type(raw['usage'].get(k)) is int}
             for key, detail, metric in (('input_tokens_details', 'cached_tokens', 'cached_input_tokens'),

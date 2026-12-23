@@ -19,6 +19,7 @@ from .metric_display import label_for, metric_relevance
 from .source_text import safe_source_text
 from .calculation_inputs import iter_fields, path_text
 from .semantic_delivery import DeliveryLedger, ProseUnit, compact_reference_clauses
+from .native_relations import CODE_PREFIX, relation_for_scope
 from .goal_targets import attach_goal_context, goal_label
 
 VERSION = 'final_advice.semantic_contract.v2'
@@ -309,6 +310,8 @@ def compile_contract(resolved, comparison, state=None):
         # The accepted evidence record is mandatory even for generic semantics.
         if verified_inputs(resolved, item) is not None:
             grouped[metric_scope(item)].append(key)
+    from .delivery_policy import requested_metric_plan
+    request_plan = requested_metric_plan(resolved, grouped, native_tool, RULES)
     blocks, all_primary = [], []
     for scope, keys in grouped.items():
         first = resolved.items[keys[0]]
@@ -324,8 +327,9 @@ def compile_contract(resolved, comparison, state=None):
         by_name = {name: kk[0] for name, kk in by_name.items() if len(kk) == 1}
         tid = template_binding(resolved, scope)
         preferred = TEMPLATE_PRIORITIES.get(tid, ())
-        explicit = tuple(name for name in (*rule.primary, *rule.supporting)
-                         if name in by_name and _relevance(name, resolved.question))
+        requested = request_plan.get(scope, ())
+        explicit = unique((*requested, *(name for name in (*rule.primary, *rule.supporting)
+                                        if name in by_name and _relevance(name, resolved.question))))
         if tool == 'project_future_assets':
             base = preferred or explicit or ('projected_net_worth_krw', 'projected_total_assets_krw')
             priority = unique((*base, *explicit))
@@ -334,7 +338,9 @@ def compile_contract(resolved, comparison, state=None):
         chosen = [by_name[name] for name in priority if name in by_name]
         if not chosen:
             chosen = [by_name[name] for name in unique((*rule.primary, *rule.supporting)) if name in by_name]
-        chosen.sort(key=lambda k: -_relevance(resolved.items[k]['payload']['name'], resolved.question))
+        requested_order = {name: i for i, name in enumerate(requested)}
+        chosen.sort(key=lambda k: (requested_order.get(resolved.items[k]['payload']['name'], len(requested_order)),
+                                   -_relevance(resolved.items[k]['payload']['name'], resolved.question)))
         if tool == 'allocate_goal_budget':
             # Repeated metric names are legitimate across distinct roadmap
             # goals. The native goal row identity, not the name, is the key.
@@ -347,6 +353,13 @@ def compile_contract(resolved, comparison, state=None):
         primary = tuple(chosen)
         all_primary.extend(primary)
         clauses = [Clause('result:' + resolved.items[k]['payload']['name'], 'conclusion', token(k) + '입니다.', (k,), (k,)) for k in primary]
+        for name in requested:
+            # Do not describe a repeated goal row as a missing result. For an
+            # absent requested role, retain the accepted scope as the anchor.
+            if not any(resolved.items[k]['payload']['name'] == name for k in keys):
+                clauses.append(Clause('requested_missing:' + name, 'limitation',
+                    '요청하신 ' + label_for(name) + '은 이 계산 범위에서 확인된 결과가 없습니다.',
+                    primary[:1], evidence_mode='observed'))
         for name in rule.supporting:
             if (tool == 'project_future_assets' or (tool == 'calculate_scoped_housing_cost'
                     and name in ('monthly_housing_cost_krw', 'refundable_deposit_krw'))) and not _relevance(name, resolved.question):
@@ -354,6 +367,16 @@ def compile_contract(resolved, comparison, state=None):
             k = by_name.get(name)
             if k and k not in primary:
                 clauses.append(Clause('result:' + name, 'supporting', token(k) + '입니다.', (k,), (k,)))
+        relation = relation_for_scope(resolved, scope, tool)
+        if relation is not None:
+            spec, relation_keys = relation
+            # One complete conclusion replaces three independent result lines.
+            # Native result refs, primary priority and structured evidence stay.
+            relation_clause = Clause(CODE_PREFIX + tool, 'conclusion',
+                                     spec.sentence.format(*relation_keys), relation_keys,
+                                     relation_keys, evidence_mode='observed')
+            clauses = [relation_clause, *(c for c in clauses
+                         if not set(c.result_refs).intersection(relation_keys))]
         if any(resolved.items[k]['payload'].get('feasible') is False for k in primary):
             invalid = tuple(k for k in primary if resolved.items[k]['payload'].get('feasible') is False)
             clauses.append(Clause('infeasible_scope', 'limitation',
@@ -367,6 +390,11 @@ def compile_contract(resolved, comparison, state=None):
             clauses.append(convention)
         condition_keys = _condition_keys(resolved, scope)
         for meaning in (*rule.meaning, *TEMPLATE_MEANINGS.get(tid, ())):
+            if meaning.code == 'allocation_execution_order' and sum(
+                    1 for k in keys if goal_label(resolved.items[k])
+                    and resolved.items[k]['payload'].get('name') == 'monthly_allocation_krw'
+                    and (decimal(resolved.items[k]['payload'].get('value')) or 0) > 0) < 2:
+                continue
             if meaning.code == 'asset_categories' and not any(by_name.get(name) in primary for name in meaning.outputs):
                 continue
             clause = _meaning_clause(meaning, by_name, primary, scope, proofs, condition_keys)
@@ -479,7 +507,8 @@ def context_view(contract):
     for b in contract.blocks:
         required = []
         for c in b.clauses:
-            if c.role not in ('interpretation', 'limitation') and not (c.role == 'condition' and c.text):
+            if (c.role not in ('interpretation', 'limitation') and not (c.role == 'condition' and c.text)
+                    and not c.code.startswith(CODE_PREFIX)):
                 continue
             sig = (c.code, c.role, c.text, c.evidence_mode)
             if sig not in vocabulary:
@@ -518,7 +547,7 @@ def _section_target(resolved, block, sections, section_keys, keys, body):
         if not existing or len(set(existing + keys)) > 80:
             continue
         section = sections[index]
-        if len(section['body']) + len(body) + 1 > 24000 or 'comparison' in section:
+        if len(section['body']) + len(body) + 2 > 24000 or 'comparison' in section:
             continue
         items = [resolved.items[k] for k in existing if k in resolved.items]
         if not items or any(i['kind'] not in ('M', 'F', 'S', 'G', 'A', 'R', 'D')
@@ -544,6 +573,37 @@ def _section_target(resolved, block, sections, section_keys, keys, body):
     return None
 
 
+def _plain_result_sentence(resolved, block, clause, body):
+    """Only canonical, same-calculation, non-goal result sentences may join."""
+    if block.common or clause.role not in ('conclusion', 'supporting') or len(clause.result_refs) != 1:
+        return False
+    key = clause.result_refs[0]
+    item = resolved.items.get(key, {})
+    return bool(item.get('kind') == 'M' and not item['payload'].get('candidate_id')
+                and metric_scope(item) == block.scope and not goal_label(item)
+                and clause.text == token(key) + '입니다.'
+                and body.endswith('입니다.') and '\n' not in body)
+
+
+def compose_delivery_lines(resolved, block, entries):
+    """Connect at most two adjacent same-role results; never hide a clause."""
+    lines = []
+    previous = None
+    for clause, body in entries:
+        eligible = _plain_result_sentence(resolved, block, clause, body)
+        if (eligible and previous is not None and previous.role == clause.role
+                and _plain_result_sentence(resolved, block, previous, lines[-1])
+                and all(resolved.items[previous.result_refs[0]]['payload'].get(k)
+                        == resolved.items[clause.result_refs[0]]['payload'].get(k)
+                        for k in ('amount_basis', 'value_kind', 'feasible'))):
+            lines[-1] = lines[-1].removesuffix('입니다.') + '이며, ' + body
+            previous = None  # do not grow a long enumeration
+        else:
+            lines.append(body)
+            previous = clause if eligible else None
+    return lines
+
+
 def append_contract(resolved, contract, sections, section_keys, narrated, section_refs, render_text, *, units=None):
     """Use the contract as completion conditions, not a second answer writer.
 
@@ -559,9 +619,10 @@ def append_contract(resolved, contract, sections, section_keys, narrated, sectio
     visible = set(narrated)
     appended = []
     delivered = already_present = 0
+    relation_delivery = {'already_present': 0, 'server_rendered': 0}
     role_counts = defaultdict(lambda: {'server_rendered': 0, 'already_present': 0})
     for block in contract.blocks:
-        lines, keys, conditions = [], [], []
+        entries, keys, conditions = [], [], []
         block_delivered = 0
         common_result = block.tool == 'verified_comparison' and block.title == '모든 전략의 공통 결과'
         for clause in block.clauses:
@@ -574,24 +635,29 @@ def append_contract(resolved, contract, sections, section_keys, narrated, sectio
             if ledger.covered(block, clause):
                 visible.update(clause.result_refs)
                 already_present += 1
+                if clause.code.startswith(CODE_PREFIX):
+                    relation_delivery['already_present'] += 1
                 role_counts[clause.role]['already_present'] += 1
                 continue
             if clause.role == 'condition' and not clause.text:
                 conditions.append(_render_condition(resolved, clause))
             else:
                 body = render_text(resolved, clause.text, list(clause.refs), field='semantic_contract.body', max_len=6000)
-                lines.append(body)
+                entries.append((clause, body))
             keys.extend(output)
             visible.update(clause.result_refs)
             ledger.record_delivery(block, clause)
             if clause.text and clause.role in ('interpretation', 'limitation'):
                 ledger.add(ProseUnit(clause.text, tuple(clause.refs), block.title,
-                                     server_refs=tuple(clause.refs), common=block.common))
+                                     server_refs=tuple(clause.refs), common=block.common, role=clause.role))
             block_delivered += 1
+            if clause.code.startswith(CODE_PREFIX):
+                relation_delivery['server_rendered'] += 1
             role_counts[clause.role]['server_rendered'] += 1
+        lines = compose_delivery_lines(resolved, block, entries)
         if conditions:
-            lines.insert(0, ('공통 계산 입력 조건: ' if block.common else '계산 입력 조건: ')
-                         + ', '.join(dict.fromkeys(conditions)) + '.')
+            lines.insert(0, ('공통 계산 입력 조건은 ' if block.common else '계산 입력 조건은 ')
+                         + ', '.join(dict.fromkeys(conditions)) + '입니다.')
         if not lines:
             continue
         if common_result:
@@ -618,20 +684,22 @@ def append_contract(resolved, contract, sections, section_keys, narrated, sectio
             # Make the added subparagraph explicitly owned instead of creating
             # a second section for the same accepted calculation.
             body = block.title.removesuffix(' · 계산 결과와 해석') + ':\n' + body
-            if len(sections[target]['body']) + len(body) + 1 > 24000:
+            if len(sections[target]['body']) + len(body) + 2 > 24000:
                 target = None
         if target is None:
             sections.append({'title': block.title, 'body': body, **section_refs(resolved, keys)})
             section_keys.append(keys)
         else:
             merged = list(unique((*section_keys[target], *keys)))
-            sections[target]['body'] += '\n' + body
+            sections[target]['body'] += '\n\n' + body
             sections[target].update(section_refs(resolved, merged))
             section_keys[target] = merged
         appended.extend(keys)
         delivered += block_delivered
     resolved.semantic_delivery = {'server_rendered': delivered, 'already_present': already_present,
                                   'total': delivered + already_present, 'by_role': dict(role_counts)}
+    if any(relation_delivery.values()):
+        resolved.semantic_delivery['native_relations'] = relation_delivery
     if delivered + already_present != sum(len(b.clauses) for b in contract.blocks):
         raise ValueError('SEMANTIC_CONTRACT_DELIVERY_INCOMPLETE')
     return list(unique((*narrated, *sorted(visible)))), list(unique(appended))

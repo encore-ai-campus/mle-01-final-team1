@@ -92,12 +92,14 @@ RULES = {
         m('goal_scope', '목표를 충족하는 데 필요한 납입액 또는 기간을 가정 조건으로 계산한 것이며 실제 가입·목표 달성 보장이 아닙니다.'),),
         ('term_months', 'target_amount_krw')),
     'allocate_goal_budget': Rule(('unallocated_monthly_budget_krw',), ('unallocated_monthly_budget_krw',), (
-        m('allocation_scope', '목표별 월 배정액은 동일 예산을 중복 사용하지 않도록 구분해야 합니다.'),),
+        m('allocation_scope', '목표별 월 배정액은 동일 예산을 중복 사용하지 않도록 구분해야 합니다.'),
+        m('allocation_execution_order', '월 배정의 우선순위는 각 목표의 배정량을 정하는 기준이며 한 목표를 끝낸 뒤 다음 목표를 시작한다는 뜻은 아닙니다.'),),
         ('monthly_budget_krw',)),
     'calculate_policy_benefit': Rule(('cash_support_krw', 'nominal_benefit_krw'), ('expense_offset_limit_krw', 'restricted_or_noncash_krw', 'unused_support_krw'), (
         m('benefit_distinction', '명목 지원액과 현금 지원액은 서로 다른 지표이므로 중복 합산하지 않습니다.', all_outputs=('nominal_benefit_krw', 'cash_support_krw')),
         m('benefit_offset', '지출 절감 한도는 실제 현금 지급액과 구분합니다.', outputs=('expense_offset_limit_krw', 'restricted_or_noncash_krw')),
-        m('benefit_not_payment', '정책의 지원액 계산은 실제 수혜 확정이나 지급 완료가 아닙니다. 지원 자격과 신청·모집 상태를 별도로 확인해야 합니다.', role='limitation')),
+        m('benefit_not_payment', '정책의 지원액 계산은 실제 수혜 확정이나 지급 완료가 아닙니다. 지원 자격과 신청·모집 상태를 별도로 확인해야 합니다.', role='limitation'),
+        m('benefit_public_status', '지원액 계산 자체는 실제 제도의 존재·운영·공시 여부를 확인한 결과가 아닙니다. 공식 안내에서 해당 제도의 현재 상태를 확인해야 합니다.', role='limitation')),
         ('horizon_months',)),
     'calculate_scoped_housing_cost': Rule(('housing_total_cost_krw', 'locked_own_deposit_krw', 'remaining_cash_krw'), ('remaining_loan_principal_krw', 'monthly_housing_cost_krw', 'refundable_deposit_krw'), (
         m('housing_cost_vs_assets', '비환급 주거비와 보증금에 묶이는 자기자금은 구분합니다. 보증금 원금은 주거비에 합산하지 않습니다.', all_outputs=('housing_total_cost_krw', 'locked_own_deposit_krw')),
