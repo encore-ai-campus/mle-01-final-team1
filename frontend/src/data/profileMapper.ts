@@ -113,7 +113,36 @@ export function mapGoals(data: MyProfileResponse): Goal[] {
   })
 }
 
-export function mapHeldProducts(data: MyProfileResponse): HeldProduct[] {
+const ymd = (value: unknown) => {
+  const m = typeof value === 'string' ? /^(\d{4})-(\d{2})-(\d{2})/.exec(value) : null
+  return m ? { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) } : null
+}
+
+/** 두 날짜 사이의 꽉 찬 개월 수 (예: 2026-02-01 → 2028-02-01 = 24). */
+export function fullMonthsBetween(from: unknown, to: unknown): number | null {
+  const a = ymd(from), b = ymd(to)
+  if (!a || !b) return null
+  const months = (b.y - a.y) * 12 + (b.m - a.m) - (b.d < a.d ? 1 : 0)
+  return months >= 0 ? months : null
+}
+
+/**
+ * 가입일·만기일로 계약 기간과 지금까지 낸 회차를 구한다.
+ * 가입일에 첫 회차를 내고 매달 같은 날 납입한다고 본다(시뮬레이션 API 기본값과 같음).
+ */
+export function contractMonths(openedAt: unknown, maturityDate: unknown, today: string) {
+  const term = fullMonthsBetween(openedAt, maturityDate)
+  const elapsed = fullMonthsBetween(openedAt, today)
+  if (!term) return { termMonths: 0, paidMonths: 0 }
+  return { termMonths: term, paidMonths: elapsed === null ? 0 : Math.min(term, elapsed + 1) }
+}
+
+const localToday = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+export function mapHeldProducts(data: MyProfileResponse, today = localToday()): HeldProduct[] {
   const holdings = data.financial_profile?.holdings
   if (!Array.isArray(holdings)) return []
 
@@ -131,8 +160,8 @@ export function mapHeldProducts(data: MyProfileResponse): HeldProduct[] {
       monthly,
       rate,
       joinedAt: typeof item.opened_at === 'string' ? item.opened_at : '정보 없음',
-      termMonths: 0,
-      paidMonths: 0,
+      ...contractMonths(item.opened_at, item.maturity_date, today),
+      // 중도해지 이율은 저장 필드가 없다. 0이면 서버가 '환급액 = 납입원금'으로 보수적으로 계산한다.
       earlyRate: 0,
     }]
   })
