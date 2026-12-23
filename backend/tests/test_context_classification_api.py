@@ -357,7 +357,52 @@ def test_http_error(
 
     assert "Sensitive provider error" not in str(exc.value)
 
-    assert budget.report()["llm_calls"] == 1
+    expected_calls = 2 if status_code in (429, 500) else 1
+    assert budget.report()["llm_calls"] == expected_calls
+
+
+@pytest.mark.parametrize("status_code", [429, 500, 503])
+def test_transient_http_error_recovers(
+    classifier,
+    classification_request,
+    valid_response,
+    budget,
+    status_code,
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        "agent.graph.transport_retry.time.sleep",
+        lambda _: None,
+    )
+
+    error = HTTPError(
+        url="https://api.openai.com/v1/responses",
+        code=status_code,
+        msg="Temporary provider error",
+        hdrs=None,
+        fp=None,
+    )
+
+    with patch(
+        API_OPENER,
+        side_effect=[
+            error,
+            mock_http_response(valid_response),
+        ],
+    ) as opener:
+        with budget_scope(budget):
+            result = classifier(classification_request)
+
+    assert result["classifications"][0]["subject"] == "self"
+    assert result["classifications"][0]["context"] == "actual"
+    assert opener.call_count == 2
+    assert budget.report()["llm_calls"] == 2
+
+    diagnostics = budget.report()["diagnostics"]
+    assert any(
+        item["code"] == "TRANSPORT_RETRY_RESPONSE"
+        for item in diagnostics
+    )
 
 
 @pytest.mark.parametrize(

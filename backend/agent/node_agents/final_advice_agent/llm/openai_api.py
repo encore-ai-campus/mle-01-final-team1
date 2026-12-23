@@ -8,6 +8,7 @@ from urllib.error import HTTPError, URLError
 from http.client import HTTPException
 from urllib.request import Request, urlopen
 from agent.graph.execution_policy import model_open, apply_reasoning, env_int
+from agent.graph.transport_retry import run_transport
 from .prompts import instructions_for, DRAFT_SCHEMA
 from ..tools.transport import transport_details
 
@@ -68,12 +69,20 @@ class OpenAIAdviceModel:
             except ImportError:
                 observation=nullcontext(None)
                 def record_usage(span,raw): pass
-            with observation as span:
+            def read():
+                nonlocal phase
+                phase = 'connect_or_request'
                 with model_open(req,timeout=self.timeout,role='final_advice',opener=urlopen) as response:
                     phase = 'read_response'
                     data = response.read()
                     phase = 'decode_response'
-                    raw=json.loads(data.decode('utf-8'))
+                    return json.loads(data.decode('utf-8'))
+            with observation as span:
+                # Financial analysis already has a verified deterministic fallback.
+                # Only general responses lack that alternative; never stack a
+                # transport retry on top of an explicit composition repair.
+                raw = run_transport(read, role='final_advice', allow_retry=(
+                    context.get('mode') == 'general' and not context.get('repair_feedback')))
                 record_usage(span,raw)
                 if isinstance(raw, dict) and isinstance(raw.get('usage'), dict):
                     usage = raw['usage']

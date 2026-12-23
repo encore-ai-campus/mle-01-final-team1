@@ -1,5 +1,6 @@
 """Real structured Supervisor planner, with optional request-wide execution budget."""
 from __future__ import annotations
+from http.client import HTTPException
 import json
 import os
 from pathlib import Path
@@ -7,6 +8,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from typing import Any
 from agent.graph.execution_policy import model_open, apply_reasoning, env_int
+from agent.graph.transport_retry import run_transport
 from agent.supervisor.services.llm.adapter import function_schema, parse_decision
 from agent.supervisor.services.llm.model_settings import model_for
 from agent.supervisor.services.llm.prompts import SYSTEM_PROMPT
@@ -57,17 +59,19 @@ class OpenAIDecider:
         request = Request("https://api.openai.com/v1/responses",
                           data=json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
                           headers={"Authorization": f"Bearer {self._api_key}", "Content-Type": "application/json"}, method="POST")
-        self.calls += 1
-        try:
+        def read():
+            self.calls += 1
             with model_open(request, timeout=self.timeout, role="planner", opener=urlopen) as response:
-                raw = json.loads(response.read().decode("utf-8"))
+                return json.loads(response.read().decode("utf-8"))
+        try:
+            raw = run_transport(read, role="planner")
         except HTTPError as exc:
             hints = {400: "모델의 Responses API/함수 호출 지원 및 요청 형식을 확인하세요.",
                      401: "API 키를 확인하세요.", 403: "프로젝트의 API 권한을 확인하세요.",
                      404: "OPENAI_MODEL과 모델 접근 권한을 확인하세요.",
                      429: "API 사용량 한도 또는 결제 상태를 확인하세요."}
             raise OpenAIConnectionError(f"OpenAI HTTP {exc.code}: {hints.get(exc.code, 'API 요청 실패')}") from None
-        except (URLError, TimeoutError, OSError, ValueError):
+        except (URLError, TimeoutError, OSError, HTTPException, ValueError):
             raise OpenAIConnectionError("OpenAI API 통신 또는 응답 읽기에 실패했습니다.") from None
         if not isinstance(raw, dict) or raw.get("status") != "completed":
             raise OpenAIConnectionError("OpenAI 응답이 정상 완료되지 않았습니다.")

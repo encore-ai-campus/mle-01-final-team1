@@ -4,6 +4,7 @@ import json
 from copy import deepcopy
 import os
 from urllib.request import Request, urlopen
+from agent.graph.transport_retry import RetryAllowance, run_transport
 from agent.supervisor.engine.semantic_contracts import AGENTS, ContractError, Route, Selection
 from agent.supervisor.services.llm.model_settings import model_for
 from agent.supervisor.planning.scenarios.composition import options_view
@@ -161,6 +162,8 @@ class OpenAIDecision:
         self.budget=budget
         self.usage = []  # Request-local API usage; optional diagnostics only.
         self.attempts = 0
+        self.transport_attempts = 0
+        self._transport_allowance = RetryAllowance()
         self.request_sizes = []
         self.reuse_observation = None
 
@@ -169,7 +172,7 @@ class OpenAIDecision:
             raise ContractError('DECISION_CALL_LIMIT')
         if self.budget is not None and not self.budget.can_work(min_seconds=4, min_calls=1):
             raise ContractError('DECISION_BUDGET_UNAVAILABLE')
-        self.attempts += 1  # Count attempted requests, not only successful outputs.
+        self.attempts += 1  # Logical decision stages; physical retries are tracked separately.
         def size(value):
             return len(json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
         self.request_sizes.append({'stage': name, 'instructions_bytes': len(instructions.encode('utf-8')),
@@ -182,8 +185,12 @@ class OpenAIDecision:
             self.apply_reasoning(payload, 'SUPERVISOR_DECISION')
         req = Request('https://api.openai.com/v1/responses', data=json.dumps(payload, ensure_ascii=False).encode(),
                       headers={'Authorization': 'Bearer ' + self.key, 'Content-Type': 'application/json'}, method='POST')
-        with self.opener(req, timeout=self.timeout) as res:
-            raw = json.load(res)
+        def read():
+            self.transport_attempts += 1
+            with self.opener(req, timeout=self.timeout) as res:
+                return json.load(res)
+        raw = run_transport(read, role='decision', allowance=self._transport_allowance,
+                            budget=self.budget)
         if isinstance(raw.get('usage'), dict):
             usage = {k: raw['usage'][k] for k in ('input_tokens', 'output_tokens', 'total_tokens') if type(raw['usage'].get(k)) is int}
             for key, detail, metric in (('input_tokens_details', 'cached_tokens', 'cached_input_tokens'),
@@ -200,6 +207,8 @@ class OpenAIDecision:
     def __call__(self, turn, catalog, *, reference_context=None):
         from .staged import (STAGE_ONE, STAGE_TWO, first_schema, split_first, second_schema, merge_second)
         self.attempts = 0
+        self.transport_attempts = 0
+        self._transport_allowance = RetryAllowance()
         self.usage.clear()
         self.request_sizes.clear()
         self.reuse_observation = None
