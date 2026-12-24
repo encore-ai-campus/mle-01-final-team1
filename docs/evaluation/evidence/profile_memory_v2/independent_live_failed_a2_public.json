@@ -1,0 +1,32 @@
+{
+  "version": "A",
+  "round": 2,
+  "valid": false,
+  "planned": 40,
+  "recorded": 31,
+  "natural_completed": 30,
+  "model_error_cases": 1,
+  "unrun": 9,
+  "error_types": [
+    "FallbackAPIError"
+  ],
+  "root_cause": "unverified; no HTTP status, DNS/TLS, quota or timeout diagnosis retained",
+  "logical_calls_recorded": {
+    "fallback": 31,
+    "classification": 28
+  },
+  "logical_calls_total_recorded": 59,
+  "total_tokens_recorded": 86056,
+  "comparison_policy": "exclude whole A2; B2/A3/B3 not started",
+  "case_ids_and_private_payloads_included": false,
+  "future_rounds_started": false,
+  "valid_pair_cost": {
+    "logical_calls": 148,
+    "tokens": 230982
+  },
+  "all_recorded_cost_including_failed_run": {
+    "logical_calls": 207,
+    "tokens": 317038
+  },
+  "cost_note": "logical model wrapper calls; HTTP retries and failed/incomplete usage may differ"
+}

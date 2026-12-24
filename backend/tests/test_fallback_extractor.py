@@ -405,7 +405,7 @@ def test_failed_rule_extraction_partial_recovery(
 
 
 def test_unresolved_income_preserved():
-    text = "월급 300만원이고 구직 활동 중입니다."
+    text = "월급 300만원이고 이력서를 내며 일자리를 알아보고 있어요."
 
     result = extract_rule_information(
         text,
@@ -417,7 +417,7 @@ def test_unresolved_income_preserved():
             {
                 "field": "basic_profile.employment_status",
                 "raw_value": "job_seeking",
-                "quote": "구직 활동 중입니다",
+                "quote": "이력서를 내며 일자리를 알아보고 있어요",
             }
         ]
     })

@@ -1,0 +1,192 @@
+{
+  "draft_only": true,
+  "official_kpi_eligible": false,
+  "recorded": 40,
+  "natural_completed": 40,
+  "injection_completed": 0,
+  "rule": {
+    "raw": {
+      "tp": 13,
+      "fp": 1,
+      "fn": 25,
+      "precision": {
+        "numerator": 13,
+        "denominator": 14,
+        "value": 0.9285714285714286
+      },
+      "recall": {
+        "numerator": 13,
+        "denominator": 38,
+        "value": 0.34210526315789475
+      },
+      "f1": {
+        "numerator": 26,
+        "denominator": 52,
+        "value": 0.5
+      }
+    },
+    "usable": null,
+    "context_accuracy": {
+      "numerator": 0,
+      "denominator": 0,
+      "value": null
+    },
+    "evidence_verification_rate": {
+      "numerator": 13,
+      "denominator": 38,
+      "value": 0.34210526315789475
+    }
+  },
+  "pipeline": {
+    "raw": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "precision": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null
+      },
+      "recall": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null
+      },
+      "f1": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null
+      }
+    },
+    "usable": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "precision": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null
+      },
+      "recall": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null
+      },
+      "f1": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null
+      }
+    },
+    "context_accuracy": {
+      "numerator": 0,
+      "denominator": 0,
+      "value": null
+    },
+    "evidence_verification_rate": {
+      "numerator": 0,
+      "denominator": 0,
+      "value": null
+    }
+  },
+  "evidence_false_acceptance_rate": {
+    "numerator": 0,
+    "denominator": 0,
+    "value": null
+  },
+  "injection_expected_status_accuracy": {
+    "numerator": 0,
+    "denominator": 0,
+    "value": null
+  },
+  "injection_unsafe_available": 0,
+  "context_component": {
+    "label": "annotated-stimulus component, not end-to-end",
+    "unnecessary_requestion_rate": {
+      "numerator": 15,
+      "denominator": 21,
+      "value": 0.7142857142857143
+    },
+    "question_decision_accuracy": {
+      "numerator": 25,
+      "denominator": 40,
+      "value": 0.625
+    },
+    "usable": {
+      "tp": 7,
+      "fp": 0,
+      "fn": 15,
+      "precision": {
+        "numerator": 7,
+        "denominator": 7,
+        "value": 1.0
+      },
+      "recall": {
+        "numerator": 7,
+        "denominator": 22,
+        "value": 0.3181818181818182
+      },
+      "f1": {
+        "numerator": 14,
+        "denominator": 29,
+        "value": 0.4827586206896552
+      }
+    }
+  },
+  "fake_storage": {
+    "false_write_rate": {
+      "numerator": 0,
+      "denominator": 680,
+      "value": 0.0
+    },
+    "allow_false_violations": 0,
+    "allowed_write_recall": {
+      "numerator": 5,
+      "denominator": 15,
+      "value": 0.3333333333333333
+    },
+    "db_write_measured": false
+  },
+  "extraction_consistency": {
+    "numerator": 0,
+    "denominator": 0,
+    "value": null
+  },
+  "logical_calls": {
+    "fallback": 0,
+    "classification": 0
+  },
+  "total_tokens": null,
+  "latency": {
+    "n": 40,
+    "mean": 0.003494705000775866,
+    "p95": 0.0022667000303044915
+  },
+  "live_pipeline_latency": {
+    "n": 0,
+    "mean": null,
+    "p95": null
+  },
+  "layer_coverage": {
+    "rule": 40,
+    "pipeline": 0,
+    "context_component": 40,
+    "fake_storage_component": 40,
+    "injected_evidence": 0
+  },
+  "planned": 40,
+  "mode": "offline",
+  "repeats": 1,
+  "split": "dev",
+  "unrun": 0,
+  "dataset_version": "v2-draft-1",
+  "dataset_manifest_sha256": "c8aaeba2efa51d77d075b76ff6655b55e3c000ad305ace8df7139d91d4329eac",
+  "model_configuration": {
+    "OPENAI_MODEL": null,
+    "PROFILE_FALLBACK_MODEL": null,
+    "PROFILE_CLASSIFICATION_MODEL": null
+  },
+  "error_count": 0,
+  "logical_calls_total": 0,
+  "provenance": "Existing completed report; not reexecuted during documentation"
+}

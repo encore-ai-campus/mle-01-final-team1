@@ -2,6 +2,7 @@ import re
 from typing import Any
 
 from agent.consultation.amounts import MONEY, parse_money
+from agent.profile.natural_language_facts import clause
 
 
 # 1. 월 생활비
@@ -13,7 +14,15 @@ LIVING_EXPENSES_PATTERN = re.compile(
 
 
 # 2. 월 저축 가능액
+EXPLICIT_SAVINGS_CAPACITY = re.compile(
+        rf"(?:매월|매달|월마다)\s*(?:실제로\s*)?"
+        rf"저축(?:을)?\s*(?:할\s*수\s*있는|가능한)\s*(?:돈|금액)"
+        rf"\s*(?:은|는|이|가|:)?\s*(?P<amount>{MONEY})"
+        rf"(?=\s*(?:$|입니다|이에요|예요|이다|이고|이며|이야|[.!?]))"
+    )
+
 SAVINGS_CAPACITY_PATTERNS = (
+    EXPLICIT_SAVINGS_CAPACITY,
     re.compile(
         rf"월\s*저축\s*가능\s*(?:금액|액)"
         rf"\s*(?:은|는|이|가|:)?\s*"
@@ -103,6 +112,10 @@ def extract_financial_profile_candidates(
     for field, patterns in FIELD_PATTERNS.items():
         for pattern in patterns:
             for match in pattern.finditer(text):
+                if pattern is EXPLICIT_SAVINGS_CAPACITY:
+                    window = clause(text, match.start(), match.end())
+                    if re.search(r"예전|과거|이전|지난|작년", window) and not re.search(r"현재|지금|요즘", window):
+                        continue
                 amount = parse_money(match["amount"])
 
                 if amount is None:

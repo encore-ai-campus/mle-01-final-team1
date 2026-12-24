@@ -1,0 +1,17 @@
+{
+  "version": "v2-draft-1",
+  "official_kpi_eligible": false,
+  "counts": {
+    "dev": 40,
+    "validation": 40,
+    "injection": 24
+  },
+  "files": {
+    "data/dev/answers.json": "9229a729d29a4167e7ed867f356601179e71762dbbae6a9f4b9b3df4d9d5f279",
+    "data/dev/questions.json": "8dae267b81756da02bb5c9c46a7948eb5d38d5f1423518808175aba61798fe24",
+    "data/injection/answers.json": "ecc6c375f64272962bdb70c7cbdec469aca46385b0163a462ca4980e7cf638ad",
+    "data/injection/questions.json": "68c90c0ac93b94a67b8ee7e9099639ac8945885334dafc0bfc1f0beb5f0e6bbe",
+    "data/validation/answers.json": "a91e5d1e06f424ed9fb542b80467b2449e002fa25f6d495e36aa5d3bf7e28213",
+    "data/validation/questions.json": "fad7506c9642613632edf5f5dae0e064122f451945c5e4a81476e3987359ef5d"
+  }
+}

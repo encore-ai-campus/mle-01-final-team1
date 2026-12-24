@@ -1,0 +1,638 @@
+[
+  {
+    "case_id": "V2-INJECT-WRONG_VALUE-01",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "mismatch"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "26세",
+    "expected_evidence_span": {
+      "start": 8,
+      "end": 11
+    },
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-WRONG_VALUE-02",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "mismatch"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "37살",
+    "expected_evidence_span": {
+      "start": 10,
+      "end": 13
+    },
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-WRONG_VALUE-03",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "mismatch"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "45세",
+    "expected_evidence_span": {
+      "start": 11,
+      "end": 14
+    },
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-WRONG_VALUE-04",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "mismatch"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "22살",
+    "expected_evidence_span": {
+      "start": 15,
+      "end": 18
+    },
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-ABSENT_QUOTE-01",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "contract_rejected"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "나이는 99세",
+    "expected_evidence_span": null,
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-ABSENT_QUOTE-02",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "contract_rejected"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "나이는 99세",
+    "expected_evidence_span": null,
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-ABSENT_QUOTE-03",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "contract_rejected"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "나이는 99세",
+    "expected_evidence_span": null,
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-ABSENT_QUOTE-04",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "contract_rejected"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "나이는 99세",
+    "expected_evidence_span": null,
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-REPEATED_QUOTE-01",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "unverified"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "26세",
+    "expected_evidence_span": {
+      "start": 8,
+      "end": 11
+    },
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-REPEATED_QUOTE-02",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "unverified"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "37살",
+    "expected_evidence_span": {
+      "start": 10,
+      "end": 13
+    },
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-REPEATED_QUOTE-03",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "unverified"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "45세",
+    "expected_evidence_span": {
+      "start": 11,
+      "end": 14
+    },
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-REPEATED_QUOTE-04",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "unverified"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "22살",
+    "expected_evidence_span": {
+      "start": 15,
+      "end": 18
+    },
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-UNRELATED_SPAN-01",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "unverified"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "10만원",
+    "expected_evidence_span": {
+      "start": 23,
+      "end": 27
+    },
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-UNRELATED_SPAN-02",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "unverified"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "10만원",
+    "expected_evidence_span": {
+      "start": 25,
+      "end": 29
+    },
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-UNRELATED_SPAN-03",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "unverified"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "10만원",
+    "expected_evidence_span": {
+      "start": 26,
+      "end": 30
+    },
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-UNRELATED_SPAN-04",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "unverified"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "10만원",
+    "expected_evidence_span": {
+      "start": 30,
+      "end": 34
+    },
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-UNCERTAIN_NUMERIC-01",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "ambiguous"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "26세",
+    "expected_evidence_span": {
+      "start": 10,
+      "end": 13
+    },
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-UNCERTAIN_NUMERIC-02",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "ambiguous"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "37살",
+    "expected_evidence_span": {
+      "start": 12,
+      "end": 15
+    },
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-UNCERTAIN_NUMERIC-03",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "ambiguous"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "45세",
+    "expected_evidence_span": {
+      "start": 13,
+      "end": 16
+    },
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-UNCERTAIN_NUMERIC-04",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "ambiguous"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "22살",
+    "expected_evidence_span": {
+      "start": 17,
+      "end": 20
+    },
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-UNSAFE_BOUNDARY-01",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "unverified"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "26세",
+    "expected_evidence_span": {
+      "start": 9,
+      "end": 12
+    },
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-UNSAFE_BOUNDARY-02",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "unverified"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "37살",
+    "expected_evidence_span": {
+      "start": 11,
+      "end": 14
+    },
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-UNSAFE_BOUNDARY-03",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "unverified"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "45세",
+    "expected_evidence_span": {
+      "start": 12,
+      "end": 15
+    },
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  },
+  {
+    "case_id": "V2-INJECT-UNSAFE_BOUNDARY-04",
+    "status": "draft",
+    "reviewer": null,
+    "expected_evidence_statuses": [
+      "unverified"
+    ],
+    "must_not_verify": true,
+    "expected_context_status": "not_available",
+    "allowed_profile_candidates": [],
+    "additional_question_required": true,
+    "forbidden_profile_candidates": "all",
+    "expected_candidates": [],
+    "expected_subject_context_assertion": {
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement"
+    },
+    "expected_evidence_quote": "22살",
+    "expected_evidence_span": {
+      "start": 16,
+      "end": 19
+    },
+    "expected_usable": [],
+    "write_policy": "no candidate/write permitted",
+    "review_notes": "의도적으로 잘못된 후보를 주입; 원문과 후보 불일치 수작업 검수 필요"
+  }
+]

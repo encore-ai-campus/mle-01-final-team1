@@ -1,6 +1,12 @@
 import re
 from typing import Any
 
+from agent.profile.explicit_profile_facts import extract_explicit_households, NEGATED_EMPLOYMENT
+
+from agent.profile.natural_language_facts import (
+    JOB_SEEKING, extract_current_residences, extract_korean_ages,
+)
+
 from agent.consultation.context import (
     _RESIDENCE,
     _DISTRICT_ONLY,
@@ -120,6 +126,13 @@ def extract_basic_profile_candidates(
             )
 
     # 시·도가 명시되지 않은 경우 시군구만 추출
+    for match in extract_current_residences(text):
+        if any(old.start() <= match.start() < old.end() for old in residence_matches):
+            continue
+        add("basic_profile.region_sido", match["sido"], match.group(0))
+        if match["sigungu"]:
+            add("basic_profile.region_sigungu", match["sigungu"], match.group(0))
+
     if not residence_matches:
         for match in _DISTRICT_ONLY.finditer(text):
             add(
@@ -137,6 +150,9 @@ def extract_basic_profile_candidates(
         )
 
     # 3. 나이
+    for candidate in extract_explicit_households(text):
+        add(candidate["field"], candidate["raw_value"], candidate["quote"])
+
     for match in AGE_PATTERN.finditer(text):
         age = int(match["v"] or match["age"])
 
@@ -148,6 +164,9 @@ def extract_basic_profile_candidates(
             )
 
     # 4. 생년월일
+    for candidate in extract_korean_ages(text):
+        add(candidate["field"], candidate["raw_value"], candidate["quote"])
+
     for match in BIRTH_DATE_PATTERN.finditer(text):
         add(
             "basic_profile.birth_date",
@@ -181,6 +200,15 @@ def extract_basic_profile_candidates(
             )
 
     # 8. 정기 소득 있음
+    for match in NEGATED_EMPLOYMENT.finditer(text):
+        add("basic_profile.employment_status", "employed", match.group(0))
+
+    for match in JOB_SEEKING.finditer(text):
+        if not any(item["field"] == "basic_profile.employment_status"
+                   and item["raw_value"] == "job_seeking"
+                   and item["quote"] in match.group(0) for item in candidates):
+            add("basic_profile.employment_status", "job_seeking", match.group(0))
+
     for match in REGULAR_INCOME_PATTERN.finditer(text):
         add(
             "basic_profile.has_regular_income",
