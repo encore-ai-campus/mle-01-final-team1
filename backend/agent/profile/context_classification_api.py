@@ -178,6 +178,7 @@ class OpenAIContextClassifier:
                 request,
                 ensure_ascii=False,
                 allow_nan=False,
+                separators=(',', ':'),
             ),
             "tools": [
                 {
@@ -215,6 +216,7 @@ class OpenAIContextClassifier:
                 payload,
                 ensure_ascii=False,
                 allow_nan=False,
+                separators=(',', ':'),
             ).encode("utf-8"),
             headers={
                 "Authorization": f"Bearer {self._api_key}",

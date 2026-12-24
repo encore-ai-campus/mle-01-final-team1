@@ -1,4 +1,6 @@
-﻿from uuid import UUID
+﻿from copy import deepcopy
+from typing import Any
+from uuid import UUID
 
 from sqlalchemy import select
 
@@ -24,6 +26,134 @@ TABLES = {
 }
 
 
+class ProfileReadSession:
+    """Request-scoped read-through cache for one authenticated profile service."""
+
+    _MISSING = object()
+
+    def __init__(self, service: "ProfileDBService"):
+        self._service = service
+        self._regular: dict[str, Any] = {}
+        self._regular_loaded: set[str] = set()
+        self._save_snapshot: dict[str, Any] | None = None
+        self._save_snapshot_paths: set[str] = set()
+        self._contract_snapshot: dict[str, Any] | None = None
+        self._contract_snapshot_paths: set[str] = set()
+
+    @staticmethod
+    def _nested(values: dict[str, Any], paths: list[str]) -> dict[str, dict[str, Any]]:
+        result: dict[str, dict[str, Any]] = {}
+        for path in paths:
+            domain, field = path.split(".", 1)
+            value = values.get(path, ProfileReadSession._MISSING)
+            if value is not ProfileReadSession._MISSING:
+                result.setdefault(domain, {})[field] = deepcopy(value)
+        return result
+
+    def get_profile_fields(self, fields: list[str]) -> dict:
+        """Load only uncached fields and preserve explicit null values."""
+
+        paths = validate_read_fields(fields)
+        missing = [path for path in paths if path not in self._regular_loaded]
+        if missing:
+            raw = self._service.get_profile_fields(missing)
+            if not isinstance(raw, dict):
+                raise ValueError("Invalid profile read response")
+            loaded: dict[str, Any] = {}
+            for path in missing:
+                domain, field = path.split(".", 1)
+                if domain not in raw:
+                    loaded[path] = None
+                    continue
+                values = raw[domain]
+                if not isinstance(values, dict) or field not in values:
+                    raise ValueError("Profile read omitted a requested field")
+                loaded[path] = deepcopy(values[field])
+            self._regular.update(loaded)
+            self._regular_loaded.update(missing)
+        return self._nested(self._regular, paths)
+
+    def get_profile_save_snapshot(self, fields: list[str]) -> dict:
+        """Reuse a previously captured superset snapshot in this request."""
+
+        if isinstance(fields, list) and not fields:
+            return self._service.get_profile_save_snapshot(fields)
+
+        paths = validate_read_fields(fields)
+        requested = set(paths)
+        if self._save_snapshot is not None and requested <= self._save_snapshot_paths:
+            snapshot = deepcopy(self._save_snapshot)
+            flat = {
+                f"{domain}.{field}": value
+                for domain, values in snapshot["profiles"].items()
+                for field, value in values.items()
+            }
+            profiles = self._nested(flat, paths)
+            versions = {
+                domain: snapshot["versions"].get(domain)
+                for domain in {path.split(".", 1)[0] for path in paths}
+            }
+            return {"user_id": snapshot["user_id"], "profiles": profiles, "versions": versions}
+
+        snapshot = self._service.get_profile_save_snapshot(paths)
+        if not isinstance(snapshot, dict):
+            raise ValueError("Invalid profile save snapshot response")
+        self._save_snapshot = deepcopy(snapshot)
+        self._save_snapshot_paths = requested
+        loaded_paths = set()
+        for domain, values in (snapshot.get("profiles") or {}).items():
+            for field, value in (values or {}).items():
+                path = f"{domain}.{field}"
+                self._regular[path] = deepcopy(value)
+                self._regular_loaded.add(path)
+                loaded_paths.add(path)
+        for path in paths:
+            if path not in loaded_paths:
+                self._regular[path] = None
+                self._regular_loaded.add(path)
+        return deepcopy(snapshot)
+
+    def get_contract_snapshot(self, fields: list[str] | None = None, as_of: str | None = None) -> dict:
+        """Reuse a contract snapshot only when it covers requested fields."""
+
+        paths = validate_read_fields(fields or [
+            "financial_profile.holdings",
+            "financial_profile.liabilities",
+            "financial_profile.policy_benefits",
+        ])
+        requested = set(paths)
+        if self._contract_snapshot is not None and requested == self._contract_snapshot_paths:
+            snapshot = deepcopy(self._contract_snapshot)
+            if snapshot.get("status") != "ok":
+                return snapshot
+            values = (snapshot.get("profile") or {}).get("financial_profile") or {}
+            snapshot["profile"] = {"financial_profile": {
+                path.split(".", 1)[1]: deepcopy(values.get(path.split(".", 1)[1]))
+                for path in paths
+            }}
+            statuses = snapshot.get("field_status") or {}
+            snapshot["field_status"] = {path: statuses.get(path) for path in paths}
+            return snapshot
+
+        snapshot = self._service.get_contract_snapshot(fields=paths, as_of=as_of)
+        if not isinstance(snapshot, dict):
+            raise ValueError("Invalid contract snapshot response")
+        if snapshot.get("status") in {"ok", "unavailable"}:
+            self._contract_snapshot = deepcopy(snapshot)
+            self._contract_snapshot_paths = requested
+        return deepcopy(snapshot)
+
+    def invalidate(self) -> None:
+        """Drop request-local values after a successful profile write."""
+
+        self._regular.clear()
+        self._regular_loaded.clear()
+        self._save_snapshot = None
+        self._save_snapshot_paths.clear()
+        self._contract_snapshot = None
+        self._contract_snapshot_paths.clear()
+
+
 class ProfileDBService:
     """Read profile fields for one authenticated user."""
 
@@ -33,6 +163,11 @@ class ProfileDBService:
 
         # User identity cannot be changed by a tool request.
         self.user_id = authenticated_user_id
+
+    def begin_read_session(self) -> ProfileReadSession:
+        """Create a cache scoped to the caller's current request."""
+
+        return ProfileReadSession(self)
 
     def get_profile_fields(self, fields: list[str]) -> dict:
         """Return only requested fields without modifying the DB."""
