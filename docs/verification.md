@@ -16,7 +16,7 @@ Agent·엔진 검증 항목 ①~⑭에 대해, 무엇으로 검증했고 결과�
 | 검색 (상품·정책) | 문항 통과 수, 평균 점수. 보조로 precision@3, nDCG@3, MRR@3, 조건 충족률 | 필수 검사 전부 통과, 80점 이상, 치명 검사(제외 대상 포함, '확인 필요'를 '가능'으로 판정) 실패 없음 | [검색 4차 보고서 2.1절](<test_and_fix/261222_검색에이전트_성능개선보고서(4차).md>), [search_eval.py](../backend/agent_test/common/search_eval.py) |
 | Supervisor | 최종 템플릿 적용 정확도, 시나리오 선택 정확도, 진단 통과율 | 진단 지표 | [Supervisor 보고서 II 2.3절](<test_and_fix/261218_Supervisor_성능개선보고서2(5~7).md>) |
 | Supervisor 선택 모델 (sLLM) | Exact Match, 복수 ID 완전 일치, 계약 유효율 | 독립 평가셋 128문항 | [03_Final_Model_Comparison.md](tuning_report/03_Final_Model_Comparison.md) |
-| Profile·Memory | 공식·진단 통과율, LLM 호출 수, 토큰, Latency. V2는 추출 Precision·Recall·F1, 근거 검증률 | 진단 지표 | [V1 Fallback 최적화](evaluation/profile_memory/reports/V1_fallback_optimization.md), [V2 지표 정의](../backend/agent_test/profile_accuracy_v2/docs/METRICS.md) |
+| Profile·Memory | 공식·진단 통과율, LLM 호출 수, 토큰, Latency. V2부터 추출 Precision·Recall·F1, 근거 검증률 | 진단 지표 | [V1 Fallback 최적화](evaluation/profile_memory/reports/V1_fallback_optimization.md), [V2 지표 정의](../backend/agent_test/profile_accuracy_v2/docs/METRICS.md) |
 | Fund | 문항 통과 수 (30문항 × 3회) | 평가기 검사 전부 통과 | [Fund 보고서](test_and_fix/261218_Fund_Agent_개선평가보고서.md) |
 | Final Advice | 답변 생성률, 중요 오류, 수치 정확성, 종합 품질 | 진단 지표 | [Final Advice 3차 보고서 2절](<test_and_fix/261223_Final_Advice_성능개선보고서_3(1~5).md>) |
 | Reflection | 통과율, 정밀도·재현율·F1, State 안전성 위반 | 진단 지표 | [Reflection 보고서](<test_and_fix/261222_Reflection_Agent_성능개선보고서(1~4).md>) |
@@ -33,11 +33,24 @@ Agent·엔진 검증 항목 ①~⑭에 대해, 무엇으로 검증했고 결과�
 | ② Agent 입출력 검증 | 노드 간 전달 계약 문서, 계약 테스트 | 계약 테스트 58개 통과 (`test_profile_contract_validation`, `test_retrieval_contract_phase2`, `test_frontend_api_contract`, `test_dashboard_data_contract`) | [노드_권한과_전달_계약.md](architecture/노드_권한과_전달_계약.md), [backend/tests/](../backend/tests/) | 일부 |
 | ③ 상태전이 검증 | LangGraph 워크플로·분기·Reflection 연결 테스트, Graph E2E 구조 검사기 | 워크플로 테스트 110개 통과 (`test_consultation_workflow`, `test_workflow_control`, `test_workflow_input`, `test_workflow_integration`, `test_prepared_template_routes`, `test_reflection_langgraph_integration`) | [State_설계안_v4.1.md](architecture/State_설계안_v4.1.md), [graph_checks.py](../backend/agent_test/e2e/graph_checks.py) | 일부 |
 | ④ Supervisor | 템플릿 선택 골든셋 1~7차 | 최종 템플릿 적용 정확도 96.67% → 98.36% (4차 → 7차). 7차 시나리오 선택 정확도 100% (측정 대상 61건) | [Supervisor 보고서 I](<test_and_fix/261217_Supervisor_성능개선보고서(1~4).md>), [보고서 II](<test_and_fix/261218_Supervisor_성능개선보고서2(5~7).md>), [Supervisor·Profile 연동 개선](<test_and_fix/261223_Supervisor·Profile_연동_개선보고서.md>) | 완료 |
-| ⑤ Profile·Memory | 골든셋 Fixture·Live, PostgreSQL 통합 평가, 성능 개선 V0·V1 비교 | 공식 통과율 88.89%, 진단 통과율 98.04%, PostgreSQL 통합 65/65. V1에서 LLM 호출 7.58%, 토큰 7.97% 감소. V2 (#179) 개발용 Live Usable F1 48.28% → 100%, 독립 검증 17.39% → 25.00%로 일반화는 제한적 (공식 KPI 아님). 채팅으로 보유 계약 등록 → 승인 → 유지·해지·교체 비교를 로컬 서비스 화면에서 확인 (#174, #177) | [V0 평가 체계 검토](evaluation/profile_memory/reports/V0_evaluation_review.md), [V1 Fallback 최적화](evaluation/profile_memory/reports/V1_fallback_optimization.md), [profile_memory_performance_v2.md](evaluation/profile_memory/reports/V2_extraction_accuracy.md), [Supervisor·Profile 연동 개선](<test_and_fix/261223_Supervisor·Profile_연동_개선보고서.md>) | 일부 |
+| ⑤ Profile·Memory | 골든셋 Fixture·Live, PostgreSQL 통합 평가, 성능 개선 V0·V1 비교 | 공식 통과율 88.89%, 진단 통과율 98.04%, PostgreSQL 통합 65/65. V1에서 LLM 호출 7.58%, 토큰 7.97% 감소. V2~V6는 아래 표 참고 (모두 draft 진단, 공식 KPI 아님). 채팅으로 보유 계약 등록 → 승인 → 유지·해지·교체 비교를 로컬 서비스 화면에서 확인 (#174, #177) | [V0 평가 체계 검토](evaluation/profile_memory/reports/V0_evaluation_review.md), [V1 Fallback 최적화](evaluation/profile_memory/reports/V1_fallback_optimization.md), V2~V6 보고서 ([V2](evaluation/profile_memory/reports/V2_extraction_accuracy.md) · [V3](evaluation/profile_memory/reports/V3_evidence_verification.md) · [V4](evaluation/profile_memory/reports/V4_llm_optimization.md) · [V5](evaluation/profile_memory/reports/V5_db_optimization.md) · [V6](evaluation/profile_memory/reports/V6_memory_optimization.md)), [Supervisor·Profile 연동 개선](<test_and_fix/261223_Supervisor·Profile_연동_개선보고서.md>) | 일부 |
 | ⑥ Product·Policy | 검색 골든셋 (상품 50, 정책 35) 차수별 3회 평균 | 3절 참고 | [검색 보고서 1차](<test_and_fix/261217_검색에이전트_성능개선보고서(1차).md>) · [2차](<test_and_fix/261218_검색에이전트_성능개선보고서(2차).md>) · [3차](<test_and_fix/261221_검색에이전트_성능개선보고서(3차).md>) · [4차](<test_and_fix/261222_검색에이전트_성능개선보고서(4차).md>) | 완료 |
 | ⑦ Fund | 계산 골든셋 30문항 × 3회 | 90건 중 89건 통과 (98.9%) | [Fund 보고서](test_and_fix/261218_Fund_Agent_개선평가보고서.md) | 완료 |
 | ⑧ Final Advice | 답변 골든셋 3-1~3-5차 | 3-5차 답변 생성률 100% (64/64), 중요 오류 0건, 수치 정확성 100% (39/39), 종합 품질 90.16점. 가독성 60.48점은 목표 미달 | [Final Advice 보고서 1차](<test_and_fix/261218_Final_Advice_성능개선보고서(1~8).md>) · [2차](<test_and_fix/261218_Final_Advice_성능개선보고서_2(1~5).md>) · [3차](<test_and_fix/261223_Final_Advice_성능개선보고서_3(1~5).md>) | 완료 |
 | (참고) Reflection | 검수 골든셋 1~4차 Live·Fixture | 4차 Live 33/33 통과, F1 100%, State 안전성 위반 0건 | [Reflection 보고서](<test_and_fix/261222_Reflection_Agent_성능개선보고서(1~4).md>) | 완료 |
+
+⑤ Profile·Memory V2~V6 (#179, #184, #185, #186, #188):
+
+| 버전 | 개선 내용 | 주요 결과 |
+|---|---|---|
+| V2 | 추출 지원 범위 확대 (한글 수사 나이, 구직 상태, 거주지, 가구원 수 등) | 개발용 Live Usable F1 48.28% → 100%. 독립 세트(v2)는 17.39% → 25.00%로 일반화 제한적 |
+| V3 | 규칙으로 증명하지 못한 LLM 후보에 독립 근거 검증 경로 추가 (상담에만 활용, 자동 저장 범위는 유지) | 새 독립 세트(v3, 40문항) Usable F1 55.17% → 72.73%, 근거 검증률 44.44% → 63.89%. 목표(F1·검증률 80%)에는 미달 |
+| V4 | Fallback·분류 LLM 호출 생략 조건 최적화 | 정확도 유지 (고정 40문항 Usable F1 72.73%). 전체 LLM 호출 94 → 79회, 토큰 16.65% 감소 |
+| V5 | 같은 요청 안에서 Profile DB 재조회를 요청 단위 세션으로 통합 | 관련 테스트 114개, 신규 6개 통과. 모의 저장소에서 중복 조회 제거 확인. 실제 SQL 수와 DB 지연 시간은 측정하지 않음 |
+| V6 | 같은 요청 안에서 목적 문구만 다른 동일 Memory 검색을 한 번만 실행 | 관련 테스트 124개 통과. 모의 환경에서 동일 검색 2회 → 1회. 실제 SQL·임베딩 호출 수와 Memory 검색 정확도는 측정하지 않음 |
+
+- V2와 V3의 독립 세트는 서로 다른 세트라 수치를 이어서 비교하지 않는다.
+- 금지된 가짜 저장은 V2~V4 평가 범위에서 0건이다. 근사 나이를 확정값으로 활용한 기존 오류 1건(Usable FP)은 V3·V4 모두 남아 있다.
 
 ### 2) 예외 처리 및 장애 복구
 
@@ -175,5 +188,5 @@ Supervisor는 모델 출력 검증에 실패하면 대체 경로 없이 닫도�
 | ⑨⑩ | 재시도·복구 규칙 불일치 정리, 수정 후 테스트 결과 |
 | ⑭ | 배포 서버에서 핵심 상담 시나리오 실행 기록 |
 | ②③ | 담당 미정. 기존 테스트로 부족한 부분만 짧은 설명 추가 |
-| ⑤ | V2 독립 검증 F1 25.00%로 개발용 개선의 일반화가 제한적. 채팅 등록 경로는 로컬 서비스에서 확인했고, 배포 서버 확인은 ⑭와 함께 진행 |
+| ⑤ | 독립 세트 Usable F1 72.73%로 목표(80%) 미달, 근사 나이 오류 1건. V5·V6 최적화는 실제 PostgreSQL에서 SQL 수·임베딩 호출 수·지연 시간 측정 필요. 채팅 등록 경로는 V5에서 Supervisor 프로필 읽기가 바뀌어 로컬 재확인 필요. 배포 서버 확인은 ⑭와 함께 진행 |
 | ① | Neo4j 정책 Vector 통합 테스트 1건 실패 (기대 5건, 결과 4건) 원인 확인 |
