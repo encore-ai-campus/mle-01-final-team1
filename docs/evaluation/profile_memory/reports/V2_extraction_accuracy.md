@@ -27,7 +27,7 @@ V2.1은 한글 수사 나이, 명시적 구직·취업 준비, 현재 거주·�
 
 V2.2는 본인 포함 명시적 가구원 수와 폐쇄적으로 명시된 부부 구성, 실제 월 저축 가능액의 일부 문형, 부정 고용 상태의 명제 후보, 3축 문맥 분류 지침을 보완했다. 단독 거주로 정책 가구 수를 추정하지 않는다. 특정 상담 납입 계획·희망·가상·과거·타인 금액을 실제 금융 프로필로 승격하지 않는 경계를 테스트했다. 모든 표현을 완전 지원한다는 뜻은 아니다.
 
-운영 **7파일**, 테스트 **6파일**이다. `evidence/profile_memory_v2/CHANGES_AND_GIT.md`와 `code_change_inventory.json`에 실제 함수명·줄 번호·해시를 기록했다. Fallback Gate 생략 조건, Classification 호출 정책, 자동 저장·correction 해소·Memory 정책, 다른 Agent, DB 스키마와 기존 52문항은 변경 범위가 아니다.
+운영 **7파일**, 테스트 **6파일**이다. `../evidence/v2/CHANGES_AND_GIT.md`와 `code_change_inventory.json`에 실제 함수명·줄 번호·해시를 기록했다. Fallback Gate 생략 조건, Classification 호출 정책, 자동 저장·correction 해소·Memory 정책, 다른 Agent, DB 스키마와 기존 52문항은 변경 범위가 아니다.
 
 ## 4. 개발용 Offline
 
@@ -159,7 +159,7 @@ V3 구현 전에 새 개발 문형과 외부 작성/봉인 검증 세트, 오승
 
 ## 11. 증빙·Git 반영
 
-`evidence/profile_memory_v2/README.md`에 최초/V2.1/V2.2 Offline·Live·주입, 독립 Offline·유효 Live, A2 제외, 회귀, 함수 목록, 수치 대조 및 개인정보 검사 자료를 연결했다. `source_manifest.json`의 SHA256으로 출처를 추적한다. JSON 원시 후보·정답을 공개하지 않고 집계만 남겼다.
+`../evidence/v2/README.md`에 최초/V2.1/V2.2 Offline·Live·주입, 독립 Offline·유효 Live, A2 제외, 회귀, 함수 목록, 수치 대조 및 개인정보 검사 자료를 연결했다. `source_manifest.json`의 SHA256으로 출처를 추적한다. JSON 원시 후보·정답을 공개하지 않고 집계만 남겼다.
 
 신규 평가기는 코드와 개발40/주입24 및 해당 draft 정답·문서 **13파일**을 명시적 whitelist로 포함한다. 해당 폴더의 README에는 개인 절대경로가 있어 원본 수정 없이 Git 대상에서 제외했다. 독립 검증 파일이 없으면 평가기 자체 테스트 중 2개는 skip될 수 있으며 통과로 바꾸지 않는다. manifest의 검증 count/hash 메타데이터는 원문·정답이 아니므로 유지한다. 전체 폴더를 `git add`하지 않는다.
 

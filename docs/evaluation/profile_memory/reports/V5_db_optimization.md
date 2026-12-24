@@ -146,7 +146,7 @@ PowerShell:
     python -m pytest -q backend/tests/test_profile_read_session.py backend/tests/test_context_service.py backend/tests/test_profile_persistence_service.py backend/tests/test_profile_save_snapshot.py backend/tests/test_supervisor_v31_stability.py backend/tests/test_first_contract_registration.py
     git diff --check
     git status --short
-    git add backend/agent/profile/profile_db_service.py backend/agent/profile/profile_persistence_service.py backend/agent/profile/context_service.py backend/agent/supervisor/services/profile_read_adapter.py backend/tests/test_profile_read_session.py docs/evaluation/profile_memory_performance_v5.md docs/evaluation/evidence/profile_memory_v5
+    git add backend/agent/profile/profile_db_service.py backend/agent/profile/profile_persistence_service.py backend/agent/profile/context_service.py backend/agent/supervisor/services/profile_read_adapter.py backend/tests/test_profile_read_session.py docs/evaluation/profile_memory/reports/V5_db_optimization.md docs/evaluation/profile_memory/evidence/v5
     git commit -m "profile: optimize request-scoped database reads"
 
 실제 DB 계정, 공용 PostgreSQL, 자동 commit, push는 이 작업에서 사용하지 않았다.

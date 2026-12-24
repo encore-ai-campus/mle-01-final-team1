@@ -136,7 +136,7 @@ git apply .\profile_memory_v4.patch
 pytest -q backend/tests/test_profile_optimization_v4.py backend/tests/test_fallback_gate.py backend/tests/test_extraction_pipeline.py backend/tests/test_context_classifier.py backend/tests/test_fallback_extraction_api.py backend/tests/test_context_classification_api.py backend/tests/test_scoped_extraction.py backend/tests/test_semantic_evidence_v3.py
 git diff --check
 git status --short
-git add backend/agent/profile/deterministic_context.py backend/agent/profile/extraction_pipeline.py backend/agent/profile/fallback_gate.py backend/agent/profile/context_classifier.py backend/agent/profile/fallback_extraction_api.py backend/agent/profile/context_classification_api.py backend/tests/test_extraction_pipeline.py backend/tests/test_fallback_gate.py backend/tests/test_profile_optimization_v4.py tools/profile_v4 docs/evaluation/profile_memory_performance_v4.md
+git add backend/agent/profile/deterministic_context.py backend/agent/profile/extraction_pipeline.py backend/agent/profile/fallback_gate.py backend/agent/profile/context_classifier.py backend/agent/profile/fallback_extraction_api.py backend/agent/profile/context_classification_api.py backend/tests/test_extraction_pipeline.py backend/tests/test_fallback_gate.py backend/tests/test_profile_optimization_v4.py tools/profile_v4 docs/evaluation/profile_memory/reports/V4_llm_optimization.md
 git commit -m "profile: optimize fallback and classification calls"
 ```
 
