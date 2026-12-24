@@ -47,15 +47,35 @@ def _merge(left: dict, right: dict) -> dict:
 
 
 def build_profile_reader(service: Any) -> Callable[[list[str]], dict]:
+    # The session is request-local: the authenticated integration creates this
+    # reader once per request, so repeated reads cannot cross users or turns.
+    session = None
+    begin = getattr(service, "begin_read_session", None)
+    if callable(begin):
+        candidate = begin()
+        if (
+            candidate.__class__.__name__ == "ProfileReadSession"
+            and candidate.__class__.__module__ == "agent.profile.profile_db_service"
+        ):
+            session = candidate
+
+    def regular_read(paths: list[str]) -> dict:
+        return (session.get_profile_fields(paths) if session is not None
+                else service.get_profile_fields(paths))
+
+    def contract_read(paths: list[str]) -> dict:
+        return (session.get_contract_snapshot(fields=paths) if session is not None
+                else service.get_contract_snapshot(fields=paths))
+
     def read(fields: list[str]) -> dict:
         paths = validate_read_fields(fields)
         contracts = [p for p in paths if p in CONTRACT_FIELDS]
         regular = [p for p in paths if p not in CONTRACT_FIELDS]
         if not contracts:
-            return _confirmed_fields(service.get_profile_fields(paths), paths, omitted_is_missing=True)
+            return _confirmed_fields(regular_read(paths), paths, omitted_is_missing=True)
 
         # A single snapshot for all requested contract paths, including partial reads.
-        snapshot = service.get_contract_snapshot(fields=contracts)
+        snapshot = contract_read(contracts)
         if not isinstance(snapshot, dict):
             raise SupervisorContractError("Invalid authenticated contract snapshot response")
         if snapshot.get("status") != "ok":
@@ -88,7 +108,7 @@ def build_profile_reader(service: Any) -> Callable[[list[str]], dict]:
             baseline = snapshot.get("baseline_ref")
             if not isinstance(baseline, str) or not baseline.strip():
                 raise SupervisorContractError("Contract snapshot missing authenticated baseline_ref")
-        regular_profile = (_confirmed_fields(service.get_profile_fields(regular), regular, omitted_is_missing=True)
+        regular_profile = (_confirmed_fields(regular_read(regular), regular, omitted_is_missing=True)
                            if regular else {})
         profile = _merge(contract_profile, regular_profile)
         statuses = {p: ("missing" if profile[p.split(".", 1)[0]][p.split(".", 1)[1]] is None else "available")

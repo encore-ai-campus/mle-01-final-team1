@@ -110,15 +110,35 @@ def run_prepare_context(
             observations.append(deepcopy(item))
 
     # 3. Extract and validate information once.
-    processed = persistence_service.process(
-        user_text,
-        turn_id=turn_id,
-        classification_model=classification_model,
-        fallback_model=fallback_model,
-        as_of=as_of,
-        codebook=codebook,
-        allow_save=False,
+    begin_read_session = getattr(
+        persistence_service.profile_db,
+        "begin_read_session",
+        None,
     )
+    candidate_session = (
+        begin_read_session() if callable(begin_read_session) else None
+    )
+    read_session = (
+        candidate_session
+        if (
+            candidate_session is not None
+            and candidate_session.__class__.__name__ == "ProfileReadSession"
+            and candidate_session.__class__.__module__ == "agent.profile.profile_db_service"
+        )
+        else None
+    )
+
+    process_kwargs = {
+        "turn_id": turn_id,
+        "classification_model": classification_model,
+        "fallback_model": fallback_model,
+        "as_of": as_of,
+        "codebook": codebook,
+        "allow_save": False,
+    }
+    if read_session is not None:
+        process_kwargs["read_session"] = read_session
+    processed = persistence_service.process(user_text, **process_kwargs)
 
     persistence = processed["persistence"]
 
@@ -150,7 +170,9 @@ def run_prepare_context(
         request,
         observations=observations,
         get_profile_fields=(
-            persistence_service.profile_db.get_profile_fields
+            read_session.get_profile_fields
+            if read_session is not None
+            else persistence_service.profile_db.get_profile_fields
         ),
         memory_service=memory_service,
         authenticated_user_id=str(authenticated_user_id),

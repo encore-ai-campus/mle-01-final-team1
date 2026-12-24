@@ -66,6 +66,7 @@ class ProfilePersistenceService:
         fallback_model: FallbackModel | None = None,
         codebook: dict[str, Any] | None = None,
         allow_save: bool = False,
+        read_session=None,
     ) -> ProfilePersistenceResult:
         """Process one user turn using a single save snapshot."""
 
@@ -108,7 +109,8 @@ class ProfilePersistenceService:
 
             snapshot_requested = True
 
-            loaded = self.profile_db.get_profile_save_snapshot(
+            reader = read_session or self.profile_db
+            loaded = reader.get_profile_save_snapshot(
                 fields
             )
 
@@ -187,5 +189,8 @@ class ProfilePersistenceService:
 
         result["status"] = saved["status"]
         result["save_result"] = saved
+
+        if read_session is not None and hasattr(read_session, "invalidate"):
+            read_session.invalidate()
 
         return result
