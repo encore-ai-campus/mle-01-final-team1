@@ -97,7 +97,13 @@ def validate_candidate_output(task,result):
     if data['search_meta']['outcome'] in {'no_match','unsupported_scope'} and (c or f): raise SupervisorContractError('빈 결과 상태와 반환 데이터 충돌')
     if delegated(spec) and (c or f) and meta.get('executed_spec') is not None:
         # The agent planned this search; its executed plan must keep every passed condition.
-        try: spec=executed_for(task['agent'],spec,meta.get('executed_spec'),task.get('depends_on',[]))
+        try:
+            plans = meta.get('executed_specs', [meta['executed_spec']])
+            if not isinstance(plans, list) or not 1 <= len(plans) <= 2 or plans[0] != meta['executed_spec']:
+                raise SearchSpecError('SEARCH_PLAN_INVALID')
+            checked = [executed_for(task['agent'], spec, plan, task.get('depends_on', [])) for plan in plans]
+            spec = {**checked[0], **{key: list(dict.fromkeys(v for plan in checked for v in plan.get(key, [])))
+                                    for key in ('product_types', 'fact_fields')}}
         except (SearchSpecError,KeyError,TypeError) as exc: raise SupervisorContractError('검색 실행 계획이 전달 조건을 보존하지 않음') from exc
     if any(x.get('field') not in spec.get('fact_fields',[]) for x in f): raise SupervisorContractError('요청하지 않은 사실 필드')
     if task['agent']=='product' and (spec.get('product_types') or not delegated(spec)) and any(x.get('product_type') not in spec.get('product_types',[]) for x in c): raise SupervisorContractError('요청하지 않은 금융상품 유형')
