@@ -81,7 +81,7 @@ def quote_positions(text: str, quote: str) -> list[int]:
         start = index + 1
 
 
-def verify_information_evidence(
+def _verify_rule_information_evidence(
     information,
     *,
     user_text: str,
@@ -254,6 +254,22 @@ def verify_information_evidence(
         "status": "mismatch",
         "reason": "evidence_value_mismatch",
     }
+
+
+def verify_information_evidence(information, *, user_text: str, turn_id: str) -> EvidenceResult:
+    """Preserve rule proofs; independently check otherwise unsupported LLM facts."""
+    evidence = _verify_rule_information_evidence(
+        information, user_text=user_text, turn_id=turn_id,
+    )
+    if (information["method"] != "llm" or evidence != {
+        "status": "unverified", "reason": "no_matching_rule_evidence",
+    }):
+        return evidence
+    from agent.profile.semantic_evidence import verify_semantic_evidence
+    independent = verify_semantic_evidence(information, user_text=user_text)
+    # Failed boundaries, mismatches and ambiguous legacy evidence are never
+    # rescued. A missing semantic proof retains the established refusal contract.
+    return independent if independent["status"] != "unverified" else evidence
 
 
 def verify_normalized_information(
