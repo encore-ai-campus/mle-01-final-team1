@@ -15,7 +15,19 @@ from agent.consultation.reported_contracts import has_existing_statement, existi
 
 LABEL = r'(?:[가-힣]{0,4}(?:여행|독립|이사|결혼|주거|전세|비상금|학비|교육|자동차|차량|유학|은퇴)|[가-힣A-Za-z]{1,12}(?=\s*(?:자금|비용|목표)))'
 SYNTHETIC = {'추가 질문에 대한 답변입니다.', '추가 질문에 답변했습니다.', '추가 답변'}
-CORRECTION = r'아니라|아닌데|정정|수정|바꾸|취소|말고|하지\s*않|하지\s*못|만약|가정하면|가입한다면|가입할\s*예정'
+REVISION = r'아니라|아닌데|정정|수정|바꾸|취소|말고|만약|가정하면|가입한다면|가입할\s*예정'
+NEGATION = r'하지\s*않|하지\s*못'
+CORRECTION = REVISION + '|' + NEGATION
+FIGURE = rf'{MONEY}|{DURATION}|\d+(?:\.\d+)?\s*%'
+
+
+def _ambiguous_statement(text):
+    # A bare negation only revises a stated figure when its own sentence carries one.
+    # "환급금은 아직 확인하지 못했어요" admits an unknown; it corrects nothing.
+    if re.search(REVISION, text):
+        return True
+    return any(re.search(NEGATION, s) and re.search(FIGURE, s)
+               for s in re.split(r'[.!?](?!\d)|\n', text))
 ROADMAP_MARKER = '[principal_roadmap]'
 KEEP_MARKER = '[reported_keep_projection]'
 SWITCH_MARKER = '[reported_switch_projection]'
@@ -46,7 +58,7 @@ def extract_registry(text, turn_id):
     # Explicit keep constraints are not a correction to a stated contribution.
     # Mask only these phrases for the ambiguity guard; keep the original text for parsing.
     guard_text=re.sub(r'(?:해지|납입액\s*(?:을|를)?\s*변경|납입금액\s*(?:을|를)?\s*변경|납입액\s*(?:을|를)?\s*바꾸)(?:하지\s*않|하지\s*못|지\s*않|지\s*말|하지\s*말)[^,.!?\n]{0,30}(?=[,.!?\n]|$)', '', mask_kept_contract(text))
-    if re.search(CORRECTION,guard_text):return {}
+    if _ambiguous_statement(guard_text):return {}
     facts={};goals=[];holding=None
     # Separate a monthly budget, each goal's deadline, and each goal's amount.
     patterns=(

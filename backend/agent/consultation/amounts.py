@@ -102,7 +102,11 @@ def additional_savings(text):
 
 EARLY_RATE_LABEL = (
     r'(?:(?:early_termination_rate_pct|et_rate_pct)\s*=\s*|'
-    r'(?:중도\s*)?(?:해지|해약)\s*(?:이율|금리)(?:은|는|이|가|:)?\s*|'
+    # A short "~로" qualifier may sit between the rate label and the value
+    # ("계산 예시로", "가정으로", "임의로"); it carries no digits, so it cannot
+    # skip over another figure. The looser "해지 시" label below does not get it.
+    r'(?:중도\s*)?(?:해지|해약)\s*(?:이율|금리)(?:은|는|이|가|:)?\s*'
+    r'(?:(?:[가-힣]{1,6}\s+)?[가-힣]{0,5}(?:으로|로)(?:는)?\s+)?|'
     r'(?:중도\s*)?(?:해지|해약)\s*(?:시|하면|할\s*때)(?:에는|는|에)?\s*)'
 )
 EARLY_RATE_IN_SOURCE = re.compile(rf'{EARLY_RATE_LABEL}(?:연\s*)?(?P<rate>\d+(?:\.\d+)?\s*%)')

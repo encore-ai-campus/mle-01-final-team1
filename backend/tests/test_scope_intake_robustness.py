@@ -1,0 +1,59 @@
+"""Reported-contract intake must not drop a stated holding over unrelated wording.
+
+Pure parsing; no LLM, database or network. Phrasings deliberately differ from
+the E2E golden questions so the rules, not a sentence, are under test.
+"""
+import unittest
+
+from agent.consultation.amounts import EARLY_RATE_IN_SOURCE
+from agent.consultation.scope import extract_registry
+
+HOLDING = ('지금 하늘 적금에 매달 20만 원씩 10개월째 납입하고 있어요. '
+           '원래 2년짜리고 약정금리는 연 3.5%예요. ')
+
+
+def holding_fields(text):
+    registry = extract_registry(text, 'turn_a')
+    holding = registry.get('reported_holding') or {}
+    return {key: registry['facts'][ref]['value'] for key, ref in (holding.get('fields') or {}).items()}
+
+
+class UnknownIsNotCorrection(unittest.TestCase):
+    def test_admitting_an_unknown_keeps_the_holding(self):
+        for tail in ('해지 환급금은 아직 확인하지 못했어요.', '정확한 우대조건은 기억하지 못해요.'):
+            with self.subTest(tail=tail):
+                fields = holding_fields(HOLDING + tail)
+                self.assertEqual(fields['monthly_contribution_krw'], 200000)
+                self.assertEqual(fields['elapsed_months'], 10)
+                self.assertEqual(fields['annual_rate_pct'], 3.5)
+
+    def test_negation_beside_a_figure_still_withholds(self):
+        for tail in ('사실 20만 원이 아니라 25만 원이에요.', '5만 원은 납입하지 않았어요.',
+                     '10개월째가 아니라 8개월째예요.'):
+            with self.subTest(tail=tail):
+                self.assertEqual(extract_registry(HOLDING + tail, 'turn_a'), {})
+
+
+class QualifiedExitRate(unittest.TestCase):
+    def rates(self, text):
+        return [m['rate'] for m in EARLY_RATE_IN_SOURCE.finditer(text)]
+
+    def test_short_qualifier_before_the_rate(self):
+        self.assertEqual(self.rates('중도해지 이율은 참고용으로 연 1.8%로 잡아 주세요'), ['1.8%'])
+        self.assertEqual(self.rates('해지 금리 임의로 2%'), ['2%'])
+        self.assertEqual(self.rates('중도해지 이율은 연 2.3%'), ['2.3%'])
+
+    def test_qualifier_cannot_reach_another_rate(self):
+        self.assertEqual(self.rates('중도해지하면 손해가 크고 금리 4%'), [])
+        self.assertEqual(self.rates('중도해지 이율은 모르겠고 약정금리는 4%'), [])
+
+    def test_contract_rate_survives_a_qualified_exit_rate(self):
+        fields = holding_fields(HOLDING + '중도해지 이율은 참고용으로 연 1.8%를 가정해 주세요. '
+                                          '해지 환급금은 아직 확인하지 못했어요.')
+        self.assertEqual(fields['annual_rate_pct'], 3.5)
+        registry = extract_registry(HOLDING + '중도해지 이율은 참고용으로 연 1.8%를 가정해 주세요.', 'turn_a')
+        self.assertEqual(registry['facts']['comparison:assumed_early_termination_rate_pct']['value'], 1.8)
+
+
+if __name__ == '__main__':
+    unittest.main()
