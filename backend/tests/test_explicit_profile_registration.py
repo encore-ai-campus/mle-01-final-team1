@@ -89,8 +89,8 @@ def test_duplicate_or_conflicting_contract_not_added():
 
 
 @pytest.mark.parametrize('snapshot', [
-    {}, {'financial_profile': {'holdings': None, 'version': 3}},
-    {'financial_profile': {'holdings': []}},
+    None, {'financial_profile': {'version': 3}},
+    {'financial_profile': {'holdings': []}}, {'financial_profile': {'holdings': None}},
     {'financial_profile': {'holdings': [], 'version': 0}},
 ])
 def test_missing_or_invalid_authoritative_snapshot(snapshot):

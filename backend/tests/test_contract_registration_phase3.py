@@ -36,7 +36,9 @@ class RegistrationTests(unittest.TestCase):
     def test_verified_identity_only(self):
         r=fixture();e={'kind':'product_id','id':'p'};r['consultation_context']['reported_contracts_v2']['records'][0]['public_reference']={'status':'matched','entity_ref':e,'facts':[{'field':'product_name','value':'푸른 적금','entity_ref':e,'status':'verified','source_kind':'catalog','evidence_ref':'pub'}]};d=proposal_draft(r,TEXT);self.assertEqual(d['proposed_value']['product_ref'],'p');self.assertEqual(d['field_source_refs']['product_ref']['source'],'catalog_identity_hint')
     def test_unknown_collection_not_empty(self):
-        d=proposal_draft(fixture(),TEXT);self.assertIsNone(make_suggestion(d,{'financial_profile':{'version':3,'holdings':None}},'c',validate=validator))
+        d=proposal_draft(fixture(),TEXT)
+        for unknown in (None,{'financial_profile':None},{'financial_profile':{'version':3}},{'financial_profile':{'holdings':None}},{'financial_profile':{'version':3,'holdings':{}}}):
+            with self.subTest(unknown=unknown):self.assertIsNone(make_suggestion(d,unknown,'c',validate=validator))
     def test_existing_same_name_or_unidentified_blocks(self):
         d=proposal_draft(fixture(),TEXT)
         for r in ({'product_name':'푸른적금'},{'product_name':None}):self.assertIsNone(make_suggestion(d,snapshot(rows=[r]),'c',validate=validator))

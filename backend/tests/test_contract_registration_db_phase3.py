@@ -61,7 +61,7 @@ class RegistrationDBTests(unittest.TestCase):
     def test_duplicate_or_unknown_collection(self):
         self.set_profile(holdings=[{'holding_id':'h','product_name':'푸른적금'}])
         with self.assertRaisesRegex(ValueError,'CONTRACT_DUPLICATE_OR_AMBIGUOUS'):register_contract_suggestion(self.owner,proposal())
-        self.set_profile(holdings=None)
+        self.set_profile(holdings={'unexpected':'shape'})
         with self.assertRaisesRegex(ValueError,'CONTRACT_COLLECTION_UNAVAILABLE'):register_contract_suggestion(self.owner,proposal())
         self.assertEqual(self.stored(),[])
     def test_owner_scoped_explicit_update(self):
