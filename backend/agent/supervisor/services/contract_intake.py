@@ -8,7 +8,7 @@ from copy import deepcopy
 from hashlib import sha256
 import re
 from agent.contracts.retrieval import normal_name
-from agent.consultation.reported_contracts import split_clauses, state_blocked, existing_contract_text, _ACTUAL as _SHARED_ACTUAL
+from agent.consultation.reported_contracts import split_clauses, state_blocked, existing_contract_text, new_savings_text, _ACTUAL as _SHARED_ACTUAL
 from agent.consultation.scope import MONEY, SYNTHETIC, _money, _ref, extract_registry
 
 COLLECTIONS={'savings':('holdings','holding_id','product'), 'deposit':('holdings','holding_id','product'),
@@ -19,7 +19,9 @@ FIELDS={'product':['institution_name','rate_options','additional_note'],
 NAME=r'(?:[가-힣A-Za-z0-9][가-힣A-Za-z0-9 .·()\-]{0,45}?)?(?:적금|예금|대출|저축계좌|도약계좌|희망계좌|통장|지원금|지원사업|지원정책)'
 # One definition of an actual (current) statement, shared with the registry intake.
 ACTUAL='(?:'+_SHARED_ACTUAL.pattern+')'
-UNCERTAIN=r'만약|가정|예를\s*들|가입했다면|가입했을\s*때|가입했을\s*경우|받았다면|받았을\s*경우|(?:친구|부모님|가족|동생|형제|남편|아내|지인|동료|다른\s*사람)(?:이|가|은|는|의)\s*|가입\s*여부|가입했는지|가입했나요|가입했을까|받았는지|가입\s*(?:예정|하려|할\s*(?:예정|까|생각)|고민|하고\s*싶|가능)|받(?:을\s*(?:예정|까)|고\s*싶)|신청\s*(?:예정|할|하려)|(?:가입|수령|납입|받)[가-힣\s]{0,8}(?:않았|안\s*했|못\s*했)|정정|아니라|말고|취소'
+WISH=r'가입\s*(?:예정|하려|할\s*(?:예정|까|생각)|고민|하고\s*싶|가능)|받(?:을\s*(?:예정|까)|고\s*싶)|신청\s*(?:예정|할|하려)'
+HYPOTHETICAL=r'만약|가정|예를\s*들|가입했다면|가입했을\s*때|가입했을\s*경우|받았다면|받았을\s*경우|(?:친구|부모님|가족|동생|형제|남편|아내|지인|동료|다른\s*사람)(?:이|가|은|는|의)\s*|가입\s*여부|가입했는지|가입했나요|가입했을까|받았는지|(?:가입|수령|납입|받)[가-힣\s]{0,8}(?:않았|안\s*했|못\s*했)|정정|아니라|말고|취소'
+UNCERTAIN=HYPOTHETICAL+'|'+WISH
 GENERIC={'적금','예금','대출','정기적금','정기예금','전세대출','신용대출','통장','지원금','지원사업','지원정책','청년적금','청년정책'}
 
 
@@ -41,7 +43,7 @@ def _public_name(s):
 
 def _trim_name(value):
     # Do not pass conversational clauses as public catalogue search strings.
-    value=re.sub(r'^(?:(?:저는|제가|나는|현재|지금|이미|기존에|올해|작년에|예전에|또|그리고)\s+)+','',value.strip())
+    value=re.sub(r'^(?:(?:저는|제가|나는|현재는?|지금은?|이미|기존에|올해|작년에|예전에|또|그리고)\s+)+','',value.strip())
     # An explicit profile destination is not part of the product name.
     value=re.sub(r'^(?:(?:내|제|나의)\s+)?프로필(?:에|로)\s+', '', value).strip(' .')
     if re.search(r'\b(?:원|만원|개월|년째|월급|소득)\b|가입|납입|받았|고민|해지|추천|비교|신청',value):return None
@@ -64,9 +66,14 @@ def _extract_number(text,pattern,parser,turn,unit):
 def extract_report(text,turn_id,registry=None):
     """One conservative, explicit report. Multiple or hypothetical clauses are not auto-linked."""
     if not isinstance(text,str) or not text.strip() or len(text)>6000 or text in SYNTHETIC:return None
-    from agent.consultation.amounts import without_exit_assumption
-    actual=without_exit_assumption(text)
-    if state_blocked(actual) or re.search(UNCERTAIN,actual):return None
+    from agent.consultation.amounts import mask_kept_contract, without_exit_assumption
+    actual=mask_kept_contract(without_exit_assumption(text))
+    if state_blocked(actual) or re.search(HYPOTHETICAL,actual):return None
+    if re.search(WISH,actual):
+        # A wish to join one more saving says nothing about the current contract:
+        # read only the part that states the contract, never the wished one.
+        actual=existing_contract_text(actual) if new_savings_text(actual) else ''
+        if not actual or re.search(WISH,actual):return None
     clauses=split_clauses(actual)
     matches=[]
     for clause in clauses:

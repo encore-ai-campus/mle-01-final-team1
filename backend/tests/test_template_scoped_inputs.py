@@ -216,13 +216,20 @@ def test_a_shared_field_is_asked_once_per_recommendation(replies):
 
 
 @pytest.mark.parametrize('pairs', [
-    # One phrase for both purposes: no evidence of which amount belongs to which.
+    # The router quoted one phrase for both purposes. Their own words still
+    # separate the sentence into two parts, so each amount keeps one owner.
     ((SAVING, QUESTION), (DEPOSIT, QUESTION)),
     ((SAVING, QUESTION), (DEPOSIT, DEPOSIT_QUOTE)),
 ])
-def test_unproven_combinations_stay_blocked(pairs):
+def test_one_quote_for_two_separable_requests_is_split(pairs):
+    assert stored(plan_for(QUESTION, choose(*pairs), '700만원').update) == EXPECTED
+
+
+def test_unproven_combinations_stay_blocked():
+    # Interleaved: no evidence of which amount belongs to which purpose.
+    mixed = '적금과 예금을 매달 25만원, 현금 700만원, 비상금 200만원, 12개월과 6개월로 추천해줘'
     with pytest.raises(SupervisorContractError, match='LOCKED_|UNSUPPORTED'):
-        plan_for(QUESTION, choose(*pairs), '700만원')
+        plan_for(mixed, choose((SAVING, mixed), (DEPOSIT, mixed)), '700만원')
 
 
 def test_other_monetary_work_is_not_treated_as_independent():

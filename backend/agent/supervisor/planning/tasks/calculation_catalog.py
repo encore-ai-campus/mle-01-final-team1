@@ -43,7 +43,7 @@ CALCULATIONS={
 # Strict compact grammar. Preserve original quotes using character positions.
 # No matching merely because a string contains a percentage or finance keyword.
 M=r'(?:\d[\d,]*(?:\.\d+)?억\d[\d,]*(?:\.\d+)?(?:천만|백만|십만|만|천)원|\d[\d,]*(?:\.\d+)?(?:억|천만|백만|십만|만|천|백|십)?원)'
-D=r'\d{1,3}(?:개월|년|달)'
+D=r'(?:\d{1,2}년\d{1,2}개월|\d{1,3}(?:개월|년|달))'
 P=r'\d{1,3}(?:\.\d+)?%'
 END=r'(?:은|는|이|가|을|를)?(?:얼마(?:야|예요|인가요|일까요|되나요|인지)?|계산(?:해줘|해주세요|해줄래|해|해볼래)|알려(?:줘|주세요|줄래))?'
 

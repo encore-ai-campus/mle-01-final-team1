@@ -18,6 +18,8 @@ class Options:
     graph_budget_mode: str | None = None
     # Graph E2E only: run every selected case this many times.
     repeat: int = 1
+    # Graph E2E only: a folder under e2e/variant_sets instead of golden_set.
+    golden_set: str | None = None
 
 class NeedsLive(Exception): pass
 class NotSupported(Exception): pass

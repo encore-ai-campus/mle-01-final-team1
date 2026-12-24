@@ -117,7 +117,7 @@ def _public_facts(choice, public_scope=None):
         verified = verify_info(public_scope if public_scope is not None else choice.quote,
                                {'template_id': tid, **(choice.info or {})})
     elif tid in LOOKUPS:
-        verified = parse_lookup(choice.quote)
+        verified = parse_lookup(choice.quote, template_id=tid)
     else:
         return None
     if verified is None or verified[0] != tid:

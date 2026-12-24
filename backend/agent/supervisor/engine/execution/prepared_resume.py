@@ -7,6 +7,7 @@ stay on their existing native continuation paths.
 from copy import deepcopy
 from dataclasses import asdict
 
+from agent.supervisor.context.continuity.session import active_snapshot
 from agent.supervisor.engine.contracts import SupervisorContractError
 from agent.supervisor.engine.semantic_contracts import Route, Selection, Turn
 from agent.supervisor.planning.semantic.catalog import from_native
@@ -16,6 +17,13 @@ from agent.supervisor.planning.scenarios.registry import is_strategy
 KEY = 'profile_preparation'
 
 
+def _resumable_relation(route, active, source):
+    """A new request, or a follow-up whose own snapshot stays in this context."""
+    if (route.continuity or {}).get('kind', 'new') == 'new':
+        return not active
+    return bool(active) and active_snapshot(source) == active
+
+
 def update_resume_context(context, selection, source):
     """Persist only route metadata, never raw Profile responses or DB snapshots."""
     old = context.pop(KEY, None)
@@ -23,8 +31,7 @@ def update_resume_context(context, selection, source):
     route = selection.route
     if (questions and not selection.scope_collision
             and not source.get('execution_plan') and not source.get('scenario_state')
-            and not selection.active_context
-            and (not route.continuity or route.continuity.get('kind') == 'new')):
+            and _resumable_relation(route, selection.active_context, source)):
         context[KEY] = {
             'version': 1,
             'consultation_id': source['consultation_id'],
@@ -64,6 +71,7 @@ def restore_selection(supervisor, source, question, *, busy=False):
         data = deepcopy(saved['route'])
         choices = tuple(Selection(**row) for row in data.pop('selections'))
         route = Route(selections=choices, **data)
+        active = active_snapshot(source) if (route.continuity or {}).get('kind', 'new') != 'new' else None
         catalog = from_native()
         ids = [c.template_id for c in choices]
         if (route.kind != 'template' or not 1 <= len(ids) <= 4
@@ -74,7 +82,7 @@ def restore_selection(supervisor, source, question, *, busy=False):
                        for c in choices)
                 or any(not x.get('quote') or x['quote'] not in question for x in route.excluded_agents)
                 or any(x and x not in question for x in (route.reference, route.memory_opt_out))
-                or (route.continuity and route.continuity.get('kind') != 'new')):
+                or not _resumable_relation(route, active, source)):
             raise ValueError('Invalid saved route')
         strategies = [t for t in ids if is_strategy(t)]
         if len(strategies) > 1 or saved['template_id'] not in [None, *ids]:
@@ -89,6 +97,6 @@ def restore_selection(supervisor, source, question, *, busy=False):
                         guided_only=saved['guided_only'],
                         allowed_agents=frozenset(a for tid in ids for a in catalog[tid].agents),
                         scenario_template=strategies[0] if strategies else None,
-                        scenario_options=options, locked=True)
+                        scenario_options=options, active_context=active, locked=True)
     except (KeyError, TypeError, ValueError) as exc:
         raise SupervisorContractError('PROFILE_RESUME_CONTRACT_INVALID') from exc

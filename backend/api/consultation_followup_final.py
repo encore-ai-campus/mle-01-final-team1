@@ -7,6 +7,7 @@ from __future__ import annotations
 from copy import deepcopy
 
 from agent.consultation.template_inputs import KEY as TEMPLATE_INPUTS
+from agent.supervisor.context.continuity.session import KEY as ACTIVE, capture_active
 
 
 def _pending(result):
@@ -32,6 +33,9 @@ def prepare_turn(session,question,*,answers=None,budget=None,clarification_reply
             if old.get('original_query')==ctx.get('original_query'):
                 for k in ('scoped_registry','scoped_original_turn_id','profile_preparation',TEMPLATE_INPUTS):
                     if k in old:ctx[k]=deepcopy(old[k])
+                # A saved follow-up route is only valid with the snapshot it follows.
+                relation=((old.get('profile_preparation') or {}).get('route') or {}).get('continuity') or {}
+                if ACTIVE in old and relation.get('kind','new')!='new':ctx[ACTIVE]=deepcopy(old[ACTIVE])
                 state['consultation_context']=ctx
         return state,partial
     finally:
@@ -51,6 +55,8 @@ def commit_turn(session,question,result,response,*,partial_answers=None,clarific
         waiting={**result,'phase':'waiting_for_user'}
         session.commit(question,waiting,response,partial_answers=partial_answers)
         session.continuation['optional_partial_followup']=True
+        # The answer was delivered: "기간을 12개월로 바꿔줘" may follow it as well.
+        session.active=capture_active(result)
         # Summary/card context only; never expose an old projected calculation as
         # a complete current historical execution.
         advice=result.get('final_advice') or {}

@@ -120,7 +120,8 @@ def test_new_capacity_grammar_does_not_convert_plans_or_uncertainty(text):
     ('가구원은 본인 포함 다섯 명입니다.',H,5),
     ('매월 저축 가능한 돈은 55만원입니다.',C,550000),
     ('세후 월급은 250만원입니다.',I,2500000),
-    ('저는 취준생입니다.',E,'job_seeking'),
+    # 단일 본인 진술은 분류 모델을 생략하므로, 라벨 차단은 모델이 필요한 문장으로 검증한다.
+    ('저는 취준생입니다. 상담을 진행해 주세요.',E,'job_seeking'),
     ('울산에서 거주 중입니다.',S,'울산광역시'),
 ])
 @pytest.mark.parametrize('subject,context,assertion',[

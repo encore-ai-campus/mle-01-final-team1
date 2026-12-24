@@ -3,7 +3,7 @@ from agent.supervisor.planning.tasks.lookup_catalog import LOOKUPS,parse_lookup
 
 def recipe_lookup(b,tid,question,facts,v,term,h,amount,name,monthly,context,ctext):
     scoped = (facts.get('lookup_scope') or {}).get('value') == question
-    parsed=parse_lookup(question, scoped=scoped);spec=LOOKUPS[tid]
+    parsed=parse_lookup(question, scoped=scoped, template_id=tid);spec=LOOKUPS[tid]
     if not parsed or parsed[0]!=tid:
         b.extra['control_action']='explicit_public_lookup_target_required';return
     data=parsed[1];target=data['lookup_name']['value'];fields=data['lookup_fields']['value']

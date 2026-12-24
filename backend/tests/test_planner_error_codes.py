@@ -332,3 +332,16 @@ def _unmoded_payload():
 def test_plan_errors_keep_fixed_detail_codes_only(error, expected):
     agent = build_financial_product_agent(lambda req: [], selector=lambda c: {}, planner=_Planner(error))
     assert agent.plan(_payload())['errors'] == [expected]
+
+
+def test_review_instruction_is_not_a_required_policy_condition():
+    from agent.node_agents.search.planner import _repair_known_slips
+    ask = {'kind': 'contract_condition', 'value': '매달 45만원씩 24개월 적립을 고려하는 청년에게 적합한 정책인지 확인', 'required': True}
+    real = {'kind': 'contract_condition', 'value': '대출이 아닌 지원금', 'required': True}
+    repairs = []
+    spec = _repair_known_slips('policy', {'mode': 'recommendations', 'review_constraints': [ask, real]}, repairs)
+    assert spec['review_constraints'] == [real]
+    assert spec['review_focus'] == [ask['value']]
+    assert repairs == ['PLAN_REPAIRED:REVIEW_INSTRUCTION_MOVED']
+    untouched = {'mode': 'recommendations', 'review_constraints': [ask]}
+    assert _repair_known_slips('product', untouched, []) == untouched

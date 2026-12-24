@@ -7,7 +7,7 @@ from datetime import date
 from typing import Any
 from pydantic import ValidationError
 
-from agent.consultation.amounts import MONEY, parse_money
+from agent.consultation.amounts import MONEY, parse_money, parse_months
 
 from .core import Blocked, json_value, stated_key, validate
 from ..inputs.adapters import profile_fields, candidate_index, candidate_terms, candidate_benefit, get_path
@@ -137,6 +137,7 @@ def quote_value(quote: str, key: str, texts: tuple[str, ...]):
     if key in {'months','term_months','horizon_months','max_months','after_term_months'}:
         m=re.fullmatch(r'(\d+)(년|개월|달)',q)
         if m:return int(m[1])*(12 if m[2]=='년' else 1)
+        if (compound:=parse_months(q)) is not None:return compound
     if key in {'month','start_month','payment_count','priority'}:
         m=re.fullmatch(r'(\d+)(회|개월|달|월|순위)?',q)
         if m:return int(m[1])

@@ -10,8 +10,8 @@ from copy import deepcopy
 from hashlib import sha256
 import json
 import re
-from agent.consultation.amounts import additional_savings, personal_funding_text, EARLY_RATE_IN_SOURCE, DURATION, MONEY, MAX_MONTHS, MONEY_MAX, parse_money as _money, parse_months as _months
-from agent.consultation.reported_contracts import has_existing_statement, existing_contract_text
+from agent.consultation.amounts import additional_savings, mask_kept_contract, personal_funding_text, EARLY_RATE_IN_SOURCE, DURATION, MONEY, MAX_MONTHS, MONEY_MAX, parse_money as _money, parse_months as _months
+from agent.consultation.reported_contracts import has_existing_statement, existing_contract_text, new_savings_text
 
 LABEL = r'(?:[가-힣]{0,4}(?:여행|독립|이사|결혼|주거|전세|비상금|학비|교육|자동차|차량|유학|은퇴)|[가-힣A-Za-z]{1,12}(?=\s*(?:자금|비용|목표)))'
 SYNTHETIC = {'추가 질문에 대한 답변입니다.', '추가 질문에 답변했습니다.', '추가 답변'}
@@ -45,7 +45,7 @@ def extract_registry(text, turn_id):
     if not isinstance(text,str) or not text.strip() or len(text)>6000:return {}
     # Explicit keep constraints are not a correction to a stated contribution.
     # Mask only these phrases for the ambiguity guard; keep the original text for parsing.
-    guard_text=re.sub(r'(?:해지|납입액\s*(?:을|를)?\s*변경|납입금액\s*(?:을|를)?\s*변경|납입액\s*(?:을|를)?\s*바꾸)(?:하지\s*않|하지\s*못|지\s*않|지\s*말|하지\s*말)[^,.!?\n]{0,30}(?=[,.!?\n]|$)', '', text)
+    guard_text=re.sub(r'(?:해지|납입액\s*(?:을|를)?\s*변경|납입금액\s*(?:을|를)?\s*변경|납입액\s*(?:을|를)?\s*바꾸)(?:하지\s*않|하지\s*못|지\s*않|지\s*말|하지\s*말)[^,.!?\n]{0,30}(?=[,.!?\n]|$)', '', mask_kept_contract(text))
     if re.search(CORRECTION,guard_text):return {}
     facts={};goals=[];holding=None
     # Separate a monthly budget, each goal's deadline, and each goal's amount.
@@ -93,6 +93,17 @@ def extract_registry(text, turn_id):
         field = NEW_FIELDS[key]
         facts['new_savings:'+field] = _fact(value,quote,turn_id,'new_savings',
                                             'month' if field=='term_months' else 'KRW/month')
+    # "하나 더 들고 싶어": no 추가/신규 label beside the amount, but the position of
+    # the sentence already separates the new saving from the kept contract.
+    wished=new_savings_text(personal_funding_text(text)) if not re.search(r'갈아타|갈아탈|옮기|전환',text) else ''
+    if wished:
+        for field,pattern,parser,unit in (
+                ('monthly_contribution_krw',rf'(?:(?:매달|매월|한\s*달에|월)\s*(?P<v>{MONEY})|(?P<w>{MONEY})\s*씩)',_money,'KRW/month'),
+                ('term_months',rf'(?P<v>{DURATION})(?!\s*(?:뒤|후|전|째))',_months,'month')):
+            if 'new_savings:'+field in facts:continue
+            quotes={parser(q):q for m in re.finditer(pattern,wished) for q in (m['v'] or m.groupdict().get('w'),)}
+            if len(quotes)==1 and None not in quotes:
+                facts['new_savings:'+field]=_fact(*next(iter(quotes.items())),turn_id,'new_savings',unit)
     # Scope isolation also applies to incomplete existing contracts. Never use
     # historical/negative statements as active holdings.
     reported_savings_present=bool(re.search(r'적금',text) and has_existing_statement(text))
@@ -137,7 +148,7 @@ def extract_registry(text, turn_id):
     # ("1년 뒤 기준", "1년 후 시점"). A bare goal deadline is not a comparison horizon.
     horizon=_one(text,rf'(?:(?:앞으로|지금부터)\s*(?={DURATION}\s*(?:뒤|후|동안|간))|남은\s*(?={DURATION})|(?<![\d.,])(?={DURATION}\s*(?:뒤|후)\s*(?:에\s*)?(?:의\s*)?(?:기준|시점|총\s*자산|자산)))(?P<v>{DURATION})',_months)
     if horizon:facts['comparison:horizon_months']=_fact(*horizon,turn_id,'comparison','month')
-    elif holding and re.search(r'해지|해약|갈아타|갈아탈|전환|옮기',text) and not re.search(rf'{DURATION}\s*(?:뒤|후)',text):
+    elif holding and re.search(r'해지|해약|갈아타|갈아탈|전환|옮기',mask_kept_contract(text)) and not re.search(rf'{DURATION}\s*(?:뒤|후)',text):
         # Keep-vs-switch with no stated basis (or "만기 시점", "남은 기간"): compare at
         # the original maturity. A derived slot: the server computes it from the
         # quoted term and elapsed period and states it as an assumption.
@@ -180,6 +191,31 @@ def contract_inputs(text, turn_id):
                 row = {**row, 'quote': match[0]}
         result[key] = row
     return result
+
+
+def derived_comparison_inputs(state, question):
+    """Paid principal and remaining term a keep-or-switch request leaves implicit.
+
+    Both follow from quoted contract terms (monthly x elapsed, term - elapsed),
+    so asking for them again adds nothing. Withheld when the message also carries
+    an amount the registry could not place: it may be a different paid principal.
+    """
+    registry = registry_for(state)
+    holding = registry.get('reported_holding') or {}
+    fields = holding.get('fields') or {}
+    if registry.get('source_digest') != _ref(question) or holding.get('product_type') != 'savings':
+        return {}
+    facts = registry['facts']
+    placed = {row.get('quote') for row in facts.values()}
+    if any(m[0] not in placed for m in re.finditer(MONEY, question)):
+        return {}
+    out = {}
+    if 'principal_krw' not in fields and fields.get('paid_principal_estimate_krw') in facts:
+        out['contract_principal_krw'] = deepcopy(facts[fields['paid_principal_estimate_krw']])
+    horizon = facts.get('comparison:horizon_months') or {}
+    if horizon.get('source') == 'derived':
+        out['horizon_months'] = deepcopy(horizon)
+    return out
 
 
 def bind_contract_inputs(context, template_id, question, turn_id):
@@ -483,14 +519,18 @@ def deterministic_calls(request):
         from agent.supervisor.planning.tasks.calculation_catalog import parse_calculation
         parsed = parse_calculation(request.get('user_query'))
         inputs = request.get('consultation_inputs') or {}
-        if parsed and parsed[0] == 'savings_principal':
+        # A follow-up ("그럼 2년이면?") has no complete sentence to parse; the
+        # server-compiled objective names the calculation and the verified
+        # inputs below still carry their own quotes and turns.
+        compiled = (not parsed and str(request.get('objective') or '').startswith('적금 원금 계산.'))
+        if compiled or (parsed and parsed[0] == 'savings_principal'):
             keys = ('monthly_contribution_krw','term_months')
             for key, parser in zip(keys, (_money,_months)):
                 row = inputs.get(key) or {}
                 if (row.get('source') != 'user_reported' or not row.get('source_turn_id')
                         or not isinstance(row.get('quote'), str) or type(row.get('value')) is not int
                         or parser(row['quote']) != row['value']
-                        or (key in parsed[1] and parsed[1][key]['value'] != row['value'])):
+                        or (parsed and key in parsed[1] and parsed[1][key]['value'] != row['value'])):
                     return None
             return [{'name':'calculate_savings_principal','alias':'principal',
                      'arguments':{key:{'ref':f'consultation.{key}.value'} for key in keys}}]

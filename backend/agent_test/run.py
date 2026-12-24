@@ -82,7 +82,9 @@ def main(argv=None):
     p.add_argument('--trace-level',choices=LEVELS,default='detail',help='detail: 입력/반환/처리 로그, summary: 이벤트만, off: 추가 로그 끔')
     p.add_argument('--graph-budget', choices=['production','expanded'], help='Graph E2E only: operational or expanded diagnostic budget')
     p.add_argument('--repeat', type=int, default=1, help='Graph E2E only: run each case N times (1-10) to separate stable and flaky results')
+    p.add_argument('--golden-set', help='Graph E2E only: run a variant under e2e/variant_sets instead of golden_set')
     args=p.parse_args(argv)
+    if args.golden_set and args.agent!='e2e':p.error('--golden-set requires --agent e2e')
     if not 1<=args.repeat<=10:p.error('--repeat must be between 1 and 10')
     if args.repeat>1 and args.agent!='e2e':p.error('--repeat requires --agent e2e')
     if args.judge and args.mode=='fixture':p.error('--judge requires a Live evaluation')
@@ -113,12 +115,12 @@ def main(argv=None):
         for a in targets:
             print('\n'+a)
             try:
-                for c in select_cases(a,resolve_mode(a,args.mode),ids=args.case,quick=args.quick,failed_only=args.failed_only,include_multi=args.include_multi):print(c['case_id'],c['gold_status'],c['question'])
+                for c in select_cases(a,resolve_mode(a,args.mode),ids=args.case,quick=args.quick,failed_only=args.failed_only,include_multi=args.include_multi,golden_set=args.golden_set):print(c['case_id'],c['gold_status'],c['question'])
             except ValueError as exc:print(exc);return 2
         return 0
     if args.compare:print_json([compare(a,resolve_mode(a,args.mode)) for a in targets]);return 0
     if any(resolve_mode(a,args.mode)=='live' for a in targets):load_env()
-    opts=Options(mode=args.mode,judge=args.judge,judge_model=args.judge_model,base_url=args.base_url,timeout=args.timeout,data_version=args.data_version,max_reason_calls=args.max_reason_calls,allow_e2e=args.allow_e2e,trace_level=args.trace_level,graph_budget_mode=args.graph_budget,repeat=args.repeat)
+    opts=Options(mode=args.mode,judge=args.judge,judge_model=args.judge_model,base_url=args.base_url,timeout=args.timeout,data_version=args.data_version,max_reason_calls=args.max_reason_calls,allow_e2e=args.allow_e2e,trace_level=args.trace_level,graph_budget_mode=args.graph_budget,repeat=args.repeat,golden_set=args.golden_set)
     summary=execute(targets,opts,ids=args.case,quick=args.quick,failed_only=args.failed_only,include_multi=args.include_multi)
     # 0 only when all selected suites actually passed. Review/not_run is not success.
     return 0 if summary and set(summary)==set(targets) and all(s.get('run_status')=='finished' and s.get('planned_cases',0)>0 and s.get('status_counts',{}).get('passed',0)==s['planned_cases'] for s in summary.values()) else 1
