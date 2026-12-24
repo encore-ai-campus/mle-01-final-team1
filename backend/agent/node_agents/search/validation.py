@@ -76,6 +76,11 @@ def filter_and_order(hits,spec,domain,*,monthly_contribution=None):
         h=deepcopy(hit)
         if domain=='product' and h['category'] not in spec.get('product_types',[]):
             excluded+=1; continue
+        if (domain == 'policy' and not discovery_requested(domain, spec)
+                and not (spec.get('retrieval') or {}).get('target_regions')
+                and ((h.get('key_attributes') or {}).get('region_match') or {}).get('status') == 'different_area'):
+            excluded += 1
+            continue
         if domain=='policy' and discovery_requested(domain,spec):
             if (spec.get('retrieval') or {}).get('temporal_scope','include_expired')=='current' and h['availability'] in {'expired','upcoming'}: excluded+=1; continue
         elif h['eligibility']['status']=='ineligible': excluded+=1; continue

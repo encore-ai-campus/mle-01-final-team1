@@ -132,6 +132,8 @@ class _Session:
                         raise ClarificationInputError('PREVIOUS_ANSWER_CONFLICT','이미 확인된 조건과 새로운 답변이 다릅니다. 이전 조건을 유지하거나 새 상담에서 변경된 조건으로 시작해 주세요.',q['id'],f)
         partial={}
         if continuation and state.get('pending_input'):
+            if 'profile_preparation' in old_context:
+                context['profile_preparation'] = deepcopy(old_context['profile_preparation'])
             done,partial=resolve_questions(state['pending_input'],context,question,state['turn_id'],
                                            explicit=answers,previous_partial=self.partial_answers,budget=budget)
             if done:

@@ -415,6 +415,17 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     accepted = any(partial.values()) or any(q.get('status') == 'resolved' for q in state.get('pending_input', []))
                     message = ('확인된 답변은 이번 상담에 반영했습니다. 남은 항목을 입력해 주세요.'
                                if accepted else '아래 항목을 확인해 답변해 주세요.')
+                    from agent.consultation.context import canonical
+                    from agent.consultation.savings_terms import savings_scope
+                    remaining = {canonical(f) for q in pending for f in q['fields'] if f not in partial.get(q['id'], {})}
+                    if remaining == {'term_months'}:
+                        message = ('기간을 확인하지 못했습니다. 36개월처럼 정확한 기간을 입력해 주세요.'
+                                   if not savings_scope(state.get('consultation_context') or {})
+                                   else '기간을 확인하지 못했습니다. 정확한 기간(3년) 또는 최소 기간(3년 이상)을 입력해 주세요.')
+                        if accepted:
+                            message = '확인된 답변은 유지했습니다. ' + message
+                    elif remaining == {'monthly_contribution_krw'}:
+                        message = '월 납입액을 확인하지 못했습니다. 30만원처럼 금액과 단위를 함께 입력해 주세요.'
                     result={**state,'phase':'waiting_for_user','workflow_report':{'status':'waiting_for_user','intake_only':True,
                         'response':{**_failure_response(message),'questions':pending}}}
                 else:

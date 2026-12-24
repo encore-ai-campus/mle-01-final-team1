@@ -226,6 +226,11 @@ def compile_selection(selection, source, question, validator):
             if loan_scope and ('전세' not in choice.quote or re.search(r'신용대출|주택담보|주담대|자동차대출|사업자대출', choice.quote)):
                 fail('LOCKED_LOAN_CATALOG_SCOPE_UNSUPPORTED')
         facts = facts_for(choice, selection.request, rows, selection)
+        if tid == 'saving_recommendation' and len(choices) == 1 and 'term_months' in facts:
+            from agent.consultation.savings_terms import minimum_requested
+            confirmed = (source.get('consultation_context') or {}).get('facts') or {}
+            if minimum_requested(confirmed) and confirmed['term_months']['value'] == facts['term_months']['value']:
+                facts['term_months']['minimum'] = True
         # A single public request owns the whole current question. Do not
         # broaden a multi-purpose/branch/historical selection's quote.
         public_scope = (question if len(choices) == 1 and tid in INFO

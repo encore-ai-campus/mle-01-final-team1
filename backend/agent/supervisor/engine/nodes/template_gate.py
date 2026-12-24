@@ -131,6 +131,10 @@ def direct_decision(template_id,question,source,*,simple_proven=False,why=None,s
         validate_decision(d);validate_questions(d['pending_input']);return d
     # Only canonical consultation facts enter the actual recipe compiler.
     facts={k:{'value':v} for k,v in known.items() if v is not None}
+    if not deposit and 'term_months' in facts:
+        from agent.consultation.savings_terms import minimum_requested
+        if minimum_requested(ctx['facts']):
+            facts['term_months']['minimum'] = True
     draft=compile_template(template_id,question,facts)
     if draft['scenario_state'] or not draft['execution_plan']['tasks']:return None
     decision={'kind':'submit_plan','reason':'검증된 노드 명령 템플릿','intent':intent,'execution_plan':draft['execution_plan']}

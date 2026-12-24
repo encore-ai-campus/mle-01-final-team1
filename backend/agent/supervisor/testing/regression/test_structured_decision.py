@@ -311,3 +311,12 @@ def test_schema_numeric_and_policy_catalog_slots():
     slots = schema['properties']['slots']['properties']
     assert 'info' not in slots['loan_capacity_calculation']['properties']
     assert set(slots['policy_search']['properties']['info']['properties']) == {'aspects', 'requested_limit'}
+
+
+def test_explicit_retention_with_a_second_request():
+    first = '아까 추천한 건 그대로 두고'
+    second = '남은 돈으로 예금도 추천해줘.'
+    q = first + ' ' + second
+    route, _, _ = _after_savings(q, bounds(q, first), bounds(q, second), kind='extend')
+    assert [s.template_id for s in route.selections] == ['saving_recommendation', 'deposit_allocation']
+    assert route.continuity['kind'] == 'extend'

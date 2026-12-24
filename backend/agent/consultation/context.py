@@ -10,6 +10,7 @@ import re
 from datetime import date
 from agent.consultation.amounts import personal_funding_text, unsafe_statement, DEPOSIT_TOTAL, OWN_FUNDS, SAVING_TERM, DURATION, MONEY, MONEY_MAX, parse_money, parse_monthly_savings_shorthand
 from agent.consultation.amounts import parse_months as parse_duration
+from .savings_terms import minimum_requested
 from agent.consultation.clarification import plain_money, extend_inputs, derive_deposit, resolve_intake, actual_text
 
 _REGION = (
@@ -300,14 +301,21 @@ def guided_plan(kind,context):
         amount=v['monthly_contribution_krw']
         if amount<=0: return None
     term=v['term_months']
-    spec={'mode':'recommendations','product_types':[kind], 'filters':[{'field':'term_months','op':'eq','value':term}],
+    minimum = kind == 'savings' and minimum_requested(context['facts'])
+    spec={'mode':'recommendations','product_types':[kind], 'filters':[{'field':'term_months','op':'gte' if minimum else 'eq','value':term}],
           'requested_limit':3,'review_focus':['가입 대상과 우대조건 확인; 확인되지 않은 조건은 조건부로 표시',
              ('월 납입액' if kind=='savings' else '예치금액')+f' {amount}원에 대한 가입 한도 확인']}
-    return {'kind':'submit_plan','reason':'사용자 확인 조건에 맞는 단일 상품 추천 및 계산','intent':intent,
+    decision = {'kind':'submit_plan','reason':'사용자 확인 조건에 맞는 단일 상품 추천 및 계산','intent':intent,
             'execution_plan':{'tasks':[
              {'task_id':'guided_product','agent':'product','objective':'요청한 기간 및 납입/예치금액에 맞는 후보를 검토하고 미확인 자격을 조건부로 표시','depends_on':[],'scenario_id':None,'search_spec':spec},
              {'task_id':'guided_principal','agent':'fund','objective':'사용자가 확인한 금액과 기간으로 원금 또는 비상금 분리액을 계산','depends_on':[],'scenario_id':None},
              {'task_id':'guided_interest','agent':'fund','objective':'배정된 단일 후보의 공시 기본금리 옵션으로 조건부 세전·세후 예상액 계산; 실제 적용금리와 과세 조건을 보장하지 않음','depends_on':['guided_product'],'scenario_id':None,'candidate_source_task_id':'guided_product'}]}}
+
+    if minimum:
+        tasks = decision['execution_plan']['tasks']
+        tasks[:] = [task for task in tasks if task['task_id'] != 'guided_principal']
+        tasks[0]['objective'] += f' 최소 {term}개월 이상인 적금만 검색'
+    return decision
 
 
 def task_inputs(context,task,scenario_state):

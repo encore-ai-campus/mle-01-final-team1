@@ -7,6 +7,7 @@ import os
 import re
 from urllib.request import Request, urlopen
 
+from .savings_terms import bounded_reply, minimum_months, savings_scope
 from .amounts import DURATION, MONEY, parse_money, parse_monthly_savings_shorthand, parse_months
 
 STRUCTURED_MESSAGE = '추가 질문에 대한 답변입니다.'
@@ -268,6 +269,20 @@ def resolve_intake(pending, context, question, turn_id, explicit=None, previous_
                       and count["monthly_contribution_krw"] == count["term_months"] == 1 else {})
     for field, (value, quote) in paired_savings.items():
         fresh.setdefault(field, _fact(value, quote, turn_id))
+    # A period bound belongs only to an unambiguous savings recommendation,
+    # never to a contract, a principal-only calculation, or a parallel scenario.
+    savings = (not scoped and count['term_months'] == 1 and count['monthly_contribution_krw'] <= 1
+               and savings_scope(context))
+    bounded = bounded_reply(question) if savings and actual_text(question) else None
+    minimum = None
+    if bounded:
+        amount, amount_quote, minimum, period = bounded
+        if amount is not None and count['monthly_contribution_krw']:
+            fresh['monthly_contribution_krw'] = _fact(amount, amount_quote, turn_id)
+        fresh.pop('term_months', None)
+        context.setdefault('facts', {}).pop('term_months', None)
+        if minimum is not None:
+            fresh['term_months'] = _fact(minimum, period, turn_id)
     allowed = {}
     natural = {}
     for q in rows:
@@ -277,6 +292,8 @@ def resolve_intake(pending, context, question, turn_id, explicit=None, previous_
         for f in fields:
             ref = (qid, f); label, kind = field_info(f)
             if count[canonical(f)] == 1 and (not scoped or all_fields == 1):
+                if bounded and canonical(f) == 'term_months' and minimum is None:
+                    continue
                 value = _answer_natural(f, question, fresh, single=all_fields == 1) if actual_text(question) else None
                 # An isolated server-issued profile restatement expects the full
                 # current sentence, not an LLM-selected fragment or old facts.
@@ -297,12 +314,24 @@ def resolve_intake(pending, context, question, turn_id, explicit=None, previous_
                 key = canonical(f); ref = (qid, f); supplied = f in explicit.get(qid, {})
                 pair = mapped.get(ref)
                 try:
-                    value = checked_answer(f, explicit[qid][f]) if supplied else checked_answer(f, pair[0]) if pair else None
+                    raw = explicit[qid][f] if supplied else None
+                    lower = minimum_months(raw) if savings and key == 'term_months' else None
+                    if supplied and pair and savings and key == 'term_months' and lower != minimum_months(pair[1]):
+                        raise ClarificationInputError('CONFLICTING_ANSWERS', '희망 기간과 최소 기간 중 한 가지 조건만 입력해 주세요.', qid, f)
+                    if supplied and savings and key == 'term_months' and isinstance(raw, str) and lower is None and bounded_reply(raw):
+                        continue
+                    if supplied:
+                        value = checked_answer(f, lower if lower is not None else raw)
+                    else:
+                        value = checked_answer(f, pair[0]) if pair else None
                     if supplied and pair and checked_answer(f, pair[0]) != value:
                         raise ClarificationInputError('CONFLICTING_ANSWERS', f'{field_info(f)[0]}: 개별 입력과 자연어 답변의 값이 다릅니다. 하나의 값으로 맞춰 주세요.', qid, f)
                 except ClarificationInputError:
                     raise
                 except (ValueError, TypeError):
+                    if supplied and savings and key == 'term_months' and isinstance(raw, str):
+                        # Keep any valid amount even if the separate period input is malformed.
+                        continue
                     raise ClarificationInputError('INVALID_CLARIFICATION_VALUE', f'{field_info(f)[0]}의 입력 형식을 확인해 주세요.', qid, f) from None
                 if value is None:
                     continue

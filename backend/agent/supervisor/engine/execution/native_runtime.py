@@ -488,7 +488,7 @@ def enter(supervisor, source, question, selection):
         before = source
         source, selection.held_changes = apply_followup_changes(
             selection.active_context, selection.request, (selection.route.continuity or {}).get('kind'),
-            source, latest_user_text(source) or question)
+            source, latest_user_text(source) or question, validator=_ValueValidator())
         followup_changed = source is not before
     work = prepare(supervisor, source, selection, fields, _ValueValidator()) if allow_reads and integrated else None
     if work is None and allow_reads and not integrated and not historical:

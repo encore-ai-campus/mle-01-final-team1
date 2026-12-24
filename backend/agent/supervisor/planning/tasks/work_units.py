@@ -6,8 +6,8 @@ terms, call agents, or introduce new state fields.
 
 
 def candidate_search(builder, task_id, kind, *, term=None, limit=3, sid=None,
-                     objective=None, deps=()):
-    return builder.product(task_id, kind, term, limit, sid, objective=objective, deps=deps)
+                     objective=None, deps=(), term_op='eq'):
+    return builder.product(task_id, kind, term, limit, sid, objective=objective, deps=deps, term_op=term_op)
 
 
 def policy_search(builder, task_id, question, *, limit=3, sid=None, objective=None):

@@ -282,7 +282,9 @@ def settle_relation(raw, ids, source, active):
     from agent.supervisor.engine.execution.template_scopes import _OWN_WORDS
     said = _LEFT_BEHIND.sub(' ', source.text)
     # Public facts can accompany the earlier work; another amount-based request cannot.
-    replaces = kind != 'extend' or any(tid not in _NEUTRAL for tid in added)
+    keep_previous = (kind == 'extend' and len(previous) == 1 and not _LEFT_BEHIND.search(source.text)
+                     and re.search(r'(?:아까|직전|기존|이전)[^.!?]{0,20}(?:그대로|유지하면서|유지하고|유지해)', said))
+    replaces = not keep_previous and (kind != 'extend' or any(tid not in _NEUTRAL for tid in added))
     carried = [tid for tid in ids if tid in previous]
     dropped = {tid for tid in carried
                if raw['slots'][tid].get('scope') == {'start': -1, 'end': -1}
