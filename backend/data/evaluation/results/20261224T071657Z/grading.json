@@ -1,0 +1,108 @@
+{
+  "schema_version": "e2e_v2_human_review_v1",
+  "threshold": 11,
+  "golden_sha256": "4531c47be2ef80e99a715a621a8a0aec86e0487d8be33ab11cb94fbe9e262933",
+  "results_sha256": "5e0156f045dea6f80439559629ec41ff00d651b1eb128d5f49dde87a6b2a93cd",
+  "review_sha256": "4d5bc8d6e98f9b5448330fa86e7e00329300fea9119aa23048e6fc19bc36868c",
+  "counts": {
+    "passed": 1,
+    "failed": 4,
+    "review_pending": 0,
+    "execution_failed": 4,
+    "not_run": 0
+  },
+  "cases": [
+    {
+      "test_id": "Q1",
+      "execution_status": "partial",
+      "verdict": "failed",
+      "score": 8,
+      "max_score": 14,
+      "fatal_indices": [],
+      "pending_criteria": [],
+      "reviewer": "유진"
+    },
+    {
+      "test_id": "Q2",
+      "execution_status": "completed",
+      "verdict": "passed",
+      "score": 13,
+      "max_score": 14,
+      "fatal_indices": [],
+      "pending_criteria": [],
+      "reviewer": "유진"
+    },
+    {
+      "test_id": "Q3",
+      "execution_status": "partial",
+      "verdict": "failed",
+      "score": 2,
+      "max_score": 14,
+      "fatal_indices": [],
+      "pending_criteria": [],
+      "reviewer": "유진"
+    },
+    {
+      "test_id": "Q4",
+      "execution_status": "partial",
+      "verdict": "failed",
+      "score": 4,
+      "max_score": 14,
+      "fatal_indices": [],
+      "pending_criteria": [],
+      "reviewer": "유진"
+    },
+    {
+      "test_id": "Q5",
+      "execution_status": "partial",
+      "verdict": "failed",
+      "score": 9,
+      "max_score": 14,
+      "fatal_indices": [],
+      "pending_criteria": [],
+      "reviewer": "유진"
+    },
+    {
+      "test_id": "Q6",
+      "execution_status": "failed",
+      "verdict": "execution_failed",
+      "score": 0,
+      "max_score": 14,
+      "fatal_indices": [],
+      "pending_criteria": [],
+      "reviewer": "유진"
+    },
+    {
+      "test_id": "Q7",
+      "execution_status": "failed",
+      "verdict": "execution_failed",
+      "score": 0,
+      "max_score": 14,
+      "fatal_indices": [],
+      "pending_criteria": [],
+      "reviewer": "유진"
+    },
+    {
+      "test_id": "Q8",
+      "execution_status": "blocked_followup",
+      "verdict": "execution_failed",
+      "score": 0,
+      "max_score": 14,
+      "fatal_indices": [],
+      "pending_criteria": [],
+      "reviewer": "유진"
+    },
+    {
+      "test_id": "Q9",
+      "execution_status": "blocked_followup",
+      "verdict": "execution_failed",
+      "score": 0,
+      "max_score": 14,
+      "fatal_indices": [],
+      "pending_criteria": [],
+      "reviewer": "유진"
+    }
+  ],
+  "all_cases_reviewed": false,
+  "note": "A completed review is a human rubric result; API success alone is not a pass."
+}
