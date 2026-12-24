@@ -1,4 +1,4 @@
-﻿from unittest.mock import Mock
+from unittest.mock import Mock
 
 import pytest
 
@@ -162,7 +162,7 @@ def test_fallback_failure_preserves_rules(error):
     fallback = Mock(side_effect=error)
 
     result = run_pipeline(
-        "저는 26살입니다.",
+        "저는 26살입니다. 상담을 진행해 주세요.",
         fallback=fallback,
     )
 
@@ -187,7 +187,7 @@ def test_classification_failure(error):
     classifier = Mock(side_effect=error)
 
     result = run_pipeline(
-        "저는 26살입니다.",
+        "저는 26살입니다. 상담을 진행해 주세요.",
         classifier=classifier,
     )
 
@@ -488,7 +488,7 @@ def test_fallback_value_mismatch():
     })
 
     result = run_pipeline(
-        "저는 26살입니다.",
+        "저는 26살입니다. 상담을 진행해 주세요.",
         fallback=fallback,
     )
 
@@ -542,7 +542,7 @@ def test_classification_failure_preserved_in_processed():
     )
 
     result = run_pipeline(
-        "저는 26살입니다.",
+        "저는 26살입니다. 상담을 진행해 주세요.",
         classifier=classifier,
     )
 
@@ -621,7 +621,7 @@ def test_no_additional_model_calls():
     classifier = Mock(side_effect=classify_all)
 
     result = run_pipeline(
-        "저는 26살입니다.",
+        "저는 26살입니다. 상담을 진행해 주세요.",
         fallback=fallback,
         classifier=classifier,
     )

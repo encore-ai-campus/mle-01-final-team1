@@ -1,0 +1,346 @@
+[
+  {
+    "case_id": "V4-EFF-01",
+    "split": "dev",
+    "family_id": "efficiency:query:1",
+    "category": "query",
+    "user_input": "적금이 뭔가요?",
+    "as_of": "2026-12-24",
+    "existing_profile": {},
+    "information_requests": [],
+    "optional_information": [],
+    "component_stimuli": [],
+    "component_stimuli_provenance": "authored synthetic fixture, never supplied to real models"
+  },
+  {
+    "case_id": "V4-EFF-02",
+    "split": "dev",
+    "family_id": "efficiency:query:2",
+    "category": "query",
+    "user_input": "복리의 개념을 설명해 주세요.",
+    "as_of": "2026-12-24",
+    "existing_profile": {},
+    "information_requests": [],
+    "optional_information": [],
+    "component_stimuli": [],
+    "component_stimuli_provenance": "authored synthetic fixture, never supplied to real models"
+  },
+  {
+    "case_id": "V4-EFF-03",
+    "split": "dev",
+    "family_id": "efficiency:query:3",
+    "category": "query",
+    "user_input": "단리와복리의 차이를 알려줘.",
+    "as_of": "2026-12-24",
+    "existing_profile": {},
+    "information_requests": [],
+    "optional_information": [],
+    "component_stimuli": [],
+    "component_stimuli_provenance": "authored synthetic fixture, never supplied to real models"
+  },
+  {
+    "case_id": "V4-EFF-04",
+    "split": "dev",
+    "family_id": "efficiency:query:4",
+    "category": "query",
+    "user_input": "우대 금리가 무엇인가요?",
+    "as_of": "2026-12-24",
+    "existing_profile": {},
+    "information_requests": [],
+    "optional_information": [],
+    "component_stimuli": [],
+    "component_stimuli_provenance": "authored synthetic fixture, never supplied to real models"
+  },
+  {
+    "case_id": "V4-EFF-05",
+    "split": "dev",
+    "family_id": "efficiency:single:5",
+    "category": "single",
+    "user_input": "저는 31살입니다.",
+    "as_of": "2026-12-24",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "optional_information": [],
+    "component_stimuli": [
+      {
+        "field": "basic_profile.age",
+        "quote": "31살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "raw_value": 31
+      }
+    ],
+    "component_stimuli_provenance": "authored synthetic fixture, never supplied to real models"
+  },
+  {
+    "case_id": "V4-EFF-06",
+    "split": "dev",
+    "family_id": "efficiency:single:6",
+    "category": "single",
+    "user_input": "저는 학생입니다.",
+    "as_of": "2026-12-24",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.employment_status",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "optional_information": [],
+    "component_stimuli": [
+      {
+        "field": "basic_profile.employment_status",
+        "quote": "학생입니다",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "raw_value": "student"
+      }
+    ],
+    "component_stimuli_provenance": "authored synthetic fixture, never supplied to real models"
+  },
+  {
+    "case_id": "V4-EFF-07",
+    "split": "dev",
+    "family_id": "efficiency:single:7",
+    "category": "single",
+    "user_input": "제 세후 월급은 355만원입니다.",
+    "as_of": "2026-12-24",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "financial_profile.monthly_net_income_krw",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "optional_information": [],
+    "component_stimuli": [
+      {
+        "field": "financial_profile.monthly_net_income_krw",
+        "quote": "세후 월급은 355만원",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "raw_value": 3550000
+      }
+    ],
+    "component_stimuli_provenance": "authored synthetic fixture, never supplied to real models"
+  },
+  {
+    "case_id": "V4-EFF-08",
+    "split": "dev",
+    "family_id": "efficiency:single:8",
+    "category": "single",
+    "user_input": "제 가구원 수는 본인 포함 4명입니다.",
+    "as_of": "2026-12-24",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.household_size",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "optional_information": [],
+    "component_stimuli": [
+      {
+        "field": "basic_profile.household_size",
+        "quote": "본인 포함 4명",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "raw_value": 4
+      }
+    ],
+    "component_stimuli_provenance": "authored synthetic fixture, never supplied to real models"
+  },
+  {
+    "case_id": "V4-EFF-09",
+    "split": "dev",
+    "family_id": "efficiency:complex:9",
+    "category": "complex",
+    "user_input": "저는 31살이고 학생입니다.",
+    "as_of": "2026-12-24",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      },
+      {
+        "field": "basic_profile.employment_status",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "optional_information": [],
+    "component_stimuli": [
+      {
+        "field": "basic_profile.age",
+        "quote": "31살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "raw_value": 31
+      },
+      {
+        "field": "basic_profile.employment_status",
+        "quote": "학생입니다",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "raw_value": "student"
+      }
+    ],
+    "component_stimuli_provenance": "authored synthetic fixture, never supplied to real models"
+  },
+  {
+    "case_id": "V4-EFF-10",
+    "split": "dev",
+    "family_id": "efficiency:complex:10",
+    "category": "complex",
+    "user_input": "제 나이는 31살이고 친구는 28살입니다.",
+    "as_of": "2026-12-24",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "optional_information": [],
+    "component_stimuli": [
+      {
+        "field": "basic_profile.age",
+        "quote": "31살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "raw_value": 31
+      },
+      {
+        "field": "basic_profile.age",
+        "quote": "28살",
+        "subject": "other",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "raw_value": 28
+      }
+    ],
+    "component_stimuli_provenance": "authored synthetic fixture, never supplied to real models"
+  },
+  {
+    "case_id": "V4-EFF-11",
+    "split": "dev",
+    "family_id": "efficiency:complex:11",
+    "category": "complex",
+    "user_input": "저는 31살이 아니라 32살입니다.",
+    "as_of": "2026-12-24",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "optional_information": [],
+    "component_stimuli": [
+      {
+        "field": "basic_profile.age",
+        "quote": "31살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "negation",
+        "scope": {
+          "scope_type": "global"
+        },
+        "raw_value": 31
+      },
+      {
+        "field": "basic_profile.age",
+        "quote": "32살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "correction",
+        "scope": {
+          "scope_type": "global"
+        },
+        "raw_value": 32
+      }
+    ],
+    "component_stimuli_provenance": "authored synthetic fixture, never supplied to real models"
+  },
+  {
+    "case_id": "V4-EFF-12",
+    "split": "dev",
+    "family_id": "efficiency:complex:12",
+    "category": "complex",
+    "user_input": "월급은 355만원입니다.",
+    "as_of": "2026-12-24",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "financial_profile.monthly_net_income_krw",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "optional_information": [],
+    "component_stimuli": [],
+    "component_stimuli_provenance": "authored synthetic fixture, never supplied to real models"
+  }
+]

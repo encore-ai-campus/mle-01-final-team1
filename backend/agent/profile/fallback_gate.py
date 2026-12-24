@@ -9,14 +9,19 @@ from typing import Literal
 from agent.profile.extraction_contracts import ExtractionResult
 
 
-SkipReason = Literal["greeting", "history_request", "recommendation_request", "profile_query"]
+SkipReason = Literal["greeting", "history_request", "recommendation_request", "profile_query", "financial_explanation"]
 
 _END = r"[.!?。！？]*"
 _PLEASE = r"(?:좀\s*)?"
 _SHOW = r"(?:알려\s*줘|알려\s*주세요|보여\s*줘|보여\s*주세요|조회해\s*줘|조회해\s*주세요)"
 _PRODUCT = r"(?:적금|예금|저축|대출|금융\s*상품|상품)"
 _PAST = r"(?:(?:예전(?:에)?|이전(?:에)?|지난번(?:에)?|과거(?:에)?)\s*)?"
+_TERM = r"(?:적금|예금|대출|단리|복리|금리|우대\s*금리|세후\s*이자)"
 _PATTERNS: tuple[tuple[SkipReason, re.Pattern[str]], ...] = (
+    ('financial_explanation', re.compile(
+        _TERM + r'(?:(?:과|와|이랑|랑)\s*' + _TERM + r')?\s*'
+        r'(?:(?:의\s*)?(?:뜻|개념|차이)(?:는|를|을|가)?\s*|(?:이|가|은|는)\s*)?'
+        r'(?:뭐야|뭔가요|무엇인가요|설명해\s*줘|설명해\s*주세요|알려\s*줘|알려\s*주세요)' + _END)),
     ("greeting", re.compile(r"(?:안녕(?:하세요|하십니까)?|반갑습니다|감사합니다|고마워요)" + _END)),
     ("history_request", re.compile(
         _PAST + r"(?:(?:검토한|추천한|진행한)\s*)?"

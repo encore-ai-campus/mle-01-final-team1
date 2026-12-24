@@ -34,6 +34,8 @@ from agent.profile.evidence_validation import (
     EvidenceResult,
     verify_normalized_information,
 )
+from agent.profile.deterministic_context import simple_statement_proof
+from copy import deepcopy
 
 
 logger = logging.getLogger(__name__)
@@ -67,6 +69,8 @@ def run_extraction_pipeline(
         turn_id=turn_id,
     )
 
+    proof = simple_statement_proof(user_text, extraction, turn_id=turn_id)
+
     # 2. Supplemental extraction
     fallback: FallbackExtractionResult = {
         "status": "skipped",
@@ -74,7 +78,8 @@ def run_extraction_pipeline(
     }
 
     if fallback_model is not None:
-        skip_reason = fallback_skip_reason(user_text, extraction)
+        skip_reason = ('complete_rule_statement' if proof is not None
+                       else fallback_skip_reason(user_text, extraction))
         if skip_reason is not None:
             # Preserve validation/allowed_fields errors on the skip path too.
             build_fallback_request(
@@ -101,18 +106,22 @@ def run_extraction_pipeline(
         user_text,
         extraction,
         turn_id=turn_id,
-        model=classification_model,
+        model=(lambda _: deepcopy(proof['response'])) if proof is not None else classification_model,
     )
+    if proof is not None and classification['status']!='completed':
+        proof = None
+    if proof is not None:
+        logger.info('profile_classification_skipped reason=complete_rule_statement')
 
     # 4. Information normalization
-    normalized = normalize_extracted_information(
+    normalized = deepcopy(proof['normalized']) if proof is not None else normalize_extracted_information(
         extraction,
         user_text=user_text,
         turn_id=turn_id,
     )
 
     # 5. Evidence verification
-    evidence = verify_normalized_information(
+    evidence = deepcopy(proof['evidence']) if proof is not None else verify_normalized_information(
         normalized,
         user_text=user_text,
         turn_id=turn_id,

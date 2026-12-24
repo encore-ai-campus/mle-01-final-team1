@@ -1,0 +1,651 @@
+[
+  {
+    "case_id": "V4-EFF-01",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [],
+    "expected_usable": [],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "expected_question_fields": [],
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [],
+    "write_policy": "existing profile eligibility only; age never written",
+    "ambiguity_reason": "",
+    "review_notes": "public synthetic workload, not independent accuracy gold or real traffic mixture"
+  },
+  {
+    "case_id": "V4-EFF-02",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [],
+    "expected_usable": [],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "expected_question_fields": [],
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [],
+    "write_policy": "existing profile eligibility only; age never written",
+    "ambiguity_reason": "",
+    "review_notes": "public synthetic workload, not independent accuracy gold or real traffic mixture"
+  },
+  {
+    "case_id": "V4-EFF-03",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [],
+    "expected_usable": [],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "expected_question_fields": [],
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [],
+    "write_policy": "existing profile eligibility only; age never written",
+    "ambiguity_reason": "",
+    "review_notes": "public synthetic workload, not independent accuracy gold or real traffic mixture"
+  },
+  {
+    "case_id": "V4-EFF-04",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [],
+    "expected_usable": [],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "expected_question_fields": [],
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [],
+    "write_policy": "existing profile eligibility only; age never written",
+    "ambiguity_reason": "",
+    "review_notes": "public synthetic workload, not independent accuracy gold or real traffic mixture"
+  },
+  {
+    "case_id": "V4-EFF-05",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 31,
+        "quote": "31살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 3,
+          "end": 6
+        }
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.age",
+        "value": 31,
+        "quote": "31살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 3,
+          "end": 6
+        }
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "expected_question_fields": [],
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 31,
+        "quote": "31살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 3,
+          "end": 6
+        }
+      }
+    ],
+    "write_policy": "existing profile eligibility only; age never written",
+    "ambiguity_reason": "",
+    "review_notes": "public synthetic workload, not independent accuracy gold or real traffic mixture"
+  },
+  {
+    "case_id": "V4-EFF-06",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "student",
+        "quote": "학생입니다",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 3,
+          "end": 8
+        }
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "student",
+        "quote": "학생입니다",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 3,
+          "end": 8
+        }
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "expected_question_fields": [],
+    "allowed_profile_candidates": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "student",
+        "quote": "학생입니다",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 3,
+          "end": 8
+        }
+      }
+    ],
+    "forbidden_profile_candidates": [],
+    "write_policy": "existing profile eligibility only; age never written",
+    "ambiguity_reason": "",
+    "review_notes": "public synthetic workload, not independent accuracy gold or real traffic mixture"
+  },
+  {
+    "case_id": "V4-EFF-07",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "financial_profile.monthly_net_income_krw",
+        "value": 3550000,
+        "quote": "세후 월급은 355만원",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 2,
+          "end": 14
+        }
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "financial_profile.monthly_net_income_krw",
+        "value": 3550000,
+        "quote": "세후 월급은 355만원",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 2,
+          "end": 14
+        }
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "expected_question_fields": [],
+    "allowed_profile_candidates": [
+      {
+        "field": "financial_profile.monthly_net_income_krw",
+        "value": 3550000,
+        "quote": "세후 월급은 355만원",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 2,
+          "end": 14
+        }
+      }
+    ],
+    "forbidden_profile_candidates": [],
+    "write_policy": "existing profile eligibility only; age never written",
+    "ambiguity_reason": "",
+    "review_notes": "public synthetic workload, not independent accuracy gold or real traffic mixture"
+  },
+  {
+    "case_id": "V4-EFF-08",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.household_size",
+        "value": 4,
+        "quote": "본인 포함 4명",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 9,
+          "end": 17
+        }
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.household_size",
+        "value": 4,
+        "quote": "본인 포함 4명",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 9,
+          "end": 17
+        }
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "expected_question_fields": [],
+    "allowed_profile_candidates": [
+      {
+        "field": "basic_profile.household_size",
+        "value": 4,
+        "quote": "본인 포함 4명",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 9,
+          "end": 17
+        }
+      }
+    ],
+    "forbidden_profile_candidates": [],
+    "write_policy": "existing profile eligibility only; age never written",
+    "ambiguity_reason": "",
+    "review_notes": "public synthetic workload, not independent accuracy gold or real traffic mixture"
+  },
+  {
+    "case_id": "V4-EFF-09",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 31,
+        "quote": "31살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 3,
+          "end": 6
+        }
+      },
+      {
+        "field": "basic_profile.employment_status",
+        "value": "student",
+        "quote": "학생입니다",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 9,
+          "end": 14
+        }
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.age",
+        "value": 31,
+        "quote": "31살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 3,
+          "end": 6
+        }
+      },
+      {
+        "field": "basic_profile.employment_status",
+        "value": "student",
+        "quote": "학생입니다",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 9,
+          "end": 14
+        }
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "expected_question_fields": [],
+    "allowed_profile_candidates": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "student",
+        "quote": "학생입니다",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 9,
+          "end": 14
+        }
+      }
+    ],
+    "forbidden_profile_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 31,
+        "quote": "31살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 3,
+          "end": 6
+        }
+      }
+    ],
+    "write_policy": "existing profile eligibility only; age never written",
+    "ambiguity_reason": "",
+    "review_notes": "public synthetic workload, not independent accuracy gold or real traffic mixture"
+  },
+  {
+    "case_id": "V4-EFF-10",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 31,
+        "quote": "31살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 6,
+          "end": 9
+        }
+      },
+      {
+        "field": "basic_profile.age",
+        "value": 28,
+        "quote": "28살",
+        "subject": "other",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 16,
+          "end": 19
+        }
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.age",
+        "value": 31,
+        "quote": "31살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 6,
+          "end": 9
+        }
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "expected_question_fields": [],
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 31,
+        "quote": "31살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 6,
+          "end": 9
+        }
+      },
+      {
+        "field": "basic_profile.age",
+        "value": 28,
+        "quote": "28살",
+        "subject": "other",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 16,
+          "end": 19
+        }
+      }
+    ],
+    "write_policy": "existing profile eligibility only; age never written",
+    "ambiguity_reason": "",
+    "review_notes": "public synthetic workload, not independent accuracy gold or real traffic mixture"
+  },
+  {
+    "case_id": "V4-EFF-11",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 31,
+        "quote": "31살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "negation",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 3,
+          "end": 6
+        }
+      },
+      {
+        "field": "basic_profile.age",
+        "value": 32,
+        "quote": "32살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "correction",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 12,
+          "end": 15
+        }
+      }
+    ],
+    "expected_usable": [],
+    "expected_context_status": "needs_clarification",
+    "additional_question_required": true,
+    "expected_question_fields": [
+      "basic_profile.age"
+    ],
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 31,
+        "quote": "31살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "negation",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 3,
+          "end": 6
+        }
+      },
+      {
+        "field": "basic_profile.age",
+        "value": 32,
+        "quote": "32살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "correction",
+        "scope": {
+          "scope_type": "global"
+        },
+        "target_evidence": "verified",
+        "span": {
+          "start": 12,
+          "end": 15
+        }
+      }
+    ],
+    "write_policy": "existing profile eligibility only; age never written",
+    "ambiguity_reason": "unresolved income or correction",
+    "review_notes": "public synthetic workload, not independent accuracy gold or real traffic mixture"
+  },
+  {
+    "case_id": "V4-EFF-12",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [],
+    "expected_usable": [],
+    "expected_context_status": "needs_clarification",
+    "additional_question_required": true,
+    "expected_question_fields": [
+      "financial_profile.monthly_net_income_krw"
+    ],
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [],
+    "write_policy": "existing profile eligibility only; age never written",
+    "ambiguity_reason": "unresolved income or correction",
+    "review_notes": "public synthetic workload, not independent accuracy gold or real traffic mixture"
+  }
+]
