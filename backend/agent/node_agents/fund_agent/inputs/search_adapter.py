@@ -140,17 +140,22 @@ def _maturity_query(texts):
     return query
 
 
+MATURITY_PRODUCT_FIELDS = ('product_id', 'institution_name', 'product_name', 'disclosure_month',
+                           'disclosure_start_date', 'disclosure_end_date')
+MATURITY_RATE_FIELDS = ('product_id', 'disclosure_month', 'term_months', 'base_rate', 'max_rate', 'rate_type')
+# Built by scripts/build_catalog_indexes.py and shipped inside the backend image.
+_MATURITY_INDEX = Path(__file__).resolve().parents[4] / 'config' / 'maturity_interest.json'
+
+
 @lru_cache(maxsize=2)
 def _maturity_catalog(product_kind):
-    root = Path(__file__).resolve().parents[5] / 'data' / 'processed'
-    try:
-        products = json.loads((root / f'{product_kind}_products.json').read_text(encoding='utf-8-sig'))['records']
-        rates = json.loads((root / f'{product_kind}_rates.json').read_text(encoding='utf-8-sig'))['records']
-    except (OSError, KeyError, TypeError, ValueError):
-        return (), ()
-    if not isinstance(products, list) or not isinstance(rates, list):
-        return (), ()
-    return products, rates
+    """A missing index is a build defect, never "no such product"."""
+    source = json.loads(_MATURITY_INDEX.read_text(encoding='utf-8'))
+    if source.get('schema_version') != 1:
+        raise ValueError('MATURITY_INTEREST_INDEX_INVALID')
+    rows = source[product_kind]
+    return ([dict(zip(MATURITY_PRODUCT_FIELDS, row)) for row in rows['products']],
+            [dict(zip(MATURITY_RATE_FIELDS, row)) for row in rows['rates']])
 
 
 def snapshot_maturity_interest(texts, product_kind, term_months, annual_rate_pct, as_of):

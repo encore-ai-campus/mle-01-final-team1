@@ -212,6 +212,30 @@ def _drop_invalid_benefit_types(domain, spec, repairs):
     repairs.append('PLAN_REPAIRED:INVALID_BENEFIT_TYPE_DROPPED')
 
 
+# "24개월 적립을 고려하는 청년에게 적합한 정책인지 확인"은 정책이 갖출 조건이 아니라 검토 지시다.
+_REVIEW_INSTRUCTION = re.compile(r'(?:적합|해당|가능|맞는|유효)[^.]*(?:지|여부)(?:를|을)?\s*(?:확인|검토|검증|판단)(?:한다|할\s*것|하기|해야\s*함|필요)?[.。]?\s*$')
+
+
+def _move_review_instructions(domain, spec, repairs):
+    """필수 조건 자리에 들어간 검토 지시를 review_focus로 옮긴다. 정책 자료에는 그 문장을
+    뒷받침할 원문이 없어 선택기가 후보를 모두 '불일치'로 제외할 수 있다."""
+    reviews = spec.get('review_constraints')
+    if domain != 'policy' or not isinstance(reviews, list):
+        return
+    moved = [c for c in reviews if isinstance(c, dict) and c.get('kind') == 'contract_condition'
+             and isinstance(c.get('value'), str) and _REVIEW_INSTRUCTION.search(c['value'])]
+    if not moved:
+        return
+    kept = [c for c in reviews if c not in moved]
+    if kept:
+        spec['review_constraints'] = kept
+    else:
+        spec.pop('review_constraints')
+    focus = spec.get('review_focus') if isinstance(spec.get('review_focus'), list) else []
+    spec['review_focus'] = list(dict.fromkeys([*focus, *(c['value'].strip()[:200] for c in moved)]))[:8]
+    repairs.append('PLAN_REPAIRED:REVIEW_INSTRUCTION_MOVED')
+
+
 def _repair_known_slips(domain, raw, repairs):
     """알려진 계획 형식 실수만 결정적으로 바로잡는다. 그 외는 검증 실패로 둔다.
 
@@ -222,11 +246,13 @@ def _repair_known_slips(domain, raw, repairs):
     ④ 정책 계획의 의미 검색(semantic) + 지역/키워드 → hybrid
     ⑤ 상품 금액 한도 eq → 한도 gte / 최소 가입금액 lte
     ⑥ 허용 목록 밖의 혜택 유형 조건 → 그 조건만 빼고 값은 검토 참고(review_focus)로 남김
+    ⑦ 정책 필수 조건에 들어간 검토 지시("…적합한지 확인") → 검토 참고로 옮김
     """
     if not isinstance(raw, dict):
         return raw
     spec = deepcopy(raw)
     _drop_invalid_benefit_types(domain, spec, repairs)
+    _move_review_instructions(domain, spec, repairs)
     retrieval = spec.get('retrieval') if isinstance(spec.get('retrieval'), dict) else None
     if domain == 'product' and retrieval and (retrieval.get('strategy') in POLICY_ONLY_STRATEGIES or 'target_regions' in retrieval):
         if retrieval.get('strategy') in POLICY_ONLY_STRATEGIES:

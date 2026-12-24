@@ -51,6 +51,15 @@ def seed_facts(request, source, validator):
                     raise ContractError('CONFLICT_WITH_SERVER_VALIDATED_INPUT')
                 seed[key] = {'scope': scope, 'field': field, 'value': value,
                              'source': 'validated_session', 'source_ref': source['turn_id']}
+    template = (request.get('template_ids') or [None])[0]
+    if (template in ('contract_switch', 'maintain_and_add') and len(request['template_ids']) == 1
+            and source.get('phase') == 'planning'):
+        from agent.consultation.scope import derived_comparison_inputs
+        for field, row in derived_comparison_inputs(source, request['user_query']).items():
+            key = ('template:' + template, field)
+            if key in allowed and key not in seed:
+                seed[key] = {'scope': key[0], 'field': field, 'value': validator.validate_value(field, row['value']),
+                             'source': 'derived', 'source_ref': source['turn_id']}
     for q in source.get('pending_input') or []:
         if q.get('status')!='resolved' or q.get('scenario_id') is not None or q.get('target') not in {'profile','supervisor'}: continue
         for field,value in (q.get('answers') or {}).items():
@@ -64,6 +73,35 @@ def seed_facts(request, source, validator):
             if key[0]!='authenticated_profile':
                 seed[key]={'scope':key[0],'field':field,'value':value,'source':'user_confirmation','source_ref':q['id']}
     return seed,answers
+
+
+def hold_changes(raw, request, held):
+    """Ask for a carried input whose new value the user did not state.
+
+    A relative amount ("10만원 더") is a real quote of the message, so the Profile
+    may return it as the new total. It is neither that nor the previous value.
+    """
+    from agent.supervisor.context.continuity.changes import change_question
+    from agent.supervisor.planning.tasks.registry import REGISTRY
+    required={(r['scope'],r['field']) for r in request['required_information']}
+    held=[key for key in sorted(held) if key in required]
+    if not held or not isinstance(raw,dict) or raw.get('status')=='failed':
+        return raw
+    raw=deepcopy(raw)
+    raw['resolved_information']=[r for r in raw['resolved_information'] if (r['scope'],r['field']) not in held]
+    raw['missing_information']=[r for r in raw['missing_information'] if (r['scope'],r['field']) not in held]
+    questions=[]
+    for q in raw['pending_questions']:
+        fields=[f for f in q['fields'] if (q['scope'],f) not in held]
+        if fields==q['fields']:questions.append(q)
+        elif fields:raise ContractError('HELD_CHANGE_QUESTION_CONFLICT')
+    for scope,field in held:
+        label=next((r.label for r in REGISTRY[scope.removeprefix('template:')].requirements if r.field==field),'변경할 조건')
+        raw['missing_information'].append({'scope':scope,'field':field,'status':'ambiguous'})
+        questions.append({'id':'change_'+field,'scope':scope,'fields':[field],'question':change_question(field,label)})
+    raw['pending_questions']=questions
+    raw['status']='waiting_for_user'
+    return raw
 
 
 def prepare(supervisor, source, selection, fields, validator):
@@ -97,10 +135,13 @@ def prepare(supervisor, source, selection, fields, validator):
         latest=latest_user_text(source) or req['user_query']
         previous=prior_rows(getattr(selection,'active_context',None),req,
                             (selection.route.continuity or {}).get('kind'),seed,validator)
+        held=getattr(selection,'held_changes',None) or frozenset()
+        previous={key:row for key,row in previous.items() if key not in held}
         wire=prepare_request(req,latest_user_message=latest,validated_answers=answers,
                              known_information=[*seed.values(),*known_rows(previous)])
         with budget_scope(supervisor.budget), measured(supervisor.budget,'context.prepare'):
             raw=port(wire)
+        raw=hold_changes(raw,req,held)
         ctx=decode_response(req,raw,validator,seed=seed,latest_user_message=latest,validated_answers=answers,prior_information=previous)
         work=create_working_state(deepcopy(source)); src=work['source']
         src['memory']=supervisor._skip_memory(source)

@@ -11,9 +11,38 @@ from agent.supervisor.planning.tasks.compiler import compile_template
 from agent.supervisor.context.intake import MONEY,DURATION,money,months
 
 
+def verified_inputs(template_id, source):
+    """Calculation inputs already bound to an exact user quote by the server.
+
+    The compact grammar covers one complete sentence. Follow-ups ("그럼 2년이면?")
+    and free phrasing carry the same inputs through the verified consultation
+    context; each one must still re-parse to its own quote.
+    """
+    facts=(source.get('consultation_context') or {}).get('facts') or {}
+    parsers={'money':money,'months':months}
+    found={}
+    for field in CALCULATIONS[template_id].fields:
+        row=facts.get(field.key)
+        parse=parsers.get(field.kind)
+        if (parse is None or not isinstance(row,dict) or row.get('source')!='user_reported'
+                or not row.get('source_turn_id') or not isinstance(row.get('quote'),str)
+                or type(row.get('value')) is not int or parse(row['quote'])!=row['value']):
+            continue
+        found[field.key]=deepcopy(row)
+    return found
+
+
 def calculation_decision(template_id, question, source, *, answer_checker=None):
     parsed=parse_calculation(question)
-    if not parsed or parsed[0]!=template_id:return None
+    if parsed and parsed[0]!=template_id:return None
+    if not parsed:
+        # The router chose this calculation; only complete money/period inputs
+        # with their own provenance can stand in for the sentence grammar.
+        spec=CALCULATIONS.get(template_id)
+        if spec is None or any(f.kind not in ('money','months') for f in spec.fields):return None
+        known=verified_inputs(template_id,source)
+        if not known:return None
+        parsed=(template_id,known)
     if source.get('phase') not in {'planning','waiting_for_user'}:return None
     if any(source.get(k) for k in ('execution_plan','scenario_state','agent_results','review_results','basic_profile_changes','financial_profile_changes')):return None
     if (source.get('intent') or {}).get('profile_update_status') in {'waiting','pending'}:return None
@@ -78,7 +107,8 @@ def calculation_decision(template_id, question, source, *, answer_checker=None):
     missing=[f for f in spec.fields if f.key not in facts]
     intent = {
         'purpose': question,
-        'operation': 'continue' if resume or inherited else 'new',
+        'operation': 'continue' if resume or inherited or any(
+            row.get('source_turn_id') not in (None, source.get('turn_id')) for row in facts.values()) else 'new',
         'supplied_values': {},
     }
     if template_id == 'fixed_rate_comparison':

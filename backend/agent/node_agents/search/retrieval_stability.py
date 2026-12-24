@@ -269,8 +269,13 @@ def order_policy_hits(hits, spec):
         eligibility = (hit.get('eligibility') or {}).get('status')
         # 사는 곳을 모르면 지역 한정 정책은 '신청 중'이어도 해당 여부가 미확인이다.
         # 그때만 전국형을 신청 상태보다 먼저 본다(상시 사업이라 신청 상태가 미확인인 전국
-        # 정책이 밀리지 않게). 모두 지역 정책이거나 지역 판정이 있으면 기존 순서와 같다.
-        return (1 if _local_with_unknown_residence(hit['key_attributes']) else 0,
+        # 정책이 밀리지 않게). 사는 곳을 알면 대상 지역이 다른 정책을 뒤로 보낸다. 신청 상태를 먼저
+        # 보면 검토 후보 10건이 다른 지역 정책으로 채워져 맞는 정책이 빠졌다. 제외하지는 않는다.
+        attrs = hit['key_attributes']
+        # 사용자가 지역을 직접 지정한 검색은 거주지와 비교하지 않는다.
+        elsewhere = (not (spec.get('retrieval') or {}).get('target_regions')
+                     and (attrs.get('region_match') or {}).get('status') == 'different_area')
+        return (1 if elsewhere or _local_with_unknown_residence(attrs) else 0,
                 0 if hit['availability'] == 'active' else 1,
                 0 if eligibility == 'eligible' else 1)
 

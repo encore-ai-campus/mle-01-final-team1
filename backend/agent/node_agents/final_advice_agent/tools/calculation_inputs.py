@@ -39,6 +39,7 @@ EXTRA_FIELDS = {
     'loan_balance_krw': ('대출 잔액', 'KRW', 'money'),
     'initial_goal_assets_krw': ('초기 목표자금', 'KRW', 'money'),
     'savings_share_pct': ('여유예산 저축 배분 비율', '%', 'ratio'),
+    'elapsed_months': ('이미 납입한 기간', 'month', 'period'),
     'extra_repayment_fee_krw': ('추가상환 수수료', 'KRW', 'money'),
 }
 

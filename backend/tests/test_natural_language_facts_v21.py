@@ -122,7 +122,9 @@ def test_unrelated_and_repeated_non_numeric_evidence():
 ])
 @pytest.mark.parametrize('text',[
     '동생은 취준생입니다.', '가정상 구직 활동 중이에요.',
-    '대전으로 이사했어요.', '저는 서른여섯 살입니다.',
+    '대전으로 이사했어요.',
+    # 단일 본인 진술은 분류 모델을 생략하므로, 라벨 차단은 모델이 필요한 문장으로 검증한다.
+    '저는 서른여섯 살입니다. 상담을 진행해 주세요.',
 ])
 def test_downstream_labels_still_block_permanent_candidates(text,subject,context,assertion):
     def classified(request):

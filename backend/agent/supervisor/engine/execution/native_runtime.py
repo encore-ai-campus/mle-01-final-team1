@@ -57,6 +57,8 @@ class Selected:
     scoped_context: dict | None = None
     # Independent templates own their inputs; see execution.template_scopes.
     scoped_inputs: bool = False
+    # Carried inputs the follow-up changes without saying the new value.
+    held_changes: frozenset = frozenset()
 
     def guidance(self):
         return {
@@ -215,6 +217,10 @@ def choose(supervisor, source, question, rule_id, *, busy, continuing, fast, sce
             raise ContractError('UNSUPPORTED_EXCLUSION')
         if any(x and x not in question for x in (route.reference, route.memory_opt_out)):
             raise ContractError('UNSUPPORTED_REFERENCE')
+        from agent.supervisor.engine.execution.template_scopes import separate_quotes
+        parted = separate_quotes(route.selections, question)
+        if parted is not route.selections:
+            route = replace(route, selections=parted)
         request = compose(turn, route, catalog, requirement_resolver=_requirements)
         chosen = Selected(route, request, allowed_agents=frozenset(a for tid in ids for a in catalog[tid].agents), scenario_template=scenario_tid,
                           active_context=active if route.continuity and route.continuity['kind'] in FOLLOWUPS and not route.memory_opt_out else None,
@@ -475,6 +481,15 @@ def enter(supervisor, source, question, selection):
     # Prefer the single integrated Profile port. If it already has all required
     # facts or no work was requested, do not fall through to legacy Memory reads.
     integrated = callable(getattr(supervisor.ports, 'prepare_context', None))
+    followup_changed = False
+    if not historical and selection.active_context and selection.request:
+        from agent.supervisor.context.continuity.session import apply_followup_changes
+        from agent.supervisor.services.memory import latest_user_text
+        before = source
+        source, selection.held_changes = apply_followup_changes(
+            selection.active_context, selection.request, (selection.route.continuity or {}).get('kind'),
+            source, latest_user_text(source) or question)
+        followup_changed = source is not before
     work = prepare(supervisor, source, selection, fields, _ValueValidator()) if allow_reads and integrated else None
     if work is None and allow_reads and not integrated and not historical:
         work = unified_preflight(supervisor, source, selection, fields)
@@ -487,6 +502,8 @@ def enter(supervisor, source, question, selection):
             # port. Never call the legacy ports after the integrated call.
             with budget_scope(supervisor.budget):
                 work = load(supervisor, source, fields, query)
+    if followup_changed:
+        work['prepared_context_verified'] = True
     if historical:
         try:
             history = prepare_bindings(selection)

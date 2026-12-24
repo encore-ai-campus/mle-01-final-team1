@@ -1,0 +1,797 @@
+[
+  {
+    "case_id": "VAR-A-01",
+    "kind": "graph_e2e",
+    "category": "variant_a",
+    "capability": "기간 변경 후 재추천",
+    "question": "매달 45만원씩 24개월 적금 추천해줘",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "turns": [
+        {
+          "message": "매달 45만원씩 24개월 적금 추천해줘"
+        },
+        {
+          "message": "기간을 12개월로 바꿔서 다시 추천해줘"
+        }
+      ],
+      "profile": {
+        "basic_profile": {
+          "birth_date": "1999-04-12",
+          "region_sido": "경기도",
+          "region_sigungu": "광명시",
+          "employment_status": "employed",
+          "has_regular_income": true,
+          "household_size": 1,
+          "owns_home": false,
+          "marital_status": "single",
+          "risk_tolerance": "conservative",
+          "goals": []
+        },
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "annual_gross_income_krw": 36000000,
+          "monthly_living_expenses_krw": 1500000,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 0,
+          "monthly_debt_payment_krw": 0,
+          "holdings": [],
+          "liabilities": [],
+          "policy_benefits": []
+        }
+      }
+    }
+  },
+  {
+    "case_id": "VAR-A-02",
+    "kind": "graph_e2e",
+    "category": "variant_a",
+    "capability": "금액 변경 후 재추천",
+    "question": "매달 45만원씩 24개월 적금 추천해줘",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "turns": [
+        {
+          "message": "매달 45만원씩 24개월 적금 추천해줘"
+        },
+        {
+          "message": "매달 30만원씩으로 줄여서 다시 추천해줘"
+        }
+      ],
+      "profile": {
+        "basic_profile": {
+          "birth_date": "1999-04-12",
+          "region_sido": "경기도",
+          "region_sigungu": "광명시",
+          "employment_status": "employed",
+          "has_regular_income": true,
+          "household_size": 1,
+          "owns_home": false,
+          "marital_status": "single",
+          "risk_tolerance": "conservative",
+          "goals": []
+        },
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "annual_gross_income_krw": 36000000,
+          "monthly_living_expenses_krw": 1500000,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 0,
+          "monthly_debt_payment_krw": 0,
+          "holdings": [],
+          "liabilities": [],
+          "policy_benefits": []
+        }
+      }
+    }
+  },
+  {
+    "case_id": "VAR-A-03",
+    "kind": "graph_e2e",
+    "category": "variant_a",
+    "capability": "금액·기간 동시 변경",
+    "question": "매달 45만원씩 24개월 적금 추천해줘",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "turns": [
+        {
+          "message": "매달 45만원씩 24개월 적금 추천해줘"
+        },
+        {
+          "message": "매달 20만원씩 36개월로 다시 추천해줘"
+        }
+      ],
+      "profile": {
+        "basic_profile": {
+          "birth_date": "1999-04-12",
+          "region_sido": "경기도",
+          "region_sigungu": "광명시",
+          "employment_status": "employed",
+          "has_regular_income": true,
+          "household_size": 1,
+          "owns_home": false,
+          "marital_status": "single",
+          "risk_tolerance": "conservative",
+          "goals": []
+        },
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "annual_gross_income_krw": 36000000,
+          "monthly_living_expenses_krw": 1500000,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 0,
+          "monthly_debt_payment_krw": 0,
+          "holdings": [],
+          "liabilities": [],
+          "policy_benefits": []
+        }
+      }
+    }
+  },
+  {
+    "case_id": "VAR-A-04",
+    "kind": "graph_e2e",
+    "category": "variant_a",
+    "capability": "원금 후속: 기간만",
+    "question": "매달 20만원씩 1년 모으면 원금은 얼마야?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "turns": [
+        {
+          "message": "매달 20만원씩 1년 모으면 원금은 얼마야?"
+        },
+        {
+          "message": "그럼 2년이면?"
+        }
+      ],
+      "profile": {
+        "basic_profile": {
+          "birth_date": "1999-04-12",
+          "region_sido": "경기도",
+          "region_sigungu": "광명시",
+          "employment_status": "employed",
+          "has_regular_income": true,
+          "household_size": 1,
+          "owns_home": false,
+          "marital_status": "single",
+          "risk_tolerance": "conservative",
+          "goals": []
+        },
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "annual_gross_income_krw": 36000000,
+          "monthly_living_expenses_krw": 1500000,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 0,
+          "monthly_debt_payment_krw": 0,
+          "holdings": [],
+          "liabilities": [],
+          "policy_benefits": []
+        }
+      }
+    }
+  },
+  {
+    "case_id": "VAR-A-05",
+    "kind": "graph_e2e",
+    "category": "variant_a",
+    "capability": "원금 후속: 기간 질문형",
+    "question": "매달 20만원씩 1년 모으면 원금은 얼마야?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "turns": [
+        {
+          "message": "매달 20만원씩 1년 모으면 원금은 얼마야?"
+        },
+        {
+          "message": "2년으로 하면 얼마야?"
+        }
+      ],
+      "profile": {
+        "basic_profile": {
+          "birth_date": "1999-04-12",
+          "region_sido": "경기도",
+          "region_sigungu": "광명시",
+          "employment_status": "employed",
+          "has_regular_income": true,
+          "household_size": 1,
+          "owns_home": false,
+          "marital_status": "single",
+          "risk_tolerance": "conservative",
+          "goals": []
+        },
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "annual_gross_income_krw": 36000000,
+          "monthly_living_expenses_krw": 1500000,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 0,
+          "monthly_debt_payment_krw": 0,
+          "holdings": [],
+          "liabilities": [],
+          "policy_benefits": []
+        }
+      }
+    }
+  },
+  {
+    "case_id": "VAR-A-06",
+    "kind": "graph_e2e",
+    "category": "variant_a",
+    "capability": "원금 후속: 금액 변경",
+    "question": "매달 20만원씩 1년 모으면 원금은 얼마야?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "turns": [
+        {
+          "message": "매달 20만원씩 1년 모으면 원금은 얼마야?"
+        },
+        {
+          "message": "그럼 매달 30만원씩이면 얼마야?"
+        }
+      ],
+      "profile": {
+        "basic_profile": {
+          "birth_date": "1999-04-12",
+          "region_sido": "경기도",
+          "region_sigungu": "광명시",
+          "employment_status": "employed",
+          "has_regular_income": true,
+          "household_size": 1,
+          "owns_home": false,
+          "marital_status": "single",
+          "risk_tolerance": "conservative",
+          "goals": []
+        },
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "annual_gross_income_krw": 36000000,
+          "monthly_living_expenses_krw": 1500000,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 0,
+          "monthly_debt_payment_krw": 0,
+          "holdings": [],
+          "liabilities": [],
+          "policy_benefits": []
+        }
+      }
+    }
+  },
+  {
+    "case_id": "VAR-A-07",
+    "kind": "graph_e2e",
+    "category": "variant_a",
+    "capability": "기존 유지 + 추가: 어순 변경",
+    "question": "우리SUPER주거래적금 24개월짜리를 6개월째 매달 30만원씩 넣고 있어. 이건 그대로 두고 매달 20만원씩 12개월짜리 적금을 하나 더 들고 싶어. 추천해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "turns": [
+        {
+          "message": "우리SUPER주거래적금 24개월짜리를 6개월째 매달 30만원씩 넣고 있어. 이건 그대로 두고 매달 20만원씩 12개월짜리 적금을 하나 더 들고 싶어. 추천해줘."
+        }
+      ],
+      "profile": {
+        "basic_profile": {
+          "birth_date": "1999-04-12",
+          "region_sido": "경기도",
+          "region_sigungu": "광명시",
+          "employment_status": "employed",
+          "has_regular_income": true,
+          "household_size": 1,
+          "owns_home": false,
+          "marital_status": "single",
+          "risk_tolerance": "conservative",
+          "goals": []
+        },
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "annual_gross_income_krw": 36000000,
+          "monthly_living_expenses_krw": 1500000,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 0,
+          "monthly_debt_payment_krw": 0,
+          "holdings": [],
+          "liabilities": [],
+          "policy_benefits": []
+        }
+      }
+    }
+  },
+  {
+    "case_id": "VAR-A-08",
+    "kind": "graph_e2e",
+    "category": "variant_a",
+    "capability": "기존 유지 + 추가: 해지하지 않고",
+    "question": "지금 우리SUPER주거래적금에 매달 30만원씩 24개월짜리를 6개월째 넣고 있어. 해지하지 않고 유지하면서 추가로 매달 20만원씩 12개월 넣을 적금을 추천해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "turns": [
+        {
+          "message": "지금 우리SUPER주거래적금에 매달 30만원씩 24개월짜리를 6개월째 넣고 있어. 해지하지 않고 유지하면서 추가로 매달 20만원씩 12개월 넣을 적금을 추천해줘."
+        }
+      ],
+      "profile": {
+        "basic_profile": {
+          "birth_date": "1999-04-12",
+          "region_sido": "경기도",
+          "region_sigungu": "광명시",
+          "employment_status": "employed",
+          "has_regular_income": true,
+          "household_size": 1,
+          "owns_home": false,
+          "marital_status": "single",
+          "risk_tolerance": "conservative",
+          "goals": []
+        },
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "annual_gross_income_krw": 36000000,
+          "monthly_living_expenses_krw": 1500000,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 0,
+          "monthly_debt_payment_krw": 0,
+          "holdings": [],
+          "liabilities": [],
+          "policy_benefits": []
+        }
+      }
+    }
+  },
+  {
+    "case_id": "VAR-A-09",
+    "kind": "graph_e2e",
+    "category": "variant_a",
+    "capability": "유지·해지 비교: 원금·기간 미기재",
+    "question": "지금 푸른 정기적금에 매달 30만원씩 24개월짜리를 12개월째 넣고 있어. 약정금리는 단리 연 4.2%야. 만기까지 유지하는 게 나을지 지금 해지하고 새 적금으로 갈아타는 게 나을지 비교해줘. 중도해지 이율은 연 2.3%로 가정해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "turns": [
+        {
+          "message": "지금 푸른 정기적금에 매달 30만원씩 24개월짜리를 12개월째 넣고 있어. 약정금리는 단리 연 4.2%야. 만기까지 유지하는 게 나을지 지금 해지하고 새 적금으로 갈아타는 게 나을지 비교해줘. 중도해지 이율은 연 2.3%로 가정해줘."
+        }
+      ],
+      "profile": {
+        "basic_profile": {
+          "birth_date": "1999-04-12",
+          "region_sido": "경기도",
+          "region_sigungu": "광명시",
+          "employment_status": "employed",
+          "has_regular_income": true,
+          "household_size": 1,
+          "owns_home": false,
+          "marital_status": "single",
+          "risk_tolerance": "conservative",
+          "goals": []
+        },
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "annual_gross_income_krw": 36000000,
+          "monthly_living_expenses_krw": 1500000,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 0,
+          "monthly_debt_payment_krw": 0,
+          "holdings": [],
+          "liabilities": [],
+          "policy_benefits": []
+        }
+      }
+    }
+  },
+  {
+    "case_id": "VAR-A-10",
+    "kind": "graph_e2e",
+    "category": "variant_a",
+    "capability": "전세대출: 내가 모은 돈",
+    "question": "전세보증금이 1억 5천만원인데 내가 모은 돈은 5천만원이야. 집은 없어. 받을 수 있는 전세자금대출 찾아줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "turns": [
+        {
+          "message": "전세보증금이 1억 5천만원인데 내가 모은 돈은 5천만원이야. 집은 없어. 받을 수 있는 전세자금대출 찾아줘."
+        }
+      ],
+      "profile": {
+        "basic_profile": {
+          "birth_date": "1999-04-12",
+          "region_sido": "경기도",
+          "region_sigungu": "광명시",
+          "employment_status": "employed",
+          "has_regular_income": true,
+          "household_size": 1,
+          "owns_home": false,
+          "marital_status": "single",
+          "risk_tolerance": "conservative",
+          "goals": []
+        },
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "annual_gross_income_krw": 36000000,
+          "monthly_living_expenses_krw": 1500000,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 0,
+          "monthly_debt_payment_krw": 0,
+          "holdings": [],
+          "liabilities": [],
+          "policy_benefits": []
+        }
+      }
+    }
+  },
+  {
+    "case_id": "VAR-A-11",
+    "kind": "graph_e2e",
+    "category": "variant_a",
+    "capability": "예금 분리: 통장",
+    "question": "통장에 1,000만원이 있어. 비상금으로 300만원은 빼두고 남은 돈을 12개월 동안 넣을 정기예금 추천해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "turns": [
+        {
+          "message": "통장에 1,000만원이 있어. 비상금으로 300만원은 빼두고 남은 돈을 12개월 동안 넣을 정기예금 추천해줘."
+        }
+      ],
+      "profile": {
+        "basic_profile": {
+          "birth_date": "1999-04-12",
+          "region_sido": "경기도",
+          "region_sigungu": "광명시",
+          "employment_status": "employed",
+          "has_regular_income": true,
+          "household_size": 1,
+          "owns_home": false,
+          "marital_status": "single",
+          "risk_tolerance": "conservative",
+          "goals": []
+        },
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "annual_gross_income_krw": 36000000,
+          "monthly_living_expenses_krw": 1500000,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 0,
+          "monthly_debt_payment_krw": 0,
+          "holdings": [],
+          "liabilities": [],
+          "policy_benefits": []
+        }
+      }
+    }
+  },
+  {
+    "case_id": "VAR-A-12",
+    "kind": "graph_e2e",
+    "category": "variant_a",
+    "capability": "예금 분리: 가진 돈",
+    "question": "가진 돈 800만원 중에서 비상금 200만원은 남기고 나머지를 6개월 예금에 넣고 싶어. 추천해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "turns": [
+        {
+          "message": "가진 돈 800만원 중에서 비상금 200만원은 남기고 나머지를 6개월 예금에 넣고 싶어. 추천해줘."
+        }
+      ],
+      "profile": {
+        "basic_profile": {
+          "birth_date": "1999-04-12",
+          "region_sido": "경기도",
+          "region_sigungu": "광명시",
+          "employment_status": "employed",
+          "has_regular_income": true,
+          "household_size": 1,
+          "owns_home": false,
+          "marital_status": "single",
+          "risk_tolerance": "conservative",
+          "goals": []
+        },
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "annual_gross_income_krw": 36000000,
+          "monthly_living_expenses_krw": 1500000,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 0,
+          "monthly_debt_payment_krw": 0,
+          "holdings": [],
+          "liabilities": [],
+          "policy_benefits": []
+        }
+      }
+    }
+  },
+  {
+    "case_id": "VAR-A-13",
+    "kind": "graph_e2e",
+    "category": "variant_a",
+    "capability": "예금 분리: 목돈",
+    "question": "목돈 2,000만원이 생겼어. 비상금 500만원만 따로 두고 나머지로 12개월 예금 상품을 골라줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "turns": [
+        {
+          "message": "목돈 2,000만원이 생겼어. 비상금 500만원만 따로 두고 나머지로 12개월 예금 상품을 골라줘."
+        }
+      ],
+      "profile": {
+        "basic_profile": {
+          "birth_date": "1999-04-12",
+          "region_sido": "경기도",
+          "region_sigungu": "광명시",
+          "employment_status": "employed",
+          "has_regular_income": true,
+          "household_size": 1,
+          "owns_home": false,
+          "marital_status": "single",
+          "risk_tolerance": "conservative",
+          "goals": []
+        },
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "annual_gross_income_krw": 36000000,
+          "monthly_living_expenses_krw": 1500000,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 0,
+          "monthly_debt_payment_krw": 0,
+          "holdings": [],
+          "liabilities": [],
+          "policy_benefits": []
+        }
+      }
+    }
+  },
+  {
+    "case_id": "VAR-A-14",
+    "kind": "graph_e2e",
+    "category": "variant_a",
+    "capability": "정책 조회: 따옴표 없음",
+    "question": "국민취업지원제도 신청기간이랑 신청방법 알려줘",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "turns": [
+        {
+          "message": "국민취업지원제도 신청기간이랑 신청방법 알려줘"
+        }
+      ],
+      "profile": {
+        "basic_profile": {
+          "birth_date": "1999-04-12",
+          "region_sido": "경기도",
+          "region_sigungu": "광명시",
+          "employment_status": "employed",
+          "has_regular_income": true,
+          "household_size": 1,
+          "owns_home": false,
+          "marital_status": "single",
+          "risk_tolerance": "conservative",
+          "goals": []
+        },
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "annual_gross_income_krw": 36000000,
+          "monthly_living_expenses_krw": 1500000,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 0,
+          "monthly_debt_payment_krw": 0,
+          "holdings": [],
+          "liabilities": [],
+          "policy_benefits": []
+        }
+      }
+    }
+  },
+  {
+    "case_id": "VAR-A-15",
+    "kind": "graph_e2e",
+    "category": "variant_a",
+    "capability": "상품 조회: 따옴표 없음",
+    "question": "카카오뱅크 자유적금 금리랑 가입조건 알려줘",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "turns": [
+        {
+          "message": "카카오뱅크 자유적금 금리랑 가입조건 알려줘"
+        }
+      ],
+      "profile": {
+        "basic_profile": {
+          "birth_date": "1999-04-12",
+          "region_sido": "경기도",
+          "region_sigungu": "광명시",
+          "employment_status": "employed",
+          "has_regular_income": true,
+          "household_size": 1,
+          "owns_home": false,
+          "marital_status": "single",
+          "risk_tolerance": "conservative",
+          "goals": []
+        },
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "annual_gross_income_krw": 36000000,
+          "monthly_living_expenses_krw": 1500000,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 0,
+          "monthly_debt_payment_krw": 0,
+          "holdings": [],
+          "liabilities": [],
+          "policy_benefits": []
+        }
+      }
+    }
+  },
+  {
+    "case_id": "VAR-A-16",
+    "kind": "graph_e2e",
+    "category": "variant_a",
+    "capability": "적금·예금 동시: 어순 변경",
+    "question": "적금은 월 25만원씩 12개월로, 예금은 현금 700만원에서 비상금 200만원을 빼고 6개월로 각각 추천해줘.",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "turns": [
+        {
+          "message": "적금은 월 25만원씩 12개월로, 예금은 현금 700만원에서 비상금 200만원을 빼고 6개월로 각각 추천해줘."
+        }
+      ],
+      "profile": {
+        "basic_profile": {
+          "birth_date": "1999-04-12",
+          "region_sido": "경기도",
+          "region_sigungu": "광명시",
+          "employment_status": "employed",
+          "has_regular_income": true,
+          "household_size": 1,
+          "owns_home": false,
+          "marital_status": "single",
+          "risk_tolerance": "conservative",
+          "goals": []
+        },
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "annual_gross_income_krw": 36000000,
+          "monthly_living_expenses_krw": 1500000,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 0,
+          "monthly_debt_payment_krw": 0,
+          "holdings": [],
+          "liabilities": [],
+          "policy_benefits": []
+        }
+      }
+    }
+  },
+  {
+    "case_id": "VAR-A-17",
+    "kind": "graph_e2e",
+    "category": "variant_a",
+    "capability": "저축 여력: 표현 변경",
+    "question": "내 월급에서 생활비를 빼면 한 달에 얼마까지 저축할 수 있을까?",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "turns": [
+        {
+          "message": "내 월급에서 생활비를 빼면 한 달에 얼마까지 저축할 수 있을까?"
+        }
+      ],
+      "profile": {
+        "basic_profile": {
+          "birth_date": "1999-04-12",
+          "region_sido": "경기도",
+          "region_sigungu": "광명시",
+          "employment_status": "employed",
+          "has_regular_income": true,
+          "household_size": 1,
+          "owns_home": false,
+          "marital_status": "single",
+          "risk_tolerance": "conservative",
+          "goals": []
+        },
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "annual_gross_income_krw": 36000000,
+          "monthly_living_expenses_krw": 1500000,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 0,
+          "monthly_debt_payment_krw": 0,
+          "holdings": [],
+          "liabilities": [],
+          "policy_benefits": []
+        }
+      }
+    }
+  },
+  {
+    "case_id": "VAR-A-18",
+    "kind": "graph_e2e",
+    "category": "variant_a",
+    "capability": "새 상담으로 전환",
+    "question": "매달 45만원씩 24개월 적금 추천해줘",
+    "modes": [
+      "live"
+    ],
+    "input": {
+      "turns": [
+        {
+          "message": "매달 45만원씩 24개월 적금 추천해줘"
+        },
+        {
+          "message": "이번에는 예금을 추천받고 싶어. 여윳돈 1,000만원 중 비상금 300만원은 남기고 6개월 동안 넣을 거야."
+        }
+      ],
+      "profile": {
+        "basic_profile": {
+          "birth_date": "1999-04-12",
+          "region_sido": "경기도",
+          "region_sigungu": "광명시",
+          "employment_status": "employed",
+          "has_regular_income": true,
+          "household_size": 1,
+          "owns_home": false,
+          "marital_status": "single",
+          "risk_tolerance": "conservative",
+          "goals": []
+        },
+        "financial_profile": {
+          "monthly_net_income_krw": 2800000,
+          "annual_gross_income_krw": 36000000,
+          "monthly_living_expenses_krw": 1500000,
+          "total_assets_krw": 10000000,
+          "available_assets_krw": 5000000,
+          "total_debt_krw": 0,
+          "monthly_debt_payment_krw": 0,
+          "holdings": [],
+          "liabilities": [],
+          "policy_benefits": []
+        }
+      }
+    }
+  }
+]

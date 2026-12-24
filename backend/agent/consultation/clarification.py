@@ -93,6 +93,19 @@ def derive_deposit(context, turn_id, *, strict=False):
             return
 
 
+def with_deposit_split(facts):
+    """The same facts plus the third deposit amount, recomputed from two stated ones.
+
+    A calculation may use that amount although the consultation stores only what
+    the user said; a checker must recompute it, not look for a stored copy.
+    """
+    facts = deepcopy(facts)
+    if any((facts.get(k) or {}).get('source') == 'derived' for k in ('deposit_principal_krw', 'emergency_reserve_krw')):
+        return facts
+    derive_deposit({'guided_kind': 'deposit', 'facts': facts}, None)
+    return facts
+
+
 def valid_fact(key, fact, facts):
     if not isinstance(fact, dict) or 'value' not in fact:
         return False

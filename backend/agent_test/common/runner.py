@@ -53,14 +53,14 @@ def previous(agent,mode):
         yield found[run_id]
 
 
-def select_cases(agent,mode,*,ids=None,quick=False,failed_only=False,include_multi=False):
-    cases=[c for c in load_cases(agent) if mode in c['modes'] and c['gold_status']!='deprecated' and (include_multi or ids or c.get('category')!='multi_scenario')]
+def select_cases(agent,mode,*,ids=None,quick=False,failed_only=False,include_multi=False,golden_set=None):
+    cases=[c for c in load_cases(agent,golden_set) if mode in c['modes'] and c['gold_status']!='deprecated' and (include_multi or ids or c.get('category')!='multi_scenario')]
     if ids:
         known={c['case_id']:c for c in cases};unknown=set(ids)-set(known)
         if unknown:raise ValueError(f'Unknown/inapplicable case IDs: {sorted(unknown)}')
         cases=[known[i] for i in dict.fromkeys(ids)]
     if failed_only:
-        prior=next(previous(agent,mode),None)
+        prior=next((run for run in previous(agent,mode) if run[1].get('golden_set')==golden_set),None)
         if not prior:raise ValueError('No previous run for this mode')
         rows=read(prior[0]/'results.json')
         if agent==REFLECTION_AGENT:
@@ -130,7 +130,7 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
         trace=TraceWriter(out,agent=agent,run_id=run_id,mode=opts.mode,level=opts.trace_level)
         with trace.bind() as log:
             log.emit('suite.start','start',message=f'{agent} / {opts.mode}')
-        try:cases=select_cases(agent,opts.mode,ids=ids,quick=quick,failed_only=failed_only,include_multi=include_multi)
+        try:cases=select_cases(agent,opts.mode,ids=ids,quick=quick,failed_only=failed_only,include_multi=include_multi,golden_set=opts.golden_set)
         except Exception as exc:
             meta={'agent':agent,'mode':opts.mode,'run_id':run_id,'planned_cases':0,'planned_official':0,'status':'selection_error','error_type':type(exc).__name__,'started_at':now(),'finished_at':now(),'commit':sha}
             with trace.bind() as log:log.emit('suite.selection','error',data={'error_type':type(exc).__name__},message='평가 케이스 선택 실패')
@@ -149,7 +149,7 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
             except Exception as exc:
                 snapshot_error=type(exc).__name__
                 print(f'  [catalog warning] {snapshot_error}: 상품·정책 데이터 지문을 읽지 못해 이전 실행과 비교할 수 없습니다.',flush=True)
-        meta={'agent':agent,'mode':opts.mode,'run_id':run_id,'planned_cases':len(cases),'planned_official':sum(c['gold_status'] in {'approved','frozen'} for c in cases),'planned_judged_subset':sum(c['gold_status'] in {'approved','frozen'} and c.get('evaluation',{}).get('judgment_scope')=='judged_subset' for c in cases),'case_ids':[c['case_id'] for c in cases],'gold_hash':digest(cases),'metrics_hash':digest(config),'commit':sha,'baseline_tree':'633b832ba9882dabe07aca72f3a8bd09789a53fa','compatibility_base_commit':'67895d796e9b10297e1d3218addc0d2923528e94','evaluation_contract':{'supervisor':'agent_eval.v7_3_semantic_reuse','final_advice_agent':'agent_eval.v7_2_advice'}.get(agent,'agent_eval.v3'),'trace_level':opts.trace_level,'data_version_attestation':opts.data_version,'catalog_fingerprint':opts.catalog_fingerprint,'catalog_fingerprint_error':snapshot_error,'judge_enabled':opts.judge,'judge_model':opts.judge_model,'model_config':{k:os.getenv(k) for k in ('OPENAI_MODEL','SUPERVISOR_DECISION_MODEL','SUPERVISOR_PLANNING_MODEL','FUND_MODEL','FINAL_ADVICE_MODEL','FINAL_ADVICE_OPENAI_MODEL') if os.getenv(k)},'started_at':now(),'status':'running'}
+        meta={'agent':agent,'mode':opts.mode,'run_id':run_id,'planned_cases':len(cases),'planned_official':sum(c['gold_status'] in {'approved','frozen'} for c in cases),'planned_judged_subset':sum(c['gold_status'] in {'approved','frozen'} and c.get('evaluation',{}).get('judgment_scope')=='judged_subset' for c in cases),'case_ids':[c['case_id'] for c in cases],**({'golden_set':opts.golden_set} if opts.golden_set else {}),'gold_hash':digest(cases),'metrics_hash':digest(config),'commit':sha,'baseline_tree':'633b832ba9882dabe07aca72f3a8bd09789a53fa','compatibility_base_commit':'67895d796e9b10297e1d3218addc0d2923528e94','evaluation_contract':{'supervisor':'agent_eval.v7_3_semantic_reuse','final_advice_agent':'agent_eval.v7_2_advice'}.get(agent,'agent_eval.v3'),'trace_level':opts.trace_level,'data_version_attestation':opts.data_version,'catalog_fingerprint':opts.catalog_fingerprint,'catalog_fingerprint_error':snapshot_error,'judge_enabled':opts.judge,'judge_model':opts.judge_model,'model_config':{k:os.getenv(k) for k in ('OPENAI_MODEL','SUPERVISOR_DECISION_MODEL','SUPERVISOR_PLANNING_MODEL','FUND_MODEL','FINAL_ADVICE_MODEL','FINAL_ADVICE_OPENAI_MODEL') if os.getenv(k)},'started_at':now(),'status':'running'}
         if agent == 'final_advice_agent':
             meta['evaluation_contract'] = config['evaluation_contract']
             meta['source_identity'] = source_identity(REPO)

@@ -1,6 +1,6 @@
 """Read-only Neo4j retriever. Compatible with the PR #43 SearchRequest/Response contract."""
 from __future__ import annotations
-from agent.consultation.policy_identity import _POLICY_METADATA_FIELDS, _policy_metadata_catalog
+from agent.consultation.policy_identity import _POLICY_METADATA_FIELDS, _policy_metadata_catalog, same_name_policies
 
 import atexit
 import json
@@ -792,7 +792,7 @@ class Neo4jSearcher:
                 if len(rows)!=1: partial=True; warnings.append('FACT_TARGET_MISSING_OR_AMBIGUOUS'); continue
                 row=rows[0]; pid=row['id']
                 if target['kind']=='policy_id' and 'policy_name' in spec['fact_fields']:
-                    snapshot = _policy_metadata_catalog().get(pid, {})
+                    snapshot = same_name_policies().get(pid, {})
                     if snapshot and snapshot.get('policy_name') != row['name']:
                         partial=True; warnings.append('CATALOG_CHANGED_DURING_READ'); continue
                 details=_detail_map(self._run(POLICY_DETAILS,ids=[pid]),(('evidence',list),('benefits',list),('regions',list),('institutions',list)))
@@ -833,7 +833,7 @@ class Neo4jSearcher:
                 if domain=='product' and row.get('institution_name'): f['institution_name']=row['institution_name']
                 if domain=='policy' and target['kind']=='policy_id':
                     from agent.consultation.policy_identity import policy_label
-                    if label_text:=policy_label(pid,row['name']):
+                    if label_text:=policy_label(pid,row['name'],p.get('updated_at')):
                         f['institution_name']=label_text
                 if h.get('as_of'): f['as_of']=h['as_of']
                 if number(v): f['unit']='KRW' if field.endswith('_krw') else 'number'

@@ -172,8 +172,8 @@ class OpenAIDecision:
         self.request_sizes = []
         self.reuse_observation = None
 
-    def _request(self, data, instructions, response_schema, name):
-        if self.attempts >= 2:
+    def _request(self, data, instructions, response_schema, name, *, repeat=False):
+        if self.attempts >= (3 if repeat else 2):
             raise ContractError('DECISION_CALL_LIMIT')
         if self.budget is not None and not self.budget.can_work(min_seconds=4, min_calls=1):
             raise ContractError('DECISION_BUDGET_UNAVAILABLE')

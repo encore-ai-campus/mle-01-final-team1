@@ -202,6 +202,18 @@ def render_reference_text(value, token_pattern, resolved, lookup, render, format
     return regular(value) if title else render_directional_sentences(value, resolved, lookup, format_number, regular)
 
 
+_ORIGIN = '질문에서 제시한 '
+_ORIGIN_SAID = re.compile(r'질문에서 제시한|요청하신|말씀하신')
+
+
+def _origin_once(rendered, replacement):
+    """One source marker per clause: "질문에서 제시한 매달 20만원씩 12개월"."""
+    clause = re.split(r'[.!?。！？\n;](?!\d)', rendered)[-1]
+    if replacement.startswith(_ORIGIN) and _ORIGIN_SAID.search(clause):
+        return replacement[len(_ORIGIN):]
+    return replacement
+
+
 def _render_reference_text(value, token_pattern, resolved, lookup, render, format_number, *, title=False, owner_title=''):
     attached = {} if title else {m.start('token'): m for m in attached_metric_labels(value, resolved.items)}
     chunks, cursor = [], 0
@@ -276,6 +288,7 @@ def _render_reference_text(value, token_pattern, resolved, lookup, render, forma
                     else:
                         replacement = phrase
                 prefix, replacement = normalize_input_surface(item, prefix, replacement, value[match.end():])
+                replacement = _origin_once(''.join(chunks) + prefix, replacement)
             elif item['kind'] == 'D':
                 clause = re.split(r'[.!?。！？\n]', value[:match.start()])[-1]
                 replacement = difference_expression(item, clause, format_number, replacement, compact=compact_requested(match))

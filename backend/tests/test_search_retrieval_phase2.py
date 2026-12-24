@@ -518,6 +518,11 @@ class SearchRetrievalTests(unittest.TestCase):
         # 사는 곳이 같은 지역이면 신청 중인 지역 정책이 앞이다(기존 규칙).
         hits=[h('local',['gwangju'],'active','matched_area'),h('national',nationwide,'unknown','matched_area')]
         self.assertEqual([x['source_id'] for x in order_policy_hits(hits,spec)],['local','national'])
+        # 사는 곳을 알면 다른 지역 정책은 신청 중이어도 뒤로 간다. 지역을 직접 지정한 검색은 예외다.
+        hits=[h('elsewhere',['ulsan'],'active','different_area'),h('mine',['gwangju'],'unknown','matched_area')]
+        self.assertEqual([x['source_id'] for x in order_policy_hits(hits,spec)],['mine','elsewhere'])
+        named={**spec,'retrieval':{'target_regions':['울산광역시']}}
+        self.assertEqual([x['source_id'] for x in order_policy_hits(hits,named)],['elsewhere','mine'])
 
     def test_exact_id_no_name_fallback(self):
         s=r.Phase2Neo4jSearcher(None);req=request({'kind':'product_id','id':'p1'})

@@ -19,7 +19,7 @@ import os
 import re
 from urllib.request import Request, urlopen
 
-from agent.supervisor.planning.tasks.lookup_catalog import LOOKUPS
+from agent.supervisor.planning.tasks.lookup_catalog import LOOKUPS, stated_fields
 
 
 @dataclass(frozen=True)
@@ -95,7 +95,14 @@ def verify_info(question, raw):
     if any(a not in known for a in aspects):
         return None
     from agent.supervisor.planning.tasks.command_policy import grounded_aspects
-    aspects = grounded_aspects(question, aspects)
+    grounded = grounded_aspects(question, aspects)
+    names = [t['name'] for t in targets]
+    asked = {a for d in {t['domain'] for t in targets} for a in stated_fields(question, d + '_facts_lookup', names)}
+    if re.search(r'말고|빼고|제외|않|아니라', question):
+        # Something is ruled out: only an item the classifier also proposed is certain.
+        asked &= set(aspects)
+    # "어디서 신청해?" asks for 신청방법 even when the classifier or the alias table misses it.
+    aspects = grounded + [a for a in ASPECTS['product'] | ASPECTS['policy'] if a in asked and a not in grounded]
     limit = raw.get('requested_limit') or 0
     stated = _stated_count(question)
     limit = limit if type(limit) is int and 1 <= limit <= 3 and limit == stated else None

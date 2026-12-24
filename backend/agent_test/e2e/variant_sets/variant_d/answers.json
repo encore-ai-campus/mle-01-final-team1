@@ -1,0 +1,903 @@
+[
+  {
+    "case_id": "VAR-D-01",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "templates": [
+            "deposit_allocation"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "deposit_total_krw",
+              "value": 12000000
+            },
+            {
+              "field": "emergency_reserve_krw",
+              "value": 2000000
+            },
+            {
+              "field": "term_months",
+              "value": 12
+            }
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "no_question_fields": [
+            "deposit_total_krw",
+            "emergency_reserve_krw",
+            "term_months"
+          ],
+          "answer_amounts": [
+            10000000
+          ]
+        },
+        {
+          "statuses": [
+            "waiting_for_user"
+          ],
+          "question_fields": [
+            "emergency_reserve_krw"
+          ],
+          "same_consultation": true
+        },
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "templates": [
+            "deposit_allocation"
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "no_question_fields": [
+            "deposit_total_krw",
+            "emergency_reserve_krw",
+            "term_months"
+          ],
+          "answer_amounts": [
+            8000000
+          ],
+          "same_consultation": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "VAR-D-02",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "dependencies": [
+            [
+              "product",
+              "fund"
+            ]
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "no_question_fields": [
+            "monthly_contribution_krw",
+            "term_months"
+          ],
+          "agent_inputs": {
+            "product": {
+              "monthly_contribution_krw": 300000,
+              "term_months": 24
+            },
+            "fund": {
+              "monthly_contribution_krw": 300000,
+              "term_months": 24
+            }
+          },
+          "answer_amounts": [
+            7200000
+          ],
+          "templates": [
+            "saving_recommendation"
+          ]
+        },
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "dependencies": [
+            [
+              "product",
+              "fund"
+            ]
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "no_question_fields": [
+            "monthly_contribution_krw",
+            "term_months"
+          ],
+          "agent_inputs": {
+            "product": {
+              "monthly_contribution_krw": 300000,
+              "term_months": 6
+            },
+            "fund": {
+              "monthly_contribution_krw": 300000,
+              "term_months": 6
+            }
+          },
+          "answer_amounts": [
+            1800000
+          ],
+          "same_consultation": true,
+          "templates": [
+            "saving_recommendation"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "VAR-D-03",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "dependencies": [
+            [
+              "product",
+              "fund"
+            ]
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "no_question_fields": [
+            "monthly_contribution_krw",
+            "term_months"
+          ],
+          "agent_inputs": {
+            "product": {
+              "monthly_contribution_krw": 500000,
+              "term_months": 12
+            },
+            "fund": {
+              "monthly_contribution_krw": 500000,
+              "term_months": 12
+            }
+          },
+          "answer_amounts": [
+            6000000
+          ],
+          "templates": [
+            "saving_recommendation"
+          ]
+        },
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "dependencies": [
+            [
+              "product",
+              "fund"
+            ]
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "no_question_fields": [
+            "monthly_contribution_krw",
+            "term_months"
+          ],
+          "agent_inputs": {
+            "product": {
+              "monthly_contribution_krw": 200000,
+              "term_months": 12
+            },
+            "fund": {
+              "monthly_contribution_krw": 200000,
+              "term_months": 12
+            }
+          },
+          "answer_amounts": [
+            2400000
+          ],
+          "same_consultation": true,
+          "templates": [
+            "saving_recommendation"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "VAR-D-04",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "templates": [
+            "deposit_allocation"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "deposit_total_krw",
+              "value": 8000000
+            },
+            {
+              "field": "emergency_reserve_krw",
+              "value": 2000000
+            },
+            {
+              "field": "term_months",
+              "value": 12
+            }
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "no_question_fields": [
+            "deposit_total_krw",
+            "emergency_reserve_krw",
+            "term_months"
+          ],
+          "answer_amounts": [
+            6000000
+          ]
+        },
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "templates": [
+            "deposit_allocation"
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "no_question_fields": [
+            "deposit_total_krw",
+            "emergency_reserve_krw",
+            "term_months"
+          ],
+          "answer_amounts": [
+            8000000
+          ],
+          "same_consultation": true
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "VAR-D-05",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed"
+          ],
+          "required_agents": [
+            "fund"
+          ],
+          "allowed_agents": [
+            "fund"
+          ],
+          "accepted_agents": [
+            "fund"
+          ],
+          "metrics": [
+            {
+              "name": "principal_krw",
+              "value": 3000000,
+              "unit": "KRW",
+              "scenario_id": null
+            }
+          ],
+          "answer_amounts": [
+            3000000
+          ]
+        },
+        {
+          "statuses": [
+            "completed"
+          ],
+          "required_agents": [
+            "fund"
+          ],
+          "allowed_agents": [
+            "fund"
+          ],
+          "accepted_agents": [
+            "fund"
+          ],
+          "metrics": [
+            {
+              "name": "principal_krw",
+              "value": 9000000,
+              "unit": "KRW",
+              "scenario_id": null
+            }
+          ],
+          "answer_amounts": [
+            9000000
+          ],
+          "same_consultation": true,
+          "no_question_fields": [
+            "monthly_contribution_krw",
+            "term_months"
+          ]
+        },
+        {
+          "statuses": [
+            "completed"
+          ],
+          "required_agents": [
+            "fund"
+          ],
+          "allowed_agents": [
+            "fund"
+          ],
+          "accepted_agents": [
+            "fund"
+          ],
+          "metrics": [
+            {
+              "name": "principal_krw",
+              "value": 3600000,
+              "unit": "KRW",
+              "scenario_id": null
+            }
+          ],
+          "answer_amounts": [
+            3600000
+          ],
+          "same_consultation": true,
+          "no_question_fields": [
+            "monthly_contribution_krw",
+            "term_months"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "VAR-D-06",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "templates": [
+            "maintain_and_add"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "contract_monthly_krw",
+              "value": 200000
+            },
+            {
+              "field": "contract_term_months",
+              "value": 24
+            },
+            {
+              "field": "contract_elapsed_months",
+              "value": 5
+            },
+            {
+              "field": "additional_monthly_krw",
+              "value": 300000
+            },
+            {
+              "field": "new_term_months",
+              "value": 12
+            }
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "no_question_fields": [
+            "contract_name",
+            "contract_monthly_krw",
+            "contract_term_months",
+            "contract_elapsed_months",
+            "contract_principal_krw",
+            "additional_monthly_krw",
+            "new_term_months"
+          ],
+          "answer_amounts": [
+            3600000
+          ],
+          "agent_inputs": {
+            "product": {
+              "monthly_contribution_krw": 300000,
+              "term_months": 12
+            },
+            "fund": {
+              "monthly_contribution_krw": 300000,
+              "term_months": 12
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "VAR-D-07",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "templates": [
+            "contract_switch"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "contract_monthly_krw",
+              "value": 200000
+            },
+            {
+              "field": "contract_term_months",
+              "value": 24
+            },
+            {
+              "field": "contract_elapsed_months",
+              "value": 12
+            },
+            {
+              "field": "contract_rate_pct",
+              "value": 4
+            }
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "fund"
+          ],
+          "no_question_fields": [
+            "contract_name",
+            "contract_monthly_krw",
+            "contract_term_months",
+            "contract_elapsed_months",
+            "contract_principal_krw",
+            "horizon_months"
+          ],
+          "answer_amounts": [
+            5000000,
+            2426000
+          ],
+          "answer_mentions": [
+            [
+              "2%"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "VAR-D-08",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "templates": [
+            "loan_eligibility"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "jeonse_deposit_krw",
+              "value": 120000000
+            },
+            {
+              "field": "own_funds_krw",
+              "value": 30000000
+            }
+          ],
+          "required_agents": [
+            "product"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product"
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "no_question_fields": [
+            "jeonse_deposit_krw",
+            "own_funds_krw"
+          ],
+          "answer_amounts": [
+            90000000
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "VAR-D-09",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "templates": [
+            "deposit_allocation"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "deposit_total_krw",
+              "value": 11000000
+            },
+            {
+              "field": "emergency_reserve_krw",
+              "value": 1000000
+            },
+            {
+              "field": "term_months",
+              "value": 12
+            }
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "no_question_fields": [
+            "deposit_total_krw",
+            "emergency_reserve_krw",
+            "term_months"
+          ],
+          "answer_amounts": [
+            10000000
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "VAR-D-10",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "policy"
+          ],
+          "allowed_agents": [
+            "policy"
+          ],
+          "accepted_agents": [
+            "policy"
+          ],
+          "facts_agents": [
+            "policy"
+          ],
+          "answer_mentions": [
+            [
+              "신청기간",
+              "모집기간",
+              "접수기간",
+              "상시"
+            ],
+            [
+              "신청방법",
+              "신청절차",
+              "온라인",
+              "방문"
+            ]
+          ],
+          "answer_fact_groups": [
+            [
+              "application_period",
+              "application_start_date",
+              "application_end_date"
+            ],
+            [
+              "application_method",
+              "application_url"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "VAR-D-11",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product"
+          ],
+          "allowed_agents": [
+            "product"
+          ],
+          "accepted_agents": [
+            "product"
+          ],
+          "facts_agents": [
+            "product"
+          ],
+          "answer_mentions": [
+            [
+              "기본금리"
+            ],
+            [
+              "가입대상",
+              "가입조건"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "VAR-D-12",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "templates": [
+            "saving_recommendation",
+            "deposit_allocation"
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "min_distinct_tasks": {
+            "product": 2
+          },
+          "no_question_fields": [
+            "term_months",
+            "monthly_contribution_krw",
+            "deposit_principal_krw"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "monthly_contribution_krw",
+              "value": 150000
+            },
+            {
+              "field": "deposit_total_krw",
+              "value": 9000000
+            },
+            {
+              "field": "emergency_reserve_krw",
+              "value": 3000000
+            }
+          ],
+          "answer_amounts": [
+            3600000,
+            6000000
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "VAR-D-13",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "templates": [
+            "savings_capacity_planning"
+          ],
+          "required_agents": [
+            "fund"
+          ],
+          "allowed_agents": [
+            "fund",
+            "product"
+          ],
+          "accepted_agents": [
+            "fund"
+          ],
+          "no_question_fields": [
+            "financial_profile.monthly_net_income_krw",
+            "financial_profile.monthly_living_expenses_krw"
+          ],
+          "answer_amounts": [
+            1300000
+          ]
+        }
+      ]
+    }
+  }
+]

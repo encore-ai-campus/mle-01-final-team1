@@ -3,7 +3,10 @@
 Each task carries the purpose, the user's explicit conditions (named targets,
 product kinds, asked aspects, count) and nothing about how to search.
 """
-from agent.supervisor.planning.tasks.info_catalog import INFO, fact_fields
+from agent.consultation.policy_identity import public_matches
+from agent.supervisor.planning.tasks.info_catalog import ASPECTS, INFO, fact_fields
+
+MAX_SAME_NAME = 10
 
 _KIND_LABEL = {'deposit': '예금', 'savings': '적금', 'loan': '대출'}
 _GUARD = '공개 자료만 사용하고 개인 자격·적용금리 보장 금지.'
@@ -19,6 +22,22 @@ def _target(t):
     if t.get('institution_name'):
         row['institution_name'] = t['institution_name']
     return row
+
+
+def _identified(rows):
+    """One name can belong to several policies; look up every record by its ID.
+
+    The name alone finds more than one node and the search then returns nothing.
+    """
+    out, shared = [], False
+    for t in rows:
+        ids = public_matches(t['name']) if t['domain'] == 'policy' else []
+        if 1 < len(ids) <= MAX_SAME_NAME and len(ids) + len(out) <= MAX_SAME_NAME:
+            out.extend({'kind': 'policy_id', 'id': pid} for pid in ids)
+            shared = True
+        else:
+            out.append(_target(t))
+    return out, shared
 
 
 def _label(t):
@@ -41,8 +60,12 @@ def recipe_info(b, tid, question, facts, *_):
             rows = [t for t in targets if t['domain'] == domain]
             if not rows:
                 continue
-            spec = {'mode': 'facts', 'targets': [_target(t) for t in rows], 'planning': 'agent'}
+            identified, shared = _identified(rows)
+            spec = {'mode': 'facts', 'targets': identified, 'planning': 'agent'}
             fields = fact_fields(domain, aspects)
+            if shared:
+                # The name stays on every record so each can carry its own label.
+                fields = list(dict.fromkeys(['policy_name', *(fields or fact_fields(domain, ASPECTS[domain]))]))
             if fields:
                 spec['fact_fields'] = fields
             names = ', '.join(_label(t) for t in rows)

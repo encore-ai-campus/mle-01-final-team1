@@ -8,7 +8,7 @@ from copy import deepcopy
 from decimal import Decimal
 import re
 from datetime import date
-from agent.consultation.amounts import personal_funding_text, DEPOSIT_TOTAL, OWN_FUNDS, SAVING_TERM, DURATION, MONEY, MONEY_MAX, parse_money, parse_monthly_savings_shorthand
+from agent.consultation.amounts import personal_funding_text, unsafe_statement, DEPOSIT_TOTAL, OWN_FUNDS, SAVING_TERM, DURATION, MONEY, MONEY_MAX, parse_money, parse_monthly_savings_shorthand
 from agent.consultation.amounts import parse_months as parse_duration
 from agent.consultation.clarification import plain_money, extend_inputs, derive_deposit, resolve_intake, actual_text
 
@@ -151,7 +151,7 @@ def _unique_matches(text, pattern, parser):
 def extract_inputs(text, turn_id):
     """Only explicitly labelled single values. Do not treat every number as a profile field."""
     if not isinstance(text,str) or len(text)>6000: return {}
-    if re.search(r'(?:저축|납입|적립|예치|모으)(?:을|를|은|는)?\s*(?:하지|못|안\s*할|안\s*해)|(?:아니라|아닌데|말고)',text): return {}
+    if re.search(r'(?:저축|납입|적립|예치|모으)(?:을|를|은|는)?\s*(?:하지|못|안\s*할|안\s*해)',text) or unsafe_statement(text, r'아니라|아닌데|말고'): return {}
     patterns={
       'monthly_contribution_krw': (rf'(?:매달|매월|한\s*달에|월)\s*(?:최대\s*)?(?P<v>{MONEY})\s*(?:씩|까지|을|를|정도|으로)?\s*(?=저축|납입|적금|모으|(?:넣|부)을|\d+\s*(?:년|개월|달)\s*(?:동안|간|짜리)?\s*(?:저축|납입|적금|모으)|\d+\s*(?:년|개월|달)\s*동안|더\s*저축)',parse_money),
       # "12개월 동안 모으기" and the bare "12개월 적금" both state the term of that saving.

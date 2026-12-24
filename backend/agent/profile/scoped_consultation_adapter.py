@@ -1,7 +1,7 @@
 import re
 from copy import deepcopy
 
-from agent.consultation.amounts import literal_clauses
+from agent.consultation.amounts import _PLAN_NEGATED, DURATION, MONEY, literal_clauses, unsafe_statement
 from agent.consultation.context import extract_inputs
 from agent.supervisor.context.intake import extract
 from agent.profile.information_fields import (
@@ -20,12 +20,14 @@ from agent.profile.supervisor_request_adapter import (
 from agent.supervisor.node_planning.registry import REGISTRY
 
 
-UNSAFE_CONTEXT = re.compile(
-    r"아니라|아닌데|말고|정정|수정|취소|"
+# A cue is unsafe only in a clause that carries a number; see unsafe_statement.
+UNSAFE_CONTEXT = (
+    r"아니라|아닌데|말고|"
     r"만약|이라면|라면|한다면|"
     r"친구|부모|동생|배우자|타인|"
     r"하지\s*않|하지\s*못|안\s*할"
 )
+CORRECTED = r"정정|수정|취소|" + _PLAN_NEGATED
 
 UNCERTAIN_DURATION = re.compile(
     r"\d+\s*(?:개월|년|달)\s*"
@@ -56,6 +58,17 @@ REQUIREMENTS = {
 }
 
 
+def occurrences(evidence, text):
+    """How often this amount or period is written, not how often its digits are.
+
+    "5천만원" is written once in "1억 5천만원인데 내 돈은 5천만원".
+    """
+    for pattern in (MONEY, DURATION):
+        if re.fullmatch(pattern, evidence):
+            return sum(m[0] == evidence for m in re.finditer(pattern, text))
+    return text.count(evidence)
+
+
 def scoped_targets(converted):
     """Return requested consultation fields and isolated quotes per task.
 
@@ -80,7 +93,7 @@ def scoped_targets(converted):
         return {}, {}
 
     if (
-        UNSAFE_CONTEXT.search(UNDECIDED.sub(" ", text))
+        unsafe_statement(UNDECIDED.sub(" ", text), UNSAFE_CONTEXT, always=CORRECTED)
         or has_uncertain_numeric_expression(text)
         or UNCERTAIN_DURATION.search(text)
     ):
@@ -186,7 +199,15 @@ def extract_scoped_consultation_information(converted):
 
         if template_id in {"maintain_and_add", "contract_switch"}:
             from agent.consultation.scope import contract_inputs
+            from agent.supervisor.services.contract_intake import extract_report
             specific.update(contract_inputs(quote, turn_id))
+            report = extract_report(quote, turn_id) or {}
+            if report.get("reported_name"):
+                specific["contract_name"] = {
+                    "value": report["reported_name"],
+                    "quote": report["reported_name"],
+                    "source": "user_reported",
+                }
 
         for field, request in targets[template_id].items():
             candidates = [
@@ -220,7 +241,7 @@ def extract_scoped_consultation_information(converted):
                 or not evidence.strip()
                 or len(evidence) > 500
                 or evidence not in quote
-                or quote.count(evidence) != 1
+                or occurrences(evidence, quote) != 1
             ):
                 continue
 

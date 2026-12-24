@@ -22,7 +22,8 @@ _NUMBER = r'\d[\d,]*(?:\.\d+)?'
 AMOUNT = rf'(?<![\d.,]){_NUMBER}(?:\s*{_UNIT})?\s*원'
 # Compound first, so `1억 5천만 원` is never read as its `5천만 원` suffix.
 MONEY = rf'(?<![\d.,])(?:{_NUMBER}\s*억\s*{_NUMBER}\s*{_SUB_UNIT}\s*원|{_NUMBER}(?:\s*{_UNIT})?\s*원)'
-DURATION = r'(?<![\d.])\d{1,3}\s*(?:개월|년|달)'
+# Compound first here too: `1년 6개월` is 18 months, never its `6개월` suffix.
+DURATION = r'(?<![\d.])(?:\d{1,2}\s*년\s*(?:\d{1,2}\s*(?:개월|달)|반(?![가-힣])|반(?=\s*(?:동안|짜리|만기|간|으로|이면|이|은|을)))|(?<!\d년)(?<!\d년\s)\d{1,3}\s*(?:개월|년|달))'
 
 # Shared labelled amounts. The label determines the pool, the parser owns units.
 def labelled_money(labels):
@@ -40,11 +41,45 @@ def literal_clauses(text, *, reject=None):
     return ''.join(' ' * len(p) if '가정' in p or (reject and reject(p)) else p for p in parts)
 
 
+# "해지하지 않고", "해지할 생각은 없고": the holding stays as it is. This is not a
+# negated or corrected input, so it must not discard the values around it.
+_KEEPS_CONTRACT = re.compile(
+    r'(?:해지|해약|중단|변경)(?:를|을|는|은)?\s*(?:'
+    r'(?:하지|하진|하지는|지)\s*(?:않|말|못)[가-힣]*'
+    r'|안\s*하[가-힣]*'
+    r'|할\s*(?:생각|계획|마음|필요)(?:은|는|이|도)?\s*(?:전혀\s*)?없[가-힣]*)'
+    r'|(?:깨|바꾸|건드리)지\s*(?:는\s*)?(?:않|말)[가-힣]*'
+)
+
+
+def mask_kept_contract(text):
+    """Blank statements that only say the current contract is kept (same length)."""
+    return _KEEPS_CONTRACT.sub(lambda m: ' ' * len(m[0]), text)
+
+
+# Negating the saving itself reaches every value, wherever the numbers stand.
+_PLAN_NEGATED = r'(?:저축|납입|적립|예치|가입)(?:을|를|은|는)?\s*(?:하지|하진|안\s*[하할해])|모으지\s*(?:않|못)'
+
+
+def unsafe_statement(text, cues, *, always=None):
+    """Whether a negation, correction or third party can touch a stated number.
+
+    The cue matters where it is written: a clause without any number ("예금 말고
+    적금으로", "부모님과 같이 살아") leaves the values in other clauses intact.
+    """
+    masked = mask_kept_contract(text)
+    if always and re.search(always, masked):
+        return True
+    clauses = re.split(r'(?:(?<!\d)[,.]|[,.](?!\d)|[!?;。\n])', masked)
+    return any(re.search(cues, clause) and (re.search(r'\d', clause) or re.match(rf'\s*(?:{cues})', clause))
+               for clause in clauses)
+
+
 def personal_funding_text(text):
     """Limit labelled personal funds to explicit, unambiguous first-party amounts."""
     from agent.profile.numeric_uncertainty import has_uncertain_numeric_expression
 
-    if re.search(r'친구|부모|동생|배우자|타인|만약|이라면|라면|한다면|아니라|아닌데|말고|정정|취소', text):
+    if unsafe_statement(text, r'친구|부모|동생|배우자|타인|만약|이라면|라면|한다면|아니라|아닌데|말고', always=r'정정|취소'):
         return ''
     return literal_clauses(text, reject=has_uncertain_numeric_expression)
 
@@ -75,7 +110,7 @@ EARLY_RATE_IN_SOURCE = re.compile(rf'{EARLY_RATE_LABEL}(?:연\s*)?(?P<rate>\d+(?
 
 def without_exit_assumption(text):
     """Only mask an isolated termination scenario, never an assumed holding."""
-    return re.sub(EARLY_RATE_IN_SOURCE.pattern + r'\s*(?:으?로|라(?:고)?)?\s*가정(?:해\s*(?:줘|주세요|요)|할게요|합니다)?(?=\s*(?:[.!?;,\n]|$))', ' ', text)
+    return re.sub(EARLY_RATE_IN_SOURCE.pattern + r'\s*(?:으?로|라(?:고)?)?\s*가정(?:해\s*(?:줘|주세요|요|도\s*돼)|할게(?:요)?|하자|합니다)?(?=\s*(?:[.!?;,\n]|$))', ' ', text)
 
 
 _GROUPED = re.compile(r'\d{1,3}(?:,\d{3})+(?:\.\d+)?')
@@ -113,9 +148,14 @@ def parse_money(text) -> int | None:
 
 
 def parse_months(text) -> int | None:
-    """Months of one explicit period (`N개월`, `N달`, `N년`), or None."""
+    """Months of one explicit period (`N개월`, `N달`, `N년`, `N년 M개월`, `N년 반`), or None."""
     if not isinstance(text, str):
         return None
+    compound = re.fullmatch(r'\s*(\d{1,2})\s*년\s*(?:(\d{1,2})\s*(?:개월|달)|반)\s*', text)
+    if compound:
+        extra = 6 if compound[2] is None else int(compound[2])
+        months = int(compound[1]) * 12 + extra
+        return months if extra < 12 and 1 <= months <= MAX_MONTHS else None
     m = re.fullmatch(r'\s*(\d{1,3})\s*(개월|년|달)\s*', text)
     if not m:
         return None
