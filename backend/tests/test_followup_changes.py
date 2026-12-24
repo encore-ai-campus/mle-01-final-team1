@@ -6,7 +6,7 @@ import pytest
 from agent.consultation.amounts import parse_months
 from api.consultation_followup_final import commit_turn, prepare_turn
 from api.consultation_sessions import _Session
-from agent.consultation.scope import _ref, deterministic_calls, derived_comparison_inputs, extract_registry
+from agent.consultation.scope import deterministic_calls, derived_comparison_inputs, extract_registry
 from agent.consultation.clarification import valid_fact, with_deposit_split
 from agent.consultation.policy_identity import policy_label, public_matches, same_name_policies
 from agent.node_agents.final_advice_agent.tools.semantic_rules import RULES
