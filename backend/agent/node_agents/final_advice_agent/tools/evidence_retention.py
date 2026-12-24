@@ -176,6 +176,8 @@ def append_verified_evidence_sections(resolved, sections, section_refs, resolve_
                 additions.append({'title': title, 'body': body, **refs})
             retained.update(batch)
             narrated.update(key for key in batch if key in core)
+    from .section_presentation import distinguish_headings
+    distinguish_headings(additions)
     if insert_at is None:
         sections.extend(additions)
     else:
