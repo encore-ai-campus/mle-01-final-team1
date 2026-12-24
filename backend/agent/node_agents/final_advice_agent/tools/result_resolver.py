@@ -259,6 +259,13 @@ def _resolve_search(resolved, out, agent):
     has_lookup_facts = resolved.info_template in ('product_lookup', 'policy_lookup', 'product_facts_lookup', 'policy_facts_lookup', 'info_compare') and any(
         isinstance(f, dict) and f.get('status') == 'verified' for f in rows(data.get('facts'))
     )
+    if agent=='policy' and data.get('mode')=='facts':
+        names = {}
+        for fact in rows(data.get('facts')):
+            if isinstance(fact,dict) and fact.get('status')=='verified' and fact.get('target_name'):
+                names.setdefault(fact['target_name'],set()).add(obj(fact.get('entity_ref')).get('id'))
+        if any(len(ids)>1 for ids in names.values()):
+            resolved.warnings.append('같은 이름의 정책이 여러 건입니다. 기관과 지역, 갱신일을 확인하고 원하는 공고를 선택해 주세요.')
     if outcome != 'found' and not has_lookup_facts:
         resolved.warnings.append('검색 결과가 전체 상품·정책의 존재 여부를 확정하지 않습니다.')
     cs = rows(data.get('candidates'))

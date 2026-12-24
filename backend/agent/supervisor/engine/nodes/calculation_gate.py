@@ -24,6 +24,22 @@ def calculation_decision(template_id, question, source, *, answer_checker=None):
     if resume and ctx.get('original_query')!=question:return None
     if resume and (source.get('intent') or {}).get('purpose')!=question:return None
     facts=deepcopy(parsed[1]);spec=CALCULATIONS[template_id]
+    inherited = False
+    if not resume and template_id == 'savings_principal' and set(facts) == {'term_months'}:
+        # This grammar requires an explicit "same amount" reference. Only the
+        # immediately preceding, verified single-scope principal is eligible.
+        from agent.supervisor.context.continuity.session import active_snapshot
+        snap = active_snapshot(source) or {}
+        key = 'monthly_contribution_krw'
+        rows = [r['fact'] for r in snap.get('prior_facts', [])
+                if r.get('field') == key and r.get('scope') == 'template:'+template_id]
+        if (snap.get('template_ids') == [template_id] and not snap.get('scenarios')
+                and len(rows) == 1 and rows[0].get('source') == 'user_reported'
+                and rows[0].get('source_turn_id') and isinstance(rows[0].get('quote'),str)
+                and type(rows[0].get('value')) is int and money(rows[0]['quote']) == rows[0]['value']
+                and key not in (ctx.get('facts') or {})):
+            facts[key] = deepcopy(rows[0])
+            inherited = True
     missing={f.key for f in spec.fields if f.key not in facts}
     # The original comparison grammar is complete. Never broadcast an answer to
     # two distinct scenario scopes. Corrections are handled by the general path.
@@ -62,7 +78,7 @@ def calculation_decision(template_id, question, source, *, answer_checker=None):
     missing=[f for f in spec.fields if f.key not in facts]
     intent = {
         'purpose': question,
-        'operation': 'continue' if resume else 'new',
+        'operation': 'continue' if resume or inherited else 'new',
         'supplied_values': {},
     }
     if template_id == 'fixed_rate_comparison':
@@ -70,6 +86,9 @@ def calculation_decision(template_id, question, source, *, answer_checker=None):
     if missing:
         return {'kind':'ask_user','reason':'검색 없는 계산에 필요한 입력만 확인','intent':intent,
                 'pending_input':[{'question':f'{f.label}을(를) 알려주세요.','fields':[f.key],'target':'supervisor'} for f in missing]}
+    if inherited:
+        ctx.setdefault('facts', {}).update({key:deepcopy(facts[key]),
+            'term_months':{**facts['term_months'], 'source_turn_id':source['turn_id']}})
     draft=compile_template(template_id,question,facts)
     if not draft['execution_plan']['tasks'] or any(t['agent']!='fund' or t.get('depends_on') or 'search_spec' in t for t in draft['execution_plan']['tasks']):return None
     decision={'kind':'submit_plan','reason':'사용자 지정 계산 조건의 Fund 전용 템플릿; 검색 생략','intent':intent,'execution_plan':draft['execution_plan']}

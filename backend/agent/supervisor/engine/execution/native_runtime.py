@@ -559,7 +559,12 @@ def enter(supervisor, source, question, selection):
         if selection.scoped_inputs and decision['kind'] == 'submit_plan':
             from agent.supervisor.engine.execution.template_scopes import bind_tasks
             bind_tasks(work['source']['consultation_context'], selection, diagnostics)
-        if decision['kind']=='ask_user' and (selection.prepared_context is None or selection.scoped_context is not None):
+        if decision['kind']=='ask_user' and any(p.get('path')=='target_held' for p in diagnostics.get('paths',[])):
+            context=work['source'].setdefault('consultation_context',{})
+            context.pop('profile_preparation',None)
+            context['target_restatement']={'consultation_id':source['consultation_id'],'turn_id':source['turn_id']}
+            work['prepared_context_verified']=True
+        elif decision['kind']=='ask_user' and (selection.prepared_context is None or selection.scoped_context is not None):
             from agent.supervisor.engine.execution.prepared_resume import update_resume_context
             context=deepcopy(work['source'].get('consultation_context') or {})
             selection.resolved_guidance={**(selection.resolved_guidance or {}), 'pending_questions':decision['pending_input']}

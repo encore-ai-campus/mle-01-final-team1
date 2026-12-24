@@ -167,6 +167,9 @@ def prepare(supervisor, source, selection, fields, validator):
             if not quote and row['source']=='current_message': raise ContractError('CURRENT_FACT_PROVENANCE_REQUIRED')
             facts[field]={'value':deepcopy(row['value']),'source':'user_reported','quote':quote or '구조화 답변','source_turn_id':source['turn_id']}
             projected=True
+        if req['template_ids'] in (['maintain_and_add'], ['contract_switch']):
+            from agent.consultation.scope import bind_contract_inputs
+            bind_contract_inputs(context, req['template_ids'][0], req['user_query'], source['turn_id'])
         questions,owners=ctx['questions'],{}
         if selection.scoped_inputs:
             questions,owners=scoped_questions(selection,questions)

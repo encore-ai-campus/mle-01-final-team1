@@ -71,7 +71,7 @@ EXPECTED = {
 
 
 def test_each_task_is_bound_to_its_own_inputs():
-    update = plan_for(QUESTION, BOTH, '700만원').update
+    update = plan_for(QUESTION, BOTH).update
     context = update['consultation_context']
     assert stored(update) == EXPECTED
     assert 'term_months' not in context['facts']
@@ -144,7 +144,7 @@ def run_graph(question, select, *quotes):
 
 
 def test_question_runs_to_an_answer_without_mixing_amounts():
-    result, payloads = run_graph(QUESTION, BOTH, '700만원')
+    result, payloads = run_graph(QUESTION, BOTH)
     single, _ = run_graph(SAVING_QUOTE, choose((SAVING, SAVING_QUOTE)))
 
     # The catalogue row states no eligibility, so even one recommendation is
@@ -198,8 +198,10 @@ def converse(question, select, replies):
 
 
 def test_missing_unshared_amount_is_asked_and_the_terms_survive():
-    """Without the extraction model 700만원 is unknown; both terms must be kept."""
-    result, asked = converse(QUESTION, BOTH, ['700만원'])
+    """Ask only for a genuinely missing amount and preserve both periods."""
+    deposit = DEPOSIT_QUOTE.replace('현금 700만원 중', '자금 중')
+    selection = choose((SAVING, SAVING_QUOTE), (DEPOSIT, deposit))
+    result, asked = converse(SAVING_QUOTE + ' ' + deposit, selection, ['700만원'])
     assert [fields for _, fields in asked] == [['deposit_total_krw']]
     assert stored(result) == EXPECTED
 

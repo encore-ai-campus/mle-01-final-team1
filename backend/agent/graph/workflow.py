@@ -162,6 +162,9 @@ def _build_input(binding: AgentBinding, state: WorkflowState, task: dict, *, req
         quotes = projected_quotes(payload)
         if quotes is not None:
             payload["source_quotes"] = quotes
+            monthly = payload["consultation_inputs"].get("monthly_contribution_krw") or {}
+            if monthly.get("entity_ref") == "new_savings":
+                payload["user_query"] = task["objective"]
         elif candidate_quotes_isolated(state,task):
             # Absence of a scoped amount does not authorize using existing-contract quotes.
             payload["source_quotes"] = []

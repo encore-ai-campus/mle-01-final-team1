@@ -17,6 +17,7 @@ _FACT_LABELS = {
     'eligible_member': '가입 대상', 'special_condition': '우대 및 특별 조건',
     'additional_note': '추가 유의사항', 'join_method': '가입 방법',
     'annual_rate_pct': '연 금리', 'term_months': '기간',
+    'application_status': '신청 상태', 'policy_name': '정책명', 'product_name': '상품명',
     'application_period': '신청 기간', 'application_method': '신청 방법',
     'policy_description': '정책 설명', 'support_amount_krw': '지원액',
     'base_rate': '기본금리', 'max_rate': '최고금리', 'min_rate': '최저금리',
@@ -28,6 +29,11 @@ def fact_label(item):
     return _FACT_LABELS.get(item['payload'].get('field'), '조회 항목')
 
 
+def includes_institution(name, institution):
+    short = institution.removeprefix('주식회사 ').strip()
+    return bool(short) and (name == short or name.startswith(short + ' '))
+
+
 def fact_target(item):
     c = item.get('context', {})
     name, institution = c.get('target_name'), c.get('institution_name')
@@ -35,6 +41,8 @@ def fact_target(item):
         return ''
     if (safe_source_text(institution) and len(institution) <= 100
             and not any(ch in institution for ch in '\n\r\t') and institution not in name):
+        if includes_institution(name, institution):
+            return name
         return institution + ' ' + name
     return name
 
@@ -43,6 +51,8 @@ def qualify_fact(item, value):
     target = fact_target(item)
     if not target:
         return value
+    if value == item.get('context',{}).get('target_name'):
+        return target
     return target + ' — ' + fact_label(item) + ': ' + value
 
 

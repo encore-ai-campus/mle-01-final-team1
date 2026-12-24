@@ -127,6 +127,7 @@ METRIC_LABELS.update({
     'break_even_rate_pct': '손익분기 금리',
     'tax_krw': '세금',
     'confirmed_refund_krw': '확인된 해지 환급금',
+    'estimated_refund_krw': '예상 해지환급금',
     'fees_krw': '수수료',
     'clawback_krw': '환수액',
     'first_month_payment_krw': '첫 달 상환액',

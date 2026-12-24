@@ -177,7 +177,7 @@ class TemplateSupervisor(ContractSupport):
             elif self.continuity_guidance and self.continuity_guidance['relation']['kind']=='select_scenario':
                 ids=self.continuity_guidance['active']['template_ids']
             elif self.template_gate and self.template_gate.get('decision')=='direct' and self.last_template_id:
-                ids=[self.last_template_id]
+                ids=self.template_gate.get('continuity_template_ids') or [self.last_template_id]
             if ids and outcome.next_node=='plan_validator':
                 self.template_gate={**(self.template_gate or {'template_id':ids[0],'decision':'guided'}),
                                     'continuity_template_ids':list(ids)}

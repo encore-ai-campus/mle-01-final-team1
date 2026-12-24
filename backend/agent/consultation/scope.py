@@ -10,7 +10,7 @@ from copy import deepcopy
 from hashlib import sha256
 import json
 import re
-from agent.consultation.amounts import DURATION, MONEY, MAX_MONTHS, MONEY_MAX, parse_money as _money, parse_months as _months
+from agent.consultation.amounts import additional_savings, personal_funding_text, EARLY_RATE_IN_SOURCE, DURATION, MONEY, MAX_MONTHS, MONEY_MAX, parse_money as _money, parse_months as _months
 from agent.consultation.reported_contracts import has_existing_statement, existing_contract_text
 
 LABEL = r'(?:[가-힣]{0,4}(?:여행|독립|이사|결혼|주거|전세|비상금|학비|교육|자동차|차량|유학|은퇴)|[가-힣A-Za-z]{1,12}(?=\s*(?:자금|비용|목표)))'
@@ -88,13 +88,11 @@ def extract_registry(text, turn_id):
     elif goals and zero and not initial_matches:
         facts['roadmap:initial_assets_krw'] = _fact(0, zero[0], turn_id, 'roadmap', 'KRW')
     # Explicit additional contribution is not the existing instalment.
-    additional_patterns=(rf'(?:추가로|추가|별도로|별도|더)\s*(?:매달|매월|월)?\s*(?P<v>{MONEY})\s*(?:씩|까지|정도|을|를)?\s*(?:더\s*)?(?:저축|납입|적금|모[으을아]|가능|넣|붓)',
-                         rf'(?:매달|매월|월)\s*(?P<v>{MONEY})\s*(?:씩|까지|정도|을|를)?\s*(?:더|추가로|추가)\s*(?:저축|납입|적금|모[으을아]|가능|넣|붓)')
-    additional_patterns += (rf'(?:새(?:로운)?|신규)\s*적금(?:에도|에|은|는)?\s*(?:매달|매월|월)\s*(?P<v>{MONEY})\s*(?:씩|까지|정도|을|를)?\s*(?:납입|저축|적립|넣|붓)',)
-    additional_matches=[m for pat in additional_patterns for m in re.finditer(pat,text)]
-    values={_money(m['v']) for m in additional_matches}-{None}
-    if len(values)==1:
-        m=next(m for m in additional_matches if _money(m['v']) is not None);facts['new_savings:monthly_contribution_krw']=_fact(_money(m['v']),m['v'],turn_id,'new_savings','KRW/month')
+    additional, additional_offsets = additional_savings(personal_funding_text(text))
+    for key,(value,quote) in additional.items():
+        field = NEW_FIELDS[key]
+        facts['new_savings:'+field] = _fact(value,quote,turn_id,'new_savings',
+                                            'month' if field=='term_months' else 'KRW/month')
     # Scope isolation also applies to incomplete existing contracts. Never use
     # historical/negative statements as active holdings.
     reported_savings_present=bool(re.search(r'적금',text) and has_existing_statement(text))
@@ -107,7 +105,7 @@ def extract_registry(text, turn_id):
         if not elapsed:elapsed=_one(old_text,rf'(?:가입한|납입한|넣은|부은)\s*지\s*(?P<v>{DURATION})',_months)
         monthly=[]
         for m in re.finditer(rf'(?:매달|매월|월)\s*(?P<v>{MONEY})',old_text):
-            if any(m.start('v')==a.start('v') for a in additional_matches):continue
+            if m.start('v') in additional_offsets:continue
             # Income or total budget is not a contract contribution.
             tail=old_text[m.end():m.end()+24]
             if re.match(r'\s*(?:씩|을|를|정도)?\s*(?:실수령|월급|소득|수입|생활비|저축\s*가능)',tail):continue
@@ -115,7 +113,14 @@ def extract_registry(text, turn_id):
                 value=_money(m['v'])
                 if value is not None:monthly.append((value,m['v']))
         monthly=monthly[0] if monthly and len({v for v,_ in monthly})==1 else None
-        rate=_one(old_text,r'(?:연|(?:약정\s*)?(?:금리|이율))\s*(?:은|는|이|가|:)?\s*(?:연\s*)?(?P<v>\d{1,2}(?:\.\d+)?\s*%)',lambda s:float(s.rstrip('%').strip()))
+        # An early termination rate is a comparison assumption, never a contract term.
+        early=list(EARLY_RATE_IN_SOURCE.finditer(text))
+        if len(early)==1 and not re.match(r'\s*(?:또는|혹은|부터|~|∼|이상|이하|정도|내외)',text[early[0].end():]):
+            quote=early[0]['rate']
+            pct=float(quote.rstrip('%').strip())
+            if 0<=pct<=100:
+                facts['comparison:assumed_early_termination_rate_pct']=_fact(pct,quote,turn_id,'comparison','%/year')
+        rate=_one(EARLY_RATE_IN_SOURCE.sub(' ',old_text),r'(?:연|(?:약정\s*)?(?:금리|이율))\s*(?:은|는|이|가|:)?\s*(?:연\s*)?(?P<v>\d{1,2}(?:\.\d+)?\s*%)',lambda s:float(s.rstrip('%').strip()))
         principal=_one(old_text,rf'(?:납입\s*원금|현재\s*원금|원금)\s*(?:은|는|이|가|:)??\s*(?P<v>{MONEY})',_money)
         if monthly and term and elapsed and 0<elapsed[0]<term[0] and (not principal or principal[0]==monthly[0]*elapsed[0]):
             entity='reported_'+_ref('savings',monthly,term,elapsed)
@@ -142,6 +147,62 @@ def extract_registry(text, turn_id):
                                             'derived_from':[fields['contract_term_months'],fields['elapsed_months']]}
     if not facts and not reported_savings_present:return {}
     return {'schema_version':1,'source_digest':_ref(text),'facts':facts,'goals':goals,'reported_holding':holding,'reported_savings_present':reported_savings_present}
+
+
+CONTRACT_FIELDS = {
+    'contract_monthly_krw':'monthly_contribution_krw', 'contract_term_months':'contract_term_months',
+    'contract_elapsed_months':'elapsed_months', 'contract_rate_pct':'annual_rate_pct',
+    'contract_principal_krw':'principal_krw',
+}
+NEW_FIELDS = {'additional_monthly_krw':'monthly_contribution_krw', 'new_term_months':'term_months'}
+
+
+def contract_inputs(text, turn_id):
+    """Expose the same ownership boundaries to Profile and the execution gate."""
+    registry = extract_registry(text, turn_id)
+    fields = (registry.get('reported_holding') or {}).get('fields', {})
+    keys = {key: fields.get(field) for key, field in CONTRACT_FIELDS.items()}
+    keys.update({key:'new_savings:'+field for key, field in NEW_FIELDS.items()})
+    keys['horizon_months'] = 'comparison:horizon_months'
+    result = {}
+    for key, ref in keys.items():
+        row = registry.get('facts', {}).get(ref, {})
+        if row.get('source') != 'user_reported':
+            continue
+        quote = row['quote']
+        if text.count(quote) > 1:
+            # Include the grammatical role in the proof when two periods coincide.
+            role = {'contract_elapsed_months': r'{}\s*(?:째|경과)',
+                    'horizon_months': r'(?:앞으로|향후)\s*{}\s*(?:뒤|후|동안)',
+                    'contract_term_months': r'{}\s*짜리'}.get(key)
+            match = role and re.search(role.format(re.escape(quote)), text)
+            if match:
+                row = {**row, 'quote': match[0]}
+        result[key] = row
+    return result
+
+
+def bind_contract_inputs(context, template_id, question, turn_id):
+    """Bind only validated current reports. Never mix a new budget with a holding."""
+    registry = context.get('scoped_registry') or {}
+    if registry.get('source_digest') != _ref(question) or not registry.get('reported_savings_present'):
+        return
+    facts = registry['facts']
+    reported = context.get('facts') or {}
+    if template_id == 'maintain_and_add':
+        for key, field in NEW_FIELDS.items():
+            row = reported.get(key) or {}
+            parser = _months if field=='term_months' else _money
+            quote = row.get('quote')
+            if (row.get('source') != 'user_reported' or row.get('source_turn_id') != turn_id
+                    or not isinstance(quote,str) or not quote or quote not in question
+                    or parser(quote) != row.get('value')):
+                continue
+            ref = 'new_savings:'+field
+            if ref in facts and facts[ref]['value'] != row['value']:
+                raise ValueError('CONFLICTING_NEW_SAVINGS_INPUT')
+            facts[ref] = _fact(row['value'], quote, turn_id, 'new_savings',
+                               'month' if field=='term_months' else 'KRW/month')
 
 
 def update_context(state, latest):
@@ -297,12 +358,24 @@ def project_inputs(state, task, legacy):
     """Do not pass existing-contract duration or full budget as a candidate's term/amount."""
     out=deepcopy(legacy);reg=registry_for(state)
     from agent.consultation.template_inputs import bound_scope
-    if not reg or bound_scope(state.get('consultation_context'),task):return out
+    if bound_scope(state.get('consultation_context'),task):return out
+    if not task.get('scenario_id') and not (state.get('scenario_state') or {}).get('scenarios'):
+        from agent.consultation.clarification import derive_deposit
+        if 'deposit_total_krw' in out and 'emergency_reserve_krw' in out and 'deposit_principal_krw' not in out:
+            derive_deposit({'guided_kind':'deposit','facts':out},state.get('turn_id'))
+    if not reg:return out
     if reg.get('goals'):
         out.pop('term_months',None)
         if task.get('candidate_source_task_id'):out.pop('monthly_contribution_krw',None)
     holding=reg.get('reported_holding')
     new=(reg.get('facts') or {}).get('new_savings:monthly_contribution_krw')
+    if (task.get('task_id')=='new_search' or task.get('candidate_source_task_id')=='new_search') and not task.get('scenario_id') and new and not reg.get('goals'):
+        for key in ('monthly_contribution_krw','term_months','annual_rate_pct','principal_krw','contract_term_months','elapsed_months','remaining_months'):
+            out.pop(key,None)
+        for field in NEW_FIELDS.values():
+            row=reg['facts'].get('new_savings:'+field)
+            if row:out[field]=deepcopy(row)
+        return out
     if task.get('candidate_source_task_id') and (holding or reg.get('reported_savings_present') or new):
         for key in ('term_months','monthly_contribution_krw','annual_rate_pct','principal_krw','contract_term_months','elapsed_months','remaining_months'):
             out.pop(key,None)
@@ -324,7 +397,7 @@ def project_inputs(state, task, legacy):
                   'facts':{k:deepcopy(v) for k,v in reg['facts'].items() if k.startswith(('goal_','roadmap:'))}}}
         elif task.get('objective','').startswith((KEEP_MARKER,SWITCH_MARKER)) and holding:
             out={'scoped_registry':{'schema_version':1,'reported_holding':deepcopy(holding),
-                    'facts':{k:deepcopy(v) for k,v in reg['facts'].items() if k in holding['fields'].values() or k=='comparison:horizon_months'}}}
+                    'facts':{k:deepcopy(v) for k,v in reg['facts'].items() if k in holding['fields'].values() or k in {'comparison:horizon_months','comparison:assumed_early_termination_rate_pct'}}}}
     return out
 
 
@@ -347,6 +420,14 @@ def replacement_inputs(state,task,reg):
     refund=next((fields[k] for k in ('principal_krw','paid_principal_estimate_krw') if fields.get(k) in facts),None)
     key,ref={'deposit':('deposit_principal_krw',refund),'savings':('monthly_contribution_krw',fields.get('monthly_contribution_krw'))}.get(kinds[0],(None,None))
     out={key:deepcopy(facts[ref])} if key and ref in facts else {}
+    early='comparison:assumed_early_termination_rate_pct'
+    if key=='deposit_principal_krw' and early in facts and out:
+        from agent.node_agents.fund_agent.runtime.arithmetic import termination_estimate
+        sources=[fields['monthly_contribution_krw'], fields['elapsed_months'], early]
+        estimate=termination_estimate(*(facts[k]['value'] for k in sources), 'beginning')
+        out[key]={'value':estimate['estimated_refund_krw'],'source':'derived','derived_from':sources,
+                  'source_turn_id':facts[early]['source_turn_id'],'unit':'KRW','entity_ref':'switch_deposit',
+                  'assumption':'estimated_termination_refund'}
     if out and 'comparison:horizon_months' in facts:out['term_months']=deepcopy(facts['comparison:horizon_months'])
     return out
 
@@ -398,6 +479,21 @@ def deterministic_calls(request):
     Numeric arguments remain quotes and use the existing Fund parser/provenance.
     The registry itself is never used as a verified catalogue or private contract fact.
     """
+    if request.get('task_id') == 'calculation' and not request.get('scenario_id') and not request.get('candidate_scope'):
+        from agent.supervisor.planning.tasks.calculation_catalog import parse_calculation
+        parsed = parse_calculation(request.get('user_query'))
+        inputs = request.get('consultation_inputs') or {}
+        if parsed and parsed[0] == 'savings_principal':
+            keys = ('monthly_contribution_krw','term_months')
+            for key, parser in zip(keys, (_money,_months)):
+                row = inputs.get(key) or {}
+                if (row.get('source') != 'user_reported' or not row.get('source_turn_id')
+                        or not isinstance(row.get('quote'), str) or type(row.get('value')) is not int
+                        or parser(row['quote']) != row['value']
+                        or (key in parsed[1] and parsed[1][key]['value'] != row['value'])):
+                    return None
+            return [{'name':'calculate_savings_principal','alias':'principal',
+                     'arguments':{key:{'ref':f'consultation.{key}.value'} for key in keys}}]
     if not request.get('task_id','').startswith(TASK_PREFIX) or request.get('candidate_scope'):return None
     r=(request.get('consultation_inputs') or {}).get('scoped_registry') or {}; facts=r.get('facts') or {}; objective=request.get('objective','')
     def q(ref):return {'quote':facts[ref]['quote']}
@@ -421,7 +517,8 @@ def deterministic_calls(request):
                 if fields.get('elapsed_months') in facts:
                     calls.append({'name':'calculate_switch_break_even_rate','alias':'keep_break_even','arguments':{
                         'monthly_contribution_krw':args['monthly_contribution_krw'],'contract_term_months':args['term_months'],
-                        'elapsed_months':q(fields['elapsed_months']),'annual_rate_pct':q(fields['annual_rate_pct'])}})
+                        'elapsed_months':q(fields['elapsed_months']),'annual_rate_pct':q(fields['annual_rate_pct']),
+                        **_exit_rate(facts)}})
         return calls
     return None
 
@@ -434,6 +531,15 @@ def _strategy_call(prefix,horizon,principal_alias,position_aliases):
             'arguments':{'horizon_months':horizon,'principal_krw':{'ref':f'result.{principal_alias}.principal_krw'},'positions':positions,'amount_basis':'gross'}}
 
 
+ASSUMED_SWITCH_WARNING=('사용자가 가정한 중도해지 이율로 월초 납입·단리·세전 환급액을 추정했습니다. 실제 약관과 세금, 수수료에 따라 달라집니다. '
+                        '환급액은 재예치하고 기존 월 납입액은 신규 적금에 넣는 조건입니다.')
+
+
+def _exit_rate(facts):
+    row=facts.get('comparison:assumed_early_termination_rate_pct')
+    return {'assumed_early_termination_rate_pct':{'quote':row['quote']}} if row else {}
+
+
 SWITCH_WARNING=('중도해지 이자는 확인되지 않아 해지 환급금을 납입 원금으로만 본 보수적 가정입니다(실제 환급액은 약관 확인 필요). '
                 '해지 후 동일 월 납입액으로 신규 적금에 납입하고, 신규 상품은 공시 기본금리·월초 납입·세전 기준입니다.')
 
@@ -441,8 +547,8 @@ SWITCH_WARNING=('중도해지 이자는 확인되지 않아 해지 환급금을 
 def switch_calls(request,candidates):
     """Server-built switch branch of a reported savings contract (no model choice).
 
-    Refund: the paid principal only (early-termination interest is unverified, so
-    the conservative floor is used and stated). It is re-deposited in the single
+    Refund: use an explicit conditional rate, otherwise paid principal only.
+    The refund is re-deposited in the single
     current deposit candidate; the same monthly amount goes to the single current
     savings candidate. Both options must run exactly to the comparison horizon,
     and the strategy principal must equal the keep strategy's (same budget).
@@ -473,18 +579,33 @@ def switch_calls(request,candidates):
         ref,option=chosen[kind]
         return {'candidate_terms':{'candidate_ref':ref,'kind':kind,'rate_option_id':option,'rate_basis':'base_rate',**amount}}
     monthly=q(fields['monthly_contribution_krw'])
-    return [{'name':'calculate_savings_principal','alias':'switch_refund','arguments':{'monthly_contribution_krw':monthly,'term_months':q(fields['elapsed_months'])}},
+    rate=_exit_rate(facts)
+    refund={'name':'calculate_savings_principal','alias':'switch_refund',
+            'arguments':{'monthly_contribution_krw':monthly,'term_months':q(fields['elapsed_months'])}}
+    strategy=_strategy_call('switch',q('comparison:horizon_months'),'switch_principal',['switch_redeposit','switch_new_savings'])
+    if rate:
+        refund={'name':'estimate_savings_termination','alias':'switch_refund',
+                'arguments':{'monthly_contribution_krw':monthly,'paid_months':q(fields['elapsed_months']),
+                             'contribution_timing':'beginning',**rate}}
+        # Reinvest the interest, but it is a return, not an external contribution.
+        strategy['arguments']['positions'][0]['principal_krw']={'ref':'result.switch_refund.principal_krw'}
+    refund_key='estimated_refund_krw' if rate else 'principal_krw'
+    return [refund,
             {'name':'calculate_savings_principal','alias':'switch_principal','arguments':{'monthly_contribution_krw':monthly,'term_months':q(fields['contract_term_months'])}},
-            {'name':'calculate_deposit_maturity','alias':'switch_redeposit','arguments':terms('deposit',{'principal_krw':{'ref':'result.switch_refund.principal_krw'}})},
+            {'name':'calculate_deposit_maturity','alias':'switch_redeposit','arguments':terms('deposit',{'principal_krw':{'ref':'result.switch_refund.'+refund_key}})},
             {'name':'calculate_savings_maturity','alias':'switch_new_savings','arguments':terms('savings',{'monthly_contribution_krw':monthly,'contribution_timing':'beginning'})},
-            _strategy_call('switch',q('comparison:horizon_months'),'switch_principal',['switch_redeposit','switch_new_savings'])]
+            strategy]
 
 
 def projected_quotes(payload):
     reg=(payload.get('consultation_inputs') or {}).get('scoped_registry')
     if not isinstance(reg,dict):
         fact=(payload.get('consultation_inputs') or {}).get('monthly_contribution_krw')
-        if payload.get('candidate_scope') and isinstance(fact,dict) and fact.get('entity_ref') in ('new_savings','switch_savings'):return [fact['quote']]
+        if isinstance(fact,dict) and fact.get('entity_ref') == 'new_savings':
+            return [row['quote'] for row in payload['consultation_inputs'].values()
+                    if isinstance(row,dict) and row.get('entity_ref')=='new_savings' and row.get('quote')]
+        if payload.get('candidate_scope') and isinstance(fact,dict) and fact.get('entity_ref')=='switch_savings':
+            return [fact['quote']]
         return None
     return list(dict.fromkeys(v['quote'] for v in reg.get('facts',{}).values() if isinstance(v,dict) and isinstance(v.get('quote'),str)))
 

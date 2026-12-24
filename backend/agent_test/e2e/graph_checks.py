@@ -17,7 +17,7 @@ GOAL_GROUPS = {
     'understanding': {'templates_selected', 'resolved_input', 'branch_ids', 'required_question_fields', 'registration_proposal'},
     'execution': {'agent_input', 'required_actual_agents', 'distinct_dispatched_tasks', 'actual_dependency_edges',
                   'required_accepted_agents', 'facts_agents', 'candidate_agents', 'accepted_metric'},
-    'answer': {'terminal_status', 'facts_delivered', 'candidate_cards_delivered', 'delivered_metric', 'answer_amount', 'answer_mention'},
+    'answer': {'terminal_status', 'facts_delivered', 'candidate_cards_delivered', 'delivered_metric', 'answer_amount', 'answer_mention', 'answer_fact_group'},
 }
 _GROUP_OF = {name: group for group, names in GOAL_GROUPS.items() for name in names}
 
@@ -96,7 +96,7 @@ def validate_case(case):
     keys = {'statuses', 'required_agents', 'allowed_agents', 'accepted_agents', 'forbidden_accepted_agents',
             'dependencies', 'branch_ids', 'metrics', 'question_fields', 'no_question_fields', 'profile_calls',
             'facts_agents', 'candidate_agents', 'fault_required', 'same_consultation', 'no_reclassification', 'min_distinct_tasks',
-            'templates', 'resolved_inputs', 'agent_inputs', 'answer_amounts', 'answer_mentions', 'registration'}
+            'templates', 'resolved_inputs', 'agent_inputs', 'answer_amounts', 'answer_mentions', 'answer_fact_groups', 'registration'}
     for step, rule in zip(steps, rules):
         if not isinstance(step, dict) or set(step) - {'message', 'answers'} or not isinstance(step.get('message'), str) or not step['message'].strip():
             raise ValueError('GRAPH_E2E_STEP')
@@ -131,12 +131,33 @@ def validate_case(case):
             raise ValueError('GRAPH_E2E_ANSWER_AMOUNT_RULE')
         if any(not isinstance(m, list) or not m or any(not isinstance(t, str) or not t for t in m) for m in rule.get('answer_mentions', [])):
             raise ValueError('GRAPH_E2E_ANSWER_MENTION_RULE')
+        if 'answer_fact_groups' in rule and (not isinstance(rule['answer_fact_groups'], list) or not rule['answer_fact_groups']):
+            raise ValueError('GRAPH_E2E_ANSWER_FACT_GROUP')
+        for fields in rule.get('answer_fact_groups',[]):
+            if not isinstance(fields,list) or not fields or any(not isinstance(f,str) or not f for f in fields):
+                raise ValueError('GRAPH_E2E_ANSWER_FACT_GROUP')
         registration = rule.get('registration')
         if registration is not None and (not isinstance(registration, dict) or set(registration) != {'status', 'record'} or not isinstance(registration['record'], dict)):
             raise ValueError('GRAPH_E2E_REGISTRATION_RULE')
         for k in ('fault_required', 'same_consultation', 'no_reclassification'):
             if k in rule and type(rule[k]) is not bool:
                 raise ValueError('GRAPH_E2E_BOOL_RULE')
+
+
+def readability_issues(turn):
+    """Diagnostics only. Avoid scoring style with an incomplete set of patterns."""
+    report = obj(turn['state'].get('workflow_report'))
+    answer = obj(report.get('response')).get('answer')
+    if not isinstance(answer, str):
+        return []
+    issues = []
+    if re.match(r'\s*다만(?:\s|[,，])', answer):
+        issues.append('opening_contrast')
+    if re.search(r'월\s*납입액\s+질문에서\s+제시한\s+(?:매달|매월|월)\s*\d', answer):
+        issues.append('repeated_monthly_label')
+    if re.search(r'(?<!\w)([가-힣a-zA-Z0-9·]{4,})[ \t]+\1(?![a-zA-Z0-9])', answer):
+        issues.append('repeated_phrase')
+    return issues
 
 
 def grade_turn(turn, rule, previous=None):
@@ -352,6 +373,7 @@ def grade_turn(turn, rule, previous=None):
 
     sections = rows(response.get('sections'))
     delivered_facts = set()
+    delivered_fields = set()
     bad_facts = []
     for section in sections:
         for ref in rows(section.get('fact_refs')):
@@ -365,6 +387,8 @@ def grade_turn(turn, rule, previous=None):
                 bad_facts.append('fact_provenance_mismatch'); continue
             if ref.get('status') == 'verified':
                 delivered_facts.add(by_id[tid]['agent'])
+                if isinstance(ref.get('field'), str) and matching[0].get('value') not in (None, '', []):
+                    delivered_fields.add(ref.get('field'))
     add('delivered_fact_provenance', not bad_facts, actual=bad_facts)
     if 'facts_agents' in rule:
         add('facts_delivered', set(rule['facts_agents']) <= delivered_facts,
@@ -412,7 +436,11 @@ def grade_turn(turn, rule, previous=None):
     for i, amount in enumerate(rule.get('answer_amounts', [])):
         add(f'answer_amount_{i+1}', matches_any(answer, amount_patterns(amount)), amount)
     for i, words in enumerate(rule.get('answer_mentions', [])):
-        add(f'answer_mention_{i+1}', matches_any(answer, [re.escape(re.sub(r'\s+', '', w)) for w in words]), words)
+        mentioned = matches_any(answer, [re.escape(re.sub(r'\s+', '', w)) for w in words])
+        add(f'answer_mention_{i+1}', mentioned, words)
+    # Advice text alone can mention a missing field in a generic warning.
+    for i,group in enumerate(rule.get('answer_fact_groups',[])):
+        add(f'answer_fact_group_{i+1}', bool(delivered_fields.intersection(group)), group, sorted(delivered_fields))
     if answer:
         # The same rules that make the API withhold an answer from the user.
         from agent.nodes.output_guard import has_outcome_guarantee, has_sensitive_output

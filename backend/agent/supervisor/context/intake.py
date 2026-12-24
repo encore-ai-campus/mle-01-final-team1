@@ -1,7 +1,7 @@
 """Conservative explicit input extraction for standalone preview. No inferred rates."""
 import re
 
-from agent.consultation.amounts import DURATION, MONEY, parse_money as money, parse_months as months
+from agent.consultation.amounts import additional_savings, personal_funding_text, DEPOSIT_TOTAL, OWN_FUNDS, SAVING_TERM, DURATION, MONEY, parse_money as money, parse_months as months
 
 def fact(value, quote, source='user_reported'):
     return {'value':value,'quote':quote,'source':source}
@@ -34,17 +34,15 @@ def goals_from(text):
 
 PATTERNS={
  'monthly_contribution_krw': (rf'(?:매달|매월|한\s*달에|월)\s*(?:최대\s*)?(?P<v>{MONEY})\s*(?:씩|까지|을|를|정도)?\s*(?=저축|납입|적금|모으|\d+\s*(?:년|개월|달)\s*동안)',money),
- 'term_months': ([rf'(?P<v>{DURATION})\s*(?:동안|짜리|만기)(?=\s*(?:모으|저축|예치|적금|예금|납입|사용|쓸|은|는|의|이요|요|$))',rf'(?:예치\s*기간|저축\s*기간|희망\s*기간)\s*(?:은|는|이|가|:)?\s*(?P<v>{DURATION})'],months),
- 'deposit_total_krw': (rf'(?:보유자금|보유한\s*돈|모아서|모아\s*둔\s*돈)\s*(?:은|는|이|가)?\s*(?P<v>{MONEY})',money),
+ 'term_months': ([SAVING_TERM,rf'(?:예치\s*기간|저축\s*기간|희망\s*기간)\s*(?:은|는|이|가|:)?\s*(?P<v>{DURATION})'],months),
+ 'deposit_total_krw': (DEPOSIT_TOTAL,money),
  'emergency_reserve_krw': ([rf'비상금(?:으로|은|을)?\s*(?P<v>{MONEY})',rf'(?P<v>{MONEY})\s*(?:정도)?(?:는|은|을)?\s*(?:언제든|언제라도|필요할\s*때)\s*(?:꺼낼|찾을|인출|사용)'],money),
  'deposit_principal_krw': (rf'(?:나머지|예치할\s*돈|예금할\s*돈)\s*(?P<v>{MONEY})',money),
  'initial_savings_krw': (rf'(?:현재|지금)?\s*(?:모아둔|모은|초기|기존\s*저축)\s*(?:돈|자금|금액|액)?\s*(?:은|는|이|가)?\s*(?P<v>{MONEY})',money),
  'jeonse_deposit_krw': (rf'전세\s*보증금(?:이|은|을)?\s*(?P<v>{MONEY})',money),
- 'own_funds_krw': (rf'(?:자기자금|전세에\s*쓸\s*돈|모아둔\s*돈)\s*(?:은|는|이|가)?\s*(?P<v>{MONEY})',money),
+ 'own_funds_krw': ([OWN_FUNDS, rf'모아둔\s*돈\s*(?:은|는|이|가)?\s*(?P<v>{MONEY})'],money),
  'loan_amount_krw': (rf'(?:필요한\s*대출액|대출\s*필요액)\s*(?:은|는|이|가)?\s*(?P<v>{MONEY})',money),
  'monthly_budget_krw': (rf'(?:매달|매월|월)\s*(?:최대\s*)?(?P<v>{MONEY})\s*(?:까지|씩|정도|을|를)?\s*(?:저축|모으|적립|저금|가능|여유)',money),
- 'additional_monthly_krw': ([rf'(?:추가로|추가|별도로)\s*(?:매달|매월|월)?\s*(?P<v>{MONEY})\s*(?:씩|까지|정도|을|를)?\s*(?:더\s*)?(?:저축|납입|적금|모으|가능)',rf'(?:매달|매월|월)\s*(?P<v>{MONEY})\s*(?:씩|까지|정도|을|를)?\s*(?:더|추가로|추가)\s*(?:저축|납입|적금|모으|가능)'],money),
- 'new_term_months': (rf'(?:추가|신규|새로운)\s*적금\s*(?:기간은?|은|는|:)?\s*(?P<v>{DURATION})',months),
  'contract_name': (r'(?:지금|현재|기존에?)\s+(?:가입한\s+)?(?P<v>[가-힣A-Za-z0-9 ._-]{2,50}?(?:적금|예금))\s*(?:에|을|를|은|는)(?=\s|$)',lambda x:x.strip()),
  'contract_principal_krw': (rf'(?:납입\s*원금|현재\s*원금|원금)\s*(?:은|는|이|가|:)?\s*(?P<v>{MONEY})',money),
  'contract_term_months': ([rf'(?:기존\s*)?(?:계약|약정|가입)\s*기간\s*(?:은|는|이|가|:)?\s*(?P<v>{DURATION})',rf'(?:원래\s*)?(?P<v>{DURATION})\s*짜리\s*(?:적금|예금)'],months),
@@ -60,12 +58,16 @@ PATTERNS={
 
 def extract(text, template_id):
     out={}
+    funds = personal_funding_text(text)
     for field,(patterns,parser) in PATTERNS.items():
-        value=one(text,patterns,parser)
+        source = funds if field in ('deposit_total_krw','own_funds_krw') else text
+        value=one(source,patterns,parser)
         if value is not None:out[field]=value
     if template_id not in ('contract_switch','deposit_switch','maintain_and_add','policy_switch','contract_maturity'):
         out={k:v for k,v in out.items() if not k.startswith('contract_') and k not in ('additional_monthly_krw','new_term_months')}
     else:
+        additional, _ = additional_savings(funds)
+        out.update({key:fact(*pair) for key,pair in additional.items()})
         # Never reuse existing contributions/contract term as the new savings inputs.
         out.pop('monthly_contribution_krw',None);out.pop('term_months',None)
         # Isolate the existing contract sentence from an additional budget.
