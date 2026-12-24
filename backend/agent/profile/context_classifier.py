@@ -1,5 +1,8 @@
 from copy import deepcopy
+import json
+import logging
 from typing import Any, Callable
+from agent.profile.information_fields import resolve_information_field
 
 from agent.profile.extraction_contracts import (
     ExtractionResult,
@@ -21,6 +24,35 @@ ClassificationModel = Callable[
     [ClassificationRequest],
     Any,
 ]
+logger = logging.getLogger(__name__)
+
+
+def _unique_request(request, information):
+    """Deduplicate identical uniquely located candidates within this request only.
+
+    Scope and raw value type remain in the key. Different quotes/values/scopes,
+    repeated source quotes and non-JSON raw values are never collapsed.
+    """
+    unique, aliases, seen = [], {}, {}
+    for candidate, item in zip(request['candidates'],information,strict=True):
+        key = None
+        if request['user_text'].count(candidate['quote'])==1:
+            try:
+                key = json.dumps([resolve_information_field(candidate['field'])['field'],
+                    type(candidate['raw_value']).__name__,candidate['raw_value'],candidate['quote'],
+                    item.get('scope')],sort_keys=True,ensure_ascii=False,allow_nan=False)
+            except (TypeError,ValueError):
+                pass
+        representative = seen.get(key) if key is not None else None
+        if representative is None:
+            representative = candidate['candidate_id']
+            unique.append(candidate)
+            if key is not None:
+                seen[key] = representative
+        aliases[candidate['candidate_id']] = representative
+    if len(unique)<len(information):
+        logger.info('profile_classification_deduplicated removed=%d',len(information)-len(unique))
+    return {**request,'candidates':unique}, aliases
 
 
 def build_classification_request(
@@ -117,12 +149,18 @@ def classify_extracted_information(
         result,
     )
 
+    unique_request, aliases = _unique_request(request,result['information'])
     classification_result = classify_context(
-        request,
+        unique_request,
         model,
     )
 
     if classification_result["status"] == "completed":
+        unique_labels = {x['candidate_id']:x for x in classification_result['classifications']}
+        classification_result = {**classification_result,'classifications':[
+            {**unique_labels[aliases[x['candidate_id']]],'candidate_id':x['candidate_id']}
+            for x in request['candidates']]}
+        validate_classification_response({'classifications':classification_result['classifications']},request)
         classifications = {
             item["candidate_id"]: item
             for item in classification_result[

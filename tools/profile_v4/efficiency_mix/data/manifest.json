@@ -1,0 +1,11 @@
+{
+  "version": "v4-efficiency-mix-draft-1",
+  "official_kpi_eligible": false,
+  "counts": {
+    "dev": 12
+  },
+  "files": {
+    "data/dev/questions.json": "67f22aa20d9e4e2711d7ecad5ab130c7b0f76a5de891c87206d790e987c67093",
+    "data/dev/answers.json": "4c56b0c7c9494e760e08b261508d49ba8cd886a60c9c223d186b5115c13db0a9"
+  }
+}

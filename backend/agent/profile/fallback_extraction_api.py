@@ -25,6 +25,7 @@ from agent.profile.fallback_extraction_validation import (
     ALLOWED_FALLBACK_FIELDS,
     validate_fallback_request,
     validate_fallback_response,
+    validate_fallback_field,
 )
 
 from agent.profile.fallback_extraction_prompt import (
@@ -36,7 +37,7 @@ class FallbackAPIError(RuntimeError):
     """Fallback extraction API error."""
 
 
-def fallback_schema() -> dict[str, Any]:
+def fallback_schema(allowed_fields=None) -> dict[str, Any]:
     """Structured response schema for supplemental extraction."""
 
     return {
@@ -58,7 +59,8 @@ def fallback_schema() -> dict[str, Any]:
                         "field": {
                             "type": "string",
                             "enum": sorted(
-                                ALLOWED_FALLBACK_FIELDS
+                                ALLOWED_FALLBACK_FIELDS if allowed_fields is None
+                                else {validate_fallback_field(field) for field in allowed_fields}
                             ),
                         },
                         "raw_value": {
@@ -95,7 +97,7 @@ class OpenAIFallbackExtractor:
     )
 
     def schema(self, request) -> dict[str, Any]:
-        return fallback_schema()
+        return fallback_schema(request['allowed_fields'])
 
     def validate_request(self, request) -> None:
         validate_fallback_request(request)
@@ -192,6 +194,7 @@ class OpenAIFallbackExtractor:
                 request,
                 ensure_ascii=False,
                 allow_nan=False,
+                separators=(',', ':'),
             ),
             "tools": [
                 {
@@ -227,6 +230,7 @@ class OpenAIFallbackExtractor:
                 payload,
                 ensure_ascii=False,
                 allow_nan=False,
+                separators=(',', ':'),
             ).encode("utf-8"),
             headers={
                 "Authorization": f"Bearer {self._api_key}",
