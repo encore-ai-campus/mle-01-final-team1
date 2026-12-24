@@ -180,16 +180,20 @@ def compile_selection(selection, source, question, validator):
             if any(t['agent'] in excluded for t in d.get('execution_plan', {}).get('tasks', [])):
                 fail('LOCKED_SCOPED_WORK_EXCLUDED')
             return d, {'paths': [{'template_id': main.template_id, 'path': 'native_scoped'}], 'waves': []}
-        # Keep contract authorization failures closed, but let a user restate
-        # ambiguous terms through the existing server-owned clarification path.
-        from agent.supervisor.engine.nodes.scoped_template_gate import clarification_for
-        message = clarification_for(main.template_id, why, source)
-        if message and source.get('phase')=='planning' and not source.get('pending_input'):
-            pending = validate_questions([{'question':message, 'fields':['intended_subject'], 'target':'supervisor'}])
-            selection.resolved_guidance = {**(selection.resolved_guidance or {}), 'pending_questions':pending}
-            decision = {'kind':'ask_user','reason':'계약 조건 확인','intent':_intent(question,source),'pending_input':pending}
-            return decision, {'paths':[{'template_id':main.template_id,'path':'target_held'}], 'waves':[]}
-        fail('LOCKED_SCOPED_NATIVE_BINDING_UNAVAILABLE')
+        # The native multi-goal gate covers principal-only allocation. A goal
+        # plan that also asks for products or interest is the per-goal search
+        # recipe, compiled below from the same validated inputs.
+        if not (main.template_id == 'multi_goal_planning' and why[-1:] == ['NOT_PLAN_ONLY_REQUEST']):
+            # Keep contract authorization failures closed, but let a user restate
+            # ambiguous terms through the existing server-owned clarification path.
+            from agent.supervisor.engine.nodes.scoped_template_gate import clarification_for
+            message = clarification_for(main.template_id, why, source)
+            if message and source.get('phase')=='planning' and not source.get('pending_input'):
+                pending = validate_questions([{'question':message, 'fields':['intended_subject'], 'target':'supervisor'}])
+                selection.resolved_guidance = {**(selection.resolved_guidance or {}), 'pending_questions':pending}
+                decision = {'kind':'ask_user','reason':'계약 조건 확인','intent':_intent(question,source),'pending_input':pending}
+                return decision, {'paths':[{'template_id':main.template_id,'path':'target_held'}], 'waves':[]}
+            fail('LOCKED_SCOPED_NATIVE_BINDING_UNAVAILABLE')
     if len(choices) == 1 and main.template_id in CALCULATIONS:
         d = direct_decision(main.template_id, question, source)
         if d is not None:
