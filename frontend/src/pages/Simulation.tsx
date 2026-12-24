@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, AreaChart, CartesianGrid, Legend, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowLeft, Loader2, Save } from 'lucide-react'
 import { monthsNeeded } from '../data/calc'
 import { heldBlocker, heldRequest, remainingMonths } from '../data/heldComparison'
@@ -333,65 +333,59 @@ function HeldSimContent({ h }: { h: HeldProduct }) {
   const view = data ?? last
   const rows = view?.scenarios ?? []
   const best = rows.length ? rows.reduce((a, b) => (b.total > a.total ? b : a)) : null
-  const colorsMap: Record<string, string> = { keep: '#2f9e6a', swap: '#437cef', cancel: '#e2476b' }
+  const keep = rows.find((r) => r.key === 'keep')
+  const swap = rows.find((r) => r.key === 'swap')
+  const bank = h.bank && h.bank !== '정보 없음' ? h.bank : ''
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.7fr)' }}>
+      <div className="grid held-layout">
         <div className="card stack" style={{ gap: 14 }}>
-          <div className="row between"><h3 className="card-title">비교 기준</h3><ScenarioTag /></div>
-          <div className="card-flat" style={{ padding: 14, background: 'var(--bg-sunken)' }}>
-            <div className="xs faint">가입 중인 상품</div>
-            <div style={{ fontWeight: 700 }}>{h.name} · {h.bank}</div>
-            <div className="small muted num">월 {man(h.monthly)} · 연 {h.rate}% · {h.paidMonths}/{h.termMonths}회 · 중도해지 연 {h.earlyRate}%</div>
+          <div className="row between"><h3 className="card-title">비교 조건</h3><ScenarioTag /></div>
+          <div className="held-product">
+            <div className="xs faint">가입 중인 적금</div>
+            <b>{h.name}{bank && <span className="muted"> · {bank}</span>}</b>
+            <div className="small muted num">월 {man(h.monthly)} · 연 {h.rate}% · {h.termMonths}회 중 {h.paidMonths}회 납입 · 만기까지 {remain}개월</div>
           </div>
-          <div className="row between small"><span className="muted">기준일</span><b className="num">{new Date().toISOString().slice(0, 10)}</b></div>
-          <Slider label="평가 기간" unit="개월" hardMax={120} value={horizon} min={remain} max={Math.max(36, remain + 12)} step={1} fmt={(v) => `${v}개월`} onChange={setHorizon} />
+          <Slider label="몇 개월 뒤 기준으로 비교할까요?" unit="개월" hardMax={120} value={horizon} min={remain} max={Math.max(36, remain + 12)} step={1} fmt={(v) => `${v}개월`} onChange={setHorizon} />
           <RatePicker value={picked} onPick={(label, r) => { setPicked(label); setNewRate(r) }} />
-          <Slider label="갈아탈 상품 금리" unit="%" decimals={2} hardMax={20} value={newRate} min={0} max={15} step={0.05} fmt={(v) => `${v.toFixed(2)}%`} onChange={(v) => { setPicked(''); setNewRate(v) }} />
-          <div className="xs faint">평가 기간은 남은 기간({remain}개월) 이상 · 월 납입액 동일 · 중도해지 이율은 가입 상품 정보(입력값) 기준</div>
+          <Slider label="새로 가입할 적금 금리" unit="%" decimals={2} hardMax={20} value={newRate} min={0} max={15} step={0.05} fmt={(v) => `${v.toFixed(2)}%`} onChange={(v) => { setPicked(''); setNewRate(v) }} />
+          <div className="xs faint">비교 기간은 지금 적금의 남은 기간({remain}개월)보다 짧게 정할 수 없어요. 월 납입액은 지금과 같게 계산해요.</div>
         </div>
-        <div className="card">
-          <div className="card-head">
-            <h3 className="card-title">평가기간 말 예상 금액</h3>
-            {best && <span className="badge b-green">권장: {best.name}</span>}
-          </div>
+        <div className="stack" style={{ gap: 12, opacity: loading && view ? 0.6 : 1, transition: 'opacity .15s' }}>
           {error && <Notice tone="warn"><span className="row between" style={{ gap: 12 }}>{errorText(error)}<button className="btn btn-sm" onClick={retry}>다시 시도</button></span></Notice>}
-          {!view && loading && <div className="muted small" style={{ padding: 40, textAlign: 'center' }}>계산 중…</div>}
-          {view && <div style={{ height: 240, marginLeft: -10, opacity: loading ? 0.6 : 1, transition: 'opacity .15s' }}>
-            <ResponsiveContainer>
-              <BarChart data={rows} layout="vertical" margin={{ left: 10, right: 30 }}>
-                <CartesianGrid horizontal={false} stroke="var(--border)" />
-                <XAxis type="number" tickLine={false} axisLine={false} tick={{ fill: 'var(--text-3)', fontSize: 12 }} tickFormatter={(v) => `${Math.round(v / 10_000)}만`} />
-                <YAxis type="category" dataKey="name" tickLine={false} axisLine={false} width={44} tick={{ fill: 'var(--text)', fontSize: 14, fontWeight: 600 }} />
-                <Tooltip cursor={{ fill: 'var(--bg-hover)' }} contentStyle={{ borderRadius: 12, border: '1px solid var(--border)', background: 'var(--bg-elev)' }} formatter={(v: number) => [won(v), '예상 금액']} />
-                <Bar dataKey="total" radius={[8, 8, 8, 8]} barSize={26}>
-                  {rows.map((r) => <Cell key={r.key} fill={colorsMap[r.key]} />)}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+          {!view && loading && <div className="card muted small" style={{ padding: 40, textAlign: 'center' }}>계산 중…</div>}
+          {view && best && keep && <div className="card held-verdict">
+            <div className="xs muted">{horizon}개월 뒤 기준 결론</div>
+            <h3>{best.key === 'keep' ? '지금 적금을 계속 붓는 게 유리해요' : best.key === 'swap' ? '새 적금으로 갈아타는 게 유리해요' : '지금 해지하는 쪽이 금액이 더 커요'}</h3>
+            <p>
+              {best.key === 'keep' && swap ? <>갈아탈 때보다 <b className="num">{man(keep.total - swap.total)}</b> 더 모여요.</>
+                : best.key === 'swap' ? <>계속 부을 때보다 <b className="num">{man(best.total - keep.total)}</b> 더 모여요.</> : null}
+              {view.breakEvenRate != null && <> 새 적금 금리가 <b className="num">연 {view.breakEvenRate}%</b> {best.key === 'keep' ? '이상이면 갈아타는 게 나아요.' : '아래로 내려가면 계속 붓는 게 나아요.'}</>}
+            </p>
           </div>}
-          {view?.breakEvenRate != null && <p className="small" style={{ margin: '8px 0 0' }}>새 상품 금리가 <b className="num">연 {view.breakEvenRate}%</b> 이상이면 만기 시점 기준으로 교체가 유지보다 유리해요.</p>}
+          {view && <div className="held-options">
+            {rows.map((r) => (
+              <div key={r.key} className={'card held-option' + (r.key === best?.key ? ' best' : '')}>
+                <div className="row between"><b className="held-option-name">{HELD_LABELS[r.key]?.name ?? r.name}</b>{r.key === best?.key && <span className="badge b-green">유리</span>}</div>
+                <p className="held-option-desc">{HELD_LABELS[r.key]?.desc ?? r.desc}</p>
+                <div className="held-option-total num">{won(r.total)}</div>
+                <div className="held-option-diff num" data-tone={!keep || r.key === 'keep' ? 'base' : r.total >= keep.total ? 'up' : 'down'}>
+                  {!keep || r.key === 'keep' ? '비교 기준' : `계속 붓기보다 ${r.total >= keep.total ? '+' : '-'}${man(Math.abs(r.total - keep.total))}`}
+                </div>
+                <div className="held-option-sub num">넣은 돈 {won(r.principal)} · 이자 {won(r.interest)}</div>
+              </div>
+            ))}
+          </div>}
         </div>
       </div>
-      {view && <div className="card" style={{ overflowX: 'auto' }}>
-        <table className="table">
-          <thead><tr><th>시나리오</th><th>설명</th><th className="r">납입 원금</th><th className="r">이자(세전)</th><th className="r">예상 금액</th><th className="r">유지 대비</th></tr></thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.key}>
-                <td><span className="row" style={{ gap: 8 }}><span className="dot" style={{ color: colorsMap[r.key], width: 9, height: 9 }} /><b>{r.name}</b>{r.key === best?.key && <span className="badge b-green">유리</span>}</span></td>
-                <td className="muted small">{r.desc}</td>
-                <td className="r num">{won(r.principal)}</td>
-                <td className="r num">{won(r.interest)}</td>
-                <td className="r num" style={{ fontWeight: 700 }}>{won(r.total)}</td>
-                <td className="r num" style={{ color: r.total - rows[0].total >= 0 ? 'var(--green)' : 'var(--red)' }}>{r.key === 'keep' ? '-' : `${r.total - rows[0].total >= 0 ? '+' : ''}${man(r.total - rows[0].total)}`}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {view.assumptions.length > 0 && <div className="xs faint" style={{ marginTop: 10 }}>{view.assumptions.join(' · ')}</div>}
-      </div>}
-      <Notice tone="warn">해지 시나리오는 납입을 멈추는 경우라 원금 자체가 적어요. 실제 해지·가입은 이 서비스에서 실행되지 않으며, 금융회사에서 직접 확인해 주세요.</Notice>
+      {view && view.assumptions.length > 0 && <details className="card held-assumptions"><summary>계산 기준 보기</summary><p>{view.assumptions.join(' · ')}</p></details>}
+      <Notice tone="warn">실제 해지·가입은 이 서비스에서 실행되지 않아요. 해지 환급금과 새 적금 금리는 금융회사에서 직접 확인해 주세요.</Notice>
     </div>
   )
+}
+
+const HELD_LABELS: Record<string, { name: string; desc: string }> = {
+  keep: { name: '계속 붓기', desc: '지금 적금을 만기까지 붓고, 만기 뒤에도 같은 금액을 새 적금에 계속 부어요.' },
+  swap: { name: '갈아타기', desc: '지금 해지하고 같은 금액을 새 적금에 부어요. 해지 환급금은 예금에 넣어요.' },
+  cancel: { name: '해지하고 멈추기', desc: '지금 해지하고 더 붓지 않아요. 해지 환급금만 예금에 넣어요.' },
 }
