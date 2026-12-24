@@ -1,17 +1,16 @@
 """Draft accuracy runner. Default is offline development + negative injection."""
 import argparse
 from copy import deepcopy
-from datetime import date, datetime, timezone
+from datetime import date
 import hashlib
 import itertools
 import json
 from pathlib import Path
-import socket
 import sys
 import time
 import types
 from unittest.mock import patch
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from .metrics import aggregate, prf, match, canonical, typed
 

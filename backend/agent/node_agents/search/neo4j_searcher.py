@@ -1,5 +1,6 @@
 """Read-only Neo4j retriever. Compatible with the PR #43 SearchRequest/Response contract."""
 from __future__ import annotations
+from agent.consultation.policy_identity import _POLICY_METADATA_FIELDS, _policy_metadata_catalog
 
 import atexit
 import json
@@ -408,23 +409,6 @@ def product_hit(row, as_of, detail=None, rate_details=None):
                                       ref_for_field=lambda f: evidence_ref('FinancialProduct',pid,f,ev))
 
 
-_POLICY_METADATA_FIELDS = ('updated_at', 'reference_url_1', 'reference_url_2')
-
-
-@lru_cache(maxsize=1)
-def _policy_metadata_catalog():
-    path = Path(__file__).resolve().parents[4] / 'data' / 'processed' / 'youth_policy.json'
-    try:
-        source = json.loads(path.read_text(encoding='utf-8-sig'))
-    except (OSError, ValueError):
-        return {}
-    if not isinstance(source, dict) or not isinstance(source.get('records'), list):
-        return {}
-    fields = ('policy_name', 'policy_description', 'support_content', *_POLICY_METADATA_FIELDS)
-    return {row['policy_id']: {field: row.get(field) for field in fields}
-            for row in source['records'] if isinstance(row, dict) and isinstance(row.get('policy_id'), str)}
-
-
 def _policy_source_metadata(hit, detail):
     attrs = hit['key_attributes']
     policy_id = hit['source_id']
@@ -807,6 +791,10 @@ class Neo4jSearcher:
                 rows=self._run(POLICY_TARGET,target_id=params['target_id'],target_name=params['target_name'])
                 if len(rows)!=1: partial=True; warnings.append('FACT_TARGET_MISSING_OR_AMBIGUOUS'); continue
                 row=rows[0]; pid=row['id']
+                if target['kind']=='policy_id' and 'policy_name' in spec['fact_fields']:
+                    snapshot = _policy_metadata_catalog().get(pid, {})
+                    if snapshot and snapshot.get('policy_name') != row['name']:
+                        partial=True; warnings.append('CATALOG_CHANGED_DURING_READ'); continue
                 details=_detail_map(self._run(POLICY_DETAILS,ids=[pid]),(('evidence',list),('benefits',list),('regions',list),('institutions',list)))
                 if pid not in details: partial=True; warnings.append('CATALOG_DETAIL_MISSING'); continue
                 p=details[pid]
@@ -820,6 +808,12 @@ class Neo4jSearcher:
                     for f in ('min_age','max_age'):
                         v=p.get(f)
                         if type(v) is int and 0<v<=120: values[f]=v
+                # Only an explicitly rolling classification with a matching live
+                # source note may support an open period. Active alone is insufficient.
+                period_source='application_period'
+                if not values['application_period'] and policy_availability(p,as_of)==('active','business_period_note'):
+                    values['application_period']=p['business_period_note']
+                    period_source='business_period_note'
                 label,ev,kind,source='YouthPolicy',p['evidence'],'policy_id','policy_record'
             for field in spec['fact_fields']:
                 if len(facts)>=request['fact_limit']['max_records']: return facts,True,[*warnings,'FACT_RECORD_LIMIT']
@@ -828,6 +822,8 @@ class Neo4jSearcher:
                 ref=evidence_ref(label,pid,field,ev)
                 if field=='rate_options': ref=property_ref('ProductDisclosure',row['disclosure']['disclosure_id'],'disclosure_id')
                 if field=='benefits': ref=v[0]['evidence_ref']
+                if field=='application_period':
+                    ref=evidence_ref(label,pid,period_source,ev)
                 if field=='application_status':
                     _, status_field = policy_availability(p, as_of)
                     ref=evidence_ref(label,pid,status_field,ev)
@@ -835,6 +831,10 @@ class Neo4jSearcher:
                 if field in ('product_name','policy_name'): ref=property_ref(label,pid,field)
                 f={'fact_id':f'{kind}:{pid}:{field}','entity_ref':{'kind':kind,'id':pid},'field':field,'status':'verified','value':v,'source_kind':source,'evidence_ref':ref,'target_name':row['name']}
                 if domain=='product' and row.get('institution_name'): f['institution_name']=row['institution_name']
+                if domain=='policy' and target['kind']=='policy_id':
+                    from agent.consultation.policy_identity import policy_label
+                    if label_text:=policy_label(pid,row['name']):
+                        f['institution_name']=label_text
                 if h.get('as_of'): f['as_of']=h['as_of']
                 if number(v): f['unit']='KRW' if field.endswith('_krw') else 'number'
                 if not any(old['fact_id']==f['fact_id'] for old in facts): facts.append(f)

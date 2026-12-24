@@ -24,6 +24,60 @@ AMOUNT = rf'(?<![\d.,]){_NUMBER}(?:\s*{_UNIT})?\s*원'
 MONEY = rf'(?<![\d.,])(?:{_NUMBER}\s*억\s*{_NUMBER}\s*{_SUB_UNIT}\s*원|{_NUMBER}(?:\s*{_UNIT})?\s*원)'
 DURATION = r'(?<![\d.])\d{1,3}\s*(?:개월|년|달)'
 
+# Shared labelled amounts. The label determines the pool, the parser owns units.
+def labelled_money(labels):
+    return rf'(?:{labels})\s*(?:은|는|이|가|:)?\s*(?:총\s*|모두\s*)?(?P<v>{MONEY})'
+
+
+DEPOSIT_TOTAL = labelled_money(r'보유\s*자금|보유한\s*돈|모아서|모아\s*둔\s*돈|여[윳유]\s*(?:돈|자금)|현금')
+OWN_FUNDS = labelled_money(r'자기\s*자금|전세에\s*쓸\s*돈|(?:낼|투입할|부담할|쓸)\s*수\s*있는\s*내\s*(?:돈|자금)')
+SAVING_TERM = (rf'(?P<v>{DURATION})\s*(?:(?:동안|짜리|만기)(?=\s*(?:모으|저축|예치|적금|예금|납입|사용|쓸|은|는|의|이요|요|$))'
+               r'|(?:동안|간)?\s*(?=넣을\s*(?:적금|예금)|적금|예금|정기\s*예금|저축|납입|모으|예치))')
+
+def literal_clauses(text, *, reject=None):
+    """Keep quote offsets stable, including decimal points and thousands separators."""
+    parts = re.split(r'((?<!\d)[,.]|[,.](?!\d)|[!?;。\n])', text)
+    return ''.join(' ' * len(p) if '가정' in p or (reject and reject(p)) else p for p in parts)
+
+
+def personal_funding_text(text):
+    """Limit labelled personal funds to explicit, unambiguous first-party amounts."""
+    from agent.profile.numeric_uncertainty import has_uncertain_numeric_expression
+
+    if re.search(r'친구|부모|동생|배우자|타인|만약|이라면|라면|한다면|아니라|아닌데|말고|정정|취소', text):
+        return ''
+    return literal_clauses(text, reject=has_uncertain_numeric_expression)
+
+
+def additional_savings(text):
+    """Extract the monthly budget and term of a new saving separately from a holding."""
+    additional_patterns=(rf'(?:추가로|추가|별도로|별도|더)\s*(?:매달|매월|월)?\s*(?P<v>{MONEY})\s*(?:씩|까지|정도|을|를)?\s*(?:더\s*)?(?:(?P<new_term>{DURATION})\s*(?:동안|간)?\s*)?(?:저축|납입|적금|모[으을아]|가능|넣|붓)',
+                         rf'(?:매달|매월|월)\s*(?P<v>{MONEY})\s*(?:씩|까지|정도|을|를)?\s*(?:더|추가로|추가)\s*(?:저축|납입|적금|모[으을아]|가능|넣|붓)')
+    additional_patterns += (rf'(?:새(?:로운)?|신규)\s*적금(?:에도|에|은|는)?\s*(?:매달|매월|월)\s*(?P<v>{MONEY})\s*(?:씩|까지|정도|을|를)?\s*(?:납입|저축|적립|넣|붓)',)
+    matches = [m for pattern in additional_patterns for m in re.finditer(pattern, text)]
+    amounts = {parse_money(m['v']):m['v'] for m in matches}
+    terms = [m['v'] for m in re.finditer(rf'(?:추가|신규|새로운)\s*적금\s*(?:기간은?|은|는|:)?\s*(?P<v>{DURATION})', text)]
+    terms.extend(m['new_term'] for m in matches if m.groupdict().get('new_term'))
+    periods = {parse_months(term):term for term in terms}
+    facts = {key:next(iter(values.items())) for key,values in (
+        ('additional_monthly_krw', amounts), ('new_term_months', periods)
+    ) if len(values)==1 and None not in values}
+    return facts, {m.start('v') for m in matches}
+
+
+EARLY_RATE_LABEL = (
+    r'(?:(?:early_termination_rate_pct|et_rate_pct)\s*=\s*|'
+    r'(?:중도\s*)?(?:해지|해약)\s*(?:이율|금리)(?:은|는|이|가|:)?\s*|'
+    r'(?:중도\s*)?(?:해지|해약)\s*(?:시|하면|할\s*때)(?:에는|는|에)?\s*)'
+)
+EARLY_RATE_IN_SOURCE = re.compile(rf'{EARLY_RATE_LABEL}(?:연\s*)?(?P<rate>\d+(?:\.\d+)?\s*%)')
+
+
+def without_exit_assumption(text):
+    """Only mask an isolated termination scenario, never an assumed holding."""
+    return re.sub(EARLY_RATE_IN_SOURCE.pattern + r'\s*(?:으?로|라(?:고)?)?\s*가정(?:해\s*(?:줘|주세요|요)|할게요|합니다)?(?=\s*(?:[.!?;,\n]|$))', ' ', text)
+
+
 _GROUPED = re.compile(r'\d{1,3}(?:,\d{3})+(?:\.\d+)?')
 
 

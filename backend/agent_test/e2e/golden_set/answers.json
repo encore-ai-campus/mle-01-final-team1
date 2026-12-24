@@ -151,6 +151,17 @@
               "온라인",
               "방문"
             ]
+          ],
+          "answer_fact_groups": [
+            [
+              "application_period",
+              "application_start_date",
+              "application_end_date"
+            ],
+            [
+              "application_method",
+              "application_url"
+            ]
           ]
         }
       ]
@@ -668,6 +679,10 @@
             {
               "field": "additional_monthly_krw",
               "value": 200000
+            },
+            {
+              "field": "new_term_months",
+              "value": 12
             }
           ],
           "required_agents": [
@@ -696,7 +711,17 @@
           ],
           "answer_amounts": [
             2400000
-          ]
+          ],
+          "agent_inputs": {
+            "product": {
+              "monthly_contribution_krw": 200000,
+              "term_months": 12
+            },
+            "fund": {
+              "monthly_contribution_krw": 200000,
+              "term_months": 12
+            }
+          }
         }
       ]
     }
@@ -734,6 +759,10 @@
             {
               "field": "horizon_months",
               "value": 12
+            },
+            {
+              "field": "contract_rate_pct",
+              "value": 4.2
             }
           ],
           "required_agents": [
@@ -756,8 +785,20 @@
             "horizon_months"
           ],
           "answer_amounts": [
-            7515000
-          ]
+            7515000,
+            3644850
+          ],
+          "answer_mentions": [
+            [
+              "2.3%"
+            ]
+          ],
+          "agent_inputs": {
+            "product": {
+              "deposit_principal_krw": 3644850,
+              "term_months": 12
+            }
+          }
         }
       ]
     }

@@ -14,7 +14,7 @@ from .selection import (
     require_stated_interest, stated_refund_redeposit,
 )
 from agent.consultation.recovery import MATURITY_TOOLS,bind_maturity_candidate,candidate_maturity_call
-from agent.consultation.scope import deterministic_calls, switch_calls, trusted_roadmap_call, KEEP_MARKER, SWITCH_WARNING
+from agent.consultation.scope import deterministic_calls, switch_calls, trusted_roadmap_call, KEEP_MARKER, SWITCH_WARNING, ASSUMED_SWITCH_WARNING
 
 SYSTEM_PROMPT = '''
 For standalone calculations, search results and a financial profile are optional. If the question contains sufficient amounts and conditions, use quotes from the question and compute directly; do not request a product or policy candidate. For principal-only questions, no interest rate or product is required. When only interest/fees/tax or other optional details are missing, preserve valid partial calculations and report the applicable limitations. Never infer an unstated required rate, debt payment, or expense as zero.
@@ -238,7 +238,7 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
         direct=switch_calls(request,manager.candidates)
         if direct:
             output=run_calculations(request,direct,expected_tools=expected_tools,as_of=as_of)
-            output['warnings'].append(SWITCH_WARNING)
+            output['warnings'].append(ASSUMED_SWITCH_WARNING if direct[0]['name']=='estimate_savings_termination' else SWITCH_WARNING)
             return output
         if model is None:return _envelope_error(request,'failed','Tool Calling 모델 주입 필요')
         bound=model.bind_tools([_schema_for(s) for s in manager.specs.values()

@@ -3,7 +3,7 @@
 A public contract-facts lookup can complete with zero facts and a partial
 outcome. That is not a failed Fund computation, nor proof of a refund amount.
 """
-from agent.consultation.scope import SWITCH_WARNING
+from agent.consultation.scope import SWITCH_WARNING, ASSUMED_SWITCH_WARNING
 
 _INCOMPLETE_FACTS = 'FACTS_INCOMPLETE_OR_AMBIGUOUS'
 _EMPTY_COUNTS = (
@@ -85,6 +85,6 @@ def allows_conditional_comparison(state, resolved, comparison, hierarchy):
         for cell in row['cells']:
             tid = cell['metric']['source_task_id']
             out = resolved.accepted.get(tid, {})
-            if SWITCH_WARNING in out.get('warnings', []):
+            if any(w in out.get('warnings', []) for w in (SWITCH_WARNING, ASSUMED_SWITCH_WARNING)):
                 covered.update(gap_ids & ancestors(tid))
     return covered == gap_ids

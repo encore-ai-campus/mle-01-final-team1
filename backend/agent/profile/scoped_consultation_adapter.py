@@ -1,6 +1,7 @@
 import re
 from copy import deepcopy
 
+from agent.consultation.amounts import literal_clauses
 from agent.consultation.context import extract_inputs
 from agent.supervisor.context.intake import extract
 from agent.profile.information_fields import (
@@ -21,7 +22,7 @@ from agent.supervisor.node_planning.registry import REGISTRY
 
 UNSAFE_CONTEXT = re.compile(
     r"아니라|아닌데|말고|정정|수정|취소|"
-    r"만약|가정|이라면|라면|한다면|"
+    r"만약|이라면|라면|한다면|"
     r"친구|부모|동생|배우자|타인|"
     r"하지\s*않|하지\s*못|안\s*할"
 )
@@ -73,6 +74,10 @@ def scoped_targets(converted):
         UNDECIDED_KINDS.get(match["subject"])
         for match in UNDECIDED.finditer(text)
     }
+
+    # A non-local "assume all of this" has no narrower scope to isolate.
+    if re.search(r'(?:^|[.!?;\n])\s*가정', text):
+        return {}, {}
 
     if (
         UNSAFE_CONTEXT.search(UNDECIDED.sub(" ", text))
@@ -144,7 +149,11 @@ def scoped_targets(converted):
         if template_id in spans:
             raise ValueError("Duplicate objective scope")
 
-        spans[template_id] = (start, end, quote)
+        # A separate hypothetical clause must not overwrite an actual holding.
+        # Keep decimal points and thousands separators inside numeric quotes.
+        literal = literal_clauses(quote)
+        if literal.strip(" ,.!?;。\n"):
+            spans[template_id] = (start, end, literal)
 
     # Overlapping quotes cannot establish independent task ownership.
     blocked = set()
@@ -174,6 +183,10 @@ def extract_scoped_consultation_information(converted):
     for template_id, quote in quotes.items():
         common = extract_inputs(quote, turn_id)
         specific = extract(quote, template_id)
+
+        if template_id in {"maintain_and_add", "contract_switch"}:
+            from agent.consultation.scope import contract_inputs
+            specific.update(contract_inputs(quote, turn_id))
 
         for field, request in targets[template_id].items():
             candidates = [

@@ -37,6 +37,8 @@ _FIELDS = {
     'after_term_months': ('변경 후 기간', 'month', 'period'),
     'target_period_months': ('목표 기간', 'month', 'period'),
     'annual_rate_pct': ('연 금리', '%', 'rate'),
+    'assumed_early_termination_rate_pct': ('가정한 중도해지 이율', '%', 'rate'),
+    'paid_months': ('납입 기간', 'month', 'period'),
     'loan_annual_rate_pct': ('대출 연 금리', '%', 'rate'),
     'tax_rate_pct': ('세율', '%', 'rate'),
     'monthly_contribution_krw': ('월 납입액', 'KRW', 'money'),

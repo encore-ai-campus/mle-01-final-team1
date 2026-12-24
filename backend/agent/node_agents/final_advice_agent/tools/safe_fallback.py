@@ -105,7 +105,7 @@ LOOKUP_LABELS = {
     'product_name':'상품명', 'institution_name':'금융기관', 'policy_name':'정책명',
     'eligible_member':'가입 대상', 'join_method':'가입 방법', 'additional_note':'가입 안내',
     'special_condition':'우대 조건', 'rate_options':'기간별 공시 금리', 'policy_description':'정책 소개',
-    'benefits':'지원 내용', 'application_period':'신청 기간', 'application_method':'신청 방법',
+    'application_status':'신청 상태', 'benefits':'지원 내용', 'application_period':'신청 기간', 'application_method':'신청 방법',
     'eligibility_conditions':'신청 자격', 'income_condition_note':'소득 조건',
     'min_age':'최소 연령', 'max_age':'최대 연령', 'application_start_date':'접수 시작일',
     'application_end_date':'접수 종료일', 'min_subscription_amount_krw':'최소 가입 금액',

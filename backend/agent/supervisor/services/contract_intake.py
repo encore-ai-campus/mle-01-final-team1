@@ -64,8 +64,10 @@ def _extract_number(text,pattern,parser,turn,unit):
 def extract_report(text,turn_id,registry=None):
     """One conservative, explicit report. Multiple or hypothetical clauses are not auto-linked."""
     if not isinstance(text,str) or not text.strip() or len(text)>6000 or text in SYNTHETIC:return None
-    if state_blocked(text) or re.search(UNCERTAIN,text):return None
-    clauses=split_clauses(text)
+    from agent.consultation.amounts import without_exit_assumption
+    actual=without_exit_assumption(text)
+    if state_blocked(actual) or re.search(UNCERTAIN,actual):return None
+    clauses=split_clauses(actual)
     matches=[]
     for clause in clauses:
         if not re.search(ACTUAL,clause):continue

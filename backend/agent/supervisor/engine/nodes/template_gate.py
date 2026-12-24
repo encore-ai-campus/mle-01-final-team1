@@ -47,6 +47,25 @@ def _public_plan(template_id,question,facts,reason):
     if not draft['execution_plan']['tasks']:return None
     return _validated_plan({'kind':'submit_plan','reason':reason,'intent':{'purpose':question,'operation':'new','analysis_mode':'candidate_compare','supplied_values':{}},'execution_plan':draft['execution_plan']})
 
+def combined_lookup(question,source):
+    from agent.supervisor.planning.tasks.lookup_catalog import split_lookups
+    clauses = split_lookups(question)
+    if not clauses or not _fresh_public_turn(source):
+        return None
+    tasks, ids = [], []
+    for index,(tid,clause,facts) in enumerate(clauses):
+        draft = compile_template(tid,clause,facts)
+        if not draft['execution_plan']['tasks']:
+            return None
+        task, = draft['execution_plan']['tasks']
+        tasks.append({**task, 'task_id':f'public_facts_{index+1}'})
+        ids.append(tid)
+    decision = _validated_plan({'kind':'submit_plan','reason':'명시된 공개 대상별 독립 조회',
+        'intent':{'purpose':question,'operation':'new','analysis_mode':'candidate_compare','supplied_values':{}},
+        'execution_plan':{'tasks':tasks}})
+    return decision,ids
+
+
 def direct_decision(template_id,question,source,*,simple_proven=False,why=None,slots=None):
     if template_id in INFO:
         # Slots are the server-grounded output of verify_info, never raw model text.

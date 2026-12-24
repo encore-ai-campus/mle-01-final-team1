@@ -8,7 +8,7 @@ from copy import deepcopy
 from decimal import Decimal
 import re
 from datetime import date
-from agent.consultation.amounts import DURATION, MONEY, MONEY_MAX, parse_money, parse_monthly_savings_shorthand
+from agent.consultation.amounts import personal_funding_text, DEPOSIT_TOTAL, OWN_FUNDS, SAVING_TERM, DURATION, MONEY, MONEY_MAX, parse_money, parse_monthly_savings_shorthand
 from agent.consultation.amounts import parse_months as parse_duration
 from agent.consultation.clarification import plain_money, extend_inputs, derive_deposit, resolve_intake, actual_text
 
@@ -155,20 +155,22 @@ def extract_inputs(text, turn_id):
     patterns={
       'monthly_contribution_krw': (rf'(?:매달|매월|한\s*달에|월)\s*(?:최대\s*)?(?P<v>{MONEY})\s*(?:씩|까지|을|를|정도|으로)?\s*(?=저축|납입|적금|모으|(?:넣|부)을|\d+\s*(?:년|개월|달)\s*(?:동안|간|짜리)?\s*(?:저축|납입|적금|모으)|\d+\s*(?:년|개월|달)\s*동안|더\s*저축)',parse_money),
       # "12개월 동안 모으기" and the bare "12개월 적금" both state the term of that saving.
-      'term_months': (rf'(?P<v>{DURATION})\s*(?:(?:동안|짜리|만기)(?=\s*(?:모으|저축|예치|적금|예금|납입|사용|쓸|은|는|의|$))|(?=\s*(?:적금|예금|정기\s*예금|저축|납입|모으|예치)))',parse_duration),
+      'term_months': (SAVING_TERM,parse_duration),
       'initial_savings_krw': (rf'(?:지금\s*)?(?:모아둔|모은|기존\s*저축)\s*(?:돈|금액|액)?\s*(?:은|는|이|가)?\s*(?P<v>{MONEY})',parse_money),
-      'deposit_total_krw': (rf'(?:보유자금|보유한\s*돈|모아서|모아\s*둔\s*돈)\s*(?:은|는|이|가)?\s*(?P<v>{MONEY})\s*(?:정도)?',parse_money),
+      'deposit_total_krw': (DEPOSIT_TOTAL,parse_money),
       'emergency_reserve_krw': (rf'(?:비상금(?:으로|은|을)?\s*(?P<v>{MONEY}))',parse_money),
       'deposit_principal_krw': (rf'(?:나머지|예치할\s*돈|예금할\s*돈)\s*(?P<v>{MONEY})',parse_money),
       'jeonse_deposit_krw': (rf'전세\s*보증금(?:이|은|은요|을)?\s*(?P<v>{MONEY})',parse_money),
-      'own_funds_krw': (rf'(?:자기자금|전세에\s*쓸\s*돈)\s*(?:은|는|이|가)?\s*(?P<v>{MONEY})',parse_money),
+      'own_funds_krw': (OWN_FUNDS,parse_money),
       'tenure_months': (rf'(?:취업한\s*지|입사한\s*지|근속기간(?:은|이)?)\s*(?P<v>{DURATION})',parse_duration),
       'monthly_average_remuneration_krw': (rf'월\s*평균\s*보수액(?:은|이)?\s*(?P<v>{MONEY})',parse_money),
       'age': (r'(?<!\d)(?P<v>\d{1,3})\s*(?:살|세)(?!\d)',lambda x:int(x) if 0<=int(x)<=120 else None),
     }
     out={key: _fact(value, quote, turn_id) for key, (value, quote) in parse_monthly_savings_shorthand(text).items()}
+    funds = personal_funding_text(text)
     for key,(pattern,parser) in patterns.items():
-        pair=_unique_matches(text,pattern,parser)
+        source = funds if key in ('deposit_total_krw','own_funds_krw') else text
+        pair=_unique_matches(source,pattern,parser)
         if pair: out[key]=_fact(pair[0],pair[1],turn_id)
     self_age = _unique_matches(text, _SELF_AGE.pattern, int)
     if self_age and self_age[0] <= 120:
