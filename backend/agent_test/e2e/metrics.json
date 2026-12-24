@@ -1,11 +1,11 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "weights": {
-    "completion": 25,
-    "outcomes": 25,
-    "integration": 50
+    "understanding": 30,
+    "execution": 30,
+    "answer": 40
   },
   "pass_threshold": 100,
   "must_pass": [],
-  "note": "Graph E2E v1: deterministic strict checks. No LLM judge, no dynamic catalog ranking oracle. Approved is an authored structural oracle, not a claim of a passed live baseline. Fault injection is labelled."
+  "note": "Graph E2E v3: score = goals this question needed (understanding, execution, answer). Contract checks earn no score but any violation fails the case. No LLM judge, no dynamic catalog ranking oracle. Approved is an authored structural oracle, not a claim of a passed live baseline. Fault injection is labelled."
 }

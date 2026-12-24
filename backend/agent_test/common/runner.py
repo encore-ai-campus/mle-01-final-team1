@@ -141,7 +141,14 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
         graph_suite = agent == 'e2e' and bool(cases) and all(c['kind'] == 'graph_e2e' for c in cases)
         if graph_suite:
             from .evaluation_budget import graph_budget_mode
-            opts = replace(opts, judge=False, graph_budget_mode=graph_budget_mode(opts.graph_budget_mode))
+            opts = replace(opts, judge=False, graph_budget_mode=graph_budget_mode(opts.graph_budget_mode), out=out)
+            # Two runs are comparable only on the same product and policy data.
+            try:
+                from .catalog import live_catalog_digest
+                opts=replace(opts,catalog_fingerprint=digest({d:live_catalog_digest(d) for d in ('product','policy')}))
+            except Exception as exc:
+                snapshot_error=type(exc).__name__
+                print(f'  [catalog warning] {snapshot_error}: 상품·정책 데이터 지문을 읽지 못해 이전 실행과 비교할 수 없습니다.',flush=True)
         meta={'agent':agent,'mode':opts.mode,'run_id':run_id,'planned_cases':len(cases),'planned_official':sum(c['gold_status'] in {'approved','frozen'} for c in cases),'planned_judged_subset':sum(c['gold_status'] in {'approved','frozen'} and c.get('evaluation',{}).get('judgment_scope')=='judged_subset' for c in cases),'case_ids':[c['case_id'] for c in cases],'gold_hash':digest(cases),'metrics_hash':digest(config),'commit':sha,'baseline_tree':'633b832ba9882dabe07aca72f3a8bd09789a53fa','compatibility_base_commit':'67895d796e9b10297e1d3218addc0d2923528e94','evaluation_contract':{'supervisor':'agent_eval.v7_3_semantic_reuse','final_advice_agent':'agent_eval.v7_2_advice'}.get(agent,'agent_eval.v3'),'trace_level':opts.trace_level,'data_version_attestation':opts.data_version,'catalog_fingerprint':opts.catalog_fingerprint,'catalog_fingerprint_error':snapshot_error,'judge_enabled':opts.judge,'judge_model':opts.judge_model,'model_config':{k:os.getenv(k) for k in ('OPENAI_MODEL','SUPERVISOR_DECISION_MODEL','SUPERVISOR_PLANNING_MODEL','FUND_MODEL','FINAL_ADVICE_MODEL','FINAL_ADVICE_OPENAI_MODEL') if os.getenv(k)},'started_at':now(),'status':'running'}
         if agent == 'final_advice_agent':
             meta['evaluation_contract'] = config['evaluation_contract']
@@ -153,6 +160,7 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
             from .evaluation_budget import graph_budget_settings
             meta['evaluation_contract'] = VERSION
             meta['graph_budget'] = graph_budget_settings(opts.graph_budget_mode)
+            meta['repeat'] = opts.repeat
             meta['source_identity'] = source_identity(REPO)
         if agent == 'supervisor':
             from agent.supervisor.services.llm.model_settings import decision_mode
@@ -188,7 +196,8 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
                         if agent=='e2e':
                             if case['kind']=='graph_e2e':
                                 from ..e2e.graph_evaluator import run as run_graph_case
-                                r=run_graph_case(case,opts)
+                                from ..e2e.stability import run_repeated
+                                r=run_repeated(case,opts,config,run_graph_case)
                             elif case['kind']=='scripted_api':r=module.run(case,opts)
                             elif case['kind']!='api':r=failure(case,'not_supported','Cross-session memory/DB trace adapter not implemented in current main')
                             elif batch_error:r=failure(case,*batch_error)
@@ -268,7 +277,7 @@ def compare(agent,mode):
         return compare_native(a,nm,b,om)
     same=all(nm.get(k)==om.get(k) for k in ('gold_hash','metrics_hash','data_version_attestation','judge_enabled','judge_model','mode','evaluation_contract','trace_level'))
     if agent == 'e2e':
-        same = same and all(nm.get(k) == om.get(k) for k in ('graph_budget', 'catalog_fingerprint', 'model_config'))
+        same = same and all(nm.get(k) == om.get(k) for k in ('graph_budget', 'catalog_fingerprint', 'model_config', 'repeat')) and nm.get('catalog_fingerprint') is not None
     if agent == 'final_advice_agent':
         same = same and nm.get('model_config') == om.get('model_config') and not (
             nm.get('source_changed_during_run') or om.get('source_changed_during_run'))
