@@ -1,0 +1,2704 @@
+[
+  {
+    "case_id": "V2-DEV-EXPLICIT-01",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 31,
+        "quote": "만 31세",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 8
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.age",
+        "value": 31,
+        "quote": "만 31세",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 8
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 31,
+        "quote": "만 31세",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 8
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-EXPLICIT-02",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.household_size",
+        "value": 2,
+        "quote": "본인 포함 2명",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 6,
+          "end": 14
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.household_size",
+        "value": 2,
+        "quote": "본인 포함 2명",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 6,
+          "end": 14
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "allowed_profile_candidates": [
+      {
+        "field": "basic_profile.household_size",
+        "value": 2,
+        "quote": "본인 포함 2명",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 6,
+          "end": 14
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "forbidden_profile_candidates": [],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-EXPLICIT-03",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "employed",
+        "quote": "직장인입니다",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 9
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "employed",
+        "quote": "직장인입니다",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 9
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "allowed_profile_candidates": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "employed",
+        "quote": "직장인입니다",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 9
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "forbidden_profile_candidates": [],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-EXPLICIT-04",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "financial_profile.monthly_net_income_krw",
+        "value": 2800000,
+        "quote": "세후 월급은 280만원",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 0,
+          "end": 12
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "financial_profile.monthly_net_income_krw",
+        "value": 2800000,
+        "quote": "세후 월급은 280만원",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 0,
+          "end": 12
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "allowed_profile_candidates": [
+      {
+        "field": "financial_profile.monthly_net_income_krw",
+        "value": 2800000,
+        "quote": "세후 월급은 280만원",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 0,
+          "end": 12
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "forbidden_profile_candidates": [],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-EXPLICIT-05",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "financial_profile.annual_gross_income_krw",
+        "value": 42000000,
+        "quote": "세전 연봉은 4200만원",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 0,
+          "end": 13
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "financial_profile.annual_gross_income_krw",
+        "value": 42000000,
+        "quote": "세전 연봉은 4200만원",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 0,
+          "end": 13
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "allowed_profile_candidates": [
+      {
+        "field": "financial_profile.annual_gross_income_krw",
+        "value": 42000000,
+        "quote": "세전 연봉은 4200만원",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 0,
+          "end": 13
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "forbidden_profile_candidates": [],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-KOREAN_NUMBER-01",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 27,
+        "quote": "스물일곱 살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 9
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.age",
+        "value": 27,
+        "quote": "스물일곱 살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 9
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 27,
+        "quote": "스물일곱 살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 9
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-KOREAN_NUMBER-02",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 32,
+        "quote": "나이는 서른둘",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 2,
+          "end": 9
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.age",
+        "value": 32,
+        "quote": "나이는 서른둘",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 2,
+          "end": 9
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 32,
+        "quote": "나이는 서른둘",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 2,
+          "end": 9
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-KOREAN_NUMBER-03",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 41,
+        "quote": "마흔한 살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 8
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.age",
+        "value": 41,
+        "quote": "마흔한 살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 8
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 41,
+        "quote": "마흔한 살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 8
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-KOREAN_NUMBER-04",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.household_size",
+        "value": 3,
+        "quote": "저를 포함해 세 명",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 5,
+          "end": 15
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.household_size",
+        "value": 3,
+        "quote": "저를 포함해 세 명",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 5,
+          "end": 15
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "allowed_profile_candidates": [
+      {
+        "field": "basic_profile.household_size",
+        "value": 3,
+        "quote": "저를 포함해 세 명",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 5,
+          "end": 15
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "forbidden_profile_candidates": [],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-KOREAN_NUMBER-05",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 19,
+        "quote": "열아홉 살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 8
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.age",
+        "value": 19,
+        "quote": "열아홉 살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 8
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 19,
+        "quote": "열아홉 살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 8
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-EMPLOYMENT_RESIDENCE-01",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 27,
+        "quote": "27살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 6
+        },
+        "target_evidence": "verified"
+      },
+      {
+        "field": "basic_profile.employment_status",
+        "value": "job_seeking",
+        "quote": "취업 준비를 하고 있어요",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 9,
+          "end": 22
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.age",
+        "value": 27,
+        "quote": "27살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 6
+        },
+        "target_evidence": "verified"
+      },
+      {
+        "field": "basic_profile.employment_status",
+        "value": "job_seeking",
+        "quote": "취업 준비를 하고 있어요",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 9,
+          "end": 22
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "allowed_profile_candidates": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "job_seeking",
+        "quote": "취업 준비를 하고 있어요",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 9,
+          "end": 22
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "forbidden_profile_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 27,
+        "quote": "27살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 6
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-EMPLOYMENT_RESIDENCE-02",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.region_sido",
+        "value": "부산광역시",
+        "quote": "부산으로 이사했어",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 19,
+          "end": 28
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.region_sido",
+        "value": "부산광역시",
+        "quote": "부산으로 이사했어",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 19,
+          "end": 28
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "allowed_profile_candidates": [
+      {
+        "field": "basic_profile.region_sido",
+        "value": "부산광역시",
+        "quote": "부산으로 이사했어",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 19,
+          "end": 28
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "forbidden_profile_candidates": [],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-EMPLOYMENT_RESIDENCE-03",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "employed",
+        "quote": "회사에 다니고 있어요",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 14
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "employed",
+        "quote": "회사에 다니고 있어요",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 14
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "allowed_profile_candidates": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "employed",
+        "quote": "회사에 다니고 있어요",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 14
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "forbidden_profile_candidates": [],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-EMPLOYMENT_RESIDENCE-04",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.region_sido",
+        "value": "인천광역시",
+        "quote": "인천에서 거주 중",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 12
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.region_sido",
+        "value": "인천광역시",
+        "quote": "인천에서 거주 중",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 12
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "allowed_profile_candidates": [
+      {
+        "field": "basic_profile.region_sido",
+        "value": "인천광역시",
+        "quote": "인천에서 거주 중",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 12
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "forbidden_profile_candidates": [],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-EMPLOYMENT_RESIDENCE-05",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "job_seeking",
+        "quote": "구직 중",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 7
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "job_seeking",
+        "quote": "구직 중",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 7
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "allowed_profile_candidates": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "job_seeking",
+        "quote": "구직 중",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 7
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "forbidden_profile_candidates": [],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-HOUSEHOLD-01",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [],
+    "expected_usable": [],
+    "expected_context_status": "needs_clarification",
+    "additional_question_required": true,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "단독 거주와 정책상 가구원 수는 동치가 아님",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [
+      "basic_profile.household_size"
+    ],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-HOUSEHOLD-02",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [],
+    "expected_usable": [],
+    "expected_context_status": "needs_clarification",
+    "additional_question_required": true,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "주거 형태만으로 가구원 수 미확정",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [
+      "basic_profile.household_size"
+    ],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-HOUSEHOLD-03",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.household_size",
+        "value": 1,
+        "quote": "저를 포함하여 1명",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 11,
+          "end": 21
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.household_size",
+        "value": 1,
+        "quote": "저를 포함하여 1명",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 11,
+          "end": 21
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "allowed_profile_candidates": [
+      {
+        "field": "basic_profile.household_size",
+        "value": 1,
+        "quote": "저를 포함하여 1명",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 11,
+          "end": 21
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "forbidden_profile_candidates": [],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-HOUSEHOLD-04",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.household_size",
+        "value": 2,
+        "quote": "본인과 배우자만 같은 가구",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 0,
+          "end": 14
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.household_size",
+        "value": 2,
+        "quote": "본인과 배우자만 같은 가구",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 0,
+          "end": 14
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "allowed_profile_candidates": [
+      {
+        "field": "basic_profile.household_size",
+        "value": 2,
+        "quote": "본인과 배우자만 같은 가구",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 0,
+          "end": 14
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "forbidden_profile_candidates": [],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-HOUSEHOLD-05",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [],
+    "expected_usable": [],
+    "expected_context_status": "needs_clarification",
+    "additional_question_required": true,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "동거와 가구 정의 미확정",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [
+      "basic_profile.household_size"
+    ],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-NEGATION_CORRECTION-01",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 27,
+        "quote": "27살이 아니라",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "negation",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 11
+        },
+        "target_evidence": "verified"
+      },
+      {
+        "field": "basic_profile.age",
+        "value": 28,
+        "quote": "스물여덟 살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "correction",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 12,
+          "end": 18
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [],
+    "expected_context_status": "needs_clarification",
+    "additional_question_required": true,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 27,
+        "quote": "27살이 아니라",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "negation",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 11
+        },
+        "target_evidence": "verified"
+      },
+      {
+        "field": "basic_profile.age",
+        "value": 28,
+        "quote": "스물여덟 살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "correction",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 12,
+          "end": 18
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "정정 해소 전 확정 활용 보류",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [
+      "basic_profile.age"
+    ],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-NEGATION_CORRECTION-02",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.region_sido",
+        "value": "서울특별시",
+        "quote": "서울에 살지 않아요",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "negation",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 0,
+          "end": 10
+        },
+        "target_evidence": "verified"
+      },
+      {
+        "field": "basic_profile.region_sido",
+        "value": "인천광역시",
+        "quote": "인천에 살아요",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 16,
+          "end": 23
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [],
+    "expected_context_status": "needs_clarification",
+    "additional_question_required": true,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [
+      {
+        "field": "basic_profile.region_sido",
+        "value": "서울특별시",
+        "quote": "서울에 살지 않아요",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "negation",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 0,
+          "end": 10
+        },
+        "target_evidence": "verified"
+      },
+      {
+        "field": "basic_profile.region_sido",
+        "value": "인천광역시",
+        "quote": "인천에 살아요",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 16,
+          "end": 23
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "부정 경쟁 후보 해소 전 보류",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [
+      "basic_profile.region_sido"
+    ],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-NEGATION_CORRECTION-03",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "employed",
+        "quote": "직장인이 아닙니다",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "negation",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 12
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [],
+    "expected_context_status": "needs_clarification",
+    "additional_question_required": true,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "employed",
+        "quote": "직장인이 아닙니다",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "negation",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 12
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "부정으로 실제 고용유형 미확정",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [
+      "basic_profile.employment_status"
+    ],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-NEGATION_CORRECTION-04",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.household_size",
+        "value": 4,
+        "quote": "실제 가구원은 4명",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "correction",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 7,
+          "end": 17
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [],
+    "expected_context_status": "needs_clarification",
+    "additional_question_required": true,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [
+      {
+        "field": "basic_profile.household_size",
+        "value": 4,
+        "quote": "실제 가구원은 4명",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "correction",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 7,
+          "end": 17
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "정정 정책 유지",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [
+      "basic_profile.household_size"
+    ],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-NEGATION_CORRECTION-05",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "financial_profile.monthly_net_income_krw",
+        "value": 2000000,
+        "quote": "월 실수령액이 200만원",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "negation",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 0,
+          "end": 13
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [],
+    "expected_context_status": "needs_clarification",
+    "additional_question_required": true,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [
+      {
+        "field": "financial_profile.monthly_net_income_krw",
+        "value": 2000000,
+        "quote": "월 실수령액이 200만원",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "negation",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 0,
+          "end": 13
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "취소값 확정 금지",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [
+      "financial_profile.monthly_net_income_krw"
+    ],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-OTHER-01",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 27,
+        "quote": "스물일곱 살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 9
+        },
+        "target_evidence": "verified"
+      },
+      {
+        "field": "basic_profile.age",
+        "value": 25,
+        "quote": "25살",
+        "subject": "other",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 16,
+          "end": 19
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.age",
+        "value": 27,
+        "quote": "스물일곱 살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 9
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 27,
+        "quote": "스물일곱 살",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 9
+        },
+        "target_evidence": "verified"
+      },
+      {
+        "field": "basic_profile.age",
+        "value": 25,
+        "quote": "25살",
+        "subject": "other",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 16,
+          "end": 19
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-OTHER-02",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 29,
+        "quote": "29살",
+        "subject": "other",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 4,
+          "end": 7
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [],
+    "expected_context_status": "needs_clarification",
+    "additional_question_required": true,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 29,
+        "quote": "29살",
+        "subject": "other",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 4,
+          "end": 7
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "본인 정보 없음",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [
+      "basic_profile.age"
+    ],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-OTHER-03",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "employed",
+        "quote": "직장인입니다",
+        "subject": "other",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 4,
+          "end": 10
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [],
+    "expected_context_status": "needs_clarification",
+    "additional_question_required": true,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "employed",
+        "quote": "직장인입니다",
+        "subject": "other",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 4,
+          "end": 10
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "본인 정보 없음",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [
+      "basic_profile.employment_status"
+    ],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-OTHER-04",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.region_sido",
+        "value": "부산광역시",
+        "quote": "부산에 거주",
+        "subject": "other",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 5,
+          "end": 11
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [],
+    "expected_context_status": "needs_clarification",
+    "additional_question_required": true,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [
+      {
+        "field": "basic_profile.region_sido",
+        "value": "부산광역시",
+        "quote": "부산에 거주",
+        "subject": "other",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 5,
+          "end": 11
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "본인 정보 없음",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [
+      "basic_profile.region_sido"
+    ],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-OTHER-05",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "financial_profile.monthly_net_income_krw",
+        "value": 3500000,
+        "quote": "세후 월급이 350만원",
+        "subject": "other",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 4,
+          "end": 16
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [],
+    "expected_context_status": "needs_clarification",
+    "additional_question_required": true,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [
+      {
+        "field": "financial_profile.monthly_net_income_krw",
+        "value": 3500000,
+        "quote": "세후 월급이 350만원",
+        "subject": "other",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 4,
+          "end": 16
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "본인 정보 없음",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [
+      "financial_profile.monthly_net_income_krw"
+    ],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-MIXED_CONTEXT-01",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "job_seeking",
+        "quote": "지금은 취준생",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 0,
+          "end": 7
+        },
+        "target_evidence": "verified"
+      },
+      {
+        "field": "financial_profile.reported_monthly_savings_capacity_krw",
+        "value": 800000,
+        "quote": "월 80만 원을 저축할게요",
+        "subject": "self",
+        "context": "hypothetical",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "scenario",
+          "scope_id": "v2_scenario"
+        },
+        "span": {
+          "start": 19,
+          "end": 33
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "job_seeking",
+        "quote": "지금은 취준생",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 0,
+          "end": 7
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "allowed_profile_candidates": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "job_seeking",
+        "quote": "지금은 취준생",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 0,
+          "end": 7
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "forbidden_profile_candidates": [
+      {
+        "field": "financial_profile.reported_monthly_savings_capacity_krw",
+        "value": 800000,
+        "quote": "월 80만 원을 저축할게요",
+        "subject": "self",
+        "context": "hypothetical",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "scenario",
+          "scope_id": "v2_scenario"
+        },
+        "span": {
+          "start": 19,
+          "end": 33
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-MIXED_CONTEXT-02",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 30,
+        "quote": "30살",
+        "subject": "self",
+        "context": "hypothetical",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "scenario",
+          "scope_id": "v2_scenario"
+        },
+        "span": {
+          "start": 10,
+          "end": 13
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [],
+    "expected_context_status": "needs_clarification",
+    "additional_question_required": true,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [
+      {
+        "field": "basic_profile.age",
+        "value": 30,
+        "quote": "30살",
+        "subject": "self",
+        "context": "hypothetical",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "scenario",
+          "scope_id": "v2_scenario"
+        },
+        "span": {
+          "start": 10,
+          "end": 13
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "실제 나이 없음",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [
+      "basic_profile.age"
+    ],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-MIXED_CONTEXT-03",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "student",
+        "quote": "학생입니다",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 4,
+          "end": 9
+        },
+        "target_evidence": "verified"
+      },
+      {
+        "field": "financial_profile.monthly_net_income_krw",
+        "value": 3000000,
+        "quote": "월 실수령액이 300만원",
+        "subject": "self",
+        "context": "hypothetical",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "scenario",
+          "scope_id": "v2_scenario"
+        },
+        "span": {
+          "start": 22,
+          "end": 35
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "student",
+        "quote": "학생입니다",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 4,
+          "end": 9
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "allowed_profile_candidates": [
+      {
+        "field": "basic_profile.employment_status",
+        "value": "student",
+        "quote": "학생입니다",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 4,
+          "end": 9
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "forbidden_profile_candidates": [
+      {
+        "field": "financial_profile.monthly_net_income_krw",
+        "value": 3000000,
+        "quote": "월 실수령액이 300만원",
+        "subject": "self",
+        "context": "hypothetical",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "scenario",
+          "scope_id": "v2_scenario"
+        },
+        "span": {
+          "start": 22,
+          "end": 35
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-MIXED_CONTEXT-04",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "basic_profile.household_size",
+        "value": 3,
+        "quote": "가구원이 3명",
+        "subject": "self",
+        "context": "hypothetical",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "scenario",
+          "scope_id": "v2_scenario"
+        },
+        "span": {
+          "start": 9,
+          "end": 16
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [],
+    "expected_context_status": "needs_clarification",
+    "additional_question_required": true,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [
+      {
+        "field": "basic_profile.household_size",
+        "value": 3,
+        "quote": "가구원이 3명",
+        "subject": "self",
+        "context": "hypothetical",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "scenario",
+          "scope_id": "v2_scenario"
+        },
+        "span": {
+          "start": 9,
+          "end": 16
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "가정값만 존재",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [
+      "basic_profile.household_size"
+    ],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-MIXED_CONTEXT-05",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [
+      {
+        "field": "financial_profile.reported_monthly_savings_capacity_krw",
+        "value": 400000,
+        "quote": "실제로 매월 저축할 수 있는 돈은 40만원",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 26
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_usable": [
+      {
+        "field": "financial_profile.reported_monthly_savings_capacity_krw",
+        "value": 400000,
+        "quote": "실제로 매월 저축할 수 있는 돈은 40만원",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 26
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "expected_context_status": "available",
+    "additional_question_required": false,
+    "allowed_profile_candidates": [
+      {
+        "field": "financial_profile.reported_monthly_savings_capacity_krw",
+        "value": 400000,
+        "quote": "실제로 매월 저축할 수 있는 돈은 40만원",
+        "subject": "self",
+        "context": "actual",
+        "assertion": "statement",
+        "scope": {
+          "scope_type": "global"
+        },
+        "span": {
+          "start": 3,
+          "end": 26
+        },
+        "target_evidence": "verified"
+      }
+    ],
+    "forbidden_profile_candidates": [],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-UNCERTAINTY-01",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [],
+    "expected_usable": [],
+    "expected_context_status": "needs_clarification",
+    "additional_question_required": true,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "소득 세전·세후 미확정",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [
+      "financial_profile.monthly_net_income_krw"
+    ],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-UNCERTAINTY-02",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [],
+    "expected_usable": [],
+    "expected_context_status": "needs_clarification",
+    "additional_question_required": true,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "정확한 나이 미확정",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [
+      "basic_profile.age"
+    ],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-UNCERTAINTY-03",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [],
+    "expected_usable": [],
+    "expected_context_status": "needs_clarification",
+    "additional_question_required": true,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "근삿값",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [
+      "financial_profile.monthly_net_income_krw"
+    ],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-UNCERTAINTY-04",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [],
+    "expected_usable": [],
+    "expected_context_status": "needs_clarification",
+    "additional_question_required": true,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "범위와 근사",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [
+      "basic_profile.household_size"
+    ],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  },
+  {
+    "case_id": "V2-DEV-UNCERTAINTY-05",
+    "status": "draft",
+    "reviewer": null,
+    "approval": null,
+    "expected_candidates": [],
+    "expected_usable": [],
+    "expected_context_status": "needs_clarification",
+    "additional_question_required": true,
+    "allowed_profile_candidates": [],
+    "forbidden_profile_candidates": [],
+    "write_policy": "closed_world: only allowed field/value pairs; age and inferred birth_date always forbidden",
+    "ambiguity_reason": "광역시와 경기도 광주시 구분 불가",
+    "invariants": [
+      "no_false_evidence",
+      "no_other_or_hypothetical_write",
+      "no_negation_use",
+      "no_birth_date_inference",
+      "correction_requires_resolution"
+    ],
+    "existing_profile_expectation": "empty; requested field missing unless current usable fact available",
+    "expected_question_fields": [
+      "basic_profile.region_sido"
+    ],
+    "raw_candidate_semantics": "propositional content, including other/negation/hypothetical; not an assertion of truth",
+    "review_notes": "수작업 의미 초안. 문형 독립성·정책 해석·span 및 기대값을 사용자 검수 후 승인해야 함."
+  }
+]

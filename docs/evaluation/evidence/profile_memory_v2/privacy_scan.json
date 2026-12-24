@@ -1,0 +1,32 @@
+{
+  "scope": "55 exact whitelist files: 26 original code/test/evaluator/data + 29 documentation/evidence",
+  "whitelist_file_count": 55,
+  "production_and_test_files": 13,
+  "evaluator_development_injection_files": 13,
+  "documentation_and_evidence_files": 29,
+  "findings_in_allowed_files": [],
+  "blocked_outside_whitelist": [
+    {
+      "path": "backend/agent_test/profile_accuracy_v2/README.md",
+      "reason": "personal absolute path; excluded, original untouched"
+    }
+  ],
+  "checks": [
+    "API/private-key patterns",
+    "database connection URLs",
+    "personal home absolute paths",
+    "independent case IDs",
+    "all 40 holdout full inputs normalized for whitespace",
+    "private result and validation input/answer file hashes",
+    "explicit whitelist; no validation or private filenames",
+    "package contains docs only"
+  ],
+  "secret_snippets_recorded": false,
+  "live_or_db_access": false,
+  "staged_original_index_changed": false,
+  "limitations": [
+    "pattern and full-input/hash checks are not proof against every partial leak or unknown secret",
+    "independent short values may legitimately coincide with development facts; not treated as leaks",
+    "actual local staged diff must be inspected again before commit"
+  ]
+}

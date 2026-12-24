@@ -3,6 +3,10 @@ from copy import deepcopy
 from datetime import date
 from typing import Any
 
+from agent.profile.explicit_profile_facts import parse_household_count
+
+from agent.profile.natural_language_facts import parse_korean_age
+
 from agent.consultation.amounts import MONEY_MAX, parse_money
 from agent.profile.extraction_contracts import NormalizedInformation
 from agent.profile.extraction_validation import (
@@ -50,6 +54,8 @@ SIDO_ALIASES = {
 }
 
 EMPLOYMENT_ALIASES = {
+    "취준생": "job_seeking",
+    "구직자": "job_seeking",
     "직장인": "employed",
     "재직중": "employed",
     "자영업자": "self_employed",
@@ -85,6 +91,8 @@ def normalize_integer(value: Any, suffix: str) -> int:
         if match:
             return int(match.group(1))
 
+    if suffix in {"세|살", "살|세"} and isinstance(value, str):
+        return parse_korean_age(value)
     raise ValueError("Invalid integer value")
 
 
@@ -150,7 +158,11 @@ def normalize_value(field: str, raw_value: Any) -> Any:
         value = normalize_integer(value, "살|세")
 
     elif leaf == "household_size":
-        value = normalize_integer(value, "명|인")
+        # Keep the existing integer contract; add exact Korean count spellings.
+        try:
+            value = normalize_integer(value, "명|인")
+        except ValueError:
+            value = parse_household_count(value)
 
     elif leaf == "birth_date":
         value = normalize_birth_date(value)

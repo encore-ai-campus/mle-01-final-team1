@@ -49,6 +49,10 @@ def verify(text, field, value, quote, **overrides):
             "basic_profile.age", 26, "26살",
         ),
         (
+            "저는 스물여섯 살입니다.",
+            "basic_profile.age", 26, "스물여섯 살",
+        ),
+        (
             "저는 1인 가구입니다.",
             "basic_profile.household_size",
             1, "1인 가구입니다",
@@ -261,11 +265,6 @@ def test_ambiguous_evidence(text, field, value, quote):
             "총부채는 0원입니다.",
             "financial_profile.monthly_debt_payment_krw",
             0, "0원",
-        ),
-        (
-            "저는 스물여섯 살입니다.",
-            "basic_profile.age",
-            26, "스물여섯 살",
         ),
         (
             "월 생활비는 100만원입니다.",

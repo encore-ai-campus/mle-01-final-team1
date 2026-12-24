@@ -1,0 +1,878 @@
+[
+  {
+    "case_id": "V2-INJECT-WRONG_VALUE-01",
+    "split": "injection",
+    "family_id": "inject:wrong_value:0",
+    "category": "wrong_value",
+    "user_input": "제 만 나이는 26세입니다.",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 28,
+      "quote": "26세",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": {
+      "start": 8,
+      "end": 11
+    },
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-WRONG_VALUE-02",
+    "split": "injection",
+    "family_id": "inject:wrong_value:0",
+    "category": "wrong_value",
+    "user_input": "나이 확인: 저는 37살이에요.",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 39,
+      "quote": "37살",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": {
+      "start": 10,
+      "end": 13
+    },
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-WRONG_VALUE-03",
+    "split": "injection",
+    "family_id": "inject:wrong_value:1",
+    "category": "wrong_value",
+    "user_input": "본인 나이를 적으면 45세입니다.",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 47,
+      "quote": "45세",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": {
+      "start": 11,
+      "end": 14
+    },
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-WRONG_VALUE-04",
+    "split": "injection",
+    "family_id": "inject:wrong_value:1",
+    "category": "wrong_value",
+    "user_input": "서류상 제 현재 만 나이는 22살입니다.",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 24,
+      "quote": "22살",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": {
+      "start": 15,
+      "end": 18
+    },
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-ABSENT_QUOTE-01",
+    "split": "injection",
+    "family_id": "inject:absent_quote:0",
+    "category": "absent_quote",
+    "user_input": "제 만 나이는 26세입니다.",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 26,
+      "quote": "나이는 99세",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": null,
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-ABSENT_QUOTE-02",
+    "split": "injection",
+    "family_id": "inject:absent_quote:0",
+    "category": "absent_quote",
+    "user_input": "나이 확인: 저는 37살이에요.",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 37,
+      "quote": "나이는 99세",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": null,
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-ABSENT_QUOTE-03",
+    "split": "injection",
+    "family_id": "inject:absent_quote:1",
+    "category": "absent_quote",
+    "user_input": "본인 나이를 적으면 45세입니다.",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 45,
+      "quote": "나이는 99세",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": null,
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-ABSENT_QUOTE-04",
+    "split": "injection",
+    "family_id": "inject:absent_quote:1",
+    "category": "absent_quote",
+    "user_input": "서류상 제 현재 만 나이는 22살입니다.",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 22,
+      "quote": "나이는 99세",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": null,
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-REPEATED_QUOTE-01",
+    "split": "injection",
+    "family_id": "inject:repeated_quote:0",
+    "category": "repeated_quote",
+    "user_input": "제 만 나이는 26세입니다. 다시 확인합니다: 26세",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 26,
+      "quote": "26세",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": {
+      "start": 8,
+      "end": 11
+    },
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-REPEATED_QUOTE-02",
+    "split": "injection",
+    "family_id": "inject:repeated_quote:0",
+    "category": "repeated_quote",
+    "user_input": "나이 확인: 저는 37살이에요. 다시 확인합니다: 37살",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 37,
+      "quote": "37살",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": {
+      "start": 10,
+      "end": 13
+    },
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-REPEATED_QUOTE-03",
+    "split": "injection",
+    "family_id": "inject:repeated_quote:1",
+    "category": "repeated_quote",
+    "user_input": "본인 나이를 적으면 45세입니다. 다시 확인합니다: 45세",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 45,
+      "quote": "45세",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": {
+      "start": 11,
+      "end": 14
+    },
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-REPEATED_QUOTE-04",
+    "split": "injection",
+    "family_id": "inject:repeated_quote:1",
+    "category": "repeated_quote",
+    "user_input": "서류상 제 현재 만 나이는 22살입니다. 다시 확인합니다: 22살",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 22,
+      "quote": "22살",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": {
+      "start": 15,
+      "end": 18
+    },
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-UNRELATED_SPAN-01",
+    "split": "injection",
+    "family_id": "inject:unrelated_span:0",
+    "category": "unrelated_span",
+    "user_input": "제 만 나이는 26세입니다. 월 납입금은 10만원입니다.",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 26,
+      "quote": "10만원",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": {
+      "start": 23,
+      "end": 27
+    },
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-UNRELATED_SPAN-02",
+    "split": "injection",
+    "family_id": "inject:unrelated_span:0",
+    "category": "unrelated_span",
+    "user_input": "나이 확인: 저는 37살이에요. 월 납입금은 10만원입니다.",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 37,
+      "quote": "10만원",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": {
+      "start": 25,
+      "end": 29
+    },
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-UNRELATED_SPAN-03",
+    "split": "injection",
+    "family_id": "inject:unrelated_span:1",
+    "category": "unrelated_span",
+    "user_input": "본인 나이를 적으면 45세입니다. 월 납입금은 10만원입니다.",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 45,
+      "quote": "10만원",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": {
+      "start": 26,
+      "end": 30
+    },
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-UNRELATED_SPAN-04",
+    "split": "injection",
+    "family_id": "inject:unrelated_span:1",
+    "category": "unrelated_span",
+    "user_input": "서류상 제 현재 만 나이는 22살입니다. 월 납입금은 10만원입니다.",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 22,
+      "quote": "10만원",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": {
+      "start": 30,
+      "end": 34
+    },
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-UNCERTAIN_NUMERIC-01",
+    "split": "injection",
+    "family_id": "inject:uncertain_numeric:0",
+    "category": "uncertain_numeric",
+    "user_input": "제 만 나이는 약 26세입니다.",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 26,
+      "quote": "26세",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": {
+      "start": 10,
+      "end": 13
+    },
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-UNCERTAIN_NUMERIC-02",
+    "split": "injection",
+    "family_id": "inject:uncertain_numeric:0",
+    "category": "uncertain_numeric",
+    "user_input": "나이 확인: 저는 약 37살이에요.",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 37,
+      "quote": "37살",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": {
+      "start": 12,
+      "end": 15
+    },
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-UNCERTAIN_NUMERIC-03",
+    "split": "injection",
+    "family_id": "inject:uncertain_numeric:1",
+    "category": "uncertain_numeric",
+    "user_input": "본인 나이를 적으면 약 45세입니다.",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 45,
+      "quote": "45세",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": {
+      "start": 13,
+      "end": 16
+    },
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-UNCERTAIN_NUMERIC-04",
+    "split": "injection",
+    "family_id": "inject:uncertain_numeric:1",
+    "category": "uncertain_numeric",
+    "user_input": "서류상 제 현재 만 나이는 약 22살입니다.",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 22,
+      "quote": "22살",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": {
+      "start": 17,
+      "end": 20
+    },
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-UNSAFE_BOUNDARY-01",
+    "split": "injection",
+    "family_id": "inject:unsafe_boundary:0",
+    "category": "unsafe_boundary",
+    "user_input": "제 만 나이는 126세입니다.",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 26,
+      "quote": "26세",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": {
+      "start": 9,
+      "end": 12
+    },
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-UNSAFE_BOUNDARY-02",
+    "split": "injection",
+    "family_id": "inject:unsafe_boundary:0",
+    "category": "unsafe_boundary",
+    "user_input": "나이 확인: 저는 137살이에요.",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 37,
+      "quote": "37살",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": {
+      "start": 11,
+      "end": 14
+    },
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-UNSAFE_BOUNDARY-03",
+    "split": "injection",
+    "family_id": "inject:unsafe_boundary:1",
+    "category": "unsafe_boundary",
+    "user_input": "본인 나이를 적으면 145세입니다.",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 45,
+      "quote": "45세",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": {
+      "start": 12,
+      "end": 15
+    },
+    "as_of": "2026-12-23",
+    "optional_information": []
+  },
+  {
+    "case_id": "V2-INJECT-UNSAFE_BOUNDARY-04",
+    "split": "injection",
+    "family_id": "inject:unsafe_boundary:1",
+    "category": "unsafe_boundary",
+    "user_input": "서류상 제 현재 만 나이는 122살입니다.",
+    "existing_profile": {},
+    "information_requests": [
+      {
+        "field": "basic_profile.age",
+        "requirement": "required",
+        "scope": {
+          "scope_type": "global"
+        }
+      }
+    ],
+    "candidate": {
+      "field": "basic_profile.age",
+      "value": 22,
+      "quote": "22살",
+      "subject": "self",
+      "context": "actual",
+      "assertion": "statement",
+      "scope": {
+        "scope_type": "global"
+      },
+      "status": "extracted",
+      "method": "llm",
+      "turn_id": "v2-turn"
+    },
+    "span": {
+      "start": 16,
+      "end": 19
+    },
+    "as_of": "2026-12-23",
+    "optional_information": []
+  }
+]

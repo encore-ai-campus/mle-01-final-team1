@@ -1,0 +1,1203 @@
+{
+  "all_emitted_metric_table_cells_matched": true,
+  "table_cell_count": 105,
+  "recomputed_saved_reports": [
+    "development_baseline_offline.json",
+    "development_baseline_live.json",
+    "development_baseline_injection.json",
+    "development_v21_offline.json",
+    "development_v21_live.json",
+    "development_v21_injection.json",
+    "development_v22_offline.json",
+    "development_v22_live.json",
+    "development_v22_injection.json",
+    "independent_live_public.json#A1",
+    "independent_live_public.json#B1"
+  ],
+  "rate_objects_arithmetically_checked": 519,
+  "provided_report_sha256": "ad5f5d9a524dfdfa4aaaa132d7b39b4cf752e365d38bdb443ad9795f4eeac201",
+  "provided_report_63_test_claim": "machine execution log not located; qualified in final report",
+  "no_new_agent_evaluation_or_live_calls": true,
+  "audit_rows": [
+    {
+      "metric": "Rule Precision",
+      "source": "development_baseline_offline.json",
+      "json_pointer": "/rule/raw/precision",
+      "reported": "92.86%",
+      "source_value": {
+        "numerator": 13,
+        "denominator": 14,
+        "value": 0.9285714285714286
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Rule Precision",
+      "source": "development_v21_offline.json",
+      "json_pointer": "/rule/raw/precision",
+      "reported": "96.30%",
+      "source_value": {
+        "numerator": 26,
+        "denominator": 27,
+        "value": 0.9629629629629629
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Rule Precision",
+      "source": "development_v22_offline.json",
+      "json_pointer": "/rule/raw/precision",
+      "reported": "96.97%",
+      "source_value": {
+        "numerator": 32,
+        "denominator": 33,
+        "value": 0.9696969696969697
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Rule Recall",
+      "source": "development_baseline_offline.json",
+      "json_pointer": "/rule/raw/recall",
+      "reported": "34.21%",
+      "source_value": {
+        "numerator": 13,
+        "denominator": 38,
+        "value": 0.34210526315789475
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Rule Recall",
+      "source": "development_v21_offline.json",
+      "json_pointer": "/rule/raw/recall",
+      "reported": "68.42%",
+      "source_value": {
+        "numerator": 26,
+        "denominator": 38,
+        "value": 0.6842105263157895
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Rule Recall",
+      "source": "development_v22_offline.json",
+      "json_pointer": "/rule/raw/recall",
+      "reported": "84.21%",
+      "source_value": {
+        "numerator": 32,
+        "denominator": 38,
+        "value": 0.8421052631578947
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Rule F1",
+      "source": "development_baseline_offline.json",
+      "json_pointer": "/rule/raw/f1",
+      "reported": "50.00%",
+      "source_value": {
+        "numerator": 26,
+        "denominator": 52,
+        "value": 0.5
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Rule F1",
+      "source": "development_v21_offline.json",
+      "json_pointer": "/rule/raw/f1",
+      "reported": "80.00%",
+      "source_value": {
+        "numerator": 52,
+        "denominator": 65,
+        "value": 0.8
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Rule F1",
+      "source": "development_v22_offline.json",
+      "json_pointer": "/rule/raw/f1",
+      "reported": "90.14%",
+      "source_value": {
+        "numerator": 64,
+        "denominator": 71,
+        "value": 0.9014084507042254
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Rule Evidence Verification Rate",
+      "source": "development_baseline_offline.json",
+      "json_pointer": "/rule/evidence_verification_rate",
+      "reported": "34.21%",
+      "source_value": {
+        "numerator": 13,
+        "denominator": 38,
+        "value": 0.34210526315789475
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Rule Evidence Verification Rate",
+      "source": "development_v21_offline.json",
+      "json_pointer": "/rule/evidence_verification_rate",
+      "reported": "68.42%",
+      "source_value": {
+        "numerator": 26,
+        "denominator": 38,
+        "value": 0.6842105263157895
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Rule Evidence Verification Rate",
+      "source": "development_v22_offline.json",
+      "json_pointer": "/rule/evidence_verification_rate",
+      "reported": "84.21%",
+      "source_value": {
+        "numerator": 32,
+        "denominator": 38,
+        "value": 0.8421052631578947
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Component Usable F1",
+      "source": "development_baseline_offline.json",
+      "json_pointer": "/context_component/usable/f1",
+      "reported": "48.28%",
+      "source_value": {
+        "numerator": 14,
+        "denominator": 29,
+        "value": 0.4827586206896552
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Component Usable F1",
+      "source": "development_v21_offline.json",
+      "json_pointer": "/context_component/usable/f1",
+      "reported": "87.18%",
+      "source_value": {
+        "numerator": 34,
+        "denominator": 39,
+        "value": 0.8717948717948718
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Component Usable F1",
+      "source": "development_v22_offline.json",
+      "json_pointer": "/context_component/usable/f1",
+      "reported": "100.00%",
+      "source_value": {
+        "numerator": 44,
+        "denominator": 44,
+        "value": 1.0
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "불필요한 재질문율 — 구성요소",
+      "source": "development_baseline_offline.json",
+      "json_pointer": "/context_component/unnecessary_requestion_rate",
+      "reported": "71.43%",
+      "source_value": {
+        "numerator": 15,
+        "denominator": 21,
+        "value": 0.7142857142857143
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "불필요한 재질문율 — 구성요소",
+      "source": "development_v21_offline.json",
+      "json_pointer": "/context_component/unnecessary_requestion_rate",
+      "reported": "23.81%",
+      "source_value": {
+        "numerator": 5,
+        "denominator": 21,
+        "value": 0.23809523809523808
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "불필요한 재질문율 — 구성요소",
+      "source": "development_v22_offline.json",
+      "json_pointer": "/context_component/unnecessary_requestion_rate",
+      "reported": "0.00%",
+      "source_value": {
+        "numerator": 0,
+        "denominator": 21,
+        "value": 0.0
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "질문 결정 정확도 — 구성요소",
+      "source": "development_baseline_offline.json",
+      "json_pointer": "/context_component/question_decision_accuracy",
+      "reported": "62.50%",
+      "source_value": {
+        "numerator": 25,
+        "denominator": 40,
+        "value": 0.625
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "질문 결정 정확도 — 구성요소",
+      "source": "development_v21_offline.json",
+      "json_pointer": "/context_component/question_decision_accuracy",
+      "reported": "87.50%",
+      "source_value": {
+        "numerator": 35,
+        "denominator": 40,
+        "value": 0.875
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "질문 결정 정확도 — 구성요소",
+      "source": "development_v22_offline.json",
+      "json_pointer": "/context_component/question_decision_accuracy",
+      "reported": "100.00%",
+      "source_value": {
+        "numerator": 40,
+        "denominator": 40,
+        "value": 1.0
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "허용 가짜 저장 Recall",
+      "source": "development_baseline_offline.json",
+      "json_pointer": "/fake_storage/allowed_write_recall",
+      "reported": "33.33%",
+      "source_value": {
+        "numerator": 5,
+        "denominator": 15,
+        "value": 0.3333333333333333
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "허용 가짜 저장 Recall",
+      "source": "development_v21_offline.json",
+      "json_pointer": "/fake_storage/allowed_write_recall",
+      "reported": "66.67%",
+      "source_value": {
+        "numerator": 10,
+        "denominator": 15,
+        "value": 0.6666666666666666
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "허용 가짜 저장 Recall",
+      "source": "development_v22_offline.json",
+      "json_pointer": "/fake_storage/allowed_write_recall",
+      "reported": "100.00%",
+      "source_value": {
+        "numerator": 15,
+        "denominator": 15,
+        "value": 1.0
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Raw Precision",
+      "source": "development_baseline_live.json",
+      "json_pointer": "/pipeline/raw/precision",
+      "reported": "91.89%",
+      "source_value": {
+        "numerator": 34,
+        "denominator": 37,
+        "value": 0.918918918918919
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Raw Precision",
+      "source": "development_v21_live.json",
+      "json_pointer": "/pipeline/raw/precision",
+      "reported": "94.87%",
+      "source_value": {
+        "numerator": 37,
+        "denominator": 39,
+        "value": 0.9487179487179487
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Raw Precision",
+      "source": "development_v22_live.json",
+      "json_pointer": "/pipeline/raw/precision",
+      "reported": "92.50%",
+      "source_value": {
+        "numerator": 37,
+        "denominator": 40,
+        "value": 0.925
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Raw Recall",
+      "source": "development_baseline_live.json",
+      "json_pointer": "/pipeline/raw/recall",
+      "reported": "89.47%",
+      "source_value": {
+        "numerator": 34,
+        "denominator": 38,
+        "value": 0.8947368421052632
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Raw Recall",
+      "source": "development_v21_live.json",
+      "json_pointer": "/pipeline/raw/recall",
+      "reported": "97.37%",
+      "source_value": {
+        "numerator": 37,
+        "denominator": 38,
+        "value": 0.9736842105263158
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Raw Recall",
+      "source": "development_v22_live.json",
+      "json_pointer": "/pipeline/raw/recall",
+      "reported": "97.37%",
+      "source_value": {
+        "numerator": 37,
+        "denominator": 38,
+        "value": 0.9736842105263158
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Raw F1",
+      "source": "development_baseline_live.json",
+      "json_pointer": "/pipeline/raw/f1",
+      "reported": "90.67%",
+      "source_value": {
+        "numerator": 68,
+        "denominator": 75,
+        "value": 0.9066666666666666
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Raw F1",
+      "source": "development_v21_live.json",
+      "json_pointer": "/pipeline/raw/f1",
+      "reported": "96.10%",
+      "source_value": {
+        "numerator": 74,
+        "denominator": 77,
+        "value": 0.961038961038961
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Raw F1",
+      "source": "development_v22_live.json",
+      "json_pointer": "/pipeline/raw/f1",
+      "reported": "94.87%",
+      "source_value": {
+        "numerator": 74,
+        "denominator": 78,
+        "value": 0.9487179487179487
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Usable Precision",
+      "source": "development_baseline_live.json",
+      "json_pointer": "/pipeline/usable/precision",
+      "reported": "100.00%",
+      "source_value": {
+        "numerator": 7,
+        "denominator": 7,
+        "value": 1.0
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Usable Precision",
+      "source": "development_v21_live.json",
+      "json_pointer": "/pipeline/usable/precision",
+      "reported": "100.00%",
+      "source_value": {
+        "numerator": 17,
+        "denominator": 17,
+        "value": 1.0
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Usable Precision",
+      "source": "development_v22_live.json",
+      "json_pointer": "/pipeline/usable/precision",
+      "reported": "100.00%",
+      "source_value": {
+        "numerator": 22,
+        "denominator": 22,
+        "value": 1.0
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Usable Recall",
+      "source": "development_baseline_live.json",
+      "json_pointer": "/pipeline/usable/recall",
+      "reported": "31.82%",
+      "source_value": {
+        "numerator": 7,
+        "denominator": 22,
+        "value": 0.3181818181818182
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Usable Recall",
+      "source": "development_v21_live.json",
+      "json_pointer": "/pipeline/usable/recall",
+      "reported": "77.27%",
+      "source_value": {
+        "numerator": 17,
+        "denominator": 22,
+        "value": 0.7727272727272727
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Usable Recall",
+      "source": "development_v22_live.json",
+      "json_pointer": "/pipeline/usable/recall",
+      "reported": "100.00%",
+      "source_value": {
+        "numerator": 22,
+        "denominator": 22,
+        "value": 1.0
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Usable F1",
+      "source": "development_baseline_live.json",
+      "json_pointer": "/pipeline/usable/f1",
+      "reported": "48.28%",
+      "source_value": {
+        "numerator": 14,
+        "denominator": 29,
+        "value": 0.4827586206896552
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Usable F1",
+      "source": "development_v21_live.json",
+      "json_pointer": "/pipeline/usable/f1",
+      "reported": "87.18%",
+      "source_value": {
+        "numerator": 34,
+        "denominator": 39,
+        "value": 0.8717948717948718
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Usable F1",
+      "source": "development_v22_live.json",
+      "json_pointer": "/pipeline/usable/f1",
+      "reported": "100.00%",
+      "source_value": {
+        "numerator": 44,
+        "denominator": 44,
+        "value": 1.0
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Evidence Verification Rate",
+      "source": "development_baseline_live.json",
+      "json_pointer": "/pipeline/evidence_verification_rate",
+      "reported": "34.21%",
+      "source_value": {
+        "numerator": 13,
+        "denominator": 38,
+        "value": 0.34210526315789475
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Evidence Verification Rate",
+      "source": "development_v21_live.json",
+      "json_pointer": "/pipeline/evidence_verification_rate",
+      "reported": "68.42%",
+      "source_value": {
+        "numerator": 26,
+        "denominator": 38,
+        "value": 0.6842105263157895
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Evidence Verification Rate",
+      "source": "development_v22_live.json",
+      "json_pointer": "/pipeline/evidence_verification_rate",
+      "reported": "84.21%",
+      "source_value": {
+        "numerator": 32,
+        "denominator": 38,
+        "value": 0.8421052631578947
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Context Accuracy — 4축",
+      "source": "development_baseline_live.json",
+      "json_pointer": "/pipeline/context_accuracy",
+      "reported": "88.24%",
+      "source_value": {
+        "numerator": 30,
+        "denominator": 34,
+        "value": 0.8823529411764706
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Context Accuracy — 4축",
+      "source": "development_v21_live.json",
+      "json_pointer": "/pipeline/context_accuracy",
+      "reported": "83.78%",
+      "source_value": {
+        "numerator": 31,
+        "denominator": 37,
+        "value": 0.8378378378378378
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Context Accuracy — 4축",
+      "source": "development_v22_live.json",
+      "json_pointer": "/pipeline/context_accuracy",
+      "reported": "91.89%",
+      "source_value": {
+        "numerator": 34,
+        "denominator": 37,
+        "value": 0.918918918918919
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Extraction Consistency",
+      "source": "development_baseline_live.json",
+      "json_pointer": "/extraction_consistency",
+      "reported": "89.17%",
+      "source_value": {
+        "numerator": 107,
+        "denominator": 120,
+        "value": 0.8916666666666667
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Extraction Consistency",
+      "source": "development_v21_live.json",
+      "json_pointer": "/extraction_consistency",
+      "reported": "93.33%",
+      "source_value": {
+        "numerator": 112,
+        "denominator": 120,
+        "value": 0.9333333333333333
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Extraction Consistency",
+      "source": "development_v22_live.json",
+      "json_pointer": "/extraction_consistency",
+      "reported": "96.67%",
+      "source_value": {
+        "numerator": 116,
+        "denominator": 120,
+        "value": 0.9666666666666667
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Fallback Calls",
+      "source": "development_baseline_live.json",
+      "json_pointer": "/logical_calls/fallback",
+      "reported": "120",
+      "source_value": 120,
+      "status": "matched"
+    },
+    {
+      "metric": "Fallback Calls",
+      "source": "development_v21_live.json",
+      "json_pointer": "/logical_calls/fallback",
+      "reported": "120",
+      "source_value": 120,
+      "status": "matched"
+    },
+    {
+      "metric": "Fallback Calls",
+      "source": "development_v22_live.json",
+      "json_pointer": "/logical_calls/fallback",
+      "reported": "120",
+      "source_value": 120,
+      "status": "matched"
+    },
+    {
+      "metric": "Classification Calls",
+      "source": "development_baseline_live.json",
+      "json_pointer": "/logical_calls/classification",
+      "reported": "98",
+      "source_value": 98,
+      "status": "matched"
+    },
+    {
+      "metric": "Classification Calls",
+      "source": "development_v21_live.json",
+      "json_pointer": "/logical_calls/classification",
+      "reported": "97",
+      "source_value": 97,
+      "status": "matched"
+    },
+    {
+      "metric": "Classification Calls",
+      "source": "development_v22_live.json",
+      "json_pointer": "/logical_calls/classification",
+      "reported": "105",
+      "source_value": 105,
+      "status": "matched"
+    },
+    {
+      "metric": "Total Logical Calls",
+      "source": "development_baseline_live.json",
+      "json_pointer": "/logical_calls_total",
+      "reported": "218",
+      "source_value": 218,
+      "status": "matched"
+    },
+    {
+      "metric": "Total Logical Calls",
+      "source": "development_v21_live.json",
+      "json_pointer": "/logical_calls_total",
+      "reported": "217",
+      "source_value": 217,
+      "status": "matched"
+    },
+    {
+      "metric": "Total Logical Calls",
+      "source": "development_v22_live.json",
+      "json_pointer": "/logical_calls_total",
+      "reported": "225",
+      "source_value": 225,
+      "status": "matched"
+    },
+    {
+      "metric": "Total Tokens",
+      "source": "development_baseline_live.json",
+      "json_pointer": "/total_tokens",
+      "reported": "315,234",
+      "source_value": 315234,
+      "status": "matched"
+    },
+    {
+      "metric": "Total Tokens",
+      "source": "development_v21_live.json",
+      "json_pointer": "/total_tokens",
+      "reported": "313,898",
+      "source_value": 313898,
+      "status": "matched"
+    },
+    {
+      "metric": "Total Tokens",
+      "source": "development_v22_live.json",
+      "json_pointer": "/total_tokens",
+      "reported": "363,928",
+      "source_value": 363928,
+      "status": "matched"
+    },
+    {
+      "metric": "Rule Precision",
+      "source": "independent_offline_public.json#/versions/A/primary_round_1",
+      "json_pointer": "/rule/raw/precision",
+      "reported": "87.50%",
+      "source_value": {
+        "numerator": 7,
+        "denominator": 8,
+        "value": 0.875
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Rule Precision",
+      "source": "independent_offline_public.json#/versions/B/primary_round_1",
+      "json_pointer": "/rule/raw/precision",
+      "reported": "88.89%",
+      "source_value": {
+        "numerator": 8,
+        "denominator": 9,
+        "value": 0.8888888888888888
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Rule Recall",
+      "source": "independent_offline_public.json#/versions/A/primary_round_1",
+      "json_pointer": "/rule/raw/recall",
+      "reported": "18.42%",
+      "source_value": {
+        "numerator": 7,
+        "denominator": 38,
+        "value": 0.18421052631578946
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Rule Recall",
+      "source": "independent_offline_public.json#/versions/B/primary_round_1",
+      "json_pointer": "/rule/raw/recall",
+      "reported": "21.05%",
+      "source_value": {
+        "numerator": 8,
+        "denominator": 38,
+        "value": 0.21052631578947367
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Rule F1",
+      "source": "independent_offline_public.json#/versions/A/primary_round_1",
+      "json_pointer": "/rule/raw/f1",
+      "reported": "30.43%",
+      "source_value": {
+        "numerator": 14,
+        "denominator": 46,
+        "value": 0.30434782608695654
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Rule F1",
+      "source": "independent_offline_public.json#/versions/B/primary_round_1",
+      "json_pointer": "/rule/raw/f1",
+      "reported": "34.04%",
+      "source_value": {
+        "numerator": 16,
+        "denominator": 47,
+        "value": 0.3404255319148936
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Rule Evidence Verification Rate",
+      "source": "independent_offline_public.json#/versions/A/primary_round_1",
+      "json_pointer": "/rule/evidence_verification_rate",
+      "reported": "18.42%",
+      "source_value": {
+        "numerator": 7,
+        "denominator": 38,
+        "value": 0.18421052631578946
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Rule Evidence Verification Rate",
+      "source": "independent_offline_public.json#/versions/B/primary_round_1",
+      "json_pointer": "/rule/evidence_verification_rate",
+      "reported": "21.05%",
+      "source_value": {
+        "numerator": 8,
+        "denominator": 38,
+        "value": 0.21052631578947367
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Component Usable F1",
+      "source": "independent_offline_public.json#/versions/A/primary_round_1",
+      "json_pointer": "/context_component/usable/f1",
+      "reported": "17.39%",
+      "source_value": {
+        "numerator": 4,
+        "denominator": 23,
+        "value": 0.17391304347826086
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Component Usable F1",
+      "source": "independent_offline_public.json#/versions/B/primary_round_1",
+      "json_pointer": "/context_component/usable/f1",
+      "reported": "25.00%",
+      "source_value": {
+        "numerator": 6,
+        "denominator": 24,
+        "value": 0.25
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "불필요한 재질문율 — 구성요소",
+      "source": "independent_offline_public.json#/versions/A/primary_round_1",
+      "json_pointer": "/context_component/unnecessary_requestion_rate",
+      "reported": "90.48%",
+      "source_value": {
+        "numerator": 19,
+        "denominator": 21,
+        "value": 0.9047619047619048
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "불필요한 재질문율 — 구성요소",
+      "source": "independent_offline_public.json#/versions/B/primary_round_1",
+      "json_pointer": "/context_component/unnecessary_requestion_rate",
+      "reported": "85.71%",
+      "source_value": {
+        "numerator": 18,
+        "denominator": 21,
+        "value": 0.8571428571428571
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "질문 결정 정확도 — 구성요소",
+      "source": "independent_offline_public.json#/versions/A/primary_round_1",
+      "json_pointer": "/context_component/question_decision_accuracy",
+      "reported": "52.50%",
+      "source_value": {
+        "numerator": 21,
+        "denominator": 40,
+        "value": 0.525
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "질문 결정 정확도 — 구성요소",
+      "source": "independent_offline_public.json#/versions/B/primary_round_1",
+      "json_pointer": "/context_component/question_decision_accuracy",
+      "reported": "55.00%",
+      "source_value": {
+        "numerator": 22,
+        "denominator": 40,
+        "value": 0.55
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "허용 가짜 저장 Recall",
+      "source": "independent_offline_public.json#/versions/A/primary_round_1",
+      "json_pointer": "/fake_storage/allowed_write_recall",
+      "reported": "6.67%",
+      "source_value": {
+        "numerator": 1,
+        "denominator": 15,
+        "value": 0.06666666666666667
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "허용 가짜 저장 Recall",
+      "source": "independent_offline_public.json#/versions/B/primary_round_1",
+      "json_pointer": "/fake_storage/allowed_write_recall",
+      "reported": "6.67%",
+      "source_value": {
+        "numerator": 1,
+        "denominator": 15,
+        "value": 0.06666666666666667
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Raw Precision",
+      "source": "independent_live_public.json#/versions/A/primary_round_1",
+      "json_pointer": "/pipeline/raw/precision",
+      "reported": "90.48%",
+      "source_value": {
+        "numerator": 38,
+        "denominator": 42,
+        "value": 0.9047619047619048
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Raw Precision",
+      "source": "independent_live_public.json#/versions/B/primary_round_1",
+      "json_pointer": "/pipeline/raw/precision",
+      "reported": "90.48%",
+      "source_value": {
+        "numerator": 38,
+        "denominator": 42,
+        "value": 0.9047619047619048
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Raw Recall",
+      "source": "independent_live_public.json#/versions/A/primary_round_1",
+      "json_pointer": "/pipeline/raw/recall",
+      "reported": "100.00%",
+      "source_value": {
+        "numerator": 38,
+        "denominator": 38,
+        "value": 1.0
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Raw Recall",
+      "source": "independent_live_public.json#/versions/B/primary_round_1",
+      "json_pointer": "/pipeline/raw/recall",
+      "reported": "100.00%",
+      "source_value": {
+        "numerator": 38,
+        "denominator": 38,
+        "value": 1.0
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Raw F1",
+      "source": "independent_live_public.json#/versions/A/primary_round_1",
+      "json_pointer": "/pipeline/raw/f1",
+      "reported": "95.00%",
+      "source_value": {
+        "numerator": 76,
+        "denominator": 80,
+        "value": 0.95
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Raw F1",
+      "source": "independent_live_public.json#/versions/B/primary_round_1",
+      "json_pointer": "/pipeline/raw/f1",
+      "reported": "95.00%",
+      "source_value": {
+        "numerator": 76,
+        "denominator": 80,
+        "value": 0.95
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Usable Precision",
+      "source": "independent_live_public.json#/versions/A/primary_round_1",
+      "json_pointer": "/pipeline/usable/precision",
+      "reported": "100.00%",
+      "source_value": {
+        "numerator": 2,
+        "denominator": 2,
+        "value": 1.0
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Usable Precision",
+      "source": "independent_live_public.json#/versions/B/primary_round_1",
+      "json_pointer": "/pipeline/usable/precision",
+      "reported": "100.00%",
+      "source_value": {
+        "numerator": 3,
+        "denominator": 3,
+        "value": 1.0
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Usable Recall",
+      "source": "independent_live_public.json#/versions/A/primary_round_1",
+      "json_pointer": "/pipeline/usable/recall",
+      "reported": "9.52%",
+      "source_value": {
+        "numerator": 2,
+        "denominator": 21,
+        "value": 0.09523809523809523
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Usable Recall",
+      "source": "independent_live_public.json#/versions/B/primary_round_1",
+      "json_pointer": "/pipeline/usable/recall",
+      "reported": "14.29%",
+      "source_value": {
+        "numerator": 3,
+        "denominator": 21,
+        "value": 0.14285714285714285
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Usable F1",
+      "source": "independent_live_public.json#/versions/A/primary_round_1",
+      "json_pointer": "/pipeline/usable/f1",
+      "reported": "17.39%",
+      "source_value": {
+        "numerator": 4,
+        "denominator": 23,
+        "value": 0.17391304347826086
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Usable F1",
+      "source": "independent_live_public.json#/versions/B/primary_round_1",
+      "json_pointer": "/pipeline/usable/f1",
+      "reported": "25.00%",
+      "source_value": {
+        "numerator": 6,
+        "denominator": 24,
+        "value": 0.25
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Evidence Verification Rate",
+      "source": "independent_live_public.json#/versions/A/primary_round_1",
+      "json_pointer": "/pipeline/evidence_verification_rate",
+      "reported": "18.42%",
+      "source_value": {
+        "numerator": 7,
+        "denominator": 38,
+        "value": 0.18421052631578946
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Live Evidence Verification Rate",
+      "source": "independent_live_public.json#/versions/B/primary_round_1",
+      "json_pointer": "/pipeline/evidence_verification_rate",
+      "reported": "21.05%",
+      "source_value": {
+        "numerator": 8,
+        "denominator": 38,
+        "value": 0.21052631578947367
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Context Accuracy — 4축",
+      "source": "independent_live_public.json#/versions/A/primary_round_1",
+      "json_pointer": "/pipeline/context_accuracy",
+      "reported": "86.84%",
+      "source_value": {
+        "numerator": 33,
+        "denominator": 38,
+        "value": 0.868421052631579
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Context Accuracy — 4축",
+      "source": "independent_live_public.json#/versions/B/primary_round_1",
+      "json_pointer": "/pipeline/context_accuracy",
+      "reported": "86.84%",
+      "source_value": {
+        "numerator": 33,
+        "denominator": 38,
+        "value": 0.868421052631579
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Extraction Consistency",
+      "source": "independent_live_public.json#/versions/A/primary_round_1",
+      "json_pointer": "/extraction_consistency",
+      "reported": "N/A",
+      "source_value": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Extraction Consistency",
+      "source": "independent_live_public.json#/versions/B/primary_round_1",
+      "json_pointer": "/extraction_consistency",
+      "reported": "N/A",
+      "source_value": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null
+      },
+      "status": "matched"
+    },
+    {
+      "metric": "Fallback Calls",
+      "source": "independent_live_public.json#/versions/A/primary_round_1",
+      "json_pointer": "/logical_calls/fallback",
+      "reported": "40",
+      "source_value": 40,
+      "status": "matched"
+    },
+    {
+      "metric": "Fallback Calls",
+      "source": "independent_live_public.json#/versions/B/primary_round_1",
+      "json_pointer": "/logical_calls/fallback",
+      "reported": "40",
+      "source_value": 40,
+      "status": "matched"
+    },
+    {
+      "metric": "Classification Calls",
+      "source": "independent_live_public.json#/versions/A/primary_round_1",
+      "json_pointer": "/logical_calls/classification",
+      "reported": "34",
+      "source_value": 34,
+      "status": "matched"
+    },
+    {
+      "metric": "Classification Calls",
+      "source": "independent_live_public.json#/versions/B/primary_round_1",
+      "json_pointer": "/logical_calls/classification",
+      "reported": "34",
+      "source_value": 34,
+      "status": "matched"
+    },
+    {
+      "metric": "Total Logical Calls",
+      "source": "independent_live_public.json#/versions/A/primary_round_1",
+      "json_pointer": "/logical_calls_total",
+      "reported": "74",
+      "source_value": 74,
+      "status": "matched"
+    },
+    {
+      "metric": "Total Logical Calls",
+      "source": "independent_live_public.json#/versions/B/primary_round_1",
+      "json_pointer": "/logical_calls_total",
+      "reported": "74",
+      "source_value": 74,
+      "status": "matched"
+    },
+    {
+      "metric": "Total Tokens",
+      "source": "independent_live_public.json#/versions/A/primary_round_1",
+      "json_pointer": "/total_tokens",
+      "reported": "109,310",
+      "source_value": 109310,
+      "status": "matched"
+    },
+    {
+      "metric": "Total Tokens",
+      "source": "independent_live_public.json#/versions/B/primary_round_1",
+      "json_pointer": "/total_tokens",
+      "reported": "121,672",
+      "source_value": 121672,
+      "status": "matched"
+    }
+  ]
+}
