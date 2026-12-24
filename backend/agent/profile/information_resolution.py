@@ -149,6 +149,12 @@ def resolve_processed_information(
         )
 
     # 11. Permanent profile candidates.
+    # The new semantic path proves consultation use only. Existing write
+    # eligibility and allow_save handling remain owned by the old pipeline.
+    from agent.profile.semantic_evidence import CONSULTATION_VERIFIED, CONSULTATION_ONLY_REASON
+    if evidence["reason"] == CONSULTATION_VERIFIED:
+        return result("consultation_only", CONSULTATION_ONLY_REASON)
+
     if field in PROFILE_CANDIDATE_FIELDS:
         return result(
             "profile_candidate",

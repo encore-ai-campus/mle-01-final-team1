@@ -76,6 +76,12 @@ def unsafe_korean_age_boundary(text,quote,start,end):
         return True
     if quote.rstrip().endswith(('세','살')) or re.match(r'입니다|이에요|이고|이며|이야|이라|이었|이지만',text[end:]):
         return False
+    # A grammatical subject particle is not a truncated number. Check the
+    # combined lexeme first: 삼십 + 이 is still a valid longer number (32).
+    if re.match(r'[이가](?=\s)',text[end:]):
+        core=re.sub(r'^만\s*','',quote.strip())
+        if core in KOREAN_NUMBERS and core+text[end] not in KOREAN_NUMBERS:
+            return False
     return bool(end<len(text) and text[end] in NUMBER_CHARS)
 
 

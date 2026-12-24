@@ -96,6 +96,18 @@ def run_profile_persistence_pipeline(
     # 1. Detect conflicting information.
     results = detect_information_conflicts(candidates)
 
+    # Reuse the established conflict/read/cross-field safety checks for newly
+    # verified actual consultation facts too. This is a validation shadow only:
+    # every surviving shadow is demoted BEFORE change decisions are produced.
+    from agent.profile.semantic_evidence import CONSULTATION_ONLY_REASON
+    consultation_indexes = {
+        i for i, item in enumerate(results)
+        if item["status"] == "consultation_only"
+        and item["reason"] == CONSULTATION_ONLY_REASON
+    }
+    for i in consultation_indexes:
+        results[i]["status"] = "profile_candidate"
+
     # 2. Apply basic persistence safety rules.
     results = apply_profile_save_safety(
         results,
@@ -124,6 +136,10 @@ def run_profile_persistence_pipeline(
         as_of=as_of,
         codebook=codebook,
     )
+
+    for i in consultation_indexes:
+        if results[i]["status"] == "profile_candidate":
+            results[i]["status"] = "consultation_only"
 
     # 7. Compare safe candidates with existing DB values.
     observation_map = {

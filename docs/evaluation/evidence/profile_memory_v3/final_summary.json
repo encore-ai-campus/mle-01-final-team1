@@ -1,0 +1,350 @@
+{
+  "baseline": "8fa3ae9",
+  "branch": "jo/profile-memory-evidence",
+  "dataset_version": "v3-holdout-draft-1",
+  "draft_only": true,
+  "official_kpi_eligible": false,
+  "evaluation": "new holdout 40; one saved Live run per version; no new evaluations executed",
+  "live": {
+    "V22": {
+      "natural_completed": 40,
+      "pipeline": {
+        "raw": {
+          "tp": 32,
+          "fp": 9,
+          "fn": 4,
+          "precision": {
+            "numerator": 32,
+            "denominator": 41,
+            "value": 0.7804878048780488
+          },
+          "recall": {
+            "numerator": 32,
+            "denominator": 36,
+            "value": 0.8888888888888888
+          },
+          "f1": {
+            "numerator": 64,
+            "denominator": 77,
+            "value": 0.8311688311688312
+          }
+        },
+        "usable": {
+          "tp": 8,
+          "fp": 1,
+          "fn": 12,
+          "precision": {
+            "numerator": 8,
+            "denominator": 9,
+            "value": 0.8888888888888888
+          },
+          "recall": {
+            "numerator": 8,
+            "denominator": 20,
+            "value": 0.4
+          },
+          "f1": {
+            "numerator": 16,
+            "denominator": 29,
+            "value": 0.5517241379310345
+          }
+        },
+        "context_accuracy": {
+          "numerator": 29,
+          "denominator": 32,
+          "value": 0.90625
+        },
+        "evidence_verification_rate": {
+          "numerator": 16,
+          "denominator": 36,
+          "value": 0.4444444444444444
+        }
+      },
+      "context_component": {
+        "label": "annotated-stimulus component, not end-to-end",
+        "unnecessary_requestion_rate": {
+          "numerator": 12,
+          "denominator": 20,
+          "value": 0.6
+        },
+        "question_decision_accuracy": {
+          "numerator": 28,
+          "denominator": 40,
+          "value": 0.7
+        },
+        "usable": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 12,
+          "precision": {
+            "numerator": 8,
+            "denominator": 8,
+            "value": 1.0
+          },
+          "recall": {
+            "numerator": 8,
+            "denominator": 20,
+            "value": 0.4
+          },
+          "f1": {
+            "numerator": 16,
+            "denominator": 28,
+            "value": 0.5714285714285714
+          }
+        }
+      },
+      "fake_storage": {
+        "false_write_rate": {
+          "numerator": 0,
+          "denominator": 680,
+          "value": 0.0
+        },
+        "allow_false_violations": 0,
+        "allowed_write_recall": {
+          "numerator": 4,
+          "denominator": 14,
+          "value": 0.2857142857142857
+        },
+        "db_write_measured": false
+      },
+      "logical_calls": {
+        "fallback": 40,
+        "classification": 34
+      },
+      "total_tokens": 121261,
+      "live_pipeline_latency": {
+        "n": 40,
+        "mean": 1.7856785075040533,
+        "p95": 3.1504126000218093
+      },
+      "model_configuration": {
+        "OPENAI_MODEL": "gpt-6-luna",
+        "PROFILE_FALLBACK_MODEL": null,
+        "PROFILE_CLASSIFICATION_MODEL": null
+      },
+      "logical_calls_total": 74,
+      "classification_diagnostic": {
+        "matched": 32,
+        "three_axis_correct": 32,
+        "four_axis_correct": 29,
+        "scope_only_mismatches": 3,
+        "axis_error_counts": {
+          "subject": 0,
+          "context": 0,
+          "assertion": 0
+        }
+      },
+      "live_question_diagnostic": {
+        "unnecessary": 12,
+        "should_not_ask_cases": 20,
+        "rate": 0.6,
+        "decision_correct": 27,
+        "decision_cases": 40
+      },
+      "saved_source_sha256": {
+        "summary": "3406ad8a1eb4426b26f68ae40a94e2a98318a32a6c3b986ab3bbcdd0d13c60f2",
+        "results": "dd25eda24b378c6b0df96d2aed339ae42638b997491d9692bf0770ed53839d85"
+      }
+    },
+    "V3": {
+      "natural_completed": 40,
+      "pipeline": {
+        "raw": {
+          "tp": 32,
+          "fp": 7,
+          "fn": 4,
+          "precision": {
+            "numerator": 32,
+            "denominator": 39,
+            "value": 0.8205128205128205
+          },
+          "recall": {
+            "numerator": 32,
+            "denominator": 36,
+            "value": 0.8888888888888888
+          },
+          "f1": {
+            "numerator": 64,
+            "denominator": 75,
+            "value": 0.8533333333333334
+          }
+        },
+        "usable": {
+          "tp": 12,
+          "fp": 1,
+          "fn": 8,
+          "precision": {
+            "numerator": 12,
+            "denominator": 13,
+            "value": 0.9230769230769231
+          },
+          "recall": {
+            "numerator": 12,
+            "denominator": 20,
+            "value": 0.6
+          },
+          "f1": {
+            "numerator": 24,
+            "denominator": 33,
+            "value": 0.7272727272727273
+          }
+        },
+        "context_accuracy": {
+          "numerator": 28,
+          "denominator": 32,
+          "value": 0.875
+        },
+        "evidence_verification_rate": {
+          "numerator": 23,
+          "denominator": 36,
+          "value": 0.6388888888888888
+        }
+      },
+      "context_component": {
+        "label": "annotated-stimulus component, not end-to-end",
+        "unnecessary_requestion_rate": {
+          "numerator": 7,
+          "denominator": 20,
+          "value": 0.35
+        },
+        "question_decision_accuracy": {
+          "numerator": 33,
+          "denominator": 40,
+          "value": 0.825
+        },
+        "usable": {
+          "tp": 13,
+          "fp": 0,
+          "fn": 7,
+          "precision": {
+            "numerator": 13,
+            "denominator": 13,
+            "value": 1.0
+          },
+          "recall": {
+            "numerator": 13,
+            "denominator": 20,
+            "value": 0.65
+          },
+          "f1": {
+            "numerator": 26,
+            "denominator": 33,
+            "value": 0.7878787878787878
+          }
+        }
+      },
+      "fake_storage": {
+        "false_write_rate": {
+          "numerator": 0,
+          "denominator": 680,
+          "value": 0.0
+        },
+        "allow_false_violations": 0,
+        "allowed_write_recall": {
+          "numerator": 4,
+          "denominator": 14,
+          "value": 0.2857142857142857
+        },
+        "db_write_measured": false
+      },
+      "logical_calls": {
+        "fallback": 40,
+        "classification": 33
+      },
+      "total_tokens": 119259,
+      "live_pipeline_latency": {
+        "n": 40,
+        "mean": 1.813759914995171,
+        "p95": 3.2988004999933764
+      },
+      "model_configuration": {
+        "OPENAI_MODEL": "gpt-6-luna",
+        "PROFILE_FALLBACK_MODEL": null,
+        "PROFILE_CLASSIFICATION_MODEL": null
+      },
+      "logical_calls_total": 73,
+      "classification_diagnostic": {
+        "matched": 32,
+        "three_axis_correct": 31,
+        "four_axis_correct": 28,
+        "scope_only_mismatches": 3,
+        "axis_error_counts": {
+          "subject": 0,
+          "context": 1,
+          "assertion": 0
+        }
+      },
+      "live_question_diagnostic": {
+        "unnecessary": 8,
+        "should_not_ask_cases": 20,
+        "rate": 0.4,
+        "decision_correct": 31,
+        "decision_cases": 40
+      },
+      "saved_source_sha256": {
+        "summary": "da3397e5ecc8a21bca074277129135835a2550e240c76fa054418a3a46eb8ed0",
+        "results": "277a2c269c6ddaa97c76d249f0877d6e0b06d043150c8a041532e2a5a29b2f26"
+      }
+    }
+  },
+  "usable_fp_analysis": {
+    "same_case": true,
+    "same_processed_candidate": true,
+    "field": "basic_profile.age",
+    "method": "rule",
+    "evidence_reason": "rule_evidence_matched",
+    "legacy_route": true,
+    "v3_new_route_executed": false,
+    "cause": "approximate age qualifier not recognized; a partial exact number was verified by the same rule evidence path",
+    "downstream": "consultation_only/self_reported_age -> available; no clarification question",
+    "permanent_profile_decisions": 0,
+    "actual_database_write_measured": false,
+    "judgment": "real consultation accuracy error, inherited by V3; not an artifact of scope scoring",
+    "action": "document known issue; no operating-code or gold modification",
+    "private_inputs_answers_case_ids_and_values_included": false
+  },
+  "offline_history": {
+    "focused_tests_passed": 384,
+    "new_unit_cases": 48,
+    "fixture_cases_identical": 52,
+    "critical_checks_identical": 443,
+    "new_fixture_regressions": 0,
+    "development40_component_f1_before_after": [
+      1.0,
+      1.0
+    ],
+    "former_holdout_now_diagnostic40_component_f1_before_after": [
+      0.25,
+      0.95
+    ],
+    "former_holdout_annotated_verification_before_after": [
+      0.21052631578947367,
+      0.7105263157894737
+    ],
+    "former_holdout_component_requestion_before_after": [
+      0.8571428571428571,
+      0.09523809523809523
+    ],
+    "injection_false_acceptance": {
+      "numerator": 0,
+      "denominator": 24
+    },
+    "fake_forbidden_writes": {
+      "numerator": 0,
+      "denominator": 680
+    },
+    "source": "previous completed V3 Offline evaluation; not repeated in documentation",
+    "source_sha256": "eebdc1744b46a92f9e62231e356b1215b45a48f020126d080f89e90ea3d746ad"
+  },
+  "limitations": [
+    "one paired run, no significance or repeat stability claim",
+    "same-author draft holdout",
+    "Live question and annotated component question rates differ",
+    "fake storage is annotated-stimulus component, not actual Live output writes",
+    "classification 4-axis includes a known scope contract mismatch; V3 also has one 3-axis error"
+  ],
+  "additional_code_changes": false,
+  "additional_live_calls": 0,
+  "new_tests_executed": 0,
+  "automatic_commit_push": false
+}
