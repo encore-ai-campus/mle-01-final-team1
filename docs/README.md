@@ -56,6 +56,7 @@
 |---|---|
 | [테스트와 CI](development/테스트_및_CI.md) | 테스트 위치, 외부 서비스 테스트 처리, 정적 분석, CI |
 | [개발 평가](development/development_evaluation.md) | 실제 모델 호출 상담 검증과 골드셋 |
+| [검증 현황과 근거 모음](verification.md) | 강사님 가이드 ①~⑭ 항목별 검증 방법, 결과, 근거 링크, 남은 일 |
 | [Supervisor·Profile 연동 개선 보고서](test_and_fix/261223_Supervisor·Profile_연동_개선보고서.md) | 계약 등록 오류, 상담 값 추출 누락, 적금·예금 입력 분리의 원인과 검증. 차수별 성능 개선 보고서는 `test_and_fix/`에 있다 |
 
 ## 변경 이력

@@ -31,8 +31,8 @@ Agent·엔진 검증 항목 ①~⑭에 대해, 무엇으로 검증했고 결과�
 | ① GraphRAG 통합 엔진 | Neo4j CQ 질의 검증, Vector 연계 PoC, E2E 상담 1차 실행 | CQ 질의 기대 답과 Evidence 일치. PoC 2건 Evidence 검수·Output Guard 통과. E2E는 ⑫ 참고 | [cq-evidence.md](neo4j/cq-evidence.md), [graphrag-poc.md](neo4j/graphrag-poc.md), [vector-index.md](neo4j/vector-index.md) | 일부 |
 | ② Agent 입출력 검증 | 노드 간 전달 계약 문서, 계약 테스트 | 계약 테스트 58개 통과 (`test_profile_contract_validation`, `test_retrieval_contract_phase2`, `test_frontend_api_contract`, `test_dashboard_data_contract`) | [노드_권한과_전달_계약.md](architecture/노드_권한과_전달_계약.md), [backend/tests/](../backend/tests/) | 일부 |
 | ③ 상태전이 검증 | LangGraph 워크플로·분기·Reflection 연결 테스트, Graph E2E 구조 검사기 | 워크플로 테스트 110개 통과 (`test_consultation_workflow`, `test_workflow_control`, `test_workflow_input`, `test_workflow_integration`, `test_prepared_template_routes`, `test_reflection_langgraph_integration`) | [State_설계안_v4.1.md](architecture/State_설계안_v4.1.md), [graph_checks.py](../backend/agent_test/e2e/graph_checks.py) | 일부 |
-| ④ Supervisor | 템플릿 선택 골든셋 1~7차 | 최종 템플릿 적용 정확도 96.67% → 98.36% (4차 → 7차). 7차 시나리오 선택 정확도 100% (측정 대상 61건) | [Supervisor 보고서 I](<test_and_fix/261217_Supervisor_성능개선보고서(1~4).md>), [보고서 II](<test_and_fix/261218_Supervisor_성능개선보고서2(5~7).md>) | 완료 |
-| ⑤ Profile·Memory | 골든셋 Fixture·Live, PostgreSQL 통합 평가, 성능 개선 V0·V1 비교 | 공식 통과율 88.89%, 진단 통과율 98.04%, PostgreSQL 통합 65/65. V1에서 LLM 호출 7.58%, 토큰 7.97% 감소 | [profile_memory_golden_review.md](evaluation/profile_memory_golden_review.md), [profile_memory_performance_v1.md](evaluation/profile_memory_performance_v1.md) | 일부 |
+| ④ Supervisor | 템플릿 선택 골든셋 1~7차 | 최종 템플릿 적용 정확도 96.67% → 98.36% (4차 → 7차). 7차 시나리오 선택 정확도 100% (측정 대상 61건) | [Supervisor 보고서 I](<test_and_fix/261217_Supervisor_성능개선보고서(1~4).md>), [보고서 II](<test_and_fix/261218_Supervisor_성능개선보고서2(5~7).md>), [Supervisor·Profile 연동 개선](<test_and_fix/261223_Supervisor·Profile_연동_개선보고서.md>) | 완료 |
+| ⑤ Profile·Memory | 골든셋 Fixture·Live, PostgreSQL 통합 평가, 성능 개선 V0·V1 비교 | 공식 통과율 88.89%, 진단 통과율 98.04%, PostgreSQL 통합 65/65. V1에서 LLM 호출 7.58%, 토큰 7.97% 감소 | [profile_memory_golden_review.md](evaluation/profile_memory_golden_review.md), [profile_memory_performance_v1.md](evaluation/profile_memory_performance_v1.md), [Supervisor·Profile 연동 개선](<test_and_fix/261223_Supervisor·Profile_연동_개선보고서.md>) | 일부 |
 | ⑥ Product·Policy | 검색 골든셋 (상품 50, 정책 35) 차수별 3회 평균 | 3절 참고 | [검색 보고서 1차](<test_and_fix/261217_검색에이전트_성능개선보고서(1차).md>) · [2차](<test_and_fix/261218_검색에이전트_성능개선보고서(2차).md>) · [3차](<test_and_fix/261221_검색에이전트_성능개선보고서(3차).md>) · [4차](<test_and_fix/261222_검색에이전트_성능개선보고서(4차).md>) | 완료 |
 | ⑦ Fund | 계산 골든셋 30문항 × 3회 | 90건 중 89건 통과 (98.9%) | [Fund 보고서](test_and_fix/261218_Fund_Agent_개선평가보고서.md) | 완료 |
 | ⑧ Final Advice | 답변 골든셋 3-1~3-5차 | 3-5차 답변 생성률 100% (64/64), 중요 오류 0건, 수치 정확성 100% (39/39), 종합 품질 90.16점. 가독성 60.48점은 목표 미달 | [Final Advice 보고서 1차](<test_and_fix/261218_Final_Advice_성능개선보고서(1~8).md>) · [2차](<test_and_fix/261218_Final_Advice_성능개선보고서_2(1~5).md>) · [3차](<test_and_fix/261223_Final_Advice_성능개선보고서_3(1~5).md>) | 완료 |
@@ -109,5 +109,5 @@ Agent·엔진 검증 항목 ①~⑭에 대해, 무엇으로 검증했고 결과�
 | ⑨⑩ | 재시도·복구 규칙 불일치 정리, 수정 후 테스트 결과 |
 | ⑭ | 배포 서버에서 핵심 상담 시나리오 실행 기록 |
 | ②③ | 담당 미정. 기존 테스트로 부족한 부분만 짧은 설명 추가 |
-| ⑤ | 채팅으로 보유 계약 등록 시 프로필 조회가 실패하는 결함 수정 확인 (`profile_read_adapter.py`) |
+| ⑤ | 채팅으로 보유 계약 등록: 조회 오류는 수정됨(`5879383`). 보유상품(`holdings`)이 NULL이거나 재무 프로필 행이 없는 계정은 아직 등록 제안을 만들지 못함 (`explicit_registration.py`). 수정 후 등록·승인·가입상품 비교 확인 |
 | ① | Neo4j 정책 Vector 통합 테스트 1건 실패 (기대 5건, 결과 4건) 원인 확인 |
