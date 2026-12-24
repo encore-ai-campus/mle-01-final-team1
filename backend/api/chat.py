@@ -195,6 +195,8 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
     user_id=_owner(current_user)
     try:
         with sessions.checkout(str(user_id),body.consultation_id) as session:
+            if observation is not None:
+                observation.run_event('running')
             from agent.profile.explicit_registration import normalize_statement_reply
             question = normalize_statement_reply(question, body.answers,
                                                  (session.continuation or {}).get('pending_input'))

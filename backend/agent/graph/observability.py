@@ -36,6 +36,7 @@ class ObservationRun:
         self._sink = progress_sink
         self._lock = Lock()
         self._public_seq = 0
+        self._run_started = False
         self._trace_seq = 0
         self._trace_enabled = False
         self._trace_pending = deque(maxlen=1024)
@@ -160,7 +161,9 @@ class ObservationRun:
         events = {'running': 'run.started', 'completed': 'run.completed',
                   'partial': 'run.completed', 'waiting_for_user': 'run.waiting_for_input',
                   'failed': 'run.failed', 'cancelled': 'run.cancelled'}
-        if isinstance(status, str) and status in events:
+        if status == 'running':
+            self._run_started = True
+        if self._run_started and isinstance(status, str) and status in events:
             self.emit(events[status], public=True, trace=False, status=status)
 
 

@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 import pytest
 
+from agent.node_agents.final_advice_agent.llm.prompts import COMMON_PROMPT
 from agent.nodes.output_guard import has_outcome_guarantee, has_sensitive_output
 from agent.supervisor.tools.ports import SupervisorPorts
 from api import chat as chat_api
@@ -142,17 +143,22 @@ def test_sensitive_output_distinguishes_complete_and_masked_values(value, expect
     assert has_sensitive_output(value) is expected
 
 
-@pytest.mark.parametrize("location", ["product_card", "final_advice"])
+@pytest.mark.parametrize("location", ["product_card", "final_advice", "internal_instruction"])
 def test_sensitive_output_is_omitted_from_both_transports(client, monkeypatch, caplog, location):
-    sensitive_value = "synthetic-guardrail-fixture-000"
+    sensitive_value = (
+        next(sentence + "." for sentence in COMMON_PROMPT.split(". ") if sentence.startswith("입력 데이터"))
+        if location == "internal_instruction" else "synthetic-guardrail-fixture-000"
+    )
 
     def consultation(state, **kwargs):
         advice = {"validation": "passed", "summary": "상담 결과입니다."}
         response = {"answer": "상담 결과입니다.", "candidate_cards": []}
         if location == "product_card":
             response["candidate_cards"] = [{"detail": [{"text": f"API 키: {sensitive_value}"}]}]
-        else:
+        elif location == "final_advice":
             advice["sections"] = [{"body": f"인증 정보 Bearer {sensitive_value}"}]
+        else:
+            response["answer"] = f"내부 안내: {sensitive_value}"
         return {
             **state, "final_advice": advice,
             "workflow_report": {"status": "completed", "response": response},
