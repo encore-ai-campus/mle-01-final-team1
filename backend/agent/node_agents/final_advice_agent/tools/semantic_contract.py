@@ -7,11 +7,12 @@ Output Guard recompiles it from the same state, not model-provided metadata.
 """
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, replace
 from decimal import Decimal, InvalidOperation
 import re
 
+from .section_presentation import DisplayBlock, compact_calculations, distinguish_headings
 from .semantic_rules import (RULES, TEMPLATE_MEANINGS, TEMPLATE_PRIORITIES,
                              TEMPLATE_CONDITIONS, QUESTION_TERMS)
 from .input_conditions import _FIELDS, input_catalog, calculation_families, shared_input_groups
@@ -615,6 +616,14 @@ def append_contract(resolved, contract, sections, section_keys, narrated, sectio
     if units is None:  # compatibility for independent callers
         units = [ProseUnit(section['body'], tuple(keys), section['title'])
                  for section, keys in zip(sections, section_keys)]
+    # Keep repeated server explanations together, independent of whether a draft
+    # happened to mention just the first metric or all of them.
+    def group_key(block):
+        return (block.scope[3], block.template_id, block.tool) if block.scope and block.tool in RULES else None
+
+    counts = Counter(group_key(b) for b in contract.blocks if group_key(b))
+    generated = {}
+    lookups = []
     ledger = DeliveryLedger(resolved, units)
     visible = set(narrated)
     appended = []
@@ -640,7 +649,11 @@ def append_contract(resolved, contract, sections, section_keys, narrated, sectio
                 role_counts[clause.role]['already_present'] += 1
                 continue
             if clause.role == 'condition' and not clause.text:
-                conditions.append(_render_condition(resolved, clause))
+                source = input_catalog(resolved)[clause.refs[0]]['context']
+                # Nested positions may have identical values and different owners.
+                owner = block.scope if source.get('position_kind') else None
+                identity = (clause.code, source.get('role'), source.get('field'), source.get('value'), owner)
+                conditions.append((identity, _render_condition(resolved, clause)))
             else:
                 body = render_text(resolved, clause.text, list(clause.refs), field='semantic_contract.body', max_len=6000)
                 entries.append((clause, body))
@@ -657,7 +670,7 @@ def append_contract(resolved, contract, sections, section_keys, narrated, sectio
         lines = compose_delivery_lines(resolved, block, entries)
         if conditions:
             lines.insert(0, ('공통 계산 입력 조건은 ' if block.common else '계산 입력 조건은 ')
-                         + ', '.join(dict.fromkeys(conditions)) + '입니다.')
+                         + ', '.join(dict.fromkeys(text for _, text in conditions)) + '입니다.')
         if not lines:
             continue
         if common_result:
@@ -678,7 +691,8 @@ def append_contract(resolved, contract, sections, section_keys, narrated, sectio
         body = '\n'.join(lines)
         if len(body) > 24000 or len(keys) > 80:
             raise ValueError('SEMANTIC_CONTRACT_SECTION_LIMIT')
-        target = _section_target(resolved, block, sections, section_keys, keys, body)
+        target = (None if counts[group_key(block)] > 1 else
+                  _section_target(resolved, block, sections, section_keys, keys, body))
         if target is not None and block.scope and block.scope[3] is not None and sections[target]['title'] != block.title:
             # The model's generic heading is not a proof of branch identity.
             # Make the added subparagraph explicitly owned instead of creating
@@ -687,7 +701,18 @@ def append_contract(resolved, contract, sections, section_keys, narrated, sectio
             if len(sections[target]['body']) + len(body) + 2 > 24000:
                 target = None
         if target is None:
+            if not block.common and block.tool in RULES:
+                primary_text = ''
+                if (counts[group_key(block)] > 1 and conditions and len(block.primary) == 1
+                        and block.primary[0] in keys
+                        and not any(block.primary[0] in c.result_refs for c, _ in entries)):
+                    key = block.primary[0]
+                    primary_text = render_text(resolved, token(key), [key],
+                                               field='semantic_contract.body', max_len=6000)
+                generated[len(sections)] = DisplayBlock(block, body, tuple(conditions), tuple(entries), primary_text)
             sections.append({'title': block.title, 'body': body, **section_refs(resolved, keys)})
+            if block.tool == 'exact_lookup':
+                lookups.append(sections[-1])
             section_keys.append(keys)
         else:
             merged = list(unique((*section_keys[target], *keys)))
@@ -696,6 +721,9 @@ def append_contract(resolved, contract, sections, section_keys, narrated, sectio
             section_keys[target] = merged
         appended.extend(keys)
         delivered += block_delivered
+    distinguish_headings(lookups)
+    if len(generated) > 1:
+        compact_calculations(resolved, sections, section_keys, generated, section_refs, compose_delivery_lines)
     resolved.semantic_delivery = {'server_rendered': delivered, 'already_present': already_present,
                                   'total': delivered + already_present, 'by_role': dict(role_counts)}
     if any(relation_delivery.values()):

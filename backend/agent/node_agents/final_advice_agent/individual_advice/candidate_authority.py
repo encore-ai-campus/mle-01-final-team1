@@ -63,6 +63,7 @@ def append_candidate_sections(resolved, sections, section_refs, resolve_token, d
         return
     labels = {s['id']: s['label'] for s in resolved.scenarios}
     observed_keys = declared_keys if visible_keys is None else visible_keys
+    rosters = []
     for group in authoritative_groups(resolved):
         candidates = group['candidates']
         keys = [c['ref'] for c in candidates]
@@ -73,13 +74,20 @@ def append_candidate_sections(resolved, sections, section_refs, resolve_token, d
         # The original resolver bounds total refs; every candidate is retained.
         for start in range(0, len(candidates), 32):
             batch = candidates[start:start + 32]
-            body = ['조회 자료에서 확인한 후보를 반환 순서대로 정리했습니다. 전체 전략의 순위는 아닙니다. '
-                    '실제 개인별 자격, 현재 운영·판매·모집 여부와 혜택 적용은 공식 안내에서 확인해 주세요.']
+            body = []
+            if not rosters:
+                body.append('각 목록은 조회 순서이며 전체 전략의 순위가 아닙니다. '
+                            '실제 개인별 자격, 현재 운영·판매·모집 여부와 혜택 적용은 공식 안내에서 확인해 주세요.')
             for c in batch:
                 item = resolved.items[c['ref']]
                 body.append('- ' + resolve_token(item) + ': ' + _candidate_status_sentence(item['context']))
             title = '조회 후보 목록'
+            agent = resolved.items[batch[0]['ref']]['internal'].get('agent')
+            title += {'product': ' · 금융상품', 'policy': ' · 정책'}.get(agent, '')
             label = labels.get(group['scenario_id'])
             if isinstance(label, str) and 0 < len(label) <= 120 and not any(ch in label for ch in '<>\n\r'):
                 title += ' · ' + label
-            sections.append({'title': title, 'body': '\n'.join(body), **section_refs(resolved, [c['ref'] for c in batch])})
+            rosters.append({'title': title, 'body': '\n'.join(body), **section_refs(resolved, [c['ref'] for c in batch])})
+    from ..tools.section_presentation import distinguish_headings
+    distinguish_headings(rosters)
+    sections.extend(rosters)
