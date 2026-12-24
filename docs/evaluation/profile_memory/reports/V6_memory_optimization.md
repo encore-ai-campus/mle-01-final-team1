@@ -45,7 +45,7 @@ git rev-parse --short HEAD
 git apply --check .\profile_memory_v6.patch
 git apply .\profile_memory_v6.patch
 git diff --check
-git add backend/agent/profile/scoped_memory_adapter.py backend/tests/test_scoped_memory_adapter.py docs/evaluation/profile_memory_performance_v6.md docs/evaluation/evidence/profile_memory_v6
+git add backend/agent/profile/scoped_memory_adapter.py backend/tests/test_scoped_memory_adapter.py docs/evaluation/profile_memory/reports/V6_memory_optimization.md docs/evaluation/profile_memory/evidence/v6
 git diff --cached --stat
 git commit -m "profile: reuse identical scoped memory searches"
 ```

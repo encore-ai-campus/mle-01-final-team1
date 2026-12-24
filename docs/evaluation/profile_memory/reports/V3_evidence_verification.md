@@ -118,4 +118,4 @@ V3는 규칙 기반 추출기가 만들지 못한 LLM 후보에 독립 근거 �
 
 ## 8. PR 및 형상 관리
 
-`evidence/profile_memory_v3/final_summary.json`은 비식별 집계와 FP 경로 요약, 원본 결과 SHA256만 포함한다. 독립 입력/정답/Private 출력·개인 경로를 넣지 않는다. `PR_DRAFT.md`와 `APPLY_AND_COMMIT.md`에 제목/본문 및 변경 파일 중심 명령을 제공한다. 원본 경로는 쓰기 제한이 있어 이 문서·증빙만 전달하며 원본 운영 코드는 그대로 두었다.
+`../evidence/v3/final_summary.json`은 비식별 집계와 FP 경로 요약, 원본 결과 SHA256만 포함한다. 독립 입력/정답/Private 출력·개인 경로를 넣지 않는다. `PR_DRAFT.md`와 `APPLY_AND_COMMIT.md`에 제목/본문 및 변경 파일 중심 명령을 제공한다. 원본 경로는 쓰기 제한이 있어 이 문서·증빙만 전달하며 원본 운영 코드는 그대로 두었다.

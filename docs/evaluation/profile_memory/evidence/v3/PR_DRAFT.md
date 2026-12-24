@@ -20,4 +20,4 @@ Known issue: 양쪽 Usable FP1건은 같은 근사 나이의 확정 활용입니
 
 검증 이력: 핵심 테스트384개(신규48개) 통과, 기존52 Fixture/critical443 동일·신규회귀0, 근거 주입 오승인0/24, 금지 가짜 저장0/680 유지. 가짜 저장은 수작업 자극 구성요소이고 실제 DB/E2E 저장은 미검증입니다. 최종 분석 단계에서는 Live/전체 테스트를 재실행하지 않았습니다.
 
-운영5파일·테스트1파일과 문서/비식별 집계만 반영합니다. Supervisor·Memory·Scope 정책과 평가기·정답은 변경하지 않습니다. 독립 원문/정답/Private 결과, 환경파일, 개인 경로, profile_check.txt는 제외합니다. 상세 근거는 docs/evaluation/profile_memory_performance_v3.md에 있습니다.
+운영5파일·테스트1파일과 문서/비식별 집계만 반영합니다. Supervisor·Memory·Scope 정책과 평가기·정답은 변경하지 않습니다. 독립 원문/정답/Private 결과, 환경파일, 개인 경로, profile_check.txt는 제외합니다. 상세 근거는 docs/evaluation/profile_memory/reports/V3_evidence_verification.md에 있습니다.

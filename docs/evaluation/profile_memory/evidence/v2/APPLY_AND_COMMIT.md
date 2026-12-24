@@ -12,7 +12,7 @@ $tag = Get-Date -Format 'yyyyMMdd_HHmmss_fff'
 $bundle = Join-Path $env:TEMP "profile_v2_docs_$tag"
 $zip = Join-Path $env:USERPROFILE 'Downloads\profile_memory_v2_closeout_docs.zip'
 Expand-Archive -LiteralPath $zip -DestinationPath $bundle
-$evidenceRel = 'docs/evaluation/evidence/profile_memory_v2'
+$evidenceRel = 'docs/evaluation/profile_memory/evidence/v2'
 $evidence = Join-Path $bundle $evidenceRel
 $manifest = Get-Content -LiteralPath (Join-Path $evidence 'DELIVERY_MANIFEST.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 foreach ($entry in $manifest.files) {
@@ -35,11 +35,11 @@ foreach ($file in $files) {
     $target = Join-Path $repoRoot $relative
     if (Test-Path -LiteralPath $target) {
         $same = (Get-FileHash -LiteralPath $file.FullName).Hash -eq (Get-FileHash -LiteralPath $target).Hash
-        if (-not $same -and $relative -ne 'docs/evaluation/profile_memory_performance_v2.md') { throw "Existing evidence differs: $relative" }
+        if (-not $same -and $relative -ne 'docs/evaluation/profile_memory/reports/V2_extraction_accuracy.md') { throw "Existing evidence differs: $relative" }
     }
 }
-$oldReport = Join-Path $repoRoot 'docs/evaluation/profile_memory_performance_v2.md'
-if (Test-Path -LiteralPath $oldReport) { Copy-Item -LiteralPath $oldReport -Destination (Join-Path $backup 'profile_memory_performance_v2.md') }
+$oldReport = Join-Path $repoRoot 'docs/evaluation/profile_memory/reports/V2_extraction_accuracy.md'
+if (Test-Path -LiteralPath $oldReport) { Copy-Item -LiteralPath $oldReport -Destination (Join-Path $backup 'V2_extraction_accuracy.md') }
 foreach ($file in $files) {
     $relative = $file.FullName.Substring($bundle.Length).TrimStart('')
     $target = Join-Path $repoRoot $relative
@@ -114,7 +114,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Staged content verification failed; do not com
 git diff --cached --check
 if ($LASTEXITCODE -ne 0) { throw 'Whitespace check failed' }
 git diff --cached --stat
-git diff --cached -- docs/evaluation/profile_memory_performance_v2.md
+git diff --cached -- docs/evaluation/profile_memory/reports/V2_extraction_accuracy.md
 ```
 
 위 검사 코드 자체에는 탐지 패턴만 있다. 최종 whitelist와 해시가 독립 원문/정답 및 Private 파일의 포함을 막는다. 일반적인 패턴 검사만으로 모든 비밀정보의 부재를 수학적으로 보장하는 것은 아니다. 반드시 실제 staged diff도 검토한다.

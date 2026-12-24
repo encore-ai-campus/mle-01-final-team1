@@ -22,4 +22,4 @@ feat(profile): 자연어 추출·근거 검증 개선 및 V2 평가 증빙 정�
 
 독립 Live는 A1/B1 한 쌍만 유효합니다. A2가 FallbackAPIError로 중단돼 전부 제외했고 B2/A3/B3는 실행하지 않았습니다. 세부 API 오류 원인은 기록상 미확인입니다. 기존 repeat=3 정확도는 첫 실행 기준이며 호출/토큰/시간은 전 반복입니다. Scope를 포함한 기존4축 지표는 유지하고 모델3축과 scope 차이를 별도 보고했습니다.
 
-변경 파일은 운영7·테스트6이며 상세 근거와 비용 증가, 일반화 한계는 `docs/evaluation/profile_memory_performance_v2.md` 및 `docs/evaluation/evidence/profile_memory_v2/`에 있습니다. 원본 테스트63개 통과 주장은 실행 로그 미확보로 별도 표시했습니다.
+변경 파일은 운영7·테스트6이며 상세 근거와 비용 증가, 일반화 한계는 `docs/evaluation/profile_memory/reports/V2_extraction_accuracy.md` 및 `docs/evaluation/profile_memory/evidence/v2/`에 있습니다. 원본 테스트63개 통과 주장은 실행 로그 미확보로 별도 표시했습니다.

@@ -8,8 +8,8 @@ if ((git branch --show-current).Trim() -ne 'jo/profile-memory-evidence') { throw
 $stamp = Get-Date -Format 'yyyyMMdd_HHmmss_fff'
 $delivery = Join-Path $env:TEMP "profile_v3_final_docs_$stamp"
 Expand-Archive -LiteralPath (Join-Path $env:USERPROFILE 'Downloads/profile_memory_v3_final_docs.zip') -DestinationPath $delivery
-$reportRel = 'docs/evaluation/profile_memory_performance_v3.md'
-$evidenceRel = 'docs/evaluation/evidence/profile_memory_v3'
+$reportRel = 'docs/evaluation/profile_memory/reports/V3_evidence_verification.md'
+$evidenceRel = 'docs/evaluation/profile_memory/evidence/v3'
 $docs = @($reportRel,"$evidenceRel/final_summary.json","$evidenceRel/PR_DRAFT.md","$evidenceRel/APPLY_AND_COMMIT.md")
 foreach ($relative in $docs) {
     $target = Join-Path $project $relative
@@ -19,7 +19,7 @@ $oldReport = Join-Path $project $reportRel
 if (Test-Path -LiteralPath $oldReport) {
     $backup = Join-Path $env:LOCALAPPDATA "FinY/doc_backups/$stamp"
     New-Item -ItemType Directory -Path $backup -Force | Out-Null
-    Copy-Item -LiteralPath $oldReport -Destination (Join-Path $backup 'profile_memory_performance_v3.md')
+    Copy-Item -LiteralPath $oldReport -Destination (Join-Path $backup 'V3_evidence_verification.md')
 }
 foreach ($relative in $docs) {
     $target = Join-Path $project $relative
