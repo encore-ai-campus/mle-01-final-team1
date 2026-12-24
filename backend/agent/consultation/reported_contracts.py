@@ -6,7 +6,7 @@ import re
 
 # Commas and decimal dots between digits are not clause separators.
 _CLAUSE = re.compile(r'(?<!\d)[,.]|[,.](?!\d)|[!?;。！？\n]|(?:그리고|또한)\s+')
-_ACTUAL = re.compile(r'가입\s*(?:했|해\s*있|해\s*둔|해서|되어|돼|중|한\s*상태)|(?:지금|현재|기존에?)\s*가입한|납입\s*(?:중|하고\s*있)|납입해\s*(?:서|왔|오)|째\s*(?:납입|넣|붓)|'
+_ACTUAL = re.compile(r'가입\s*(?:했|해\s*있|해\s*둔|해서|되어|돼|중(?!\s*(?:어느|어떤|뭐|뭘|무엇|하나|한\s*쪽))|한\s*상태)|(?:지금|현재|기존에?)\s*가입한|납입\s*(?:중|하고\s*있)|납입해\s*(?:서|왔|오)|째\s*(?:납입|넣|붓)|'
                      r'납입\s*했(?!었|던|다면|을)|(?:넣|부|납입한|가입한)\s*(?:은\s*)?지\s*\d|(?:넣어|부어)\s*(?:서|왔)|(?:개월|년)\s*(?:째\s*)?납입(?!\s*(?:할|하려|예정|가능|하면))|들고\s*있|넣고\s*있|붓고\s*있|받(?:았|고\s*있)|수령\s*(?:했|중)|수혜\s*중|이용\s*중|상환\s*중|예치\s*중')
 _CURRENT = {
     'savings': r'가입\s*중|가입해\s*있|가입되어\s*있|가입돼\s*있|납입\s*중|납입하고\s*있|넣고\s*있|붓고\s*있|유지\s*중|들고\s*있',
@@ -47,6 +47,52 @@ _SENTENCE = re.compile(r'(?:(?<=[!?。\n])|(?<=\.)(?!\d))\s*|(?<=요)\s+(?=[가-
 _CONTRACT_CUE = re.compile(r'계약|만기|약정|짜리|금리|이율|납입|원금|가입|넣|붓')
 
 
+# "이건 그대로 두고 …": what follows in this sentence is not the existing contract.
+_KEPT_THEN = re.compile(r'(?:그대로\s*(?:두고|두면서|놔두고|유지하고(?!\s*싶)|유지하면서|유지한\s*채|가져가면서|가져가고)|(?:계속\s*)?유지하(?:면서|고(?!\s*(?:싶|있)))|유지한\s*채)')
+# A wish to open one more saving, whichever word order it is written in.
+_NEW_WISH = re.compile(r'(?:하나|한\s*개)\s*(?:더|추가)|추가로|별도로|따로|새로|(?:들고|가입하고|넣고|붓고|만들고|시작하고|추가하고)\s*싶|(?:들|가입하|넣으|부으|만들)려고|(?:들|가입할|넣을|부을)\s*(?:까|예정|계획|생각)')
+_ACTUAL_THEN = re.compile(r'있(?:는데|고|으며|지만|어서|는\s*상태에서)\s*,?')
+
+
+def _owned_from(sentence,marker):
+    """"월 25만원씩 12개월 넣을 새 적금": the terms before the marker are the new saving's."""
+    breaks=[m.end() for m in re.finditer(r'(?<!\d)[,;]|[,;](?!\d)',sentence[:marker])]
+    breaks+=[m.end() for m in _ACTUAL_THEN.finditer(sentence[:marker])]
+    start=max(breaks,default=0);owned=sentence[start:marker]
+    if (re.search(r'(?:매달|매월|월)\s*\d',owned) and not _ACTUAL.search(owned)
+            and not re.search(r'적금|예금|대출|계약|해지|기존|유지|약정|째',owned)):return start
+    return marker
+
+
+def _new_scope_start(sentence):
+    """Where this sentence stops describing the current contract, or None."""
+    starts=[_owned_from(sentence,m.start()) for m in (_NEW_SCOPE.search(sentence),) if m]
+    starts+=[m.end() for m in (_KEPT_THEN.search(sentence),) if m]
+    wish=_NEW_WISH.search(sentence)
+    if wish:
+        actual=_ACTUAL.search(sentence)
+        if not actual:starts.append(0)
+        else:
+            then=[m.end() for m in _ACTUAL_THEN.finditer(sentence) if actual.start()<=m.start()<wish.start()]
+            if then:starts.append(then[-1])
+    return min(starts) if starts else None
+
+
+def new_savings_text(text):
+    """The part that asks for one more saving next to a kept current contract.
+
+    Empty unless the text states a current contract and a separate wish, so the
+    amounts of one are never read as the other's.
+    """
+    if not has_existing_statement(text):return ''
+    parts=[];wished=False
+    for sentence in (s for s in _SENTENCE.split(text) if s and s.strip()):
+        start=_new_scope_start(sentence)
+        if start is not None:
+            parts.append(sentence[start:]);wished=wished or bool(_NEW_WISH.search(sentence) or _NEW_SCOPE.search(sentence))
+    return ' '.join(p.strip() for p in parts if p.strip()) if wished else ''
+
+
 def existing_contract_text(text):
     """Do not infer existing terms from a proposed new contract or future horizon.
 
@@ -56,12 +102,13 @@ def existing_contract_text(text):
     contract restated after the new request). An existing statement is required.
     """
     if not isinstance(text,str):return ''
-    if not _NEW_SCOPE.search(text):return text
+    sentences=[s for s in _SENTENCE.split(text) if s and s.strip()]
+    if all(_new_scope_start(s) is None for s in sentences):return text
     kept=[];seen_new=False
-    for sentence in (s for s in _SENTENCE.split(text) if s and s.strip()):
-        boundary=_NEW_SCOPE.search(sentence)
-        if boundary:
-            if not seen_new:kept.append(sentence[:boundary.start()])
+    for sentence in sentences:
+        boundary=_new_scope_start(sentence)
+        if boundary is not None:
+            if not seen_new:kept.append(sentence[:boundary])
             seen_new=True
         elif not seen_new or _CONTRACT_CUE.search(sentence):kept.append(sentence)
     old=' '.join(x.strip() for x in kept if x.strip())

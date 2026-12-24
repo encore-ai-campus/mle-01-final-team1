@@ -63,7 +63,8 @@ RULES = {
     'calculate_deposit_maturity': Rule(('net_maturity_krw', 'gross_maturity_krw'), ('net_interest_krw', 'gross_interest_krw'), (
         m('maturity_principal_interest', '만기액과 그 안에 포함된 이자는 별개 지표입니다. 원금을 만기액에 다시 더하지 않습니다.', outputs=('net_maturity_krw', 'gross_maturity_krw')), CONTRACT_RATE, GROSS_RECEIPT),
         ('term_months', 'annual_rate_pct')),
-    'calculate_savings_maturity': Rule(('net_maturity_krw', 'gross_maturity_krw'), ('net_interest_krw', 'gross_interest_krw'), (
+    # The principal is what the user pays in; without it the interest has no base.
+    'calculate_savings_maturity': Rule(('net_maturity_krw', 'gross_maturity_krw'), ('net_interest_krw', 'gross_interest_krw', 'principal_krw'), (
         m('maturity_principal_interest', '만기액에는 납입 원금과 계산된 이자가 포함됩니다. 이자를 만기액에 중복 합산하지 않습니다.', outputs=('net_maturity_krw', 'gross_maturity_krw')), CONTRACT_RATE, GROSS_RECEIPT),
         ('term_months', 'monthly_contribution_krw', 'annual_rate_pct')),
     'calculate_loan_schedule': Rule(('first_month_payment_krw', 'last_month_payment_krw', 'max_payment_krw'), ('total_interest_krw', 'total_payment_krw'), (
@@ -77,6 +78,11 @@ RULES = {
           outputs=('estimated_refund_krw',), inputs=('assumed_early_termination_rate_pct', 'paid_months')),
         m('termination_estimate_limit', '실제 환급액은 약관과 세금, 수수료에 따라 달라집니다.', role='limitation')),
         ('monthly_contribution_krw', 'paid_months', 'assumed_early_termination_rate_pct')),
+    'calculate_switch_break_even_rate': Rule(('break_even_rate_pct', 'refund_krw'), (), (
+        m('switch_break_even', '손익분기 금리는 해지 환급금을 다시 예치하고 같은 월 납입액을 새로 넣을 때, 계약을 유지한 결과와 같아지는 금리입니다. 해지 환급금은 가정한 중도해지 이율로 계산했습니다.',
+          outputs=('break_even_rate_pct', 'refund_krw'), inputs=('assumed_early_termination_rate_pct',)),
+        m('termination_estimate_limit', '실제 환급액은 약관과 세금, 수수료에 따라 달라집니다.', role='limitation')),
+        ('monthly_contribution_krw', 'elapsed_months', 'annual_rate_pct', 'assumed_early_termination_rate_pct')),
     'calculate_early_termination': Rule(('refund_krw',), ('net_gain_or_loss_krw',), (
         m('termination_definition', '해지 환급금은 입력된 정산액에서 해당 비용·환수액을 차감한 결과입니다. 원금 대비 손익과 실제 받을 정산액은 별개입니다.', outputs=('refund_krw',), inputs=('confirmed_refund_krw', 'fees_krw', 'clawback_krw')),
         m('termination_execution', '이 계산은 실제 해지 실행이나 금융기관의 최종 정산 완료를 의미하지 않습니다.', role='limitation'))),

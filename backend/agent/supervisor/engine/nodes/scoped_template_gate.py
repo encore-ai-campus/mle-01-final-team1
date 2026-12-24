@@ -12,7 +12,8 @@ from agent.consultation.scope import registry_for, roadmap_ready, roadmap_values
 
 # Keeping the existing contract unchanged, in the ways users say it.
 KEEP_INTENT=(r'계속\s*유지|그대로\s*(?:유지|두|둘|놔)|유지하고\s*싶|유지할\s*(?:거|예정|계획)|유지하면서|해지\s*하지|변경\s*하지'
-             r'|(?:해지|해약)할\s*(?:생각|계획)(?:은|이)?\s*없')
+             r'|그대로\s*(?:가져|들고|납입|넣)|안\s*깨고|깨지\s*않|건드리지\s*않'
+             r'|(?:해지|해약)(?:를|은|는)?\s*(?:하지|하진|안\s*하|할\s*(?:생각|계획|마음)(?:은|이|도)?\s*없)')
 
 
 def _row(reg, ref):

@@ -117,6 +117,75 @@ LEFT = '월세로 계속 살 때는 정책 "청년월세 특별지원"의 신청
 RIGHT = '전세로 옮길 때는 상품 "청년전용 버팀목전세자금대출"의 가입조건도 알려줘.'
 
 
+NEW_DEPOSIT = '이번에는 예금을 추천받고 싶어. 여윳돈 1,000만원 중 비상금 300만원은 남기고 6개월 동안 넣을 거야.'
+SAVED = {'template_ids': ['saving_recommendation'], 'objective': '적금 추천', 'scenarios': []}
+
+
+def _after_savings(q, saving_scope, deposit_scope, kind='new'):
+    ids = ['saving_recommendation', 'deposit_allocation']
+    slots = {ids[0]: row(ids[0], scope=saving_scope), ids[1]: row(ids[1], scope=deposit_scope)}
+    evidence = Source(q).full_scope()
+    return invoke(q, selection(*ids), *[extraction(slots, continuity={'kind': kind, 'scenario_id': '', 'evidence': evidence})] * 2,
+                  active=SAVED)
+
+
+@pytest.mark.parametrize('scope', [span(), span(0, 13)])
+def test_new_consultation_does_not_repeat_the_previous_purpose(scope):
+    route, _, _ = _after_savings(NEW_DEPOSIT, scope, Source(NEW_DEPOSIT).full_scope())
+    assert [s.template_id for s in route.selections] == ['deposit_allocation']
+
+
+def test_previous_purpose_stays_when_it_is_asked_for_again():
+    q = '이번에는 매달 20만원씩 넣을 적금을 추천해줘. 여윳돈 500만원은 예금으로 추천해줘.'
+    first, second = '이번에는 매달 20만원씩 넣을 적금을 추천해줘.', '여윳돈 500만원은 예금으로 추천해줘.'
+    route, _, _ = _after_savings(q, bounds(q, first), bounds(q, second))
+    assert [s.template_id for s in route.selections] == ['saving_recommendation', 'deposit_allocation']
+
+
+@pytest.mark.parametrize('scope', [span(), span(0, 13)])
+def test_adding_another_amount_request_does_not_drag_the_previous_one_along(scope):
+    route, _, _ = _after_savings(NEW_DEPOSIT, scope, Source(NEW_DEPOSIT).full_scope(), kind='extend')
+    assert [s.template_id for s in route.selections] == ['deposit_allocation']
+    assert route.continuity['kind'] == 'new'
+
+
+def test_public_facts_can_still_extend_the_previous_consultation():
+    q = '여기에 내게 맞는 청년 지원 정책도 같이 찾아줘.'
+    ids = ['saving_recommendation', 'policy_eligibility']
+    full = Source(q).full_scope()
+    raw = extraction({tid: row(tid, scope=full) for tid in ids}, continuity={'kind': 'extend', 'scenario_id': '', 'evidence': full})
+    route, _, _ = invoke(q, selection(*ids), raw, active=SAVED)
+    assert [s.template_id for s in route.selections] == ids and route.continuity['kind'] == 'extend'
+
+
+SWITCHED = '적금 말고 예금으로 볼래. 통장에 1,200만원 있고 200만원은 비상금으로 둘 거야. 기간은 12개월.'
+
+
+@pytest.mark.parametrize('ids', [['deposit_allocation'], ['saving_recommendation', 'deposit_allocation']])
+def test_replacing_the_purpose_is_a_new_consultation(ids):
+    full = Source(SWITCHED).full_scope()
+    slots = {tid: row(tid, scope=full) if len(ids) > 1 else row(tid) for tid in ids}
+    raw = extraction(slots, continuity={'kind': 'revise', 'scenario_id': '', 'evidence': full})
+    route, _, _ = invoke(SWITCHED, selection(*ids), raw, active=SAVED)
+    assert [s.template_id for s in route.selections] == ['deposit_allocation']
+    assert route.continuity['kind'] == 'new'
+
+
+def test_changing_a_condition_stays_a_revision():
+    q = '기간을 12개월로 바꿔서 다시 추천해줘'
+    tid = 'saving_recommendation'
+    raw = extraction({tid: row(tid)}, continuity={'kind': 'revise', 'scenario_id': '', 'evidence': Source(q).full_scope()})
+    route, _, _ = invoke(q, selection(tid), raw, active=SAVED)
+    assert route.continuity['kind'] == 'revise'
+
+
+def test_optional_history_without_a_past_consultation_reads_no_memory():
+    q = '이번에는 적금의 가입조건을 알려줘. 설명은 자세히 해줘.'
+    tid = 'product_lookup'
+    route, _, _ = invoke(q, selection(tid), extraction({tid: row(tid, kind='historical_optional', evidence=bounds(q, '이번에는'))}))
+    assert route.selections[0].reference == '' and route.selections[0].memory_policy == 'none'
+
+
 def test_multiple_branch_scopes_restored_without_model_quotes():
     q = CORE + '  ' + LEFT + '\n' + RIGHT
     ids = ['housing_cost_comparison', 'policy_facts_lookup', 'product_facts_lookup']
@@ -197,8 +266,23 @@ def test_bad_enrichment_never_publishes_route(bad):
         value['memory_policy'] = 'required'
     else:
         value['reference'] = {'kind': 'historical_required', 'evidence': Source(q).full_scope()}
+    # A word index outside the question is asked once more; a second slip is refused.
+    again = [raw] if bad == 'bad_span' else []
     with pytest.raises(ContractError):
-        invoke(q, selection(tid), raw)
+        invoke(q, selection(tid), raw, *again)
+
+
+def test_evidence_index_slip_is_asked_once_more():
+    q = '하나은행 미래적금의 가입조건을 알려줘.'
+    tid = 'product_lookup'
+    info = {**empty_slots(tid), 'targets': [{'domain': 'product', 'name': '미래적금', 'institution_name': '하나은행'}]}
+    good = extraction({tid: row(tid, info=info)})
+    slip = deepcopy(good)
+    slip['memory_opt_out'] = span(0, 999)
+    route, model, transport = invoke(q, selection(tid), slip, good)
+    assert route.selections[0].info['targets'][0]['name'] == '미래적금' and route.memory_opt_out == ''
+    assert model.attempts == 3 and model.extraction_observation['evidence_retried'] is True
+    assert [p['text']['format']['name'] for p in transport.calls] == ['supervisor_primary'] + ['supervisor_extraction'] * 2
 
 
 def test_primary_rejects_extraction_and_unknown_ids():
@@ -218,7 +302,7 @@ def test_scope_and_optout_bounds():
     bad = deepcopy(result)
     bad['memory_opt_out'] = span(-1, 0)
     with pytest.raises(ContractError):
-        invoke(q, selection(tid), bad)
+        invoke(q, selection(tid), bad, bad)
 
 
 def test_schema_numeric_and_policy_catalog_slots():

@@ -4,6 +4,8 @@ Writes the server-owned record read by agent.consultation.template_inputs.
 Combinations that cannot be proven independent keep their existing block.
 """
 from copy import deepcopy
+from dataclasses import replace
+import re
 
 from agent.consultation.clarification import derive_deposit
 from agent.consultation.template_inputs import KEY, question_scopes, record_for
@@ -27,6 +29,44 @@ def independent(selection):
         return False
     spans = sorted((question.index(c.quote), len(c.quote)) for c in monetary)
     return all(start + size <= following for (start, size), (following, _) in zip(spans, spans[1:]))
+
+
+_OWN_WORDS = {
+    'saving_recommendation': re.compile(r'적금|매달|매월|한\s*달에|(?<![가-힣])월(?=\s*\d)|\d\s*[가-힣]*원\s*씩'),
+    'deposit_allocation': re.compile(r'예금|예치|비상금|현금|여[윳유]\s*돈|목돈|통장|보유\s*자금'),
+}
+_BOUNDARY = re.compile(r'(?<!\d)[,.]|[,.](?!\d)|[;\n]')
+
+
+def separate_quotes(selections, question):
+    """Give a savings and a deposit request their own part of one question.
+
+    The router sometimes quotes the whole sentence for both, which leaves no
+    owner for each amount and period. The parts are cut only where every word
+    of one request precedes every word of the other and no number is in between.
+    """
+    pair = [c for c in selections if c.template_id in _OWN_WORDS]
+    if len(pair) != 2 or pair[0].template_id == pair[1].template_id:
+        return selections
+    spans = [(question.index(c.quote), question.index(c.quote) + len(c.quote)) if question.count(c.quote) == 1 else None
+             for c in pair]
+    if None not in spans and (spans[0][1] <= spans[1][0] or spans[1][1] <= spans[0][0]):
+        return selections
+    words = {c.template_id: [m.span() for m in _OWN_WORDS[c.template_id].finditer(question)] for c in pair}
+    if not all(words.values()):
+        return selections
+    first, second = sorted(words, key=lambda tid: words[tid][0][0])
+    end, start = max(e for _, e in words[first]), words[second][0][0]
+    if end > start:
+        return selections
+    marks = [m.end() for m in _BOUNDARY.finditer(question, end, start)]
+    cut = marks[-1] if marks else start
+    if re.search(r'\d', question[cut:start]) or (not marks and re.search(r'\d', question[end:start])):
+        return selections
+    parts = {first: question[:cut].strip(' ,'), second: question[cut:].strip()}
+    if any(not part or question.count(part) != 1 for part in parts.values()):
+        return selections
+    return tuple(replace(c, quote=parts[c.template_id]) if c.template_id in parts else c for c in selections)
 
 
 def overlapping_fields(request):

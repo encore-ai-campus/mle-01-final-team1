@@ -71,9 +71,10 @@ def capture_active(result):
     if not isinstance(result,dict): return None
     advice=result.get('final_advice') or {}; plan=result.get('execution_plan') or {}
     if (advice.get('validation')!='passed' or not isinstance(advice.get('advice_id'),str) or not advice['advice_id']
-            or not plan.get('tasks') or result.get('phase') in {'waiting_for_user','failed'}
-            or any(q.get('status')=='pending' for q in result.get('pending_input') or [])):
+            or not plan.get('tasks') or result.get('phase') in {'waiting_for_user','failed'}):
         return None
+    # An optional question left next to a delivered answer blocks nothing: the
+    # next message is a new turn, so it still needs this reference.
     report=result.get('workflow_report') or {}; gate=report.get('template_gate') or {}
     ids=_ids(gate.get('continuity_template_ids'))
     if not ids: return None
@@ -161,10 +162,34 @@ def prior_rows(snapshot, request, relation, current, validator):
         if (fact.get('source')!='user_reported' or not isinstance(fact.get('source_turn_id'),str)
                 or not fact['source_turn_id'] or not isinstance(fact.get('quote'),str) or not fact['quote']):continue
         try:
-            if validator.validate_value(key[1],fact.get('value'))!=fact.get('value'):continue
+            if validator is not None and validator.validate_value(key[1],fact.get('value'))!=fact.get('value'):continue
         except (ValueError,TypeError,KeyError):continue
         rows[key]=deepcopy(fact)
     return rows
+
+
+def apply_followup_changes(snapshot, request, relation, source, text):
+    """Put values changed by this follow-up into the current turn's facts.
+
+    Runs before Profile, so a replaced value can never be confirmed from the
+    snapshot. Returns (source, held); held keys must be asked, not inherited.
+    """
+    from agent.supervisor.context.continuity.changes import followup_changes
+    turn = source['turn_id']
+    prior = prior_rows(snapshot, request, relation, {}, None)
+    if not prior:
+        return source, frozenset()
+    by_field = {field: (scope, field) for scope, field in prior}
+    changed, held = followup_changes(text, set(by_field))
+    if not changed and not held:
+        return source, frozenset()
+    source = {**source, 'consultation_context': deepcopy(source.get('consultation_context') or {})}
+    facts = source['consultation_context'].setdefault('facts', {})
+    for field in held:
+        facts.pop(field, None)
+    for field, (value, quote) in changed.items():
+        facts[field] = {'value': value, 'source': 'user_reported', 'quote': quote, 'source_turn_id': turn}
+    return source, frozenset(by_field[field] for field in held)
 
 
 def _literal(value, quote, limit=200):

@@ -70,12 +70,20 @@ class ScopedExtractionError(ValueError):
     """Invalid scoped extraction contract."""
 
 
+def _written(value, text):
+    """Matches of one quoted value as a whole amount or period."""
+    for pattern, _ in KINDS.values():
+        if pattern.fullmatch(value):
+            return [m for m in pattern.finditer(text) if m[0] == value]
+    return list(re.finditer(re.escape(value), text))
+
+
 def build_scoped_request(converted, observations):
     """List open requested fields that still have an unused literal value."""
 
     targets, quotes = scoped_targets(converted)
     known = {information_key(item) for item in observations}
-    used = {item["quote"] for item in observations if item.get("quote")}
+    used = [item["quote"] for item in observations if item.get("quote")]
     text = converted["user_text"]
     open_fields = []
 
@@ -102,6 +110,13 @@ def build_scoped_request(converted, observations):
         )
     ]
 
+    # Compare positions, not digits: "5천만원" inside "1억 5천만원" is another amount.
+    taken = [
+        match.span()
+        for value in (*used, *personal)
+        for match in _written(value, text)
+    ]
+
     objectives = {
         item["scope"]: item["objective"] for item in converted["objectives"]
     }
@@ -115,8 +130,11 @@ def build_scoped_request(converted, observations):
         expressions = [
             value for value in expressions
             if parser(value) is not None
-            and text.count(value) == 1
-            and not any(value in item for item in (*used, *personal))
+            and len(places := [m for m in pattern.finditer(text) if m[0] == value]) == 1
+            and not any(
+                places[0].start() < end and start < places[0].end()
+                for start, end in taken
+            )
         ]
 
         if not expressions:

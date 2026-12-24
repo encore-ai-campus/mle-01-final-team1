@@ -15,7 +15,7 @@ from agent.supervisor.context.continuity.relation import FOLLOWUPS, relation_sch
 from agent.supervisor.planning.scenarios.registry import is_strategy
 from agent.supervisor.planning.tasks.calculation_catalog import CALCULATIONS, parse_calculation
 from agent.supervisor.planning.tasks.lookup_catalog import LOOKUPS, parse_lookup
-from agent.supervisor.planning.tasks.info_catalog import ASPECTS
+from agent.supervisor.planning.tasks.info_catalog import ASPECTS, INFO
 from agent.supervisor.planning.semantic.template_input_catalog import (
     extraction_model_view, selection_view, spec_for,
 )
@@ -220,6 +220,10 @@ def _ref(ref, source, scope):
     advice_cue = re.search(r'추천|상담|안내|알려|답변|제시|보여|말해|라고\s*했|라고\s*하', evidence)
     past_cue = has_historical_reference(evidence) or re.search(r'지난번|저번|예전|이전(?:에|의)?|과거|전에|지난\s*(?:주|달|해)|최근에', evidence)
     if not past_cue or not advice_cue:
+        if kind == 'historical_optional':
+            # "이번에는" names no past consultation. The request stands on its own,
+            # so no memory is read instead of refusing the whole answer.
+            return '', 'none'
         raise contract_error('STRUCTURED_HISTORICAL_EVIDENCE_REQUIRED', stage='extraction', field='reference.evidence')
     return evidence, 'required' if kind == 'historical_required' else 'if_relevant'
 
@@ -256,12 +260,44 @@ def _base(route, ids, catalog, question):
         'consultation_reality': 'unknown', 'reality_quote': '', 'memory_storage_opt_out': ''}
 
 
+# "적금 말고 예금으로": naming what is left behind does not ask for it.
+_LEFT_BEHIND = re.compile(r'[가-힣]+\s*(?:은|는)?\s*(?:말고|대신|아니라|빼고|그만)')
+_NEUTRAL = set(INFO) | set(LOOKUPS) | {'general', 'public_rate', 'policy_eligibility', 'policy_portfolio', 'product_eligibility'}
+
+
+def settle_relation(raw, ids, source, active):
+    """(relation kind, selected templates the current question does not ask for).
+
+    The router sees the previous consultation. It sometimes selects its purpose
+    again beside a new one, or calls a different purpose a revision of it. The
+    previous purpose continues only with evidence in the current question;
+    otherwise the turn is a new consultation, which inherits no earlier value.
+    """
+    relation = raw.get('continuity') if isinstance(raw, dict) else None
+    kind = relation.get('kind') if isinstance(relation, dict) else None
+    previous = set((active or {}).get('template_ids') or ())
+    added = [tid for tid in ids if tid not in previous]
+    if not added or kind not in FOLLOWUPS | {'new'}:
+        return kind, set()
+    from agent.supervisor.engine.execution.template_scopes import _OWN_WORDS
+    said = _LEFT_BEHIND.sub(' ', source.text)
+    # Public facts can accompany the earlier work; another amount-based request cannot.
+    replaces = kind != 'extend' or any(tid not in _NEUTRAL for tid in added)
+    carried = [tid for tid in ids if tid in previous]
+    dropped = {tid for tid in carried
+               if raw['slots'][tid].get('scope') == {'start': -1, 'end': -1}
+               or replaces and tid in _OWN_WORDS and not _OWN_WORDS[tid].search(said)}
+    return ('new' if len(dropped) == len(carried) else kind), dropped
+
+
 def apply_extraction(raw, route, ids, catalog, source, active):
     schema = extraction_schema(catalog, ids, source, route, active)
     _keys(raw, schema['required'], 'root')
     _keys(raw['slots'], ids, 'slots')
     first = _base(route, ids, catalog, source.text)
     scope_observation = {}
+    relation_kind, dropped = settle_relation(raw, ids, source, active)
+    first['selections'] = [row for row in first['selections'] if row['template_id'] not in dropped]
     for row in first['selections']:
         tid = row['template_id']
         value = raw['slots'][tid]
@@ -297,6 +333,8 @@ def apply_extraction(raw, route, ids, catalog, source, active):
         props = relation_schema(active)['properties']
         kind = _enum(rel['kind'], props['kind']['enum'], 'continuity.kind')
         sid = _enum(rel['scenario_id'], props['scenario_id']['enum'], 'continuity.scenario_id')
+        if relation_kind != kind:
+            kind, sid = relation_kind, ''
         first['continuity'] = {'kind': kind, 'scenario_id': sid,
                                'quote': source.span(rel['evidence'], optional=kind in {'new', 'clarify'}, field='continuity.evidence')}
         if kind in FOLLOWUPS and any(r['reference'] for r in first['selections']):
@@ -376,9 +414,19 @@ def run_structured(selector, turn, catalog, data, active):
         # content helps distinguish current vs historical purpose, never values.
         if data.get('recent'):
             payload['recent'] = data['recent']
-        result = selector._request(payload, EXTRACTION_INSTRUCTIONS + ('\n' + RELATION_GUIDANCE if active is not None else ''),
-                                   extraction_schema(catalog, ids, source, route, active), EXTRACTION)
-        first, scope_observation = apply_extraction(result, route, ids, catalog, source, active)
+        def extract(**kwargs):
+            result = selector._request(payload, EXTRACTION_INSTRUCTIONS + ('\n' + RELATION_GUIDANCE if active is not None else ''),
+                                       extraction_schema(catalog, ids, source, route, active), EXTRACTION, **kwargs)
+            return apply_extraction(result, route, ids, catalog, source, active)
+        try:
+            first, scope_observation = extract()
+        except ContractError as exc:
+            # A word index outside the question is a slip of the model, not a statement
+            # about the request. Ask once more; the same checks decide the second answer.
+            if not str(exc).startswith(('STRUCTURED_SOURCE_SPAN', 'STRUCTURED_SOURCE_SCOPE')):
+                raise
+            observation['evidence_retried'] = True
+            first, scope_observation = extract(repeat=True)
         observation['slots_validated'] = True
     # Full existing contract verification is mandatory. The old split_first
     # still handles literal branch proof and exact registry replacement dedupe.

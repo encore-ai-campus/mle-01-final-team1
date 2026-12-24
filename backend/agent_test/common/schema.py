@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 import os
+import re
 from pathlib import Path
 from datetime import date, datetime
 from decimal import Decimal
@@ -95,13 +96,22 @@ def _read_pair(folder):
     return read(folder / 'questions.json'), read(folder / 'answers.json')
 
 
-def load_cases(agent):
+def golden_folder(agent, golden_set=None):
+    """Canonical golden_set, or a named E2E variant kept next to it."""
+    if golden_set is None:
+        return ROOT / agent / 'golden_set'
+    if agent != 'e2e' or not re.fullmatch(r'[a-z0-9_]{1,40}', golden_set):
+        raise ValueError('golden set variants are E2E only')
+    return ROOT / agent / 'variant_sets' / golden_set
+
+
+def load_cases(agent, golden_set=None):
     if agent not in AGENTS:
         raise ValueError('unknown agent')
     if agent == REFLECTION_AGENT:
         from ..reflection_agent.suite import registered_cases
         return registered_cases(ROOT / agent)
-    questions, answers = _read_pair(ROOT / agent / 'golden_set')
+    questions, answers = _read_pair(golden_folder(agent, golden_set))
     cases = validate_pair(questions, answers, agent)
     if agent == 'final_advice_agent':
         from ..final_advice_agent.gold_validation import validate_v9_cases

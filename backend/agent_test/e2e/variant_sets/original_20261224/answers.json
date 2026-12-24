@@ -1,0 +1,894 @@
+[
+  {
+    "case_id": "GRAPH-E2E-01",
+    "gold_status": "approved",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed"
+          ],
+          "required_agents": [],
+          "allowed_agents": [],
+          "accepted_agents": [],
+          "profile_calls": [
+            0
+          ],
+          "templates": [
+            "general"
+          ],
+          "answer_mentions": [
+            [
+              "적금"
+            ],
+            [
+              "이자",
+              "금리"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "GRAPH-E2E-02",
+    "gold_status": "approved",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed"
+          ],
+          "required_agents": [
+            "fund"
+          ],
+          "allowed_agents": [
+            "fund"
+          ],
+          "accepted_agents": [
+            "fund"
+          ],
+          "metrics": [
+            {
+              "name": "principal_krw",
+              "value": 600000,
+              "unit": "KRW",
+              "scenario_id": null
+            }
+          ],
+          "profile_calls": [
+            0
+          ],
+          "templates": [
+            "savings_principal"
+          ],
+          "answer_amounts": [
+            600000
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "GRAPH-E2E-03",
+    "gold_status": "approved",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product"
+          ],
+          "allowed_agents": [
+            "product"
+          ],
+          "accepted_agents": [
+            "product"
+          ],
+          "facts_agents": [
+            "product"
+          ],
+          "profile_calls": [
+            0
+          ],
+          "templates": [
+            "product_facts_lookup"
+          ],
+          "answer_mentions": [
+            [
+              "기본금리"
+            ],
+            [
+              "가입대상",
+              "가입조건"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "GRAPH-E2E-04",
+    "gold_status": "approved",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "policy"
+          ],
+          "allowed_agents": [
+            "policy"
+          ],
+          "accepted_agents": [
+            "policy"
+          ],
+          "facts_agents": [
+            "policy"
+          ],
+          "profile_calls": [
+            0
+          ],
+          "templates": [
+            "policy_facts_lookup"
+          ],
+          "answer_mentions": [
+            [
+              "신청기간",
+              "모집기간",
+              "접수기간",
+              "상시"
+            ],
+            [
+              "신청방법",
+              "신청절차",
+              "온라인",
+              "방문"
+            ]
+          ],
+          "answer_fact_groups": [
+            [
+              "application_period",
+              "application_start_date",
+              "application_end_date"
+            ],
+            [
+              "application_method",
+              "application_url"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "GRAPH-E2E-05",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product",
+            "policy",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "policy",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "policy",
+            "fund"
+          ],
+          "dependencies": [
+            [
+              "product",
+              "fund"
+            ]
+          ],
+          "candidate_agents": [
+            "product",
+            "policy"
+          ],
+          "no_question_fields": [
+            "monthly_contribution_krw",
+            "term_months"
+          ],
+          "profile_calls": [
+            1
+          ],
+          "templates": [
+            "saving_recommendation",
+            "policy_eligibility"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "monthly_contribution_krw",
+              "value": 450000
+            },
+            {
+              "field": "term_months",
+              "value": 24
+            }
+          ],
+          "agent_inputs": {
+            "product": {
+              "monthly_contribution_krw": 450000,
+              "term_months": 24
+            },
+            "fund": {
+              "monthly_contribution_krw": 450000,
+              "term_months": 24
+            }
+          },
+          "answer_amounts": [
+            10800000
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "GRAPH-E2E-06",
+    "gold_status": "approved",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "partial",
+            "completed"
+          ],
+          "required_agents": [
+            "fund"
+          ],
+          "allowed_agents": [
+            "fund"
+          ],
+          "accepted_agents": [
+            "fund"
+          ],
+          "branch_ids": [
+            "plan_a",
+            "plan_b"
+          ],
+          "metrics": [
+            {
+              "name": "principal_krw",
+              "value": 1200000,
+              "unit": "KRW",
+              "scenario_id": "plan_a"
+            },
+            {
+              "name": "principal_krw",
+              "value": 4800000,
+              "unit": "KRW",
+              "scenario_id": "plan_b"
+            }
+          ],
+          "no_question_fields": [
+            "scoped_savecmp_a_monthly_contribution_krw",
+            "scoped_savecmp_a_term_months",
+            "scoped_savecmp_b_monthly_contribution_krw",
+            "scoped_savecmp_b_term_months",
+            "monthly_contribution_krw",
+            "term_months"
+          ],
+          "templates": [
+            "savings_plan_comparison"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "scoped_savecmp_a_monthly_contribution_krw",
+              "value": 100000
+            },
+            {
+              "field": "scoped_savecmp_a_term_months",
+              "value": 12
+            },
+            {
+              "field": "scoped_savecmp_b_monthly_contribution_krw",
+              "value": 200000
+            },
+            {
+              "field": "scoped_savecmp_b_term_months",
+              "value": 24
+            }
+          ],
+          "answer_amounts": [
+            1200000,
+            4800000
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "GRAPH-E2E-07",
+    "gold_status": "approved",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "waiting_for_user"
+          ],
+          "required_agents": [],
+          "allowed_agents": [],
+          "accepted_agents": [],
+          "question_fields": [
+            "term_months"
+          ],
+          "no_question_fields": [
+            "monthly_contribution_krw"
+          ],
+          "profile_calls": [
+            1
+          ],
+          "templates": [
+            "saving_recommendation"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "monthly_contribution_krw",
+              "value": 300000
+            }
+          ]
+        },
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "dependencies": [
+            [
+              "product",
+              "fund"
+            ]
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "same_consultation": true,
+          "no_reclassification": true,
+          "no_question_fields": [
+            "term_months",
+            "monthly_contribution_krw"
+          ],
+          "profile_calls": [
+            1
+          ],
+          "agent_inputs": {
+            "product": {
+              "monthly_contribution_krw": 300000,
+              "term_months": 24
+            },
+            "fund": {
+              "monthly_contribution_krw": 300000,
+              "term_months": 24
+            }
+          },
+          "answer_amounts": [
+            7200000
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "GRAPH-E2E-08",
+    "gold_status": "approved",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "partial"
+          ],
+          "required_agents": [
+            "product",
+            "policy"
+          ],
+          "allowed_agents": [
+            "product",
+            "policy"
+          ],
+          "accepted_agents": [
+            "product"
+          ],
+          "forbidden_accepted_agents": [
+            "policy"
+          ],
+          "facts_agents": [
+            "product"
+          ],
+          "fault_required": true,
+          "templates": [
+            "product_facts_lookup",
+            "policy_facts_lookup"
+          ],
+          "answer_mentions": [
+            [
+              "기본금리"
+            ],
+            [
+              "국민취업지원제도",
+              "정책"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "GRAPH-E2E-09",
+    "gold_status": "approved",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "dependencies": [
+            [
+              "product",
+              "fund"
+            ]
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "no_question_fields": [
+            "term_months",
+            "monthly_contribution_krw",
+            "deposit_principal_krw"
+          ],
+          "min_distinct_tasks": {
+            "product": 2
+          },
+          "templates": [
+            "saving_recommendation",
+            "deposit_allocation"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "monthly_contribution_krw",
+              "value": 250000
+            },
+            {
+              "field": "deposit_total_krw",
+              "value": 7000000
+            },
+            {
+              "field": "emergency_reserve_krw",
+              "value": 2000000
+            }
+          ],
+          "answer_amounts": [
+            3000000,
+            5000000
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "GRAPH-E2E-10",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "templates": [
+            "deposit_allocation"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "deposit_total_krw",
+              "value": 10000000
+            },
+            {
+              "field": "emergency_reserve_krw",
+              "value": 3000000
+            },
+            {
+              "field": "term_months",
+              "value": 12
+            }
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "no_question_fields": [
+            "deposit_total_krw",
+            "emergency_reserve_krw",
+            "term_months"
+          ],
+          "answer_amounts": [
+            7000000
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "GRAPH-E2E-11",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "templates": [
+            "savings_capacity_planning"
+          ],
+          "required_agents": [
+            "fund"
+          ],
+          "allowed_agents": [
+            "fund",
+            "product"
+          ],
+          "accepted_agents": [
+            "fund"
+          ],
+          "no_question_fields": [
+            "financial_profile.monthly_net_income_krw",
+            "financial_profile.monthly_living_expenses_krw",
+            "monthly_net_income_krw",
+            "monthly_living_expenses_krw"
+          ],
+          "profile_calls": [
+            1
+          ],
+          "answer_amounts": [
+            1300000
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "GRAPH-E2E-12",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "templates": [
+            "loan_eligibility"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "jeonse_deposit_krw",
+              "value": 150000000
+            },
+            {
+              "field": "own_funds_krw",
+              "value": 50000000
+            }
+          ],
+          "required_agents": [
+            "product"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product"
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "no_question_fields": [
+            "jeonse_deposit_krw",
+            "own_funds_krw"
+          ],
+          "answer_amounts": [
+            100000000
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "GRAPH-E2E-13",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "templates": [
+            "maintain_and_add"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "contract_monthly_krw",
+              "value": 300000
+            },
+            {
+              "field": "contract_term_months",
+              "value": 24
+            },
+            {
+              "field": "contract_elapsed_months",
+              "value": 6
+            },
+            {
+              "field": "contract_principal_krw",
+              "value": 1800000
+            },
+            {
+              "field": "additional_monthly_krw",
+              "value": 200000
+            },
+            {
+              "field": "new_term_months",
+              "value": 12
+            }
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "no_question_fields": [
+            "contract_name",
+            "contract_monthly_krw",
+            "contract_term_months",
+            "contract_elapsed_months",
+            "contract_principal_krw",
+            "additional_monthly_krw",
+            "new_term_months"
+          ],
+          "answer_amounts": [
+            2400000
+          ],
+          "agent_inputs": {
+            "product": {
+              "monthly_contribution_krw": 200000,
+              "term_months": 12
+            },
+            "fund": {
+              "monthly_contribution_krw": 200000,
+              "term_months": 12
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "GRAPH-E2E-14",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "templates": [
+            "contract_switch"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "contract_monthly_krw",
+              "value": 300000
+            },
+            {
+              "field": "contract_term_months",
+              "value": 24
+            },
+            {
+              "field": "contract_elapsed_months",
+              "value": 12
+            },
+            {
+              "field": "contract_principal_krw",
+              "value": 3600000
+            },
+            {
+              "field": "horizon_months",
+              "value": 12
+            },
+            {
+              "field": "contract_rate_pct",
+              "value": 4.2
+            }
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "fund"
+          ],
+          "no_question_fields": [
+            "contract_name",
+            "contract_monthly_krw",
+            "contract_term_months",
+            "contract_elapsed_months",
+            "contract_principal_krw",
+            "horizon_months"
+          ],
+          "answer_amounts": [
+            7515000,
+            3644850
+          ],
+          "answer_mentions": [
+            [
+              "2.3%"
+            ]
+          ],
+          "agent_inputs": {
+            "product": {
+              "deposit_principal_krw": 3644850,
+              "term_months": 12
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "GRAPH-E2E-15",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed"
+          ],
+          "required_agents": [
+            "fund"
+          ],
+          "allowed_agents": [
+            "fund"
+          ],
+          "accepted_agents": [
+            "fund"
+          ],
+          "metrics": [
+            {
+              "name": "principal_krw",
+              "value": 2400000,
+              "unit": "KRW",
+              "scenario_id": null
+            }
+          ],
+          "answer_amounts": [
+            2400000
+          ]
+        },
+        {
+          "statuses": [
+            "completed"
+          ],
+          "required_agents": [
+            "fund"
+          ],
+          "allowed_agents": [
+            "fund"
+          ],
+          "accepted_agents": [
+            "fund"
+          ],
+          "metrics": [
+            {
+              "name": "principal_krw",
+              "value": 4800000,
+              "unit": "KRW",
+              "scenario_id": null
+            }
+          ],
+          "same_consultation": true,
+          "no_question_fields": [
+            "monthly_contribution_krw",
+            "term_months"
+          ],
+          "answer_amounts": [
+            4800000
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "GRAPH-E2E-16",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "waiting_for_user"
+          ],
+          "allowed_agents": [],
+          "registration": {
+            "status": "suggested",
+            "record": {
+              "product_name": "청포도 청년적금",
+              "product_type": "savings",
+              "monthly_contribution_krw": 300000,
+              "annual_rate_pct": 4.0,
+              "opened_at": "2026-02-01",
+              "maturity_date": "2028-02-01"
+            }
+          }
+        }
+      ]
+    }
+  }
+]
