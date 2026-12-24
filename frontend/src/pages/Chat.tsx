@@ -54,6 +54,7 @@ const restrictedInputErrors = new Set([
   'UNSUPPORTED_LOAN_SEARCH',
   'PRIVATE_INFORMATION_REQUEST',
   'INTERNAL_INSTRUCTION_REQUEST',
+  'INPUT_SENSITIVE_INFORMATION',
 ])
 
 const errorsThatPreserveConsultation = new Set([

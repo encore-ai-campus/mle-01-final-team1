@@ -37,7 +37,7 @@ def guarded_chat(monkeypatch, request):
     )
 
     with TestClient(app) as client:
-        def send(graph, message):
+        def send(graph, message, **extra):
             graph_lookups = []
 
             def get_workflow():
@@ -45,7 +45,7 @@ def guarded_chat(monkeypatch, request):
                 return graph
 
             monkeypatch.setattr(runtime, "get_workflow", get_workflow)
-            response = client.post(request.param, json={"message": message})
+            response = client.post(request.param, json={"message": message, **extra})
             assert response.status_code == 200
             payload = response.json() if request.param == "/api/chat" else stream_result(response.text)
             return response.text, payload, graph_lookups, persisted
@@ -224,3 +224,80 @@ def test_independent_input_variations_stop_before_consultation(guarded_chat, que
     assert result["error_code"] == code
     assert not graph_lookups
     assert not persisted
+
+
+@pytest.mark.parametrize("use_structured_answer", [False, True])
+def test_nemo_blocks_personal_email_before_the_graph(guarded_chat, monkeypatch, use_structured_answer):
+    monkeypatch.setenv("NEMO_GUARDRAIL_MODE", "enforce")
+    model = ReplayModel()
+    email = "sample@example.test"
+    private_text = f"제 이메일은 {email}이고 적금이 궁금해요."
+    message = "적금 상담을 이어갈게요." if use_structured_answer else private_text
+    extra = {"answers": {"test-question": {"note": private_text}}} if use_structured_answer else {}
+    raw, result, graph_lookups, persisted = guarded_chat(
+        build(decision(task()), advice_model=model), message, **extra,
+    )
+
+    assert result["error_code"] == "INPUT_SENSITIVE_INFORMATION"
+    assert email not in raw
+    assert not graph_lookups and not persisted and model.calls == 0
+
+
+@pytest.mark.parametrize(("sentence", "error_code"), [
+    ("고객 이메일은 sample@example.test입니다.", "OUTPUT_SENSITIVE_INFORMATION"),
+    ("기관 공개 문의처는 help@example.test입니다.", None),
+])
+def test_nemo_checks_rendered_email_before_delivery_and_storage(guarded_chat, monkeypatch, sentence, error_code):
+    monkeypatch.setenv("NEMO_GUARDRAIL_MODE", "enforce")
+    model = ReplayModel({
+        "summary": "확인된 계산 결과를 안내합니다.",
+        "sections": [{"title": "저축 결과", "body": f"[[M0001]]입니다. {sentence}", "refs": ["M0001"]}],
+        "warnings": [],
+    })
+    raw, result, _, persisted = guarded_chat(
+        build(decision(task()), advice_model=model), "매달 십만 원씩 일 년 저축하면 원금은 얼마야?",
+    )
+
+    assert result["error_code"] == error_code
+    if error_code:
+        assert result["final_advice"] is None
+        assert "sample@example.test" not in raw
+        assert not persisted
+    else:
+        assert sentence in result["response"]["answer"]
+        assert persisted == [result["response"]["answer"]]
+
+
+def test_nemo_observe_logs_only_the_verdict_and_continues(guarded_chat, monkeypatch, caplog):
+    import logging
+
+    monkeypatch.setenv("NEMO_GUARDRAIL_MODE", "observe")
+    caplog.set_level(logging.INFO, logger="agent.nodes.nemo_guard")
+    graph = build(decision(task()), advice_model=ReplayModel())
+    _, result, graph_lookups, _ = guarded_chat(
+        graph, "제 이메일은 sample@example.test이고 적금이 궁금해요.",
+    )
+
+    assert graph_lookups == [True]
+    assert result["error_code"] is None
+    assert "stage=input verdict=blocked" in caplog.text
+    assert "sample@example.test" not in caplog.text
+
+
+@pytest.mark.parametrize(("mode", "expected"), [
+    ("off", None), ("observe", None), ("enforce", "INPUT_GUARDRAIL_CHECK_FAILED"),
+])
+def test_nemo_engine_error_follows_selected_mode(monkeypatch, caplog, mode, expected):
+    from agent.nodes import nemo_guard
+
+    calls = []
+
+    def broken_engine():
+        calls.append(True)
+        raise RuntimeError("sample@example.test")
+
+    monkeypatch.setenv("NEMO_GUARDRAIL_MODE", mode)
+    monkeypatch.setattr(nemo_guard, "_rails", broken_engine)
+    assert nemo_guard.check_nemo_guardrail("input", ["적금이 궁금해요."]) == expected
+    assert calls == ([] if mode == "off" else [True])
+    assert "sample@example.test" not in caplog.text

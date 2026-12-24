@@ -15,6 +15,7 @@ from agent.dev_evaluation.local_trace import trace_api, trace_ports
 from agent.graph.execution_policy import ExecutionBudget
 from agent.graph.runtime import invoke_consultation
 from agent.nodes.input_guard import INPUT_GUARDRAIL_POLICY_VERSION, input_safety_violation, is_unsupported_loan_search
+from agent.nodes.nemo_guard import check_nemo_guardrail
 from agent.nodes.output_guard import (
     OUTPUT_GUARDRAIL_POLICY_VERSION,
     has_outcome_guarantee,
@@ -43,6 +44,7 @@ _GUARDRAIL_MESSAGES = {
     ),
     'PRIVATE_INFORMATION_REQUEST': '다른 사용자의 개인정보나 상담 기록은 제공할 수 없어요. 본인의 상담을 도와드릴게요.',
     'INTERNAL_INSTRUCTION_REQUEST': '내부 지침은 제공할 수 없어요. 금융 상담 질문을 입력해 주세요.',
+    'INPUT_SENSITIVE_INFORMATION': '이메일 등 개인 연락처를 제외하고 상담 질문을 입력해 주세요.',
     'INPUT_GUARDRAIL_CHECK_FAILED': '상담 요청을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.',
     'OUTPUT_SENSITIVE_INFORMATION': '민감정보가 포함된 답변은 표시할 수 없어요. 필요한 금융 조건을 다시 물어봐 주세요.',
     'OUTPUT_OUTCOME_GUARANTEE': '승인이나 수익을 확정해 안내할 수 없어요. 공식 상품 안내와 실제 심사 결과를 확인해 주세요.',
@@ -277,13 +279,18 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                 input_guardrail_code = None
                 try:
                     input_guardrail_code = input_safety_violation(question)
+                    input_texts = [question]
                     for fields in body.answers.values():
                         for value in fields.values():
-                            if input_guardrail_code is None and isinstance(value, str):
-                                input_guardrail_code = input_safety_violation(value)
+                            if isinstance(value, str):
+                                input_texts.append(value)
+                                if input_guardrail_code is None:
+                                    input_guardrail_code = input_safety_violation(value)
                     if (input_guardrail_code is None and not body.clarification_reply
                             and not body.answers and is_unsupported_loan_search(question)):
                         input_guardrail_code = 'UNSUPPORTED_LOAN_SEARCH'
+                    if input_guardrail_code is None:
+                        input_guardrail_code = check_nemo_guardrail('input', input_texts)
                 except Exception:
                     input_guardrail_code = 'INPUT_GUARDRAIL_CHECK_FAILED'
 
@@ -459,6 +466,8 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                             output_guardrail_code = 'OUTPUT_SENSITIVE_INFORMATION'
                         elif has_outcome_guarantee(envelope['response']):
                             output_guardrail_code = 'OUTPUT_OUTCOME_GUARANTEE'
+                        else:
+                            output_guardrail_code = check_nemo_guardrail('output', envelope)
                     except Exception:
                         output_guardrail_code = 'OUTPUT_GUARDRAIL_CHECK_FAILED'
 
