@@ -165,6 +165,18 @@ def test_duplicate_search_reused(search):
     search.assert_called_once()
 
 
+def test_same_reference_different_purpose_reuses_search(search):
+    first = spec(SAVING, reference="previous recommendation")
+    second = spec(DEPOSIT, reference="previous recommendation")
+    second["purpose"] = ["compare a deposit"]
+
+    result = retrieve(converted(first, second))
+
+    assert len(result) == 2
+    assert result[0]["scope"] != result[1]["scope"]
+    search.assert_called_once()
+
+
 def test_distinct_queries_searched(search):
     retrieve(converted(
         spec(SAVING),
