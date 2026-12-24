@@ -8,7 +8,7 @@ from copy import deepcopy
 from decimal import Decimal
 import re
 from datetime import date
-from agent.consultation.amounts import personal_funding_text, unsafe_statement, DEPOSIT_TOTAL, OWN_FUNDS, SAVING_TERM, DURATION, MONEY, MONEY_MAX, parse_money, parse_monthly_savings_shorthand
+from agent.consultation.amounts import personal_funding_text, unsafe_statement, DEPOSIT_TOTAL, OWN_FUNDS, SAVING_TERM, DURATION, MONEY, MONEY_MAX, parse_money, parse_monthly_savings_shorthand, term_operator
 from agent.consultation.amounts import parse_months as parse_duration
 from agent.consultation.clarification import plain_money, extend_inputs, derive_deposit, resolve_intake, actual_text
 
@@ -299,8 +299,8 @@ def guided_plan(kind,context):
     else:
         amount=v['monthly_contribution_krw']
         if amount<=0: return None
-    term=v['term_months']
-    spec={'mode':'recommendations','product_types':[kind], 'filters':[{'field':'term_months','op':'eq','value':term}],
+    term=v['term_months']; term_op=term_operator(context['facts']['term_months'])
+    spec={'mode':'recommendations','product_types':[kind], 'filters':[{'field':'term_months','op':term_op,'value':term}],
           'requested_limit':3,'review_focus':['가입 대상과 우대조건 확인; 확인되지 않은 조건은 조건부로 표시',
              ('월 납입액' if kind=='savings' else '예치금액')+f' {amount}원에 대한 가입 한도 확인']}
     return {'kind':'submit_plan','reason':'사용자 확인 조건에 맞는 단일 상품 추천 및 계산','intent':intent,

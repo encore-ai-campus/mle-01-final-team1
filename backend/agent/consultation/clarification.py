@@ -7,7 +7,8 @@ import os
 import re
 from urllib.request import Request, urlopen
 
-from .amounts import DURATION, MONEY, parse_money, parse_monthly_savings_shorthand, parse_months
+from .amounts import (DURATION, MONEY, parse_money, parse_monthly_savings_shorthand, parse_months,
+                      parse_savings_reply, parse_term_condition, term_operator)
 
 STRUCTURED_MESSAGE = '추가 질문에 대한 답변입니다.'
 SYNTHETIC = {STRUCTURED_MESSAGE, '추가 질문에 답변했습니다.', '추가 답변'}
@@ -217,6 +218,14 @@ def validate_model_quotes(raw, question, allowed):
     return {ref: v for ref, v in result.items() if ref not in conflicts and quotes[v[1]] == 1}
 
 
+def answered_values(pending, partial=None):
+    """{(question id, field): value} accepted so far, to tell progress from a repeat."""
+    found = {(q['id'], f): v for q in pending or [] if q.get('status') == 'resolved'
+             for f, v in (q.get('answers') or {}).items()}
+    found.update({(qid, f): v for qid, saved in (partial or {}).items() for f, v in saved.items()})
+    return found
+
+
 def _short_savings_reply(question):
     """Read an unlabelled amount only when the caller has a paired savings period question."""
     amount_first = parse_monthly_savings_shorthand(question)
@@ -235,7 +244,6 @@ def _short_savings_reply(question):
 
 def resolve_intake(pending, context, question, turn_id, explicit=None, previous_partial=None, *, budget=None):
     from agent.consultation.context import canonical, checked_answer, field_info, FIELDS, extract_inputs, _answer_natural, _fact
-    from agent.consultation.amounts import DURATION, MONEY, parse_money, parse_months
     rows = [q for q in pending or [] if q.get('status') == 'pending']
     explicit = explicit or {}
     ids = {q['id'] for q in rows}
@@ -247,22 +255,18 @@ def resolve_intake(pending, context, question, turn_id, explicit=None, previous_
     all_fields = sum(count.values())
     # Multiple scenarios are not a license to broadcast one amount to every branch.
     scoped = any(q.get('scenario_id') is not None or q.get('target') not in ('supervisor', 'profile') for q in rows)
-    # A bare period and amount are meaningful as a monthly contribution only
-    # when the active guided savings intake requested exactly these two fields.
-    if (context.get('guided_kind') == 'savings' and not scoped
-            and set(count) <= {'monthly_contribution_krw', 'term_months'}
-            and all(count[field] == 1 for field in count) and actual_text(question)):
-        short = question.strip().rstrip('.!?')
-        period_first = re.fullmatch(rf'(?P<term>{DURATION})\s*(?:동안|간)?\s*(?:(?:매달|매월|월)\s*)?(?P<amount>{MONEY})\s*(?:씩)?', short)
-        amount_first = re.fullmatch(rf'(?:매달|매월|월)\s*(?P<amount>{MONEY})\s*(?:씩)?\s*(?P<term>{DURATION})\s*(?:동안|간)?', short)
-        amount_per_period = re.fullmatch(rf'(?P<amount>{MONEY})\s*씩\s*(?P<term>{DURATION})\s*(?:동안|간)?', short)
-        pair = period_first or amount_first or amount_per_period
-        if pair:
-            for field, quote, parser in (('monthly_contribution_krw', pair['amount'], parse_money),
-                                         ('term_months', pair['term'], parse_months)):
-                value = parser(quote)
-                if value is not None and field not in fresh:
-                    fresh[field] = _fact(value, quote, turn_id)
+    # A bare period or amount is meaningful only as the answer to these guided
+    # questions. A minimum term ("3년 이상") keeps its bound in the quote.
+    kind = context.get('guided_kind')
+    guided = kind in ('savings', 'deposit') and not scoped
+    if guided and actual_text(question) and (kind == 'deposit' or set(count) <= {'monthly_contribution_krw', 'term_months'}):
+        reply = parse_savings_reply(question)
+        if kind == 'deposit' and 'monthly_contribution_krw' in reply:
+            reply = {}  # An unlabelled deposit amount could be the total or the reserve.
+        for field, (value, quote) in reply.items():
+            fact = _fact(value, quote, turn_id)
+            if count[field] == 1 and (field not in fresh or term_operator(fact) == 'gte'):
+                fresh[field] = fact
     paired_savings = (_short_savings_reply(question)
                       if actual_text(question) and not scoped
                       and count["monthly_contribution_krw"] == count["term_months"] == 1 else {})
@@ -290,6 +294,10 @@ def resolve_intake(pending, context, question, turn_id, explicit=None, previous_
                     allowed[ref] = {'question_id': qid, 'field': f, 'label': label, 'question': q['question'], 'kind': kind}
     # First merge deterministic and explicit values; resolve simple derived reserve
     # before deciding whether any model call is necessary.
+    def supplied_value(field, raw):
+        condition = parse_term_condition(raw) if guided and canonical(field) == 'term_months' else None
+        return checked_answer(field, condition[0] if condition else raw)
+
     def merge(mapped):
         for q in rows:
             qid = q['id']; saved = partial.setdefault(qid, {})
@@ -297,7 +305,7 @@ def resolve_intake(pending, context, question, turn_id, explicit=None, previous_
                 key = canonical(f); ref = (qid, f); supplied = f in explicit.get(qid, {})
                 pair = mapped.get(ref)
                 try:
-                    value = checked_answer(f, explicit[qid][f]) if supplied else checked_answer(f, pair[0]) if pair else None
+                    value = supplied_value(f, explicit[qid][f]) if supplied else checked_answer(f, pair[0]) if pair else None
                     if supplied and pair and checked_answer(f, pair[0]) != value:
                         raise ClarificationInputError('CONFLICTING_ANSWERS', f'{field_info(f)[0]}: 개별 입력과 자연어 답변의 값이 다릅니다. 하나의 값으로 맞춰 주세요.', qid, f)
                 except ClarificationInputError:
@@ -309,6 +317,8 @@ def resolve_intake(pending, context, question, turn_id, explicit=None, previous_
                 saved[f] = value
                 if q.get('scenario_id') is None and q.get('target') == 'supervisor' and key in FIELDS:
                     quote = str(explicit[qid][f]) if supplied else pair[1]
+                    if supplied and pair and term_operator({'value': value, 'quote': pair[1]}) == 'gte':
+                        quote = pair[1]  # The sentence states the bound the bare form value omits.
                     context.setdefault('facts', {})[key] = _fact(value, quote, turn_id)
     merge(natural)
     # A previously issued duplicate timing question can be satisfied by one

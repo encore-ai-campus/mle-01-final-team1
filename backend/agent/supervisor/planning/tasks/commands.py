@@ -118,9 +118,9 @@ class Builder:
     def task(self,tid,agent,obj,deps=(),sid=None,spec=None,source=None):
         command=NodeCommand(tid,agent,obj,tuple(deps),sid,spec,source)
         self.commands.append(command);self.tasks.append(command.draft());return tid
-    def product(self,tid,kind,term=None,limit=3,sid=None,objective=None,sort=None,*,deps=()):
+    def product(self,tid,kind,term=None,limit=3,sid=None,objective=None,sort=None,*,deps=(),term_op='eq'):
         spec={'mode':'recommendations','product_types':[kind],'requested_limit':limit,'planning':'agent','review_focus':['가입 대상·한도·판매 상태 검증','공시 기본/최고금리와 실제 약정금리 구분']}
-        if type(term) is int and kind!='loan':spec['filters']=[{'field':'term_months','op':'eq','value':term}]
+        if type(term) is int and kind!='loan':spec['filters']=[{'field':'term_months','op':term_op,'value':term}]
         if sort:spec['sort']=[{'field':sort,'direction':'desc'}]
         return self.task(tid,'product',objective or '사용자 조건에 맞는 후보 검색 및 실제 가입 조건 검증',deps=deps,sid=sid,spec=spec)
     def policy(self,tid,question,sid=None,limit=3,objective=None):

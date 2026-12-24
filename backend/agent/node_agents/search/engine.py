@@ -17,6 +17,7 @@ from agent.contracts.search_spec import (
     delegated, executable_request, merge_delegated,
 )
 from agent.contracts.retrieval import fact_matches_target
+from agent.consultation.amounts import term_operator
 from .validation import filter_and_order, enrich_policy_benefits, validate_facts, validate_constraint_checks, organization_applicant
 from .retrieval_stability import order_policy_hits, policy_amount_order_requested
 from .catalog_conditions import KEY as CATALOG_CONDITIONS, SCOPE as CATALOG_SCOPE, catalog_records, unresolved_eligibility, grounded_review_checks
@@ -629,12 +630,15 @@ class SearchAgent:
                 term_filters = [f for f in filters if f['field'] == 'term_months']
                 # The intake can describe a savings horizon. Keep explicit product
                 # terms, and refine a range only when it already accepts the horizon.
+                # A stated minimum ("3년 이상") stays open upward, within any upper limit.
+                term_op = term_operator(inputs.get('term_months'))
                 if type(term) is int and term > 0 and all(
-                    f['op'] != 'eq' and 'value' in f and compare(term, f['op'], f['value'])
+                    (f['op'] != 'eq' or term_op == 'gte') and 'value' in f and compare(term, f['op'], f['value'])
                     for f in term_filters
                 ):
-                    spec['filters'] = [*(f for f in filters if f['field'] != 'term_months'),
-                                       {'field': 'term_months', 'op': 'eq', 'value': term}]
+                    upper = [f for f in term_filters if term_op == 'gte' and f['op'] in ('lt', 'lte')]
+                    spec['filters'] = [*(f for f in filters if f['field'] != 'term_months'), *upper,
+                                       {'field': 'term_months', 'op': term_op, 'value': term}]
             original_filters=deepcopy(spec.get('filters',[]))
             spec=resolve_spec(self.domain,spec,profile,upstream)
             resolved_filters=[{**f, **({'value_ref':old['value_ref'],'comparison_basis':'stored_or_reported_contract' if old['value_ref']['kind']!='upstream' else 'upstream_fact'} if 'value_ref' in old else {})} for old,f in zip(original_filters,spec.get('filters',[]))]

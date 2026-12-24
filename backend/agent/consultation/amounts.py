@@ -163,6 +163,62 @@ def parse_months(text) -> int | None:
     return months if 1 <= months <= MAX_MONTHS else None
 
 
+_TERM_FLOOR = r'(?:최소한?|적어도|못해도)'
+# The quote keeps the user's own bound, so every later stage can read it back.
+TERM_CONDITION = rf'(?:{_TERM_FLOOR}\s*)?{DURATION}(?:\s*이상)?'
+
+
+def parse_term_condition(text) -> tuple[int, str] | None:
+    """(months, 'eq' | 'gte') of a wished term such as `3년`, `3년 이상`, `최소 36개월`."""
+    if not isinstance(text, str):
+        return None
+    m = re.fullmatch(rf'\s*(?P<floor>{_TERM_FLOOR})?\s*(?P<term>{DURATION})\s*(?P<over>이상)?\s*', text)
+    months = parse_months(m['term']) if m else None
+    return None if months is None else (months, 'gte' if m['floor'] or m['over'] else 'eq')
+
+
+def term_operator(fact) -> str:
+    """How a product term must relate to a stated term fact: equal, or at least."""
+    fact = fact if isinstance(fact, dict) else {}
+    condition = parse_term_condition(fact.get('quote'))
+    return 'gte' if condition == (fact.get('value'), 'gte') else 'eq'
+
+
+_REPLY_AMOUNT = rf'(?:(?:매달|매월|한\s*달에|월에?)\s*)?(?P<amount>{MONEY})\s*(?:정도\s*)?(?:씩\s*)?'
+_REPLY_TERM = rf'(?:기간은?\s*)?(?P<term>{TERM_CONDITION})\s*(?:정도\s*)?(?:동안|간)?'
+# A period that is stated but is not one usable condition: it stays an open question.
+_REPLY_OPEN_TERM = (rf'(?:기간은?\s*)?(?:\d{{1,3}}\s*(?:개월|년|달)?\s*(?:에서|부터|[~～∼–-]|이나|또는|혹은)\s*{DURATION}(?:\s*(?:까지|사이|정도))*'
+                    rf'|{DURATION}\s*(?:이하|이내|미만|초과)'
+                    r'|(?:아직\s*|잘\s*)*(?:모르겠(?:어요|습니다|어|네요)|미정))')
+_REPLY_END = (r'\s*(?:으?로\s*)?(?:이에요|예요|입니다|이요|요'
+              r'|(?:저축|납입|적립|예치)?(?:할게요|하려고요|할\s*거예요|할래요|하고\s*싶어요)'
+              r'|넣(?:을게요|으려고요|을\s*거예요|고\s*싶어요)|모(?:을게요|으려고요|을\s*거예요|으고\s*싶어요))?\s*[.!?。]*\s*')
+_REPLY_FORMS = tuple(re.compile(rf'\s*{body}{_REPLY_END}') for body in (
+    rf'{_REPLY_AMOUNT}[,，/]?\s*{_REPLY_TERM}', rf'{_REPLY_TERM}\s*[,，/]?\s*{_REPLY_AMOUNT}',
+    _REPLY_AMOUNT, _REPLY_TERM, rf'{_REPLY_AMOUNT}[,，/]?\s*{_REPLY_OPEN_TERM}'))
+
+
+def parse_savings_reply(text):
+    """Read a whole reply to the monthly amount and/or term questions.
+
+    The entire reply must be an amount, a term, or both, so an unrelated number
+    ("월급 300만원") or an existing contract is never taken. An unusable period
+    does not discard the amount stated next to it.
+    """
+    for form in _REPLY_FORMS:
+        m = form.fullmatch(text)
+        if m is None:
+            continue
+        found, groups = {}, m.groupdict()
+        amount, term = parse_money(groups.get('amount')), parse_term_condition(groups.get('term'))
+        if amount is not None:
+            found['monthly_contribution_krw'] = (amount, groups['amount'])
+        if term is not None:
+            found['term_months'] = (term[0], groups['term'])
+        return found
+    return {}
+
+
 def parse_monthly_savings_shorthand(text):
     """Parse a complete recurring amount and period, such as '매달 50만원 2년'."""
     pair = re.fullmatch(

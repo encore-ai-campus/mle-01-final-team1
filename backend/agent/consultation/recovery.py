@@ -8,7 +8,7 @@ from __future__ import annotations
 from copy import deepcopy
 import re
 
-from .amounts import DURATION, parse_months
+from .amounts import DURATION, parse_months, term_operator
 
 # Only these exact scalar inputs can be shared by sibling copies of one template.
 # Do not share term, rate, goal, horizon, private record IDs or arbitrary aliases.
@@ -281,9 +281,14 @@ def bind_maturity_candidate(request, candidates, tool_name, arguments):
     requested_basis = next(iter(requested_bases)) if len(requested_bases) == 1 else None
     rate_basis = requested_basis or identity.get('rate_basis', 'base_rate')
     explicit_options = _stated_maturity_options(request, kind)
+    minimum_term = term_operator(_dict(request.get('consultation_inputs')).get('term_months')) == 'gte'
+    # "3년 이상" admits longer options; the assigned option's own term governs.
+    restated = minimum_term and args.pop('term_months', None) is not None
+    if minimum_term:
+        explicit_options.pop('term_months', None)
     # A canonical selector already goes through the ordinary adapter. Repair
     # it only when the request adds or contradicts one of its conditions.
-    if (canonical and rate_basis == identity.get('rate_basis', 'base_rate')
+    if (canonical and not restated and rate_basis == identity.get('rate_basis', 'base_rate')
             and all(args.get(key) == value for key, value in explicit_options.items())):
         return arguments, False
     args.update(explicit_options)

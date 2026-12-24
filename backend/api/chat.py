@@ -28,7 +28,7 @@ from agent.consultation.context import field_info
 from agent.consultation.requirements import clarification_origin
 from agent.candidates.partial_fund import LABELS as FOLLOWUP_LABELS
 from agent.candidates.delivery import candidate_delivery_summary
-from agent.consultation.clarification import ClarificationInputError
+from agent.consultation.clarification import ClarificationInputError, answered_values
 from api.consultation_saved import router as saved_router, publish_actions
 from api.consultation_intake import (
     prepare_consultation_confirmation,
@@ -130,6 +130,18 @@ def _questions(result):
                     row['question']=row['question'].replace(spec['key'],spec['label'])
         rows.append(row)
     return rows
+
+_REPLY_EXAMPLES = {'money': "'30만원'", 'months': "'3년' 또는 '36개월'", 'date': "'2027-03-01'", 'age': "'27세'", 'rate': "'3.5%'"}
+
+
+def _unread_reply_message(state):
+    """Name what could not be read and show a form that can, instead of repeating the question."""
+    specs = {s['key']: s for q in _questions(state) for s in q['field_specs'] if s['kind'] != 'unsupported'}
+    if not specs:
+        return '아래 항목을 확인해 답변해 주세요.'
+    parts = [s['label'] + (f"(예: {_REPLY_EXAMPLES[s['kind']]})" if s['kind'] in _REPLY_EXAMPLES else '') for s in specs.values()]
+    return f"답변에서 다음 항목을 확인하지 못했습니다: {', '.join(parts)}. 예시와 같은 형식으로 다시 입력해 주세요."
+
 
 def _changes(result,key):
     rows=[]
@@ -412,9 +424,10 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                 if pending and (body.clarification_reply or body.answers or partial or any(q.get('status')=='resolved' for q in state.get('pending_input',[]))):
                     # Partial input is a normal conversational state. No search,
                     # planner retry or LLM composition is needed until sufficient.
-                    accepted = any(partial.values()) or any(q.get('status') == 'resolved' for q in state.get('pending_input', []))
+                    before = answered_values((previous_continuation or {}).get('pending_input'), previous_partial_answers)
+                    accepted = any(before.get(k, ...) != v for k, v in answered_values(state.get('pending_input'), partial).items())
                     message = ('확인된 답변은 이번 상담에 반영했습니다. 남은 항목을 입력해 주세요.'
-                               if accepted else '아래 항목을 확인해 답변해 주세요.')
+                               if accepted else _unread_reply_message(state))
                     result={**state,'phase':'waiting_for_user','workflow_report':{'status':'waiting_for_user','intake_only':True,
                         'response':{**_failure_response(message),'questions':pending}}}
                 else:

@@ -1,5 +1,6 @@
 """Financial node command recipes: savings."""
 
+from agent.consultation.amounts import term_operator
 from agent.supervisor.planning.tasks.commands import target_rows, require_target_reference, facts_task
 from agent.supervisor.planning.tasks.work_units import candidate_search, policy_search, projection
 
@@ -7,11 +8,13 @@ from agent.supervisor.planning.tasks.work_units import candidate_search, policy_
 def recipe_saving_recommendation(b, tid, question, facts, v, term, h, amount, name, monthly, context, ctext):
     deposit=tid=='deposit_allocation' or (tid=='product_policy_combination' and '예금' in question and '적금' not in question)
     p=v('deposit_principal_krw') if deposit else amount;kind='deposit' if deposit else 'savings'
-    obj=f'{kind} 후보 검색; 기간 {term if term is not None else "미확인"}개월, 금액 {p if p is not None else "미확인"}원. {context}'
-    candidate_search(b,'product_search',kind,term=term,objective=obj)
+    term_op=term_operator(facts.get('term_months')); bound=' 이상' if term_op=='gte' else ''
+    obj=f'{kind} 후보 검색; 기간 {term if term is not None else "미확인"}개월{bound}, 금액 {p if p is not None else "미확인"}원. {context}'
+    candidate_search(b,'product_search',kind,term=term,objective=obj,term_op=term_op)
     principal_objective = (('예치 원금 확인. 비상금 및 전체 보유자금은 미확인이면 추정하지 않음. ' if v('emergency_reserve_krw') is None else '예치 원금 및 사용자가 지정한 비상금 분리액을 계산. ') if deposit
                            else '사용자가 제시한 월 납입 예정액과 기간으로 총 납입 원금을 계산. ')
     b.fund('principal_check',principal_objective+obj+
+           (f' 원금은 최소 기간인 {term}개월 기준임을 밝힘.' if bound else '')+
            ' 사용자가 정한 납입액을 그대로 쓰며, 요청되지 않은 소득·생활비 기반 여력 진단은 하지 않음.'+
            (f' 비상금 {v("emergency_reserve_krw")}원은 예치하지 않음.' if deposit and v('emergency_reserve_krw') is not None else ''))
     projection(b,'candidate_calculation',f'배정된 단일 후보의 예상 세전·세후 만기금. {obj}',deps=('product_search',),source='product_search')
