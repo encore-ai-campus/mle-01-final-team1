@@ -129,7 +129,6 @@ def retrieve_scoped_memory(
         # Never share cached memories across users.
         cache_key = (
             str(authenticated_user_id),
-            purpose,
             repr(sorted(search_options.items())),
         )
 
