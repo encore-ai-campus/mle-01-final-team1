@@ -52,7 +52,6 @@ def stream_chat(body, current_user, invoke_chat):
     async def events():
         buffer = ProgressBuffer()
         observation = ObservationRun(buffer.push)
-        observation.run_event('running')
 
         def work():
             try:

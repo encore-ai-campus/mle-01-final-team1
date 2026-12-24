@@ -123,6 +123,7 @@ def test_first_chat_question_always_returns_confirmation_even_without_profile_fi
     assert response["status"] == "waiting_for_user"
     assert response["response"]["input_confirmation"]["fields"] == {}
     assert [(event["event"], event.get("agent")) for event in events] == [
+        ("run.started", None),
         ("agent.started", "profile"), ("agent.completed", "profile"),
     ]
 

@@ -1,6 +1,6 @@
 
 import pytest
-from uuid import uuid4
+from uuid import UUID, uuid4
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -16,7 +16,7 @@ pytestmark = pytest.mark.postgres
 
 
 def test_initial_profile_http_approval():
-    user_id = uuid4()
+    user_id, other_id = uuid4(), uuid4()
 
     with engine.connect() as conn:
         tx = conn.begin()
@@ -26,14 +26,15 @@ def test_initial_profile_http_approval():
                 text("""
                     INSERT INTO public.users
                         (id, email, nickname, password_hash, birth_date)
-                    VALUES (
-                        :id, :email, 'E2E-API',
-                        'test-only-hash', DATE '2000-01-01'
-                    )
+                    VALUES
+                        (:id, :email, 'E2E-API', 'test-only-hash', DATE '2000-01-01'),
+                        (:other_id, :other_email, 'E2E-Other', 'test-only-hash', DATE '2000-01-01')
                 """),
                 {
                     "id": user_id,
                     "email": f"api-e2e-{user_id}@example.invalid",
+                    "other_id": other_id,
+                    "other_email": f"api-e2e-{other_id}@example.invalid",
                 },
             )
 
@@ -78,10 +79,16 @@ def test_initial_profile_http_approval():
 
                 assert before is None
 
-                approved = client.post(
-                    f"/api/profile/changes/{change_id}/approve",
-                    headers=headers,
-                )
+                approval_path = f"/api/profile/changes/{change_id}/approve"
+                other_token = create_access_token(other_id)
+                rejected = client.post(approval_path, headers={"Authorization": f"Bearer {other_token}"})
+                assert rejected.status_code == 409
+                assert conn.execute(
+                    text("SELECT status FROM public.profile_change_requests WHERE change_id = :id"),
+                    {"id": UUID(change_id)},
+                ).scalar_one() == "pending"
+
+                approved = client.post(approval_path, headers=headers)
 
                 assert approved.status_code == 200, approved.text
 
