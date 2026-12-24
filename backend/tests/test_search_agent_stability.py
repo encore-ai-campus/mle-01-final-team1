@@ -553,3 +553,13 @@ def test_recovery_merges_new_candidates_instead_of_dropping_the_first_result():
     task={'task_id':'test-task','run_id':'test-run','scenario_id':None,'agent':'policy','depends_on':[],
           'search_spec':request,'candidate_limit':3,'fact_limit':None}
     validate_candidate_output(task,out)
+
+
+def test_policy_area_mismatch_filtered_only_for_personal_recommendations():
+    from agent.node_agents.search.validation import filter_and_order
+    hit = {'source_id': 'local', 'category': 'policy', 'availability': 'active',
+           'eligibility': {'status': 'needs_check'}, 'key_attributes': {'region_match': {'status': 'different_area'}}}
+    spec = {'mode': 'recommendations', 'semantic_query': '지원'}
+    assert filter_and_order([hit], spec, 'policy') == ([], 0, 1)
+    spec['retrieval'] = {'target_regions': ['부산']}
+    assert len(filter_and_order([hit], spec, 'policy')[0]) == 1

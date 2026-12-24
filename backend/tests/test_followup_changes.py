@@ -354,3 +354,29 @@ def test_replaced_term_is_the_one_that_stays(text, term):
 def test_an_opening_phrase_is_not_part_of_the_policy_name(lead):
     parsed = parse_lookup(lead + '국민취업지원제도 신청기간이랑 신청방법 알려줘', template_id='policy_facts_lookup')
     assert parsed and parsed[1]['lookup_name']['value'] == '국민취업지원제도'
+
+
+@pytest.mark.parametrize('text,expected', [
+    ('월세가 60만원이야. 기간만 2년으로 바꿔줘', {'term_months': 24}),
+    ('친구는 월 80만원씩 넣어. 나는 기간만 2년으로 바꿔줘', {'term_months': 24}),
+    ('월 30만원은 아니야. 기간만 2년으로 바꿔줘', {'term_months': 24}),
+    ('매달 30만원은 많이 넣는 편이야?', {}),
+    ('월 30만원씩 넣을게. 퇴직까지 5년 남았어', {'monthly_contribution_krw': 300000}),
+    ('친구는 매달 80만원씩 넣어. 나는 매달 40만원씩 넣을게', {'monthly_contribution_krw': 400000}),
+])
+def test_only_the_users_own_changes_are_admitted(text, expected):
+    changed, held = followup_changes(text, SAVING)
+    assert {k: v[0] for k, v in changed.items()} == expected
+    assert not held
+
+
+def test_rejected_amount_does_not_survive_generic_intake():
+    source = _calculation_source(monthly_contribution_krw={
+        'value': 800000, 'quote': '80만원', 'source': 'user_reported', 'source_turn_id': 't2'})
+    out, held = apply_followup_changes(_snapshot(), _request(), 'revise', source,
+                                       '친구는 월 80만원씩 넣어. 나는 기간만 2년으로 바꿔줘')
+    facts = out['consultation_context']['facts']
+    assert facts['monthly_contribution_krw']['value'] == 200000
+    assert facts['monthly_contribution_krw']['source_turn_id'] == 't1'
+    assert facts['term_months']['value'] == 24
+    assert not held

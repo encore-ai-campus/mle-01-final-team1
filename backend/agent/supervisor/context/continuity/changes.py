@@ -74,7 +74,10 @@ def _money_field(text, start, end, fields):
         ours = nearest & fields
         return (next(iter(ours)) if len(ours) == 1 else None), len(ours) > 1
     if len(fields) == 1:
-        return next(iter(fields)), False
+        # Without a label, require a short answer or an explicit change.
+        if re.fullmatch(r'\s*(?:그럼|그러면)?\s*', window) or re.match(r'\s*(?:으로|로|만큼|더|만\s*더|에서|~)', tail):
+            return next(iter(fields)), False
+        return None, False
     if 'target_amount_krw' in fields and re.match(r'\s*(?:을|를)?\s*(?:모으|모아|만들|마련)', tail):
         return 'target_amount_krw', False
     return None, True
@@ -88,12 +91,17 @@ def _months_field(text, start, end, fields):
     return (next(iter(fields)), False) if len(fields) == 1 else (None, True)
 
 
-def _read(text, pattern, parser, fields, locate):
+def _read(text, pattern, parser, fields, locate, ignored):
+    from agent.profile.followup_evidence import unrelated_number
     values, held = {}, set()
     for match in re.finditer(pattern, text):
         if _REPLACED.match(text[match.end():]):
             continue
         field, competing = locate(text, match.start(), match.end(), fields)
+        if unrelated_number(text, match.start(), match.end(), duration=pattern == DURATION):
+            if field:
+                ignored.add(field)
+            continue
         if competing:
             held |= fields
         if field is None:
@@ -110,15 +118,16 @@ def _read(text, pattern, parser, fields, locate):
     return {f: next(iter(v.items())) for f, v in values.items() if f not in held}, held
 
 
-def followup_changes(text, fields):
+def followup_changes(text, fields, *, ignored=None):
     """({field: (value, quote)}, held fields) among the carried ``fields``."""
     if not isinstance(text, str) or not text.strip():
         return {}, set()
+    ignored = set() if ignored is None else ignored
     months = set(fields) & MONTH_FIELDS
     money = {f for f in fields if f.endswith('_krw')}
     changed, held = {}, set()
     if money:
-        values, blocked = _read(text, MONEY, parse_money, money, _money_field)
+        values, blocked = _read(text, MONEY, parse_money, money, _money_field, ignored)
         words = {f: _LABELS[f] for f in money if f in _LABELS}
         open_fields = money - set(values)
         for field in open_fields:
@@ -130,7 +139,7 @@ def followup_changes(text, fields):
                 blocked |= open_fields
         changed.update(values); held |= blocked
     if months:
-        values, blocked = _read(text, DURATION, parse_months, months, _months_field)
+        values, blocked = _read(text, DURATION, parse_months, months, _months_field, ignored)
         if not values and (re.search(rf'(?:{_PERIOD_WORD})\s*' + _CHANGE, text) or _IMPLIED_MONTHS.search(text)):
             blocked |= months
         # Only the replaced side was named: "24개월 말고 다른 기간으로".

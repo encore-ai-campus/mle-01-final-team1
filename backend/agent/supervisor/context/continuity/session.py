@@ -168,7 +168,7 @@ def prior_rows(snapshot, request, relation, current, validator):
     return rows
 
 
-def apply_followup_changes(snapshot, request, relation, source, text):
+def apply_followup_changes(snapshot, request, relation, source, text, *, validator=None):
     """Put values changed by this follow-up into the current turn's facts.
 
     Runs before Profile, so a replaced value can never be confirmed from the
@@ -176,19 +176,29 @@ def apply_followup_changes(snapshot, request, relation, source, text):
     """
     from agent.supervisor.context.continuity.changes import followup_changes
     turn = source['turn_id']
-    prior = prior_rows(snapshot, request, relation, {}, None)
+    prior = prior_rows(snapshot, request, relation, {}, validator)
     if not prior:
         return source, frozenset()
     by_field = {field: (scope, field) for scope, field in prior}
-    changed, held = followup_changes(text, set(by_field))
-    if not changed and not held:
+    from agent.profile.followup_evidence import confirmed_change
+    ignored = set()
+    changed, held = followup_changes(text, set(by_field), ignored=ignored)
+    if not changed and not held and not ignored:
         return source, frozenset()
     source = {**source, 'consultation_context': deepcopy(source.get('consultation_context') or {})}
     facts = source['consultation_context'].setdefault('facts', {})
+    # Generic intake may already have picked up this number. Restore its owner
+    # from the validated snapshot rather than reseeding the rejected quote.
+    for field in ignored - held - changed.keys():
+        facts[field] = deepcopy(prior[by_field[field]])
+    for field, (value, quote) in changed.items():
+        row = confirmed_change(field, value, quote, text, turn)
+        if row is None:
+            held.add(field)
+        else:
+            facts[field] = row
     for field in held:
         facts.pop(field, None)
-    for field, (value, quote) in changed.items():
-        facts[field] = {'value': value, 'source': 'user_reported', 'quote': quote, 'source_turn_id': turn}
     return source, frozenset(by_field[field] for field in held)
 
 
