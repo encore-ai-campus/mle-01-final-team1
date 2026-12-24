@@ -26,7 +26,7 @@ from ..common.report import record
 from ..common.schema import safe_json
 from ..common.trace import current_trace
 from .flow import describe_turn, external_failure, first_problem
-from .graph_checks import GOAL_GROUPS, SUCCESS, VERSION, grade_turn, pending, validate_case
+from .graph_checks import GOAL_GROUPS, SUCCESS, VERSION, grade_turn, pending, readability_issues, validate_case
 from .stability import EXTERNAL
 
 
@@ -427,6 +427,7 @@ def run(case, opts, *, attempt=1):
                                'llm_calls': calls, 'model_calls_scope': 'graph_budget_only', 'total_tokens': None,
                                'judge_calls': 0, 'turn_count': len(history), 'fault_injection': bool(inp.get('fault'))})
     rec['elapsed_seconds'] = round(perf_counter() - start, 4)
+    rec['observations']['readability_issues_by_turn'] = [readability_issues(t) for t in history]
     rec['observations']['budget_policy'] = mode
     rec['observations']['budget_denied_attempts'] = sum(sum(d['count'] for d in t['budget'].get('denied_reservations', [])) for t in history)
     rec['observations']['budget_errors'] = [t['budget']['budget_error'] for t in history if t['budget'].get('budget_error')]

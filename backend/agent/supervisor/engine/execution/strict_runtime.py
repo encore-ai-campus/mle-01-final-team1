@@ -38,6 +38,8 @@ def publish(supervisor, source, decision, template_id=None, *, work=None):
     if work is None:
         source['memory'] = supervisor._skip_memory(source)
         work = create_working_state(source)
+        if template_id == 'savings_principal' and (decision.get('intent') or {}).get('operation') == 'continue':
+            work['prepared_context_verified'] = True
     return work
 
 
@@ -207,6 +209,21 @@ def initial(supervisor, main_state):
     from agent.supervisor.context.continuity.historical import has_historical_reference
     tid = select_rule(question)
     historical = has_historical_reference(question)
+    if not continuing and not historical:
+        from agent.supervisor.engine.nodes.template_gate import combined_lookup
+        combined = combined_lookup(question,source)
+        if combined:
+            decision,ids = combined
+            work = publish(supervisor,source,decision,ids[0])
+            supervisor.template_gate['continuity_template_ids'] = ids
+            return work
+    if tid == 'policy_facts_lookup' and not historical and not continuing:
+        parsed = parse_lookup(question)
+        ids = parsed[1].get('lookup_policy_ids',{}).get('value',[]) if parsed else []
+        if len(ids)>10:
+            from agent.consultation.policy_identity import policy_label
+            labels = [policy_label(pid,parsed[1]['lookup_name']['value']) for pid in ids[:3]]
+            return clarify(supervisor,source,message='같은 이름의 정책이 여러 건입니다. '+', '.join(labels)+' 등에서 원하는 지역이나 기관과 정책명을 함께 알려주세요.')
     # Native exact grammar keeps independent calculations and named lookup at 0 calls.
     if not historical and ((tid in CALCULATIONS and parse_calculation(question)) or (tid in LOOKUPS and parse_lookup(question))):
         d = direct_decision(tid, question, source)

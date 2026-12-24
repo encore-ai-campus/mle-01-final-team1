@@ -194,7 +194,7 @@ def test_only_the_undecided_value_is_asked():
 
 
 def test_supplemented_value_reaches_the_plan_and_is_not_asked():
-    s = state('6개월 예금 추천해줘. 별도 현금 700만원 중 비상금 200만원은 빼줘.')
+    s = state('6개월 예금 추천해줘. 별도로 굴릴 수 있는 700만원 중 비상금 200만원은 빼줘.')
     owner = uuid4()
     agent = OfflineProfile(owner)
     requests = []

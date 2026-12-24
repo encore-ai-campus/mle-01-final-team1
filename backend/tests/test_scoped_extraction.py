@@ -28,7 +28,7 @@ from tests.test_scoped_consultation_adapter import (
 )
 
 
-TEXT = "별도 현금 700만원 중 비상금 200만원을 뺀 6개월 예금 추천"
+TEXT = "별도로 굴릴 수 있는 700만원 중 비상금 200만원을 뺀 6개월 예금 추천"
 
 
 def deposit(text=TEXT):
@@ -66,6 +66,7 @@ def test_only_open_fields_and_unused_expressions_are_offered():
 
     slot, = request["slots"]
     assert slot["label"] == "운용할 보유자금"
+    assert "비상금을 빼기 전" in slot["meaning"]
     assert slot["expressions"] == ["700만원"]
 
 

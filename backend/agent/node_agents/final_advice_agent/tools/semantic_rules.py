@@ -72,6 +72,11 @@ RULES = {
         ('term_months', 'annual_rate_pct')),
     'solve_loan_capacity': Rule(('affordable_principal_krw',), ('theoretical_upper_bound_krw', 'max_payment_krw'), (APPROVAL, CONTRACT_RATE),
         ('monthly_payment_budget_krw', 'term_months', 'annual_rate_pct')),
+    'estimate_savings_termination': Rule(('estimated_refund_krw',), ('gross_interest_krw',), (
+        m('estimated_refund', '예상 해지환급금은 납입 원금과 가정한 중도해지 이율로 계산한 세전 이자의 합계입니다.',
+          outputs=('estimated_refund_krw',), inputs=('assumed_early_termination_rate_pct', 'paid_months')),
+        m('termination_estimate_limit', '실제 환급액은 약관과 세금, 수수료에 따라 달라집니다.', role='limitation')),
+        ('monthly_contribution_krw', 'paid_months', 'assumed_early_termination_rate_pct')),
     'calculate_early_termination': Rule(('refund_krw',), ('net_gain_or_loss_krw',), (
         m('termination_definition', '해지 환급금은 입력된 정산액에서 해당 비용·환수액을 차감한 결과입니다. 원금 대비 손익과 실제 받을 정산액은 별개입니다.', outputs=('refund_krw',), inputs=('confirmed_refund_krw', 'fees_krw', 'clawback_krw')),
         m('termination_execution', '이 계산은 실제 해지 실행이나 금융기관의 최종 정산 완료를 의미하지 않습니다.', role='limitation'))),

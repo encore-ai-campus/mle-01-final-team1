@@ -13,7 +13,7 @@ from .evidence_retention import append_verified_evidence_sections, is_rate_optio
 from .input_conditions import (draft_item, has_draft_ref, context_view as input_context_view,
                                validate_input_usage)
 from .text_display import (candidate_caveats, candidate_comparison_body, final_warnings,
-                           qualify_fact, render_reference_text, fact_label)
+                           qualify_fact, render_reference_text, fact_label, includes_institution)
 from .metric_display import (label_for, metric_label, metric_relevance,
                              normalize_metric_labels, render_metric)
 from agent.node_agents.search.retrieval_stability import policy_amount_order_requested
@@ -217,6 +217,8 @@ def _render_rate_option(option):
         terms.insert(0, _format_number(option['term_months'], 'month'))
     heading = [f'{int(month[:4])}년 {int(month[4:])}월 공시']
     names = [option[field] for field in ('institution_name', 'target_name') if field in option]
+    if len(names)==2 and includes_institution(names[1], names[0]):
+        names=names[1:]
     if names:
         heading.insert(0, ' '.join(names))
     if terms:
@@ -252,6 +254,8 @@ def _resolve_token(item):
                 and safe_source_text(value), 'COMPLEX_FACT_TOKEN')
         if type(value) is bool:
             return qualify_fact(item, ('예' if value else '아니오') + suffix)
+        if p.get('field')=='application_status':
+            value={'active':'접수 중','expired':'접수 종료','upcoming':'접수 예정','unknown':'확인 필요'}.get(value,value)
         return qualify_fact(item, str(value) + suffix)
     if kind == 'T':
         suffix = ' (반환 자료 길이 제한 가능성: 전체 원문 확인 필요)' if p.get('may_be_truncated') else ''
@@ -610,6 +614,8 @@ def build_advice(resolved, draft, comparison):
     server_order = server_orders_policy_benefits(resolved)
     semantic = getattr(resolved, 'semantic_contract', Contract())
     raw_summary = draft['summary']
+    if isinstance(raw_summary,str):
+        raw_summary = re.sub(r'^다만[,，]?\s+(?=\S)', '', raw_summary)
     if server_order and isinstance(raw_summary, str) and _POLICY_RANK_CLAIM.search(raw_summary):
         _invalid('UNVERIFIED_POLICY_BENEFIT_ORDER', 'summary', 'unverified_policy_benefit_order')
     if 'summary_refs' in draft:

@@ -63,6 +63,8 @@ add('fixed_rate_comparison', AMOUNT+d()+K+p('rate_a_pct')+r'(?:와|과|랑|대|v
 PRINCIPAL_RESULT = r'(?:이자(?:를)?제외(?:한|하고))?(?:원금|납입원금|총원금|총납입액)' + END
 add(
     'savings_principal',
+    r'(?:그럼|그러면)?(?:같은금액으로|월납입액은그대로|금액은그대로)(?:기간(?:만|을)?)?'
+    + d() + r'(?:으로|로)?(?:늘리면|줄이면|바꾸면|하면)' + PRINCIPAL_RESULT,
     r'(?:매달|매월|월)' + a('monthly_contribution_krw') + r'(?:씩|을|를)?'
     + d() + r'(?:저축|적금|납입|모으)(?:하면|면|한다면|고나면)' + PRINCIPAL_RESULT,
     a('monthly_contribution_krw') + r'씩'

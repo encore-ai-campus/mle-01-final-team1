@@ -23,12 +23,7 @@ _MONTHLY_CONTRIBUTION_PREFIX = re.compile(
     r'(?:한\s*달에|매달|매월|월)\s*(?:초|말일|말|첫날|마지막\s*날)?)\s*'
 )
 
-_EARLY_RATE_LABEL = (
-    r'(?:(?:early_termination_rate_pct|et_rate_pct)\s*=\s*|'
-    r'(?:중도\s*)?(?:해지|해약)\s*(?:이율|금리)(?:은|는|이|가|:)?\s*|'
-    r'(?:중도\s*)?(?:해지|해약)\s*(?:시|하면|할\s*때)(?:에는|는|에)?\s*)'
-)
-_EARLY_RATE_IN_SOURCE = re.compile(rf'{_EARLY_RATE_LABEL}(?:연\s*)?(?P<rate>\d+(?:\.\d+)?\s*%)')
+from agent.consultation.amounts import EARLY_RATE_IN_SOURCE as _EARLY_RATE_IN_SOURCE, EARLY_RATE_LABEL as _EARLY_RATE_LABEL
 
 
 def quote_value(quote: str, key: str, texts: tuple[str, ...]):

@@ -24,6 +24,24 @@ LOOKUPS={
      '자격조건':('eligibility_conditions','income_condition_note','min_age','max_age'),'중복수혜조건':('duplication_rules',)})
 }
 
+def split_lookups(question):
+    """Split only a complete conjunction of explicit public targets and known fields."""
+    if not isinstance(question,str) or len(question)>500:
+        return []
+    clauses = re.split(r'(?:와|과|그리고|및|,)\s*(?=(?:금융상품|상품|정책)\s*["“「])', question)
+    if not 2 <= len(clauses) <= 4:
+        return []
+    clauses[-1] = re.sub(r'각각\s*(?=알려|조회|확인)', '', clauses[-1])
+    parsed = []
+    for index, clause in enumerate(clauses):
+        scoped = clause.strip() + (' 알려줘' if index < len(clauses)-1 else '')
+        match = parse_lookup(scoped)
+        if not match:
+            return []
+        parsed.append((match[0],scoped,match[1]))
+    return parsed
+
+
 def parse_lookup(question, *, scoped=False):
     if not isinstance(question,str) or len(question)>500:return None
     # Branch selection is already locked by the caller. Preserve the entire
@@ -38,6 +56,9 @@ def parse_lookup(question, *, scoped=False):
                                or re.search(r'제외|말고|아니라|하지\s*않|하지\s*말', prefix)):
             return None
         question = question[markers[0].start():]
+    qualifier = re.match(r'^\s*([가-힣A-Za-z0-9· ]{2,40}?)\s+정책\s*["“「]',question)
+    if qualifier:
+        question = question[qualifier.end(1):]
     # Quotes preserve spaces inside names. Explicit public lookup only.
     pattern=r'\s*(?P<domain>금융상품|상품|정책)\s*["“「](?P<name>[가-힣A-Za-z0-9 .·()_\-]{2,80})["”」]\s*(?:의)?\s*(?P<fields>[가-힣\s,·/]{2,100}?)\s*(?:을|를)?\s*(?:알려\s*(?:줘|주세요|줄래)|조회\s*(?:해줘|해주세요|해)|확인\s*(?:해줘|해주세요|해))\s*[?!.。]*\s*'
     if scoped:
@@ -53,6 +74,13 @@ def parse_lookup(question, *, scoped=False):
     if len(name)<2:return None
     facts = {'lookup_name':{'value':name,'quote':m['name'],'source':'user_reported'},
              'lookup_fields':{'value':fields,'quote':m['fields'],'source':'user_reported'}}
+    if tid=='policy_facts_lookup':
+        from agent.consultation.policy_identity import public_matches
+        ids=public_matches(name, qualifier[1].strip() if qualifier else '')
+        if qualifier and not ids:
+            return None
+        if ids:
+            facts['lookup_policy_ids']={'value':ids,'source':'catalog'}
     if scoped:
         facts['lookup_scope'] = {'value': original, 'source': 'user_reported'}
     return tid, facts

@@ -37,12 +37,24 @@ PERSONAL_AMOUNTS = frozenset({
     "financial_profile.monthly_debt_payment_krw",
 })
 
+FIELD_MEANINGS = {
+    "deposit_total_krw": "비상금을 빼기 전 전체 보유액. 여윳돈·현금 포함",
+    "emergency_reserve_krw": "전체 자금에서 따로 남길 금액",
+    "own_funds_krw": "전세보증금 중 본인이 실제로 부담할 수 있는 금액",
+    "jeonse_deposit_krw": "주택의 전체 전세보증금",
+    "loan_amount_krw": "사용자가 직접 말한 대출 필요액. 차액을 계산하지 않는다",
+    "additional_monthly_krw": "기존 납입을 유지하면서 새 적금에 추가로 낼 월 금액",
+    "new_term_months": "기존 계약과 구별되는 새 적금 가입 기간",
+    "contract_elapsed_months": "기존 계약에 이미 납입한 기간",
+    "horizon_months": "지금부터 비교 시점까지 남은 기간",
+}
+
 SYSTEM_PROMPT = """
 당신은 금융 상담 문장의 금액·기간 표현을 요청 항목에 연결하는 모듈이다.
 
 입력:
 - user_text: 사용자 원문
-- slots: 아직 값이 확인되지 않은 항목 (id, label, objective, sentence, expressions)
+- slots: 아직 값이 확인되지 않은 항목 (id, label, meaning, objective, sentence, expressions)
 
 규칙:
 1. 각 항목의 expressions에 있는 표현 중, 사용자가 그 항목의 값으로 명시한 것만 고른다.
@@ -59,7 +71,7 @@ class ScopedExtractionError(ValueError):
 
 
 def build_scoped_request(converted, observations):
-    """List open required fields that still have an unused literal value."""
+    """List open requested fields that still have an unused literal value."""
 
     targets, quotes = scoped_targets(converted)
     known = {information_key(item) for item in observations}
@@ -72,8 +84,7 @@ def build_scoped_request(converted, observations):
             requirement = REQUIREMENTS.get((template_id, field))
 
             if (
-                request["requirement"] == "required"
-                and requirement is not None
+                requirement is not None
                 and requirement.kind in KINDS
                 and information_key(request) not in known
             ):
@@ -116,6 +127,7 @@ def build_scoped_request(converted, observations):
         slots.append({
             "id": slot_id,
             "label": requirement.label,
+            "meaning": FIELD_MEANINGS.get(requirement.field, requirement.label),
             "objective": objectives[
                 "template:" + request["scope"]["scope_id"]
             ],

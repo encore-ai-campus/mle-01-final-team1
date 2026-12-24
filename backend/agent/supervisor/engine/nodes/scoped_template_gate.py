@@ -39,6 +39,26 @@ def _no(why,code):
     return None
 
 
+def clarification_for(tid, why, source):
+    if tid not in {'maintain_and_add','contract_switch'} or not why:
+        return None
+    code = why[-1]
+    if code == 'CONTRACT_QUOTE_UNVERIFIED':
+        fields = ((registry_for(source) or {}).get('reported_holding') or {}).get('fields') or {}
+        if 'annual_rate_pct' not in fields:
+            return '유지와 해지를 비교하려면 기존 적금의 약정금리가 필요합니다. 해지 이율과 구분해 계약 조건과 비교 요청을 함께 적어 주세요.'
+    return {
+        'ADD_FACTS_UNVERIFIED':'기존 납입액과 별도로 새 적금에 매달 얼마를 넣으실 건가요? 유지할 계약과 추가 가입 조건을 함께 적어 주세요.',
+        'ADD_BUDGET_INVALID':'기존 적금을 유지하면서 추가 납입할 월 금액을 양수로 적어 주세요.',
+        'KEEP_INTENT_MISSING':'기존 계약을 유지할지 해지할지, 새로 가입할 상품 조건과 함께 알려주세요.',
+        'NO_REPORTED_SAVINGS':'비교할 기존 적금의 상품명, 월 납입액, 전체 기간과 납입한 개월 수를 함께 알려주세요.',
+        'CONTRACT_INTAKE_MISSING':'기존 적금 이름과 현재 납입 중인 조건을 포함해 비교 요청을 다시 적어 주세요.',
+        'CONTRACT_FACTS_INCONSISTENT':'월 납입액과 납입한 개월 수, 납입 원금이 일치하는지 확인하고 만기까지 남은 기간을 기준으로 다시 적어 주세요.',
+        'HORIZON_QUOTE_UNVERIFIED':'유지와 해지 후 재가입을 어느 시점에 비교할지 계약 조건과 함께 알려주세요.',
+        'EXIT_RATE_AMBIGUOUS':'비교에 적용할 중도해지 이율을 하나만 정해 기존 계약 조건과 함께 알려주세요.',
+    }.get(code)
+
+
 def scoped_decision(tid,question,source,intent,why=None):
     if any(q.get('status')=='pending' for q in source.get('pending_input') or []):return _no(why,'PENDING_INPUT')
     if source.get('phase')=='waiting_for_user':return _no(why,'WAITING_FOR_USER')  # never reinterpret scoped answers as fresh facts
@@ -81,8 +101,16 @@ def scoped_decision(tid,question,source,intent,why=None):
                 'depends_on':[],'scenario_id':None,'search_spec':spec},
                {'task_id':'new_candidate','agent':'fund','objective':f'신규 후보만 추가 월 {new["quote"]}으로 독립 계산. 후보 공시 기간과 조건 사용; 기존 계약 원금과 합산하지 않음.',
                 'depends_on':['new_search'],'scenario_id':None,'candidate_source_task_id':'new_search'}]
+        term=_row(reg,'new_savings:term_months')
+        if _verified_reported(term,question):
+            spec['filters']=[{'field':'term_months','op':'eq','value':term['value']}]
+            for task in tasks:
+                task['objective']+=f" 신규 가입 기간은 {term['quote']}."
         return {'kind':'submit_plan','reason':'검증된 기존 계약 보호 및 신규 예산 레시피','intent':intent,'execution_plan':{'tasks':tasks}}
     if tid!='contract_switch':return _no(why,'NOT_SCOPED_TEMPLATE')
+    from agent.consultation.amounts import EARLY_RATE_IN_SOURCE
+    early=_row(reg,'comparison:assumed_early_termination_rate_pct')
+    if EARLY_RATE_IN_SOURCE.search(question) and not early:return _no(why,'EXIT_RATE_AMBIGUOUS')
     h=reg.get('reported_holding') or {}; refs=h.get('fields') or {}
     fields={k:_row(reg,refs.get(k)) for k in ('monthly_contribution_krw','contract_term_months','elapsed_months','annual_rate_pct','principal_krw','remaining_months','paid_principal_estimate_krw')}
     if h.get('product_type')!='savings' or h.get('source')!='user_reported':return _no(why,'NO_REPORTED_SAVINGS')
@@ -124,6 +152,8 @@ def scoped_decision(tid,question,source,intent,why=None):
     origin='등록 계약과 진술 일치' if agreeing else '미등록 계약'
     basis=horizon['quote'] if horizon.get('source')=='user_reported' else f'{horizon["quote"]}(기존 계약 만기까지 남은 기간; 비교 시점 미지정으로 가정)'
     common=f'사용자 진술({origin}, 실제 약정 확인 필요): {name}; {quotes}; 비교기간 {basis}. 두 전략의 미래 월 납입예산은 동일하다고 가정; 가정임을 명시.'
+    if early:
+        common+=f" 사용자 가정 중도해지 이율은 연 {early['quote']}. 실제 해지 조건과 구분."
     for s in blueprint['scenario_state']['scenarios']:s['assumptions']['notes']=common+' '+s['assumptions']['notes']
     for t in blueprint['execution_plan']['tasks']:
         if t['task_id']=='keep_projection':
@@ -132,6 +162,9 @@ def scoped_decision(tid,question,source,intent,why=None):
             # Server-owned like keep: the switch total is built from the two current
             # candidates and the user's quotes, on the same principal and horizon.
             t['task_id']=TASK_PREFIX+'template_switch'
+            if early:
+                # A failed public terms lookup must not block a hypothetical calculation.
+                t['depends_on']=[dep for dep in t['depends_on'] if dep!='early_terms']
             t['objective']=SWITCH_MARKER+' '+common+' '+t['objective']+' 각 신규 검색의 단일 후보만 사용하고 공시 해지 조건이 불충분하면 확정 환급액/우위 판정 금지.'
         elif t['task_id']=='replacement_saving':t['objective']=common+' 기존 계약 해지 후 동일 미래 월 납입예산으로 신규 적금 1개 후보 검색.'
     d=deepcopy(intent);d.update(operation='compare',analysis_mode='strategy_compare')

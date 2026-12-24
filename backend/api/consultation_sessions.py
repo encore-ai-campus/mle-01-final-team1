@@ -74,6 +74,7 @@ class _Session:
     touched: float
     messages: list[dict]=field(default_factory=list)
     snapshot: dict|None=None
+    active: dict|None=None
     continuation: dict|None=None
     partial_answers: dict=field(default_factory=dict)
     approval_ids: dict=field(default_factory=dict)
@@ -155,6 +156,9 @@ class _Session:
         if not continuation and _historical_question(question,self.snapshot):
             state.update(deepcopy(self.snapshot['verified_state']))
             state['phase']='planning'; context={'facts':{},'historical_advice_ref':self.snapshot['advice_ref']}
+        if not continuation and not self.input_confirmation:
+            from agent.supervisor.context.continuity.session import attach_active
+            context=attach_active(context,self.active,state)
         state['consultation_context']=context
         return state,partial
 
@@ -185,6 +189,8 @@ class _Session:
             snapshot=_verified_snapshot(result,response)
             if snapshot:self.snapshot=snapshot
 
+        from agent.supervisor.context.continuity.session import capture_active
+        self.active=capture_active(result) if not self.continuation and report.get('status') in ('completed','partial') else None
         self.messages.extend([{'type':'human','content':question},{'type':'ai','content':response['answer']}])
         self.messages=self.messages[-8:]
         while len(self.messages)>2 and sum(len(m['content']) for m in self.messages)>32_000:self.messages=self.messages[2:]

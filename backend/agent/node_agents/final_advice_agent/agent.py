@@ -72,6 +72,22 @@ def _repair_feedback(context, code, details):
     context['repair_feedback'] = {'code': str(code)[:120], 'instruction': instruction, 'details': details or {}}
 
 
+def _principal_draft(state, resolved):
+    """A single accepted principal calculation needs no free-form interpretation."""
+    gate = (state.get('workflow_report') or {}).get('template_gate') or {}
+    if (gate.get('template_id') != 'savings_principal' or gate.get('decision') != 'direct'
+            or resolved.scenarios or resolved.blocked or resolved.omissions or len(resolved.accepted)!=1):
+        return None
+    records = next(iter(resolved.accepted.values()))['data'].get('calculations') or []
+    if len(records)!=1 or records[0].get('tool')!='calculate_savings_principal' or records[0].get('status')!='completed':
+        return None
+    keys = [key for key,item in resolved.items.items() if item['kind']=='M' and item['payload'].get('name')=='principal_krw']
+    if len(keys)!=1:
+        return None
+    return {'summary':'이자를 제외한 납입 원금을 계산했습니다.',
+            'sections':[{'title':'납입 원금','body':'[['+keys[0]+']]입니다.', 'refs':keys}], 'warnings':[]}
+
+
 def run_final_advice(state, *, model=None, config=None, general=False, draft_sink=None,
                      repair_code=None, repair_details=None, reflection_advisory=None) -> AdviceResult:
     resolved = comparison = None
@@ -92,7 +108,13 @@ def run_final_advice(state, *, model=None, config=None, general=False, draft_sin
             return _result('partial', advice, resolved, comparison=comparison,
                            composition_mode='search_outcome')
         _repair_feedback(context, repair_code, repair_details)
-        draft = fallback_draft(resolved, lookup=True) if resolved.info_template in ('product_lookup', 'policy_lookup') else None
+        draft = _principal_draft(state,resolved)
+        if resolved.info_template in ('product_lookup', 'policy_lookup'):
+            draft = fallback_draft(resolved, lookup=True)
+        elif resolved.info_template in ('policy_facts_lookup', 'product_facts_lookup'):
+            from agent.supervisor.planning.tasks.lookup_catalog import parse_lookup, split_lookups
+            if parse_lookup(resolved.question) or split_lookups(resolved.question):
+                draft = fallback_draft(resolved, lookup=True)
         if draft is None:
             started = perf_counter()
             if resolved.info_template:

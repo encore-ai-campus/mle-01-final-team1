@@ -170,6 +170,9 @@ def normalize_input_surface(item, prefix, replacement, suffix):
     # If the complete source phrase is already present in the rendering,
     # remove only the immediately preceding duplicate cadence. The approved
     # phrase still carries its own provenance and original period/unit.
+    if (c.get('field')=='question_monthly_amount' and re.match(r'^(?:매달|매월|월)\s*\d',literal)
+            and replacement.startswith('질문에서 제시한 ')):
+        prefix = re.sub(r'(?<!\w)월\s*납입액\s+$','',prefix)
     cadence = _CADENCE.search(prefix)
     if cadence:
         same = re.match(r'^(월|매월|매달|연)\s*(?=\d)', literal)
