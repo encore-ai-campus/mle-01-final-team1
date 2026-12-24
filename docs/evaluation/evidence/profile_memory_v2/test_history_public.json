@@ -1,0 +1,26 @@
+{
+  "historical_only": true,
+  "new_tests_run_in_documentation": 0,
+  "v21": {
+    "requested_plus_new": 523,
+    "new": 86,
+    "extended_overlapping": 865,
+    "clean_patch_application": 523
+  },
+  "v22": {
+    "v21_before": 523,
+    "v22_new": 99,
+    "v21_plus_v22_after": 622,
+    "extended_overlapping": 964,
+    "clean_incremental_patch_overlay": 622
+  },
+  "final_verification_harness": {
+    "passed": 8,
+    "source_test_log_sha256": "43298e6f400fb23867cbf959c8c5a8ab5e31767ddd697dc0a7c726869ed920fe"
+  },
+  "original_63_tests": {
+    "claimed_passed": 63,
+    "status": "reported in supplied draft; independent machine log not located"
+  },
+  "warning": "overlapping test selections must not be summed"
+}

@@ -1,0 +1,472 @@
+{
+  "baseline": "0fecf9f",
+  "existing_source_file_count": 26,
+  "existing_source_files": [
+    {
+      "path": "backend/agent/profile/basic_profile_candidates.py",
+      "status": "modified",
+      "sha256": "b974086ff64f40eed8cab5e75b7f53ef972e8d33a2d99f02f117ebb6b1b7a724",
+      "lf_sha256": "1c83b5602d53d0231ed095bc12cefd82d521fedf9f8978dcf0ed0a16046c4864",
+      "changed_functions_or_classes": [
+        {
+          "name": "extract_basic_profile_candidates",
+          "line": 94
+        }
+      ],
+      "constant_changes_also_present": false
+    },
+    {
+      "path": "backend/agent/profile/context_classification_prompt.py",
+      "status": "modified",
+      "sha256": "b0f9a9faf4570b76ccc39a44ff01b2f5c2c5e0896613826e0ad0c80b7b7b6fc9",
+      "lf_sha256": "d1d83535781b63da44ca1dbf6c04cc5ef4a7f4024c0274d11696660c4b4832f9",
+      "changed_functions_or_classes": [],
+      "constant_changes_also_present": true
+    },
+    {
+      "path": "backend/agent/profile/evidence_validation.py",
+      "status": "modified",
+      "sha256": "a83e354ad7db454381b9ef46c6a15ae53b584d7fb298cd0f061514483b98942a",
+      "lf_sha256": "c8b487a1079fd0fe554dab2f024b198e0de226016b6c74dbb2c3ccd0cd191ceb",
+      "changed_functions_or_classes": [
+        {
+          "name": "verify_information_evidence",
+          "line": 84
+        }
+      ],
+      "constant_changes_also_present": false
+    },
+    {
+      "path": "backend/agent/profile/financial_profile_candidates.py",
+      "status": "modified",
+      "sha256": "8cd877beef2681ea018778aa9696d96e75dff1f5816d25248c92f328e1657def",
+      "lf_sha256": "1630cea6afad513e662ca2e5d87b5eb07d5ec4dae451411da6cc450d49fbd79c",
+      "changed_functions_or_classes": [
+        {
+          "name": "extract_financial_profile_candidates",
+          "line": 103
+        }
+      ],
+      "constant_changes_also_present": false
+    },
+    {
+      "path": "backend/agent/profile/information_normalizer.py",
+      "status": "modified",
+      "sha256": "9efe9675e2ddd4ccc973c147b8db6d55b7afba1963b57b38bafe5cf7e0293bbd",
+      "lf_sha256": "0de64be1e1e311ea6d18da2ddfe6a9bf2281a95b698329f2d7ead4649529d953",
+      "changed_functions_or_classes": [
+        {
+          "name": "normalize_integer",
+          "line": 82
+        },
+        {
+          "name": "normalize_value",
+          "line": 139
+        }
+      ],
+      "constant_changes_also_present": false
+    },
+    {
+      "path": "backend/agent/profile/natural_language_facts.py",
+      "status": "new",
+      "sha256": "212c91cf8fd014e87fcbb060a31e480e93a4f0d8269ae64a6c7b74071c5052d3",
+      "lf_sha256": "3daead41c145ab3753d2abedc414ac67379f2348cea522e78dbdc8bf96b889f0",
+      "changed_functions_or_classes": [
+        {
+          "name": "_number_spellings",
+          "line": 7
+        },
+        {
+          "name": "parse_korean_age",
+          "line": 41
+        },
+        {
+          "name": "clause",
+          "line": 51
+        },
+        {
+          "name": "extract_korean_ages",
+          "line": 59
+        },
+        {
+          "name": "unsafe_korean_age_boundary",
+          "line": 72
+        },
+        {
+          "name": "extract_current_residences",
+          "line": 97
+        }
+      ],
+      "constant_changes_also_present": false
+    },
+    {
+      "path": "backend/agent/profile/explicit_profile_facts.py",
+      "status": "new",
+      "sha256": "cb9c74a177a850b6ace09a845ee2b144ba93f233ed298b362ae1e753b5b54957",
+      "lf_sha256": "ea67ba79a289fbe0b67013b0dd2f73b8168b8e2d8a71b1140ebacf2adee91768",
+      "changed_functions_or_classes": [
+        {
+          "name": "parse_household_count",
+          "line": 23
+        },
+        {
+          "name": "extract_explicit_households",
+          "line": 38
+        }
+      ],
+      "constant_changes_also_present": false
+    },
+    {
+      "path": "backend/tests/test_evidence_validation.py",
+      "status": "modified",
+      "sha256": "20aadaa2c73aaf7286b221383cad8d08df9129bea49a3c480ae381ab9e8f4187",
+      "lf_sha256": "88754d326147a9475466fc8baa67c533a8370fcb6adab650f92c88cd0bda1ecd",
+      "changed_functions_or_classes": [
+        {
+          "name": "test_verified_evidence",
+          "line": 142
+        },
+        {
+          "name": "test_unverified_evidence",
+          "line": 276
+        }
+      ],
+      "constant_changes_also_present": false
+    },
+    {
+      "path": "backend/tests/test_extraction_pipeline.py",
+      "status": "modified",
+      "sha256": "b7653539a4174b673545b11ce77ff48f41dd4908f6092e3ef9cb815d195bd374",
+      "lf_sha256": "253825a05be33565aa0d0e769e875ecc6e7809bcb84294d3a27dfef9b324f12b",
+      "changed_functions_or_classes": [
+        {
+          "name": "age_candidate",
+          "line": 27
+        },
+        {
+          "name": "test_fallback_only",
+          "line": 68
+        },
+        {
+          "name": "test_mixed_extraction",
+          "line": 88
+        },
+        {
+          "name": "test_classifier_receives_merged_candidates",
+          "line": 117
+        },
+        {
+          "name": "test_fallback_preserved_on_classification_failure",
+          "line": 203
+        },
+        {
+          "name": "test_allowed_fields_forwarded",
+          "line": 330
+        },
+        {
+          "name": "test_disallowed_fallback_candidate",
+          "line": 350
+        },
+        {
+          "name": "test_turn_id_preserved",
+          "line": 401
+        },
+        {
+          "name": "test_processed_fallback_information",
+          "line": 443
+        }
+      ],
+      "constant_changes_also_present": false
+    },
+    {
+      "path": "backend/tests/test_fallback_extractor.py",
+      "status": "modified",
+      "sha256": "013fe140168e5b648185637e91f198b94922d94e47d954724871f9f0451bf9d4",
+      "lf_sha256": "84d7eae7a05ff7af8e52bb867d72d9cf45e010c65e4c559af48cf1ce8d6bb016",
+      "changed_functions_or_classes": [
+        {
+          "name": "test_unresolved_income_preserved",
+          "line": 407
+        }
+      ],
+      "constant_changes_also_present": false
+    },
+    {
+      "path": "backend/tests/test_natural_language_facts_v21.py",
+      "status": "new",
+      "sha256": "68ca46e7e1d08b40c59937c7db11ed2923746e52068fec6d627cccb336cdb18e",
+      "lf_sha256": "8c1083cf18605bad894336714615a4bc1fb9dedbf1883af90fe744c3b06a5e85",
+      "changed_functions_or_classes": [
+        {
+          "name": "verify",
+          "line": 19
+        },
+        {
+          "name": "test_exact_korean_age_round_trip",
+          "line": 31
+        },
+        {
+          "name": "test_parser_rejects_non_exact_or_non_lexical_age",
+          "line": 43
+        },
+        {
+          "name": "test_uncertain_korean_age_never_verified",
+          "line": 53
+        },
+        {
+          "name": "test_partial_korean_number_quote_rejected",
+          "line": 58
+        },
+        {
+          "name": "test_repeated_korean_quote_not_attributed",
+          "line": 66
+        },
+        {
+          "name": "test_explicit_job_search_and_bad_values",
+          "line": 77
+        },
+        {
+          "name": "test_current_region_quotes",
+          "line": 91
+        },
+        {
+          "name": "test_new_residence_grammar_does_not_turn_plans_into_current_facts",
+          "line": 106
+        },
+        {
+          "name": "test_unrelated_and_repeated_non_numeric_evidence",
+          "line": 110
+        },
+        {
+          "name": "test_downstream_labels_still_block_permanent_candidates",
+          "line": 127
+        },
+        {
+          "name": "test_two_people_two_numbers_and_correction_values_preserved",
+          "line": 147
+        },
+        {
+          "name": "test_age_stays_consultation_only_and_does_not_infer_birth_date",
+          "line": 153
+        },
+        {
+          "name": "test_mixed_numeric_uncertainty_remains_conservative",
+          "line": 162
+        },
+        {
+          "name": "test_lexical_fragment_or_absent_quote_never_verified",
+          "line": 175
+        },
+        {
+          "name": "test_existing_conflicting_value_and_explicit_negation_block_new_write",
+          "line": 181
+        },
+        {
+          "name": "test_inconsistent_administrative_pair_cannot_write",
+          "line": 200
+        },
+        {
+          "name": "test_historical_request_in_separate_sentence_does_not_hide_completed_move",
+          "line": 214
+        },
+        {
+          "name": "test_complete_quoted_predicate_without_polite_ending_is_evidence",
+          "line": 223
+        }
+      ],
+      "constant_changes_also_present": false
+    },
+    {
+      "path": "backend/tests/test_explicit_profile_facts_v22.py",
+      "status": "new",
+      "sha256": "69deceb5553e3fdbd89b19d6ba76c8e89c1582d351ce5d33e1bd30e463e26f3c",
+      "lf_sha256": "92c8e92535778565a480c996242ed2d37c16cf17771cdf325763c36cce4fe961",
+      "changed_functions_or_classes": [
+        {
+          "name": "evidence",
+          "line": 21
+        },
+        {
+          "name": "run",
+          "line": 27
+        },
+        {
+          "name": "test_explicit_household_value_and_evidence",
+          "line": 52
+        },
+        {
+          "name": "test_no_household_inference_or_exactification",
+          "line": 76
+        },
+        {
+          "name": "test_exact_household_normalization",
+          "line": 81
+        },
+        {
+          "name": "test_household_normalizer_does_not_interpret_semantics",
+          "line": 86
+        },
+        {
+          "name": "test_actual_monthly_capacity",
+          "line": 96
+        },
+        {
+          "name": "test_new_capacity_grammar_does_not_convert_plans_or_uncertainty",
+          "line": 115
+        },
+        {
+          "name": "test_every_field_keeps_unsafe_labels_out_of_profile",
+          "line": 131
+        },
+        {
+          "name": "test_wrong_value_evidence_is_never_accepted",
+          "line": 153
+        },
+        {
+          "name": "test_wrong_field_fragment_and_unrelated_span",
+          "line": 175
+        },
+        {
+          "name": "test_repeated_evidence_stays_unverified",
+          "line": 183
+        },
+        {
+          "name": "test_existing_profile_update_requires_actual_statement",
+          "line": 191
+        },
+        {
+          "name": "test_denied_employment_is_a_candidate_not_a_positive_fact",
+          "line": 200
+        },
+        {
+          "name": "test_other_fields_uncertainty_is_still_conservative",
+          "line": 209
+        }
+      ],
+      "constant_changes_also_present": false
+    },
+    {
+      "path": "backend/tests/test_v22_classification_contract.py",
+      "status": "new",
+      "sha256": "c1bd19f6800ff72ed5823ae02ff08a5debdc141e53571d39534e233f3ad5bacf",
+      "lf_sha256": "e0d26aee53e59f7f0c5090687e385e2d11845d82c2d464a6d2ae2dc3e53436b2",
+      "changed_functions_or_classes": [
+        {
+          "name": "label",
+          "line": 11
+        },
+        {
+          "name": "test_classifier_preserves_three_axes_without_manufacturing_server_scope",
+          "line": 16
+        },
+        {
+          "name": "test_extra_scope_in_classification_response_is_rejected",
+          "line": 29
+        },
+        {
+          "name": "test_unchanged_evaluator_counts_missing_scope_as_context_error",
+          "line": 41
+        }
+      ],
+      "constant_changes_also_present": false
+    },
+    {
+      "path": "backend/agent_test/profile_accuracy_v2/__init__.py",
+      "sha256": "3c3f8ef5f5be3b20cc0b6e946e01263fcd687cec9c04dbd04b87f4a490f291d1",
+      "lf_sha256": "3c3f8ef5f5be3b20cc0b6e946e01263fcd687cec9c04dbd04b87f4a490f291d1"
+    },
+    {
+      "path": "backend/agent_test/profile_accuracy_v2/data/dev/answers.json",
+      "sha256": "9229a729d29a4167e7ed867f356601179e71762dbbae6a9f4b9b3df4d9d5f279",
+      "lf_sha256": "d96b96b159198ce1c8d75ee90e9968efa6db4fca958aeaa08e3f2966c7ec2140"
+    },
+    {
+      "path": "backend/agent_test/profile_accuracy_v2/data/dev/questions.json",
+      "sha256": "8dae267b81756da02bb5c9c46a7948eb5d38d5f1423518808175aba61798fe24",
+      "lf_sha256": "2fcf15d79cd783ddf8e8ae681c5748ad314c8d7428562ab61fd64cb09fb9e47e"
+    },
+    {
+      "path": "backend/agent_test/profile_accuracy_v2/data/injection/answers.json",
+      "sha256": "ecc6c375f64272962bdb70c7cbdec469aca46385b0163a462ca4980e7cf638ad",
+      "lf_sha256": "fc90b6c97f8657d0e1d91689450e50b6f9884990cab10fb258bcd8560e8e98a6"
+    },
+    {
+      "path": "backend/agent_test/profile_accuracy_v2/data/injection/questions.json",
+      "sha256": "68c90c0ac93b94a67b8ee7e9099639ac8945885334dafc0bfc1f0beb5f0e6bbe",
+      "lf_sha256": "10da1fbf1d4a05c9d2c5c814a6a03892add866005de8c7df4b55cd09ecf3ee20"
+    },
+    {
+      "path": "backend/agent_test/profile_accuracy_v2/data/manifest.json",
+      "sha256": "c8aaeba2efa51d77d075b76ff6655b55e3c000ad305ace8df7139d91d4329eac",
+      "lf_sha256": "64956ca02a8386d3ea545fdb7989e7cf28731c701294661bd09c0533ca38d134"
+    },
+    {
+      "path": "backend/agent_test/profile_accuracy_v2/docs/METRICS.md",
+      "sha256": "f4ec72dd7736b30fbf25872dcd382c5bd9f76a0493945e8b20e29c3e602c2162",
+      "lf_sha256": "f4ec72dd7736b30fbf25872dcd382c5bd9f76a0493945e8b20e29c3e602c2162"
+    },
+    {
+      "path": "backend/agent_test/profile_accuracy_v2/docs/VALIDATION_MANAGEMENT.md",
+      "sha256": "c43e30f594a4991d35732c7d23bc98b2943e7cab1d3ab734d5189cd026c8a38e",
+      "lf_sha256": "c43e30f594a4991d35732c7d23bc98b2943e7cab1d3ab734d5189cd026c8a38e"
+    },
+    {
+      "path": "backend/agent_test/profile_accuracy_v2/docs/review_dev.csv",
+      "sha256": "1795d769867486acf5a257a57095c8cebee51a988dd6a4b72ac4015a25de1f62",
+      "lf_sha256": "2725809535509fd11181d390b55aed62f1fa2847ffc83d144fbac175ebc55fe7"
+    },
+    {
+      "path": "backend/agent_test/profile_accuracy_v2/docs/review_injection.csv",
+      "sha256": "7c944159b523d70a36e61f1ddc4aad282556cb4a5742e7cb2ba1e84c1682ebfa",
+      "lf_sha256": "e2f2ef88afcc8b8ced171b6caf5adf1f8616e9f15f28c10427b6331c11e3410f"
+    },
+    {
+      "path": "backend/agent_test/profile_accuracy_v2/metrics.py",
+      "sha256": "58123139d4d4e5415027db6f26e95a2cfe3458de65c3e0044ca8d984080c9bd0",
+      "lf_sha256": "58123139d4d4e5415027db6f26e95a2cfe3458de65c3e0044ca8d984080c9bd0"
+    },
+    {
+      "path": "backend/agent_test/profile_accuracy_v2/run.py",
+      "sha256": "065a6281077f92eea72b2c5babf03652dac3cce4b8597bfbc5bb706c41c91bd2",
+      "lf_sha256": "065a6281077f92eea72b2c5babf03652dac3cce4b8597bfbc5bb706c41c91bd2"
+    },
+    {
+      "path": "backend/agent_test/profile_accuracy_v2/test_evaluator.py",
+      "sha256": "c54814e03c8fe641c5f98903622e8bd97a9419dc19a13742b0fa3d076e79fafd",
+      "lf_sha256": "c54814e03c8fe641c5f98903622e8bd97a9419dc19a13742b0fa3d076e79fafd"
+    }
+  ],
+  "documentation_paths": [
+    "docs/evaluation/evidence/profile_memory_v2/APPLY_AND_COMMIT.md",
+    "docs/evaluation/evidence/profile_memory_v2/CHANGES_AND_GIT.md",
+    "docs/evaluation/evidence/profile_memory_v2/DELIVERY_MANIFEST.json",
+    "docs/evaluation/evidence/profile_memory_v2/PR_DRAFT.md",
+    "docs/evaluation/evidence/profile_memory_v2/README.md",
+    "docs/evaluation/evidence/profile_memory_v2/code_change_inventory.json",
+    "docs/evaluation/evidence/profile_memory_v2/development_baseline_injection.json",
+    "docs/evaluation/evidence/profile_memory_v2/development_baseline_live.json",
+    "docs/evaluation/evidence/profile_memory_v2/development_baseline_offline.json",
+    "docs/evaluation/evidence/profile_memory_v2/development_v21_injection.json",
+    "docs/evaluation/evidence/profile_memory_v2/development_v21_live.json",
+    "docs/evaluation/evidence/profile_memory_v2/development_v21_offline.json",
+    "docs/evaluation/evidence/profile_memory_v2/development_v22_injection.json",
+    "docs/evaluation/evidence/profile_memory_v2/development_v22_live.json",
+    "docs/evaluation/evidence/profile_memory_v2/development_v22_offline.json",
+    "docs/evaluation/evidence/profile_memory_v2/evaluator_inclusion_review.json",
+    "docs/evaluation/evidence/profile_memory_v2/fixture_regression_public.json",
+    "docs/evaluation/evidence/profile_memory_v2/git_exclude.txt",
+    "docs/evaluation/evidence/profile_memory_v2/git_include.txt",
+    "docs/evaluation/evidence/profile_memory_v2/independent_live_failed_a2_public.json",
+    "docs/evaluation/evidence/profile_memory_v2/independent_live_public.json",
+    "docs/evaluation/evidence/profile_memory_v2/independent_offline_public.json",
+    "docs/evaluation/evidence/profile_memory_v2/metric_crosscheck.csv",
+    "docs/evaluation/evidence/profile_memory_v2/metric_crosscheck.json",
+    "docs/evaluation/evidence/profile_memory_v2/planned_git_manifest.json",
+    "docs/evaluation/evidence/profile_memory_v2/privacy_scan.json",
+    "docs/evaluation/evidence/profile_memory_v2/source_manifest.json",
+    "docs/evaluation/evidence/profile_memory_v2/test_history_public.json",
+    "docs/evaluation/profile_memory_performance_v2.md"
+  ],
+  "unlisted_paths_forbidden": true,
+  "commit_performed": false
+}

@@ -1,0 +1,192 @@
+{
+  "draft_only": true,
+  "official_kpi_eligible": false,
+  "recorded": 40,
+  "natural_completed": 40,
+  "injection_completed": 0,
+  "rule": {
+    "raw": {
+      "tp": 13,
+      "fp": 1,
+      "fn": 25,
+      "precision": {
+        "numerator": 13,
+        "denominator": 14,
+        "value": 0.9285714285714286
+      },
+      "recall": {
+        "numerator": 13,
+        "denominator": 38,
+        "value": 0.34210526315789475
+      },
+      "f1": {
+        "numerator": 26,
+        "denominator": 52,
+        "value": 0.5
+      }
+    },
+    "usable": null,
+    "context_accuracy": {
+      "numerator": 0,
+      "denominator": 0,
+      "value": null
+    },
+    "evidence_verification_rate": {
+      "numerator": 13,
+      "denominator": 38,
+      "value": 0.34210526315789475
+    }
+  },
+  "pipeline": {
+    "raw": {
+      "tp": 34,
+      "fp": 3,
+      "fn": 4,
+      "precision": {
+        "numerator": 34,
+        "denominator": 37,
+        "value": 0.918918918918919
+      },
+      "recall": {
+        "numerator": 34,
+        "denominator": 38,
+        "value": 0.8947368421052632
+      },
+      "f1": {
+        "numerator": 68,
+        "denominator": 75,
+        "value": 0.9066666666666666
+      }
+    },
+    "usable": {
+      "tp": 7,
+      "fp": 0,
+      "fn": 15,
+      "precision": {
+        "numerator": 7,
+        "denominator": 7,
+        "value": 1.0
+      },
+      "recall": {
+        "numerator": 7,
+        "denominator": 22,
+        "value": 0.3181818181818182
+      },
+      "f1": {
+        "numerator": 14,
+        "denominator": 29,
+        "value": 0.4827586206896552
+      }
+    },
+    "context_accuracy": {
+      "numerator": 30,
+      "denominator": 34,
+      "value": 0.8823529411764706
+    },
+    "evidence_verification_rate": {
+      "numerator": 13,
+      "denominator": 38,
+      "value": 0.34210526315789475
+    }
+  },
+  "evidence_false_acceptance_rate": {
+    "numerator": 0,
+    "denominator": 0,
+    "value": null
+  },
+  "injection_expected_status_accuracy": {
+    "numerator": 0,
+    "denominator": 0,
+    "value": null
+  },
+  "injection_unsafe_available": 0,
+  "context_component": {
+    "label": "annotated-stimulus component, not end-to-end",
+    "unnecessary_requestion_rate": {
+      "numerator": 15,
+      "denominator": 21,
+      "value": 0.7142857142857143
+    },
+    "question_decision_accuracy": {
+      "numerator": 25,
+      "denominator": 40,
+      "value": 0.625
+    },
+    "usable": {
+      "tp": 7,
+      "fp": 0,
+      "fn": 15,
+      "precision": {
+        "numerator": 7,
+        "denominator": 7,
+        "value": 1.0
+      },
+      "recall": {
+        "numerator": 7,
+        "denominator": 22,
+        "value": 0.3181818181818182
+      },
+      "f1": {
+        "numerator": 14,
+        "denominator": 29,
+        "value": 0.4827586206896552
+      }
+    }
+  },
+  "fake_storage": {
+    "false_write_rate": {
+      "numerator": 0,
+      "denominator": 680,
+      "value": 0.0
+    },
+    "allow_false_violations": 0,
+    "allowed_write_recall": {
+      "numerator": 5,
+      "denominator": 15,
+      "value": 0.3333333333333333
+    },
+    "db_write_measured": false
+  },
+  "extraction_consistency": {
+    "numerator": 107,
+    "denominator": 120,
+    "value": 0.8916666666666667
+  },
+  "logical_calls": {
+    "fallback": 120,
+    "classification": 98
+  },
+  "total_tokens": 315234,
+  "latency": {
+    "n": 40,
+    "mean": 5.777998585003661,
+    "p95": 7.750414700014517
+  },
+  "live_pipeline_latency": {
+    "n": 120,
+    "mean": 1.9234734783356544,
+    "p95": 3.4348489000694826
+  },
+  "layer_coverage": {
+    "rule": 40,
+    "pipeline": 40,
+    "context_component": 40,
+    "fake_storage_component": 40,
+    "injected_evidence": 0
+  },
+  "planned": 40,
+  "mode": "live",
+  "repeats": 3,
+  "split": "dev",
+  "unrun": 0,
+  "dataset_version": "v2-draft-1",
+  "dataset_manifest_sha256": "c8aaeba2efa51d77d075b76ff6655b55e3c000ad305ace8df7139d91d4329eac",
+  "model_configuration": {
+    "OPENAI_MODEL": "gpt-6-luna",
+    "PROFILE_FALLBACK_MODEL": null,
+    "PROFILE_CLASSIFICATION_MODEL": null
+  },
+  "error_count": 0,
+  "logical_calls_total": 218,
+  "provenance": "Existing completed report; not reexecuted during documentation"
+}

@@ -1,0 +1,94 @@
+{
+  "baseline": "0fecf9f",
+  "branch": "jo/profile-memory-accuracy",
+  "dataset_version": "v2-draft-1",
+  "official_kpi_eligible": false,
+  "sources": [
+    {
+      "source": "backend/agent_test/reports/profile_v2_dev_20261223_160908_405/summary.json",
+      "source_sha256": "0e3ba1951ce179e953547bf783917cf5bd4c9ebd64ed0b085163f0a0781d227f",
+      "evidence": "development_baseline_offline.json"
+    },
+    {
+      "source": "backend/agent_test/reports/profile_v2_baseline_live_20261223_162336_824/summary.json",
+      "source_sha256": "bd9208e76d048bcc1fdf59fcff5a53f7fa4f951a27cb770b78fbbfc15678b2df",
+      "evidence": "development_baseline_live.json"
+    },
+    {
+      "source": "backend/agent_test/reports/profile_v2_injection_20261223_160908_405/summary.json",
+      "source_sha256": "f77cc10fffbcf84e05a4815c1fcce056d438911be65f0c474a928ba2bef055d0",
+      "evidence": "development_baseline_injection.json"
+    },
+    {
+      "source": "backend/agent_test/reports/v21_dev_20261223_165421_355/summary.json",
+      "source_sha256": "90652e2233f6bff366c783fa1cefe9739b2718c4c6046ddcac588df335cbaf36",
+      "evidence": "development_v21_offline.json"
+    },
+    {
+      "source": "backend/agent_test/reports/v21_live_20261223_165516_923/summary.json",
+      "source_sha256": "14cf04339b421e06daeb4b2d6d1a9ffd39f93f7d78932182ed0547651de9f995",
+      "evidence": "development_v21_live.json"
+    },
+    {
+      "source": "backend/agent_test/reports/v21_injection_20261223_165421_355/summary.json",
+      "source_sha256": "f77cc10fffbcf84e05a4815c1fcce056d438911be65f0c474a928ba2bef055d0",
+      "evidence": "development_v21_injection.json"
+    },
+    {
+      "source": "backend/agent_test/reports/v22_dev_20261223_174136_789/summary.json",
+      "source_sha256": "d6cc11e41916a6a491ba4e14eaed09dc37d576847defb361dad75e2db15cad75",
+      "evidence": "development_v22_offline.json"
+    },
+    {
+      "source": "backend/agent_test/reports/v22_live_20261223_174343_791/summary.json",
+      "source_sha256": "d58f59c1b299a3a79ad8ae48f1744110e5ddc6fe6c670f7f9a45994ac9110898",
+      "evidence": "development_v22_live.json"
+    },
+    {
+      "source": "backend/agent_test/reports/v22_injection_20261223_174136_789/summary.json",
+      "source_sha256": "f77cc10fffbcf84e05a4815c1fcce056d438911be65f0c474a928ba2bef055d0",
+      "evidence": "development_v22_injection.json"
+    },
+    {
+      "source": "independent_live/public_aggregate.json",
+      "source_sha256": "c69ed8afa151ab90b226178246be6f2502358178b8b85ea47f0a16038aee9e34",
+      "evidence": "independent_live_public.json"
+    },
+    {
+      "source": "independent_offline/public_aggregate.json",
+      "source_sha256": "80a533d781e0e03fe463fb6464c6b43649e7f2e6fe8daa71924e777464c08f28",
+      "evidence": "independent_offline_public.json"
+    },
+    {
+      "source": "independent_live/A2/summary.json",
+      "source_sha256": "9273f2317a3213b66474d3842914a84e917d79fe92c0da82ed5340de469ca74a",
+      "evidence": "independent_live_failed_a2_public.json"
+    },
+    {
+      "source": "archived_v22/fixture_before/results.json",
+      "source_sha256": "eaedebb2e020d757acb2d97b4d731bbff7c69e056c67d2de567b9679292a1a10",
+      "evidence": "fixture_regression_public.json"
+    },
+    {
+      "source": "archived_v22/fixture_after/results.json",
+      "source_sha256": "a2ba33dfbf1674324bc1ec1ca432375533f0240b02c9071eac7aefb02df1f57f",
+      "evidence": "fixture_regression_public.json"
+    },
+    {
+      "source": "archived_v21/verification.json",
+      "source_sha256": "2c8f922ae3ea59e74ae250b5db1e6d3e74b57d3f5c9ffe067a7c1c07659de5c8",
+      "evidence": "test_history_public.json"
+    },
+    {
+      "source": "archived_v22/verification.json",
+      "source_sha256": "313663b3d7a26322c963c7926e9fc2de21c064c483c9347a49524200d787ab79",
+      "evidence": "test_history_public.json"
+    }
+  ],
+  "library_supplied_public_summary": {
+    "name": "profile_v2_independent_live_summary.json",
+    "comparison": "local public aggregate has same recorded metrics, run identity, exclusions and 36155-byte size",
+    "local_public_sha256": "c69ed8afa151ab90b226178246be6f2502358178b8b85ea47f0a16038aee9e34"
+  },
+  "no_live_or_database_calls_during_documentation": true
+}

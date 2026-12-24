@@ -5,6 +5,8 @@ from agent.profile.numeric_uncertainty import (
 
 from typing import Literal, TypedDict
 
+from agent.profile.natural_language_facts import unsafe_korean_age_boundary
+
 from agent.profile.basic_profile_candidates import (
     extract_basic_profile_candidates,
 )
@@ -114,6 +116,11 @@ def verify_information_evidence(
     quote_start = positions[0]
     quote_end = quote_start + len(quote)
 
+    if field in NUMERIC_FIELDS and unsafe_korean_age_boundary(
+        user_text, quote, quote_start, quote_end,
+    ):
+        return {"status": "unverified", "reason": "unsafe_numeric_boundary"}
+
     # Reject truncated or negative numeric quotes.
     if quote[0].isdigit() and quote_start > 0:
         previous = user_text[quote_start - 1]
@@ -179,6 +186,34 @@ def verify_information_evidence(
 
         if not related:
             continue
+
+        # For lexical fields a tiny substring is not independent evidence.
+        # Preserve recognized aliases (e.g. 서울) inside a longer rule quote,
+        # but reject fragments such as 산 inside 부산 or 취준 inside 취준생.
+        if field in {
+            "basic_profile.region_sido", "basic_profile.employment_status",
+            "basic_profile.household_size", "financial_profile.reported_monthly_savings_capacity_krw",
+        } and candidate_quote not in quote:
+            try:
+                rule_value = normalize_value(field, candidate["raw_value"])
+            except (ValueError, SupervisorContractError):
+                continue
+            quote_values = []
+            try:
+                quote_values.append(normalize_value(field, quote))
+            except (ValueError, SupervisorContractError):
+                pass
+            # A complete predicate without its polite ending is meaningful too.
+            # Re-parse the quoted text itself; arbitrary word fragments still fail.
+            for quoted in collect_rule_evidence(quote):
+                if resolve_information_field(quoted["field"])["field"] != field:
+                    continue
+                try:
+                    quote_values.append(normalize_value(field, quoted["raw_value"]))
+                except (ValueError, SupervisorContractError):
+                    continue
+            if not any(type(v) is type(rule_value) and v == rule_value for v in quote_values):
+                continue
 
         try:
             candidate_value = normalize_value(

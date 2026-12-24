@@ -28,7 +28,7 @@ def age_candidate():
     return {
         "field": "basic_profile.age",
         "raw_value": 26,
-        "quote": "스물여섯",
+        "quote": "twenty-six",
     }
 
 
@@ -71,7 +71,7 @@ def test_fallback_only():
     })
 
     result = run_pipeline(
-        "제 나이는 스물여섯이에요.",
+        "제 나이는 twenty-six예요.",
         fallback=fallback,
     )
 
@@ -91,13 +91,13 @@ def test_mixed_extraction():
             {
                 "field": "basic_profile.employment_status",
                 "raw_value": "job_seeking",
-                "quote": "구직 활동을 하고 있어요",
+                "quote": "이력서를 내며 일자리를 알아보고 있어요",
             }
         ]
     })
 
     result = run_pipeline(
-        "저는 26살이고 구직 활동을 하고 있어요.",
+        "저는 26살이고 이력서를 내며 일자리를 알아보고 있어요.",
         fallback=fallback,
     )
 
@@ -120,7 +120,7 @@ def test_classifier_receives_merged_candidates():
             {
                 "field": "basic_profile.employment_status",
                 "raw_value": "job_seeking",
-                "quote": "구직 활동을 하고 있어요",
+                "quote": "이력서를 내며 일자리를 알아보고 있어요",
             }
         ]
     })
@@ -128,7 +128,7 @@ def test_classifier_receives_merged_candidates():
     classifier = Mock(side_effect=classify_all)
 
     run_pipeline(
-        "저는 26살이고 구직 활동을 하고 있어요.",
+        "저는 26살이고 이력서를 내며 일자리를 알아보고 있어요.",
         fallback=fallback,
         classifier=classifier,
     )
@@ -210,7 +210,7 @@ def test_fallback_preserved_on_classification_failure():
     )
 
     result = run_pipeline(
-        "제 나이는 스물여섯이에요.",
+        "제 나이는 twenty-six예요.",
         fallback=fallback,
         classifier=classifier,
     )
@@ -333,7 +333,7 @@ def test_allowed_fields_forwarded():
     })
 
     result = run_pipeline(
-        "제 나이는 스물여섯이에요.",
+        "제 나이는 twenty-six예요.",
         fallback=fallback,
         allowed_fields=["age"],
     )
@@ -353,7 +353,7 @@ def test_disallowed_fallback_candidate():
     })
 
     result = run_pipeline(
-        "제 나이는 스물여섯이에요.",
+        "제 나이는 twenty-six예요.",
         fallback=fallback,
         allowed_fields=["household_size"],
     )
@@ -404,7 +404,7 @@ def test_turn_id_preserved():
     })
 
     result = run_pipeline(
-        "제 나이는 스물여섯이에요.",
+        "제 나이는 twenty-six예요.",
         fallback=fallback,
     )
 
@@ -446,7 +446,7 @@ def test_processed_fallback_information():
     })
 
     result = run_pipeline(
-        "제 나이는 스물여섯이에요.",
+        "제 나이는 twenty-six예요.",
         fallback=fallback,
     )
 

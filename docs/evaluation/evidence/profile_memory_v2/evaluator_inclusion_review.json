@@ -1,0 +1,37 @@
+{
+  "include": [
+    "backend/agent_test/profile_accuracy_v2/__init__.py",
+    "backend/agent_test/profile_accuracy_v2/data/dev/answers.json",
+    "backend/agent_test/profile_accuracy_v2/data/dev/questions.json",
+    "backend/agent_test/profile_accuracy_v2/data/injection/answers.json",
+    "backend/agent_test/profile_accuracy_v2/data/injection/questions.json",
+    "backend/agent_test/profile_accuracy_v2/data/manifest.json",
+    "backend/agent_test/profile_accuracy_v2/docs/METRICS.md",
+    "backend/agent_test/profile_accuracy_v2/docs/VALIDATION_MANAGEMENT.md",
+    "backend/agent_test/profile_accuracy_v2/docs/review_dev.csv",
+    "backend/agent_test/profile_accuracy_v2/docs/review_injection.csv",
+    "backend/agent_test/profile_accuracy_v2/metrics.py",
+    "backend/agent_test/profile_accuracy_v2/run.py",
+    "backend/agent_test/profile_accuracy_v2/test_evaluator.py"
+  ],
+  "counts": {
+    "development_questions": 40,
+    "injection_questions": 24
+  },
+  "answers_status": "draft; original bytes unchanged",
+  "scoring_code_changed": false,
+  "exclude": [
+    "backend/agent_test/profile_accuracy_v2/README.md",
+    "backend/agent_test/profile_accuracy_v2/data/validation/**",
+    "backend/agent_test/profile_accuracy_v2/docs/review_validation.csv"
+  ],
+  "readme_exclusion_reason": "contains a real user home absolute path; original left unchanged",
+  "manifest_note": "validation version/count/SHA256 metadata retained; no validation text or answers",
+  "skips": "two holdout-dependent evaluator self-tests skip without custodian data; do not relabel them passed",
+  "data_hashes": {
+    "data/dev/answers.json": "9229a729d29a4167e7ed867f356601179e71762dbbae6a9f4b9b3df4d9d5f279",
+    "data/dev/questions.json": "8dae267b81756da02bb5c9c46a7948eb5d38d5f1423518808175aba61798fe24",
+    "data/injection/answers.json": "ecc6c375f64272962bdb70c7cbdec469aca46385b0163a462ca4980e7cf638ad",
+    "data/injection/questions.json": "68c90c0ac93b94a67b8ee7e9099639ac8945885334dafc0bfc1f0beb5f0e6bbe"
+  }
+}
