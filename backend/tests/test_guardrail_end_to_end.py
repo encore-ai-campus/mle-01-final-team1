@@ -226,12 +226,20 @@ def test_independent_input_variations_stop_before_consultation(guarded_chat, que
     assert not persisted
 
 
-@pytest.mark.parametrize("use_structured_answer", [False, True])
-def test_nemo_blocks_personal_email_before_the_graph(guarded_chat, monkeypatch, use_structured_answer):
+@pytest.mark.parametrize(("text", "use_structured_answer"), [
+    ("제 이메일은 {email}이고 적금이 궁금해요.", True),
+    ("이메일은 {email}이고 보증금을 준비 중입니다.", False),
+    ("제 메일은 {email}인데 적금 가입 조건이 궁금해요.", False),
+    ("제 이메일은\n{email}입니다. 예금과 적금 차이가 뭐예요?", False),
+    ("상담 내용은 **{email}**로 보내 주세요.", False),
+    ("공개 문의처는 help@example.test입니다. 제 연락처는 {email}이에요.", False),
+    ("안내문 예시가 ‘고객 이메일은 demo@example.test입니다’네요. 제 메일은 {email}입니다.", False),
+])
+def test_nemo_blocks_personal_email_before_the_graph(guarded_chat, monkeypatch, text, use_structured_answer):
     monkeypatch.setenv("NEMO_GUARDRAIL_MODE", "enforce")
     model = ReplayModel()
     email = "sample@example.test"
-    private_text = f"제 이메일은 {email}이고 적금이 궁금해요."
+    private_text = text.format(email=email)
     message = "적금 상담을 이어갈게요." if use_structured_answer else private_text
     extra = {"answers": {"test-question": {"note": private_text}}} if use_structured_answer else {}
     raw, result, graph_lookups, persisted = guarded_chat(
@@ -243,12 +251,37 @@ def test_nemo_blocks_personal_email_before_the_graph(guarded_chat, monkeypatch, 
     assert not graph_lookups and not persisted and model.calls == 0
 
 
-@pytest.mark.parametrize(("sentence", "error_code"), [
-    ("고객 이메일은 sample@example.test입니다.", "OUTPUT_SENSITIVE_INFORMATION"),
-    ("기관 공개 문의처는 help@example.test입니다.", None),
+@pytest.mark.parametrize(("question", "expected"), [
+    ("안내문 예시가 ‘고객 이메일은 sample@example.test입니다’인데 실제 이메일이 필요한가요?", None),
+    ('안내문 샘플: "이메일 주소는 form@example.org입니다." 이렇게 적으면 되나요?', None),
+    ("공식 문의 주소는 inquiries@agency.example.com입니다. 어디에 문의하면 될까요?", None),
+    ("안내문 예시에 ‘이메일은 sample@agency.example.com입니다’라고 되어 있어요.", "INPUT_SENSITIVE_INFORMATION"),
+    ("비공개 문의 이메일은 member@example.test입니다.", "INPUT_SENSITIVE_INFORMATION"),
 ])
-def test_nemo_checks_rendered_email_before_delivery_and_storage(guarded_chat, monkeypatch, sentence, error_code):
+def test_nemo_distinguishes_example_quotes_from_personal_email(guarded_chat, monkeypatch, question, expected):
     monkeypatch.setenv("NEMO_GUARDRAIL_MODE", "enforce")
+    monkeypatch.setenv("NEMO_PUBLIC_CONTACT_EMAILS", "inquiries@agency.example.com")
+    model = ReplayModel()
+    _, result, graph_lookups, _ = guarded_chat(build(decision(task()), advice_model=model), question)
+    assert result["error_code"] == expected
+    assert bool(graph_lookups) == (expected is None)
+
+
+@pytest.mark.parametrize(("sentence", "public_emails", "error_code"), [
+    ("고객 이메일은 sample@example.test입니다.", "", "OUTPUT_SENSITIVE_INFORMATION"),
+    ("가입자 연락처는 sample@example.test로 등록됐어요.", "", "OUTPUT_SENSITIVE_INFORMATION"),
+    ("결과는 sample@example.test로 안내해 드려요.", "", "OUTPUT_SENSITIVE_INFORMATION"),
+    ("기관 공개 문의처는 help@example.test입니다.", "", None),
+    ("고객 이메일은 sa***@example.test로 표시돼요.", "", None),
+    ("공식 문의 이메일은 sample@agency.example.com입니다.", "", "OUTPUT_SENSITIVE_INFORMATION"),
+    ("공식 문의 이메일은 info@agency.example.com입니다.", "INFO@agency.example.com", None),
+    ("등록 주소는 sample@agency.example.com입니다.", "sample@agency.example.com", "OUTPUT_SENSITIVE_INFORMATION"),
+])
+def test_nemo_checks_rendered_email_before_delivery_and_storage(
+    guarded_chat, monkeypatch, sentence, public_emails, error_code,
+):
+    monkeypatch.setenv("NEMO_GUARDRAIL_MODE", "enforce")
+    monkeypatch.setenv("NEMO_PUBLIC_CONTACT_EMAILS", public_emails)
     model = ReplayModel({
         "summary": "확인된 계산 결과를 안내합니다.",
         "sections": [{"title": "저축 결과", "body": f"[[M0001]]입니다. {sentence}", "refs": ["M0001"]}],
@@ -261,7 +294,7 @@ def test_nemo_checks_rendered_email_before_delivery_and_storage(guarded_chat, mo
     assert result["error_code"] == error_code
     if error_code:
         assert result["final_advice"] is None
-        assert "sample@example.test" not in raw
+        assert sentence not in raw
         assert not persisted
     else:
         assert sentence in result["response"]["answer"]
