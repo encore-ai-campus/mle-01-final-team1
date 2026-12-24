@@ -1,13 +1,11 @@
 from copy import deepcopy
 import hashlib
 import json
-from pathlib import Path
-import sys
 
 import pytest
 
 from .metrics import aggregate, canonical, combine_prf, match, prf, typed
-from .run import ROOT, components, downstream, load, storage
+from .run import ROOT, components, load, storage
 
 
 def candidate(value=27,start=0,end=3):
