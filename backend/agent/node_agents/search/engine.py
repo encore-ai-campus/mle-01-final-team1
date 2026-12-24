@@ -17,7 +17,7 @@ from agent.contracts.search_spec import (
     delegated, executable_request, merge_delegated,
 )
 from agent.contracts.retrieval import fact_matches_target
-from .validation import filter_and_order, enrich_policy_benefits, validate_facts, validate_constraint_checks, organization_applicant
+from .validation import candidate_order, filter_and_order, enrich_policy_benefits, validate_facts, validate_constraint_checks, organization_applicant
 from .retrieval_stability import order_policy_hits, policy_amount_order_requested
 from .catalog_conditions import KEY as CATALOG_CONDITIONS, SCOPE as CATALOG_SCOPE, catalog_records, unresolved_eligibility, grounded_review_checks
 
@@ -461,11 +461,119 @@ def _merge_recommendations(first, second, limit):
     out['evidence_refs'] = list(dict.fromkeys([*out['evidence_refs'], *(r for c in added for r in c['evidence_refs'])]))
     meta = data['search_meta']; count = len(data['candidates'])
     outcomes = [m.get('outcome') for m in (a['search_meta'], b['search_meta'])]
+    for key in ('retrieved_count', 'reviewed_count', 'excluded_count', 'unknown_filter_count'):
+        meta[key] += b['search_meta'][key]
     meta['selected_count'] = count
     meta['outcome'] = 'found' if count >= limit else max(outcomes, key=lambda o: _OUTCOME_RANK.get(o, 0))
     out['summary'] = f'추천 후보 {count}개 및 조사 사실 {len(data["facts"])}건을 반환했습니다.'
     out['warnings'] = list(dict.fromkeys([*out['warnings'], *second.get('warnings', [])]))
     return out
+
+
+def _combine_facts(rows):
+    # Different search routes can assign different IDs to the same entity and field.
+    records, identities, entities, issues = {}, {}, set(), []
+    for row in rows:
+        for fact in row['facts']:
+            entity = (fact['entity_ref']['kind'], fact['entity_ref']['id'])
+            key = (*entity, fact['field'])
+            previous = records.get(key)
+            if identities.get(fact['fact_id'], key) != key:
+                issues.append('SEARCH_FACTS_DROPPED')
+                continue
+            if previous:
+                if previous['status'] == 'conflicting' or fact['status'] == 'unknown':
+                    continue
+                if previous['status'] != 'unknown':
+                    if previous['value'] == fact['value'] and previous.get('unit') == fact.get('unit'):
+                        continue
+                    fact = {**previous, 'value': None, 'status': 'conflicting'}
+                    issues.append('FACTS_INCOMPLETE_OR_AMBIGUOUS')
+            elif (len(records) >= FACT_LIMIT['max_records']
+                  or (entity not in entities and len(entities) >= FACT_LIMIT['max_targets'])):
+                issues.append('SEARCH_FACT_BUDGET_EXHAUSTED')
+                continue
+            identities[fact['fact_id']] = key
+            entities.add(entity)
+            records[key] = fact
+    return list(records.values()), issues
+
+
+def _combine_plans(results, limit):
+    """Keep independent plan rankings, sharing one task's candidate and fact budgets."""
+    from itertools import zip_longest
+
+    rows = [r['data'] for r in results]
+    metas = [row['search_meta'] for row in rows]
+    out = deepcopy(max(results, key=_score))
+    data = out['data']
+    meta = data['search_meta']
+    meta['executed_specs'] = [m['executed_spec'] for m in metas]
+    meta['executed_spec'] = meta['executed_specs'][0]
+    meta['plan_outcomes'] = [m['outcome'] for m in metas]
+    out['warnings'] = list(dict.fromkeys(w for r in results for w in r['warnings']))
+    if not any(row['candidates'] or row['facts'] for row in rows):
+        if out['status'] == 'completed' and len(set(meta['plan_outcomes'])) > 1:
+            meta['outcome'] = 'partial'
+            out['summary'] = '일부 검색 범위에서 결과를 확인하지 못했습니다.'
+        return out
+
+    modes = {row['mode'] for row in rows}
+    data['mode'] = next(iter(modes)) if len(modes) == 1 else 'mixed'
+    for key in ('retrieved_count', 'reviewed_count', 'excluded_count', 'unknown_filter_count'):
+        meta[key] = sum(m[key] for m in metas)
+    meta['resolved_filters_by_plan'] = [m['resolved_filters'] for m in metas]
+    meta['resolved_filters'] = [f for f in metas[0]['resolved_filters'] if f in metas[1]['resolved_filters']]
+    selected, display = {}, {}
+    sort = meta['executed_spec'].get('sort')
+    if sort != meta['executed_specs'][1].get('sort'):
+        sort = None
+    for group in zip_longest(*(row['candidates'] for row in rows)):
+        for row, candidate in zip(rows, group):
+            if not candidate:
+                continue
+            key = candidate['candidate_id']
+            if key in selected and (not sort or candidate_order(selected[key], sort) <= candidate_order(candidate, sort)):
+                continue
+            display.pop(key, None)
+            selected[key] = candidate
+            if key in row.get(DISPLAY_DETAILS, {}):
+                display[key] = row[DISPLAY_DETAILS][key]
+    ordered = list(selected.values())
+    if sort:
+        ordered.sort(key=lambda c: (candidate_order(c, sort), _confirmed_first(c), c['candidate_id']))
+    selected = {c['candidate_id']: {**c, 'rank': i} for i, c in enumerate(ordered[:limit], 1)}
+    display = {k: v for k, v in display.items() if k in selected}
+    data.pop(DISPLAY_DETAILS, None)
+    if display:
+        data[DISPLAY_DETAILS] = display
+    data['candidates'] = list(selected.values())
+    incomplete = any(m['outcome'] != 'found' for m in metas)
+    for row in rows:
+        if row['candidates'] and not any(c['candidate_id'] in selected for c in row['candidates']):
+            incomplete = True
+            out['warnings'].append('SEARCH_PLAN_BUDGET_EXHAUSTED')
+
+    data['facts'], issues = _combine_facts(rows)
+    if issues:
+        incomplete = True
+        out['warnings'] = list(dict.fromkeys([*out['warnings'], *issues]))
+    refs = [ref for c in data['candidates'] for ref in c['evidence_refs']]
+    refs.extend(ref for fact in data['facts'] for ref in _fact_refs(fact))
+    out['evidence_refs'] = list(dict.fromkeys(refs))
+    meta.update(selected_count=len(selected), fact_count=len(data['facts']), candidate_limit=limit,
+                outcome='partial' if incomplete else 'found')
+    out['summary'] = f'추천 후보 {len(selected)}개 및 조사 사실 {len(data["facts"])}건을 반환했습니다.'
+    return out
+
+
+def _preserves_results(first, second):
+    # A higher success score alone cannot justify losing an already grounded result.
+    before, after = first['data'], second['data']
+    evidence = {c['candidate_id']: set(c['evidence_refs']) for c in after['candidates']}
+    if any(not set(c['evidence_refs']) <= evidence.get(c['candidate_id'], set()) for c in before['candidates']):
+        return False
+    return all(f in after['facts'] for f in before['facts'] if f['status'] in ('verified', 'user_reported'))
 
 
 def _recoverable(result):
@@ -477,7 +585,7 @@ def _recoverable(result):
 
 
 class SearchAgent:
-    """One searcher call and one semantic review call; all refill stays inside bounded retrieval.
+    """At most two executions per invocation, including any recovery attempt.
 
     A delegated request (search_spec.planning='agent') states the task purpose, the
     user's explicit conditions and verified IDs. The agent then plans the search
@@ -499,7 +607,24 @@ class SearchAgent:
                 return self._bare(payload,request,'needs_input',plan['clarification'],outcome='insufficient_input',
                                   warnings=['SEARCH_PLAN_CLARIFICATION'],plan=plan)
             return self._bare(payload,request,'failed','검색 실행 계획을 만들지 못했습니다.',warnings=['SEARCH_PLAN_UNAVAILABLE'],plan=plan)
-        return self.run_planned(payload,request,plan['specs'][0],plan['source'],config,plan_errors=plan['errors'],plan_repairs=plan['repairs'])
+        # The planner allows two independent searches. Spend the second execution
+        # on the second request rather than a speculative retry of the first.
+        specs = plan['specs']
+        results = [self.run_planned(payload, request, spec, plan['source'], config,
+                                    plan_errors=plan['errors'], plan_repairs=plan['repairs'],
+                                    allow_replan=len(specs) == 1) for spec in specs]
+        if len(results) == 1:
+            result = results[0]
+            meta = result['data']['search_meta']
+            requested = set(request.get('product_types', []))
+            executed = meta.get('executed_spec', {})
+            if requested - set(executed.get('product_types', [])) and result['status'] == 'completed':
+                meta['outcome'] = 'partial'
+                result['warnings'].append('PRODUCT_TYPE_COVERAGE_INCOMPLETE')
+            return result
+        limit = payload.get('candidate_limit') if request.get('mode') else max(
+            r['data']['search_meta']['candidate_limit'] for r in results)
+        return _combine_plans(results, limit)
 
     def plan(self,payload:dict,*,feedback:dict|None=None)->dict:
         """The agent's own execution plan for a delegated request.
@@ -546,12 +671,12 @@ class SearchAgent:
             except SearchSpecError as exc: out['errors'].append(str(exc))
         return out
 
-    def run_planned(self,payload:dict,request:dict,spec:dict,source:str,config:Any=None,*,plan_errors=(),plan_repairs=())->dict:
+    def run_planned(self,payload:dict,request:dict,spec:dict,source:str,config:Any=None,*,plan_errors=(),plan_repairs=(),allow_replan=True)->dict:
         """Execute one planned spec; replan once from the result when nothing was found."""
         spec=_complete_fact_fields(spec)
         result=self._execute(_planned_payload(payload,request,spec),config)
         executed=spec; warnings=[]
-        if self.planner is not None and _recoverable(result):
+        if allow_replan and self.planner is not None and _recoverable(result):
             feedback={'executed_plan':{k:v for k,v in spec.items() if k!=PLANNING},
                       'outcome':(result['data'].get('search_meta') or {}).get('outcome'),
                       'candidate_count':len(result['data'].get('candidates') or []),
@@ -574,7 +699,7 @@ class SearchAgent:
                 if merged is not None:
                     result=merged; warnings.append('SEARCH_SELF_RECOVERY_MERGED')
                     merged['data']['search_meta']['recovery_spec']=deepcopy(alternative)
-                elif _score(second)>_score(result):
+                elif _score(second)>_score(result) and _preserves_results(result, second):
                     result,executed,source=second,alternative,'agent_recovery'; warnings.append('SEARCH_SELF_RECOVERED')
                 else: warnings.append('SEARCH_SELF_RECOVERY_NO_GAIN')
         data=result.get('data')
@@ -714,10 +839,20 @@ class SearchAgent:
             return result('failed','검색기 반환 계약 오류',warnings=['INVALID_SEARCH_HITS'])
         if not hits:
             dev_evaluation_trace(config,identity,self.domain,'reviewed',[])
-            outcome='partial' if unknown or missing_facts or facts or raw['outcome']=='partial' else raw['outcome'] if raw['outcome']=='unsupported_scope' else 'no_match'
+            incomplete = unknown or missing_facts or facts or raw['outcome']=='partial' or dropped_hits or dropped_facts or 'POLICY_LOCAL_SKIPPED_RESIDENCE_UNKNOWN' in warnings
+            outcome='partial' if incomplete else raw['outcome'] if raw['outcome']=='unsupported_scope' else 'no_match'
             if facts and not missing_facts and raw['outcome'] not in {'partial','unsupported_scope'} and mode=='facts': outcome='found'
             summary={'found':'요청한 조사 사실을 반환했습니다.','partial':'확인되지 않은 검색 조건 또는 조사 사실이 있습니다.','no_match':'검색 범위 내 조건을 충족한 후보를 찾지 못했습니다.','unsupported_scope':'현재 데이터에 요청 범위가 포함되지 않습니다.'}.get(outcome,'검색을 완료했습니다.')
             return result('completed',summary,outcome=outcome,facts=facts,warnings=warnings)
+        def review_failure(summary, codes, *, needed=()):
+            # Only facts already validated against the requested targets survive.
+            if mode == 'mixed' and facts:
+                return result('completed', summary, outcome='partial', facts=facts,
+                              warnings=[*warnings, *codes, 'RECOMMENDATIONS_INCOMPLETE'], needed=needed)
+            if needed:
+                return result('needs_input', summary, outcome='insufficient_input', needed=needed, warnings=warnings)
+            return result('failed', summary, warnings=codes)
+
         reviewed=len(hits)
         review_hits=deepcopy([{k:v for k,v in h.items() if not k.startswith('_')} for h in hits])
         basic=(profile.get('basic_profile') or {}) if isinstance(profile,dict) else {}
@@ -765,18 +900,18 @@ class SearchAgent:
                     while len(review_hits)>1 and context_size()>MAX_CONTEXT_BYTES: review_hits.pop()
                     hits=hits[:len(review_hits)]; reviewed=len(hits); context['review_limit']=len(hits)
                     warnings.extend(['REVIEW_POOL_TRIMMED_FOR_SIZE','REVIEW_POOL_LIMITED'])
-                if context_size()>MAX_CONTEXT_BYTES: return result('failed','검색 판단 입력 크기 초과',warnings=['SEARCH_CONTEXT_TOO_LARGE'])
+                if context_size()>MAX_CONTEXT_BYTES: return review_failure('검색 판단 입력 크기 초과',['SEARCH_CONTEXT_TOO_LARGE'])
             dev_evaluation_trace(config,identity,self.domain,'reviewed',review_hits)
             decision=self.selector(deepcopy(context))
         except Exception as exc:
             from .selector import LiveReviewError
-            return result('failed','검색 후보 판단 실패',warnings=['SELECTOR_FAILED']+([str(exc)] if isinstance(exc,LiveReviewError) else []))
+            return review_failure('검색 후보 판단 실패',['SELECTOR_FAILED']+([str(exc)] if isinstance(exc,LiveReviewError) else []))
         try:
             by_id={h['source_id']:h for h in hits}
             decision_mode,selected,needed,dropped=_validate_decision(decision,by_id,len(hits),self.domain,profile)
             if decision_mode=='facts': raise ValueError('LLM cannot switch mode')
             if dropped: warnings.append('SELECTION_ITEMS_DROPPED')
-            if decision_mode=='needs_input': return result('needs_input','필수 프로필 정보가 부족합니다.',outcome='insufficient_input',facts=(),needed=needed,warnings=warnings)
+            if decision_mode=='needs_input': return review_failure('필수 프로필 정보가 부족합니다.', [], needed=needed)
             chosen=[]
             for item in selected:
                 h=by_id[item['source_id']]
@@ -819,7 +954,7 @@ class SearchAgent:
                 chosen = [(hit, candidates_by_id[hit['source_id']]) for hit in ranked]
             items=[c for _,c in chosen[:limit]]
             for i,c in enumerate(items,1): c['rank']=i
-        except Exception: return result('failed','검색 후보 판단 계약 오류',warnings=['INVALID_SELECTION'])
+        except Exception: return review_failure('검색 후보 판단 계약 오류',['INVALID_SELECTION'])
         if any(c['eligibility']['status']=='needs_check' for c in items): warnings.append('ELIGIBILITY_OR_AVAILABILITY_UNVERIFIED')
         if any(not c.get('official_url') and not c.get('application_url') for c in items): warnings.append('OFFICIAL_URL_UNAVAILABLE')
         if any(not c.get('as_of') for c in items): warnings.append('SOURCE_AS_OF_UNAVAILABLE')
@@ -834,9 +969,11 @@ class SearchAgent:
         # product type, or fewer candidates than the slot while some hits could not be
         # verified. A delivered candidate with conditions to confirm (needs_check) is a
         # complete, conditional recommendation; its card and warnings carry the conditions.
+        if mode == 'mixed' and not items:
+            warnings.append('RECOMMENDATIONS_INCOMPLETE')
         shortfall=len(items)<limit and bool(unknown or raw['outcome']=='partial' or incomplete_review
                                               or 'REQUIRED_TEXT_CONSTRAINT_UNVERIFIED_OR_FAILED' in warnings or 'REVIEW_TEXT_CLIPPED' in warnings)
-        outcome='partial' if missing_facts or shortfall or 'PRODUCT_TYPE_COVERAGE_INCOMPLETE' in warnings else 'found' if items or facts else 'no_match'
+        outcome='partial' if missing_facts or shortfall or 'RECOMMENDATIONS_INCOMPLETE' in warnings or 'PRODUCT_TYPE_COVERAGE_INCOMPLETE' in warnings else 'found' if items or facts else 'no_match'
         out = result('completed',f'추천 후보 {len(items)}개 및 조사 사실 {len(facts)}건을 반환했습니다.',outcome=outcome,items=items,facts=facts,warnings=warnings)
         # Only final selected candidates are returned, under a separate display key.
         display = {}

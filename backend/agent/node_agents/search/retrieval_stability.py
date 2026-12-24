@@ -72,11 +72,12 @@ def residence_unknown(profile, spec):
             and not (spec.get('retrieval') or {}).get('target_regions') and not spec.get('targets'))
 
 
-def local_only_policy(attrs, policy_id):
+def local_only_policy(attrs, policy_id, book=None):
     """적용 지역이 전국형 기준(200곳) 미만인 지역 한정 정책. 지역 코드가 없으면 판단하지 않는다."""
     codes = attrs.get('region_codes')
     return (isinstance(codes, list) and bool(codes) and _coverage_area(attrs) == 1
-            and policy_id not in VERIFIED_NATIONWIDE_POLICIES)
+            and policy_id not in VERIFIED_NATIONWIDE_POLICIES
+            and not set(codes).intersection((book or {}).get('nationwide_codes', [])))
 
 
 def _local_with_unknown_residence(attrs):
@@ -370,12 +371,19 @@ def region_info(codes, profile, book, *, policy_id=None):
     """Geographic coverage hint from graph relationships or an official source."""
     if not book: return None
     basic=profile.get('basic_profile', {}); sido=profile_sido(profile, book); district=basic.get('region_sigungu')
+    if set(codes or []).intersection(book.get('nationwide_codes', [])) and not sido:
+        return {'status': 'matched_area', 'region_labels': ['전국'], 'codebook_source': book['source'],
+                'interpretation': 'coverage_only_not_eligibility'}
     if not isinstance(sido,str) or not sido.strip(): return None
     if source := VERIFIED_NATIONWIDE_POLICIES.get(policy_id):
         return {'status': 'matched_area', 'region_labels': ['전국'],
                 'coverage_source_url': source, 'interpretation': 'official_coverage_only_not_eligibility'}
     sido=_SIDO.get(sido.strip(),sido.strip())
     district=district.strip() if isinstance(district,str) and district.strip() else None
+    if district:
+        prefix, _, rest = district.partition(' ')
+        if rest.strip() and _SIDO.get(prefix, prefix) == sido:
+            district = rest.strip()
     codes=list(dict.fromkeys(c for c in codes if isinstance(c,str) and c))
     labels=[]; matches=False; possible=False; unresolved=not codes
     covered_boroughs = set()

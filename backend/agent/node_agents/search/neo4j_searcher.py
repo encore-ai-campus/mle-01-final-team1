@@ -729,14 +729,14 @@ class Neo4jSearcher:
                     enrich_policy_benefits(full)
                     if known_benefit_conflict(full,spec): continue
                     # 사는 곳을 모르면 지역 한정 정책은 신청할 수 있는지부터 알 수 없어 추천 후보에서 뺀다.
-                    if unknown_residence and local_only_policy(full['key_attributes'],pid):
+                    if unknown_residence and local_only_policy(full['key_attributes'],pid,self.region_codebook):
                         if 'POLICY_LOCAL_SKIPPED_RESIDENCE_UNKNOWN' not in warnings: warnings.append('POLICY_LOCAL_SKIPPED_RESIDENCE_UNKNOWN')
                         continue
                     info=region_info(full['key_attributes'].get('region_codes',[]),profile,self.region_codebook,policy_id=pid)
                     if info:
                         full['key_attributes']['region_match']=info
                         if info['status']=='different_area':
-                            # APPLIES_TO does not prove a residence requirement: deprioritize, never reject on code alone.
+                            # Coverage is not proof of ineligibility. Personal recommendation scope is checked in filter_and_order.
                             warnings.append('POLICY_REGION_APPLICABILITY_REQUIRES_REVIEW')
                     if compare_benefits:
                         full['eligibility'] = _eligibility(full, profile)

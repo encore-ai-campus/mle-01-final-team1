@@ -503,7 +503,7 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
             if not detail or any(row.get(k)!=detail.get(k) for k in fields):partial=True;warnings.append('CATALOG_DETAIL_MISSING_OR_CHANGED');continue
             if pid in vecmap:row['score']=vecmap[pid]['score']
             hit=base.policy_hit(row,request['as_of'],detail);enrich_policy_benefits(hit)
-            if unknown_residence and local_only_policy(hit['key_attributes'],pid):
+            if unknown_residence and local_only_policy(hit['key_attributes'],pid,self.region_codebook):
                 if 'POLICY_LOCAL_SKIPPED_RESIDENCE_UNKNOWN' not in warnings:warnings.append('POLICY_LOCAL_SKIPPED_RESIDENCE_UNKNOWN')
                 continue
             verified_nationwide = bool(local_codes) and pid in VERIFIED_NATIONWIDE_POLICIES

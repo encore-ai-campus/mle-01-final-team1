@@ -69,6 +69,16 @@ def _open_limit(hit,condition):
             and _attribute(hit,condition['field']) is None)
 
 
+def candidate_order(candidate, sort):
+    """Re-use the validated option and units when merging independently ranked lists."""
+    options = candidate['key_attributes'].get('rate_options') or []
+    def value(field):
+        if options and field in OPTION_FIELDS:
+            return _option_value(options[0], field)
+        return _attribute(candidate, field)
+    return tuple(_sort_key(value(rule['field']), rule['direction']) for rule in sort)
+
+
 def filter_and_order(hits,spec,domain,*,monthly_contribution=None):
     """One actual option must satisfy every condition. Unknown mandatory values fail closed."""
     accepted=[]; unknown=0; excluded=0

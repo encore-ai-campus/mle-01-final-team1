@@ -10,7 +10,7 @@ import re
 from datetime import date
 from agent.consultation.amounts import personal_funding_text, unsafe_statement, DEPOSIT_TOTAL, OWN_FUNDS, SAVING_TERM, DURATION, MONEY, MONEY_MAX, parse_money, parse_monthly_savings_shorthand
 from agent.consultation.amounts import parse_months as parse_duration
-from .savings_terms import minimum_requested
+from .savings_terms import initial_bound, minimum_requested
 from agent.consultation.clarification import plain_money, extend_inputs, derive_deposit, resolve_intake, actual_text
 
 _REGION = (
@@ -198,7 +198,16 @@ def extract_inputs(text, turn_id):
     home = home_savings_purpose(text)
     if home:
         out['savings_purpose'] = _fact('주택 마련', home[0], turn_id)
-    return extend_inputs(text,turn_id,out)
+    out = extend_inputs(text,turn_id,out)
+    if guided_kind(text) == 'savings' and (bound := initial_bound(text)):
+        amount, amount_quote, months, period = bound
+        if amount is not None:
+            out['monthly_contribution_krw'] = _fact(amount, amount_quote, turn_id)
+        # A range is not an exact term, even when its last endpoint precedes 적금.
+        out.pop('term_months', None)
+        if months is not None:
+            out['term_months'] = _fact(months, period, turn_id)
+    return out
 
 
 def guided_kind(question):

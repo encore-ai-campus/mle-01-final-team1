@@ -48,3 +48,16 @@ def bounded_reply(text):
         amount = match.groupdict().get('amount')
         return (parse_money(amount) if amount else None, amount, minimum_months(period), period)
     return None
+
+
+def initial_bound(text):
+    """Accept the same bounded reply around a single savings recommendation request."""
+    parts = re.split(
+        r'적금\s*(?:상품\s*)?(?:을|를|좀)?\s*추천(?:해\s*(?:줘요?|주세요|주실래요)|받고\s*싶어요)?[.?!,]*',
+        text,
+    )
+    if len(parts) != 2:
+        return None
+    before, after = parts
+    after = re.sub(r'^\s*기간(?:은|이)?\s*', '', after)
+    return bounded_reply(f'{before.strip()} {after.strip()}')
