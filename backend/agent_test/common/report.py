@@ -94,6 +94,9 @@ def report(out, rows, metadata, config):
              'critical_errors':sum(bool(r.get('critical_error')) for r in rows),
              'pass_threshold':config['pass_threshold'],'weights':config['weights'],
              'note':'Approved/frozen cases only for KPI aggregation. Fixture, live and API E2E runs are distinct; draft results are not official scores.'}
+    if metadata['agent'] == 'e2e':
+        from ..e2e.stability import capability_rows
+        summary['capabilities'] = capability_rows(rows)
     if metadata['agent'] == 'supervisor':
         from ..supervisor.evaluation_diagnostics import observation_coverage
         summary['observed_metrics_note'] = ('Independent measured values, including runtime errors. '

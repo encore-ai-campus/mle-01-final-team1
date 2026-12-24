@@ -312,7 +312,7 @@ def write_index(report_dir, run_id, summaries):
             lines.append(f'| {cell(agent)} | {cell(summary.get("run_status","unknown"))} | {count(recorded)}/{count(total)} | {statuses.get("passed",0)} | {statuses.get("failed",0)} | {statuses.get("review_required",0)+statuses.get("inconclusive",0)} | {statuses.get("execution_error",0)} | {statuses.get("not_run",0)+statuses.get("not_supported",0)} | {number(summary.get("mean_score_measured_only"),digits=1)} |')
             files=(('metrics.json','평가 지표'),('summary.csv','케이스 요약 CSV'),
                    ('results.json','전체 상세 결과'),('metadata.json','실행 설정'),
-                   ('trace.md','상세 로그 MD'),('trace.jsonl','상세 로그 JSONL'),
+                   ('flow.md','단계별 흐름'),('trace.md','상세 로그 MD'),('trace.jsonl','상세 로그 JSONL'),
                    ('results.csv','Reflection 상세 CSV'),('summary.md','Reflection 전용 요약'))
             links=[f'[{label}]({agent}/{name})' for name,label in files if (report_dir/agent/name).is_file()]
             if (report_dir/agent/'native').is_dir():links.append(f'[E2E 원본 기록]({agent}/native/)')
@@ -331,6 +331,18 @@ def write_index(report_dir, run_id, summaries):
                 for name,value in (summary.get('semantic') or {}).items():
                     sections.append(f'| {cell(name)} | {percent(value) if name.endswith(("_rate","precision","recall","f1")) else count(value)} |')
                 sections.append('- 별도 LLM Judge 없음. Fixture는 고정 응답 계약 검사이며 실제 모델 품질이 아닙니다.')
+            capabilities = summary.get('capabilities') or []
+            if capabilities:
+                from ..e2e.stability import RESULT_LABELS
+                sections.extend(['', '### 핵심 기능별 결과', '',
+                                 '| 핵심 기능 | 사례 ID | 진단 결과 | 목표 충족 점수 | 이해 | 실행 | 답변 | 처음 막힌 단계 | 반복 통과 | 외부 장애 |',
+                                 '|---|---|---|---:|---:|---:|---:|---|---:|---:|'])
+                for row in capabilities:
+                    groups = row['group_scores']
+                    sections.append('| ' + ' | '.join([cell(row['capability']), cell(row['case_id']), cell(RESULT_LABELS.get(row['result'], row['result'])) + ('' if row['gold_status'] in ('approved', 'frozen') else ' (정답 검수 전)'), number(row['score'], digits=1),
+                        *(number(groups.get(k), digits=1) for k in ('understanding', 'execution', 'answer')), cell(row['first_problem'] or '-'),
+                        f"{row['passed']}/{row['measured']}", count(row['external_errors'])]) + ' |')
+                sections.append('- 점수는 문항이 요구한 목표의 충족률입니다. 내부 계약 위반은 점수 대신 실패로 처리합니다. 상세 원인은 flow.md에 있습니다.')
             coverage = summary.get('supervisor_observation_coverage')
             if coverage is not None:
                 sections.extend(['', '### Supervisor 독립 관측 범위 (실행 오류 포함)', '',

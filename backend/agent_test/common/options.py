@@ -16,6 +16,8 @@ class Options:
     out: Path | None = None
     trace_level: str = 'detail'
     graph_budget_mode: str | None = None
+    # Graph E2E only: run every selected case this many times.
+    repeat: int = 1
 
 class NeedsLive(Exception): pass
 class NotSupported(Exception): pass

@@ -10,6 +10,10 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from copy import deepcopy
 from dataclasses import replace
+from pathlib import Path
+import re
+import shutil
+import tempfile
 from threading import Lock
 from time import perf_counter, monotonic_ns
 from unittest.mock import patch
@@ -21,7 +25,9 @@ from ..common.options import NotSupported
 from ..common.report import record
 from ..common.schema import safe_json
 from ..common.trace import current_trace
-from .graph_checks import SUCCESS, VERSION, grade_turn, pending, validate_case
+from .flow import describe_turn, external_failure, first_problem
+from .graph_checks import GOAL_GROUPS, SUCCESS, VERSION, grade_turn, pending, validate_case
+from .stability import EXTERNAL
 
 
 class SyntheticProfileDB:
@@ -52,6 +58,16 @@ class SyntheticProfileDB:
             versions[domain] = 1 if domain in self.profile else None
         self.reads.append(list(fields))
         return {'user_id': str(self.user_id), 'profiles': profiles, 'versions': versions}
+
+    def get_profile_change_snapshot(self, fields):
+        """Same shape as the DB service: an absent row is absent, NULL stays None."""
+        self.reads.append(list(fields))
+        result = {}
+        for path in fields:
+            domain, field = path.split('.', 1)
+            if domain in self.profile:
+                result.setdefault(domain, {'version': 1})[field] = deepcopy(self.profile[domain].get(field))
+        return result
 
     def save_validated_profile_fields(self, *args, **kwargs):
         raise AssertionError('E2E_PROFILE_WRITE_FORBIDDEN')
@@ -259,6 +275,47 @@ def _script_answers(step, previous):
     return answers
 
 
+@contextmanager
+def _internal_trace(opts, name):
+    """Turn on the existing development trace for one graph call and keep its files.
+
+    Nodes, ports, search plan/retrieve/select and Supervisor steps are already
+    instrumented in production code; without this they are simply not recorded.
+    Yields a dict that receives the saved path relative to the report folder.
+    """
+    saved = {}
+    if opts.trace_level == 'off' or opts.out is None:
+        yield saved
+        return
+    from agent.dev_evaluation import local_trace
+    with tempfile.TemporaryDirectory(prefix='graph_e2e_') as tmp:
+        with patch.object(local_trace, 'ROOT', Path(tmp)), patch.object(local_trace, 'level', lambda: opts.trace_level):
+            try:
+                yield saved
+            finally:
+                folder = opts.out / 'internal'
+                try:
+                    for source in Path(tmp).rglob('trace.*'):
+                        folder.mkdir(exist_ok=True)
+                        target = folder / (re.sub(r'[^A-Za-z0-9_-]', '_', name) + source.suffix)
+                        shutil.move(str(source), target)
+                        if source.suffix == '.jsonl':
+                            saved['path'] = f'internal/{target.name}'
+                except OSError as exc:
+                    print(f'    [trace warning] internal trace: {type(exc).__name__}', flush=True)
+
+
+def _registration(step, result, db, budget):
+    """Same read-only proposal step the chat API runs after the graph. Never approves."""
+    from agent.profile.explicit_registration import CONTRACT_ACTION, prepare_registration
+    report = result.get('workflow_report') or {}
+    if report.get('profile_action') != CONTRACT_ACTION or pending(result) or result.get('execution_plan'):
+        return None
+    status, proposal = prepare_registration(step['message'], result.get('turn_id'), result.get('consultation_id'),
+                                            db.get_profile_change_snapshot, budget=budget)
+    return {'status': status, 'proposal': safe_json(proposal)}
+
+
 def _state_view(result):
     keys = ('consultation_id', 'turn_id', 'phase', 'intent', 'execution_plan', 'scenario_state',
             'pending_input', 'agent_results', 'review_results', 'superseded_results', 'final_advice',
@@ -266,13 +323,14 @@ def _state_view(result):
     return safe_json({key: result[key] for key in keys if key in result})
 
 
-def run(case, opts):
+def run(case, opts, *, attempt=1):
     if opts.mode != 'live' or not opts.allow_e2e:
         raise NotSupported('Graph E2E requires --mode live --allow-e2e; no HTTP server or E2E_SEED_PASSWORD required')
     validate_case(case)
     mode = graph_budget_mode(opts.graph_budget_mode)
     from api.consultation_followup_final import commit_turn, prepare_turn
     from api.consultation_sessions import ConsultationSessions
+    from agent.dev_evaluation.local_trace import run_graph
     from agent.supervisor.engine.runtime import as_jsonable
 
     inp = deepcopy(case['input'])  # No expected data is passed into any service or model.
@@ -291,11 +349,11 @@ def run(case, opts):
         for i, step in enumerate(inp['turns']):
             first_binding, first_planner = len(bindings.records), len(planner.records)
             first_db, first_memory = len(db.reads), len(memory.reads)
-            budget, wires = planner.budget(mode), []
+            budget, wires, internal = planner.budget(mode), [], {}
             try:
                 answers = _script_answers(step, prior)
             except ValueError as exc:
-                checks.append(check(f'turn_{i+1}:script', 'completion', False, actual=str(exc), critical=True))
+                checks.append(check(f'turn_{i+1}:script', 'contract', False, actual=str(exc), critical=True))
                 break
             with sessions.checkout(str(owner), sid) as session:
                 sid = session.consultation_id
@@ -307,14 +365,16 @@ def run(case, opts):
                     # Match the production intake boundary: unresolved structured
                     # forms must not start the graph or spend a model call.
                     if answers is not None and pending(state):
-                        checks.append(check(f'turn_{i+1}:intake_complete', 'completion', False,
+                        checks.append(check(f'turn_{i+1}:intake_complete', 'contract', False,
                                             actual=[q['fields'] for q in pending(state)], critical=True))
                         break
                     boundary_stage = 'profile_port_bind'
                     ports = _ports(owner, db, memory, state, session, wires)
                     log.emit('e2e.graph_request', 'input', data={'turn_id': state['turn_id'], 'question': step['message'], 'answer_fields': sorted(step.get('answers', {}))}, message=f'Graph turn {i+1}', console=True)
                     boundary_stage = 'graph_invoke'
-                    result = graph.invoke(state, config={'configurable': {'supervisor_ports': ports, 'execution_budget': budget}})
+                    config = {'configurable': {'supervisor_ports': ports, 'execution_budget': budget}}
+                    with _internal_trace(opts, f"{case['case_id']}_run{attempt}_turn{i+1}") as internal:
+                        result = run_graph(graph.invoke, state, config, source='graph_e2e')
                     report = result.get('workflow_report') or {}
                     response = report.get('response') or {}
                     if report.get('status') in SUCCESS | {'waiting_for_user'} and isinstance(response.get('answer'), str) and response['answer']:
@@ -324,16 +384,17 @@ def run(case, opts):
                 except Exception as exc:
                     execution_error = {'turn_index': i+1, 'error_type': type(exc).__name__, 'stage': boundary_stage,
                                        'turn_id': state.get('turn_id'), 'invocations': deepcopy(bindings.records[first_binding:]),
-                                       'profile_wires': deepcopy(wires), 'budget': budget.report(),
+                                       'profile_wires': deepcopy(wires), 'budget': budget.report(), 'internal_trace': internal.get('path'),
                                        'planner_observations': deepcopy(planner.records[first_planner:])}
-                    checks.append(check(f'turn_{i+1}:graph_execution', 'completion', False, actual=type(exc).__name__, critical=True))
+                    checks.append(check(f'turn_{i+1}:graph_execution', 'contract', False, actual=type(exc).__name__, critical=True))
                     log.emit('e2e.graph_exception', 'error', data={'turn_index': i+1, 'error_type': type(exc).__name__}, message='Graph/session execution failed')
                     break
                 observed = {'state': _state_view(result), 'invocations': deepcopy(bindings.records[first_binding:]),
                             'profile_wires': deepcopy(wires), 'budget': budget.report(),
                             'planner_observations': deepcopy(planner.records[first_planner:]),
                             'profile_storage_reads': len(db.reads) - first_db, 'memory_storage_reads': len(memory.reads) - first_memory,
-                            'session_continuation': bool(session.continuation)}
+                            'session_continuation': bool(session.continuation), 'internal_trace': internal.get('path'),
+                            'registration': _registration(step, result, db, budget)}
                 history.append(observed)
                 prior = result
                 log.emit('e2e.graph_return', 'return', data={'turn_id': result.get('turn_id'), 'status': report.get('status'),
@@ -341,11 +402,20 @@ def run(case, opts):
                          'tasks': report.get('tasks'), 'llm_calls': observed['budget'].get('llm_calls'),
                          'planner_observations': observed['planner_observations']}, message=f'Graph turn {i+1} returned', console=True)
     # Oracle is read only after execution and never used to drive the next turn.
+    flow = []
     for i, observed in enumerate(history):
-        for row in grade_turn(observed, case['expected']['turns'][i], history[i-1] if i else None):
+        graded = grade_turn(observed, case['expected']['turns'][i], history[i-1] if i else None)
+        flow.append(describe_turn(observed, graded))
+        problem = first_problem(flow[-1])
+        log.emit('e2e.flow', 'evaluation', data={'turn': i+1, 'first_problem': problem and problem['stage'], 'stages': flow[-1]},
+                 message=f"Turn {i+1} first problem: {problem['label'] if problem else 'none'}", source='evaluation', console=True)
+        for row in graded:
             row['name'] = f'turn_{i+1}:' + row['name']
             checks.append(row)
-    checks.append(check('scripted_turn_count', 'completion', len(history) == len(inp['turns']), expected=len(inp['turns']), actual=len(history), critical=True))
+    # A turn that never ran must cost its goals instead of leaving the average.
+    for i in range(len(history), len(inp['turns'])):
+        checks.extend(check(f'turn_{i+1}:{group}_not_run', group, False, critical=True) for group in GOAL_GROUPS)
+    checks.append(check('scripted_turn_count', 'contract', len(history) == len(inp['turns']), expected=len(inp['turns']), actual=len(history), critical=True))
     calls = sum(t['budget']['llm_calls'] for t in history)
     unaccounted = sum(max(0, r['http_attempts'] - r['budget_reservations']) for t in history for r in t['planner_observations'])
     metrics = {'turn_coverage': len(history) / len(inp['turns']), 'recorded_llm_calls': calls,
@@ -361,6 +431,12 @@ def run(case, opts):
     rec['observations']['budget_denied_attempts'] = sum(sum(d['count'] for d in t['budget'].get('denied_reservations', [])) for t in history)
     rec['observations']['budget_errors'] = [t['budget']['budget_error'] for t in history if t['budget'].get('budget_error')]
     rec['observations']['connection_failures'] = [t['state']['workflow_report']['connection_failure'] for t in history if t['state'].get('workflow_report', {}).get('connection_failure')]
+    rec['capability'], rec['flow'] = case.get('capability'), flow
+    outage = next(filter(None, map(external_failure, history)), None)
+    # A recovered or irrelevant outage does not void an attempt that met every check.
+    if outage and any(c['status'] == 'fail' for c in checks):
+        rec.update(status='execution_error', error_type=EXTERNAL.upper(), error_stage='model_api', evaluation_issue=EXTERNAL)
+        rec['observations']['external_failure'] = outage
     if execution_error:
         rec.update(status='execution_error', error_type=execution_error['error_type'], error_stage=execution_error['stage'])
     return rec
