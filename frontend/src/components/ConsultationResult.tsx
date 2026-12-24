@@ -321,13 +321,47 @@ function VerifiedComparisons({dashboard}:{dashboard:unknown}) {
   const calculationGroups=groupCalculations(dashboard).groups
   return <details className="card fp-details"><summary>검증된 독립 계산 및 동일 기준 비교</summary>{groups.map((g,i)=><section key={i} className="fp-section-text"><b className="small">{label(g.group.name)} · {scenarioName(g.group.scenario_id,dashboard)} · {fmt(g.group.term_months,'month')} · {str(g.group.as_of)}</b><FieldRows values={obj(g.group.contribution_basis)}/>{g.cells.map((cell,j)=><div className="fp-value-row" key={j}><span>{name(cell.candidateKey)} · {kindLabel(cell.metric.value_kind)}</span><b className="num">{fmt(cell.metric.value,cell.metric.unit)}</b></div>)}</section>)}{verifiedGroups.map((g,i)=>{const calc=calculationGroups.find(c=>c.calc.calculation_id===g.calculation_id&&(c.calc.scenario_id??null)===(g.scenario_id??null));if(!calc)return null;const ids=texts(g.metric_ids),metrics=calc.metrics.filter(m=>ids.includes(str(m.metric_id)));if(!metrics.length)return null;return <section className="fp-section-text" key={str(g.calculation_id)||i}><b className="small">{str(calc.calc.label)||'검증된 계산'} · {scenarioName(g.scenario_id,dashboard)}</b><p className="xs muted">{texts(calc.calc.candidate_refs).map(name).join(' / ')} {str(calc.calc.as_of)}</p><ValueRows values={metrics}/></section>})}<p className="xs muted">{str(view.note)||'서로 다른 기준의 수치를 직접 비교하지 않습니다.'}</p></details>
 }
-function ContractSuggestion({suggestion,busy,receipt,onApprove}:{suggestion:Obj;busy:boolean;receipt?:string;onApprove:(id:string,action:'approve'|'reject')=>void}){
+// 가입일~만기일의 꽉 찬 개월 수. 날짜가 없거나 순서가 맞지 않으면 null.
+function contractMonths(start:string,end:string){
+  const a=/^(\d{4})-(\d{2})-(\d{2})/.exec(start),b=/^(\d{4})-(\d{2})-(\d{2})/.exec(end)
+  if(!a||!b)return null
+  const m=(+b[1]-+a[1])*12+(+b[2]-+a[2])-(+b[3]<+a[3]?1:0)
+  return m>0?m:null
+}
+
+export function ContractSuggestion({suggestion,busy,receipt,onApprove}:{suggestion:Obj;busy:boolean;receipt?:string;onApprove:(id:string,action:'approve'|'reject')=>void}){
   const id=str(suggestion.change_id)
   if(!/^suggestion_[0-9a-f]{32}$/.test(id)||suggestion.blocking!==false||suggestion.status!=='suggested'||suggestion.operation!=='create')return null
   const fields=['product_name','policy_name','institution_name','product_type','liability_type','status','principal_krw','original_principal_krw','balance_krw','monthly_contribution_krw','monthly_payment_krw','annual_rate_pct','amount_krw','opened_at','maturity_date','start_date','end_date']
   const enums:Record<string,string>={active:'이용 중',receiving:'수령 중',savings:'적금',deposit:'예금',rent_loan:'전세대출',credit_loan:'신용대출',mortgage:'주택담보대출'}
   const values=Object.fromEntries(Object.entries(obj(suggestion.proposed_value)).filter(([k])=>fields.includes(k)).map(([k,v])=>[k,enums[str(v)]||v]))
-  return <section className="card fp-approval"><b>실제 계약 정보 등록 제안 (선택)</b><p className="small muted">사용자 진술을 기준으로 제안된 변경입니다. 금융기관에서 확인한 계약 정보가 아니며, 승인할 때만 기존 프로필에 저장합니다. 승인하지 않아도 상담할 수 있습니다.</p>{Object.entries(values).map(([k,v])=><div className="fp-value-row" key={k}><span>{k==='annual_rate_pct'?'실제 약정금리':label(k)}</span><b>{fmt(v,k==='annual_rate_pct'?'%/year':inferUnit(k))}</b></div>)}{texts(suggestion.missing_fields).length>0&&<p className="xs muted">아직 미확인: {texts(suggestion.missing_fields).map(label).join(', ')}</p>}{receipt?<b className="small">{receipt==='approved'?'승인 및 저장 완료':'등록 취소됨'}</b>:<div className="row"><button className="btn btn-primary btn-sm" disabled={busy} onClick={()=>onApprove(id,'approve')}>확인 후 승인</button><button className="btn btn-sm" disabled={busy} onClick={()=>onApprove(id,'reject')}>등록하지 않기</button><Link className="small" to="/profile">프로필 관리</Link></div>}</section>
+  const missing=texts(suggestion.missing_fields).map(label)
+  const v=(k:string)=>values[k]==null||values[k]===''?undefined:values[k]
+  const title=str(v('product_name')??v('policy_name'))||'보유 계약'
+  const badges=[v('product_type')??v('liability_type'),v('status')].filter(x=>x!==undefined).map(str)
+  const start=str(v('opened_at')??v('start_date')),end=str(v('maturity_date')??v('end_date'))
+  const meta=[v('institution_name')&&str(v('institution_name')),start&&`${start} ${v('opened_at')?'가입':'시작'}`,end&&`${end} ${v('maturity_date')?'만기':'종료'}`].filter(Boolean)
+  const months=contractMonths(start,end)
+  // 금액·금리·기간만 큰 숫자로 강조하고 나머지는 제목 아래 한 줄로 둔다.
+  const figures=[...['monthly_contribution_krw','monthly_payment_krw','principal_krw','original_principal_krw','balance_krw','amount_krw'].filter(k=>v(k)!==undefined).map(k=>({k,label:label(k),value:fmt(v(k),inferUnit(k))})),
+    ...(v('annual_rate_pct')!==undefined?[{k:'rate',label:'약정금리',value:typeof v('annual_rate_pct')==='number'?`연 ${v('annual_rate_pct')}%`:fmt(v('annual_rate_pct'),'%')}]:[]),
+    ...(months?[{k:'months',label:'기간',value:`${months}개월`}]:[])]
+  return <section className="card-flat contract-suggestion">
+    <div className="cs-head"><span className="cs-eyebrow">보유 계약 등록 제안</span>{!receipt&&<span className="badge b-gray">승인 전</span>}</div>
+    <div className="cs-hero">
+      <div className="cs-title"><b>{title}</b>{badges.map(b=><span key={b} className="badge b-blue">{b}</span>)}</div>
+      {meta.length>0&&<div className="cs-meta">{meta.join(' · ')}</div>}
+    </div>
+    {figures.length>0&&<dl className="cs-figures">{figures.map(f=><div key={f.k}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>}
+    <div className="cs-foot">
+      <p className="cs-note">{receipt
+        ?<b role="status">{receipt==='approved'?'프로필에 저장했습니다.':'등록하지 않았습니다.'}</b>
+        :<>말씀하신 내용 기준이며, 승인해야 프로필에 저장됩니다.{missing.length>0&&<> 미확인: {missing.join(', ')}</>}</>}</p>
+      <div className="cs-actions">{receipt
+        ?receipt==='approved'&&<Link className="btn btn-sm" to="/profile">프로필에서 확인</Link>
+        :<><button type="button" className="btn btn-sm" disabled={busy} onClick={()=>onApprove(id,'reject')}>등록하지 않기</button><button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={()=>onApprove(id,'approve')}>프로필에 등록</button></>}</div>
+    </div>
+  </section>
 }
 
 // 상담 결과 후보를 웹 방식 비교표로 보여 준다(카드 여러 장 대신 표 한 장, 줄을 펼치면 기존 상세 카드).

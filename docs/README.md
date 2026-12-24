@@ -8,7 +8,7 @@
 |---|---|
 | `graph/` | 최상위 LangGraph 조립(`workflow`), 작업 DAG 제어·라우팅(`control`), MainState(`state`), 실행 진입점(`runtime`), 실행 예산(`execution_policy`), 관측(`observability`), 개발용 실행기(`cli`: `python -m agent.graph.cli`) |
 | `contracts/` | 노드 간 데이터 계약: 전문 Agent 입출력(`agent_io`), 검색 명령(`search_spec`), 검색기 v2(`retrieval`) |
-| `consultation/` | 요청 단위 상담 입력: 금액·기간 해석(`amounts`), 상담 입력(`context`), 독립 작업 범위(`scope`), 추가 질문(`clarification`), 입력 충족(`requirements`), 복구(`recovery`), 진술 계약(`reported_contracts`), 검색 재사용(`resume_search`) |
+| `consultation/` | 요청 단위 상담 입력: 금액·기간 해석(`amounts`), 상담 입력(`context`), 독립 작업 범위(`scope`), 업무별 분리 입력(`template_inputs`), 추가 질문(`clarification`), 입력 충족(`requirements`), 복구(`recovery`), 진술 계약(`reported_contracts`), 검색 재사용(`resume_search`) |
 | `candidates/` | 후보별 분석 작업 생성(`fanout`), 말단 Fund 결과 보존·추가 질문(`partial_fund`), 검증 후보 전달 진단(`delivery`) |
 | `supervisor/` | 계획 수립과 Profile·Memory 도구 |
 | `node_agents/` | 전문 Agent: `search/`(공용 검색 엔진), `financial_product_agent/`, `policy_agent/`, `fund_agent/`, `reflection_agent/`, `final_advice_agent/` |
@@ -32,12 +32,11 @@
 
 | 기능 | 문서 |
 |---|---|
-| Supervisor | [개발 및 연동 가이드](agents/Supervisor_Developer_Guide.md) |
+| Supervisor | [설계 및 실행 명세](agents/SUPERVISOR.md) |
 | 검색 (상품·정책) | [검색 Agent 설계안](agents/Search_Agents_설계안.md) · [금융상품](agents/Financial_Product_Agent_설계안.md) · [정책](agents/Policy_Agent_설계안.md) · [검색 안정화](agents/search_agent_stability.md) |
-| Fund (계산) | [Fund Agent 설계안](agents/Fund_Agent_설계안.md) |
-| 최종 답변 | [Final Advice Agent 설계안](agents/Final_Advice_Agent_설계안.md) · [대시보드 데이터 계약](agents/dashboard_data_contract.md) |
-| Profile | [Profile Agent 설계안](agents/Profile_Agent_설계안.md) · [Profile State](agents/Profile_State_설계안.md) · [변경 요청서](agents/Profile_Agent_변경요청서.md) |
-| Memory | [Memory 설계안](agents/Memory_설계안.md) |
+| Fund (계산) | [Fund Agent 설계 및 개발 명세](agents/Fund_Agent.md) |
+| 최종 답변 | [Final Advice Agent 설계 및 개발 명세](agents/Final_Advice_Agent.md) · [대시보드 데이터 계약](agents/dashboard_data_contract.md) |
+| Profile · Memory | [통합 설계 및 개발 계획서](agents/Profile-Memory%20통합%20설계%20및%20개발%20계획서.md) |
 
 검수(Evidence·Reflection)는 [LangGraph 노드 개발 안내](architecture/LangGraph_노드_개발안내.md)의 3·4절과 [전달 계약](architecture/노드_권한과_전달_계약.md)의 3.3절에 있다.
 
@@ -57,6 +56,8 @@
 |---|---|
 | [테스트와 CI](development/테스트_및_CI.md) | 테스트 위치, 외부 서비스 테스트 처리, 정적 분석, CI |
 | [개발 평가](development/development_evaluation.md) | 실제 모델 호출 상담 검증과 골드셋 |
+| [검증 현황과 근거 모음](verification.md) | 강사님 가이드 ①~⑭ 항목별 검증 방법, 결과, 근거 링크, 남은 일 |
+| [Supervisor·Profile 연동 개선 보고서](test_and_fix/261223_Supervisor·Profile_연동_개선보고서.md) | 계약 등록 오류, 상담 값 추출 누락, 적금·예금 입력 분리의 원인과 검증. 차수별 성능 개선 보고서는 `test_and_fix/`에 있다 |
 
 ## 변경 이력
 

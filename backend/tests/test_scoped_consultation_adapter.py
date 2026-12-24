@@ -190,3 +190,36 @@ def test_input_not_mutated():
     extract(req)
 
     assert req == original
+
+
+def test_open_term_keeps_stated_amount():
+    req = converted()
+    text = "매달 30만원씩 넣을 적금 추천. 가입 기간은 아직 정하지 못했어."
+    req["user_text"] = text
+    req["objectives"] = [objective(SAVING, text)]
+
+    assert values(extract(req)) == {
+        (SAVING, "monthly_contribution_krw"): 300000,
+    }
+
+
+@pytest.mark.parametrize("text", [
+    # The sentence negates the stated value itself.
+    "매달 30만원씩 24개월 적금 추천. 30만원으로 정하지 않았어.",
+    "매달 30만원씩 24개월 적금 추천. 저축하지 못할 수도 있어.",
+])
+def test_negated_values_stay_blocked(text):
+    req = converted()
+    req["user_text"] = text
+    req["objectives"] = [objective(SAVING, text)]
+
+    assert extract(req) == []
+
+
+def test_undecided_kind_is_never_filled():
+    req = converted()
+    text = "매달 30만원씩 24개월 적금 추천. 금액은 아직 정하지 못했어."
+    req["user_text"] = text
+    req["objectives"] = [objective(SAVING, text)]
+
+    assert values(extract(req)) == {(SAVING, "term_months"): 24}

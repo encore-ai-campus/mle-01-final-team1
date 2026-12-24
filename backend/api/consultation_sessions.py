@@ -120,9 +120,11 @@ class _Session:
             # Scoped input must not become a shared consultation fact.
             context['facts']=deepcopy(old_context.get('facts') or {})
         if continuation and not state.get('scenario_state'):
+            from agent.consultation.template_inputs import question_scopes
+            owned=question_scopes(old_context)
             # Do not silently retain a contradictory resolved answer and a new fact.
             for q in state.get('pending_input',[]):
-                if q.get('status')!='resolved' or q.get('target')!='supervisor' or q.get('scenario_id') is not None:continue
+                if q.get('status')!='resolved' or q.get('target')!='supervisor' or q.get('scenario_id') is not None or q['id'] in owned:continue
                 for f,val in q.get('answers',{}).items():
                     fact=(context.get('facts') or {}).get(canonical(f))
                     if isinstance(fact,dict) and fact.get('value')!=val:
@@ -158,7 +160,15 @@ class _Session:
 
     def commit(self,question,result,response,*,partial_answers=None):
         report=result.get('workflow_report') or {}
-        if report.get('status')=='waiting_for_user' or result.get('phase')=='waiting_for_user':
+        from agent.profile.explicit_registration import NONBLOCKING_ACTIONS
+        # A contract suggestion uses the existing optional approval store, not
+        # the blocking scalar approval/clarification continuation. The result
+        # is still awaiting user confirmation, never a verified advice result.
+        nonblocking_profile = (report.get('status') == 'waiting_for_user'
+                               and report.get('profile_action') in NONBLOCKING_ACTIONS
+                               and not any(q.get('status') == 'pending' for q in result.get('pending_input') or [])
+                               and not any(result.get(k) for k in ('basic_profile_changes', 'financial_profile_changes', 'execution_plan')))
+        if not nonblocking_profile and (report.get('status')=='waiting_for_user' or result.get('phase')=='waiting_for_user'):
             saved={k:deepcopy(result[k]) for k in ('intent','scenario_state','execution_plan','pending_input','consultation_context','basic_profile_changes','financial_profile_changes') if k in result}
             from agent.consultation.resume_search import snapshot
             cached=snapshot(result)

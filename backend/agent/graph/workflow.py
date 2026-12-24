@@ -28,6 +28,7 @@ from agent.graph.advice_handoff import recipe_paths, refresh_bindings
 from agent.consultation.context import task_inputs, scoped_question, scoped_quotes, validate_dispatch_scope, scoped_answers
 from agent.candidates.partial_fund import catalog_only_gap
 from agent.consultation.clarification import combined_query
+from agent.consultation.template_inputs import bound_quotes
 from agent.consultation.resume_search import fingerprint, validate_resume
 from agent.candidates.fanout import expand_ready, project_candidate_input, SCOPE
 from agent.node_agents.search.display_details import without_display_details
@@ -164,6 +165,11 @@ def _build_input(binding: AgentBinding, state: WorkflowState, task: dict, *, req
         elif candidate_quotes_isolated(state,task):
             # Absence of a scoped amount does not authorize using existing-contract quotes.
             payload["source_quotes"] = []
+        own = bound_quotes(state.get("consultation_context"), task)
+        if own is not None:
+            # Another template's amounts must not reach this task as text either.
+            payload["source_quotes"] = own
+            payload["user_query"] = "\n추가 답변: ".join(own)
     if upstream:
         payload["upstream_results"] = upstream
     if answers:
@@ -323,6 +329,12 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         report["supervisor_route"] = command.goto
         target = first_advice_stage if command.goto in ("final_advice", "final_advice_stage") else command.goto
         update=dict(command.update)
+        from agent.profile.explicit_registration import NONBLOCKING_ACTIONS
+        profile_action = getattr(instance, 'profile_action', None)
+        if (complete and command.goto == 'ask_user' and isinstance(profile_action, str) and profile_action in NONBLOCKING_ACTIONS
+                and not any(update.get(k) for k in ('basic_profile_changes', 'financial_profile_changes', 'execution_plan'))
+                and not any(state.get(k) for k in ('basic_profile_changes', 'financial_profile_changes', 'execution_plan'))):
+            report['profile_action'] = profile_action
         intake=getattr(instance,"phase2_context",None)
         if isinstance(intake,dict):
             # Preserve the verified Supervisor patch before adding contract facts.
@@ -823,6 +835,14 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         if complete: report['response']=_questions_response(state)
         budget=get_budget(config)
         if budget is not None: report['execution']=budget.report()
+        from agent.profile.explicit_registration import NONBLOCKING_ACTIONS
+        if complete and report.get('profile_action') in NONBLOCKING_ACTIONS:
+            # The user approves/rejects the existing contract suggestion card.
+            # Do not issue a second generic question that could be answered as
+            # consent or leave a phantom pending continuation.
+            report['response']['questions'] = []
+            return {"phase":"waiting_for_user","pending_input":[],"final_advice":None,
+                    "advice_draft":None,"workflow_report":report}
         return {"phase":"waiting_for_user","final_advice":None,"advice_draft":None,"workflow_report":report}
 
     def add_observed_node(name, action, **options):

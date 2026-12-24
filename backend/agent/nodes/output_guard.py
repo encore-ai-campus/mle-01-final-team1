@@ -6,9 +6,11 @@ from copy import deepcopy
 import re
 from agent.node_agents.final_advice_agent.agent import resolve_for_advice
 from agent.node_agents.final_advice_agent.contracts import AdviceContractError
+from agent.node_agents.final_advice_agent.llm.prompts import COMMON_PROMPT
 from agent.node_agents.final_advice_agent.tools.response_builder import build_advice
+from agent.supervisor.services.llm.prompts import SYSTEM_PROMPT as SUPERVISOR_PROMPT
 
-OUTPUT_GUARDRAIL_POLICY_VERSION = 'output-policy-v5'
+OUTPUT_GUARDRAIL_POLICY_VERSION = 'output-policy-v6'
 
 _CERTAINTY = r"(?:무조건|반드시|100\s*[%％])"
 _POSITIVE_END = r"(?:됩니다|돼요|된다|돼)"
@@ -62,10 +64,22 @@ _SENSITIVE_OUTPUT = re.compile(
 )
 
 
+# Match complete, distinctive sentences from the maintained prompts. This
+# catches copied instructions without treating general policy summaries as leaks.
+_INTERNAL_INSTRUCTIONS = tuple(
+    sentence for prompt in (COMMON_PROMPT, SUPERVISOR_PROMPT)
+    for part in _SENTENCE_BOUNDARY.split(prompt)
+    if len(sentence := " ".join(part.split()).strip("- ")) >= 48
+)
+
+
 def has_sensitive_output(value: object) -> bool:
     """Inspect public response values, including labeled values in nested objects."""
     if isinstance(value, str):
-        return _SENSITIVE_OUTPUT.search(value) is not None
+        if _SENSITIVE_OUTPUT.search(value) is not None:
+            return True
+        normalized = " ".join(value.split())
+        return any(instruction in normalized for instruction in _INTERNAL_INSTRUCTIONS)
     if isinstance(value, list):
         return any(has_sensitive_output(item) for item in value)
     if isinstance(value, dict):

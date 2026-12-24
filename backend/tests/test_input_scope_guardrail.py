@@ -337,8 +337,22 @@ def test_real_authentication_runs_before_input_guardrail(monkeypatch):
             "/api/chat", json=payload, headers={"Authorization": f"Bearer {owner_token}"},
         )
 
-    assert missing.status_code == invalid.status_code == 401
+        stream_missing = client.post("/api/chat/stream", json=payload)
+        stream_other = client.post(
+            "/api/chat/stream", json=payload, headers={"Authorization": f"Bearer {other_token}"},
+        )
+        stream_owner = client.post(
+            "/api/chat/stream", json=payload, headers={"Authorization": f"Bearer {owner_token}"},
+        )
+
+    assert missing.status_code == invalid.status_code == stream_missing.status_code == 401
     assert other.status_code == 409
+    assert stream_other.text.startswith("event: error\n")
+    assert "event: progress" not in stream_other.text
+    assert "개인 상담 질문" not in stream_other.text
+    assert '"http_status":409' in stream_other.text
+    assert '"event":"run.started"' in stream_owner.text
+    assert '"error_code":"INTERNAL_INSTRUCTION_REQUEST"' in stream_owner.text
     assert "개인 상담 질문" not in other.text
     assert owner.status_code == 200
     assert owner.json()["error_code"] == "INTERNAL_INSTRUCTION_REQUEST"

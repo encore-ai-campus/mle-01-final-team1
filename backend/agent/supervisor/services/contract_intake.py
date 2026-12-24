@@ -42,7 +42,8 @@ def _public_name(s):
 def _trim_name(value):
     # Do not pass conversational clauses as public catalogue search strings.
     value=re.sub(r'^(?:(?:저는|제가|나는|현재|지금|이미|기존에|올해|작년에|예전에|또|그리고)\s+)+','',value.strip())
-    value=value.strip(' .')
+    # An explicit profile destination is not part of the product name.
+    value=re.sub(r'^(?:(?:내|제|나의)\s+)?프로필(?:에|로)\s+', '', value).strip(' .')
     if re.search(r'\b(?:원|만원|개월|년째|월급|소득)\b|가입|납입|받았|고민|해지|추천|비교|신청',value):return None
     if not _public_name(value) or normal_name(value) in {normal_name(x) for x in GENERIC}:return None
     return value

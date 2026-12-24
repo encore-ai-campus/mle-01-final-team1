@@ -17,6 +17,10 @@ from agent.supervisor.engine.adaptive_decision import fast_decision
 from agent.supervisor.engine.nodes.template_gate import direct_decision
 from agent.supervisor.engine.execution import native_runtime
 from agent.supervisor.engine.execution.prepared_resume import restore_selection
+from agent.profile.explicit_registration import (
+    STATEMENT_FIELD, CONTRACT_ACTION, CANCEL_ACTION, DETAILS_PROMPT, MESSAGES,
+    is_explicit_contract_request, registration_report, single_statement_question, is_cancelled, is_profile_restatement,
+)
 
 
 def disabled_planner(_context):
@@ -81,6 +85,33 @@ def existing_decision(source):
     return decision
 
 
+def profile_statement(supervisor, source, message, *, action=None, field=STATEMENT_FIELD, work=None):
+    """Server-owned clarification or approval request; no direct DB write."""
+    if action is not None:
+        supervisor.profile_action = action
+    # Old resolved clarification IDs have served their purpose; never erase a live question.
+    if not any(q.get('status') == 'pending' for q in source.get('pending_input') or []):
+        source['pending_input'] = []
+        if work is not None:
+            work['source']['pending_input'] = []
+    if work is not None:
+        work.pop('decision', None)
+    decision = {'kind': 'ask_user', 'reason': '프로필 변경 정보 확인',
+                'pending_input': [{'question': message, 'fields': [field], 'target': 'supervisor'}]}
+    return publish(supervisor, source, decision, 'profile_update', work=work)
+
+
+def explicit_contract(supervisor, source, question):
+    from agent.profile.contract_registration import KIND
+    report = registration_report(question, source['turn_id'])
+    if report is None:
+        return profile_statement(supervisor, source, DETAILS_PROMPT)
+    # Parent graph renders a nonblocking approval card, not a free-text DB
+    # write or a financial-analysis plan. API/Profile seals the live version.
+    return profile_statement(supervisor, source, '등록할 계약 정보를 확인하고 등록 제안을 준비합니다.',
+                             action=CONTRACT_ACTION, field='financial_profile.' + KIND[report['product_type']])
+
+
 def profile_change(supervisor, source, route, question):
     """Existing optimistic-lock proposal/approval port; never persist here."""
     from agent.supervisor.engine.nodes.tools import run as run_tool
@@ -103,7 +134,16 @@ def profile_change(supervisor, source, route, question):
     work.update(update)
     result = work['observations'][-1]['result']
     if not result.get('changes'):
-        raise SupervisorContractError('STRICT_PROFILE_CHANGE_PROPOSAL_UNAVAILABLE')
+        # A normal no-change or incomplete extraction is not an execution
+        # failure. Keep an explicit whole-statement restatement question so a
+        # reply is never interpreted as approval, nor joined to stale values.
+        if result.get('status') in {'failed', 'unavailable', 'access_denied'}:
+            message = '프로필 조회 또는 변경안 준비에 문제가 발생했습니다. 저장하지 않았습니다. 변경할 항목과 값을 포함한 요청을 다시 입력해 주세요.'
+        elif result.get('missing_inputs') or result.get('missing_info') or result.get('ambiguities'):
+            message = '프로필 변경에 필요한 정보가 부족하거나 명확하지 않습니다. 변경할 항목과 실제 값을 포함한 저장 요청 전체를 다시 입력해 주세요.'
+        else:
+            message = '새로 저장할 변경 값이 확인되지 않았습니다. 변경하려는 항목과 실제 값을 다시 알려주세요. 취소하려면 취소라고 입력해 주세요.'
+        return profile_statement(supervisor, source, message, work=work)
     questions = [{'question': '이 프로필 변경을 승인할까요?', 'fields': [f"{c['domain']}_profile.{c['field']}"],
                   'target': 'supervisor'} for c in result['changes']]
     d = {'kind': 'ask_user', 'reason': '프로필 변경 승인 필요', 'pending_input': questions,
@@ -134,6 +174,31 @@ def initial(supervisor, main_state):
                 or ctx.get('historical_advice_ref') or source.get('phase') == 'executing')
     if busy:
         raise SupervisorContractError('STRICT_PROTECTED_CONTEXT_UNSUPPORTED')
+    if continuing:
+        restatement = single_statement_question(source.get('pending_input'), status='resolved')
+        if restatement is not None:
+            # The API promotes the exact issued text-form answer to latest_user_text
+            # before both guardrails. Never reuse original_query or infer consent.
+            if (restatement.get('answers') or {}).get(STATEMENT_FIELD) != latest:
+                raise SupervisorContractError('STRICT_PROFILE_RESTATEMENT_MISMATCH')
+            from agent.consultation.context import collect_context
+            source['phase'] = 'planning'
+            source['pending_input'] = []
+            source['intent'] = None
+            source['consultation_context'] = collect_context(None, latest, source['turn_id'])
+            ctx = source['consultation_context']
+            question = latest
+            continuing = False
+            if is_cancelled(latest):
+                return profile_statement(supervisor, source, MESSAGES['cancelled'], action=CANCEL_ACTION)
+            if not is_profile_restatement(latest):
+                return profile_statement(supervisor, source, '변경할 항목과 실제 값, 저장 또는 등록 의사를 포함한 요청 전체를 다시 입력해 주세요. 취소하려면 취소라고 입력해 주세요.')
+    # Protected exact standalone storage commands do not need a probabilistic
+    # template choice. All other consultations retain the existing selector.
+    if (not continuing and source.get('phase') == 'planning'
+            and not any(q.get('status') == 'pending' for q in source.get('pending_input') or [])
+            and is_explicit_contract_request(question)):
+        return explicit_contract(supervisor, source, question)
     if continuing:
         selected = restore_selection(supervisor, source, question, busy=False)
         if selected is not None:

@@ -90,6 +90,8 @@ def canonical(field):
 
 def field_info(field):
     key=canonical(field)
+    if key == 'profile_update_statement':
+        return ('프로필 저장 요청 전체', 'text')
     if key in FIELDS: return FIELDS[key]
     last=key.rsplit('.',1)[-1]
     if last.endswith('_krw'): return (field,'money')
@@ -151,7 +153,7 @@ def extract_inputs(text, turn_id):
     if not isinstance(text,str) or len(text)>6000: return {}
     if re.search(r'(?:저축|납입|적립|예치|모으)(?:을|를|은|는)?\s*(?:하지|못|안\s*할|안\s*해)|(?:아니라|아닌데|말고)',text): return {}
     patterns={
-      'monthly_contribution_krw': (rf'(?:매달|매월|한\s*달에|월)\s*(?:최대\s*)?(?P<v>{MONEY})\s*(?:씩|까지|을|를|정도)?\s*(?=저축|납입|적금|모으|\d+\s*(?:년|개월|달)\s*(?:동안|간|짜리)?\s*(?:저축|납입|적금|모으)|\d+\s*(?:년|개월|달)\s*동안|더\s*저축)',parse_money),
+      'monthly_contribution_krw': (rf'(?:매달|매월|한\s*달에|월)\s*(?:최대\s*)?(?P<v>{MONEY})\s*(?:씩|까지|을|를|정도|으로)?\s*(?=저축|납입|적금|모으|(?:넣|부)을|\d+\s*(?:년|개월|달)\s*(?:동안|간|짜리)?\s*(?:저축|납입|적금|모으)|\d+\s*(?:년|개월|달)\s*동안|더\s*저축)',parse_money),
       # "12개월 동안 모으기" and the bare "12개월 적금" both state the term of that saving.
       'term_months': (rf'(?P<v>{DURATION})\s*(?:(?:동안|짜리|만기)(?=\s*(?:모으|저축|예치|적금|예금|납입|사용|쓸|은|는|의|$))|(?=\s*(?:적금|예금|정기\s*예금|저축|납입|모으|예치)))',parse_duration),
       'initial_savings_krw': (rf'(?:지금\s*)?(?:모아둔|모은|기존\s*저축)\s*(?:돈|금액|액)?\s*(?:은|는|이|가)?\s*(?P<v>{MONEY})',parse_money),
@@ -312,7 +314,9 @@ def task_inputs(context,task,scenario_state):
     Never broadcast ambiguous parsed figures across scenarios or common facts tasks.
     """
     if task.get('scenario_id') is not None or (scenario_state or {}).get('scenarios'): return {}
-    return deepcopy((context or {}).get('facts') or {})
+    from agent.consultation.template_inputs import bound_facts
+    bound=bound_facts(context,task)
+    return deepcopy((context or {}).get('facts') or {}) if bound is None else bound
 
 
 def scoped_question(task,scenario_state,latest):

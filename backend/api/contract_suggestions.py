@@ -30,6 +30,11 @@ def collect_suggestions(session,result,question,ports,budget):
     # Read-only candidate creation snapshot, never refresh a sealed version at approval.
     snapshot=reader(['financial_profile.'+draft['field']])
     suggestion=make_suggestion(draft,snapshot,session.consultation_id)
+    return publish_suggestion(session, suggestion)
+
+
+def publish_suggestion(session, suggestion):
+    """Shared owner-scoped, TTL-bounded store for already sealed server proposals."""
     if suggestion is None:return []
     items=_store(session);ref=suggestion['suggestion_ref']
     if ref not in items:

@@ -16,6 +16,7 @@ from agent.profile.result_validation import (
 from agent.profile.supervisor_request_adapter import (
     convert_scope,
 )
+from agent.supervisor.node_planning.registry import REGISTRY
 
 
 UNSAFE_CONTEXT = re.compile(
@@ -32,11 +33,35 @@ UNCERTAIN_DURATION = re.compile(
 )
 
 
-def extract_scoped_consultation_information(converted):
-    """Extract explicit consultation facts from isolated task quotes."""
+# "가입 기간은 아직 정하지 못했어" leaves one named choice open; it does not
+# negate the other values the user stated.
+UNDECIDED = re.compile(
+    r"(?P<subject>기간|만기|금액|납입액|상품|은행)\s*(?:은|는|을|를|이|가|도)?\s*"
+    r"(?:아직\s*)?(?:결정|정)하지\s*(?:못|않)"
+)
+
+UNDECIDED_KINDS = {
+    "기간": "months",
+    "만기": "months",
+    "금액": "money",
+    "납입액": "money",
+}
+
+# The existing registry owns each consultation field's label and value kind.
+REQUIREMENTS = {
+    (template_id, item.field): item
+    for template_id, template in REGISTRY.items()
+    for item in template.requirements
+}
+
+
+def scoped_targets(converted):
+    """Return requested consultation fields and isolated quotes per task.
+
+    An empty result means the message cannot support exact scoped facts.
+    """
 
     text = converted["user_text"]
-    turn_id = converted["turn_id"]
     objectives = converted["objectives"]
 
     if not isinstance(objectives, list):
@@ -44,12 +69,17 @@ def extract_scoped_consultation_information(converted):
 
     # Conservative first implementation:
     # do not resolve corrections or hypothetical conditions.
+    undecided = {
+        UNDECIDED_KINDS.get(match["subject"])
+        for match in UNDECIDED.finditer(text)
+    }
+
     if (
-        UNSAFE_CONTEXT.search(text)
+        UNSAFE_CONTEXT.search(UNDECIDED.sub(" ", text))
         or has_uncertain_numeric_expression(text)
         or UNCERTAIN_DURATION.search(text)
     ):
-        return []
+        return {}, {}
 
     requests = converted["internal_request"][
         "information_requests"
@@ -68,6 +98,14 @@ def extract_scoped_consultation_information(converted):
         )
 
         if resolved["category"] != "consultation":
+            continue
+
+        requirement = REQUIREMENTS.get(
+            (scope["scope_id"], resolved["field"])
+        )
+
+        # Never fill a value the user explicitly left open.
+        if requirement is not None and requirement.kind in undecided:
             continue
 
         targets.setdefault(
@@ -119,12 +157,21 @@ def extract_scoped_consultation_information(converted):
             if left[0] < right[1] and right[0] < left[1]:
                 blocked.update((left_id, right_id))
 
+    return targets, {
+        template_id: quote
+        for template_id, (_, _, quote) in spans.items()
+        if template_id not in blocked
+    }
+
+
+def extract_scoped_consultation_information(converted):
+    """Extract explicit consultation facts from isolated task quotes."""
+
+    turn_id = converted["turn_id"]
+    targets, quotes = scoped_targets(converted)
     observations = []
 
-    for template_id, (_, _, quote) in spans.items():
-        if template_id in blocked:
-            continue
-
+    for template_id, quote in quotes.items():
         common = extract_inputs(quote, turn_id)
         specific = extract(quote, template_id)
 

@@ -21,6 +21,7 @@ def dependencies(monkeypatch):
     memory = MagicMock()
     classifier = MagicMock()
     fallback = MagicMock()
+    scoped = MagicMock()
     embedding = MagicMock()
 
     mocks = {
@@ -28,6 +29,7 @@ def dependencies(monkeypatch):
         "PostgresMemoryService": memory,
         "OpenAIContextClassifier": classifier,
         "OpenAIFallbackExtractor": fallback,
+        "OpenAIScopedExtractor": scoped,
         "MemoryEmbeddingService": embedding,
     }
 
@@ -105,6 +107,11 @@ def test_fallback_disabled(dependencies):
     agent = create(enable_fallback=False)
 
     assert agent.fallback_model is None
+    assert agent.scoped_model is None
+
+    dependencies[
+        "OpenAIScopedExtractor"
+    ].from_env.assert_not_called()
 
     dependencies[
         "OpenAIFallbackExtractor"
@@ -157,3 +164,13 @@ def test_no_model_execution_during_creation(dependencies):
     dependencies[
         "MemoryEmbeddingService"
     ].return_value.embed.assert_not_called()
+
+
+def test_scoped_model_binding(dependencies):
+    agent = create()
+
+    assert agent.scoped_model is (
+        dependencies[
+            "OpenAIScopedExtractor"
+        ].from_env.return_value
+    )

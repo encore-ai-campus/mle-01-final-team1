@@ -173,7 +173,8 @@ def _check_provenance(state, task, output):
                 errors.append('Fund 계산 입력 근거 형식 오류'); continue
             if p.get('input_source')=='derived':
                 from agent.consultation.clarification import valid_fact
-                facts=(state.get('consultation_context') or {}).get('facts') or {}
+                from agent.consultation.context import task_inputs
+                facts=task_inputs(state.get('consultation_context'),task,state.get('scenario_state'))
                 parts=str(p.get('ref') or '').split('.')
                 key=parts[1] if len(parts)==3 and parts[0]=='consultation' and parts[2]=='value' else None
                 fact=facts.get(key) if key else None

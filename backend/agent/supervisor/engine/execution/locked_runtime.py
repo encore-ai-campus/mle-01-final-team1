@@ -126,6 +126,9 @@ def _public_facts(choice, public_scope=None):
 
 
 def _scope_safety(selection):
+    if selection.scoped_inputs:
+        # Each published task is bound to its own template's verified inputs.
+        return
     fields = [(r['scope'], r['field']) for r in _fields(selection.request) if r['scope'] != 'authenticated_profile']
     if selection.scope_collision or any(len({scope for scope, key in fields if key == f}) > 1 for _, f in fields):
         fail('LOCKED_DISTINCT_SCOPE_BINDING_UNSUPPORTED')

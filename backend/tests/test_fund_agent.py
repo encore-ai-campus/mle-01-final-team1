@@ -251,6 +251,18 @@ class ProjectionTests(unittest.TestCase):
 
 
 class AdapterAndAgentTests(unittest.TestCase):
+    def test_invalid_tool_requests_never_publish_calculations(self):
+        invalid_calls = (
+            call("unregistered_calculation"),
+            call("calculate_savings_principal", {"monthly_contribution_krw": "invalid"}),
+            call("calculate_scoped_cashflow"),
+        )
+        for tool_call in invalid_calls:
+            with self.subTest(tool=tool_call["name"]):
+                result = run_calculations(req(), [tool_call])
+                self.assertIn(result["status"], {"failed", "needs_input"})
+                self.assertFalse(result["evidence_refs"])
+                self.assertFalse(result["data"].get("metrics"))
     def test_tool_discovery(self):
         specs=discover_tools()
         expected={'allocate_goal_budget','allocate_goal_schedule','calculate_cashflow','calculate_debt_burden','calculate_deposit_allocation',

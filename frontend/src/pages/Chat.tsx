@@ -16,7 +16,7 @@ import {
   type IncomeBasis,
   type ProfileSaveOffer,
 } from '../api/chat'
-import ConsultationResult from '../components/ConsultationResult'
+import ConsultationResult, { ContractSuggestion } from '../components/ConsultationResult'
 import { clearChatSession, getChatSession, saveChatSession } from '../chatSession'
 import ChatProgress from '../components/ChatProgress'
 import { agentChipName, initialProgress, progressAgentIds, reduceProgress } from '../api/chatProgress'
@@ -54,6 +54,7 @@ const restrictedInputErrors = new Set([
   'UNSUPPORTED_LOAN_SEARCH',
   'PRIVATE_INFORMATION_REQUEST',
   'INTERNAL_INSTRUCTION_REQUEST',
+  'INPUT_SENSITIVE_INFORMATION',
 ])
 
 const errorsThatPreserveConsultation = new Set([
@@ -1166,6 +1167,18 @@ export default function Chat() {
                         </div>
                       )}
                       <div className="bot-text">{m.text}</div>
+                      {/* 보유 계약 등록 제안은 추가 확인 상태로 오므로 결과 화면 밖에서 그린다. */}
+                      {!!m.result?.consultation_id &&
+                        m.result.consultation_id === session.current &&
+                        (m.result.response.profile_registration_suggestions ?? []).map((s, i) => (
+                          <ContractSuggestion
+                            key={s.change_id || i}
+                            suggestion={s}
+                            busy={busy}
+                            receipt={handled[s.change_id]}
+                            onApprove={(change_id, action) => void approve({ change_id }, action)}
+                          />
+                        ))}
                     </>
                   )}
 

@@ -32,6 +32,7 @@ class OfflineProfile:
         self.user_id = owner
         self.memory_service = None
         self.embedding_service = None
+        self.scoped_model = None
         self.calls = []
 
     def prepare_context(self, request, *, prior_observations, answer_observations, **context):
@@ -165,3 +166,49 @@ def test_restoration_cannot_accept_other_consultation():
     s['consultation_context'][KEY] = {'version': 1, 'consultation_id': 'foreign'}
     with pytest.raises(SupervisorContractError):
         restore_selection(sup, s, s['consultation_context']['original_query'])
+
+
+def test_labelled_plans_are_not_asked_again():
+    """GRAPH-E2E-06: stated values of both plans must reach the Fund tasks."""
+    s = state('저축안 A는 매달 10만원씩 12개월, 저축안 B는 매달 20만원씩 24개월 모으는 거야. '
+              '이자는 빼고 원금만 비교해 줄래?')
+    ports, agent, *_ = bind(s)
+    choose, _ = selector('savings_plan_comparison')
+    result = supervisor(ports, choose).run(s, use_graph=False)
+    assert result.next_node == 'plan_validator'
+    assert {t['agent'] for t in result.update['execution_plan']['tasks']} == {'fund'}
+    facts = result.update['consultation_context']['facts']
+    assert {k: v['value'] for k, v in facts.items() if k.startswith('scoped_savecmp_')} == {
+        'scoped_savecmp_a_monthly_contribution_krw': 100000, 'scoped_savecmp_a_term_months': 12,
+        'scoped_savecmp_b_monthly_contribution_krw': 200000, 'scoped_savecmp_b_term_months': 24}
+
+
+def test_only_the_undecided_value_is_asked():
+    """GRAPH-E2E-07: an open term must not discard the stated amount."""
+    s = state('매달 30만원씩 넣을 적금을 추천해줘. 가입 기간은 아직 정하지 못했어.')
+    ports, *_ = bind(s)
+    choose, _ = selector('saving_recommendation')
+    result = supervisor(ports, choose).run(s, use_graph=False)
+    asked = [f for q in result.update['pending_input'] if q['status'] == 'pending' for f in q['fields']]
+    assert asked == ['term_months']
+
+
+def test_supplemented_value_reaches_the_plan_and_is_not_asked():
+    s = state('6개월 예금 추천해줘. 별도 현금 700만원 중 비상금 200만원은 빼줘.')
+    owner = uuid4()
+    agent = OfflineProfile(owner)
+    requests = []
+
+    def assign(request):
+        requests.append(request)
+        slot, = request['slots']
+        return {'assignments': [{'id': slot['id'], 'quote': '700만원'}]}
+
+    agent.scoped_model = assign
+    ports, *_ = bind(s, owner=owner, agent=agent)
+    choose, _ = selector('deposit_allocation')
+    result = supervisor(ports, choose).run(s, use_graph=False)
+    assert len(requests) == 1
+    assert result.next_node == 'plan_validator', result.update.get('pending_input')
+    fact = result.update['consultation_context']['facts']['deposit_total_krw']
+    assert fact['value'] == 7000000 and fact['quote'] == '700만원'

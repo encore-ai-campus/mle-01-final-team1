@@ -24,6 +24,7 @@ class UnifiedProfileAgent:
         memory_service,
         classification_model,
         fallback_model=None,
+        scoped_model=None,
         embedding_service=None,
         codebook=None,
     ):
@@ -38,6 +39,7 @@ class UnifiedProfileAgent:
         self.memory_service = memory_service
         self.classification_model = classification_model
         self.fallback_model = fallback_model
+        self.scoped_model = scoped_model
         self.embedding_service = embedding_service
         self.codebook = codebook
 

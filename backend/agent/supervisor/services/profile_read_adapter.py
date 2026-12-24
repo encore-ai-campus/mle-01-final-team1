@@ -126,7 +126,7 @@ def build_profile_change_reader(service: Any, *, authenticated_user_id: UUID) ->
         result = {}
         with db_module.SessionLocal() as db:
             for domain, names in requested.items():
-                table = db_module.TABLES[domain]
+                table = db_module.TABLES[domain]()
                 columns = [table.c[name] for name in names]
                 stmt = select(*columns, table.c.version).where(table.c.user_id == authenticated_user_id)
                 row = db.execute(stmt).mappings().one_or_none()

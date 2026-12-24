@@ -182,6 +182,7 @@ def test_sse_progress_before_chat_completion():
     called = []
     def chat(body, user, *, observation):
         called.append((body, user))
+        observation.run_event('running')
         observation.emit('agent.started', public=True, status='running', node='supervisor', agent='supervisor', execution_id='exec_' + 'd' * 32)
         assert proceed.wait(timeout=4)
         observation.emit('agent.completed', public=True, status='completed', node='supervisor', agent='supervisor', execution_id='exec_' + 'd' * 32)
@@ -208,6 +209,7 @@ def test_sse_progress_before_chat_completion():
 @pytest.mark.parametrize('status,event', [('partial','run.completed'), ('waiting_for_user','run.waiting_for_input'), ('failed','run.failed')])
 def test_sse_terminal_status(status, event):
     def chat(body, user, *, observation):
+        observation.run_event('running')
         return {'status': status}
     async def exercise():
         rows = [parse_frame(item) async for item in stream_chat({}, {}, chat).body_iterator]
@@ -220,6 +222,7 @@ def test_sse_existing_http_error_and_no_replay():
     called = []
     def chat(body, user, *, observation):
         called.append(user)
+        observation.run_event('running')
         raise HTTPException(409, 'existing conflict')
     async def exercise():
         rows = [parse_frame(item) async for item in stream_chat({}, 'owner', chat).body_iterator]
