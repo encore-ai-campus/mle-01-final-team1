@@ -12,7 +12,7 @@ import re
 
 from agent.consultation.reported_contracts import current_status_quote, state_blocked
 from agent.supervisor.services.contract_intake import extract_report, profile_match, UNCERTAIN
-from agent.profile.contract_registration import KIND, proposal_draft, make_suggestion
+from agent.profile.contract_registration import KIND, proposal_draft, make_suggestion, saved_collection
 from agent.profile.contract_terms import standalone_contract_terms
 
 logger = logging.getLogger(__name__)
@@ -103,17 +103,17 @@ def prepare_registration(text, turn_id, consultation_id, reader, *, budget=None)
     from agent.supervisor.services.profile_change_version import validate_change_snapshot
     try:
         snapshot = validate_change_snapshot(reader([path]), [path])
-        row = snapshot.get('financial_profile') or {}
-        if not isinstance(row.get(field), list):
-            return 'unavailable', None
-        # Phase 3 already requires the Phase 2 profile-match proof. Build it
-        # from the actual authenticated snapshot, never from an assumed empty list.
+        if saved_collection(snapshot, field) is None:
+            raise ValueError('CONTRACT_COLLECTION_UNVERIFIED')
+        records = (snapshot.get('financial_profile') or {}).get(field)
+        # Phase 3 already requires the Phase 2 profile-match proof. Build it from
+        # the actual authenticated snapshot; a never-saved collection is 'missing'.
         matched = deepcopy(report)
         matched['profile_match'] = profile_match(report, {
-            'field_status': {path: 'available'},
-            'profile': {'financial_profile': {field: row[field]}},
+            'field_status': {path: 'missing' if records is None else 'available'},
+            'profile': {'financial_profile': {field: records}},
         })
-        if matched['profile_match']['status'] != 'no_matching_loaded_record':
+        if records is not None and matched['profile_match']['status'] != 'no_matching_loaded_record':
             return 'duplicate_or_conflict', None
         matched['public_reference'] = {'status': 'not_requested', 'facts': []}
         source = {

@@ -1354,9 +1354,12 @@ class ProfileApprovalService:
                 updated_value = value
 
             else:
-                # NULL은 목록을 읽지 않았거나 알 수 없는 상태일 수 있다.
-                # 임의로 빈 목록으로 바꾸지 않는다.
+                # 여기서 NULL은 잠근 행에서 직접 읽은 "저장된 적 없음"이다.
+                # 사용자가 승인한 첫 계약 추가만 허용하고, 수정은 허용하지 않는다.
                 existing = current[field]
+
+                if existing is None and operation == "create":
+                    existing = []
 
                 if not isinstance(existing, list):
                     raise ValueError(
