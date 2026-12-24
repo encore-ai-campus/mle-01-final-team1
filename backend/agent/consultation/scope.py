@@ -19,6 +19,8 @@ REVISION = r'아니라|아닌데|정정|수정|바꾸|취소|말고|만약|가�
 NEGATION = r'하지\s*않|하지\s*못'
 CORRECTION = REVISION + '|' + NEGATION
 FIGURE = rf'{MONEY}|{DURATION}|\d+(?:\.\d+)?\s*%'
+# Income directly labels the amount that follows; savings or assets never match.
+INCOME_LABEL = r'(?:실수령(?:액)?|월급|급여|연봉|소득|수입|보수)\s*(?:은|는|이|가|:)?\s*(?:약|대략|평균)?\s*$'
 
 
 def _ambiguous_statement(text):
@@ -211,6 +213,7 @@ def derived_comparison_inputs(state, question):
     Both follow from quoted contract terms (monthly x elapsed, term - elapsed),
     so asking for them again adds nothing. Withheld when the message also carries
     an amount the registry could not place: it may be a different paid principal.
+    An amount labelled as income ("월 실수령액은 290만 원") cannot be one.
     """
     registry = registry_for(state)
     holding = registry.get('reported_holding') or {}
@@ -219,7 +222,8 @@ def derived_comparison_inputs(state, question):
         return {}
     facts = registry['facts']
     placed = {row.get('quote') for row in facts.values()}
-    if any(m[0] not in placed for m in re.finditer(MONEY, question)):
+    if any(m[0] not in placed and not re.search(INCOME_LABEL, question[max(0, m.start() - 16):m.start()])
+           for m in re.finditer(MONEY, question)):
         return {}
     out = {}
     if 'principal_krw' not in fields and fields.get('paid_principal_estimate_krw') in facts:
