@@ -4,6 +4,7 @@ Agent·엔진 검증 항목 ①~⑭에 대해, 무엇으로 검증했고 결과�
 
 - 기준 커밋: `a611c6d` (2026-12-23 main)
 - 이 커밋에서 백엔드 전체 테스트 5,861개 통과, 6개 건너뜀 (`cd backend && uv run pytest`)
+- E2E 상담 2차 실행과 운영 지표(4절)는 `70f288c` (2026-12-24 main) 기준이다.
 - 상태 표기: **완료**는 근거 있음, **일부**는 근거가 있지만 빠진 범위가 있음, **예정**은 근거 없음
 - 대부분의 Agent 평가는 골든셋이 검수 대기(`review_required`) 상태에서 낸 **진단 지표**다. 공식 승인 점수가 아니라는 점을 각 보고서가 밝히고 있다.
 
@@ -12,15 +13,15 @@ Agent·엔진 검증 항목 ①~⑭에 대해, 무엇으로 검증했고 결과�
 | 대상 | 지표 | 통과 기준 | 정의 위치 |
 |---|---|---|---|
 | E2E 상담 (Q1~Q9) | 사례별 7항목 × 0~2점 = 14점, 치명 오류 여부 | 11점 이상이고 치명 오류 없음 (팀 확정 전 제안값) | [e2e_golden_v2.md](evaluation/e2e_golden_v2.md) |
-| 검색 (상품·정책) | 문항 통과 수, 평균 점수. 보조로 precision@3, nDCG@3, 조건 충족률 | 필수 검사 전부 통과, 80점 이상, 치명 검사(제외 대상 포함, '확인 필요'를 '가능'으로 판정) 실패 없음 | [검색 4차 보고서 2.1절](<test_and_fix/261222_검색에이전트_성능개선보고서(4차).md>), [search_eval.py](../backend/agent_test/common/search_eval.py) |
+| 검색 (상품·정책) | 문항 통과 수, 평균 점수. 보조로 precision@3, nDCG@3, MRR@3, 조건 충족률 | 필수 검사 전부 통과, 80점 이상, 치명 검사(제외 대상 포함, '확인 필요'를 '가능'으로 판정) 실패 없음 | [검색 4차 보고서 2.1절](<test_and_fix/261222_검색에이전트_성능개선보고서(4차).md>), [search_eval.py](../backend/agent_test/common/search_eval.py) |
 | Supervisor | 최종 템플릿 적용 정확도, 시나리오 선택 정확도, 진단 통과율 | 진단 지표 | [Supervisor 보고서 II 2.3절](<test_and_fix/261218_Supervisor_성능개선보고서2(5~7).md>) |
 | Supervisor 선택 모델 (sLLM) | Exact Match, 복수 ID 완전 일치, 계약 유효율 | 독립 평가셋 128문항 | [03_Final_Model_Comparison.md](tuning_report/03_Final_Model_Comparison.md) |
-| Profile·Memory | 공식·진단 통과율, LLM 호출 수, 토큰, Latency | 진단 지표 | [V1 Fallback 최적화](evaluation/profile_memory/reports/V1_fallback_optimization.md) |
+| Profile·Memory | 공식·진단 통과율, LLM 호출 수, 토큰, Latency. V2는 추출 Precision·Recall·F1, 근거 검증률 | 진단 지표 | [V1 Fallback 최적화](evaluation/profile_memory/reports/V1_fallback_optimization.md), [V2 지표 정의](../backend/agent_test/profile_accuracy_v2/docs/METRICS.md) |
 | Fund | 문항 통과 수 (30문항 × 3회) | 평가기 검사 전부 통과 | [Fund 보고서](test_and_fix/261218_Fund_Agent_개선평가보고서.md) |
 | Final Advice | 답변 생성률, 중요 오류, 수치 정확성, 종합 품질 | 진단 지표 | [Final Advice 3차 보고서 2절](<test_and_fix/261223_Final_Advice_성능개선보고서_3(1~5).md>) |
 | Reflection | 통과율, 정밀도·재현율·F1, State 안전성 위반 | 진단 지표 | [Reflection 보고서](<test_and_fix/261222_Reflection_Agent_성능개선보고서(1~4).md>) |
 | RAG 품질 | RAGAS 지표 (측정 전) | 미정 | [ragas/README.md](../data/evaluation/ragas/README.md) |
-| 운영 | Agent별 실행 시간, 오류 지점, LLM 비용 (분석 전) | 미정 | [langfuse_consultation_trace.md](development/langfuse_consultation_trace.md) |
+| 운영 | Task Success Rate (사람 채점 통과율), p50·p95 Latency, Error Rate, 상담당 LLM 호출 수. Agent별 실행 시간과 비용 금액은 분석 전 | 미정 | 4절, [langfuse_consultation_trace.md](development/langfuse_consultation_trace.md) |
 
 ## 2. 항목별 현황
 
@@ -32,7 +33,7 @@ Agent·엔진 검증 항목 ①~⑭에 대해, 무엇으로 검증했고 결과�
 | ② Agent 입출력 검증 | 노드 간 전달 계약 문서, 계약 테스트 | 계약 테스트 58개 통과 (`test_profile_contract_validation`, `test_retrieval_contract_phase2`, `test_frontend_api_contract`, `test_dashboard_data_contract`) | [노드_권한과_전달_계약.md](architecture/노드_권한과_전달_계약.md), [backend/tests/](../backend/tests/) | 일부 |
 | ③ 상태전이 검증 | LangGraph 워크플로·분기·Reflection 연결 테스트, Graph E2E 구조 검사기 | 워크플로 테스트 110개 통과 (`test_consultation_workflow`, `test_workflow_control`, `test_workflow_input`, `test_workflow_integration`, `test_prepared_template_routes`, `test_reflection_langgraph_integration`) | [State_설계안_v4.1.md](architecture/State_설계안_v4.1.md), [graph_checks.py](../backend/agent_test/e2e/graph_checks.py) | 일부 |
 | ④ Supervisor | 템플릿 선택 골든셋 1~7차 | 최종 템플릿 적용 정확도 96.67% → 98.36% (4차 → 7차). 7차 시나리오 선택 정확도 100% (측정 대상 61건) | [Supervisor 보고서 I](<test_and_fix/261217_Supervisor_성능개선보고서(1~4).md>), [보고서 II](<test_and_fix/261218_Supervisor_성능개선보고서2(5~7).md>), [Supervisor·Profile 연동 개선](<test_and_fix/261223_Supervisor·Profile_연동_개선보고서.md>) | 완료 |
-| ⑤ Profile·Memory | 골든셋 Fixture·Live, PostgreSQL 통합 평가, 성능 개선 V0·V1 비교 | 공식 통과율 88.89%, 진단 통과율 98.04%, PostgreSQL 통합 65/65. V1에서 LLM 호출 7.58%, 토큰 7.97% 감소 | [V0 평가 체계 검토](evaluation/profile_memory/reports/V0_evaluation_review.md), [V1 Fallback 최적화](evaluation/profile_memory/reports/V1_fallback_optimization.md), [Supervisor·Profile 연동 개선](<test_and_fix/261223_Supervisor·Profile_연동_개선보고서.md>) | 일부 |
+| ⑤ Profile·Memory | 골든셋 Fixture·Live, PostgreSQL 통합 평가, 성능 개선 V0·V1 비교 | 공식 통과율 88.89%, 진단 통과율 98.04%, PostgreSQL 통합 65/65. V1에서 LLM 호출 7.58%, 토큰 7.97% 감소. V2 (#179) 개발용 Live Usable F1 48.28% → 100%, 독립 검증 17.39% → 25.00%로 일반화는 제한적 (공식 KPI 아님). 채팅으로 보유 계약 등록 → 승인 → 유지·해지·교체 비교를 로컬 서비스 화면에서 확인 (#174, #177) | [V0 평가 체계 검토](evaluation/profile_memory/reports/V0_evaluation_review.md), [V1 Fallback 최적화](evaluation/profile_memory/reports/V1_fallback_optimization.md), [profile_memory_performance_v2.md](evaluation/profile_memory/reports/V2_extraction_accuracy.md), [Supervisor·Profile 연동 개선](<test_and_fix/261223_Supervisor·Profile_연동_개선보고서.md>) | 일부 |
 | ⑥ Product·Policy | 검색 골든셋 (상품 50, 정책 35) 차수별 3회 평균 | 3절 참고 | [검색 보고서 1차](<test_and_fix/261217_검색에이전트_성능개선보고서(1차).md>) · [2차](<test_and_fix/261218_검색에이전트_성능개선보고서(2차).md>) · [3차](<test_and_fix/261221_검색에이전트_성능개선보고서(3차).md>) · [4차](<test_and_fix/261222_검색에이전트_성능개선보고서(4차).md>) | 완료 |
 | ⑦ Fund | 계산 골든셋 30문항 × 3회 | 90건 중 89건 통과 (98.9%) | [Fund 보고서](test_and_fix/261218_Fund_Agent_개선평가보고서.md) | 완료 |
 | ⑧ Final Advice | 답변 골든셋 3-1~3-5차 | 3-5차 답변 생성률 100% (64/64), 중요 오류 0건, 수치 정확성 100% (39/39), 종합 품질 90.16점. 가독성 60.48점은 목표 미달 | [Final Advice 보고서 1차](<test_and_fix/261218_Final_Advice_성능개선보고서(1~8).md>) · [2차](<test_and_fix/261218_Final_Advice_성능개선보고서_2(1~5).md>) · [3차](<test_and_fix/261223_Final_Advice_성능개선보고서_3(1~5).md>) | 완료 |
@@ -55,9 +56,10 @@ Agent·엔진 검증 항목 ①~⑭에 대해, 무엇으로 검증했고 결과�
 | 항목 | 검증 방법 | 결과 | 근거 | 상태 |
 |---|---|---|---|---|
 | ⑪ sLLM 파인튜닝 | Qwen3-8B LoRA v1·v2와 OpenAI를 독립 평가셋 128문항으로 비교 | Exact Match: v1 80.47%, v2 93.75%, OpenAI 99.22% | [01](tuning_report/01_Model_and_Training_Method_Comparison.md) · [02](tuning_report/02_LoRA_V1_V2_Training_Process.md) · [03](tuning_report/03_Final_Model_Comparison.md) | 완료 |
-| ⑫ Golden Set E2E | E2E v2 9문항을 API로 실행하고 사람이 채점 | 1차 (`20261222T065048Z`): 통과 2, 실패 3, 실행 실패 4 (Q6~Q9) | [e2e_golden_v2.md](evaluation/e2e_golden_v2.md), [1차 결과](../backend/data/evaluation/results/20261222T065048Z/) | 일부 |
+| ⑫ Golden Set E2E | E2E v2 9문항을 API로 실행하고 사람이 채점 | 1차 (`20261222T065048Z`): 통과 2, 실패 3, 실행 실패 4 (Q6~Q9). 2차 (`20261224T023214Z`): 통과 1, 실패 4, 실행 실패 4. 4절 참고 | [e2e_golden_v2.md](evaluation/e2e_golden_v2.md), [1차 결과](../backend/data/evaluation/results/20261222T065048Z/), [2차 결과](../backend/data/evaluation/results/20261224T023214Z/) | 일부 |
+| ⑫ Graph E2E | LangGraph를 직접 실행하는 핵심 기능 16문항, 자동 채점 | 1차 진단 통과 8/16. 수정 후 Live로 다시 확인한 5문항(02·03·04·08·15)은 15/15회 통과. 09·10·12·13·14는 모의 환경에서만 확인 | [E2E 성능개선 보고서 1~7차](test_and_fix/261224_E2E_성능개선보고서_1-7차.md), [agent_test/e2e/](../backend/agent_test/e2e/) | 일부 |
 | ⑫ RAGAS | 검색 골든셋에서 고른 30건 (상품 15, 정책 15) 데이터셋 | 데이터셋 완성. 점수는 측정 전 | [ragas/README.md](../data/evaluation/ragas/README.md) | 일부 |
-| ⑬ Langfuse 분석 | 상담 단계별 추적 연결 | 추적만 연결됨 (개발 환경, 원문 미전송). Agent별 실행 시간·오류 지점·비용 분석 문서는 없음. 일부 보고서에 단계별 Latency·토큰 수치가 있음 (Profile V1, Reflection, Supervisor 보고서 II) | [langfuse_consultation_trace.md](development/langfuse_consultation_trace.md) | 예정 |
+| ⑬ Langfuse 분석 | 상담 단계별 추적 연결, E2E 실행 결과로 상담 단위 운영 지표 산출 | 상담 단위 성공률·Latency·오류율·LLM 호출 수는 4절에 있음. Agent별 실행 시간 분해와 비용 금액 분석은 없음 (토큰 사용량이 추적에 기록되지 않음). 일부 보고서에 단계별 Latency·토큰 수치가 있음 (Profile V1, Reflection, Supervisor 보고서 II) | [langfuse_consultation_trace.md](development/langfuse_consultation_trace.md) | 일부 |
 
 ### 4) 배포 안정성
 
@@ -70,7 +72,7 @@ Agent·엔진 검증 항목 ①~⑭에 대해, 무엇으로 검증했고 결과�
 | 제출물 | 위치 | 상태 |
 |---|---|---|
 | GraphRAG + Multi-Agent 통합 엔진 코드 | 저장소 main (제출 시 태그로 고정) | 제출 시점에 태그 |
-| 가드레일 점검표 | [guardrails/checklist.md](../guardrails/checklist.md), [evaluation.md](../guardrails/evaluation.md) | 작성 중 |
+| 가드레일 점검표 | [guardrails/checklist.md](../guardrails/checklist.md), [evaluation.md](../guardrails/evaluation.md) | 점검 21개 확인, 5개는 운영 적용 전. 표현 변형 미탐지 등 알려진 한계 명시 (#182) |
 | RAGAS 평가 데이터셋 | [data/evaluation/ragas/](../data/evaluation/ragas/) | 완성 |
 
 ## 3. 검색 에이전트 개선 전후 (⑥)
@@ -91,24 +93,87 @@ Agent·엔진 검증 항목 ①~⑭에 대해, 무엇으로 검증했고 결과�
 | 지표 | 베이스라인 | 4차 최종 |
 |---|---:|---:|
 | precision@3 | 0.53 (n=47) | 0.99 (n=42) |
+| MRR@3 | 0.58 (n=47) | 0.99 (n=42) |
 | nDCG@3 | 0.48 (n=42) | 0.85 (n=42) |
 | 조건 충족률 | 0.85 (n=31~34) | 1.00 (n=41~42) |
 
 - 보조 지표는 정답 목록이 완전한 문항에서만 계산되므로 문항 수가 차수마다 다르다. 참고용으로만 쓴다.
+- MRR@3은 평가기가 직접 내지 않아 각 문항 `results.json`의 정답 ID와 후보 순위로 다시 계산했다 (상위 3개 안에 첫 정답이 나온 순위의 역수, 없으면 0). 같은 방식으로 다시 계산한 precision@3이 평가기 값과 일치했다. 4차를 베이스라인과 같은 47문항 기준으로 계산하면 0.89다.
 - recall@3은 정답 후보가 3개를 넘는 문항이 많아 낮게 나오므로 싣지 않았다.
-- 정책은 보조 지표가 계산된 문항이 1~5개뿐이라 싣지 않았다.
+- 정책은 보조 지표가 계산된 문항이 1~5개뿐이라 싣지 않았다. 참고로 정책 29문항 기준 MRR@3은 0.31 → 0.63이다.
 - 원본: [backend/agent_test/reports/](../backend/agent_test/reports/)의 `baseline_20261217`, `search_fix4_20261222` 폴더 `summary.json`
 
-## 4. 남은 일
+## 4. E2E 상담 1차·2차와 운영 지표 (⑫, ⑬)
+
+로그인부터 `/api/chat`, 전체 그래프, 가드레일까지 실제 API로 9문항을 실행하고 최종 답변을 사람이 채점했다. 두 차수 모두 같은 골든셋(v2)과 같은 채점 규칙을 썼다. 채점 기준과 규칙은 [e2e_golden_v2.md](evaluation/e2e_golden_v2.md)에 있다.
+
+### 4.1 문항별 결과
+
+| 문항 | 시나리오 | 1차 상태 | 1차 점수 | 2차 상태 | 2차 점수 |
+|---|---|---|---:|---|---:|
+| Q1 | 적금 추천 (추가 질문 후 계산) | partial | 8 | completed | 8 |
+| Q2 | 예금 추천, 비상금 분리 | completed | **13** | completed | **13** |
+| Q3 | 전세자금대출 | completed | 4 | completed | 3 |
+| Q4 | 지역 청년정책 (응시료 지원) | partial | 4 | partial | 4 |
+| Q5 | 적금 + 청년정책 함께 추천 | partial | **11** | partial | 10 |
+| Q6 | Q5 이어서, 이자·지원금 오해 정정 | failed | 0 | failed | 0 |
+| Q7 | 목표 2개 동시 저축 계획 | failed | 0 | failed | 0 |
+| Q8 | 기존 적금 유지 + 추가 가입 | 재질문 후 멈춤 | 0 | 재질문 후 멈춤 | 0 |
+| Q9 | 기존 적금 유지·해지 비교 | 재질문 후 멈춤 | 0 | 재질문 후 멈춤 | 0 |
+
+굵은 점수는 통과(11점 이상, 치명 오류 없음)다. 치명 오류는 두 차수 모두 0건이다.
+
+### 4.2 운영 지표
+
+| 지표 | 정의 | 1차 | 2차 |
+|---|---|---:|---:|
+| Task Success Rate | 사람 채점 통과 문항 / 9 | 22% (2/9) | 11% (1/9) |
+| 답변 생성률 | `completed`·`partial` 문항 / 9 | 56% (5/9) | 56% (5/9) |
+| Error Rate | `failed` 문항 / 9 | 22% (2/9) | 22% (2/9) |
+| 답변 없이 끝난 비율 | `failed`·재질문 후 멈춤 / 9 | 44% (4/9) | 44% (4/9) |
+| Latency p50 / p95 (답변 생성 문항) | 문항 전체 시간, 클라이언트 측정 | 51.4초 / 70.2초 | 55.5초 / 100.7초 |
+| Latency p50 / p95 (서버 턴) | 턴별 그래프 실행 시간 (11턴) | 17.2초 / 57.5초 | 18.4초 / 84.2초 |
+| 상담당 LLM 호출 수 | 평균 (최대) | 7.0 (13) | 6.9 (14) |
+
+- p95는 nearest-rank로 계산했다. 표본이 5~11개라 사실상 최댓값이며, 두 차수 모두 Q5(적금 + 정책)가 최댓값이다.
+- 비용은 금액으로 내지 못했다. 상담 결과와 추적에 토큰 사용량이 기록되지 않아 LLM 호출 수로만 대신한다.
+
+### 4.3 결과 분석
+
+**1. 단일 목적 질문은 안정적이고, 복합·후속 시나리오는 Supervisor 단계에서 막힌다.** Q1·Q2처럼 상품 하나를 추천하고 계산하는 질문은 두 차수 점수가 같다. 실패한 4문항(Q6~Q9)은 모두 Supervisor에서 멈췄고 검색·계산 Agent는 한 번도 호출되지 않았다. 2차 추적에서 확인한 원인은 다음과 같다.
+
+| 문항 | 원인 | 위치 |
+|---|---|---|
+| Q6 | 의도 선택 모델이 돌려준 원문 위치(span)가 계약 검증에서 거절됨 (`STRUCTURED_SOURCE_SPAN`) | [structured_decision.py](../backend/agent/supervisor/engine/decision/structured_decision.py) |
+| Q7 | 템플릿은 골랐지만 질문 값을 템플릿에 연결하지 못함 (`LOCKED_SCOPED_NATIVE_BINDING_UNAVAILABLE`) | [locked_runtime.py](../backend/agent/supervisor/engine/execution/locked_runtime.py) |
+| Q8·Q9 | 질문에 있는 계약명·원금·기간·납입액을 하나도 추출하지 못하고(`supplied_values` 비어 있음) 6개를 모두 다시 질문 | Supervisor 판단 단계 |
+
+Supervisor는 모델 출력 검증에 실패하면 대체 경로 없이 닫도록 설계돼 있다. 그래서 틀린 답 대신 답이 없는 결과가 나오고, 치명 오류는 0건이지만 성공률이 낮다.
+
+**2. Graph E2E를 통과해도 서비스 E2E에서는 실패할 수 있다.** Graph E2E 13·14번은 Q8·Q9와 같은 유형이고, 수정은 `3d8a5a8`에 들어가 2차 실행에 포함됐다. 하지만 수정 후 Live 확인 없이 모의 환경에서만 확인됐고, 문장도 다르다. Graph E2E는 "24개월짜리를 6개월째", "납입한 원금은 180만원"처럼 값이 정리된 문장을 쓰고, 서비스 E2E는 "계약기간은 2년", "1년 동안 납입"처럼 사용자 표현을 쓴다. Q6·Q7 유형(이전 상담 이어받기, 목표 2개)은 Graph E2E 16문항에 없다.
+
+**3. 상태는 좋아졌지만 점수는 오르지 않았다.** Q1이 `partial`에서 `completed`가 되는 등 상태 기준은 개선됐다. 하지만 사람 채점은 Q3·Q5가 1점씩 떨어져 통과가 2건에서 1건이 됐다. Q5는 단비 정기적금의 "우대조건 없음" 문장이 빠져 11점에서 10점이 됐다. 이 하락은 수정 때문인지 모델 출력 편차인지 9문항 1회 실행으로는 구분할 수 없다.
+
+**4. 두 차수에 같은 결함이 남아 있다.**
+- Q3: 전세자금대출 질문에 추가 질문 없이 1턴에 끝나 보증금·자기자금을 받지 못한다 (7항목 중 4항목 0점).
+- Q4: 같은 데이터에 있는 전남 영암군 11월 정책을 찾지 못하고 광주 7월 마감 정책만 제시한다.
+- Q1·Q5: 질문은 "가입일 납입"인데 "월말 납입"으로 계산해 이자가 정답(625,000원)보다 작다(575,000원). Q1은 답변이 가정 차이를 스스로 밝혀 계산 항목에서 1점을 받았다.
+- Q2·Q5: 동명 상품("e-정기예금", "정기적금")을 답변 본문에서 금융회사명 없이 언급해 어떤 상품인지 특정할 수 없다.
+
+**5. 복합 질문의 응답 시간이 길다.** Q5는 LLM을 14회 호출하고 100.7초가 걸렸다. 서버 그래프 시간(84.2초)과 클라이언트 시간 사이에 16.5초 차이가 있어 그래프 밖 처리 시간도 확인이 필요하다.
+
+**한계:** 9문항 × 1회라 차수 간 차이 1~2점은 편차 범위일 수 있다. 통과 기준 11점은 팀 확정 전 제안값이다. 2차 채점은 1차와 같은 검수자가 같은 규칙으로 했다.
+
+## 5. 남은 일
 
 | 항목 | 할 일 |
 |---|---|
-| ⑫ E2E | 2차 실행과 채점. 채팅으로 보유 계약을 등록하는 경로의 결함 수정 후 진행 |
-| ⑫ Graph E2E | 핵심 기능 16건을 `--repeat 3`으로 실제 실행. 검수 전 정답 8건(05, 10~16) 승인 |
+| ⑫ E2E | Supervisor 전체 개선 후 3차 실행. 2차와 같은 규칙으로 채점하고 1·2·3차 비교 |
+| ⑫ Graph E2E | 핵심 기능 16건을 `--repeat 3`으로 실제 실행. 검수 전 정답 8건(05, 10~16) 승인. 13·14번 수정의 Live 재검증. 서비스 E2E Q6~Q9 유형 문항 추가 검토 |
 | ⑫ RAGAS | 데이터셋 30건으로 점수 측정 |
-| ⑬ Langfuse | Agent별 실행 시간, 오류 지점, LLM 호출 비용 분석 |
+| ⑬ Langfuse | Agent별 실행 시간 분해. LLM 호출 지점에서 토큰 사용량을 기록해 비용 금액 산출 |
 | ⑨⑩ | 재시도·복구 규칙 불일치 정리, 수정 후 테스트 결과 |
 | ⑭ | 배포 서버에서 핵심 상담 시나리오 실행 기록 |
 | ②③ | 담당 미정. 기존 테스트로 부족한 부분만 짧은 설명 추가 |
-| ⑤ | 채팅으로 보유 계약 등록: 조회 오류는 수정됨(`5879383`). 보유상품(`holdings`)이 NULL이거나 재무 프로필 행이 없는 계정의 첫 등록도 코드 수정됨(`tests/test_first_contract_registration.py`). 서비스 DB에서 등록·승인·가입상품 비교 확인 필요 |
+| ⑤ | V2 독립 검증 F1 25.00%로 개발용 개선의 일반화가 제한적. 채팅 등록 경로는 로컬 서비스에서 확인했고, 배포 서버 확인은 ⑭와 함께 진행 |
 | ① | Neo4j 정책 Vector 통합 테스트 1건 실패 (기대 5건, 결과 4건) 원인 확인 |
