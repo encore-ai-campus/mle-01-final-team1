@@ -124,6 +124,31 @@ def _mentions_product(institution, title, texts):
     return any(product_name.search(text) for text in texts)
 
 
+def _mentions_unique_title(product_kind, product_id, title, texts):
+    """A bare product name is enough when no other catalogue product shares it.
+
+    Same-name products of different institutions ("정기적금") still need the
+    institution, so the bare name can only point at the looked-up product.
+    """
+    if not title or not product_id:
+        return False
+    key = re.sub(r'\s+', '', title).casefold()
+    products, _ = _maturity_catalog(product_kind)
+    owners = {p.get('product_id') for p in products
+              if isinstance(p.get('product_name'), str)
+              and re.sub(r'\s+', '', p['product_name']).casefold() == key}
+    if owners != {product_id}:
+        return False
+    pattern = r'\s*'.join(re.escape(part) for part in title.split())
+    name = re.compile(
+        rf'(?<![\w-]){pattern}'
+        r'(?=$|[.,!?;:\n]|(?:에서는|에서|에는|으로|에|은|는|이|가|을|를|과|와|의)(?=\s|[.,!?;:]|$)'
+        r'|\s+(?=\d|기간|기본금리|최고금리|가입|예치|월|매달|매월))',
+        re.IGNORECASE,
+    )
+    return any(name.search(text) for text in texts)
+
+
 def _maturity_rate_fields(query):
     prefers_max = bool(re.search(r'최고금리|최대금리', query))
     prefers_base = bool(re.search(r'기본금리|우대없이|우대빼고|우대제외', query))
@@ -237,7 +262,8 @@ def verified_maturity_interest(facts, texts, product_kind, term_months, annual_r
     if not all(isinstance(value, str) for value in (product_id, fact.get('target_name'), fact.get('institution_name'))):
         return None
     if (not product_id.startswith(product_namespace)
-            or not _mentions_product(fact['institution_name'], fact['target_name'], texts)
+            or not (_mentions_product(fact['institution_name'], fact['target_name'], texts)
+                    or _mentions_unique_title(product_kind, product_id, fact['target_name'], texts))
             or fact.get('source_kind') != 'catalog' or fact.get('status') != 'verified'
             or fact.get('evidence_ref') not in entry['evidence_refs']
             or not isinstance(fact.get('value'), list)):
