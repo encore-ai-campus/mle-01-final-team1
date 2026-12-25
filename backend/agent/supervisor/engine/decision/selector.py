@@ -3,7 +3,9 @@ from __future__ import annotations
 import json
 from copy import deepcopy
 import os
+import re
 from urllib.request import Request, urlopen
+from agent.graph.execution_policy import env_int
 from agent.graph.transport_retry import RetryAllowance, run_transport
 from agent.supervisor.engine.semantic_contracts import AGENTS, ContractError, Route, Selection
 from agent.supervisor.services.llm.model_settings import LOCAL_SELECTION_MODELS, model_for
@@ -196,7 +198,10 @@ class OpenAIDecision:
         else:
             payload = {'model': request_model, 'instructions': instructions, 'input': json.dumps(data, ensure_ascii=False),
                        'text': {'format': {'type': 'json_schema', 'name': name, 'strict': True, 'schema': response_schema}},
-                       'max_output_tokens': 2400, 'store': False}
+                       # Reasoning tokens share this cap: 2400 left ~500 for a long
+                       # extraction answer and truncated it (DECISION_INCOMPLETE).
+                       'max_output_tokens': env_int('SUPERVISOR_DECISION_MAX_OUTPUT_TOKENS', 6000, 1000, 24000),
+                       'store': False}
             if self.apply_reasoning:
                 self.apply_reasoning(payload, 'SUPERVISOR_DECISION')
             req = Request('https://api.openai.com/v1/responses', data=json.dumps(payload, ensure_ascii=False).encode(),
@@ -218,6 +223,16 @@ class OpenAIDecision:
                     usage[metric] = group[detail]
             self.usage.append(usage)
         if raw.get('status') != 'completed':
+            if self.budget is not None:
+                # Provider enum and counters only; never response text or user values.
+                details = raw.get('incomplete_details') if isinstance(raw.get('incomplete_details'), dict) else {}
+                reason = str(details.get('reason') or raw.get('status') or 'unknown')
+                last = self.usage[-1] if self.usage and isinstance(raw.get('usage'), dict) else {}
+                self.budget.note('DECISION_INCOMPLETE', stage=name, model=request_model,
+                                 reason=re.sub(r'[^a-z_]', '', reason.lower())[:40],
+                                 max_output_tokens=None if use_local else payload['max_output_tokens'],
+                                 output_tokens=last.get('output_tokens'),
+                                 reasoning_tokens=last.get('reasoning_tokens'))
             raise ContractError('DECISION_INCOMPLETE')
         chunks = [c['text'] for item in raw.get('output', []) for c in item.get('content', []) if c.get('type') == 'output_text']
         return json.loads(''.join(chunks))
