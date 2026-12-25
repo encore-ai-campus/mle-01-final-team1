@@ -343,26 +343,24 @@ def roadmap_values(reg, question, turn_id):
 
 
 def _positive_roadmap_call(request, reg):
-    """Revalidate the dispatcher projection and bind the initial pool exactly once.
+    """Revalidate the current user roadmap and emit the registered Fund contract.
 
-    Only derived per-goal allocations are passed as server-owned numeric inputs.
-    All reported amounts/deadlines continue through the original quote resolver.
+    Initial assets are allocated once by the server in earliest-deadline order.
+    User amounts/deadlines remain quote-backed; the Fund tool performs the final
+    budget and asset conservation checks before publishing any result.
     """
     if (request.get('task_id') != TASK_PREFIX + 'template_roadmap'
             or request.get('candidate_scope') or request.get('scenario_id') is not None
             or not request.get('objective', '').startswith(ROADMAP_MARKER)):
         return None
     initial = _value(reg, 'roadmap:initial_assets_krw')
-    if initial == 0:
-        return None
-    if type(initial) is not int or not 0 < initial <= MONEY_MAX or not roadmap_ready(reg, allow_initial_assets=True):
+    if type(initial) is not int or not 0 <= initial <= MONEY_MAX or not roadmap_ready(reg, allow_initial_assets=True):
         raise ValueError('ROADMAP_INITIAL_ASSETS_UNVERIFIED')
     facts = reg['facts']
     question = request.get('user_query', '')
     initial_row = facts['roadmap:initial_assets_krw']
     turn_id = initial_row.get('source_turn_id')
-    # The dispatcher strips unrelated registry keys. Recompute only its roadmap
-    # projection from the original user message, never from a model objective.
+    # Recompute from the original user message; never trust a model-authored plan.
     fresh = extract_registry(question, turn_id)
     if (not isinstance(turn_id, str) or not turn_id or not roadmap_values(fresh, question, turn_id)
             or reg.get('goals') != fresh.get('goals')
@@ -370,17 +368,26 @@ def _positive_roadmap_call(request, reg):
         raise ValueError('ROADMAP_INITIAL_ASSETS_UNVERIFIED')
     remaining = initial
     allocations = {}
-    for goal in sorted(reg['goals'], key=lambda g: (_value(reg, g['term_ref']), g['goal_ref'])):
+    ordered = sorted(reg['goals'], key=lambda g: (_value(reg, g['term_ref']), g['goal_ref']))
+    for goal in ordered:
         amount = min(remaining, _value(reg, goal['amount_ref']))
         allocations[goal['goal_ref']] = amount
         remaining -= amount
     def quote(ref):
         return {'quote': facts[ref]['quote']}
-    args = {'monthly_budget_krw': quote('roadmap:monthly_budget_krw'), 'goals': [
-        {'goal_ref': goal['goal_ref'], 'target_amount_krw': quote(goal['amount_ref']),
-         'term_months': quote(goal['term_ref']), 'initial_goal_assets_krw': allocations[goal['goal_ref']]}
-        for goal in reg['goals']]}
-    return [{'name': 'allocate_goal_schedule', 'alias': 'goal_schedule', 'arguments': args}]
+    args = {
+        'available_assets_krw': quote('roadmap:initial_assets_krw'),
+        'monthly_budget_krw': quote('roadmap:monthly_budget_krw'),
+        'goals': [
+            {'goal_ref': goal['goal_ref'],
+             'target_amount_krw': quote(goal['amount_ref']),
+             'allocated_initial_krw': allocations[goal['goal_ref']],
+             'months': quote(goal['term_ref']),
+             'priority': priority}
+            for priority, goal in enumerate(ordered, 1)
+        ],
+    }
+    return [{'name': 'allocate_goal_budget', 'alias': 'goal_schedule', 'arguments': args}]
 
 
 def trusted_roadmap_call(request, calls):
@@ -538,12 +545,8 @@ def deterministic_calls(request):
     r=(request.get('consultation_inputs') or {}).get('scoped_registry') or {}; facts=r.get('facts') or {}; objective=request.get('objective','')
     def q(ref):return {'quote':facts[ref]['quote']}
     if (objective.startswith(ROADMAP_MARKER) and request.get('scenario_id') is None
-            and request.get('task_id') == TASK_PREFIX + 'template_roadmap'
-            and _value(r, 'roadmap:initial_assets_krw') != 0):
+            and request.get('task_id') == TASK_PREFIX + 'template_roadmap'):
         return _positive_roadmap_call(request, r)
-    if objective.startswith(ROADMAP_MARKER) and request.get('scenario_id') is None and roadmap_ready(r):
-        args={'monthly_budget_krw':q('roadmap:monthly_budget_krw'),'goals':[{'goal_ref':g['goal_ref'],'target_amount_krw':q(g['amount_ref']),'term_months':q(g['term_ref'])} for g in r['goals']]}
-        return [{'name':'allocate_goal_schedule','alias':'goal_schedule','arguments':args}]
     if objective.startswith(KEEP_MARKER) and request.get('scenario_id') is not None and r.get('reported_holding'):
         fields=r['reported_holding']['fields'];args={'monthly_contribution_krw':q(fields['monthly_contribution_krw']),'term_months':q(fields['contract_term_months'])}
         calls=[{'name':'calculate_savings_principal','alias':'keep_principal','arguments':args}]
@@ -697,7 +700,7 @@ def completed_independent(state,marker,scenario_id=None,source_task_id=None):
         out=results.get(t['task_id']) or {}
         if (t.get('status')!='completed' or not t.get('run_id') or out.get('status')!='completed' or out.get('task_id')!=t['task_id']
             or out.get('run_id')!=t['run_id'] or out.get('plan_revision')!=plan.get('revision') or out.get('scenario_id')!=scenario_id):return False
-        required={ROADMAP_MARKER:{'allocate_goal_schedule'},KEEP_MARKER:{'calculate_savings_principal','calculate_savings_maturity'},CANDIDATE_MARKER:{'calculate_savings_maturity','calculate_deposit_maturity'}}.get(marker,set())
+        required={ROADMAP_MARKER:{'allocate_goal_budget'},KEEP_MARKER:{'calculate_savings_principal','calculate_savings_maturity'},CANDIDATE_MARKER:{'calculate_savings_maturity','calculate_deposit_maturity'}}.get(marker,set())
         records=(out.get('data') or {}).get('calculations') or []
         if not any(isinstance(r,dict) and r.get('status')=='completed' and r.get('tool') in required and isinstance(r.get('data'),dict) and r['data'] and r.get('evidence_ref') in (out.get('evidence_refs') or []) for r in records):return False
     return True
@@ -721,6 +724,8 @@ def covered_goal_requirement(state,task_id):
     if task.get('status')!='needs_input' or task.get('agent')!='fund' or task.get('scenario_id') is not None or task.get('candidate_source_task_id'):return False
     if out.get('status')!='needs_input' or out.get('run_id')!=task.get('run_id') or out.get('plan_revision')!=(state.get('execution_plan') or {}).get('revision'):return False
     missing=(out.get('data') or {}).get('missing_requirements') or []
-    if not missing or not all(isinstance(i,dict) and i.get('tool')=='allocate_goal_schedule' and i.get('field')=='term_months' for i in missing):return False
-    if set(out.get('needed_fields') or [])!={'term_months'}:return False
+    if not missing or not all(isinstance(i,dict) and i.get('tool')=='allocate_goal_budget'
+                              and str(i.get('field','')).endswith('.months') for i in missing):return False
+    needed = set(out.get('needed_fields') or [])
+    if not needed or not all(str(field).endswith(('.months', 'months', 'goals')) for field in needed):return False
     return completed_independent(state,ROADMAP_MARKER)
