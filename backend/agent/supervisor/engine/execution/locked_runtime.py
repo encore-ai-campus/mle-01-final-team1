@@ -189,7 +189,10 @@ def compile_selection(selection, source, question, validator):
             selection.resolved_guidance = {**(selection.resolved_guidance or {}), 'pending_questions':pending}
             decision = {'kind':'ask_user','reason':'계약 조건 확인','intent':_intent(question,source),'pending_input':pending}
             return decision, {'paths':[{'template_id':main.template_id,'path':'target_held'}], 'waves':[]}
-        fail('LOCKED_SCOPED_NATIVE_BINDING_UNAVAILABLE')
+        from agent.consultation.goal_handoff import product_requested
+        if (main.template_id != 'multi_goal_planning' or not product_requested(main.quote)
+                or not why or why[-1] not in {'NOT_PLAN_ONLY_REQUEST', 'ROADMAP_NOT_READY', 'WAITING_FOR_USER'}):
+            fail('LOCKED_SCOPED_NATIVE_BINDING_UNAVAILABLE')
     if len(choices) == 1 and main.template_id in CALCULATIONS:
         d = direct_decision(main.template_id, question, source)
         if d is not None:
@@ -208,6 +211,19 @@ def compile_selection(selection, source, question, validator):
     rows = validated_rows(selection, source, validator)
     all_tasks, paths, missing, scenario = [], [], [], None
     mode = 'candidate_compare'
+    goal_record = None
+    policy_scopes = {}
+    multi_goal = next((c for c in choices if c.template_id == 'multi_goal_planning'), None)
+    if multi_goal and len(choices) > 1:
+        # Only independent policy recommendations are currently proven to share
+        # no goal monetary namespace. Do not invent a cross-domain dependency.
+        if (selection.route.reference or any(c.reference or c.scenario_branch for c in choices)
+                or any(c.template_id not in {'multi_goal_planning', 'policy_eligibility', 'policy_portfolio', 'general'} for c in choices)):
+            fail('LOCKED_MULTI_GOAL_COMPOSITE_SCOPE_UNVERIFIED')
+        for c in choices:
+            if c.template_id in {'policy_eligibility', 'policy_portfolio'}:
+                if not c.quote or c.quote not in question or c.quote in multi_goal.quote or multi_goal.quote in c.quote:
+                    fail('LOCKED_MULTI_GOAL_POLICY_SCOPE_UNVERIFIED')
     for choice in choices:
         if choice.scenario_branch or choice.template_id == 'general':
             continue  # validated server-owned scenario options are attached later
@@ -278,8 +294,19 @@ def compile_selection(selection, source, question, validator):
             if tid != 'liquidity_crisis' and not available(facts, 'horizon_months'):
                 fail('LOCKED_COMPARISON_HORIZON_REQUIRED')
         try:
-            adapted = adapt_draft(tid, draft, facts, excluded=excluded, quote=public_scope,
-                                  constraints=tuple(c['quote'] for c in choice.constraints))
+            if tid == 'multi_goal_planning':
+                from agent.consultation.goal_handoff import product_requested
+                if not product_requested(choice.quote):
+                    fail('LOCKED_MULTI_GOAL_PRODUCT_INTENT_REQUIRED')
+                # The recipe itself names the owned goal and its amounts.
+                # Numeric sibling constraints must never be appended to every task.
+                shared_constraints = tuple(c['quote'] for c in choice.constraints
+                                           if not re.search(r'\d', c['quote']))
+                adapted = adapt_draft(tid, draft, facts, excluded=excluded, quote='',
+                                      constraints=shared_constraints)
+            else:
+                adapted = adapt_draft(tid, draft, facts, excluded=excluded, quote=public_scope,
+                                      constraints=tuple(c['quote'] for c in choice.constraints))
         except (ValueError, TypeError, KeyError) as exc:
             exc.diagnostic_context = {'stage': 'adapt_draft', 'template_id': tid,
                                       'field': 'resolved_targets' if draft.get('execution_blocker') == 'FOLLOWUP_TARGET_REFERENCE_REQUIRED' else 'execution_contract'}
@@ -294,6 +321,18 @@ def compile_selection(selection, source, question, validator):
         elif REGISTRY[tid].mode == 'roadmap':
             mode = 'roadmap'
         tasks = list(adapted.tasks) if len(choices) == 1 or scenario else namespace_tasks(adapted.tasks, tid + '__')
+        if tid == 'multi_goal_planning':
+            from agent.consultation.goal_handoff import build_record
+            if history or scenario or selection.route.reference or choice.reference:
+                fail('LOCKED_MULTI_GOAL_HISTORICAL_SCOPE_UNVERIFIED')
+            goal_record, owned_paths = build_record(source, selection.request['user_query'], choice.quote,
+                facts, draft, tasks, '' if len(choices) == 1 else tid + '__')
+            all_tasks.extend(tasks)
+            paths.extend(owned_paths)
+            continue
+        if multi_goal and tid in {'policy_eligibility', 'policy_portfolio'}:
+            policy_scopes[choice.scope] = {'quote': choice.quote, 'facts': {}}
+            policy_scopes[choice.scope]['task_ids'] = [t['task_id'] for t in tasks]
         if history and new_discovery(choice):
             past_tasks = history_tasks(choice, history, used_ids=[t['task_id'] for t in all_tasks + tasks])
             if any(t['agent'] in excluded for t in past_tasks):
@@ -314,4 +353,14 @@ def compile_selection(selection, source, question, validator):
                 'intent': _intent(question, source, mode=mode), 'execution_plan': {'tasks': all_tasks}}
     if scenario:
         decision['scenario_state'] = scenario
+    if goal_record:
+        from agent.consultation.goal_handoff import KEY as GOAL_KEY
+        from agent.consultation.template_inputs import KEY as TEMPLATE_KEY
+        context = deepcopy(source.get('consultation_context') or {})
+        context[GOAL_KEY] = goal_record
+        if policy_scopes:
+            context[TEMPLATE_KEY] = {'version': 1, 'consultation_id': source['consultation_id'],
+                'scopes': {k: {'quote': v['quote'], 'facts': v['facts']} for k, v in policy_scopes.items()},
+                'questions': {}, 'tasks': {tid: k for k, v in policy_scopes.items() for tid in v['task_ids']}}
+        selection.scoped_context = context
     return _validated_plan(decision), {'paths': paths, 'waves': waves}

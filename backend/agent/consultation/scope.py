@@ -254,6 +254,9 @@ def update_context(state, latest):
     """
     ctx=deepcopy(state.get('consultation_context') or {})
     turn=state.get('turn_id'); original=ctx.get('original_query') or latest
+    from agent.consultation.goal_handoff import KEY as GOAL_KEY
+    if state.get('phase') != 'waiting_for_user' or not state.get('execution_plan'):
+        ctx.pop(GOAL_KEY, None)
     old=ctx.get('scoped_registry') or {}
     if state.get('phase')!='waiting_for_user':
         registry=extract_registry(latest,turn)
@@ -411,6 +414,10 @@ def trusted_roadmap_call(request, calls):
 def project_inputs(state, task, legacy):
     """Do not pass existing-contract duration or full budget as a candidate's term/amount."""
     out=deepcopy(legacy);reg=registry_for(state)
+    from agent.consultation.goal_handoff import project
+    goal = project(state, task)
+    if goal is not None:
+        return goal
     from agent.consultation.template_inputs import bound_scope
     if bound_scope(state.get('consultation_context'),task):return out
     if not task.get('scenario_id') and not (state.get('scenario_state') or {}).get('scenarios'):
@@ -501,7 +508,8 @@ def add_independent_work(plan,state,scenario,validate):
     mode=intent.get('analysis_mode');branches=(scenario or {}).get('scenarios') or []
     additions=[]; ids={t['task_id'] for t in tasks}
     # When an exact pure goal task already exists and is independent, do not duplicate it.
-    if mode=='roadmap' and not branches and roadmap_ready(reg):
+    from agent.consultation.goal_handoff import KEY as GOAL_KEY
+    if mode=='roadmap' and not branches and not (state.get('consultation_context') or {}).get(GOAL_KEY) and roadmap_ready(reg):
         pure=[t for t in tasks if t.get('agent')=='fund' and not t.get('depends_on') and not t.get('candidate_source_task_id') and t.get('task_id','').startswith(TASK_PREFIX) and t.get('objective','').startswith(ROADMAP_MARKER)]
         if not pure:
             tid=TASK_PREFIX+'roadmap_'+_ref({k:v['value'] for k,v in reg['facts'].items() if k.startswith(('goal_','roadmap:'))},reg['goals'])
@@ -656,7 +664,11 @@ def switch_calls(request,candidates):
 
 
 def projected_quotes(payload):
-    reg=(payload.get('consultation_inputs') or {}).get('scoped_registry')
+    from agent.consultation.goal_handoff import SCOPE
+    inputs = payload.get('consultation_inputs') or {}
+    if SCOPE in inputs:
+        return list(inputs[SCOPE]['source_quotes'])
+    reg=inputs.get('scoped_registry')
     if not isinstance(reg,dict):
         fact=(payload.get('consultation_inputs') or {}).get('monthly_contribution_krw')
         if isinstance(fact,dict) and fact.get('entity_ref') == 'new_savings':

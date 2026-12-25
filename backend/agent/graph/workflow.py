@@ -163,7 +163,8 @@ def _build_input(binding: AgentBinding, state: WorkflowState, task: dict, *, req
         if quotes is not None:
             payload["source_quotes"] = quotes
             monthly = payload["consultation_inputs"].get("monthly_contribution_krw") or {}
-            if monthly.get("entity_ref") == "new_savings":
+            from agent.consultation.goal_handoff import SCOPE as GOAL_SCOPE
+            if monthly.get("entity_ref") == "new_savings" or GOAL_SCOPE in payload["consultation_inputs"]:
                 payload["user_query"] = task["objective"]
         elif candidate_quotes_isolated(state,task):
             # Absence of a scoped amount does not authorize using existing-contract quotes.
@@ -512,6 +513,9 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
             if complete:
                 # Preserve the original required edge; independent additions are server-owned.
                 plan, additions = add_candidate_fallbacks(plan, state, results, scenario, validate_candidate_limits)
+                from agent.consultation.goal_handoff import add_fallbacks as add_goal_fallbacks
+                plan, goal_additions = add_goal_fallbacks(plan, state, results, scenario, validate_candidate_limits)
+                additions.extend(goal_additions)
                 if additions:
                     report.setdefault("independent_work", []).extend(additions)
                     for tid in additions: report["tasks"][tid] = {"status":"pending","agent":"fund","run_id":None}
