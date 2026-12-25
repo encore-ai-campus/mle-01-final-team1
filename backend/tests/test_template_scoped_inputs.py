@@ -115,7 +115,7 @@ def catalogue_row(request):
                            'disclosure_start_date': '2026-12-01', 'disclosure_end_date': '2026-12-31'}}
 
 
-def run_graph(question, select, *quotes, strict_runtime=False, retrieve_override=None):
+def run_graph(question, select, *quotes, strict_runtime=False, retrieve_override=None, policy_override=None):
     payloads = []
 
     def retrieve(request):
@@ -125,7 +125,7 @@ def run_graph(question, select, *quotes, strict_runtime=False, retrieve_override
         return {'mode': 'recommendations', 'needed_fields': [],
                 'selected': [{'source_id': h['source_id'], 'reason': '조건 부합'} for h in context['hits']]}
 
-    agents = build_search_bindings(product_searcher=retrieve_override or retrieve, policy_searcher=retrieve,
+    agents = build_search_bindings(product_searcher=retrieve_override or retrieve, policy_searcher=policy_override or retrieve,
                                    product_selector=pick, policy_selector=pick)
     agents['fund'] = build_fund_binding(Fund())
     for name, binding in list(agents.items()):

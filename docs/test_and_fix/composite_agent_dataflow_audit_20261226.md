@@ -16,3 +16,31 @@
 3. Search → candidate fanout → Fund 입력과 계산
 4. Final Advice 근거 및 목표별 출력
 5. 회귀 및 Graph 통합 테스트 (live DB/API 별도)
+
+
+## 2026-12-26 — 후속 연결 점검
+
+| 구간 | 확인한 계약 | 변경 |
+|---|---|---|
+| Supervisor → Profile | goal/예산/초기자금, 필드별 provenance와 소유 scope | 부분 확보된 목표를 보존하고 원래 turn의 검증값만 seed |
+| Supervisor → Dispatcher | native recipe의 task ID, 검색/계산 dependency | 기존 allocate_goals를 재사용; 목표별 서버 소유 레코드 발행 |
+| Dispatcher → Product/Policy | 요청 범위, 검색 필터, 금액, source quotes | 목표별 적금 기간 및 월납입액 투영; 독립 정책은 기존 template_inputs 사용 |
+| Product → Fund | candidate_scope / source task, run, option ID, plan revision | 동일 목표에 배정된 최신 후보만 사용 |
+| Fund | initial, fixed monthly, separate top-up, goal_ref | 기존 계산기에서 목표별 부족액/예상액을 산출; 별도 추가 저축은 원금만 포함 |
+| Collector | 원본 실패 및 정상 결과 보존, 작업 수 상한 | 검색/계산 실패 목표의 원금 전용 fallback; 기존 작업 삭제하지 않음 |
+| Final Advice | 원본 calculation_evidence 및 후보 참조, goal_ref | 목표가 다른 참조는 배제; 기존 roadmap 도구의 목표 기간 필드도 구분 |
+
+### 검증 이력
+
+- `898c149`: 기존 독립 roadmap 도구 복원, CI 성공.
+- `2263f7a`: 부분 목표 seed 테스트 및 전체 Backend 6335 passed, 85 skipped, 644 subtests.
+- `796565d`: 목표별 계획 발행 및 Graph 연결, CI 성공.
+- `344a478`: strict production runtime을 사용한 실제 Graph/상품/Fund/Final Advice 오프라인 회귀 통과(Backend regression step).
+- 최신 변경에서는 검색 무결과 분리 및 독립 정책 입력 분리 테스트를 추가한다. 최신 CI 결과를 별도로 확인할 것.
+
+### 적용 범위와 한계
+
+- 목표별 적금 상품 추천 및 독립 정책 조회를 우선 지원한다. 다른 계약·대출·목표별 개별 복합 조건을 임의로 동일 의미로 확장하지 않는다.
+- 목표별 배분은 기존 알고리즘을 사용하며, 상품의 약정 이자와 별도 추가 저축 원금을 혼합하지 않는다.
+- 실제 상품/정책 DB, 모델 API 및 계정 환경은 오프라인 테스트 대체물로 검증했다. 실서비스 E2E와 DB 연동 검증은 별개다.
+- CI/CD 구성 파일이나 main 브랜치를 변경하지 않았다.

@@ -139,3 +139,57 @@ def test_final_advice_rejects_cross_goal_reference_even_with_valid_evidence():
                    for item in rejected.items.values())
     assert any(item['payload'].get('source_task_id') == second['payload']['source_task_id']
                for item in rejected.items.values())
+
+
+def test_empty_goal_search_preserves_other_goal_and_principal_fallback():
+    from tests.test_template_scoped_inputs import choose, run_graph, catalogue_row, product_hit, AS_OF
+    from agent.consultation.goal_handoff import KEY, SCOPE
+
+    def retrieve(request):
+        if catalogue_row(request)['options'][0]['term_months'] == 12:
+            return {'outcome': 'no_match', 'hits': [], 'facts': [], 'warnings': []}
+        return {'outcome': 'found', 'hits': [product_hit(catalogue_row(request), AS_OF)],
+                'facts': [], 'warnings': []}
+
+    question = QUESTION + ' 각 목표에 적합한 적금 상품도 추천해줘.'
+    state, payloads = run_graph(question, choose(('multi_goal_planning', question)),
+                                strict_runtime=True, retrieve_override=retrieve)
+    record = state['consultation_context'][KEY]
+    failed = next(g for g in record['goals'].values() if g['term_months'] == 12)
+    good = next(g for g in record['goals'].values() if g['term_months'] == 24)
+    assert state['final_advice']['validation'] == 'passed'
+    fallback = state['agent_results'][failed['fallback_task_id']]
+    assert fallback['status'] == 'completed'
+    assert next(iter(fallback['data']['calculation_evidence'].values()))['tool'] == 'calculate_goal_amount'
+    fund = [p for p in payloads if p['consultation_inputs'][SCOPE]['logical_task_id'] == good['fund_task_id']]
+    assert len(fund) == 1
+    assert state['agent_results'][fund[0]['task_id']]['status'] == 'completed'
+    assert not any(m['name'] == 'gross_interest_krw' for m in fallback['data']['metrics'])
+
+
+def test_multi_goal_with_policy_does_not_share_goal_money_or_candidates():
+    from tests.test_template_scoped_inputs import choose, run_graph
+    from agent.consultation.goal_handoff import SCOPE
+
+    goal_quote = QUESTION + ' 각 목표에 적합한 적금 상품도 추천해줘.'
+    policy_quote = '그리고 청년 취업 지원정책도 알려줘.'
+    question = goal_quote + ' ' + policy_quote
+
+    def policy(_request):
+        return {'outcome': 'no_match', 'hits': [], 'facts': [], 'warnings': []}
+
+    state, payloads = run_graph(question,
+        choose(('multi_goal_planning', goal_quote), ('policy_eligibility', policy_quote)),
+        strict_runtime=True, policy_override=policy)
+    assert state['final_advice']['validation'] == 'passed'
+    policy_payloads = [p for p in payloads if p['task_id'].startswith('policy_eligibility__')]
+    assert policy_payloads
+    for p in policy_payloads:
+        assert SCOPE not in p.get('consultation_inputs', {})
+        assert not {'monthly_budget_krw', 'monthly_contribution_krw', 'target_amount_krw', 'goals'} & set(p.get('consultation_inputs', {}))
+        assert p['source_quotes'] == [policy_quote]
+        assert '300만원' not in p['user_query']
+    for p in payloads:
+        scope = p.get('consultation_inputs', {}).get(SCOPE)
+        if scope and scope['kind'] == 'fund':
+            assert set(p.get('upstream_results', {})) == {scope['source_task_id']}
