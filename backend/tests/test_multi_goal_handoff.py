@@ -112,3 +112,30 @@ def test_multi_goal_projection_preserves_separate_topup_without_interest():
         'monthly_budget_krw': 200000, 'monthly_limit_krw': 200000})
     assert product['projected_goal_amount_krw'] - without_topup['projected_goal_amount_krw'] == 1000000
     assert product['gross_interest_krw'] == without_topup['gross_interest_krw']
+
+
+def test_final_advice_rejects_cross_goal_reference_even_with_valid_evidence():
+    from tests.test_template_scoped_inputs import choose, run_graph
+    from agent.node_agents.final_advice_agent.tools.result_resolver import resolve_state
+    from agent.consultation.goal_handoff import KEY
+
+    question = QUESTION + ' 각 목표에 적합한 적금 상품도 추천해줘.'
+    state, _ = run_graph(question, choose(('multi_goal_planning', question)))
+    good = resolve_state(state)
+    goals = state['consultation_context'][KEY]['goals']
+    goal_refs = set(goals)
+    assert {item['payload']['goal_ref'] for item in good.items.values()
+            if item['kind'] == 'G'} == goal_refs
+    assert {item['context']['goal_label'] for item in good.items.values()
+            if item['kind'] == 'G'} == {goal['label'] for goal in goals.values()}
+    first, second = [item for item in good.items.values() if item['kind'] == 'G']
+    tid = first['payload']['source_task_id']
+    wrong_ref = second['payload']['goal_ref']
+    bad = deepcopy(state)
+    for m in bad['agent_results'][tid]['data']['metrics']:
+        m['goal_ref'] = wrong_ref
+    rejected = resolve_state(bad)
+    assert not any(item['payload'].get('source_task_id') == tid
+                   for item in rejected.items.values())
+    assert any(item['payload'].get('source_task_id') == second['payload']['source_task_id']
+               for item in rejected.items.values())

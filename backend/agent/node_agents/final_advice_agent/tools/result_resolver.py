@@ -476,6 +476,18 @@ def resolve_state(state: Mapping[str, Any], *, general=False):
     require(all(isinstance(t,dict) and text(t.get('task_id')) and t.get('agent') in ('product','policy','fund') and 'scenario_id' in t and (t['scenario_id'] is None or t['scenario_id'] in sids) and isinstance(t.get('depends_on'),list) for t in tasks),'INVALID_TASK')
     tids = [t['task_id'] for t in tasks]; require(len(set(tids))==len(tids),'DUPLICATE_TASK')
     by_id={t['task_id']:t for t in tasks}
+    from agent.consultation.goal_handoff import record_for as goal_record_for
+    try:
+        goal_record = goal_record_for(state)
+    except (ValueError, TypeError, KeyError):
+        require(False, 'INVALID_GOAL_HANDOFF')
+    goal_owners = {}
+    if goal_record:
+        for t in tasks:
+            logical = (t.get('candidate_scope') or {}).get('template_task_id') or t['task_id']
+            ref = goal_record['owners'].get(logical)
+            if ref:
+                goal_owners[t['task_id']] = (ref, goal_record['goals'][ref], logical)
     for t in tasks:
         deps=t['depends_on']; require(all(text(d) and d in by_id and d!=t['task_id'] for d in deps),'INVALID_DEPENDENCY')
         require(all(by_id[d]['scenario_id'] in (None,t['scenario_id']) for d in deps),'CROSS_SCENARIO_DEPENDENCY')
@@ -513,6 +525,37 @@ def resolve_state(state: Mapping[str, Any], *, general=False):
     def valid_references(item):
         p=item['payload']; internal=item['internal']
         entries=[p,*internal.get('provenance',[])]
+        owner = goal_owners.get(p['source_task_id'])
+        if owner and by_id[p['source_task_id']]['agent'] == 'fund':
+            goal_ref, goal, logical = owner
+            out = resolved.accepted[p['source_task_id']]
+            calculation = _fund_calculations(out).get(internal['alias'])
+            if not calculation:
+                return False
+            record, evidence = calculation
+            inputs = evidence['inputs']
+            source = goal['search_task_id'] if logical == goal['fund_task_id'] else None
+            tool = 'solve_savings_goal' if source else 'calculate_goal_amount'
+            expected = {'goal_ref':goal_ref, 'target_amount_krw':goal['target_amount_krw'],
+                        'initial_goal_assets_krw':goal['initial_goal_assets_krw'],
+                        'separate_topup_principal_krw':goal['separate_topup_principal_krw'],
+                        'usable_support_krw':0,
+                        'term_months' if source else 'months':goal['term_months'],
+                        'monthly_budget_krw' if source else 'monthly_contribution_krw':goal['monthly_contribution_krw']}
+            if (record['tool'] != tool or record['data'].get('goal_ref') != goal_ref
+                    or p.get('goal_ref') != goal_ref
+                    or any(inputs.get(k) != v for k,v in expected.items())):
+                return False
+            bound = by_id[p['source_task_id']].get('candidate_scope') or {}
+            candidate_refs = {ref for e in entries for ref in (
+                rows(e.get('candidate_refs')) + ([e['candidate_ref']] if isinstance(e.get('candidate_ref'), str) else []))
+                if isinstance(ref, str)}
+            if source:
+                assigned = f"{source}/{bound.get('source_run_id')}/{bound.get('candidate_id')}"
+                if bound.get('source_task_id') != source or candidate_refs != {assigned}:
+                    return False
+            elif candidate_refs:
+                return False
         for entry in entries:
             candidate_refs=rows(entry.get('candidate_refs'))+([entry['candidate_ref']] if isinstance(entry.get('candidate_ref'),str) else [])
             for ref in candidate_refs:
@@ -547,4 +590,18 @@ def resolve_state(state: Mapping[str, Any], *, general=False):
         p=item['payload']
         if (p['source_task_id'],item['internal']['alias']) in invalid_aliases:
             resolved.omit(p['source_task_id'],'UNVERIFIED_METRIC_CANDIDATE_REFERENCE'); del resolved.items[key]
+    # Presentation inherits only the already verified server-owned goal scope.
+    for item in resolved.items.values():
+        owner = goal_owners.get(item['payload'].get('source_task_id'))
+        if not owner or item['kind'] not in ('C','M','G'):
+            continue
+        ref, goal, logical = owner
+        if item['kind'] == 'C' and logical != goal['search_task_id']:
+            continue
+        if item['kind'] != 'C' and item['payload'].get('goal_ref') != ref:
+            continue
+        if safe_source_text(goal['label']):
+            item['context']['goal_label'] = goal['label']
+            item['internal']['goal_roadmap_verified'] = True
+            item['internal']['goal_aliases'] = (goal['label'],)
     return resolved
