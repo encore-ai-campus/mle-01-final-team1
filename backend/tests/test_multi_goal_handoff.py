@@ -56,3 +56,59 @@ def test_resume_keeps_original_goal_proof_and_accepts_new_budget():
     assert seeds[SCOPE, 'monthly_budget_krw']['value'] == 900000
     assert (SCOPE, 'initial_savings_krw') not in seeds
     assert answers[0]['question_id'] == 'q-budget'
+
+
+def test_multi_goal_graph_keeps_candidate_and_calculation_owned():
+    from tests.test_template_scoped_inputs import choose, run_graph
+    from agent.consultation.goal_handoff import KEY, SCOPE
+
+    question = QUESTION + ' 각 목표에 적합한 적금 상품도 추천해줘.'
+    result, payloads = run_graph(question, choose(('multi_goal_planning', question)))
+    assert result['workflow_report']['status'] in ('completed', 'partial'), result['workflow_report']
+    assert result['final_advice']['validation'] == 'passed'
+    assert not result['pending_input']
+    record = result['consultation_context'][KEY]
+    assert len(record['goals']) == 2
+    assert len(payloads) == 4, [p['task_id'] for p in payloads]
+    by_goal = {}
+    for payload in payloads:
+        scope = payload['consultation_inputs'][SCOPE]
+        goal = record['goals'][scope['goal_ref']]
+        assert payload['consultation_inputs']['term_months']['value'] == goal['term_months']
+        assert payload['consultation_inputs']['monthly_contribution_krw']['value'] == goal['monthly_contribution_krw']
+        assert payload['source_quotes'] == scope['source_quotes']
+        if scope['kind'] == 'fund':
+            assert set(payload['upstream_results']) == {goal['search_task_id']}
+            assert payload['candidate_scope']['source_task_id'] == goal['search_task_id']
+            output = result['agent_results'][payload['task_id']]
+            assert output['status'] == 'completed', output
+            evidence = list(output['data']['calculation_evidence'].values())
+            assert len(evidence) == 1
+            e = evidence[0]
+            assert e['tool'] == 'solve_savings_goal'
+            assert e['inputs']['goal_ref'] == scope['goal_ref']
+            assert e['inputs']['monthly_budget_krw'] == goal['monthly_contribution_krw']
+            assert e['inputs']['separate_topup_principal_krw'] == goal['separate_topup_principal_krw']
+            assert e['inputs']['term_months'] == goal['term_months']
+            assert all(m['goal_ref'] == scope['goal_ref'] for m in output['data']['metrics'])
+            by_goal[scope['goal_ref']] = output
+    assert set(by_goal) == set(record['goals'])
+    assert all(r['acceptance']['status'] == 'passed' for r in result['review_results'].values())
+
+
+def test_multi_goal_projection_preserves_separate_topup_without_interest():
+    from agent.node_agents.fund_agent.tools.goals import calculate_goal_amount, solve_savings_goal
+
+    common = {'goal_ref': 'goal-a', 'target_amount_krw': 4000000, 'initial_goal_assets_krw': 500000,
+              'separate_topup_principal_krw': 1000000}
+    principal = calculate_goal_amount({**common, 'months': 12, 'monthly_contribution_krw': 200000})
+    assert principal['projected_goal_amount_krw'] == 3900000
+    product = solve_savings_goal({**common, 'term_months': 12, 'annual_rate_pct': 3,
+        'interest_type': 'simple', 'contribution_timing': 'end', 'amount_basis': 'gross',
+        'monthly_budget_krw': 200000, 'monthly_limit_krw': 200000})
+    without_topup = solve_savings_goal({**common, 'separate_topup_principal_krw': 0,
+        'term_months': 12, 'annual_rate_pct': 3, 'interest_type': 'simple',
+        'contribution_timing': 'end', 'amount_basis': 'gross',
+        'monthly_budget_krw': 200000, 'monthly_limit_krw': 200000})
+    assert product['projected_goal_amount_krw'] - without_topup['projected_goal_amount_krw'] == 1000000
+    assert product['gross_interest_krw'] == without_topup['gross_interest_krw']
