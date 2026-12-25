@@ -13,19 +13,26 @@ class GoalAmountInput(Input):
     months: Months
     monthly_contribution_krw: Money
     usable_support_krw: Money = 0
+    goal_ref: str | None = Field(default=None, min_length=1)
+    separate_topup_principal_krw: Money = 0
 
 
 @fund_tool('goals')
 def calculate_goal_amount(data: GoalAmountInput) -> dict:
     """이자 미반영 목표 달성률·부족액·필요 월 적립액. 초기자금과 지원금은 목표에 실제 배정 가능한 별도 금액만 사용한다."""
-    base = data.initial_goal_assets_krw + data.usable_support_krw
+    base = data.initial_goal_assets_krw + data.usable_support_krw + data.separate_topup_principal_krw
     total = base + data.monthly_contribution_krw * data.months
     need = max(0, data.target_amount_krw-base)
     return {'projected_goal_amount_krw':total,'funding_gap_krw':max(0,data.target_amount_krw-total),
             'required_monthly_contribution_krw':(need+data.months-1)//data.months,
             'goal_achieved': total>=data.target_amount_krw,
             'achievement_pct': None if data.target_amount_krw==0 else D(total)*100/data.target_amount_krw,
-            'assumptions':['이자 미반영; 초기 목표 자금과 지원금 중복 없음']}
+            'assumptions':['이자 미반영; 초기 목표 자금과 지원금 중복 없음'],
+            **({'goal_ref':data.goal_ref, 'term_months':data.months,
+                'target_amount_krw':data.target_amount_krw,
+                'initial_goal_assets_krw':data.initial_goal_assets_krw,
+                'monthly_allocation_krw':data.monthly_contribution_krw,
+                'separate_topup_principal_krw':data.separate_topup_principal_krw} if data.goal_ref else {})}
 
 
 class SavingsGoalInput(Input):
@@ -41,6 +48,8 @@ class SavingsGoalInput(Input):
     amount_basis: Literal['gross','net']
     monthly_budget_krw: Money
     monthly_limit_krw: Money | None = None
+    goal_ref: str | None = Field(default=None, min_length=1)
+    separate_topup_principal_krw: Money = 0
 
 
 @fund_tool('goals')
@@ -50,7 +59,7 @@ def solve_savings_goal(data: SavingsGoalInput) -> dict:
         raise Blocked(['tax_rate_pct'],'세후 목표 역산에는 세율이 필요합니다.')
     params={k:v for k,v in data.model_dump().items() if k in SavingsInput.model_fields}
     key='net_maturity_krw' if data.amount_basis=='net' else 'gross_maturity_krw'
-    base=data.initial_goal_assets_krw+data.usable_support_krw
+    base=data.initial_goal_assets_krw+data.usable_support_krw+data.separate_topup_principal_krw
     def f(m): return base+calculate_savings_maturity({**params,'monthly_contribution_krw':m})[key]
     # 단조 함수에서 최소 원 단위 납입액을 탐색한다. 복리 공식을 LLM에 맡기지 않는다.
     lo, hi=0,min(MAX_MONEY,max(0,data.target_amount_krw-base))
@@ -60,14 +69,21 @@ def solve_savings_goal(data: SavingsGoalInput) -> dict:
         else: lo=mid+1
     required=lo
     cap=data.monthly_budget_krw if data.monthly_limit_krw is None else min(data.monthly_budget_krw,data.monthly_limit_krw)
-    attainable=f(cap)
+    maturity=calculate_savings_maturity({**params,'monthly_contribution_krw':cap})
+    attainable=base+maturity[key]
     return {'required_monthly_contribution_krw':required,'max_monthly_contribution_krw':cap,
             'projected_goal_amount_krw':attainable,'amount_basis':data.amount_basis,
             'achievement_pct':None if data.target_amount_krw==0 else D(attainable)*100/data.target_amount_krw,'funding_gap_krw':max(0,data.target_amount_krw-attainable),
             'goal_achieved':attainable>=data.target_amount_krw,
             'limit_verified':data.monthly_limit_krw is not None,
             'warnings':['상품 월 한도 미확인: 예산 기준의 조건부 계산'] if data.monthly_limit_krw is None else [],
-            'assumptions':['초기 목표 자금과 지원금은 별도로 유지; 목표일=적금 만기일']}
+            'assumptions':['초기 목표 자금과 지원금은 별도로 유지; 목표일=적금 만기일']
+                + (['별도 추가 저축은 원금만 포함; 상품 이자 중복 적용 없음'] if data.separate_topup_principal_krw else []),
+            **({'goal_ref':data.goal_ref,'term_months':data.term_months,
+                'target_amount_krw':data.target_amount_krw,'initial_goal_assets_krw':data.initial_goal_assets_krw,
+                'monthly_allocation_krw':cap,'separate_topup_principal_krw':data.separate_topup_principal_krw,
+                'principal_krw':base+cap*data.term_months,
+                'net_interest_krw' if data.amount_basis=='net' else 'gross_interest_krw':maturity['net_interest_krw' if data.amount_basis=='net' else 'gross_interest_krw']} if data.goal_ref else {})}
 
 
 class GoalAllocation(Input):

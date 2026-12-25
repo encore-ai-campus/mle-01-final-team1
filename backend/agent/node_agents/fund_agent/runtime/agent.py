@@ -205,6 +205,33 @@ def selection_context(manager:ToolManager)->dict:
          'revision_feedback':r.get('revision_feedback'),'prior_advice':r.get('prior_advice')})
 
 
+def _goal_calls(request, goal, candidates):
+    """One validated goal, one assigned product option, no planner/model call."""
+    args = {k: goal[k] for k in ('goal_ref', 'target_amount_krw',
+                                 'initial_goal_assets_krw', 'separate_topup_principal_krw')}
+    args['usable_support_krw'] = 0  # no confirmed benefit belongs to this goal
+    if goal['source_task_id'] is None:
+        if candidates:
+            raise ValueError('GOAL_UNEXPECTED_CANDIDATE')
+        args.update(months=goal['term_months'], monthly_contribution_krw=goal['monthly_contribution_krw'])
+        return [{'name': 'calculate_goal_amount', 'alias': 'goal_projection', 'arguments': args}]
+    scope = request['candidate_scope']
+    ref = f"{scope['source_task_id']}/{scope['source_run_id']}/{scope['candidate_id']}"
+    entry = candidates.get(ref)
+    if (set(candidates) != {ref} or not entry or not entry.get('current_search')
+            or entry.get('issue') or entry['candidate'].get('selected_rate_option_id') != scope['rate_option_id']):
+        raise Blocked(['candidate_goal_terms'], '목표에 배정된 최신 상품 근거가 일치하지 않습니다.', source='product')
+    terms = {'candidate_ref': ref, 'rate_option_id': scope['rate_option_id'],
+             'rate_basis': goal['rate_basis'], 'term_months': goal['term_months']}
+    if goal['timing'] is not None:
+        terms['contribution_timing'] = goal['timing']
+    if goal.get('tax_quote'):
+        terms['tax_rate_pct'] = {'quote': goal['tax_quote']}
+    args.update(candidate_goal_terms=terms, monthly_budget_krw=goal['monthly_contribution_krw'],
+                amount_basis=goal['amount_basis'])
+    return [{'name': 'solve_savings_goal', 'alias': 'goal_projection', 'arguments': args}]
+
+
 def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dict|None=None,expected_tools=())->dict:
     """공통 AgentInput/Output 유지. 한 번의 LLM 호출 이후 Python이 순서대로 실행한다."""
     try:
@@ -217,6 +244,13 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
         as_of=as_of or datetime.now(timezone(timedelta(hours=9))).date()
         # A server-owned, exact, scoped pure task uses the same registered tools
         # and provenance parser, not an LLM-generated numerical argument.
+        from agent.consultation.goal_handoff import verify_fund_scope
+        goal = verify_fund_scope(request)
+        if goal is not None:
+            manager = ToolManager(request, as_of=as_of)
+            calls = _goal_calls(request, goal, manager.candidates)
+            return run_calculations(request, calls, expected_tools=tuple(c['name'] for c in calls),
+                                    trusted=True, as_of=as_of)
         from agent.contracts.scoped_fund import fund_calls
         scoped_calls = fund_calls(request)
         if scoped_calls is not None:

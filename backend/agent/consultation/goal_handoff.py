@@ -54,6 +54,10 @@ def build_record(source, question, choice_quote, facts, draft, tasks, prefix='')
     if not allocation or draft.get('goal_allocation') != allocation:
         raise ValueError('GOAL_RECIPE_ALLOCATION_MISMATCH')
     timing, timing_quote = contribution_timing(choice_quote)
+    tax_quotes = list(dict.fromkeys(re.findall(r'(?:세율|이자소득세)\s*(?:은|는|:)?\s*(\d{1,2}(?:\.\d+)?\s*%)', choice_quote)))
+    if len(tax_quotes) > 1:
+        raise ValueError('GOAL_TAX_AMBIGUOUS')
+    tax_quote = tax_quotes[0] if tax_quotes else None
     source_goals = registry['goals']
     by_id = {t['task_id']: t for t in tasks}
     goals, owners, paths = {}, {}, []
@@ -108,8 +112,8 @@ def build_record(source, question, choice_quote, facts, draft, tasks, prefix='')
     # Do not duplicate the entire question or a sibling goal's quotes.
     body = {'version': 1, 'consultation_id': source['consultation_id'], 'turn_id': source['turn_id'],
             'original_turn_id': turn, 'source_digest': registry['source_digest'],
-            'goals': goals, 'owners': owners, 'timing': timing, 'timing_quote': timing_quote,
-            'amount_basis': 'net' if re.search(r'세후|실수령', choice_quote) and re.search(r'세후', choice_quote) else 'gross',
+            'goals': goals, 'owners': owners, 'timing': timing, 'timing_quote': timing_quote, 'tax_quote': tax_quote,
+            'amount_basis': 'net' if re.search(r'세후', choice_quote) else 'gross',
             'rate_basis': 'max_rate' if re.search(r'최고금리|우대금리\s*(?:충족|적용)', choice_quote) else 'base_rate'}
     return {**body, 'digest': digest(body)}, paths
 
@@ -160,13 +164,13 @@ def project(state, task):
           or task.get('depends_on') != ([source] if source else [])):
         raise ValueError('GOAL_FUND_SCOPE')
     quotes = list(dict.fromkeys(q for q in [goal['amount_fact']['quote'], goal['term_fact']['quote'],
-                                           record['timing_quote']] if q))
+                                           record['timing_quote'], record['tax_quote']] if q))
     body = {'version': 1, 'goal_ref': ref, 'goal_label': goal['label'], 'kind': kind,
             'logical_task_id': logical, 'task_id': task['task_id'], 'run_id': task.get('run_id'),
             'plan_revision': (state.get('execution_plan') or {}).get('revision'),
             'source_task_id': source, 'source_turn_id': record['original_turn_id'],
             'record_digest': record['digest'], 'source_quotes': quotes,
-            'timing': record['timing'], 'amount_basis': record['amount_basis'], 'rate_basis': record['rate_basis'],
+            'timing': record['timing'], 'tax_quote': record['tax_quote'], 'amount_basis': record['amount_basis'], 'rate_basis': record['rate_basis'],
             **{k: goal[k] for k in ('target_amount_krw', 'term_months', 'initial_goal_assets_krw',
                                    'monthly_contribution_krw', 'separate_topup_principal_krw')}}
     facts = {'term_months': deepcopy(goal['term_fact']), 'target_amount_krw': deepcopy(goal['amount_fact']),
@@ -185,6 +189,16 @@ def verify_fund_scope(request):
             or any(raw.get(k) != request.get(k) for k in ('task_id', 'run_id', 'plan_revision', 'source_quotes'))
             or request.get('scenario_id') is not None):
         raise ValueError('GOAL_FUND_INPUT_IDENTITY')
+    facts = request.get('consultation_inputs') or {}
+    for field in ('monthly_contribution_krw', 'term_months', 'target_amount_krw'):
+        if (facts.get(field) or {}).get('value') != raw.get(field):
+            raise ValueError('GOAL_FUND_FACT_MISMATCH')
+    for field in ('target_amount_krw', 'initial_goal_assets_krw', 'monthly_contribution_krw',
+                  'separate_topup_principal_krw', 'term_months'):
+        if type(raw.get(field)) is not int or raw[field] < 0:
+            raise ValueError('GOAL_FUND_VALUE_INVALID')
+    if not raw.get('goal_ref') or raw['term_months'] <= 0 or raw['target_amount_krw'] <= 0:
+        raise ValueError('GOAL_FUND_VALUE_INVALID')
     candidate_scope = request.get('candidate_scope') or {}
     if raw['logical_task_id'] != (candidate_scope.get('template_task_id') or request['task_id']):
         raise ValueError('GOAL_FUND_LOGICAL_IDENTITY')
@@ -223,7 +237,7 @@ def add_fallbacks(plan, state, results, scenario, validate):
             t.get('status') in ('failed', 'skipped', 'needs_input') for t in children))
         if not failed:
             continue
-        task = {'task_id': fallback, 'agent': 'fund', 'objective': '해당 목표의 원금 기준 조건부 계획. 상품 이자 미반영.',
+        task = {'task_id': fallback, 'agent': 'fund', 'objective': f"{goal['label']} 목표의 원금 기준 조건부 계획. 상품 이자 미반영.",
                 'scenario_id': None, 'depends_on': [], 'status': 'pending', 'run_id': None}
         candidate = {**result, 'tasks': [*result['tasks'], task]}
         try:
