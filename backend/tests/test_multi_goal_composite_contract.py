@@ -56,7 +56,7 @@ def test_multi_goal_roadmap_allocates_initial_assets_once_by_earliest_deadline()
 def test_multi_goal_roadmap_rejects_tampered_goal_or_budget_quotes():
     question = (
         '여행자금 600만원을 12개월 안에 모으고 독립자금 1500만원을 24개월 안에 모으고 싶어. '
-        '월 저축 예산은 80만원이고 초기 자금은 700만원이야.'
+        '월 80만원씩 저축할 수 있고 초기 자금은 700만원이야.'
     )
     payload = request(question)
     payload['consultation_inputs']['scoped_registry']['facts']['roadmap:monthly_budget_krw']['quote'] = '90만원'

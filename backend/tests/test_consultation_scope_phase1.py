@@ -98,7 +98,7 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(len(ids),1);self.assertEqual(new['tasks'][0]['depends_on'],[])
         self.assertEqual(new['tasks'][1:],original['tasks'])
         self.assertEqual(add_independent_work(new,s,None,validate)[1],[])
-        p=new['tasks'][0];req={**p,'consultation_inputs':project_inputs(s,p,{})}
+        p=new['tasks'][0];req={**p,'user_query':GOALS,'consultation_inputs':project_inputs(s,p,{})}
         calls=deterministic_calls(req);self.assertEqual(calls[0]['name'],'allocate_goal_budget')
         self.assertEqual(len(calls[0]['arguments']['goals']),2)
         self.assertIn('100만원',projected_quotes(req))
