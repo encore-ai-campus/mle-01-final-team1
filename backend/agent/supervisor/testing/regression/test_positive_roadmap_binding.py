@@ -29,22 +29,22 @@ def test_positive_roadmap_reuses_existing_pure_fund_tool():
     assert values['initial_savings_krw'] == 2000000
     assert len(values['goals']) == 2
     calls = deterministic_calls(request)
-    assert len(calls) == 1 and calls[0]['name'] == 'allocate_goal_budget'
+    assert len(calls) == 1 and calls[0]['name'] == 'allocate_goal_schedule'
     goals = calls[0]['arguments']['goals']
-    assert [g['allocated_initial_krw'] for g in goals] == [2000000, 0]
+    assert [g['initial_goal_assets_krw'] for g in goals] == [2000000, 0]
     assert trusted_roadmap_call(request, calls)
     bad = deepcopy(calls)
-    bad[0]['arguments']['goals'][1]['allocated_initial_krw'] = 2000000
+    bad[0]['arguments']['goals'][1]['initial_goal_assets_krw'] = 2000000
     assert not trusted_roadmap_call(request, bad)
 
 
 def test_split_and_surplus_initial_pool():
     _, request = make_request(QUESTION.replace('초기저축은 200만원', '초기저축은 500만원'))
     goals = deterministic_calls(request)[0]['arguments']['goals']
-    assert [g['allocated_initial_krw'] for g in goals] == [3000000, 2000000]
+    assert [g['initial_goal_assets_krw'] for g in goals] == [3000000, 2000000]
     _, request = make_request(QUESTION.replace('초기저축은 200만원', '초기저축은 3000만원'))
     goals = deterministic_calls(request)[0]['arguments']['goals']
-    assert sum(g['allocated_initial_krw'] for g in goals) == 28000000
+    assert sum(g['initial_goal_assets_krw'] for g in goals) == 28000000
 
 
 def test_tampered_source_and_cross_branch_fail_closed():
