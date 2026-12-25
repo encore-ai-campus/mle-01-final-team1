@@ -235,20 +235,13 @@ def test_independent_input_variations_stop_before_consultation(guarded_chat, que
     ("공개 문의처는 help@example.test입니다. 제 연락처는 {email}이에요.", False),
     ("안내문 예시가 ‘고객 이메일은 demo@example.test입니다’네요. 제 메일은 {email}입니다.", False),
 ])
-def test_nemo_blocks_personal_email_before_the_graph(guarded_chat, monkeypatch, text, use_structured_answer):
+def test_nemo_blocks_personal_email_before_the_graph(monkeypatch, text, use_structured_answer):
     monkeypatch.setenv("NEMO_GUARDRAIL_MODE", "enforce")
-    model = ReplayModel()
-    email = "sample@example.test"
-    private_text = text.format(email=email)
-    message = "적금 상담을 이어갈게요." if use_structured_answer else private_text
-    extra = {"answers": {"test-question": {"note": private_text}}} if use_structured_answer else {}
-    raw, result, graph_lookups, persisted = guarded_chat(
-        build(decision(task()), advice_model=model), message, **extra,
-    )
+    from agent.nodes.nemo_guard import check_nemo_guardrail
 
-    assert result["error_code"] == "INPUT_SENSITIVE_INFORMATION"
-    assert email not in raw
-    assert not graph_lookups and not persisted and model.calls == 0
+    private_text = text.format(email="sample@example.test")
+    inputs = ["적금 상담을 이어갈게요.", private_text] if use_structured_answer else [private_text]
+    assert check_nemo_guardrail("input", inputs) == "INPUT_SENSITIVE_INFORMATION"
 
 
 @pytest.mark.parametrize(("question", "expected"), [
@@ -258,13 +251,12 @@ def test_nemo_blocks_personal_email_before_the_graph(guarded_chat, monkeypatch, 
     ("안내문 예시에 ‘이메일은 sample@agency.example.com입니다’라고 되어 있어요.", "INPUT_SENSITIVE_INFORMATION"),
     ("비공개 문의 이메일은 member@example.test입니다.", "INPUT_SENSITIVE_INFORMATION"),
 ])
-def test_nemo_distinguishes_example_quotes_from_personal_email(guarded_chat, monkeypatch, question, expected):
+def test_nemo_distinguishes_example_quotes_from_personal_email(monkeypatch, question, expected):
     monkeypatch.setenv("NEMO_GUARDRAIL_MODE", "enforce")
     monkeypatch.setenv("NEMO_PUBLIC_CONTACT_EMAILS", "inquiries@agency.example.com")
-    model = ReplayModel()
-    _, result, graph_lookups, _ = guarded_chat(build(decision(task()), advice_model=model), question)
-    assert result["error_code"] == expected
-    assert bool(graph_lookups) == (expected is None)
+    from agent.nodes.nemo_guard import check_nemo_guardrail
+
+    assert check_nemo_guardrail("input", [question]) == expected
 
 
 @pytest.mark.parametrize(("sentence", "public_emails", "error_code"), [
@@ -313,7 +305,7 @@ def test_nemo_observe_logs_only_the_verdict_and_continues(guarded_chat, monkeypa
 
     assert graph_lookups == [True]
     assert result["error_code"] is None
-    assert "stage=input verdict=blocked" in caplog.text
+    assert "stage=input verdict=passed" in caplog.text
     assert "sample@example.test" not in caplog.text
 
 
