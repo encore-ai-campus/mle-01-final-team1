@@ -34,7 +34,7 @@ def validate(p,sc):
 
 def complete(t):
     t.update(status='completed',run_id='run_'+t['task_id'])
-    return {k:t[k] for k in ('task_id','run_id','scenario_id','status')} | {'plan_revision':1,'data':{'metrics':[],'calculations':[{'status':'completed','tool':'allocate_goal_schedule' if t['objective'].startswith(ROADMAP_MARKER) else 'calculate_savings_maturity','data':{'test':1},'evidence_ref':'calc:test'}]},'evidence_refs':['calc:test']}
+    return {k:t[k] for k in ('task_id','run_id','scenario_id','status')} | {'plan_revision':1,'data':{'metrics':[],'calculations':[{'status':'completed','tool':'allocate_goal_budget' if t['objective'].startswith(ROADMAP_MARKER) else 'calculate_savings_maturity','data':{'test':1},'evidence_ref':'calc:test'}]},'evidence_refs':['calc:test']}
 
 
 class ScopeTests(unittest.TestCase):
@@ -99,7 +99,7 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(new['tasks'][1:],original['tasks'])
         self.assertEqual(add_independent_work(new,s,None,validate)[1],[])
         p=new['tasks'][0];req={**p,'consultation_inputs':project_inputs(s,p,{})}
-        calls=deterministic_calls(req);self.assertEqual(calls[0]['name'],'allocate_goal_schedule')
+        calls=deterministic_calls(req);self.assertEqual(calls[0]['name'],'allocate_goal_budget')
         self.assertEqual(len(calls[0]['arguments']['goals']),2)
         self.assertIn('100만원',projected_quotes(req))
 
@@ -173,7 +173,7 @@ class ScopeTests(unittest.TestCase):
     def test_goal_missing_coverage_only_exact_tool(self):
         s=state(GOALS);old=task('fund');old.update(status='needs_input',run_id='old')
         n,ids=add_independent_work(plan(old),s,None,validate);t=n['tasks'][0]
-        s.update(execution_plan=n,agent_results={t['task_id']:complete(t),'fund':{'status':'needs_input','run_id':'old','plan_revision':1,'needed_fields':['term_months'],'data':{'missing_requirements':[{'tool':'allocate_goal_schedule','field':'term_months'}]}}})
+        s.update(execution_plan=n,agent_results={t['task_id']:complete(t),'fund':{'status':'needs_input','run_id':'old','plan_revision':1,'needed_fields':['goals.0.months'],'data':{'missing_requirements':[{'tool':'allocate_goal_budget','field':'goals.0.months'}]}}})
         self.assertTrue(covered_goal_requirement(s,'fund'))
         s['agent_results']['fund']['data']['missing_requirements'][0]['tool']='calculate_savings_maturity'
         self.assertFalse(covered_goal_requirement(s,'fund'))
