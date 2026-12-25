@@ -63,7 +63,7 @@ def test_multi_goal_graph_keeps_candidate_and_calculation_owned():
     from agent.consultation.goal_handoff import KEY, SCOPE
 
     question = QUESTION + ' 각 목표에 적합한 적금 상품도 추천해줘.'
-    result, payloads = run_graph(question, choose(('multi_goal_planning', question)))
+    result, payloads = run_graph(question, choose(('multi_goal_planning', question)), strict_runtime=True)
     assert result['workflow_report']['status'] in ('completed', 'partial'), result['workflow_report']
     assert result['final_advice']['validation'] == 'passed'
     assert not result['pending_input']
@@ -120,7 +120,7 @@ def test_final_advice_rejects_cross_goal_reference_even_with_valid_evidence():
     from agent.consultation.goal_handoff import KEY
 
     question = QUESTION + ' 각 목표에 적합한 적금 상품도 추천해줘.'
-    state, _ = run_graph(question, choose(('multi_goal_planning', question)))
+    state, _ = run_graph(question, choose(('multi_goal_planning', question)), strict_runtime=True)
     good = resolve_state(state)
     goals = state['consultation_context'][KEY]['goals']
     goal_refs = set(goals)

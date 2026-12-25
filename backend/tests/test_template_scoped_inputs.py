@@ -115,7 +115,7 @@ def catalogue_row(request):
                            'disclosure_start_date': '2026-12-01', 'disclosure_end_date': '2026-12-31'}}
 
 
-def run_graph(question, select, *quotes):
+def run_graph(question, select, *quotes, strict_runtime=False, retrieve_override=None):
     payloads = []
 
     def retrieve(request):
@@ -125,7 +125,7 @@ def run_graph(question, select, *quotes):
         return {'mode': 'recommendations', 'needed_fields': [],
                 'selected': [{'source_id': h['source_id'], 'reason': '조건 부합'} for h in context['hits']]}
 
-    agents = build_search_bindings(product_searcher=retrieve, policy_searcher=retrieve,
+    agents = build_search_bindings(product_searcher=retrieve_override or retrieve, policy_searcher=retrieve,
                                    product_selector=pick, policy_selector=pick)
     agents['fund'] = build_fund_binding(Fund())
     for name, binding in list(agents.items()):
@@ -138,7 +138,14 @@ def run_graph(question, select, *quotes):
         state, _ = prepare_turn(session, question)
     owner = uuid4()
     ports, *_ = bind(state, owner=owner, agent=profile(owner, *quotes))
-    graph = build_workflow(supervisor_factory=lambda: supervisor(ports, select), agents=agents, complete=True,
+    def make_supervisor():
+        if strict_runtime:
+            from agent.supervisor.supervisor_main import Supervisor
+            return Supervisor(no_llm, ports, adaptive=True, semantic_selector=select,
+                              semantic_enabled=True, strict_runtime=True)
+        return supervisor(ports, select)
+
+    graph = build_workflow(supervisor_factory=make_supervisor, agents=agents, complete=True,
                            fixed_plan_retries=True, advice_model=ReplayModel())
     return graph.invoke(state, config={'recursion_limit': 128}), payloads
 
