@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from agent.consultation.amounts import MONEY, parse_money, parse_months
 
 from .core import Blocked, json_value, stated_key, validate
-from ..inputs.adapters import profile_fields, candidate_index, candidate_terms, candidate_benefit, get_path
+from ..inputs.adapters import profile_fields, candidate_index, candidate_terms, candidate_benefit, fact_option_terms, get_path
 from ..inputs.search_adapter import fact_index, metric, resolve_fact, snapshot_maturity_interest, verified_maturity_interest
 from ..tools import discover_tools
 from .result_view import enrich_result, metric_unit
@@ -229,6 +229,12 @@ class ToolManager:
                 params={k:self.resolve(v,k,provenance,trusted=trusted) for k,v in c.items() if k not in {'candidate_ref','kind','rate_option_id','rate_basis'}}
                 resolved,meta=candidate_terms(self.candidates[c['candidate_ref']],kind=c.get('kind'),rate_option_id=c.get('rate_option_id'),rate_basis=c.get('rate_basis','base_rate'),**params)
                 provenance.append({'field':key,'candidate_ref':c['candidate_ref'],**meta});return resolved
+            if set(value)=={'fact_option_terms'}:
+                c=value['fact_option_terms']
+                if not isinstance(c,dict) or c.get('fact_ref') not in self.facts:raise Blocked([key],'허용되지 않은 사실 참조',source='supervisor')
+                params={k:self.resolve(v,k,provenance,trusted=trusted) for k,v in c.items() if k not in {'fact_ref','kind','rate_option_id'}}
+                resolved,meta=fact_option_terms(self.facts[c['fact_ref']],kind=c.get('kind'),rate_option_id=c.get('rate_option_id'),**params)
+                provenance.append({'field':key,'fact_ref':c['fact_ref'],**meta});return resolved
             if set(value)=={'candidate_benefit'}:
                 c=value['candidate_benefit']
                 if not isinstance(c,dict) or c.get('candidate_ref') not in self.candidates:raise Blocked([key],'허용되지 않은 정책 후보 참조')

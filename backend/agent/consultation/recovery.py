@@ -333,6 +333,114 @@ def candidate_maturity_call(request, candidates):
     return [{'name': tool, 'alias': 'maturity', 'arguments': call}] if bound else None
 
 
+_PRODUCT_CALCULATION_TASK = re.compile(r'((?:[a-z0-9_]+__)?)product_calculation_(\d{1,2})')
+_PRODUCT_CALCULATION_OBJECTIVE = '계산 대상 금액 '
+# Conditions the disclosed option alone cannot settle: tax, another compounding
+# period, a preferential/maximum rate, a comparison or an existing contract.
+_FACT_MATURITY_DEFER = re.compile(
+    r'세후|세율|세금|이자소득세|비과세|분기복리|반기복리|연복리|최(?:고|대)\s*금리|우대\s*(?:금리|조건|적용|받)'
+    r'|비교|각각|갈아타|해지|중도|가입했|가입한|가입\s*중')
+_STATED_RATE = re.compile(r'(?<![\d.])(\d{1,2}(?:\.\d{1,3})?)\s*%')
+
+
+def _reported(row, parser):
+    """A value the user stated in this consultation: its own quote parses to it."""
+    row = _dict(row)
+    return (row.get('source') == 'user_reported' and bool(row.get('source_turn_id'))
+            and isinstance(row.get('quote'), str) and bool(row['quote']) and type(row.get('value')) is int
+            and parser(row['quote']) == row['value'])
+
+
+def product_fact_maturity_call(request, facts):
+    """The product_based_calculation Fund task over a facts lookup of one named product.
+
+    Its whole input is evidence: the product's single disclosed option for the stated
+    term (base rate, term, simple/compound) and the amount, term and payment timing the
+    user stated. The server builds the one maturity call itself; numbers still go
+    through ToolManager quotes and the option binding. Returns None whenever any
+    condition is not unique or not verified, so the caller keeps its model path.
+    """
+    from decimal import Decimal, InvalidOperation
+    from .amounts import parse_money
+    if request.get('candidate_scope') or request.get('scenario_id') is not None or not isinstance(facts, dict):
+        return None
+    task = _PRODUCT_CALCULATION_TASK.fullmatch(str(request.get('task_id') or ''))
+    if not task or not str(request.get('objective') or '').startswith(_PRODUCT_CALCULATION_OBJECTIVE):
+        return None
+    lookup_id = f'{task[1]}calculation_product_{task[2]}'
+    upstream = _dict(request.get('upstream_results'))
+    lookup = _dict(upstream.get(lookup_id))
+    if (set(upstream) != {lookup_id} or lookup.get('task_id') != lookup_id or lookup.get('status') != 'completed'
+            or lookup.get('plan_revision') != request.get('plan_revision') or not lookup.get('run_id')):
+        return None
+    entries = {ref: e for ref, e in facts.items() if _dict(e).get('source_task_id') == lookup_id}
+    if len(entries) != len(facts) or any(e.get('source_run_id') != lookup['run_id'] for e in entries.values()):
+        return None
+    products = {(_dict(e['fact'].get('entity_ref')).get('kind'), _dict(e['fact'].get('entity_ref')).get('id'))
+                for e in entries.values()}
+    rate_facts = [(ref, e) for ref, e in entries.items() if e['fact'].get('field') == 'rate_options']
+    if len(products) != 1 or len(rate_facts) != 1:
+        return None
+    fact_ref, entry = rate_facts[0]
+    fact = entry['fact']
+    product_kind, product_id = next(iter(products))
+    kind = next((k for k, prefix in (('savings', 'fss:saving:'), ('deposit', 'fss:deposit:'))
+                 if isinstance(product_id, str) and product_id.startswith(prefix)), None)
+    if (product_kind != 'product_id' or kind is None or fact.get('status') != 'verified'
+            or fact.get('source_kind') != 'catalog' or not isinstance(fact.get('value'), list)):
+        return None
+
+    texts = request.get('source_quotes') or (request.get('user_query') or '',)
+    if not all(isinstance(text, str) for text in texts) or any(_FACT_MATURITY_DEFER.search(text) for text in texts):
+        return None
+    known = _dict(request.get('consultation_inputs'))
+    if not _reported(known.get('term_months'), parse_months):
+        return None
+    term = known['term_months']
+    own = 'monthly_contribution_krw' if kind == 'savings' else 'deposit_principal_krw'
+    rows = {key: known[key] for key in (own, 'calculation_amount_krw') if key in known}
+    if not rows or not all(_reported(row, parse_money) for row in rows.values()) or len({r['value'] for r in rows.values()}) != 1:
+        return None
+    amount = rows.get(own) or rows['calculation_amount_krw']
+    quoted = re.escape(amount['quote'])
+    monthly = any(re.search(rf'(?:매달|매월|(?<!개)월)\s*{quoted}|{quoted}\s*씩', text) for text in texts)
+    if own not in rows and monthly != (kind == 'savings'):
+        return None
+
+    options = [o for o in fact['value'] if isinstance(o, dict)
+               and _dict(o.get('term_months')).get('value') == term['value']]
+    if len(options) != 1 or not isinstance(options[0].get('rate_option_id'), str):
+        return None
+    option = options[0]
+    method = {'단리': 'simple', 'S': 'simple', '복리': 'compound', 'M': 'compound'}.get(
+        option.get('rate_type', option.get('rate_type_code')))
+    base = _dict(option.get('base_rate')).get('value')
+    if method is None or type(base) not in (int, float):
+        return None
+    try:
+        stated_rates = {Decimal(x) for text in texts for x in _STATED_RATE.findall(text)}
+        disclosed = Decimal(str(base))
+    except InvalidOperation:
+        return None
+    # A different stated rate is the user's own assumption, not this disclosure.
+    if stated_rates - {disclosed}:
+        return None
+    from agent.node_agents.fund_agent.runtime.selection import payment_timing_quotes, stated_interest_methods
+    if {m for text in texts for m in stated_interest_methods(text)} - {method}:
+        return None
+    terms = {'fact_ref': fact_ref, 'kind': kind, 'rate_option_id': option['rate_option_id'],
+             ('monthly_contribution_krw' if kind == 'savings' else 'principal_krw'): {'quote': amount['quote']},
+             'term_months': {'quote': term['quote']}}
+    if kind == 'savings':
+        timings = {moment: quote for text in texts for moment, quote in payment_timing_quotes(text).items()}
+        if len(timings) > 1:
+            return None
+        if timings:
+            terms['contribution_timing'] = {'quote': next(iter(timings.values()))}
+    tool = 'calculate_savings_maturity' if kind == 'savings' else 'calculate_deposit_maturity'
+    return [{'name': tool, 'alias': 'product_maturity', 'arguments': {'fact_option_terms': terms}}]
+
+
 # Narrow machine-token validation for dev-only diagnostics. Never export free text,
 # input values, queries, raw exception messages, profile records or credentials.
 _CODE = re.compile(r'^[A-Z][A-Z_]{2,63}$')
