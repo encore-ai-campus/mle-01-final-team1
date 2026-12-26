@@ -20,8 +20,8 @@ from agent.contracts.search_spec import normalize_spec, RECORDS, number
 import agent.node_agents.search.neo4j_searcher as base
 from agent.node_agents.search.validation import filter_and_order, validate_facts, enrich_policy_benefits
 from agent.node_agents.search.retrieval_stability import (
-    POLICY_NATIONWIDE_REGION_MIN, VERIFIED_NATIONWIDE_POLICIES, _SIDO, known_benefit_conflict, local_only_policy, parent_city, region_info, region_sido,
-    residence_unknown,
+    POLICY_NATIONWIDE_REGION_MIN, VERIFIED_NATIONWIDE_POLICIES, _SIDO, known_benefit_conflict, local_only_policy, parent_city, profile_sido,
+    region_info, region_sido, residence_unknown,
 )
 
 SCAN_CAP=5001
@@ -430,7 +430,20 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
                                        nationwide_min=POLICY_NATIONWIDE_REGION_MIN,pool=LOCAL_VECTOR_POOL))
         return [r for r in rows if number(r.get('score'))],conflict
 
-    def _policy_lexical(self,request,route):
+    def _residence_codes(self,request):
+        """Region codes of the stated residence district for a recommendation search.
+
+        Without a planner-written target region, a plain semantic search only sees the
+        nationwide ANN top, where local policies of the user's own district never appear.
+        The district must resolve through the verified codebook; nothing is guessed."""
+        spec=request['search_spec'];profile=request.get('profile_view') or {}
+        if spec.get('mode')!='recommendations' or spec.get('targets') or not self.region_codebook:return []
+        district=(profile.get('basic_profile') or {}).get('region_sigungu')
+        sido=profile_sido(profile,self.region_codebook)
+        if not (isinstance(district,str) and district.strip() and isinstance(sido,str) and sido.strip()):return []
+        return region_terms([f'{sido.strip()} {district.strip()}'],self.region_codebook)[1]
+
+    def _policy_lexical(self,request,route,residence_codes=()):
         spec=request['search_spec'];limit=request['limit'];warnings=[];partial=False;kw=[];vector=[];errors=0
         terms=_keywords(spec,'policy')
         # 지역만 있고 검색어가 없는 키워드 조회는 지역에 걸리는 정책을 ID 순으로 돌려줄 뿐이라 순위 근거가 없다.
@@ -457,9 +470,13 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         # 전체 ANN 상위 50개는 전국 정책이 차지해 지역 정책이 후보에 오르지 못한다.
         # 지역이 코드로 확인되면 그 지역의 지역 정책을 따로 의미 순으로 뽑아 합친다.
         local=[]
-        if route=='hybrid' and local_codes:
+        # A residence district only adds its local candidates. It is not a target region:
+        # no region-first sorting or exclusion; region_match still verifies each hit.
+        channel_codes=local_codes or list(residence_codes)
+        if route=='hybrid' and channel_codes:
+            if not local_codes:warnings.append('POLICY_RESIDENCE_LOCAL_CHANNEL')
             try:
-                local,conflict=self._local_vector_rows(local_codes);partial|=conflict
+                local,conflict=self._local_vector_rows(channel_codes);partial|=conflict
             except Exception:partial=True;warnings.append('POLICY_LOCAL_VECTOR_CHANNEL_FAILED')
 
         ids = fuse_rankings(
@@ -549,6 +566,8 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         try:
             if route in {'keyword','hybrid','graph'}:
                 result=self._policy_lexical(request,route)
+            elif route=='semantic' and (codes:=self._residence_codes(request)):
+                result=self._policy_lexical(request,'hybrid',residence_codes=codes)
             else:
                 result=super()._policies(request)
         except Exception as exc:
