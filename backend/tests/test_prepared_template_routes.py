@@ -105,7 +105,9 @@ def test_switch_question_runs_keep_and_switch_scenarios(ports):
 @pytest.mark.parametrize('question', [ADD, ADD_TYPED])
 def test_maintain_and_add_question_searches_only_new_savings(question, ports):
     tasks = {t['task_id']: t for t in decide(question, ports)['execution_plan']['tasks']}
-    assert set(tasks) == {'new_search', 'new_candidate'}
+    # The kept contract's principal is a separate, search-free Fund task.
+    assert set(tasks) == {'intake__template_existing', 'new_search', 'new_candidate'}
+    assert tasks['intake__template_existing']['depends_on'] == []
     assert tasks['new_search']['search_spec']['product_types'] == ['savings']
     assert '20만 원' in tasks['new_candidate']['objective']
 

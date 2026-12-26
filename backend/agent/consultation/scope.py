@@ -33,6 +33,8 @@ def _ambiguous_statement(text):
 ROADMAP_MARKER = '[principal_roadmap]'
 KEEP_MARKER = '[reported_keep_projection]'
 SWITCH_MARKER = '[reported_switch_projection]'
+# A kept contract's principal: paid so far and at maturity, from the user's quotes.
+EXISTING_MARKER = '[reported_existing_principal]'
 CANDIDATE_MARKER = '[independent_candidate_maturity]'
 TASK_PREFIX = 'intake__'
 
@@ -447,7 +449,7 @@ def project_inputs(state, task, legacy):
         if task.get('objective','').startswith(ROADMAP_MARKER) and task.get('scenario_id') is None:
             out={'scoped_registry':{'schema_version':1,'goals':deepcopy(reg.get('goals',[])),
                   'facts':{k:deepcopy(v) for k,v in reg['facts'].items() if k.startswith(('goal_','roadmap:'))}}}
-        elif task.get('objective','').startswith((KEEP_MARKER,SWITCH_MARKER)) and holding:
+        elif task.get('objective','').startswith((KEEP_MARKER,SWITCH_MARKER,EXISTING_MARKER)) and holding:
             out={'scoped_registry':{'schema_version':1,'reported_holding':deepcopy(holding),
                     'facts':{k:deepcopy(v) for k,v in reg['facts'].items() if k in holding['fields'].values() or k in {'comparison:horizon_months','comparison:assumed_early_termination_rate_pct'}}}}
     return out
@@ -560,6 +562,16 @@ def deterministic_calls(request):
     if objective.startswith(ROADMAP_MARKER) and request.get('scenario_id') is None and roadmap_ready(r):
         args={'monthly_budget_krw':q('roadmap:monthly_budget_krw'),'goals':[{'goal_ref':g['goal_ref'],'target_amount_krw':q(g['amount_ref']),'term_months':q(g['term_ref'])} for g in r['goals']]}
         return [{'name':'allocate_goal_schedule','alias':'goal_schedule','arguments':args}]
+    if objective.startswith(EXISTING_MARKER) and request.get('scenario_id') is None and r.get('reported_holding'):
+        # Two interest-free principals of the unchanged contract: paid so far
+        # (monthly x elapsed) and at maturity (monthly x full term).
+        fields=r['reported_holding']['fields']
+        if not all(fields.get(k) in facts for k in ('monthly_contribution_krw','elapsed_months','contract_term_months')):return None
+        monthly=q(fields['monthly_contribution_krw'])
+        return [{'name':'calculate_savings_principal','alias':'existing_paid_principal',
+                 'arguments':{'monthly_contribution_krw':monthly,'term_months':q(fields['elapsed_months'])}},
+                {'name':'calculate_savings_principal','alias':'existing_total_principal',
+                 'arguments':{'monthly_contribution_krw':monthly,'term_months':q(fields['contract_term_months'])}}]
     if objective.startswith(KEEP_MARKER) and request.get('scenario_id') is not None and r.get('reported_holding'):
         fields=r['reported_holding']['fields'];args={'monthly_contribution_krw':q(fields['monthly_contribution_krw']),'term_months':q(fields['contract_term_months'])}
         calls=[{'name':'calculate_savings_principal','alias':'keep_principal','arguments':args}]
@@ -713,7 +725,7 @@ def completed_independent(state,marker,scenario_id=None,source_task_id=None):
         out=results.get(t['task_id']) or {}
         if (t.get('status')!='completed' or not t.get('run_id') or out.get('status')!='completed' or out.get('task_id')!=t['task_id']
             or out.get('run_id')!=t['run_id'] or out.get('plan_revision')!=plan.get('revision') or out.get('scenario_id')!=scenario_id):return False
-        required={ROADMAP_MARKER:{'allocate_goal_schedule'},KEEP_MARKER:{'calculate_savings_principal','calculate_savings_maturity'},CANDIDATE_MARKER:{'calculate_savings_maturity','calculate_deposit_maturity'}}.get(marker,set())
+        required={ROADMAP_MARKER:{'allocate_goal_schedule'},KEEP_MARKER:{'calculate_savings_principal','calculate_savings_maturity'},EXISTING_MARKER:{'calculate_savings_principal'},CANDIDATE_MARKER:{'calculate_savings_maturity','calculate_deposit_maturity'}}.get(marker,set())
         records=(out.get('data') or {}).get('calculations') or []
         if not any(isinstance(r,dict) and r.get('status')=='completed' and r.get('tool') in required and isinstance(r.get('data'),dict) and r['data'] and r.get('evidence_ref') in (out.get('evidence_refs') or []) for r in records):return False
     return True

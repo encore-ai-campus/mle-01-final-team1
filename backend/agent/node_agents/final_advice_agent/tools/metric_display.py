@@ -180,12 +180,22 @@ def label_for(name):
     return METRIC_LABELS.get(name, '검증된 자료상 지표')
 
 
+EXISTING_CONTRACT_LABEL = {
+    ('existing_paid_principal', 'principal_krw'): '기존 계약 현재까지 납입 원금',
+    ('existing_paid_principal', 'term_months'): '기존 계약 납입 경과기간',
+    ('existing_total_principal', 'principal_krw'): '기존 계약 만기 시 총 납입 원금',
+    ('existing_total_principal', 'term_months'): '기존 계약 전체 약정기간',
+}
+
+
 def metric_label(item):
     payload = item['payload']
     name = payload['name']
     label = label_for(name)
     if name == 'principal_krw' and item.get('internal', {}).get('tool') == 'calculate_deposit_allocation':
         label = '예금 가능 원금'
+    # A kept contract's two principals share one tool; the server alias names which.
+    label = EXISTING_CONTRACT_LABEL.get((payload.get('calculation_alias'), name), label)
     if payload.get('candidate_id'):
         label = RATE_BASIS_LABEL.get((name, payload.get('rate_basis')), label)
         if not label.startswith('자료상'):

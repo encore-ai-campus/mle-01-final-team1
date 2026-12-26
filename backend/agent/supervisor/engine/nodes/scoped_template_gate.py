@@ -8,7 +8,7 @@ import re
 
 from agent.supervisor.planning.tasks.compiler import compile_template
 from agent.supervisor.services.scenarios import prepare_scenarios
-from agent.consultation.scope import registry_for, roadmap_ready, roadmap_values, ROADMAP_MARKER, KEEP_MARKER, SWITCH_MARKER, TASK_PREFIX
+from agent.consultation.scope import registry_for, roadmap_ready, roadmap_values, ROADMAP_MARKER, KEEP_MARKER, SWITCH_MARKER, EXISTING_MARKER, TASK_PREFIX
 
 # Keeping the existing contract unchanged, in the ways users say it.
 KEEP_INTENT=(r'계속\s*유지|그대로\s*(?:유지|두|둘|놔)|유지하고\s*싶|유지할\s*(?:거|예정|계획)|유지하면서|해지\s*하지|변경\s*하지'
@@ -38,6 +38,21 @@ def _no(why,code):
     # Bounded reason code for diagnostics only; never user values.
     if why is not None:why.append(code)
     return None
+
+
+def _existing_principal_task(reg,question):
+    """The kept contract's paid-to-date and full-term principal, when every
+    contract term is the user's own quote; otherwise the plan stays unchanged."""
+    h=reg.get('reported_holding') or {}; refs=h.get('fields') or {}
+    if h.get('product_type')!='savings' or h.get('source')!='user_reported':return None
+    rows={k:_row(reg,refs.get(k)) for k in ('monthly_contribution_krw','contract_term_months','elapsed_months')}
+    if not all(_verified_reported(row,question) for row in rows.values()):return None
+    monthly,term,elapsed=(rows[k]['value'] for k in ('monthly_contribution_krw','contract_term_months','elapsed_months'))
+    if not (all(type(x) is int for x in (monthly,term,elapsed)) and monthly>0 and 0<elapsed<term):return None
+    said='; '.join(label+' '+rows[k]['quote'] for k,label in (('monthly_contribution_krw','기존 월 납입액'),('contract_term_months','전체 약정기간'),('elapsed_months','납입 경과기간')))
+    return {'task_id':TASK_PREFIX+'template_existing','agent':'fund','scenario_id':None,'depends_on':[],
+            'objective':EXISTING_MARKER+' 유지할 기존 계약(사용자 진술, 실제 약정 확인 필요): '+said+'. '
+                        '지금까지 납입한 원금과 만기까지 납입할 총 원금을 각각 이자 제외로 계산. 신규 적금 원금과 합산하지 않음.'}
 
 
 def clarification_for(tid, why, source):
@@ -107,6 +122,8 @@ def scoped_decision(tid,question,source,intent,why=None):
             spec['filters']=[{'field':'term_months','op':'eq','value':term['value']}]
             for task in tasks:
                 task['objective']+=f" 신규 가입 기간은 {term['quote']}."
+        existing=_existing_principal_task(reg,question)
+        if existing:tasks.insert(0,existing)
         return {'kind':'submit_plan','reason':'검증된 기존 계약 보호 및 신규 예산 레시피','intent':intent,'execution_plan':{'tasks':tasks}}
     if tid!='contract_switch':return _no(why,'NOT_SCOPED_TEMPLATE')
     from agent.consultation.amounts import EARLY_RATE_IN_SOURCE

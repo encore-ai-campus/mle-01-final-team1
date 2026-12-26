@@ -75,6 +75,11 @@ def test_agent_inputs_survive_candidate_fanout(case,tid,expected):
     result,calls=run_graph(q,choose((tid,q)))
     assert result['final_advice']['validation']=='passed'
     assert any(c.get('candidate_scope') for c in calls)
+    if case == 13:
+        # The kept contract's own principal task sees only that contract, never the new budget.
+        existing = [c for c in calls if c['task_id'] == 'intake__template_existing']
+        assert len(existing) == 1 and '20만원' not in existing[0]['source_quotes']
+        calls = [c for c in calls if c not in existing]
     for call in calls:
         if case == 13:
             assert set(call['source_quotes']) == {'20만원', '12개월'}
