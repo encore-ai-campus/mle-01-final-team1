@@ -412,3 +412,22 @@ def test_optional_profile_reads_use_existing_fields_and_keep_public_routes_empty
     assert not REGISTRY['general'].reads and not REGISTRY['public_rate'].reads
     # The shared projection must stay on the main contract.
     assert PROFILE_FIELD_SETS['product_savings']==(('goals','risk_tolerance'),('available_assets_krw','monthly_net_income_krw'))
+
+
+# Different contract and numbers than the evaluation case: the replacement search
+# must look for any new savings, not re-find the contract being terminated.
+SWITCH_OTHER = ("부산 해운대구에 사는 35살 직장인이에요.\n지금 한빛 자유적금에 매달 50만 원씩 2년 동안 납입해서 원금 1,200만 원을 모았어요. "
+                "원래 3년짜리 적금이고, 가입 당시 약정금리는 연 3.5%였어요.\n"
+                "기존 적금을 계속 유지하는 게 좋을까요? 아니면 중도해지하고 새로운 상품으로 옮기는 게 유리할까요? "
+                "앞으로 1년 뒤에 보유하게 될 총자산을 기준으로 두 전략을 비교해 주세요.")
+
+
+def test_switch_replacement_search_objective_omits_existing_contract_name():
+    tasks = {t['task_id']: t for t in decide(SWITCH_OTHER)['execution_plan']['tasks']}
+    assert tasks['early_terms']['search_spec']['targets'] == [{'kind': 'product_name', 'name': '한빛 자유적금'}]
+    for tid in ('replacement_saving', 'replacement_deposit'):
+        assert '한빛 자유적금' not in tasks[tid]['objective']
+        assert tasks[tid]['search_spec']['mode'] == 'recommendations'
+    # The same budget/horizon quotes still reach the search; only the name is withheld.
+    assert '50만 원' in tasks['replacement_saving']['objective']
+    assert '한빛 자유적금' in tasks['intake__template_switch']['objective']

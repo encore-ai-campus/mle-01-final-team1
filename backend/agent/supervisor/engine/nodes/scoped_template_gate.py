@@ -170,6 +170,9 @@ def scoped_decision(tid,question,source,intent,why=None):
     origin='등록 계약과 진술 일치' if agreeing else '미등록 계약'
     basis=horizon['quote'] if horizon.get('source')=='user_reported' else f'{horizon["quote"]}(기존 계약 만기까지 남은 기간; 비교 시점 미지정으로 가정)'
     common=f'사용자 진술({origin}, 실제 약정 확인 필요): {name}; {quotes}; 비교기간 {basis}. 두 전략의 미래 월 납입예산은 동일하다고 가정; 가정임을 명시.'
+    # 신규 후보 검색에는 기존 상품명을 넘기지 않는다. 이름이 보이면 검색 계획이 그 이름으로
+    # 범위를 좁혀 해지할 기존 상품만 다시 후보로 돌아온다(전환 비교가 무의미해짐).
+    search_common=common.replace(name,'기존 적금')
     if early:
         common+=f" 사용자 가정 중도해지 이율은 연 {early['quote']}. 실제 해지 조건과 구분."
     for s in blueprint['scenario_state']['scenarios']:s['assumptions']['notes']=common+' '+s['assumptions']['notes']
@@ -184,7 +187,8 @@ def scoped_decision(tid,question,source,intent,why=None):
                 # A failed public terms lookup must not block a hypothetical calculation.
                 t['depends_on']=[dep for dep in t['depends_on'] if dep!='early_terms']
             t['objective']=SWITCH_MARKER+' '+common+' '+t['objective']+' 각 신규 검색의 단일 후보만 사용하고 공시 해지 조건이 불충분하면 확정 환급액/우위 판정 금지.'
-        elif t['task_id']=='replacement_saving':t['objective']=common+' 기존 계약 해지 후 동일 미래 월 납입예산으로 신규 적금 1개 후보 검색.'
+        elif t['task_id']=='replacement_saving':
+            t['objective']=search_common+' 기존 계약 해지 후 동일 미래 월 납입예산으로 신규 적금 1개 후보 검색. 기존 계약 상품명으로 검색 범위를 좁히지 않음.'
     d=deepcopy(intent);d.update(operation='compare',analysis_mode='strategy_compare')
     return {'kind':'submit_plan','reason':'원문과 조회 상태가 확인된 독립 유지/전환 레시피','intent':d,
             'scenario_state':prepare_scenarios(blueprint['scenario_state'])['scenario_state'],'execution_plan':blueprint['execution_plan']}
