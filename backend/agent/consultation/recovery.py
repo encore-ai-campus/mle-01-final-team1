@@ -291,7 +291,8 @@ def bind_maturity_candidate(request, candidates, tool_name, arguments):
         # The amount the user stated under the field's declared meaning (deposit: 예치 예정 금액).
         source = stated_key(DepositInput if kind == 'deposit' else SavingsInput, amount)
         known = _dict(request.get('consultation_inputs'))
-        if not valid_fact(source, known.get(source), known):
+        # A goal candidate's derived tranche is accepted here only for savings.
+        if not valid_fact(source, known.get(source), known, goal_allocation=kind == 'savings'):
             return arguments, False
         args[amount] = {'ref': f'consultation.{source}.value'}
     if kind == 'savings' and args.get('contribution_timing', 'end') not in ('beginning', 'end'):

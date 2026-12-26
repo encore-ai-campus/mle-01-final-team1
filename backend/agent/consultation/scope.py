@@ -411,6 +411,97 @@ def trusted_roadmap_call(request, calls):
     return expected is not None and calls == expected
 
 
+GOAL_ALLOCATION = 'goal_allocation_fixed_monthly'
+_ROADMAP_KEYS = ['roadmap:monthly_budget_krw', 'roadmap:initial_assets_krw']
+
+
+def verify_goal_allocation(fact):
+    """Re-derive a goal's fixed monthly tranche from the stated rows it carries.
+
+    The rows are the user's own goals (amount, deadline), monthly budget and
+    initial assets, in registry order; allocate_goals over exactly those must
+    give this goal (entity_ref) the same level amount. Nothing else is accepted.
+    """
+    from agent.supervisor.planning.allocation import allocate_goals
+    if not isinstance(fact, dict) or fact.get('source') != 'derived' or fact.get('derivation') != GOAL_ALLOCATION:
+        return False
+    keys, rows = fact.get('derived_from'), fact.get('derived_inputs')
+    if (not isinstance(keys, list) or not isinstance(rows, dict) or keys[:2] != _ROADMAP_KEYS
+            or len(keys) != len(set(keys)) or set(rows) != set(keys) or len(keys) % 2 or not 2 <= len(keys) // 2 - 1 <= 6):
+        return False
+    if not all(isinstance(r, dict) and r.get('source') == 'user_reported' and type(r.get('value')) is int for r in rows.values()):
+        return False
+    budget, initial = (rows[k]['value'] for k in _ROADMAP_KEYS)
+    if not (0 < budget <= MONEY_MAX and 0 <= initial <= MONEY_MAX):
+        return False
+    goals = []
+    for amount_key, term_key in zip(keys[2::2], keys[3::2]):
+        entity = amount_key.removesuffix(':target_amount_krw')
+        amount, term = rows[amount_key]['value'], rows[term_key]['value']
+        if (not entity.startswith('goal_') or amount_key != entity + ':target_amount_krw' or term_key != entity + ':term_months'
+                or rows[amount_key].get('entity_ref') != entity or rows[term_key].get('entity_ref') != entity
+                or not 0 < amount <= MONEY_MAX or not 0 < term <= MAX_MONTHS):
+            return False
+        goals.append({'label': entity, 'amount_krw': amount, 'term_months': term})
+    plan = allocate_goals(goals, budget, initial)
+    row = [r for r in (plan or {}).get('goals', []) if r['label'] == fact.get('entity_ref')]
+    return len(row) == 1 and type(fact.get('value')) is int and 0 < fact['value'] == row[0]['base_fixed_krw']
+
+
+def goal_allocation_inputs(reg, task):
+    """A goal candidate's own inputs: the fixed monthly tranche the roadmap gives it.
+
+    The template objective names its goal (label, target, deadline, tranche;
+    see allocation.goal_scope). That is only a claim: the allocation is
+    recomputed from the registry's stated goals, budget and initial assets, and
+    the goal is bound by identity (label, amount and deadline all equal, exactly
+    one), never by position. The tranche is derived (re-checked by
+    verify_goal_allocation); the deadline and target stay the user's own rows.
+    """
+    from agent.supervisor.planning.allocation import allocate_goals, parse_goal_scope
+    if (task.get('agent') != 'fund' or task.get('scenario_id') is not None or not task.get('candidate_source_task_id')
+            or not isinstance(task.get('candidate_scope'), dict) or not roadmap_ready(reg, allow_initial_assets=True)):
+        return {}
+    stated = parse_goal_scope(task.get('objective'))
+    if stated is None:
+        return {}
+    goals = reg['goals']
+    owners = [g for g in goals if g['label'] == stated['label'] and _value(reg, g['amount_ref']) == stated['target_krw']
+              and _value(reg, g['term_ref']) == stated['term_months']]
+    plan = allocate_goals([{'label': g['goal_ref'], 'amount_krw': _value(reg, g['amount_ref']),
+                            'term_months': _value(reg, g['term_ref'])} for g in goals],
+                          _value(reg, 'roadmap:monthly_budget_krw'), _value(reg, 'roadmap:initial_assets_krw'))
+    if len(owners) != 1 or not plan:
+        return {}
+    goal = owners[0]
+    row = next(r for r in plan['goals'] if r['label'] == goal['goal_ref'])
+    if (row['base_fixed_krw'] <= 0 or row['base_fixed_krw'] != stated['base_fixed_krw']
+            or row['initial_allocated_krw'] != stated['initial_allocated_krw']):
+        return {}
+    keys = _ROADMAP_KEYS + [k for g in goals for k in (g['amount_ref'], g['term_ref'])]
+    fact = {'value': row['base_fixed_krw'], 'source': 'derived', 'derivation': GOAL_ALLOCATION,
+            'derived_from': keys, 'derived_inputs': {k: deepcopy(reg['facts'][k]) for k in keys},
+            'source_turn_id': reg['facts']['roadmap:monthly_budget_krw'].get('source_turn_id'),
+            'entity_ref': goal['goal_ref'], 'unit': 'KRW/month', 'verification': 'derived'}
+    if not verify_goal_allocation(fact):
+        return {}
+    return {'monthly_contribution_krw': fact, 'term_months': deepcopy(reg['facts'][goal['term_ref']]),
+            'target_amount_krw': deepcopy(reg['facts'][goal['amount_ref']])}
+
+
+def isolated_candidate_quotes(inputs, texts):
+    """An isolated goal candidate keeps only the user's payment-timing phrases.
+
+    They state no amount or period of another goal; the same shared recognizer
+    reads them again downstream. Any other isolated candidate gets no quote.
+    """
+    fact = (inputs or {}).get('monthly_contribution_krw')
+    if not isinstance(fact, dict) or fact.get('derivation') != GOAL_ALLOCATION:
+        return []
+    from agent.node_agents.fund_agent.runtime.selection import payment_timing_quotes
+    return list(dict.fromkeys(q for t in texts or () if isinstance(t, str) for q in payment_timing_quotes(t).values()))
+
+
 def project_inputs(state, task, legacy):
     """Do not pass existing-contract duration or full budget as a candidate's term/amount."""
     out=deepcopy(legacy);reg=registry_for(state)
@@ -421,11 +512,14 @@ def project_inputs(state, task, legacy):
         if 'deposit_total_krw' in out and 'emergency_reserve_krw' in out and 'deposit_principal_krw' not in out:
             derive_deposit({'guided_kind':'deposit','facts':out},state.get('turn_id'))
     if not reg:return out
-    if reg.get('goals'):
-        out.pop('term_months',None)
-        if task.get('candidate_source_task_id'):out.pop('monthly_contribution_krw',None)
     holding=reg.get('reported_holding')
     new=(reg.get('facts') or {}).get('new_savings:monthly_contribution_krw')
+    if reg.get('goals'):
+        out.pop('term_months',None)
+        if task.get('candidate_source_task_id'):
+            out.pop('monthly_contribution_krw',None)
+            # The candidate's own goal: its fixed tranche, deadline and target only.
+            if not (holding or reg.get('reported_savings_present') or new):out.update(goal_allocation_inputs(reg,task))
     if (task.get('task_id')=='new_search' or task.get('candidate_source_task_id')=='new_search') and not task.get('scenario_id') and new and not reg.get('goals'):
         for key in ('monthly_contribution_krw','term_months','annual_rate_pct','principal_krw','contract_term_months','elapsed_months','remaining_months'):
             out.pop(key,None)
