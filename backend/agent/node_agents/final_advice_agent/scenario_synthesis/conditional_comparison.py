@@ -6,6 +6,8 @@ outcome. That is not a failed Fund computation, nor proof of a refund amount.
 from agent.consultation.scope import SWITCH_WARNING, ASSUMED_SWITCH_WARNING
 
 _INCOMPLETE_FACTS = 'FACTS_INCOMPLETE_OR_AMBIGUOUS'
+_TERMINATION_FIELD = 'early_termination_terms'
+_FOUND_RECORD_NOTES = ('DIRECT_GRAPH_PROPERTY_EVIDENCE_REFS',)
 _EMPTY_COUNTS = (
     'candidate_limit', 'retrieved_count', 'reviewed_count', 'selected_count',
     'unknown_filter_count', 'excluded_count', 'fact_count',
@@ -13,18 +15,22 @@ _EMPTY_COUNTS = (
 
 
 def _unavailable_termination_facts(task, observation, output):
-    """Only an accepted, empty public termination-terms lookup is eligible.
+    """Only an accepted public termination-terms lookup without those terms is eligible.
+
+    Either nothing was found, or exactly the named public record was found
+    with every requested field except the personal termination terms, which
+    the public catalog can never verify.
 
     SearchEngine normalizes a missing target/field to ``partial`` even when
     the underlying retriever returned ``no_match``. Inspect the normalized
     envelope rather than treating every partial search as a negative result.
-    Conflicting, dropped, or nonempty facts and other warning categories stay
-    outside this exception. Never infer that a real refund equals principal.
+    Conflicting, dropped, unverified or other-record facts and other warning
+    categories stay outside this exception. Never infer that a real refund equals principal.
     """
     spec = task.get('search_spec') or {}
     targets = spec.get('targets') or []
     if (task.get('agent') != 'product' or spec.get('mode') != 'facts'
-            or 'early_termination_terms' not in (spec.get('fact_fields') or [])
+            or _TERMINATION_FIELD not in (spec.get('fact_fields') or [])
             or not targets or any(t.get('kind') not in {'product_name', 'product_id'} for t in targets)
             or observation.get('agent') != 'product' or observation.get('mode') != 'facts'
             or observation.get('outcome') not in {'no_match', 'partial'}
@@ -32,15 +38,51 @@ def _unavailable_termination_facts(task, observation, output):
         return False
     data = output.get('data') or {}
     meta = data.get('search_meta') or {}
+    facts = data.get('facts')
     if (data.get('mode') != 'facts' or meta.get('outcome') != observation['outcome']
-            or data.get('facts') != [] or data.get('candidates') != []
-            or output.get('evidence_refs') != [] or output.get('needed_fields') != []
+            or data.get('candidates') != [] or output.get('needed_fields') != []
+            or not isinstance(facts, list)):
+        return False
+    if facts:
+        # The record was identified but the public catalog cannot verify a
+        # personal contract field (search validation rejects it by rule), so
+        # the actual termination terms remain exactly as unknown as above.
+        if (observation['outcome'] != 'partial'
+                or not _public_record_without_personal_terms(spec, targets, facts, output)
+                or any(type(meta.get(k)) is not int or meta[k] != (len(facts) if k == 'fact_count' else 0)
+                       for k in _EMPTY_COUNTS)):
+            return False
+    elif (output.get('evidence_refs') != []
             or any(type(meta.get(k)) is not int or meta[k] != 0 for k in _EMPTY_COUNTS)):
         return False
     warnings = output.get('warnings')
-    if not isinstance(warnings, list) or any(w != _INCOMPLETE_FACTS for w in warnings):
+    # A found record may carry the retriever's evidence-provenance marker.
+    allowed = {_INCOMPLETE_FACTS, *(_FOUND_RECORD_NOTES if facts else ())}
+    if not isinstance(warnings, list) or any(w not in allowed for w in warnings):
         return False
-    return observation['outcome'] == 'no_match' or _INCOMPLETE_FACTS in warnings
+    return (observation['outcome'] == 'no_match' and not facts) or _INCOMPLETE_FACTS in warnings
+
+
+def _public_record_without_personal_terms(spec, targets, facts, output):
+    """One verified catalog record per target; only personal contract fields missing."""
+    from agent.contracts.retrieval import fact_matches_target
+    from agent.node_agents.search.validation import PERSONAL_CONTRACT_FIELDS
+    if any(not isinstance(f, dict) or f.get('status') != 'verified' or f.get('source_kind') != 'catalog'
+           or f.get('value') is None or not isinstance(f.get('evidence_ref'), str) or not f['evidence_ref']
+           for f in facts):
+        return False
+    requested = set(spec.get('fact_fields') or [])
+    for target in targets:
+        matching = [f for f in facts if fact_matches_target(target, f)]
+        if len({(f['entity_ref'].get('kind'), f['entity_ref'].get('id')) for f in matching}) != 1:
+            return False
+        missing = requested - {f.get('field') for f in matching}
+        if _TERMINATION_FIELD not in missing or not missing <= PERSONAL_CONTRACT_FIELDS:
+            return False
+    if any(not any(fact_matches_target(t, f) for t in targets) for f in facts):
+        return False
+    refs = output.get('evidence_refs')
+    return isinstance(refs, list) and bool(refs) and {f['evidence_ref'] for f in facts} <= set(refs)
 
 
 def allows_conditional_comparison(state, resolved, comparison, hierarchy):

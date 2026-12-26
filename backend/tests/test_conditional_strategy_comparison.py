@@ -102,3 +102,55 @@ def test_partial_must_be_exact_empty_termination_facts_gap(change):
     elif change == 'unrelated_warning':
         out['warnings'].append('REVIEW_POOL_EXHAUSTED')
     assert not allows_conditional_comparison(state, resolved, comparison, hierarchy)
+
+
+def _fact(field, value, ref, entity='fss:saving:0000001:9001'):
+    return {'fact_id': f'product:{entity}:{field}', 'entity_ref': {'kind': 'product_id', 'id': entity},
+            'field': field, 'status': 'verified', 'source_kind': 'catalog', 'value': value,
+            'evidence_ref': ref, 'target_name': 'test', 'as_of': '2026-10-01'}
+
+
+def found_record_fixture():
+    """The named public record exists; only the personal termination terms are absent."""
+    state, resolved, comparison, hierarchy = fixture()
+    facts = [_fact('product_name', 'test', 'p|name'), _fact('additional_note', '중도해지 6개월 이상 1.5%', 'p|note'),
+             _fact('rate_options', [{'rate_option_id': 'o1'}], 'p|rates'), _fact('eligible_member', '제한없음', 'p|member')]
+    out = resolved.accepted['facts']
+    out['data']['facts'] = facts
+    out['data']['search_meta']['fact_count'] = len(facts)
+    out['evidence_refs'] = ['p|name', 'p|note', 'p|rates', 'p|member']
+    out['warnings'] = ['DIRECT_GRAPH_PROPERTY_EVIDENCE_REFS', 'FACTS_INCOMPLETE_OR_AMBIGUOUS']
+    return state, resolved, comparison, hierarchy
+
+
+def test_found_public_record_without_personal_termination_terms_is_conditional_only():
+    args = found_record_fixture()
+    before = deepcopy(args[3])
+    assert allows_conditional_comparison(*args)
+    assert args[3] == before
+
+
+@pytest.mark.parametrize('change', ['other_field_missing', 'second_record', 'unverified', 'no_marker',
+                                    'unrelated_warning', 'fact_count', 'no_match_outcome', 'ref_not_listed'])
+def test_found_public_record_gap_must_be_only_personal_terms(change):
+    state, resolved, comparison, hierarchy = found_record_fixture()
+    out = resolved.accepted['facts']; facts = out['data']['facts']
+    if change == 'other_field_missing':
+        out['data']['facts'] = [f for f in facts if f['field'] != 'rate_options']
+        out['data']['search_meta']['fact_count'] = len(out['data']['facts'])
+    elif change == 'second_record':
+        facts.append(_fact('eligible_member', '제한없음', 'q|member', entity='fss:saving:0000002:9002'))
+        out['data']['search_meta']['fact_count'] = len(facts); out['evidence_refs'].append('q|member')
+    elif change == 'unverified':
+        facts[1]['status'] = 'user_reported'
+    elif change == 'no_marker':
+        out['warnings'] = ['DIRECT_GRAPH_PROPERTY_EVIDENCE_REFS']
+    elif change == 'unrelated_warning':
+        out['warnings'].append('SEARCH_FACTS_DROPPED')
+    elif change == 'fact_count':
+        out['data']['search_meta']['fact_count'] = 0
+    elif change == 'no_match_outcome':
+        resolved.outcomes[0]['outcome'] = 'no_match'; out['data']['search_meta']['outcome'] = 'no_match'
+    elif change == 'ref_not_listed':
+        out['evidence_refs'] = ['p|name']
+    assert not allows_conditional_comparison(state, resolved, comparison, hierarchy)
