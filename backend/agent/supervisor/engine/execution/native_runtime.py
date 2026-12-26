@@ -21,7 +21,7 @@ from agent.supervisor.context.continuity.session import (
 from agent.supervisor.engine.execution.recipe_runtime import validate_recipe_plan
 from agent.supervisor.engine.execution.scenario_options import Option, attach_options, option_view, resolve_options
 from agent.supervisor.planning.scenarios.composition import composition_view
-from agent.supervisor.context.continuity.relation import validate_relation, FOLLOWUPS, observe_repairs
+from agent.supervisor.context.continuity.relation import validate_relation, FOLLOWUPS
 from agent.supervisor.planning.semantic.catalog import from_native
 from agent.supervisor.planning.semantic.composer import compose, scope_fields
 from agent.supervisor.context.profile.resolver import validate_response, public_questions
@@ -166,13 +166,7 @@ def choose(supervisor, source, question, rule_id, *, busy, continuing, fast, sce
             content = msg.get('content') if isinstance(msg, dict) else getattr(msg, 'content', None)
             if role in {'human','user','ai','assistant'} and isinstance(content,str): recent.append({'role':role,'content':content})
         turn = Turn(source['consultation_id'], source['turn_id'], question, tuple(recent), active_context=decision_view(active) if active is not None else None)
-        with observe_repairs() as repairs:
-            try:
-                route = supervisor.semantic_selector(turn, catalog)
-            finally:
-                # Kept even when a later contract check rejects the selection.
-                for original, repaired in dict.fromkeys(repairs):
-                    supervisor._note('CONTINUITY_RELATION_NORMALIZED', original=original, repaired=repaired)
+        route = supervisor.semantic_selector(turn, catalog)
         if not isinstance(route, Route):
             raise ContractError('DECISION_CONTRACT')
         if strict:
