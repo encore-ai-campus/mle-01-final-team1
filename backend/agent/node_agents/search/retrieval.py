@@ -547,7 +547,12 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
                 hit['key_attributes']['retrieval_target_area']={0:'graph_local',1:'text_hint',2:'graph_nationwide'}.get(target_area,'unverified')
             hit['eligibility']=base._eligibility(hit,request['profile_view']);hits.append(base._clean(hit))
         ordered,unknown,_=filter_and_order(hits,spec,'policy');partial|=bool(unknown)
-        if len(ordered)>limit or len(valid)>len(ids):warnings.append('POLICY_REVIEW_POOL_LIMITED');partial=True
+        # 순위대로 자른 검토 예산은 기본 검색기와 같이 경고만 남긴다. 검토가 끝난 뒤 후보가 모자라는지는
+        # 검색 엔진이 선택 결과로 판단한다(전부 잘려 하나도 못 고르면 그때 partial).
+        if len(ordered)>limit or len(valid)>len(ids):
+            warnings.append('POLICY_REVIEW_POOL_LIMITED')
+            # 상세 조회 상한 밖 후보가 남았는데 통과한 후보가 없으면 '없음'으로 단정하지 않는다.
+            if not ordered:partial=True
         return ordered[:limit],partial,False,[*warnings,'SEARCH_ROUTE_'+route.upper()]
 
     def _products(self,request):
