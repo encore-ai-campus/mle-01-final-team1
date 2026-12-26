@@ -29,9 +29,18 @@ _SAME_PAYMENT = re.compile(
 _ORIGINAL_TERM = re.compile(rf'({DURATION})\s*(?=중|짜리|약정|계약)')
 _REFUND_TOOLS = {'estimate_savings_termination', 'calculate_early_termination'}
 
+# Paying the first instalment on the day the account opens means every instalment
+# is deposited at the start of its month (the first one earns the full term).
+_OPENING_DAY = r'(?:가입|계약|개설|개시)\s*(?:일|당일|날|한\s*날|하는\s*날|한\s*당일)'
+_FIRST_PAYMENT = r'첫\s*(?:회차?\s*)?(?:납입|입금|불입)'
 _PAYMENT_TIMING = re.compile(
-    r'(?<![\w])(?:매\s*월|매\s*달|월)\s*(?:의\s*)?(?P<when>초|1\s*일|첫\s*날|말일|말|마지막\s*날)'
+    r'(?<![\w])(?:'
+    r'(?:매\s*월|매\s*달|월)\s*(?:의\s*)?(?P<when>초|1\s*일|첫\s*날|말일|말|마지막\s*날)'
     r'(?!\s*(?:은|는|이|가)?\s*(?:아니|제외|말고)|고)'
+    rf'|(?P<opening>{_FIRST_PAYMENT}\s*(?:은|는|을|도)?\s*(?:(?:적금|통장|상품|계좌)\s*)?{_OPENING_DAY}'
+    rf'|(?:(?:적금|통장|상품|계좌)\s*)?{_OPENING_DAY}\s*(?:에|에는|부터)?\s*(?:바로\s*)?{_FIRST_PAYMENT})'
+    r'(?!\s*(?:은|는|이|가)?\s*(?:아니|제외|말고|다음|이후|익월|뒤|후))'
+    r')'
 )
 _EXPLICIT_TAX = re.compile(
     r'(?:이자\s*소득세|이자\s*세금|세율|세금)(?:은|는|을|를|:)?\s*(?P<rate>\d+(?:\.\d+)?\s*%)'
@@ -50,6 +59,8 @@ def payment_timing(phrase):
     match = _PAYMENT_TIMING.fullmatch(phrase.strip())
     if not match:
         return None
+    if match['opening']:
+        return 'beginning'
     moment = re.sub(r'\s+', '', match['when'])
     return 'beginning' if moment in ('초', '1일', '첫날') else 'end'
 

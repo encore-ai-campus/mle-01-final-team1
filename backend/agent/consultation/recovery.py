@@ -200,12 +200,9 @@ def _stated_maturity_options(request, kind):
     if len(quotes) == 1 and not any(re.search(r'비과세|면세', text) for text in texts):
         options['tax_rate_pct'] = {'quote': next(iter(quotes))}
     if kind == 'savings':
-        timing = set()
-        for text in texts:
-            if re.search(r'(?:매달|매월|월)\s*(?:초|첫날)', text):
-                timing.add('beginning')
-            if re.search(r'(?:매달|매월|월)\s*(?:말|마지막\s*날)', text):
-                timing.add('end')
+        from agent.node_agents.fund_agent.runtime.selection import payment_timing_quotes
+        # Same reading as a quoted timing, incl. a first payment on the opening day.
+        timing = {moment for text in texts for moment in payment_timing_quotes(text)}
         if len(timing) == 1:
             options['contribution_timing'] = next(iter(timing))
     return options
