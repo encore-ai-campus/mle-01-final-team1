@@ -43,6 +43,14 @@ def without_trailing_note(s):
     return _TRAILING_NOTE.sub('', s) if isinstance(s, str) else s
 
 
+# 정책명 끝의 일반 사업 표기("청년내일카드 사업", "청년월세 지원")는 사람들이 보통 빼고 부른다.
+_POLICY_GENERIC_SUFFIX = re.compile(r'\s*(?:지원\s*사업|사업|지원)\s*$')
+
+
+def _without_policy_suffix(s):
+    return _POLICY_GENERIC_SUFFIX.sub('', s) if isinstance(s, str) else s
+
+
 def name_matches(target, fact, *, strict=False):
     """One name rule for validation, retrieval and completion.
 
@@ -57,8 +65,15 @@ def name_matches(target, fact, *, strict=False):
     if _name_matches(target, fact.get('target_name'), fact.get('institution_name')): return True
     found = fact.get('target_name')
     base = without_trailing_note(found)
-    return (not strict and base != found and not _TRAILING_NOTE.search(target.get('name') or '')
-            and _name_matches(target, base, fact.get('institution_name')))
+    if (not strict and base != found and not _TRAILING_NOTE.search(target.get('name') or '')
+            and _name_matches(target, base, fact.get('institution_name'))):
+        return True
+    # Unless strict, a policy named without its generic ending is the same policy.
+    # The rest must still be the whole name: "청년" never matches "청년월세 지원".
+    plain = _without_policy_suffix(base)
+    return (not strict and target.get('kind') == 'policy_name' and plain != base
+            and not _POLICY_GENERIC_SUFFIX.search(target.get('name') or '')
+            and _name_matches(target, plain, fact.get('institution_name')))
 
 
 def _name_matches(target, found_name, institution_name):
