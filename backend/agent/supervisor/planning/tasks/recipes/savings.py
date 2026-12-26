@@ -2,6 +2,7 @@
 
 from agent.supervisor.planning.tasks.commands import target_rows, require_target_reference, facts_task
 from agent.supervisor.planning.tasks.work_units import candidate_search, policy_search, projection
+from agent.consultation.scope import SAVINGS_PRINCIPAL_OBJECTIVE
 
 
 def recipe_saving_recommendation(b, tid, question, facts, v, term, h, amount, name, monthly, context, ctext):
@@ -13,7 +14,7 @@ def recipe_saving_recommendation(b, tid, question, facts, v, term, h, amount, na
         obj = f'최소 {term}개월 이상 적금 검색. 월 {p}원. 원금과 만기금은 각 후보의 실제 공시 기간으로 계산.'
     candidate_search(b,'product_search',kind,term=term,objective=obj,term_op='gte' if minimum else 'eq')
     principal_objective = (('예치 원금 확인. 비상금 및 전체 보유자금은 미확인이면 추정하지 않음. ' if v('emergency_reserve_krw') is None else '예치 원금 및 사용자가 지정한 비상금 분리액을 계산. ') if deposit
-                           else '사용자가 제시한 월 납입 예정액과 기간으로 총 납입 원금을 계산. ')
+                           else SAVINGS_PRINCIPAL_OBJECTIVE)
     if not minimum:
         b.fund('principal_check',principal_objective+obj+
            ' 사용자가 정한 납입액을 그대로 쓰며, 요청되지 않은 소득·생활비 기반 여력 진단은 하지 않음.'+

@@ -36,6 +36,8 @@ SWITCH_MARKER = '[reported_switch_projection]'
 # A kept contract's principal: paid so far and at maturity, from the user's quotes.
 EXISTING_MARKER = '[reported_existing_principal]'
 CANDIDATE_MARKER = '[independent_candidate_maturity]'
+# The savings recommendation's own principal step: the user's monthly amount x period.
+SAVINGS_PRINCIPAL_OBJECTIVE = '사용자가 제시한 월 납입 예정액과 기간으로 총 납입 원금을 계산. '
 TASK_PREFIX = 'intake__'
 
 
@@ -545,6 +547,20 @@ def _housing_gap_call(inputs):
              'arguments': {key: {'ref': f'consultation.{key}.value'} for key in keys}}]
 
 
+def _reported_principal_call(inputs, parsed=None):
+    """Principal of the user's own monthly amount and period, both quoted this consultation."""
+    keys = ('monthly_contribution_krw','term_months')
+    for key, parser in zip(keys, (_money,_months)):
+        row = inputs.get(key) or {}
+        if (row.get('source') != 'user_reported' or not row.get('source_turn_id')
+                or not isinstance(row.get('quote'), str) or type(row.get('value')) is not int
+                or parser(row['quote']) != row['value']
+                or (parsed and key in parsed and parsed[key]['value'] != row['value'])):
+            return None
+    return [{'name':'calculate_savings_principal','alias':'principal',
+             'arguments':{key:{'ref':f'consultation.{key}.value'} for key in keys}}]
+
+
 def deterministic_calls(request):
     """Produce normal validated ToolManager calls from the server-owned scoped projection.
 
@@ -560,16 +576,13 @@ def deterministic_calls(request):
         # inputs below still carry their own quotes and turns.
         compiled = (not parsed and str(request.get('objective') or '').startswith('적금 원금 계산.'))
         if compiled or (parsed and parsed[0] == 'savings_principal'):
-            keys = ('monthly_contribution_krw','term_months')
-            for key, parser in zip(keys, (_money,_months)):
-                row = inputs.get(key) or {}
-                if (row.get('source') != 'user_reported' or not row.get('source_turn_id')
-                        or not isinstance(row.get('quote'), str) or type(row.get('value')) is not int
-                        or parser(row['quote']) != row['value']
-                        or (parsed and key in parsed[1] and parsed[1][key]['value'] != row['value'])):
-                    return None
-            return [{'name':'calculate_savings_principal','alias':'principal',
-                     'arguments':{key:{'ref':f'consultation.{key}.value'} for key in keys}}]
+            return _reported_principal_call(inputs, parsed[1] if parsed else {})
+    if (request.get('task_id') == 'principal_check' and not request.get('scenario_id')
+            and not request.get('candidate_scope')
+            and str(request.get('objective') or '').startswith(SAVINGS_PRINCIPAL_OBJECTIVE)):
+        # Interest belongs to the candidate calculation; this step is only the
+        # stated monthly amount x period, so no model choice can add a rate.
+        return _reported_principal_call(request.get('consultation_inputs') or {})
     if request.get('task_id') == 'loan_need' and not request.get('scenario_id') and not request.get('candidate_scope'):
         return _housing_gap_call(request.get('consultation_inputs') or {})
     if not request.get('task_id','').startswith(TASK_PREFIX) or request.get('candidate_scope'):return None
