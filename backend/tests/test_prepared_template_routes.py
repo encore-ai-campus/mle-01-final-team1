@@ -185,10 +185,12 @@ def _hit(kind, rate, saving_type=None):
                         'options': [option]}, date.today().isoformat())
 
 
-def _run_switch(question, ports=None, seen=None):
+def _run_switch(question, ports=None, seen=None, contract_facts=None):
     def retrieve(request):
         spec = request['search_spec']
-        if spec['mode'] == 'facts':  # the stated contract is not in the public catalogue
+        if spec['mode'] == 'facts':  # by default the stated contract is not in the public catalogue
+            if contract_facts:
+                return contract_facts(spec)
             return {'outcome': 'no_match', 'hits': [], 'facts': [], 'warnings': []}
         hits = [_hit('deposit', 3.0)] if spec['product_types'] == ['deposit'] else [_hit('savings', 3.5, 'S')]
         return {'outcome': 'found', 'hits': hits, 'facts': [], 'warnings': []}
@@ -431,3 +433,46 @@ def test_switch_replacement_search_objective_omits_existing_contract_name():
     # The same budget/horizon quotes still reach the search; only the name is withheld.
     assert '50만 원' in tasks['replacement_saving']['objective']
     assert '한빛 자유적금' in tasks['intake__template_switch']['objective']
+
+
+def _public_contract_record(name, institution):
+    """The named product's public record: every catalog field, never the personal terms."""
+    from urllib.parse import quote
+    pid = 'fss:saving:0000777:5001'; oid = pid + ':202612:S:36:S'
+    values = {'product_name': name, 'additional_note': '중도해지 시 경과기간별 중도해지이율 적용',
+              'eligible_member': '제한없음',
+              'rate_options': [{'rate_option_id': oid, 'disclosure_id': pid + ':202612',
+                                'term_months': {'value': 36, 'unit': 'month', 'as_of': '2026-12-01',
+                                                'evidence_ref': f"neo4j:RateOption:{quote(oid, safe='')}#term_months"},
+                                'base_rate': {'value': 3.5, 'unit': '%/year', 'as_of': '2026-12-01',
+                                              'evidence_ref': f'savings|{oid}|base_rate|processed'},
+                                'base_rate_basis': 'advertised_base_rate', 'rate_type': '단리', 'rate_type_code': 'S',
+                                'saving_type': '정액적립식', 'saving_type_code': 'S'}]}
+
+    def facts(spec):
+        rows = [{'fact_id': f'product_id:{pid}:{field}', 'entity_ref': {'kind': 'product_id', 'id': pid},
+                 'field': field, 'status': 'verified', 'value': values[field], 'source_kind': 'catalog',
+                 'evidence_ref': f'savings|{pid}|{field}|processed', 'target_name': name,
+                 'institution_name': institution, 'as_of': '2026-12-01'}
+                for field in spec['fact_fields'] if field in values]
+        return {'outcome': 'partial', 'hits': [], 'facts': rows, 'warnings': ['DIRECT_GRAPH_PROPERTY_EVIDENCE_REFS']}
+    return facts
+
+
+def test_found_contract_record_without_termination_terms_still_compares_strategy_totals():
+    # The public record of the stated product exists, but the catalog cannot
+    # confirm the personal termination terms: the lookup stays partial, and
+    # the two server-built strategy totals at the same horizon remain compared.
+    result = _run_switch(SWITCH_OTHER, contract_facts=_public_contract_record('한빛 자유적금', '한빛저축은행'))
+    coverage = {t['task_id']: t for t in result['workflow_report']['response']['dashboard']['objective_coverage']['tasks']}
+    assert coverage['early_terms']['status'] == 'partial'
+    comparison, = result['workflow_report']['response']['comparisons']
+    assert comparison['status'] == 'comparable_metrics'
+    rows = {row['name']: {c['scenario_id']: c['metric']['value'] for c in row['cells']} for row in comparison['rows']}
+    # keep: 50만 x 36, 3.5% simple, start of month -> 18,000,000 + 50만x3.5%/12x666 = 971,250
+    # switch: 12,000,000 at 3.0% (360,000) + 50만 x 12 at 3.5% (50만x3.5%/12x78 = 113,750)
+    assert rows['projected_total_assets_krw'] == {'keep': 18_971_250, 'switch': 18_473_750}
+    assert any('보수적 가정의 예상 지표만 비교' in w for w in comparison['warnings'])
+    # The existing contract's own 36-month term is a position maturing at the
+    # 12-month horizon, not a comparison limit.
+    assert not any('원본 계산 기간' in w for w in comparison['warnings'])
