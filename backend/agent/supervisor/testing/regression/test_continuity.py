@@ -3,7 +3,7 @@ import unittest
 from copy import deepcopy
 from agent.supervisor.context.continuity.session import (
     KEY, attach_active, active_snapshot, capture_active, decision_view, prior_rows, known_rows)
-from agent.supervisor.context.continuity.relation import validate_relation
+from agent.supervisor.context.continuity.relation import observe_repairs, validate_relation
 from agent.supervisor.engine.decision.selector import schema, validate
 from agent.supervisor.engine.semantic_contracts import ContractError
 from agent.supervisor.context.profile.profile_contract import decode_response, prepare_request
@@ -80,9 +80,20 @@ class ContinuityTests(unittest.TestCase):
         self.assertEqual(validate_relation(relation('continue','why?'),'why?',decision_view(self.snap),[S],'template')['kind'],'continue')
     def test_relation_extend(self):
         self.assertEqual(validate_relation(relation('extend','also policy'),'also policy',decision_view(self.snap),[S,P],'template')['kind'],'extend')
-    def test_relation_cannot_drop_template(self):
+    def test_relation_dropping_template_inherits_nothing(self):
+        # A follow-up label cannot carry earlier conditions into different work; the
+        # template choice stands and the turn becomes a new consultation.
         for kind in ('continue','revise','extend'):
-            with self.assertRaises(ContractError):validate_relation(relation(kind,'change'),'change',decision_view(self.snap),[P],'template')
+            with observe_repairs() as log:
+                self.assertEqual(validate_relation(relation(kind,'change'),'change',decision_view(self.snap),[P],'template')['kind'],'new')
+            self.assertEqual(log,[(kind,'new')])
+    def test_relation_label_follows_added_or_same_templates(self):
+        view=decision_view(self.snap)
+        self.assertEqual(validate_relation(relation('continue','also policy'),'also policy',view,[S,P],'template')['kind'],'extend')
+        self.assertEqual(validate_relation(relation('extend','same'),'same',view,[S],'template')['kind'],'continue')
+    def test_relation_branch_revision_with_changed_templates_still_rejected(self):
+        view=decision_view(snapshot([{'id':'keep','label':'keep'},{'id':'switch','label':'switch'}]))
+        with self.assertRaises(ContractError):validate_relation(relation('revise','change','keep'),'change',view,[P],'template')
     def test_relation_fabricated_quote(self):
         with self.assertRaises(ContractError):validate_relation(relation('revise','old words'),'new words',decision_view(self.snap),[S],'template')
     def test_relation_branch_id_validation(self):

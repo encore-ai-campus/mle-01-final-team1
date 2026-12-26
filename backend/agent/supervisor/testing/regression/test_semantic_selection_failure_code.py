@@ -34,3 +34,22 @@ def test_free_text_message_is_reduced_to_type():
     assert note['error_code'] == 'ValueError'
     note = failing_choice(ContractError('not a code: 사용자 문장'))
     assert note['error_code'] == 'ContractError'
+
+
+def test_normalized_relation_label_is_noted():
+    from agent.supervisor.context.continuity.relation import validate_relation
+    budget = ExecutionBudget(seconds=60, max_calls=6, terminal_calls=1)
+    active = {'template_ids': ['saving_recommendation']}
+
+    def selector(turn, catalog):
+        validate_relation({'kind': 'continue', 'quote': '질문', 'scenario_id': ''}, '질문', active,
+                          ['policy_eligibility'], 'template')
+        raise ContractError('STOP_AFTER_RELATION')
+
+    supervisor = SimpleNamespace(strict_runtime=True, semantic_selector=selector, budget=budget,
+                                 _note=lambda code, **fields: budget.note(code, **fields))
+    source = {'consultation_id': 'c', 'turn_id': 't', 'phase': 'planning', 'messages': []}
+    with pytest.raises(SupervisorContractError):
+        native_runtime.choose(supervisor, source, '질문', 'general', busy=False, continuing=False, fast=None)
+    note, = [n for n in budget.report()['diagnostics'] if n['code'] == 'CONTINUITY_RELATION_NORMALIZED']
+    assert (note['original'], note['repaired']) == ('continue', 'new')

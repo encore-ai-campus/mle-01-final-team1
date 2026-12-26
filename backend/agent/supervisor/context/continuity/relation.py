@@ -1,8 +1,20 @@
 """One bounded classification of the current turn relative to a server snapshot."""
+from contextlib import contextmanager
+from contextvars import ContextVar
+
 from agent.supervisor.engine.semantic_contracts import ContractError
 
 RELATIONS=('new','continue','revise','extend','select_scenario','clarify')
 FOLLOWUPS=frozenset({'continue','revise','extend'})
+_REPAIRS=ContextVar('continuity_repairs',default=None)
+
+
+@contextmanager
+def observe_repairs():
+    """Collect relation labels normalized while one selection is validated."""
+    token=_REPAIRS.set([])
+    try:yield _REPAIRS.get()
+    finally:_REPAIRS.reset(token)
 
 
 def relation_schema(active):
@@ -24,8 +36,15 @@ def validate_relation(raw, question, active, template_ids, route_kind):
     if kind=='select_scenario' and (not sid or route_kind not in {'adaptive','template'}):raise ContractError('CONTINUITY_SCENARIO')
     if kind in FOLLOWUPS:
         if route_kind!='template':raise ContractError('CONTINUITY_TEMPLATE_REQUIRED')
-        if kind in {'continue','revise'} and old!=new:raise ContractError('CONTINUITY_TEMPLATE_CHANGED')
-        if kind=='extend' and not old<new:raise ContractError('CONTINUITY_EXTENSION_REQUIRED')
+        fits=old==new if kind in {'continue','revise'} else old<new
+        if not fits:
+            # The template choice stands. A follow-up label that does not fit it is
+            # narrowed: a strict superset extends the consultation, anything else is a
+            # new one that inherits no prior conditions. A branch revision is not guessed.
+            if sid:raise ContractError('CONTINUITY_TEMPLATE_CHANGED' if kind!='extend' else 'CONTINUITY_EXTENSION_REQUIRED')
+            repaired='continue' if old==new else 'extend' if old<new else 'new'
+            if (log:=_REPAIRS.get()) is not None:log.append((kind,repaired))
+            raw={**raw,'kind':repaired};kind=repaired
     if kind=='clarify' and route_kind!='clarify':raise ContractError('CONTINUITY_CLARIFY_REQUIRED')
     return dict(raw)
 
