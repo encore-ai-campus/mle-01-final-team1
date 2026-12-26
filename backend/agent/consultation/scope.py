@@ -527,6 +527,24 @@ def add_independent_work(plan,state,scenario,validate):
     return result,accepted
 
 
+def _housing_gap_call(inputs):
+    """Deposit minus own funds, both quoted by the user in this consultation.
+
+    Simple arithmetic through the registered Fund tool; never a loan limit.
+    Anything else (only a stated loan amount, unquoted values) keeps the
+    ordinary Fund path.
+    """
+    keys = ('jeonse_deposit_krw', 'own_funds_krw')
+    for key in keys:
+        row = inputs.get(key) or {}
+        if (row.get('source') != 'user_reported' or not row.get('source_turn_id')
+                or not isinstance(row.get('quote'), str) or type(row.get('value')) is not int
+                or _money(row['quote']) != row['value']):
+            return None
+    return [{'name': 'calculate_housing_funding_gap', 'alias': 'funding_gap',
+             'arguments': {key: {'ref': f'consultation.{key}.value'} for key in keys}}]
+
+
 def deterministic_calls(request):
     """Produce normal validated ToolManager calls from the server-owned scoped projection.
 
@@ -552,6 +570,8 @@ def deterministic_calls(request):
                     return None
             return [{'name':'calculate_savings_principal','alias':'principal',
                      'arguments':{key:{'ref':f'consultation.{key}.value'} for key in keys}}]
+    if request.get('task_id') == 'loan_need' and not request.get('scenario_id') and not request.get('candidate_scope'):
+        return _housing_gap_call(request.get('consultation_inputs') or {})
     if not request.get('task_id','').startswith(TASK_PREFIX) or request.get('candidate_scope'):return None
     r=(request.get('consultation_inputs') or {}).get('scoped_registry') or {}; facts=r.get('facts') or {}; objective=request.get('objective','')
     def q(ref):return {'quote':facts[ref]['quote']}
