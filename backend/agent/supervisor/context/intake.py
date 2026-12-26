@@ -6,15 +6,23 @@ from agent.consultation.amounts import additional_savings, personal_funding_text
 def fact(value, quote, source='user_reported'):
     return {'value':value,'quote':quote,'source':source}
 
-def one(text, patterns, parser):
+def one(text, patterns, parser, *, role_quote=False):
     if isinstance(patterns,str):patterns=[patterns]
     matches=[]
     for p in patterns:
         for m in re.finditer(p,text,re.I):
             v=parser(m['v'])
-            if v is not None:matches.append((v,m['v']))
+            if v is None:continue
+            quote=m['v']
+            # "1년 동안 납입" vs "앞으로 1년 뒤": a bare period that recurs cannot prove
+            # which role it plays, so keep the matched phrase that names the role.
+            if role_quote and text.count(quote)>1 and text.count(m[0].strip())==1:quote=m[0].strip()
+            matches.append((v,quote))
     if matches and all(x[0]==matches[0][0] for x in matches):return fact(*matches[0])
     return None
+
+# Periods whose meaning depends on the surrounding words (elapsed, total term, horizon).
+ROLE_PERIODS=frozenset({'contract_elapsed_months','contract_term_months','horizon_months'})
 
 def goals_from(text):
     # A named goal, explicit deadline, and amount are required; no anonymous goal merging.
@@ -61,7 +69,7 @@ def extract(text, template_id):
     funds = personal_funding_text(text)
     for field,(patterns,parser) in PATTERNS.items():
         source = funds if field in ('deposit_total_krw','own_funds_krw') else text
-        value=one(source,patterns,parser)
+        value=one(source,patterns,parser,role_quote=field in ROLE_PERIODS)
         if value is not None:out[field]=value
     if template_id not in ('contract_switch','deposit_switch','maintain_and_add','policy_switch','contract_maturity'):
         out={k:v for k,v in out.items() if not k.startswith('contract_') and k not in ('additional_monthly_krw','new_term_months')}

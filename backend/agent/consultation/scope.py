@@ -197,7 +197,7 @@ def contract_inputs(text, turn_id):
         quote = row['quote']
         if text.count(quote) > 1:
             # Include the grammatical role in the proof when two periods coincide.
-            role = {'contract_elapsed_months': r'{}\s*(?:째|경과)',
+            role = {'contract_elapsed_months': r'{}\s*(?:째|경과|지났|(?:동안|간)(?=[^.,!?\n]{{0,24}}(?:납입|넣|부었|붓|부어|적립|모았|모였)))',
                     'horizon_months': r'(?:앞으로|향후)\s*{}\s*(?:뒤|후|동안)',
                     'contract_term_months': r'{}\s*짜리'}.get(key)
             match = role and re.search(role.format(re.escape(quote)), text)
