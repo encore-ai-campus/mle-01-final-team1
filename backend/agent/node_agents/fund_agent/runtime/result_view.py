@@ -59,6 +59,8 @@ def enrich_result(data: dict, records: list[dict], request: dict, *, as_of: str 
             metric['amount_basis'] = 'gross'
         elif metric['name'].startswith('net_') and r['tool'] in ('calculate_deposit_maturity','calculate_savings_maturity'):
             metric['amount_basis'] = 'net'
+        if r['tool'] in ('calculate_goal_amount','solve_savings_goal') and r['data'].get('goal_ref'):
+            metric['goal_ref'] = r['data']['goal_ref']
         # 실행 불가능한 미래 잔액을 실현 가능한 예측과 구별한다.
         if 'feasible' in r['data']:
             metric['feasible'] = r['data']['feasible']
@@ -88,6 +90,7 @@ def enrich_result(data: dict, records: list[dict], request: dict, *, as_of: str 
                 'amount_field':'projected_goal_amount_krw','gap_field':'funding_gap_krw',
                 'achieved_field':'goal_achieved','required_monthly_field':'required_monthly_contribution_krw',
                 'achievement_field':'achievement_pct' if 'achievement_pct' in d else None,
+                **({'goal_ref':d['goal_ref']} if d.get('goal_ref') else {}),
                 **({'amount_basis':d['amount_basis']} if 'amount_basis' in d else {})})
         if tool=='project_future_assets' and d.get('schedule'):
             data['asset_snapshots'].append({**base,'source':{'calculation_alias':alias,'field':'schedule'},

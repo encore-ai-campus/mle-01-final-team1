@@ -66,7 +66,7 @@ def attach_goal_context(resolved):
             continue
         data = accepted.get('data') or {}
         evidence = (data.get('calculation_evidence') or {}).get(evidence_ref)
-        if not isinstance(evidence, dict) or evidence.get('tool') != 'allocate_goal_budget' or evidence.get('result_alias') != alias:
+        if not isinstance(evidence, dict) or evidence.get('tool') not in ('allocate_goal_budget', 'allocate_goal_schedule') or evidence.get('result_alias') != alias:
             continue
         inputs = evidence.get('inputs')
         if not isinstance(inputs, dict) or not isinstance(inputs.get('goals'), list):
@@ -82,21 +82,22 @@ def attach_goal_context(resolved):
         goals = [g for g in inputs['goals'] if isinstance(g, dict) and isinstance(g.get('goal_ref'), str) and g['goal_ref']]
         goal_counts = Counter(g['goal_ref'] for g in goals)
         row_counts = Counter(r.get('goal_ref') for r in roadmap if isinstance(r, dict) and isinstance(r.get('goal_ref'), str))
-        pairs = Counter((numeric(g.get('target_amount_krw')), numeric(g.get('months'))) for g in goals)
+        period_field = 'term_months' if evidence['tool'] == 'allocate_goal_schedule' else 'months'
+        pairs = Counter((numeric(g.get('target_amount_krw')), numeric(g.get(period_field))) for g in goals)
         # One input goal must map to one output row. Never disambiguate by value.
         native = {}
         for index, g in enumerate(goals):
             ref = g['goal_ref']
             if goal_counts[ref] != 1 or row_counts[ref] != 1:
                 continue
-            target, months = numeric(g.get('target_amount_krw')), numeric(g.get('months'))
+            target, months = numeric(g.get('target_amount_krw')), numeric(g.get(period_field))
             pair = (target, months)
             label = None
             if target is not None and months is not None and pairs[pair] == 1:
                 names = question_targets.get(pair, [])
                 if len(names) == 1:
                     label = names[0]
-            amount_text, period_text = format_value(g.get('target_amount_krw'), 'KRW'), format_value(g.get('months'), 'month')
+            amount_text, period_text = format_value(g.get('target_amount_krw'), 'KRW'), format_value(g.get(period_field), 'month')
             if label:
                 aliases = {label}
                 # Accept a shorter explicitly occurring noun only when derived

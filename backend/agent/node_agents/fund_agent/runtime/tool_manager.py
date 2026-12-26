@@ -285,7 +285,7 @@ class ToolManager:
                 raise Blocked(['candidate_goal_terms'],'유효한 적금 후보가 필요합니다.')
             entry=self.candidates[raw['candidate_ref']]
             params={k:self.resolve(v,k,provenance,trusted=trusted) for k,v in raw.items() if k not in {'candidate_ref','rate_option_id','rate_basis'}}
-            if set(params)-{'tax_rate_pct','contribution_timing','compounds_per_year'}:
+            if set(params)-{'tax_rate_pct','contribution_timing','compounds_per_year','term_months'}:
                 raise Blocked(['candidate_goal_terms'],'허용하지 않는 목표 금리 옵션 인자')
             terms,meta=candidate_terms(entry,kind='savings',rate_option_id=raw.get('rate_option_id'),rate_basis=raw.get('rate_basis','base_rate'),monthly_contribution_krw=0,**params)
             terms.pop('monthly_contribution_krw',None)
@@ -369,6 +369,16 @@ class ToolManager:
             values['as_of']=self.as_of;provenance.append({'field':'as_of','ref':'server_evaluation_date'})
         if self.profile_issue and 'existing_monthly_contribution_krw' in spec.schema.model_fields and values.get('existing_monthly_contribution_krw') is None:
             raise self.profile_issue
+        # Only the server-verified goal path can add goal ownership to a calculation.
+        if values.get('goal_ref') is not None and name in ('calculate_goal_amount', 'solve_savings_goal'):
+            from agent.consultation.goal_handoff import verify_fund_scope
+            goal = verify_fund_scope(self.request) if trusted else None
+            if not goal or values['goal_ref'] != goal['goal_ref']:
+                raise Blocked(['goal_ref'], '검증된 목표 범위가 필요합니다.')
+            provenance.append({'field':'goal_ref','source_turn_id':goal['source_turn_id'],
+                               'input_source':'server_goal_allocation','value_kind':'planned'})
+        if name in ('calculate_goal_amount', 'solve_savings_goal') and values.get('separate_topup_principal_krw', 0) and not values.get('goal_ref'):
+            raise Blocked(['separate_topup_principal_krw'], '검증된 별도 목표 저축 배정이 필요합니다.')
         model,issues=validate(spec,values)
         return spec,model,issues,provenance
 

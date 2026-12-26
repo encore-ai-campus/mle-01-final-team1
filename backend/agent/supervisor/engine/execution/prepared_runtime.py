@@ -38,19 +38,22 @@ def seed_facts(request, source, validator):
             except (ValueError,TypeError,KeyError): pass
     # Fresh multi-goal values already parsed from the user's exact message
     # are request-local inputs, not a Profile database read or a new memory.
-    if request.get('template_ids') == ['multi_goal_planning'] and source.get('phase') == 'planning':
-        from agent.consultation.scope import registry_for, roadmap_values
-        roadmap = roadmap_values(registry_for(source), request['user_query'], source['turn_id'])
-        if roadmap:
-            for scope, field in allowed:
-                if scope == 'authenticated_profile' or counts[field] != 1 or field not in roadmap:
-                    continue
-                key = (scope, field)
-                value = validator.validate_value(field, roadmap[field])
-                if key in seed and seed[key]['value'] != value:
-                    raise ContractError('CONFLICT_WITH_SERVER_VALIDATED_INPUT')
-                seed[key] = {'scope': scope, 'field': field, 'value': value,
-                             'source': 'validated_session', 'source_ref': source['turn_id']}
+    if 'multi_goal_planning' in request.get('template_ids', ()) and source.get('phase') in {'planning', 'waiting_for_user'}:
+        from agent.consultation.scope import registry_for, roadmap_seed_values
+        context = source.get('consultation_context') or {}
+        saved = context.get('profile_preparation') or {}
+        original_turn = (source['turn_id'] if source.get('phase') == 'planning' else
+                         context.get('scoped_original_turn_id') if saved.get('original_query') == request['user_query'] else None)
+        roadmap = roadmap_seed_values(registry_for(source), request['user_query'], original_turn)
+        for (scope, field), requirement in allowed.items():
+            if scope != 'template:multi_goal_planning' or scope not in requirement['consumers'] or field not in roadmap:
+                continue
+            key = (scope, field)
+            value = validator.validate_value(field, roadmap[field])
+            if key in seed and seed[key]['value'] != value:
+                raise ContractError('CONFLICT_WITH_SERVER_VALIDATED_INPUT')
+            seed[key] = {'scope': scope, 'field': field, 'value': value,
+                         'source': 'validated_session', 'source_ref': original_turn}
     template = (request.get('template_ids') or [None])[0]
     if (template in ('contract_switch', 'maintain_and_add') and len(request['template_ids']) == 1
             and source.get('phase') == 'planning'):

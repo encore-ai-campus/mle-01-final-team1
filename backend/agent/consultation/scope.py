@@ -73,6 +73,11 @@ def extract_registry(text, turn_id):
             facts[term_key]=_fact(vals[1],m['term'],turn_id,entity,'month')
             goals.append({'goal_ref':entity,'label':m['label'].strip(),'amount_ref':amount_key,'term_ref':term_key})
     budget=_one(text,rf'(?:최대\s*)?(?:매달|매월|월)\s*(?:최대\s*)?(?P<v>{MONEY})\s*(?:까지|씩|정도|을|를)?\s*(?:저축|모으|적립|저금|가능)',_money)
+    named_budget = _one(text, rf'(?:전체\s*)?(?:월|매월|매달)\s*(?:저축|적립|저금)\s*예산\s*(?:은|는|이|가|:)?\s*(?P<v>{MONEY})(?!\s*(?:~|∼|부터|이상|이하|미만|초과|정도|가량|내외|또는|혹은))', _money)
+    if budget and named_budget and budget[0] != named_budget[0]:
+        budget = None
+    else:
+        budget = budget or named_budget
     if goals and budget:
         facts['roadmap:monthly_budget_krw']=_fact(*budget,turn_id,'roadmap','KRW/month')
     zero=re.search(r'(?:현재|지금)?\s*(?:(?:모아둔|모은|저축한|초기)\s*(?:돈|자금|저축액|금액)?|(?:현재|지금)\s*(?:저축액|모은\s*돈|자산))\s*(?:은|는|이|가)?\s*(?:따로\s*)?(?:없어요|없습니다|없고|없어|없다|없이|0\s*원)',text)
@@ -249,6 +254,9 @@ def update_context(state, latest):
     """
     ctx=deepcopy(state.get('consultation_context') or {})
     turn=state.get('turn_id'); original=ctx.get('original_query') or latest
+    from agent.consultation.goal_handoff import KEY as GOAL_KEY
+    if state.get('phase') != 'waiting_for_user' or not state.get('execution_plan'):
+        ctx.pop(GOAL_KEY, None)
     old=ctx.get('scoped_registry') or {}
     if state.get('phase')!='waiting_for_user':
         registry=extract_registry(latest,turn)
@@ -329,17 +337,30 @@ def validate_roadmap_goals(value):
     return deepcopy(value)
 
 
+def roadmap_seed_values(reg, question, turn_id):
+    """Keep independently verified goals even when a shared input is missing."""
+    if not isinstance(turn_id, str) or not turn_id or not reg or reg != extract_registry(question, turn_id):
+        return {}
+    try:
+        goals = validate_roadmap_goals([
+            {'label': g['label'], 'amount_krw': _value(reg, g['amount_ref']),
+             'term_months': _value(reg, g['term_ref'])} for g in reg['goals']])
+    except (ValueError, TypeError, KeyError):
+        return {}
+    result = {'goals': goals}
+    budget = _value(reg, 'roadmap:monthly_budget_krw')
+    initial = _value(reg, 'roadmap:initial_assets_krw')
+    if type(budget) is int and 0 < budget <= MONEY_MAX:
+        result['monthly_budget_krw'] = budget
+    if type(initial) is int and 0 <= initial <= MONEY_MAX:
+        result['initial_savings_krw'] = initial
+    return result
+
+
 def roadmap_values(reg, question, turn_id):
     """Only current, independently parsed user quotes can seed a fresh roadmap."""
-    if not isinstance(turn_id, str) or not turn_id or not reg or reg != extract_registry(question, turn_id):
-        return None
-    if not roadmap_ready(reg, allow_initial_assets=True):
-        return None
-    goals = validate_roadmap_goals([
-        {'label': g['label'], 'amount_krw': _value(reg, g['amount_ref']),
-         'term_months': _value(reg, g['term_ref'])} for g in reg['goals']])
-    return {'goals': goals, 'monthly_budget_krw': _value(reg, 'roadmap:monthly_budget_krw'),
-            'initial_savings_krw': _value(reg, 'roadmap:initial_assets_krw')}
+    result = roadmap_seed_values(reg, question, turn_id)
+    return result if set(result) == {'goals', 'monthly_budget_krw', 'initial_savings_krw'} else None
 
 
 def _positive_roadmap_call(request, reg):
@@ -393,6 +414,10 @@ def trusted_roadmap_call(request, calls):
 def project_inputs(state, task, legacy):
     """Do not pass existing-contract duration or full budget as a candidate's term/amount."""
     out=deepcopy(legacy);reg=registry_for(state)
+    from agent.consultation.goal_handoff import project
+    goal = project(state, task)
+    if goal is not None:
+        return goal
     from agent.consultation.template_inputs import bound_scope
     if bound_scope(state.get('consultation_context'),task):return out
     if not task.get('scenario_id') and not (state.get('scenario_state') or {}).get('scenarios'):
@@ -483,7 +508,8 @@ def add_independent_work(plan,state,scenario,validate):
     mode=intent.get('analysis_mode');branches=(scenario or {}).get('scenarios') or []
     additions=[]; ids={t['task_id'] for t in tasks}
     # When an exact pure goal task already exists and is independent, do not duplicate it.
-    if mode=='roadmap' and not branches and roadmap_ready(reg):
+    from agent.consultation.goal_handoff import KEY as GOAL_KEY
+    if mode=='roadmap' and not branches and not (state.get('consultation_context') or {}).get(GOAL_KEY) and roadmap_ready(reg):
         pure=[t for t in tasks if t.get('agent')=='fund' and not t.get('depends_on') and not t.get('candidate_source_task_id') and t.get('task_id','').startswith(TASK_PREFIX) and t.get('objective','').startswith(ROADMAP_MARKER)]
         if not pure:
             tid=TASK_PREFIX+'roadmap_'+_ref({k:v['value'] for k,v in reg['facts'].items() if k.startswith(('goal_','roadmap:'))},reg['goals'])
@@ -638,7 +664,11 @@ def switch_calls(request,candidates):
 
 
 def projected_quotes(payload):
-    reg=(payload.get('consultation_inputs') or {}).get('scoped_registry')
+    from agent.consultation.goal_handoff import SCOPE
+    inputs = payload.get('consultation_inputs') or {}
+    if SCOPE in inputs:
+        return list(inputs[SCOPE]['source_quotes'])
+    reg=inputs.get('scoped_registry')
     if not isinstance(reg,dict):
         fact=(payload.get('consultation_inputs') or {}).get('monthly_contribution_krw')
         if isinstance(fact,dict) and fact.get('entity_ref') == 'new_savings':
