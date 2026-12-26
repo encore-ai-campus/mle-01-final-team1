@@ -62,6 +62,20 @@ _ENUMS |= frozenset({'reflection_stage', 'reviewed', 'shadow', 'off', 'active', 
 _COUNTS |= frozenset({'model_attempts', 'finding_count', 'suppressed_count', 'confirmed_count', 'affected_count'})
 _BOOL_KEYS |= frozenset({'hint_staged', 'hint_consumed', 'hint_applied', 'reflection_hint_consumed', 'would_retry'})
 _STRUCT |= _ENUM_KEYS | _COUNTS | _BOOL_KEYS | frozenset({'reflection', 'reflection_repair', 'integrity', 'usage', 'trigger_codes', 'signal_codes'})
+# Fund calculation issues: only the argument name from the fixed Fund tool vocabulary,
+# the machine error type (pydantic error type or internal CODE) and the issue origin.
+# Never the free-text reason or a user value; anything else keeps the text summary.
+_ISSUE_KEYS = frozenset({'issues', 'missing_requirements', 'missing_or_invalid_fields'})
+_TOOL_ARGS = frozenset('''a_action a_keep_value_krw a_monthly_due_krw a_net_refund_krw additional_initial_cost_krw additional_monthly_expense_krw additional_monthly_income_krw after_term_months allocated_initial_krw amount_basis amount_krw annual_rate_pct as_of assume_other_assets_constant assumed_early_termination_rate_pct available_assets_krw available_cash_krw b_action b_keep_value_krw b_monthly_due_krw b_net_refund_krw benefit benefit_id benefits clawback_krw compounds_per_year confirmed_refund_krw contract_term_months contribution_timing delivery_type deposit_krw deposit_total_krw deposits effect_id elapsed_months eligible_expense_monthly_krw emergency_reserve_krw event_id events evidence_refs existing_debt_schedule existing_monthly_contribution_krw extra_repayment_fee_krw extra_repayment_permission fees_krw frequency goal_ref goals horizon_months housing_kind include_assumed include_assumed_benefits included_effect_ids initial_goal_assets_krw interest_krw interest_type jeonse_deposit_krw kind loan_annual_rate_pct loan_balance_krw loan_fees_krw loan_repayment_method loan_term_months loans max_months month monthly_budget_krw monthly_cash_support_krw monthly_contribution_krw monthly_debt_payment_krw monthly_free_budget_krw monthly_limit_krw monthly_living_expenses_krw monthly_net_income_krw monthly_payment_budget_krw monthly_rent_krw monthly_reserve_krw months new_monthly_debt_payment_krw own_funds_krw paid_months payment_count position_id positions post_goal_monthly_budget_krw prepayment_fee_krw prepayment_krw principal_krw principal_limit_krw priority rate_kind repayment_method savings savings_share_pct start_month status target_amount_krw target_date target_date_precision tax_rate_pct term_months terms total_assets_krw total_debt_krw usable_initial_support_krw usable_support_krw value_krw
+    arguments input tool_name alias entity_ref candidate_terms candidate_goal_terms fact_option_terms rate_option_id rate_options rate_basis rate_type saving_type product_type record_status disclosure_month disclosure_id availability eligibility selected_rate_option_id base_rate max_rate min_rate average_rate repayment_type required_contribution_krw payment_timing duration_months financial_profile holdings liabilities upstream_results candidate_id fact_id facts deposit_principal_krw'''.split())
+_ISSUE_SOURCES = frozenset({'input', 'supervisor', 'product', 'policy', 'profile'})
+try:
+    from typing import get_args as _get_args
+    from pydantic_core.core_schema import ErrorType as _ErrorType
+    _ERROR_TYPES = frozenset(_get_args(_ErrorType))
+except ImportError:  # pragma: no cover - pydantic is a backend dependency
+    _ERROR_TYPES = frozenset({'missing', 'literal_error', 'extra_forbidden', 'int_parsing', 'int_type',
+                              'float_parsing', 'decimal_parsing', 'greater_than_equal', 'less_than_equal'})
 _SENSITIVE = frozenset('''user_id authenticated_user_id owner_id account_id account_number bank_account account_no phone phone_number email address street_address resident_registration_number ssn birth_date birthday full_name username real_name password passwd secret api_key token access_token refresh_token authorization cookie session_cookie jwt jwt_secret_key baseline_ref change_baseline new_version embedding semantic_embedding vector prompt system_prompt reasoning chain_of_thought private_key db_uri neo4j_uri database_url connection_string current_user supervisor_ports execution_budget configurable config'''.split())
 _SENSITIVE_PARTS = ('password', 'passwd', 'api_key', 'secret', 'access_token', 'refresh_token', 'authorization', 'private_key', 'embedding', 'credential', 'cookie', 'chain_of_thought')
 _PATTERNS = (
@@ -100,6 +114,30 @@ def _alias(value):
 
 def _safe_field(value):
     return isinstance(value, str) and bool(_SAFE_FIELD.fullmatch(value)) and value.rsplit('.', 1)[-1] in _FIELDS
+
+
+def _issue_field(value):
+    """A Fund argument path built only from the fixed vocabulary (e.g. goals.0.term_months)."""
+    if not isinstance(value, str) or not value or len(value) > 120:
+        return False
+    if value.startswith('required_tool:'):
+        return bool(re.fullmatch(r'[a-z][a-z0-9_]{0,63}', value.removeprefix('required_tool:')))
+    parts = value.split('.')
+    return (len(parts) <= 5 and parts[0] in _TOOL_ARGS
+            and all(p in _TOOL_ARGS or re.fullmatch(r'\d{1,3}', p) for p in parts))
+
+
+def _issue_token(key, value):
+    if value is None:
+        return None
+    if key == 'field' and _issue_field(value):
+        return value
+    if key == 'reason' and isinstance(value, str) and (
+            value in _ERROR_TYPES or re.fullmatch(r'[A-Z][A-Z0-9_:]{0,79}', value)):
+        return value
+    if key == 'source' and value in _ISSUE_SOURCES:
+        return value
+    return {'type': 'text', 'chars': len(value)} if isinstance(value, str) else '[redacted]'
 
 
 def _key_sensitive(key):
@@ -146,6 +184,9 @@ def _project(value, trace_level, *, max_items=_MAX_ITEMS, max_nodes=_MAX_NODES):
                 if k in ('consultation_id', 'turn_id'):
                     out[k.replace('_id', '_ref')] = _alias(x)
                     continue
+                if trace_level == 'summary' and key in _ISSUE_KEYS and k in ('field', 'reason', 'source'):
+                    out[k] = _issue_token(k, x)
+                    continue
                 if trace_level == 'summary' and k not in _STRUCT and not _safe_field(k):
                     # Preserve mapping size; unknown dictionary keys can be private text.
                     omitted += 1
@@ -161,7 +202,7 @@ def _project(value, trace_level, *, max_items=_MAX_ITEMS, max_nodes=_MAX_NODES):
             return out
         if isinstance(v, (list, tuple)):
             if trace_level == 'summary' and key in _FIELD_KEYS:
-                names = [x for x in v[:max_items] if _safe_field(x)]
+                names = [x for x in v[:max_items] if _safe_field(x) or _issue_field(x)]
                 return {'count': len(v), 'known_fields': names}
             # Small lists of structural objects are useful in summary. No text
             # or number contents of unknown scalar lists are included.
