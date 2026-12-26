@@ -68,6 +68,7 @@ WITH collect(p) AS pool
 CALL {{ WITH pool UNWIND pool AS p
  WITH p,{_compact('p.policy_name')} AS n,{_compact(_without_note('p.policy_name'))} AS b
  WHERE n<>'' AND (n CONTAINS $name OR $name CONTAINS n OR (b<>'' AND $name CONTAINS b))
+ AND (size($codes)=0 OR EXISTS {{ MATCH (p)-[:APPLIES_TO]->(r:Region) WHERE r.region_code IN $codes }})
  RETURN collect(DISTINCT {{id:p.policy_id,name:p.policy_name}})[..4] AS rows }}
 RETURN size(pool) AS scanned,rows''',
 }
@@ -211,6 +212,43 @@ def region_terms(regions,book):
     return sorted(t for t in labels if t),sorted(local),sorted(national)
 
 
+def region_prefix(name, book):
+    """정책명 앞의 지역 단어("아산 청년내일카드", "충남 아산 …")를 (원문 지역, 지역 코드, 나머지 이름)으로 나눈다.
+
+    지역 코드표로 시도·시군구가 확인되는 앞 단어(1~2개)만 인정한다. 나머지 이름이 없으면 나누지 않는다.
+    """
+    words = name.split() if isinstance(name, str) else []
+    for size in (2, 1):
+        if len(words) <= size:
+            continue
+        prefix = ' '.join(words[:size])
+        _, local, _ = region_terms([prefix], book)
+        if local:
+            return prefix, local, ' '.join(words[size:])
+    return None
+
+
+def region_label(prefix, codes, book):
+    """확인된 지역 코드의 이름("충청남도 아산시"). 사용자가 쓴 줄임말이 이름에 없으면 괄호로 덧붙인다."""
+    entries = {(entry.get('sido', ''), entry.get('sigungu', ''))
+               for code, entry in (book or {}).get('regions', {}).items() if code in set(codes)}
+    sidos = {region_sido(sido, district, '') for sido, district in entries}
+    label = ''
+    if len(entries) == 1:
+        label = ' '.join(x for x in next(iter(entries)) if x)
+    elif len(sidos) == 1:
+        label = next(iter(sidos))
+    if not label:
+        return prefix
+    return label if normal_name(prefix) in institution_key(label) else f'{label} ({prefix})'
+
+
+def with_region_label(current, label):
+    if not isinstance(current, str) or not current.strip():
+        return label
+    return current if normal_name(label) in institution_key(current) else f'{current[:60]} · {label}'
+
+
 def _keywords(spec, domain=None):
     r=spec.get('retrieval') or {}; groups=r.get('keywords') or {}
     result={k:list(dict.fromkeys(normal_name(t) for t in groups.get(k,[]) if normal_name(t))) for k in ('required','preferred','excluded')}
@@ -321,8 +359,23 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         with self.driver.session(**options) as session:return session.execute_read(read)
 
     def _identify(self,domain,target):
+        candidates,status=self._identify_name(domain,target)
+        if domain!='policy' or status not in ('not_found','ambiguous'):return candidates,status
+        # "아산 청년내일카드"처럼 정책명 앞에 지역을 붙여 부르면 카탈로그 이름("청년내일카드 사업")에
+        # 들어 있지 않아 찾지 못한다. 앞 단어가 지역 코드표로 확인되면 그 지역에 적용되는 정책 중에서
+        # 나머지 이름으로 다시 찾는다. 하나로 정해질 때만 인정한다.
+        found=region_prefix(target.get('name'),self.region_codebook)
+        if not found:return candidates,status
+        prefix,codes,rest=found
+        retry,retry_status=self._identify_name(domain,{**target,'name':rest},codes=codes)
+        if retry_status!='matched':return candidates,status
+        label=region_label(prefix,codes,self.region_codebook)
+        return [{**retry[0],'region_label':label}],'matched'
+
+    def _identify_name(self,domain,target,*,codes=()):
         if not normal_name(target.get('name')):return [],'unavailable'
-        rows=self._run(NAME_QUERIES[domain],scan_cap=SCAN_CAP,name=normal_name(target['name']),institution=institution_key(target.get('institution_name')))
+        params={'codes':sorted(codes)} if domain=='policy' else {}
+        rows=self._run(NAME_QUERIES[domain],scan_cap=SCAN_CAP,name=normal_name(target['name']),institution=institution_key(target.get('institution_name')),**params)
         if len(rows)!=1 or type(rows[0].get('scanned')) is not int or not isinstance(rows[0].get('rows'),list):
             return [],'unavailable'
         candidates=[r for r in rows[0]['rows'] if isinstance(r,dict) and isinstance(r.get('id'),str) and isinstance(r.get('name'),str)]
@@ -352,6 +405,10 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
                 if status=='matched':
                     exact={'kind':domain+'_id','id':candidates[0]['id']}
                     f,p2,w2=super()._facts({**one,'search_spec':{**one['search_spec'],'targets':[exact]}})
+                    if label:=candidates[0].get('region_label'):
+                        # 지역 코드로 확인한 적용 지역을 기관 표기에 붙인다. 이후 검증·완료 판정도 같은
+                        # 이름 규칙("지역 줄임말 + 정책명")으로 원래 이름과 맞춰 본다.
+                        f=[{**x,'institution_name':with_region_label(x.get('institution_name'),label)} for x in f]
                     # Validate original name/institution and returned public ID.
                     if f and all(name_matches(target,x) and x.get('entity_ref',{}).get('id')==exact['id'] for x in f):
                         p=p2;w=[x for x in w if x!='FACT_TARGET_MISSING_OR_AMBIGUOUS']+w2+['FACT_TARGET_NORMALIZED_MATCH']
