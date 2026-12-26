@@ -15,6 +15,10 @@ OPENING_DAY = (
     '계약일에 첫 입금을 하고 매달 그 날짜에 붓습니다',
     '첫 불입은 통장 개설 당일, 이후 매월 같은 날',
     '첫 회차 납입은 계좌 개설일에 할 거예요',
+    '예금 개설하는 날 말고, 적금 가입 당일에 첫 회차 40만원을 입금하고 매월 그 날에 넣을게요.',
+    '가입한 날 처음 15만 원 부어 두고 다음 달부터 같은 날 자동이체할 예정입니다.',
+    '첫 납입은 가입하는 날 바로 하고 나머지는 매달 같은 일자에 낼 거예요.',
+    '적금 가입일에 첫 70만원을 넣고 그 뒤로도 같은 날짜에 납입하려고요.',
 )
 
 NOT_OPENING_DAY = (
@@ -22,6 +26,9 @@ NOT_OPENING_DAY = (
     '첫 입금은 계약일 이후 첫 월급날에 합니다',
     '첫 납입은 가입일이 아니에요',
     '가입일에 상담만 받고 납입은 나중에 정할게요',
+    '가입일에는 넣지 않고 다음 달부터 낼게요.',
+    '가입일에 첫 납입하지 않고 한 달 뒤에 시작해요.',
+    '가입일에 첫 30만 원을 넣지 말고 다음 달부터 시작할게요.',
 )
 
 
@@ -46,6 +53,13 @@ def test_quoted_opening_day_timing_resolves():
     assert quote_value('가입한 날 바로 첫 회 납입', 'contribution_timing', (source,)) == 'beginning'
     with pytest.raises(Blocked):
         quote_value('가입한 날 바로 첫 회 납입', 'contribution_timing', (source + ', 아니면 월말',))
+
+
+def test_quoted_clause_keeps_verb_ending():
+    from agent.node_agents.fund_agent.runtime.selection import payment_timing
+    assert payment_timing('가입일에 첫 80만 원을 넣고') == 'beginning'
+    assert payment_timing('가입일에 첫 80만 원을 넣고 매달 말일에도') is None
+    assert set(payment_timing_quotes('가입 당일 첫 납입하고 이후엔 매달 말일에 넣어요')) == {'beginning', 'end'}
 
 
 def candidate_request(text):

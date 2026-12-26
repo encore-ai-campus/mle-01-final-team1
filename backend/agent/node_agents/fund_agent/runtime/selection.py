@@ -31,8 +31,15 @@ _REFUND_TOOLS = {'estimate_savings_termination', 'calculate_early_termination'}
 
 # Paying the first instalment on the day the account opens means every instalment
 # is deposited at the start of its month (the first one earns the full term).
-_OPENING_DAY = r'(?:가입|계약|개설|개시)\s*(?:일|당일|날|한\s*날|하는\s*날|한\s*당일)'
-_FIRST_PAYMENT = r'첫\s*(?:회차?\s*)?(?:납입|입금|불입)'
+_OPENING_DAY = r'(?:가입|계약|개설|개시)\s*(?:일|당일|날|(?:하는|한)\s*(?:날|당일))'
+# 첫 [회차] [납입금] [50만 원][을] 넣/납입… — only an amount may sit between "첫" and the verb,
+# and a negated verb (넣지 않고, 납입하지 말고) is not a payment.
+_FIRST_PAYMENT = (
+    r'(?:첫|처음|최초)\s*(?:회차?|번째)?\s*(?:납입금|납입액|입금액)?\s*'
+    rf'(?:(?:{MONEY})\s*(?:을|를|은|는|씩)?\s*)?'
+    r'(?:납입|입금|불입|적립|넣|붓|부어)'
+    r'(?!\s*(?:하)?지\s*(?:않|말|못|마))'
+)
 _PAYMENT_TIMING = re.compile(
     r'(?<![\w])(?:'
     r'(?:매\s*월|매\s*달|월)\s*(?:의\s*)?(?P<when>초|1\s*일|첫\s*날|말일|말|마지막\s*날)'
@@ -56,9 +63,13 @@ _NO_NET_REQUEST = re.compile(
 
 
 def payment_timing(phrase):
-    match = _PAYMENT_TIMING.fullmatch(phrase.strip())
+    phrase = phrase.strip()
+    match = _PAYMENT_TIMING.fullmatch(phrase)
     if not match:
-        return None
+        # A quoted opening-day clause may keep its verb ending (넣고, 납입할게요).
+        match = _PAYMENT_TIMING.match(phrase)
+        if not (match and match['opening'] and re.fullmatch(r'[가-힣]{0,6}', phrase[match.end():])):
+            return None
     if match['opening']:
         return 'beginning'
     moment = re.sub(r'\s+', '', match['when'])
