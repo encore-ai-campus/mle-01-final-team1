@@ -20,7 +20,9 @@ def holding_fields(text):
 
 class UnknownIsNotCorrection(unittest.TestCase):
     def test_admitting_an_unknown_keeps_the_holding(self):
-        for tail in ('해지 환급금은 아직 확인하지 못했어요.', '정확한 우대조건은 기억하지 못해요.'):
+        for tail in ('해지 환급금은 아직 확인하지 못했어요.', '정확한 우대조건은 기억하지 못해요.',
+                     '해지하면 받을 금액은 아직 모르겠어요.', '환급액은 확인 안 했어요.',
+                     '우대금리 충족 여부는 아직 확인 못 했어요.'):
             with self.subTest(tail=tail):
                 fields = holding_fields(HOLDING + tail)
                 self.assertEqual(fields['monthly_contribution_krw'], 200000)
@@ -29,7 +31,8 @@ class UnknownIsNotCorrection(unittest.TestCase):
 
     def test_negation_beside_a_figure_still_withholds(self):
         for tail in ('사실 20만 원이 아니라 25만 원이에요.', '5만 원은 납입하지 않았어요.',
-                     '10개월째가 아니라 8개월째예요.'):
+                     '10개월째가 아니라 8개월째예요.', '앗 제가 잘못 말했어요, 매달 25만 원이에요.',
+                     '정정할게요. 약정금리는 연 3.1%예요.', '방금 적은 금리가 틀렸어요. 연 3.1%예요.'):
             with self.subTest(tail=tail):
                 self.assertEqual(extract_registry(HOLDING + tail, 'turn_a'), {})
 

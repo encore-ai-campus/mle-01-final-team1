@@ -15,7 +15,8 @@ from agent.consultation.reported_contracts import has_existing_statement, existi
 
 LABEL = r'(?:[가-힣]{0,4}(?:여행|독립|이사|결혼|주거|전세|비상금|학비|교육|자동차|차량|유학|은퇴)|[가-힣A-Za-z]{1,12}(?=\s*(?:자금|비용|목표)))'
 SYNTHETIC = {'추가 질문에 대한 답변입니다.', '추가 질문에 답변했습니다.', '추가 답변'}
-REVISION = r'아니라|아닌데|정정|수정|바꾸|취소|말고|만약|가정하면|가입한다면|가입할\s*예정'
+# A self-correction ("잘못 말했어요", "금액이 틀렸어요") revises a stated figure; it is never an unknown.
+REVISION = r'아니라|아닌데|정정|수정|바꾸|취소|말고|만약|가정하면|가입한다면|가입할\s*예정|잘못\s*(?:말|적|썼|입력|알려|얘기)|틀렸'
 NEGATION = r'하지\s*않|하지\s*못'
 CORRECTION = REVISION + '|' + NEGATION
 FIGURE = rf'{MONEY}|{DURATION}|\d+(?:\.\d+)?\s*%'
