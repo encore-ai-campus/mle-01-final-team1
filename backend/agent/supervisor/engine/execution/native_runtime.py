@@ -129,6 +129,12 @@ def _requirements(selection, template):
                  for r in requirements(template.id, selection.quote))
 
 
+def _diagnostic_code(exc, code_type):
+    """A fixed contract code from `code_type`, else only the exception type name."""
+    code = str(exc) if isinstance(exc, code_type) else ''
+    return code if re.fullmatch(r'[A-Z][A-Z0-9_]{2,63}(?::[A-Z][A-Z0-9_]{2,63})?', code) else type(exc).__name__
+
+
 def choose(supervisor, source, question, rule_id, *, busy, continuing, fast, scenario_aware=False):
     """Return a semantic proposal, or None to retain the native controller."""
     from agent.supervisor.planning.tasks.info_catalog import INFO, verify_info
@@ -257,9 +263,8 @@ def choose(supervisor, source, question, rule_id, *, busy, continuing, fast, sce
         return chosen
     except Exception as exc:
         code = str(exc) if isinstance(exc, ContractError) else type(exc).__name__
-        # Contract codes are fixed identifiers; anything else is reduced to its type.
-        error_code = code if re.fullmatch(r'[A-Z][A-Z0-9_]{2,63}', code) else type(exc).__name__
-        supervisor._note('SEMANTIC_SELECTION_FAILED', error_type=type(exc).__name__, error_code=error_code)
+        supervisor._note('SEMANTIC_SELECTION_FAILED', error_type=type(exc).__name__,
+                         error_code=_diagnostic_code(exc, ContractError))
         # No keyword or free-plan downgrade after a failed model contract.
         # The parent graph owns the safe fallback.
         from agent.supervisor.engine.contracts import SupervisorContractError
@@ -597,8 +602,9 @@ def enter(supervisor, source, question, selection):
             if update_resume_context(context, selection, source):
                 work['source']['consultation_context']=context
                 work['prepared_context_verified']=True
-    except SupervisorContractError:
-        supervisor._note('LOCKED_TEMPLATE_BLOCKED', template_ids=selection.request['template_ids'])
+    except SupervisorContractError as exc:
+        supervisor._note('LOCKED_TEMPLATE_BLOCKED', template_ids=selection.request['template_ids'],
+                         error_code=_diagnostic_code(exc, SupervisorContractError))
         raise
     except (ValueError, TypeError, KeyError) as exc:
         supervisor._note('LOCKED_TEMPLATE_BLOCKED', template_ids=selection.request['template_ids'], error_type=type(exc).__name__,

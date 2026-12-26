@@ -53,3 +53,13 @@ def test_normalized_relation_label_is_noted():
         native_runtime.choose(supervisor, source, '질문', 'general', busy=False, continuing=False, fast=None)
     note, = [n for n in budget.report()['diagnostics'] if n['code'] == 'CONTINUITY_RELATION_NORMALIZED']
     assert (note['original'], note['repaired']) == ('continue', 'new')
+
+
+def test_locked_template_codes_keep_fixed_identifiers_only():
+    code = native_runtime._diagnostic_code
+    assert code(SupervisorContractError('LOCKED_SCOPED_NATIVE_BINDING_UNAVAILABLE'), SupervisorContractError) \
+        == 'LOCKED_SCOPED_NATIVE_BINDING_UNAVAILABLE'
+    assert code(SupervisorContractError('DECISION_SELECTION_REJECTED:INVALID_ROUTE'), SupervisorContractError) \
+        == 'DECISION_SELECTION_REJECTED:INVALID_ROUTE'
+    assert code(SupervisorContractError('월 50만 원 질문'), SupervisorContractError) == 'SupervisorContractError'
+    assert code(ValueError('BAD_VALUE'), SupervisorContractError) == 'ValueError'
