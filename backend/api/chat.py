@@ -16,6 +16,7 @@ from agent.graph.execution_policy import ExecutionBudget
 from agent.graph.runtime import invoke_consultation
 from agent.nodes.input_guard import INPUT_GUARDRAIL_POLICY_VERSION, input_safety_violation, is_unsupported_loan_search
 from agent.nodes.nemo_guard import check_nemo_guardrail
+from agent.nodes.input_redaction import mask_consultation_request, mask_sensitive_input
 from agent.nodes.output_guard import (
     OUTPUT_GUARDRAIL_POLICY_VERSION,
     has_outcome_guarantee,
@@ -176,16 +177,24 @@ def response_envelope(result,budget,*,guardrail_code=None):
     if origin:execution['clarification_origin']=origin
     return {'consultation_id':result.get('consultation_id'),'status':status,'error_code':error_code,'response':as_jsonable(response),'final_advice':as_jsonable(advice),'post_response':{'answer':response['answer']},'pending_input':as_jsonable(pending),'basic_profile_changes':as_jsonable(_changes(result,'basic_profile_changes')) if status=='waiting_for_user' else [],'financial_profile_changes':as_jsonable(_changes(result,'financial_profile_changes')) if status=='waiting_for_user' else [],'execution':execution}
 
+def _redact_request(body):
+    try:
+        return mask_consultation_request(body)
+    except Exception:
+        logger.warning('Consultation input redaction failed')
+        raise HTTPException(503, '상담 요청을 안전하게 처리하지 못했어요. 잠시 후 다시 시도해 주세요.') from None
+
+
 @router.post('')
 def chat(body:ChatRequest,current_user=Depends(get_current_user)):
-    return _chat_impl(body,current_user)
+    return _chat_impl(_redact_request(body),current_user)
 
 
 @router.post('/stream')
 async def chat_stream(body:ChatRequest,current_user=Depends(get_current_user)):
     # Validate the authenticated owner before streaming headers are sent.
     _owner(current_user)
-    return stream_chat(body,current_user,_chat_impl)
+    return stream_chat(_redact_request(body),current_user,_chat_impl)
 
 
 @trace_api
@@ -264,7 +273,7 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                 # consult_only resumes the same original question without a DB write.
 
                 # 클라이언트 메시지 대신 서버에 보관된 원래 질문 사용
-                question = session.input_confirmation['original_question']
+                question = mask_sensitive_input(session.input_confirmation['original_question'])
                 selected_basis = session.input_confirmation.get('_income_basis') or body.income_basis
                 reported_income = session.input_confirmation.get('fields', {}).get('reported_monthly_income_krw')
                 if selected_basis in ('net', 'gross') and type(reported_income) is int:
