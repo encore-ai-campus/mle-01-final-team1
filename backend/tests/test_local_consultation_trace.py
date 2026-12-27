@@ -240,6 +240,60 @@ class LocalTraceTests(unittest.TestCase):
             self.assertNotEqual('case-one-unique' in text, 'case-two-unique' in text)
         self.assertFalse(tr._RUNS)
 
+    def test_summary_shows_fund_issue_field_and_machine_error_type_only(self):
+        raw = {'data': {
+            'calculations': [{'tool': 'calculate_savings_maturity', 'status': 'needs_input', 'alias': 'my_private_alias',
+                              'issues': [{'field': 'interest_type', 'reason': 'literal_error', 'source': 'input'},
+                                         {'field': 'goals.0.term_months', 'reason': 'int_parsing', 'source': 'input'},
+                                         {'field': 'required_tool:calculate_savings_maturity', 'reason': 'FUND_NO_VALID_TOOL_CALL', 'source': 'supervisor'}]}],
+            'missing_requirements': [
+                # Free-text reasons, user values and unknown argument paths stay redacted.
+                {'field': 'monthly_contribution_krw', 'reason': '월 납입액 777777원을 다시 확인해 주세요.', 'source': 'input'},
+                {'field': 'profile.private_note_hong', 'reason': 'Please confirm the amount', 'source': 'free text 010'},
+                {'field': '500000', 'reason': 'missing', 'source': 'product', 'quote': '50만 원'},
+            ]},
+            'needed_fields': ['interest_type', 'contribution_timing', 'user text 777777']}
+        projected, _ = tr._project(raw, 'summary')
+        issues = projected['data']['calculations']['items'][0]['issues']['items']
+        self.assertEqual([(i['field'], i['reason'], i['source']) for i in issues],
+                         [('interest_type', 'literal_error', 'input'), ('goals.0.term_months', 'int_parsing', 'input'),
+                          ('required_tool:calculate_savings_maturity', 'FUND_NO_VALID_TOOL_CALL', 'supervisor')])
+        rows = projected['data']['missing_requirements']['items']
+        self.assertEqual(rows[0]['field'], 'monthly_contribution_krw')
+        self.assertEqual(rows[0]['reason'], {'type': 'text', 'chars': len('월 납입액 777777원을 다시 확인해 주세요.')})
+        self.assertEqual(rows[1]['field'], {'type': 'text', 'chars': len('profile.private_note_hong')})
+        self.assertEqual(rows[1]['reason'], {'type': 'text', 'chars': len('Please confirm the amount')})
+        self.assertEqual(rows[1]['source'], {'type': 'text', 'chars': len('free text 010')})
+        self.assertEqual((rows[2]['field'], rows[2]['reason'], rows[2]['source']), ({'type': 'text', 'chars': 6}, 'missing', 'product'))
+        self.assertEqual(projected['needed_fields']['known_fields'], ['interest_type', 'contribution_timing'])
+        text = json.dumps(projected, ensure_ascii=False)
+        for private in ('777777', '확인해', 'private_note', 'Please', 'free text', '500000', '50만', 'my_private_alias'):
+            self.assertNotIn(private, text)
+
+    def test_issue_field_vocabulary_covers_registered_fund_arguments(self):
+        from typing import get_args
+        from agent.node_agents.fund_agent.tools import discover_tools
+        names, seen = set(), set()
+        def walk(model):
+            if model in seen:
+                return
+            seen.add(model)
+            for name, info in model.model_fields.items():
+                names.add(name)
+                for a in (info.annotation, *get_args(info.annotation)):
+                    for b in (a, *get_args(a)):
+                        if isinstance(b, type) and hasattr(b, 'model_fields'):
+                            walk(b)
+        for spec in discover_tools().values():
+            walk(spec.schema)
+        self.assertEqual(names - tr._TOOL_ARGS, set())
+
+    def test_issue_tokens_are_not_exposed_outside_issue_rows(self):
+        projected, _ = tr._project({'review_results': [{'field': 'interest_type', 'reason': 'literal_error'}],
+                                    'feedback': {'reason': 'literal_error'}}, 'summary')
+        self.assertNotIn('literal_error', json.dumps(projected))
+        self.assertNotIn('interest_type', json.dumps(projected))
+
 
 if __name__ == '__main__':
     unittest.main()

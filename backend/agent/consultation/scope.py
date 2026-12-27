@@ -15,11 +15,39 @@ from agent.consultation.reported_contracts import has_existing_statement, existi
 
 LABEL = r'(?:[가-힣]{0,4}(?:여행|독립|이사|결혼|주거|전세|비상금|학비|교육|자동차|차량|유학|은퇴)|[가-힣A-Za-z]{1,12}(?=\s*(?:자금|비용|목표)))'
 SYNTHETIC = {'추가 질문에 대한 답변입니다.', '추가 질문에 답변했습니다.', '추가 답변'}
-CORRECTION = r'아니라|아닌데|정정|수정|바꾸|취소|말고|하지\s*않|하지\s*못|만약|가정하면|가입한다면|가입할\s*예정'
+# A self-correction ("잘못 말했어요", "금액이 틀렸어요") revises a stated figure; it is never an unknown.
+REVISION = r'아니라|아닌데|정정|수정|바꾸|취소|말고|만약|가정하면|가입한다면|가입할\s*예정|잘못\s*(?:말|적|썼|입력|알려|얘기)|틀렸'
+NEGATION = r'하지\s*않|하지\s*못'
+CORRECTION = REVISION + '|' + NEGATION
+FIGURE = rf'{MONEY}|{DURATION}|\d+(?:\.\d+)?\s*%'
+# Income directly labels the amount that follows; savings or assets never match.
+INCOME_LABEL = r'(?:실수령(?:액)?|월급|급여|연봉|소득|수입|보수)\s*(?:은|는|이|가|:)?\s*(?:약|대략|평균)?\s*$'
+
+
+def _ambiguous_statement(text):
+    # A bare negation only revises a stated figure when its own sentence carries one.
+    # "환급금은 아직 확인하지 못했어요" admits an unknown; it corrects nothing.
+    if re.search(REVISION, text):
+        return True
+    return any(re.search(NEGATION, s) and re.search(FIGURE, s)
+               for s in re.split(r'[.!?](?!\d)|\n', text))
 ROADMAP_MARKER = '[principal_roadmap]'
 KEEP_MARKER = '[reported_keep_projection]'
 SWITCH_MARKER = '[reported_switch_projection]'
+# A kept contract's principal: paid so far and at maturity, from the user's quotes.
+EXISTING_MARKER = '[reported_existing_principal]'
 CANDIDATE_MARKER = '[independent_candidate_maturity]'
+# The savings recommendation's own principal step: the user's monthly amount x period.
+SAVINGS_PRINCIPAL_OBJECTIVE = '사용자가 제시한 월 납입 예정액과 기간으로 총 납입 원금을 계산. '
+# A deposit recommendation's principal step: the amount to deposit, with or
+# without an emergency reserve the user asked to keep out of it.
+DEPOSIT_PRINCIPAL_OBJECTIVE = '예치 원금 확인. 비상금 및 전체 보유자금은 미확인이면 추정하지 않음. '
+DEPOSIT_RESERVE_PRINCIPAL_OBJECTIVE = '예치 원금 및 사용자가 지정한 비상금 분리액을 계산. '
+PRINCIPAL_STEP_TOOLS = (
+    (SAVINGS_PRINCIPAL_OBJECTIVE, 'calculate_savings_principal'),
+    (DEPOSIT_PRINCIPAL_OBJECTIVE, 'calculate_deposit_allocation'),
+    (DEPOSIT_RESERVE_PRINCIPAL_OBJECTIVE, 'calculate_deposit_allocation'),
+)
 TASK_PREFIX = 'intake__'
 
 
@@ -46,7 +74,7 @@ def extract_registry(text, turn_id):
     # Explicit keep constraints are not a correction to a stated contribution.
     # Mask only these phrases for the ambiguity guard; keep the original text for parsing.
     guard_text=re.sub(r'(?:해지|납입액\s*(?:을|를)?\s*변경|납입금액\s*(?:을|를)?\s*변경|납입액\s*(?:을|를)?\s*바꾸)(?:하지\s*않|하지\s*못|지\s*않|지\s*말|하지\s*말)[^,.!?\n]{0,30}(?=[,.!?\n]|$)', '', mask_kept_contract(text))
-    if re.search(CORRECTION,guard_text):return {}
+    if _ambiguous_statement(guard_text):return {}
     facts={};goals=[];holding=None
     # Separate a monthly budget, each goal's deadline, and each goal's amount.
     patterns=(
@@ -183,7 +211,7 @@ def contract_inputs(text, turn_id):
         quote = row['quote']
         if text.count(quote) > 1:
             # Include the grammatical role in the proof when two periods coincide.
-            role = {'contract_elapsed_months': r'{}\s*(?:째|경과)',
+            role = {'contract_elapsed_months': r'{}\s*(?:째|경과|지났|(?:동안|간)(?=[^.,!?\n]{{0,24}}(?:납입|넣|부었|붓|부어|적립|모았|모였)))',
                     'horizon_months': r'(?:앞으로|향후)\s*{}\s*(?:뒤|후|동안)',
                     'contract_term_months': r'{}\s*짜리'}.get(key)
             match = role and re.search(role.format(re.escape(quote)), text)
@@ -199,6 +227,7 @@ def derived_comparison_inputs(state, question):
     Both follow from quoted contract terms (monthly x elapsed, term - elapsed),
     so asking for them again adds nothing. Withheld when the message also carries
     an amount the registry could not place: it may be a different paid principal.
+    An amount labelled as income ("월 실수령액은 290만 원") cannot be one.
     """
     registry = registry_for(state)
     holding = registry.get('reported_holding') or {}
@@ -207,7 +236,8 @@ def derived_comparison_inputs(state, question):
         return {}
     facts = registry['facts']
     placed = {row.get('quote') for row in facts.values()}
-    if any(m[0] not in placed for m in re.finditer(MONEY, question)):
+    if any(m[0] not in placed and not re.search(INCOME_LABEL, question[max(0, m.start() - 16):m.start()])
+           for m in re.finditer(MONEY, question)):
         return {}
     out = {}
     if 'principal_krw' not in fields and fields.get('paid_principal_estimate_krw') in facts:
@@ -390,6 +420,97 @@ def trusted_roadmap_call(request, calls):
     return expected is not None and calls == expected
 
 
+GOAL_ALLOCATION = 'goal_allocation_fixed_monthly'
+_ROADMAP_KEYS = ['roadmap:monthly_budget_krw', 'roadmap:initial_assets_krw']
+
+
+def verify_goal_allocation(fact):
+    """Re-derive a goal's fixed monthly tranche from the stated rows it carries.
+
+    The rows are the user's own goals (amount, deadline), monthly budget and
+    initial assets, in registry order; allocate_goals over exactly those must
+    give this goal (entity_ref) the same level amount. Nothing else is accepted.
+    """
+    from agent.supervisor.planning.allocation import allocate_goals
+    if not isinstance(fact, dict) or fact.get('source') != 'derived' or fact.get('derivation') != GOAL_ALLOCATION:
+        return False
+    keys, rows = fact.get('derived_from'), fact.get('derived_inputs')
+    if (not isinstance(keys, list) or not isinstance(rows, dict) or keys[:2] != _ROADMAP_KEYS
+            or len(keys) != len(set(keys)) or set(rows) != set(keys) or len(keys) % 2 or not 2 <= len(keys) // 2 - 1 <= 6):
+        return False
+    if not all(isinstance(r, dict) and r.get('source') == 'user_reported' and type(r.get('value')) is int for r in rows.values()):
+        return False
+    budget, initial = (rows[k]['value'] for k in _ROADMAP_KEYS)
+    if not (0 < budget <= MONEY_MAX and 0 <= initial <= MONEY_MAX):
+        return False
+    goals = []
+    for amount_key, term_key in zip(keys[2::2], keys[3::2]):
+        entity = amount_key.removesuffix(':target_amount_krw')
+        amount, term = rows[amount_key]['value'], rows[term_key]['value']
+        if (not entity.startswith('goal_') or amount_key != entity + ':target_amount_krw' or term_key != entity + ':term_months'
+                or rows[amount_key].get('entity_ref') != entity or rows[term_key].get('entity_ref') != entity
+                or not 0 < amount <= MONEY_MAX or not 0 < term <= MAX_MONTHS):
+            return False
+        goals.append({'label': entity, 'amount_krw': amount, 'term_months': term})
+    plan = allocate_goals(goals, budget, initial)
+    row = [r for r in (plan or {}).get('goals', []) if r['label'] == fact.get('entity_ref')]
+    return len(row) == 1 and type(fact.get('value')) is int and 0 < fact['value'] == row[0]['base_fixed_krw']
+
+
+def goal_allocation_inputs(reg, task):
+    """A goal candidate's own inputs: the fixed monthly tranche the roadmap gives it.
+
+    The template objective names its goal (label, target, deadline, tranche;
+    see allocation.goal_scope). That is only a claim: the allocation is
+    recomputed from the registry's stated goals, budget and initial assets, and
+    the goal is bound by identity (label, amount and deadline all equal, exactly
+    one), never by position. The tranche is derived (re-checked by
+    verify_goal_allocation); the deadline and target stay the user's own rows.
+    """
+    from agent.supervisor.planning.allocation import allocate_goals, parse_goal_scope
+    if (task.get('agent') != 'fund' or task.get('scenario_id') is not None or not task.get('candidate_source_task_id')
+            or not isinstance(task.get('candidate_scope'), dict) or not roadmap_ready(reg, allow_initial_assets=True)):
+        return {}
+    stated = parse_goal_scope(task.get('objective'))
+    if stated is None:
+        return {}
+    goals = reg['goals']
+    owners = [g for g in goals if g['label'] == stated['label'] and _value(reg, g['amount_ref']) == stated['target_krw']
+              and _value(reg, g['term_ref']) == stated['term_months']]
+    plan = allocate_goals([{'label': g['goal_ref'], 'amount_krw': _value(reg, g['amount_ref']),
+                            'term_months': _value(reg, g['term_ref'])} for g in goals],
+                          _value(reg, 'roadmap:monthly_budget_krw'), _value(reg, 'roadmap:initial_assets_krw'))
+    if len(owners) != 1 or not plan:
+        return {}
+    goal = owners[0]
+    row = next(r for r in plan['goals'] if r['label'] == goal['goal_ref'])
+    if (row['base_fixed_krw'] <= 0 or row['base_fixed_krw'] != stated['base_fixed_krw']
+            or row['initial_allocated_krw'] != stated['initial_allocated_krw']):
+        return {}
+    keys = _ROADMAP_KEYS + [k for g in goals for k in (g['amount_ref'], g['term_ref'])]
+    fact = {'value': row['base_fixed_krw'], 'source': 'derived', 'derivation': GOAL_ALLOCATION,
+            'derived_from': keys, 'derived_inputs': {k: deepcopy(reg['facts'][k]) for k in keys},
+            'source_turn_id': reg['facts']['roadmap:monthly_budget_krw'].get('source_turn_id'),
+            'entity_ref': goal['goal_ref'], 'unit': 'KRW/month', 'verification': 'derived'}
+    if not verify_goal_allocation(fact):
+        return {}
+    return {'monthly_contribution_krw': fact, 'term_months': deepcopy(reg['facts'][goal['term_ref']]),
+            'target_amount_krw': deepcopy(reg['facts'][goal['amount_ref']])}
+
+
+def isolated_candidate_quotes(inputs, texts):
+    """An isolated goal candidate keeps only the user's payment-timing phrases.
+
+    They state no amount or period of another goal; the same shared recognizer
+    reads them again downstream. Any other isolated candidate gets no quote.
+    """
+    fact = (inputs or {}).get('monthly_contribution_krw')
+    if not isinstance(fact, dict) or fact.get('derivation') != GOAL_ALLOCATION:
+        return []
+    from agent.node_agents.fund_agent.runtime.selection import payment_timing_quotes
+    return list(dict.fromkeys(q for t in texts or () if isinstance(t, str) for q in payment_timing_quotes(t).values()))
+
+
 def project_inputs(state, task, legacy):
     """Do not pass existing-contract duration or full budget as a candidate's term/amount."""
     out=deepcopy(legacy);reg=registry_for(state)
@@ -400,11 +521,14 @@ def project_inputs(state, task, legacy):
         if 'deposit_total_krw' in out and 'emergency_reserve_krw' in out and 'deposit_principal_krw' not in out:
             derive_deposit({'guided_kind':'deposit','facts':out},state.get('turn_id'))
     if not reg:return out
-    if reg.get('goals'):
-        out.pop('term_months',None)
-        if task.get('candidate_source_task_id'):out.pop('monthly_contribution_krw',None)
     holding=reg.get('reported_holding')
     new=(reg.get('facts') or {}).get('new_savings:monthly_contribution_krw')
+    if reg.get('goals'):
+        out.pop('term_months',None)
+        if task.get('candidate_source_task_id'):
+            out.pop('monthly_contribution_krw',None)
+            # The candidate's own goal: its fixed tranche, deadline and target only.
+            if not (holding or reg.get('reported_savings_present') or new):out.update(goal_allocation_inputs(reg,task))
     if (task.get('task_id')=='new_search' or task.get('candidate_source_task_id')=='new_search') and not task.get('scenario_id') and new and not reg.get('goals'):
         for key in ('monthly_contribution_krw','term_months','annual_rate_pct','principal_krw','contract_term_months','elapsed_months','remaining_months'):
             out.pop(key,None)
@@ -431,7 +555,7 @@ def project_inputs(state, task, legacy):
         if task.get('objective','').startswith(ROADMAP_MARKER) and task.get('scenario_id') is None:
             out={'scoped_registry':{'schema_version':1,'goals':deepcopy(reg.get('goals',[])),
                   'facts':{k:deepcopy(v) for k,v in reg['facts'].items() if k.startswith(('goal_','roadmap:'))}}}
-        elif task.get('objective','').startswith((KEEP_MARKER,SWITCH_MARKER)) and holding:
+        elif task.get('objective','').startswith((KEEP_MARKER,SWITCH_MARKER,EXISTING_MARKER)) and holding:
             out={'scoped_registry':{'schema_version':1,'reported_holding':deepcopy(holding),
                     'facts':{k:deepcopy(v) for k,v in reg['facts'].items() if k in holding['fields'].values() or k in {'comparison:horizon_months','comparison:assumed_early_termination_rate_pct'}}}}
     return out
@@ -509,6 +633,52 @@ def add_independent_work(plan,state,scenario,validate):
     return result,accepted
 
 
+def _housing_gap_call(inputs):
+    """Deposit minus own funds, both quoted by the user in this consultation.
+
+    Simple arithmetic through the registered Fund tool; never a loan limit.
+    Anything else (only a stated loan amount, unquoted values) keeps the
+    ordinary Fund path.
+    """
+    keys = ('jeonse_deposit_krw', 'own_funds_krw')
+    for key in keys:
+        row = inputs.get(key) or {}
+        if (row.get('source') != 'user_reported' or not row.get('source_turn_id')
+                or not isinstance(row.get('quote'), str) or type(row.get('value')) is not int
+                or _money(row['quote']) != row['value']):
+            return None
+    return [{'name': 'calculate_housing_funding_gap', 'alias': 'funding_gap',
+             'arguments': {key: {'ref': f'consultation.{key}.value'} for key in keys}}]
+
+
+def _reported_principal_call(inputs, parsed=None):
+    """Principal of the user's own monthly amount and period, both quoted this consultation."""
+    keys = ('monthly_contribution_krw','term_months')
+    for key, parser in zip(keys, (_money,_months)):
+        row = inputs.get(key) or {}
+        if (row.get('source') != 'user_reported' or not row.get('source_turn_id')
+                or not isinstance(row.get('quote'), str) or type(row.get('value')) is not int
+                or parser(row['quote']) != row['value']
+                or (parsed and key in parsed and parsed[key]['value'] != row['value'])):
+            return None
+    return [{'name':'calculate_savings_principal','alias':'principal',
+             'arguments':{key:{'ref':f'consultation.{key}.value'} for key in keys}}]
+
+
+def principal_step_tool(request):
+    """The one tool a recommendation's principal step owns, or None.
+
+    Interest and maturity belong to the candidate calculations, so this step's
+    result is only the stated principal (monthly x period, or the deposit
+    amount net of a stated reserve).
+    """
+    if (request.get('task_id') != 'principal_check' or request.get('scenario_id')
+            or request.get('candidate_scope')):
+        return None
+    objective = str(request.get('objective') or '')
+    return next((tool for prefix, tool in PRINCIPAL_STEP_TOOLS if objective.startswith(prefix)), None)
+
+
 def deterministic_calls(request):
     """Produce normal validated ToolManager calls from the server-owned scoped projection.
 
@@ -524,16 +694,15 @@ def deterministic_calls(request):
         # inputs below still carry their own quotes and turns.
         compiled = (not parsed and str(request.get('objective') or '').startswith('적금 원금 계산.'))
         if compiled or (parsed and parsed[0] == 'savings_principal'):
-            keys = ('monthly_contribution_krw','term_months')
-            for key, parser in zip(keys, (_money,_months)):
-                row = inputs.get(key) or {}
-                if (row.get('source') != 'user_reported' or not row.get('source_turn_id')
-                        or not isinstance(row.get('quote'), str) or type(row.get('value')) is not int
-                        or parser(row['quote']) != row['value']
-                        or (parsed and key in parsed[1] and parsed[1][key]['value'] != row['value'])):
-                    return None
-            return [{'name':'calculate_savings_principal','alias':'principal',
-                     'arguments':{key:{'ref':f'consultation.{key}.value'} for key in keys}}]
+            return _reported_principal_call(inputs, parsed[1] if parsed else {})
+    if (request.get('task_id') == 'principal_check' and not request.get('scenario_id')
+            and not request.get('candidate_scope')
+            and str(request.get('objective') or '').startswith(SAVINGS_PRINCIPAL_OBJECTIVE)):
+        # Interest belongs to the candidate calculation; this step is only the
+        # stated monthly amount x period, so no model choice can add a rate.
+        return _reported_principal_call(request.get('consultation_inputs') or {})
+    if request.get('task_id') == 'loan_need' and not request.get('scenario_id') and not request.get('candidate_scope'):
+        return _housing_gap_call(request.get('consultation_inputs') or {})
     if not request.get('task_id','').startswith(TASK_PREFIX) or request.get('candidate_scope'):return None
     r=(request.get('consultation_inputs') or {}).get('scoped_registry') or {}; facts=r.get('facts') or {}; objective=request.get('objective','')
     def q(ref):return {'quote':facts[ref]['quote']}
@@ -544,6 +713,16 @@ def deterministic_calls(request):
     if objective.startswith(ROADMAP_MARKER) and request.get('scenario_id') is None and roadmap_ready(r):
         args={'monthly_budget_krw':q('roadmap:monthly_budget_krw'),'goals':[{'goal_ref':g['goal_ref'],'target_amount_krw':q(g['amount_ref']),'term_months':q(g['term_ref'])} for g in r['goals']]}
         return [{'name':'allocate_goal_schedule','alias':'goal_schedule','arguments':args}]
+    if objective.startswith(EXISTING_MARKER) and request.get('scenario_id') is None and r.get('reported_holding'):
+        # Two interest-free principals of the unchanged contract: paid so far
+        # (monthly x elapsed) and at maturity (monthly x full term).
+        fields=r['reported_holding']['fields']
+        if not all(fields.get(k) in facts for k in ('monthly_contribution_krw','elapsed_months','contract_term_months')):return None
+        monthly=q(fields['monthly_contribution_krw'])
+        return [{'name':'calculate_savings_principal','alias':'existing_paid_principal',
+                 'arguments':{'monthly_contribution_krw':monthly,'term_months':q(fields['elapsed_months'])}},
+                {'name':'calculate_savings_principal','alias':'existing_total_principal',
+                 'arguments':{'monthly_contribution_krw':monthly,'term_months':q(fields['contract_term_months'])}}]
     if objective.startswith(KEEP_MARKER) and request.get('scenario_id') is not None and r.get('reported_holding'):
         fields=r['reported_holding']['fields'];args={'monthly_contribution_krw':q(fields['monthly_contribution_krw']),'term_months':q(fields['contract_term_months'])}
         calls=[{'name':'calculate_savings_principal','alias':'keep_principal','arguments':args}]
@@ -697,7 +876,7 @@ def completed_independent(state,marker,scenario_id=None,source_task_id=None):
         out=results.get(t['task_id']) or {}
         if (t.get('status')!='completed' or not t.get('run_id') or out.get('status')!='completed' or out.get('task_id')!=t['task_id']
             or out.get('run_id')!=t['run_id'] or out.get('plan_revision')!=plan.get('revision') or out.get('scenario_id')!=scenario_id):return False
-        required={ROADMAP_MARKER:{'allocate_goal_schedule'},KEEP_MARKER:{'calculate_savings_principal','calculate_savings_maturity'},CANDIDATE_MARKER:{'calculate_savings_maturity','calculate_deposit_maturity'}}.get(marker,set())
+        required={ROADMAP_MARKER:{'allocate_goal_schedule'},KEEP_MARKER:{'calculate_savings_principal','calculate_savings_maturity'},EXISTING_MARKER:{'calculate_savings_principal'},CANDIDATE_MARKER:{'calculate_savings_maturity','calculate_deposit_maturity'}}.get(marker,set())
         records=(out.get('data') or {}).get('calculations') or []
         if not any(isinstance(r,dict) and r.get('status')=='completed' and r.get('tool') in required and isinstance(r.get('data'),dict) and r['data'] and r.get('evidence_ref') in (out.get('evidence_refs') or []) for r in records):return False
     return True

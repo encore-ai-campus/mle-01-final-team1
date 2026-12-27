@@ -392,8 +392,12 @@ def _resolve_fund(resolved, out):
         comparison_fields = tuple(dict.fromkeys((*comparison_fields, *comparison_input_fields(r['tool']))))
         from .metric_display import explicit_feasibility_reason
         reason = explicit_feasibility_reason(r['data'], r['tool'], number)
+        # A strategy total names the calculations it sums (valued at its horizon).
+        positions = [x.get('position_id') for x in rows(e['inputs'].get('positions'))
+                     if isinstance(x, dict) and text(x.get('position_id'))] if r['tool'] == 'calculate_strategy_assets' else []
         resolved.add('M', p, internal={'tool':r['tool'],'inputs':{k:e['inputs'][k] for k in comparison_fields if k in e['inputs']},
-            'alias':alias,'provenance':_provenance(r,e), 'feasibility_reason': reason})
+            'alias':alias,'provenance':_provenance(r,e), 'feasibility_reason': reason,
+            **({'position_aliases': positions} if positions else {})})
     series_rows = rows(data.get('series'))
     series_ids = [s.get('series_id') for s in series_rows if isinstance(s,dict) and text(s.get('series_id'))]
     for s in series_rows:

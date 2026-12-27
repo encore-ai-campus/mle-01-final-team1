@@ -960,8 +960,12 @@ class SearchAgent:
         if any(not c.get('as_of') for c in items): warnings.append('SOURCE_AS_OF_UNAVAILABLE')
         if limit<spec.get('requested_limit',3): warnings.append('CANDIDATE_BUDGET_REDUCED')
         # A capped review is not proof of no match in the catalog; do not call LLM again.
-        pool_limited=any(w in warnings for w in ('REVIEW_POOL_LIMITED_TO_TOP_10','REVIEW_POOL_LIMITED','POLICY_DETAIL_BUDGET_EXHAUSTED','POLICY_REVIEW_POOL_LIMITED'))
-        incomplete_review=len(items)<limit and pool_limited
+        # 순위 상위 검토 예산까지 다 본 뒤 고른 후보가 슬롯보다 적은 것은 '조건에 맞는 후보가 적다'는
+        # 결과다. 하나도 못 골랐거나(없다고 단정 불가), 크기·상세 예산 때문에 예산만큼 검토하지 못한
+        # 경우만 검토 미완료로 본다.
+        ranked_cutoff=any(w in warnings for w in ('REVIEW_POOL_LIMITED_TO_TOP_10','REVIEW_POOL_LIMITED','POLICY_REVIEW_POOL_LIMITED'))
+        unreviewed=any(w in warnings for w in ('REVIEW_POOL_TRIMMED_FOR_SIZE','POLICY_DETAIL_BUDGET_EXHAUSTED'))
+        incomplete_review=len(items)<limit and (unreviewed or (ranked_cutoff and not items))
         if incomplete_review: warnings.append('REVIEW_POOL_EXHAUSTED')
         if self.domain=='product' and len(spec.get('product_types',[]))>1 and not spec.get('sort') and limit>=len(spec['product_types']) and set(spec['product_types'])-{c['product_type'] for c in items}:
             warnings.append('PRODUCT_TYPE_COVERAGE_INCOMPLETE')

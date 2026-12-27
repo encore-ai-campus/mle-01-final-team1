@@ -1,3 +1,30 @@
+import re
+
+
+def goal_scope(row):
+    """One goal's allocation, as written into its Fund objective (and candidate copies)."""
+    return (f'{row["label"]}: 목표 {row["target_krw"]}원, {row["term_months"]}개월, '
+            f'초기자금 배정 {row["initial_allocated_krw"]}원, 고정 월납입 {row["base_fixed_krw"]}원')
+
+
+_GOAL_SCOPE = re.compile(r'\((?P<label>[^():,]{1,80}): 목표 (?P<target>\d{1,16})원, (?P<term>\d{1,4})개월, '
+                         r'초기자금 배정 (?P<seed>\d{1,16})원, 고정 월납입 (?P<fixed>\d{1,16})원\)')
+
+
+def parse_goal_scope(objective):
+    """The goal_scope() a Fund objective names, exactly once; otherwise None.
+
+    Only an identity claim to re-check: the caller recomputes the allocation
+    from the user's stated goals and never trusts these numbers by themselves.
+    """
+    found = _GOAL_SCOPE.findall(objective) if isinstance(objective, str) else []
+    if len(found) != 1:
+        return None
+    label, target, term, seed, fixed = found[0]
+    return {'label': label, 'target_krw': int(target), 'term_months': int(term),
+            'initial_allocated_krw': int(seed), 'base_fixed_krw': int(fixed)}
+
+
 def allocate_goals(goals,budget,initial):
     """Principal-only feasible schedule, fixed base tranches plus distinct top-ups.
 

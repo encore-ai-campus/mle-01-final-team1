@@ -199,6 +199,75 @@ def candidate_terms(entry:dict,*,kind:str,rate_option_id:str|None=None,rate_basi
         'evidence_refs':refs,'included_effect_ids':effect_ids,'warnings':[*notes,*assumptions],'calculation_assumptions':assumptions,'value_kind':'assumed' if assumptions or kind=='loan' or rate_basis=='max_rate' or (entry.get('current_search') and (c.get('availability')!='active' or (c.get('eligibility') or {}).get('status')!='eligible')) else 'planned'}
 
 
+INTEREST_TYPES = {'단리':'simple','S':'simple','simple':'simple','복리':'compound','M':'compound','compound':'compound'}
+FACT_PRODUCT_NAMESPACES = {'savings':'fss:saving:','deposit':'fss:deposit:'}
+
+
+def fact_option_terms(entry:dict,*,kind:str,rate_option_id:str|None=None,**inputs) -> tuple[dict,dict]:
+    """One option of a verified catalogue `rate_options` fact (a facts lookup of a named
+    product), bound like candidate_terms: the option's disclosed base rate, term and
+    interest method, plus the user's amount/term/timing. The rate cannot be overridden.
+    """
+    from agent.node_agents.search.contracts import rate_option_evidence_matches
+    from .search_adapter import metric
+    f=entry['fact']; entity=f.get('entity_ref') if isinstance(f.get('entity_ref'),dict) else {}
+    product_id=entity.get('id') if entity.get('kind')=='product_id' else None
+    namespace=FACT_PRODUCT_NAMESPACES.get(kind)
+    if (f.get('field')!='rate_options' or f.get('source_kind')!='catalog' or f.get('status')!='verified'
+            or namespace is None or not isinstance(product_id,str) or not product_id.startswith(namespace)
+            or not isinstance(f.get('evidence_ref'),str) or f['evidence_ref'] not in entry['evidence_refs']
+            or not isinstance(f.get('value'),list)):
+        raise Blocked(['rate_options'],'검증된 단일 상품 금리 옵션 사실이 필요합니다.',source='product')
+    matches=[o for o in f['value'] if isinstance(o,dict) and o.get('rate_option_id')==rate_option_id]
+    if not isinstance(rate_option_id,str) or not rate_option_id.startswith(product_id+':') or len(matches)!=1:
+        raise Blocked(['rate_option_id'],'정확히 하나의 금리 옵션을 선택해야 합니다.',source='product')
+    o=matches[0]; disclosure=o.get('disclosure_id')
+    if (not isinstance(disclosure,str) or not rate_option_id.startswith(disclosure+':')
+            or disclosure.rpartition(':')[0]!=product_id):
+        raise Blocked(['disclosure_id'],'상품과 금리 옵션 공시 ID 불일치',source='product')
+    if o.get('base_rate_status') not in (None,'present','verified') or o.get('base_rate_basis') not in (None,'advertised_base_rate'):
+        raise Blocked(['base_rate'],'금리 결측/미검증 상태',source='product')
+    refs=entry['evidence_refs']
+    term,term_ref=metric(o.get('term_months'),'term_months','month',refs)
+    rate,rate_ref=metric(o.get('base_rate'),'base_rate','%/year',refs)
+    if not (rate_option_evidence_matches(term_ref,rate_option_id,'term_months')
+            and rate_option_evidence_matches(rate_ref,rate_option_id,'base_rate')):
+        raise Blocked(['rate_options'],'금리 옵션 근거 불일치',source='product')
+    allowed={'deposit':{'principal_krw','term_months'},'savings':{'monthly_contribution_krw','term_months','contribution_timing'}}[kind]
+    if set(inputs)-allowed: raise Blocked(['fact_option_terms'],'상품 금리/옵션을 외부 인자로 덮어쓸 수 없습니다.')
+    requested_term=inputs.pop('term_months',None)
+    if requested_term is not None and requested_term!=term:
+        raise Blocked(['term_months'],'금리 옵션 기간과 요청 기간 불일치',source='product')
+    interest=INTEREST_TYPES.get(o.get('rate_type',o.get('rate_type_code')))
+    if interest is None: raise Blocked(['rate_type'],'단리/복리 구분 필요',source='product')
+    assumptions=[]
+    if kind=='savings':
+        saving_type=o.get('saving_type',o.get('saving_type_code'))
+        fixed_installment=saving_type in ('정액적립식','S','fixed','fixed_installment')
+        if not fixed_installment:
+            if saving_type not in ('자유적립식','F','free','free_installment'):
+                raise Blocked(['saving_type'],'적립 방식(정액/자유) 확인 필요',source='product')
+            assumptions.append('자유적립식: 매월 같은 금액을 납입한다고 가정')
+    if interest=='compound':
+        inputs['compounds_per_year']=DEFAULT_COMPOUNDS_PER_YEAR
+        assumptions.append(f'공시에 복리 주기가 없어 연 {DEFAULT_COMPOUNDS_PER_YEAR}회(월복리) 가정')
+    if kind=='savings':
+        if inputs.get('contribution_timing') is None:inputs['contribution_timing']=DEFAULT_CONTRIBUTION_TIMING
+        assumptions.append(('정액 적립 및 ' if fixed_installment else '')+('월초' if inputs['contribution_timing']=='beginning' else '월말')+' 납입 가정')
+    amount_field='principal_krw' if kind=='deposit' else 'monthly_contribution_krw'
+    _required(inputs,amount_field,'input')
+    values={**inputs,'annual_rate_pct':decimal_number(rate),'term_months':term,'interest_type':interest}
+    model=DepositInput if kind=='deposit' else SavingsInput
+    notes=['공시 기본금리 기준 예상 계산; 우대금리·실제 계약금리 미반영']
+    return model.model_validate(values).model_dump(), {
+        'entity_ref':deepcopy(entity),'source_kind':'catalog','fact_status':'verified','product_id':product_id,
+        'rate_option_id':rate_option_id,'disclosure_id':disclosure,'rate_basis':'base_rate',
+        'source_task_id':entry['source_task_id'],'source_run_id':entry['source_run_id'],
+        'evidence_refs':list(dict.fromkeys([f['evidence_ref'],term_ref,rate_ref])),
+        'warnings':[*notes,*assumptions],'calculation_assumptions':assumptions,
+        'value_kind':'assumed' if assumptions else 'planned'}
+
+
 def candidate_benefit(entry:dict,benefit_id:str)->tuple[dict,dict]:
     """Policy Agent가 구조화한 지급 조건만 받는다. description/카드 포인트를 현금으로 파싱하지 않는다."""
     if entry.get('issue'): raise Blocked(['evidence_refs'],entry['issue'],source='policy')

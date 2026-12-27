@@ -36,7 +36,7 @@ from agent.consultation.recovery import (blocked_fund_tasks, catalog_period_not_
                                          shared_question_applies, task_index, diagnostic_code)
 from agent.graph.state_delta import with_state_delta
 from agent.nodes.review_common import run_acceptance, acceptance_passed
-from agent.consultation.scope import (update_context, registry_for, project_inputs, projected_quotes,
+from agent.consultation.scope import (update_context, registry_for, project_inputs, projected_quotes, isolated_candidate_quotes,
                                      add_independent_work, add_candidate_fallbacks, roadmap_ready, ROADMAP_MARKER, candidate_quotes_isolated,
                                      covered_blocker, covered_goal_requirement, completed_independent)
 from agent.graph.control import (
@@ -167,7 +167,8 @@ def _build_input(binding: AgentBinding, state: WorkflowState, task: dict, *, req
                 payload["user_query"] = task["objective"]
         elif candidate_quotes_isolated(state,task):
             # Absence of a scoped amount does not authorize using existing-contract quotes.
-            payload["source_quotes"] = []
+            # A goal candidate keeps only the user's payment-timing phrase.
+            payload["source_quotes"] = isolated_candidate_quotes(payload["consultation_inputs"], payload["source_quotes"])
         own = bound_quotes(state.get("consultation_context"), task)
         if own is not None:
             # Another template's amounts must not reach this task as text either.

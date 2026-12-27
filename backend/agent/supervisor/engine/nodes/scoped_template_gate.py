@@ -8,7 +8,7 @@ import re
 
 from agent.supervisor.planning.tasks.compiler import compile_template
 from agent.supervisor.services.scenarios import prepare_scenarios
-from agent.consultation.scope import registry_for, roadmap_ready, roadmap_values, ROADMAP_MARKER, KEEP_MARKER, SWITCH_MARKER, TASK_PREFIX
+from agent.consultation.scope import registry_for, roadmap_ready, roadmap_values, ROADMAP_MARKER, KEEP_MARKER, SWITCH_MARKER, EXISTING_MARKER, TASK_PREFIX
 
 # Keeping the existing contract unchanged, in the ways users say it.
 KEEP_INTENT=(r'계속\s*유지|그대로\s*(?:유지|두|둘|놔)|유지하고\s*싶|유지할\s*(?:거|예정|계획)|유지하면서|해지\s*하지|변경\s*하지'
@@ -38,6 +38,21 @@ def _no(why,code):
     # Bounded reason code for diagnostics only; never user values.
     if why is not None:why.append(code)
     return None
+
+
+def _existing_principal_task(reg,question):
+    """The kept contract's paid-to-date and full-term principal, when every
+    contract term is the user's own quote; otherwise the plan stays unchanged."""
+    h=reg.get('reported_holding') or {}; refs=h.get('fields') or {}
+    if h.get('product_type')!='savings' or h.get('source')!='user_reported':return None
+    rows={k:_row(reg,refs.get(k)) for k in ('monthly_contribution_krw','contract_term_months','elapsed_months')}
+    if not all(_verified_reported(row,question) for row in rows.values()):return None
+    monthly,term,elapsed=(rows[k]['value'] for k in ('monthly_contribution_krw','contract_term_months','elapsed_months'))
+    if not (all(type(x) is int for x in (monthly,term,elapsed)) and monthly>0 and 0<elapsed<term):return None
+    said='; '.join(label+' '+rows[k]['quote'] for k,label in (('monthly_contribution_krw','기존 월 납입액'),('contract_term_months','전체 약정기간'),('elapsed_months','납입 경과기간')))
+    return {'task_id':TASK_PREFIX+'template_existing','agent':'fund','scenario_id':None,'depends_on':[],
+            'objective':EXISTING_MARKER+' 유지할 기존 계약(사용자 진술, 실제 약정 확인 필요): '+said+'. '
+                        '지금까지 납입한 원금과 만기까지 납입할 총 원금을 각각 이자 제외로 계산. 신규 적금 원금과 합산하지 않음.'}
 
 
 def clarification_for(tid, why, source):
@@ -107,6 +122,8 @@ def scoped_decision(tid,question,source,intent,why=None):
             spec['filters']=[{'field':'term_months','op':'eq','value':term['value']}]
             for task in tasks:
                 task['objective']+=f" 신규 가입 기간은 {term['quote']}."
+        existing=_existing_principal_task(reg,question)
+        if existing:tasks.insert(0,existing)
         return {'kind':'submit_plan','reason':'검증된 기존 계약 보호 및 신규 예산 레시피','intent':intent,'execution_plan':{'tasks':tasks}}
     if tid!='contract_switch':return _no(why,'NOT_SCOPED_TEMPLATE')
     from agent.consultation.amounts import EARLY_RATE_IN_SOURCE
@@ -153,6 +170,9 @@ def scoped_decision(tid,question,source,intent,why=None):
     origin='등록 계약과 진술 일치' if agreeing else '미등록 계약'
     basis=horizon['quote'] if horizon.get('source')=='user_reported' else f'{horizon["quote"]}(기존 계약 만기까지 남은 기간; 비교 시점 미지정으로 가정)'
     common=f'사용자 진술({origin}, 실제 약정 확인 필요): {name}; {quotes}; 비교기간 {basis}. 두 전략의 미래 월 납입예산은 동일하다고 가정; 가정임을 명시.'
+    # 신규 후보 검색에는 기존 상품명을 넘기지 않는다. 이름이 보이면 검색 계획이 그 이름으로
+    # 범위를 좁혀 해지할 기존 상품만 다시 후보로 돌아온다(전환 비교가 무의미해짐).
+    search_common=common.replace(name,'기존 적금')
     if early:
         common+=f" 사용자 가정 중도해지 이율은 연 {early['quote']}. 실제 해지 조건과 구분."
     for s in blueprint['scenario_state']['scenarios']:s['assumptions']['notes']=common+' '+s['assumptions']['notes']
@@ -167,7 +187,8 @@ def scoped_decision(tid,question,source,intent,why=None):
                 # A failed public terms lookup must not block a hypothetical calculation.
                 t['depends_on']=[dep for dep in t['depends_on'] if dep!='early_terms']
             t['objective']=SWITCH_MARKER+' '+common+' '+t['objective']+' 각 신규 검색의 단일 후보만 사용하고 공시 해지 조건이 불충분하면 확정 환급액/우위 판정 금지.'
-        elif t['task_id']=='replacement_saving':t['objective']=common+' 기존 계약 해지 후 동일 미래 월 납입예산으로 신규 적금 1개 후보 검색.'
+        elif t['task_id']=='replacement_saving':
+            t['objective']=search_common+' 기존 계약 해지 후 동일 미래 월 납입예산으로 신규 적금 1개 후보 검색. 기존 계약 상품명으로 검색 범위를 좁히지 않음.'
     d=deepcopy(intent);d.update(operation='compare',analysis_mode='strategy_compare')
     return {'kind':'submit_plan','reason':'원문과 조회 상태가 확인된 독립 유지/전환 레시피','intent':d,
             'scenario_state':prepare_scenarios(blueprint['scenario_state'])['scenario_state'],'execution_plan':blueprint['execution_plan']}

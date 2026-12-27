@@ -107,11 +107,16 @@ def with_deposit_split(facts):
     return facts
 
 
-def valid_fact(key, fact, facts):
+def valid_fact(key, fact, facts, *, goal_allocation=False):
     if not isinstance(fact, dict) or 'value' not in fact:
         return False
     if fact.get('source') == 'user_reported':
         return True
+    if fact.get('derivation') == 'goal_allocation_fixed_monthly':
+        # Only a goal candidate's own maturity call (caller opts in): the fixed
+        # tranche is re-derived from the user's stated goals, budget and assets.
+        from agent.consultation.scope import verify_goal_allocation
+        return goal_allocation and key == 'monthly_contribution_krw' and verify_goal_allocation(fact)
     # Only the two documented deposit derivations; each is re-checked against its stated inputs.
     given = {('emergency_reserve_krw', 'deposit_total_minus_principal'): 'deposit_principal_krw',
              ('deposit_principal_krw', 'deposit_total_minus_reserve'): 'emergency_reserve_krw'}.get((key, fact.get('derivation')))

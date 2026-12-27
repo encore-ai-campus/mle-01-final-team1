@@ -23,9 +23,20 @@ def _bounded(value):
     return len(json.dumps(value,ensure_ascii=False,default=str).encode())<=MAX_STATE_BYTES
 
 
+def _note_snapshot(code,**fields):
+    """Value-free development note on whether a historical explanation is possible."""
+    try:
+        from agent.dev_evaluation.local_trace import trace_for_config
+        trace=trace_for_config()
+        if trace is not None:trace.emit('session.snapshot','event',{'code':code,**fields})
+    except Exception:
+        pass
+
+
 def _verified_snapshot(result,response):
     advice=result.get('final_advice')
     if not isinstance(advice,dict) or advice.get('validation')!='passed' or not advice.get('advice_id'):
+        _note_snapshot('SNAPSHOT_ADVICE_NOT_VERIFIED')
         return None
     snapshot={'advice_ref':advice['advice_id'],'scenario_state':deepcopy(result.get('scenario_state')),
               'candidate_cards':deepcopy(response.get('candidate_cards') or []),'summary':advice.get('summary')}
@@ -34,24 +45,33 @@ def _verified_snapshot(result,response):
     # For a historical explanation, retain only current terminal, reviewed results.
     # No cross-turn reuse of a live contract or branch simulation. Complex followups
     # still receive the snapshot summary and plan through the normal planner.
-    safe=True; accepted={}; checked={}
+    safe=True; accepted={}; checked={}; reason=None; blocker={}
     for t in tasks:
         tid=t['task_id']; out=outputs.get(tid); review=reviews.get(tid)
-        if t.get('status')!='completed' or not isinstance(out,dict) or not isinstance(review,dict): safe=False;break
+        blocker={'agent':t.get('agent'),'status':t.get('status')}
+        if t.get('status')!='completed' or not isinstance(out,dict) or not isinstance(review,dict):
+            safe=False;reason='SNAPSHOT_TASK_NOT_TERMINAL';break
         if (any(out.get(k)!=t.get(k) for k in ('task_id','run_id','scenario_id'))
-                or out.get('plan_revision')!=plan.get('revision') or out.get('status')!='completed'
-                or review.get('target_run_id')!=t.get('run_id')
-                or any((review.get(k) or {}).get('status')!='passed' for k in ('acceptance',))): safe=False;break
+                or out.get('plan_revision')!=plan.get('revision') or out.get('status')!='completed'):
+            safe=False;reason='SNAPSHOT_TASK_OUTPUT_MISMATCH';break
+        if (review.get('target_run_id')!=t.get('run_id')
+                or any((review.get(k) or {}).get('status')!='passed' for k in ('acceptance',))):
+            safe=False;reason='SNAPSHOT_REVIEW_NOT_PASSED';break
         # Contract facts and prior branch comparisons are not automatically replayed.
         if any(f.get('source_kind') in ('contract_snapshot','user_report') for f in (out.get('data') or {}).get('facts',[])):
-            safe=False;break
+            safe=False;reason='SNAPSHOT_CONTRACT_FACT';break
         accepted[tid]=deepcopy(out);checked[tid]=deepcopy(review)
     if safe and tasks and not snapshot['scenario_state']:
         snapshot['verified_state']={'execution_plan':deepcopy(plan),'agent_results':accepted,
                                     'review_results':checked,'intent':deepcopy(result.get('intent'))}
+    elif safe:
+        reason='SNAPSHOT_SCENARIO_STATE' if snapshot['scenario_state'] else 'SNAPSHOT_NO_TASKS';blocker={}
     # Keep compact verified public references even if full historical state is too large.
-    if not _bounded(snapshot): snapshot.pop('verified_state',None)
+    if not _bounded(snapshot):
+        if 'verified_state' in snapshot:reason='SNAPSHOT_TOO_LARGE';blocker={}
+        snapshot.pop('verified_state',None)
     if not _bounded(snapshot): snapshot['candidate_cards']=[]
+    _note_snapshot(reason or 'SNAPSHOT_VERIFIED',count=len(tasks),**blocker)
     return snapshot
 
 

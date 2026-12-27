@@ -13,8 +13,8 @@ from .selection import (
     check_switch_contribution, keep_unresolved_refund, normalize_maturity_amount_basis, ordinary_maturity_options,
     require_stated_interest, stated_refund_redeposit,
 )
-from agent.consultation.recovery import MATURITY_TOOLS,bind_maturity_candidate,candidate_maturity_call
-from agent.consultation.scope import deterministic_calls, switch_calls, trusted_roadmap_call, KEEP_MARKER, SWITCH_WARNING, ASSUMED_SWITCH_WARNING
+from agent.consultation.recovery import MATURITY_TOOLS,bind_maturity_candidate,candidate_maturity_call,product_fact_maturity_call
+from agent.consultation.scope import deterministic_calls, principal_step_tool, switch_calls, trusted_roadmap_call, KEEP_MARKER, SWITCH_WARNING, ASSUMED_SWITCH_WARNING
 
 SYSTEM_PROMPT = '''
 For standalone calculations, search results and a financial profile are optional. If the question contains sufficient amounts and conditions, use quotes from the question and compute directly; do not request a product or policy candidate. For principal-only questions, no interest rate or product is required. When only interest/fees/tax or other optional details are missing, preserve valid partial calculations and report the applicable limitations. Never infer an unstated required rate, debt payment, or expense as zero.
@@ -196,6 +196,28 @@ def run_calculations(request:dict,calls:list[dict],*,expected_tools=(),trusted=F
     except (ValueError,TypeError,KeyError):return _envelope_error(request,'failed','계산 호출 또는 입력 형식 오류')
 
 
+def _principal_step_only(request, prepared):
+    """A principal step executes only its own principal tool.
+
+    The model may add a maturity or interest call that the candidate tasks
+    already own; running it here would only ask for a rate this step does not
+    need. Extra calls are dropped before execution, so provenance checks of the
+    principal call are unchanged. When the model did not select the principal
+    tool itself, or a kept call reads a dropped result, nothing is dropped and
+    the ordinary path (its own questions included) applies.
+    """
+    own = principal_step_tool(request)
+    if own is None or not any(c.get('name') == own for c in prepared):
+        return prepared
+    kept = [c for c in prepared if c.get('name') == own
+            or (c.get('name') == 'request_missing_inputs' and c.get('tool_name') == own)]
+    dropped = [c.get('alias') for c in prepared if c not in kept]
+    text = json.dumps(kept, ensure_ascii=False, default=str)
+    if any(isinstance(a, str) and f'result.{a}.' in text for a in dropped):
+        return prepared
+    return kept
+
+
 def selection_context(manager:ToolManager)->dict:
     r=manager.request
     return json_value({'objective':r['objective'],'user_query':r['user_query'],
@@ -233,6 +255,13 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
         # A candidate task needs no model choice: option + stated amount are the whole input.
         direct=candidate_maturity_call(request,manager.candidates)
         if direct:return run_calculations(request,direct,expected_tools=expected_tools,as_of=as_of)
+        # A named product's facts lookup: its one disclosed option for the stated term and the
+        # user's quoted amount/term/timing are the whole input. Used only if it validates as is.
+        direct=product_fact_maturity_call(request,manager.facts)
+        if direct:
+            try:_,_,issues,_=manager.prepare(direct[0]['name'],direct[0]['arguments'])
+            except (ValueError,TypeError,KeyError,ArithmeticError):issues=True  # Blocked/ValidationError included
+            if not issues:return run_calculations(request,direct,expected_tools=expected_tools,as_of=as_of)
         # A server-owned switch branch: refund floor, its re-deposit and the same monthly
         # amount in the new savings candidate are all fixed by evidence and user quotes.
         direct=switch_calls(request,manager.candidates)
@@ -253,6 +282,7 @@ def run_fund_agent(request:dict,*,model:Any=None,as_of:date|None=None,config:dic
             if not isinstance(args,dict) or set(args)-{'arguments','alias','tool_name'} or 'arguments' not in args:
                 return _envelope_error(request,'failed','도구 호출 형식 오류',code='FUND_TOOL_CALL_INVALID')
             prepared.append({'name':call.get('name'),**args})
+        prepared = _principal_step_only(request, prepared)
         normalize_maturity_amount_basis(prepared, manager.texts)
         ordinary_maturity = ordinary_maturity_options(prepared, manager)
         input_issues = ()

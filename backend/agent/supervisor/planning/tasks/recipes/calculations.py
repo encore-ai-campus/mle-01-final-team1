@@ -28,7 +28,11 @@ def recipe_product_based_calculation(b, tid, question, facts, v, term, h, amount
         # Normal verified upstream result dependency is the existing contract.
         b.fund(f'product_calculation_{i}', inputs + ' 선행 조회의 해당 상품과 일치하는 옵션만 계산. '
                '확인된 이자방식, 세금, 납입시점과 한도 사용. 우대 미확인 시 조건부 비교 또는 판단 유보. '
-               '과거 추천금리 또는 최고금리를 확정 적용하지 않음. 사용자 요청: ' + question,
+               '과거 추천금리 또는 최고금리를 확정 적용하지 않음. '
+               # The quoted request may also mention a policy; that is a separate
+               # task. This one only has the product lookup upstream.
+               '지정 상품의 만기·이자 계산만 수행. 정책 지원금·혜택은 합산하지 않고 정책 혜택 계산 도구도 호출하지 않음(정책은 별도 작업). '
+               '사용자 요청: ' + question,
                (upstream,))
     b.checks += ['상품별 실제 옵션의 출처와 입력 조건 일치', '다른 상품의 금리/원금 혼용 금지']
 

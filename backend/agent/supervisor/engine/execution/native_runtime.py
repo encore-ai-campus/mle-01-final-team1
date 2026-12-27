@@ -10,6 +10,7 @@ from contextlib import contextmanager
 from copy import deepcopy
 from dataclasses import dataclass, replace
 import os
+import re
 
 from agent.supervisor.engine.semantic_contracts import ContractError, Route, Turn, Requirement
 from agent.supervisor.engine.decision.selector import OpenAIDecision
@@ -126,6 +127,12 @@ def _requirements(selection, template):
     from agent.supervisor.context.requirements import requirements
     return tuple(Requirement(r.field, r.label, r.kind, r.stage, r.required, r.source)
                  for r in requirements(template.id, selection.quote))
+
+
+def _diagnostic_code(exc, code_type):
+    """A fixed contract code from `code_type`, else only the exception type name."""
+    code = str(exc) if isinstance(exc, code_type) else ''
+    return code if re.fullmatch(r'[A-Z][A-Z0-9_]{2,63}(?::[A-Z][A-Z0-9_]{2,63})?', code) else type(exc).__name__
 
 
 def choose(supervisor, source, question, rule_id, *, busy, continuing, fast, scenario_aware=False):
@@ -249,11 +256,12 @@ def choose(supervisor, source, question, rule_id, *, busy, continuing, fast, sce
             'memory_policy': request['memory']['policy']}, route='context_read')
         return chosen
     except Exception as exc:
-        supervisor._note('SEMANTIC_SELECTION_FAILED', error_type=type(exc).__name__)
+        code = str(exc) if isinstance(exc, ContractError) else type(exc).__name__
+        supervisor._note('SEMANTIC_SELECTION_FAILED', error_type=type(exc).__name__,
+                         error_code=_diagnostic_code(exc, ContractError))
         # No keyword or free-plan downgrade after a failed model contract.
         # The parent graph owns the safe fallback.
         from agent.supervisor.engine.contracts import SupervisorContractError
-        code = str(exc) if isinstance(exc, ContractError) else type(exc).__name__
         raise SupervisorContractError('DECISION_SELECTION_REJECTED:' + code[:120]) from None
 
 
@@ -588,8 +596,9 @@ def enter(supervisor, source, question, selection):
             if update_resume_context(context, selection, source):
                 work['source']['consultation_context']=context
                 work['prepared_context_verified']=True
-    except SupervisorContractError:
-        supervisor._note('LOCKED_TEMPLATE_BLOCKED', template_ids=selection.request['template_ids'])
+    except SupervisorContractError as exc:
+        supervisor._note('LOCKED_TEMPLATE_BLOCKED', template_ids=selection.request['template_ids'],
+                         error_code=_diagnostic_code(exc, SupervisorContractError))
         raise
     except (ValueError, TypeError, KeyError) as exc:
         supervisor._note('LOCKED_TEMPLATE_BLOCKED', template_ids=selection.request['template_ids'], error_type=type(exc).__name__,

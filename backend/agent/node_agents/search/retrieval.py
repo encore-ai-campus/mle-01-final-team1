@@ -20,8 +20,8 @@ from agent.contracts.search_spec import normalize_spec, RECORDS, number
 import agent.node_agents.search.neo4j_searcher as base
 from agent.node_agents.search.validation import filter_and_order, validate_facts, enrich_policy_benefits
 from agent.node_agents.search.retrieval_stability import (
-    POLICY_NATIONWIDE_REGION_MIN, VERIFIED_NATIONWIDE_POLICIES, _SIDO, known_benefit_conflict, local_only_policy, parent_city, region_info, region_sido,
-    residence_unknown,
+    POLICY_NATIONWIDE_REGION_MIN, VERIFIED_NATIONWIDE_POLICIES, _SIDO, known_benefit_conflict, local_only_policy, parent_city, profile_sido,
+    region_info, region_sido, residence_unknown,
 )
 
 SCAN_CAP=5001
@@ -68,6 +68,7 @@ WITH collect(p) AS pool
 CALL {{ WITH pool UNWIND pool AS p
  WITH p,{_compact('p.policy_name')} AS n,{_compact(_without_note('p.policy_name'))} AS b
  WHERE n<>'' AND (n CONTAINS $name OR $name CONTAINS n OR (b<>'' AND $name CONTAINS b))
+ AND (size($codes)=0 OR EXISTS {{ MATCH (p)-[:APPLIES_TO]->(r:Region) WHERE r.region_code IN $codes }})
  RETURN collect(DISTINCT {{id:p.policy_id,name:p.policy_name}})[..4] AS rows }}
 RETURN size(pool) AS scanned,rows''',
 }
@@ -211,6 +212,43 @@ def region_terms(regions,book):
     return sorted(t for t in labels if t),sorted(local),sorted(national)
 
 
+def region_prefix(name, book):
+    """정책명 앞의 지역 단어("아산 청년내일카드", "충남 아산 …")를 (원문 지역, 지역 코드, 나머지 이름)으로 나눈다.
+
+    지역 코드표로 시도·시군구가 확인되는 앞 단어(1~2개)만 인정한다. 나머지 이름이 없으면 나누지 않는다.
+    """
+    words = name.split() if isinstance(name, str) else []
+    for size in (2, 1):
+        if len(words) <= size:
+            continue
+        prefix = ' '.join(words[:size])
+        _, local, _ = region_terms([prefix], book)
+        if local:
+            return prefix, local, ' '.join(words[size:])
+    return None
+
+
+def region_label(prefix, codes, book):
+    """확인된 지역 코드의 이름("충청남도 아산시"). 사용자가 쓴 줄임말이 이름에 없으면 괄호로 덧붙인다."""
+    entries = {(entry.get('sido', ''), entry.get('sigungu', ''))
+               for code, entry in (book or {}).get('regions', {}).items() if code in set(codes)}
+    sidos = {region_sido(sido, district, '') for sido, district in entries}
+    label = ''
+    if len(entries) == 1:
+        label = ' '.join(x for x in next(iter(entries)) if x)
+    elif len(sidos) == 1:
+        label = next(iter(sidos))
+    if not label:
+        return prefix
+    return label if normal_name(prefix) in institution_key(label) else f'{label} ({prefix})'
+
+
+def with_region_label(current, label):
+    if not isinstance(current, str) or not current.strip():
+        return label
+    return current if normal_name(label) in institution_key(current) else f'{current[:60]} · {label}'
+
+
 def _keywords(spec, domain=None):
     r=spec.get('retrieval') or {}; groups=r.get('keywords') or {}
     result={k:list(dict.fromkeys(normal_name(t) for t in groups.get(k,[]) if normal_name(t))) for k in ('required','preferred','excluded')}
@@ -321,8 +359,23 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         with self.driver.session(**options) as session:return session.execute_read(read)
 
     def _identify(self,domain,target):
+        candidates,status=self._identify_name(domain,target)
+        if domain!='policy' or status not in ('not_found','ambiguous'):return candidates,status
+        # "아산 청년내일카드"처럼 정책명 앞에 지역을 붙여 부르면 카탈로그 이름("청년내일카드 사업")에
+        # 들어 있지 않아 찾지 못한다. 앞 단어가 지역 코드표로 확인되면 그 지역에 적용되는 정책 중에서
+        # 나머지 이름으로 다시 찾는다. 하나로 정해질 때만 인정한다.
+        found=region_prefix(target.get('name'),self.region_codebook)
+        if not found:return candidates,status
+        prefix,codes,rest=found
+        retry,retry_status=self._identify_name(domain,{**target,'name':rest},codes=codes)
+        if retry_status!='matched':return candidates,status
+        label=region_label(prefix,codes,self.region_codebook)
+        return [{**retry[0],'region_label':label}],'matched'
+
+    def _identify_name(self,domain,target,*,codes=()):
         if not normal_name(target.get('name')):return [],'unavailable'
-        rows=self._run(NAME_QUERIES[domain],scan_cap=SCAN_CAP,name=normal_name(target['name']),institution=institution_key(target.get('institution_name')))
+        params={'codes':sorted(codes)} if domain=='policy' else {}
+        rows=self._run(NAME_QUERIES[domain],scan_cap=SCAN_CAP,name=normal_name(target['name']),institution=institution_key(target.get('institution_name')),**params)
         if len(rows)!=1 or type(rows[0].get('scanned')) is not int or not isinstance(rows[0].get('rows'),list):
             return [],'unavailable'
         candidates=[r for r in rows[0]['rows'] if isinstance(r,dict) and isinstance(r.get('id'),str) and isinstance(r.get('name'),str)]
@@ -352,6 +405,10 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
                 if status=='matched':
                     exact={'kind':domain+'_id','id':candidates[0]['id']}
                     f,p2,w2=super()._facts({**one,'search_spec':{**one['search_spec'],'targets':[exact]}})
+                    if label:=candidates[0].get('region_label'):
+                        # 지역 코드로 확인한 적용 지역을 기관 표기에 붙인다. 이후 검증·완료 판정도 같은
+                        # 이름 규칙("지역 줄임말 + 정책명")으로 원래 이름과 맞춰 본다.
+                        f=[{**x,'institution_name':with_region_label(x.get('institution_name'),label)} for x in f]
                     # Validate original name/institution and returned public ID.
                     if f and all(name_matches(target,x) and x.get('entity_ref',{}).get('id')==exact['id'] for x in f):
                         p=p2;w=[x for x in w if x!='FACT_TARGET_MISSING_OR_AMBIGUOUS']+w2+['FACT_TARGET_NORMALIZED_MATCH']
@@ -430,7 +487,20 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
                                        nationwide_min=POLICY_NATIONWIDE_REGION_MIN,pool=LOCAL_VECTOR_POOL))
         return [r for r in rows if number(r.get('score'))],conflict
 
-    def _policy_lexical(self,request,route):
+    def _residence_codes(self,request):
+        """Region codes of the stated residence district for a recommendation search.
+
+        Without a planner-written target region, a plain semantic search only sees the
+        nationwide ANN top, where local policies of the user's own district never appear.
+        The district must resolve through the verified codebook; nothing is guessed."""
+        spec=request['search_spec'];profile=request.get('profile_view') or {}
+        if spec.get('mode')!='recommendations' or spec.get('targets') or not self.region_codebook:return []
+        district=(profile.get('basic_profile') or {}).get('region_sigungu')
+        sido=profile_sido(profile,self.region_codebook)
+        if not (isinstance(district,str) and district.strip() and isinstance(sido,str) and sido.strip()):return []
+        return region_terms([f'{sido.strip()} {district.strip()}'],self.region_codebook)[1]
+
+    def _policy_lexical(self,request,route,residence_codes=()):
         spec=request['search_spec'];limit=request['limit'];warnings=[];partial=False;kw=[];vector=[];errors=0
         terms=_keywords(spec,'policy')
         # 지역만 있고 검색어가 없는 키워드 조회는 지역에 걸리는 정책을 ID 순으로 돌려줄 뿐이라 순위 근거가 없다.
@@ -457,9 +527,13 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         # 전체 ANN 상위 50개는 전국 정책이 차지해 지역 정책이 후보에 오르지 못한다.
         # 지역이 코드로 확인되면 그 지역의 지역 정책을 따로 의미 순으로 뽑아 합친다.
         local=[]
-        if route=='hybrid' and local_codes:
+        # A residence district only adds its local candidates. It is not a target region:
+        # no region-first sorting or exclusion; region_match still verifies each hit.
+        channel_codes=local_codes or list(residence_codes)
+        if route=='hybrid' and channel_codes:
+            if not local_codes:warnings.append('POLICY_RESIDENCE_LOCAL_CHANNEL')
             try:
-                local,conflict=self._local_vector_rows(local_codes);partial|=conflict
+                local,conflict=self._local_vector_rows(channel_codes);partial|=conflict
             except Exception:partial=True;warnings.append('POLICY_LOCAL_VECTOR_CHANNEL_FAILED')
 
         ids = fuse_rankings(
@@ -530,7 +604,12 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
                 hit['key_attributes']['retrieval_target_area']={0:'graph_local',1:'text_hint',2:'graph_nationwide'}.get(target_area,'unverified')
             hit['eligibility']=base._eligibility(hit,request['profile_view']);hits.append(base._clean(hit))
         ordered,unknown,_=filter_and_order(hits,spec,'policy');partial|=bool(unknown)
-        if len(ordered)>limit or len(valid)>len(ids):warnings.append('POLICY_REVIEW_POOL_LIMITED');partial=True
+        # 순위대로 자른 검토 예산은 기본 검색기와 같이 경고만 남긴다. 검토가 끝난 뒤 후보가 모자라는지는
+        # 검색 엔진이 선택 결과로 판단한다(전부 잘려 하나도 못 고르면 그때 partial).
+        if len(ordered)>limit or len(valid)>len(ids):
+            warnings.append('POLICY_REVIEW_POOL_LIMITED')
+            # 상세 조회 상한 밖 후보가 남았는데 통과한 후보가 없으면 '없음'으로 단정하지 않는다.
+            if not ordered:partial=True
         return ordered[:limit],partial,False,[*warnings,'SEARCH_ROUTE_'+route.upper()]
 
     def _products(self,request):
@@ -549,6 +628,8 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         try:
             if route in {'keyword','hybrid','graph'}:
                 result=self._policy_lexical(request,route)
+            elif route=='semantic' and (codes:=self._residence_codes(request)):
+                result=self._policy_lexical(request,'hybrid',residence_codes=codes)
             else:
                 result=super()._policies(request)
         except Exception as exc:

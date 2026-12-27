@@ -2,6 +2,7 @@
 
 from agent.supervisor.planning.tasks.commands import target_rows, require_target_reference, facts_task
 from agent.supervisor.planning.tasks.work_units import candidate_search, policy_search, projection
+from agent.consultation.scope import SAVINGS_PRINCIPAL_OBJECTIVE, DEPOSIT_PRINCIPAL_OBJECTIVE, DEPOSIT_RESERVE_PRINCIPAL_OBJECTIVE
 
 
 def recipe_saving_recommendation(b, tid, question, facts, v, term, h, amount, name, monthly, context, ctext):
@@ -12,8 +13,8 @@ def recipe_saving_recommendation(b, tid, question, facts, v, term, h, amount, na
     if minimum:
         obj = f'최소 {term}개월 이상 적금 검색. 월 {p}원. 원금과 만기금은 각 후보의 실제 공시 기간으로 계산.'
     candidate_search(b,'product_search',kind,term=term,objective=obj,term_op='gte' if minimum else 'eq')
-    principal_objective = (('예치 원금 확인. 비상금 및 전체 보유자금은 미확인이면 추정하지 않음. ' if v('emergency_reserve_krw') is None else '예치 원금 및 사용자가 지정한 비상금 분리액을 계산. ') if deposit
-                           else '사용자가 제시한 월 납입 예정액과 기간으로 총 납입 원금을 계산. ')
+    principal_objective = ((DEPOSIT_PRINCIPAL_OBJECTIVE if v('emergency_reserve_krw') is None else DEPOSIT_RESERVE_PRINCIPAL_OBJECTIVE) if deposit
+                           else SAVINGS_PRINCIPAL_OBJECTIVE)
     if not minimum:
         b.fund('principal_check',principal_objective+obj+
            ' 사용자가 정한 납입액을 그대로 쓰며, 요청되지 않은 소득·생활비 기반 여력 진단은 하지 않음.'+
@@ -53,10 +54,24 @@ def recipe_product_eligibility(b, tid, question, facts, v, term, h, amount, name
 
 
 def recipe_loan_eligibility(b, tid, question, facts, v, term, h, amount, name, monthly, context, ctext):
-    basis = (f'사용자가 확인한 필요액 {v("loan_amount_krw")}원; ' if v('loan_amount_krw') is not None
-             else '필요 대출액 미확인: 일반 자격·조건만 검토하고 금액 추정 금지; ')
+    deposit, own = v('jeonse_deposit_krw'), v('own_funds_krw')
+    # Both components stated: the need is plain arithmetic (deposit - own funds)
+    # for the Fund housing-gap tool, never an approved loan amount.
+    gap = type(deposit) is int and type(own) is int
+    need = v('loan_amount_krw')
+    if gap and (facts.get('loan_amount_krw') or {}).get('source') == 'derived':
+        basis = f'보증금-자기자금 단순 부족액 {need}원(대출 승인 한도 아님); '
+    elif need is not None:
+        basis = f'사용자가 확인한 필요액 {need}원; '
+    else:
+        basis = '필요 대출액 미확인: 일반 자격·조건만 검토하고 금액 추정 금지; '
     candidate_search(b,'loan_search','loan',objective=('전세자금대출만 검색; ' if '전세' in question else '')+basis+'대출 종류·한도·소득 및 보증 자격 확인. 실제 승인 또는 개인 적용 금리 보장 금지.')
-    if v('loan_amount_krw') is not None:b.fund('loan_need',f'필요 대출액 {v("loan_amount_krw")}원 검증. 금융기관 승인 한도와 구분.')
+    if gap:
+        b.fund('loan_need', f'전세보증금 부족액 산술 계산: 전세보증금 {deposit}원 - 투입할 자기자금 {own}원'
+               + (f' = 필요 자금 {need}원' if need is not None else '')
+               + '. 단순 차액이며 금융기관 대출 한도·승인 가능액이 아님. 수수료·보증 심사 미반영.')
+    elif need is not None:
+        b.fund('loan_need',f'필요 대출액 {need}원 검증. 금융기관 승인 한도와 구분.')
     b.checks+=['필요액과 승인 한도 분리','세전 연소득 및 보증조건 확인']
 
 

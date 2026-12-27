@@ -102,15 +102,29 @@ def additional_savings(text):
 
 EARLY_RATE_LABEL = (
     r'(?:(?:early_termination_rate_pct|et_rate_pct)\s*=\s*|'
-    r'(?:중도\s*)?(?:해지|해약)\s*(?:이율|금리)(?:은|는|이|가|:)?\s*|'
+    # A short "~로" qualifier may sit between the rate label and the value
+    # ("계산 예시로", "가정으로", "임의로"); it carries no digits, so it cannot
+    # skip over another figure. The looser "해지 시" label below does not get it.
+    r'(?:중도\s*)?(?:해지|해약)\s*(?:이율|금리)(?:은|는|이|가|:)?\s*'
+    r'(?:(?:[가-힣]{1,6}\s+)?[가-힣]{0,5}(?:으로|로)(?:는)?\s+)?|'
     r'(?:중도\s*)?(?:해지|해약)\s*(?:시|하면|할\s*때)(?:에는|는|에)?\s*)'
 )
 EARLY_RATE_IN_SOURCE = re.compile(rf'{EARLY_RATE_LABEL}(?:연\s*)?(?P<rate>\d+(?:\.\d+)?\s*%)')
 
 
+_ASSUME = r'가정(?:해\s*(?:줘|주세요|요|도\s*돼)|할게(?:요)?|하자|합니다)?'
+# A payment-day convention ("가입일에 첫 납입하고 매달 같은 날 납입한다고 가정") fixes
+# how a projection is timed; with no figure it cannot posit a contract or value.
+_TIMING_ASSUMPTION = re.compile(
+    r'[^.!?\n]*(?:가입일|같은\s*날(?:짜)?|월초|월말|첫\s*(?:납입|입금))[^.!?\n]*(?:납입|입금|적립)'
+    r'\s*(?:한다고|하는\s*것으로|했다고)\s*' + _ASSUME + r'(?=\s*(?:[.!?\n]|$))')
+
+
 def without_exit_assumption(text):
-    """Only mask an isolated termination scenario, never an assumed holding."""
-    return re.sub(EARLY_RATE_IN_SOURCE.pattern + r'\s*(?:으?로|라(?:고)?)?\s*가정(?:해\s*(?:줘|주세요|요|도\s*돼)|할게(?:요)?|하자|합니다)?(?=\s*(?:[.!?;,\n]|$))', ' ', text)
+    """Only mask an isolated termination scenario or a figure-free payment-day
+    convention, never an assumed holding."""
+    text = re.sub(EARLY_RATE_IN_SOURCE.pattern + r'\s*(?:으?로|라(?:고)?|을|를)?\s*' + _ASSUME + r'(?=\s*(?:[.!?;,\n]|$))', ' ', text)
+    return _TIMING_ASSUMPTION.sub(lambda m: m[0] if re.search(r'\d', m[0]) else ' ', text)
 
 
 _GROUPED = re.compile(r'\d{1,3}(?:,\d{3})+(?:\.\d+)?')

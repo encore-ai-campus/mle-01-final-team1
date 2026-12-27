@@ -30,6 +30,7 @@ METRIC_LABELS = {'achievement_pct': '목표 달성률',
  'immediate_cash_outflow_krw': '즉시 상환 및 수수료 지출',
  'immediate_net_refunds_krw': '즉시 순환급금',
  'interest_saved_krw': '조기상환 이자 절감액',
+ 'jeonse_deposit_krw': '전세보증금',
  'loan_principal_krw': '가정 대출 원금',
  'loan_total_cost_krw': '가정 대출 이자 및 수수료',
  'loan_total_interest_krw': '가정 대출 총 이자',
@@ -57,6 +58,7 @@ METRIC_LABELS = {'achievement_pct': '목표 달성률',
  'net_saving_krw': '수수료 차감 후 순절감액',
  'net_worth_krw': '순자산',
  'new_savings_capacity_krw': '신규 저축 가능액',
+ 'own_funds_krw': '투입할 자기자금',
  'principal_krw': '원금',
  'projected_goal_amount_krw': '예상 목표 금액',
  'projected_net_worth_krw': '예상 순자산',
@@ -180,12 +182,25 @@ def label_for(name):
     return METRIC_LABELS.get(name, '검증된 자료상 지표')
 
 
+EXISTING_CONTRACT_LABEL = {
+    ('existing_paid_principal', 'principal_krw'): '기존 계약 현재까지 납입 원금',
+    ('existing_paid_principal', 'term_months'): '기존 계약 납입 경과기간',
+    ('existing_total_principal', 'principal_krw'): '기존 계약 만기 시 총 납입 원금',
+    ('existing_total_principal', 'term_months'): '기존 계약 전체 약정기간',
+}
+
+
 def metric_label(item):
     payload = item['payload']
     name = payload['name']
     label = label_for(name)
     if name == 'principal_krw' and item.get('internal', {}).get('tool') == 'calculate_deposit_allocation':
         label = '예금 가능 원금'
+    # Deposit minus own funds is a shortfall in money, not a savings goal.
+    if name == 'funding_gap_krw' and item.get('internal', {}).get('tool') == 'calculate_housing_funding_gap':
+        label = '보증금 대비 부족 자금'
+    # A kept contract's two principals share one tool; the server alias names which.
+    label = EXISTING_CONTRACT_LABEL.get((payload.get('calculation_alias'), name), label)
     if payload.get('candidate_id'):
         label = RATE_BASIS_LABEL.get((name, payload.get('rate_basis')), label)
         if not label.startswith('자료상'):

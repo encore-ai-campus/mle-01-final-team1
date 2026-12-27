@@ -177,6 +177,31 @@ def _observed_common_mismatches(group, resolved):
     return reasons
 
 
+_POSITION_TOOLS = ('calculate_deposit_maturity', 'calculate_savings_maturity')
+
+
+def _position_key(item):
+    if item['internal'].get('tool') not in _POSITION_TOOLS:
+        return None
+    return (item['payload'].get('source_task_id'), item['payload'].get('scenario_id'), item['internal'].get('alias'))
+
+
+def _compared_positions(rows_, resolved):
+    summed = set()
+    for row in rows_:
+        if row['tool'] != 'calculate_strategy_assets':
+            continue
+        for cell in row['cells']:
+            metric = cell['metric']
+            for item in resolved.items.values():
+                p = item['payload']
+                if (item['kind'] == 'M' and p.get('metric_id') == metric.get('metric_id')
+                        and p.get('source_task_id') == metric.get('source_task_id')):
+                    for alias in item['internal'].get('position_aliases') or ():
+                        summed.add((p.get('source_task_id'), p.get('scenario_id'), alias))
+    return summed
+
+
 def _scenario_comparison(resolved):
     scenario_ids = [s['id'] for s in resolved.scenarios]
     by_metric = defaultdict(lambda: defaultdict(list))
@@ -192,6 +217,7 @@ def _scenario_comparison(resolved):
         result['warnings'].append('일부 실행 또는 원본 참조가 누락되어 전체 시나리오 비교를 확정할 수 없습니다.')
         return result
     reasons = []
+    rejected = []
     for (tool, name), mapping in sorted(by_metric.items()):
         if any(len(mapping[sid]) != 1 for sid in scenario_ids):
             reasons.append('MISSING_UNIQUE_METRIC')
@@ -199,8 +225,7 @@ def _scenario_comparison(resolved):
         group = [mapping[sid][0] for sid in scenario_ids]
         reason = _metric_compatibility_reason(group, resolved)
         if reason is not None:
-            reasons.append(reason)
-            reasons.extend(_observed_common_mismatches(group, resolved))
+            rejected.append((group, [reason, *_observed_common_mismatches(group, resolved)]))
             continue
         metrics = [resolved.items[k]['payload'] for k in group]
         base = number(metrics[0]['value'])
@@ -215,6 +240,14 @@ def _scenario_comparison(resolved):
                 'unit': 'percentage_point' if metric['unit'] == '%' else metric['unit'],
                 'source_metrics': [metrics[0], metric]})
         result['rows'].append(row)
+    # A product maturity summed into a compared strategy total is one position of
+    # that strategy, valued at the common horizon by the total's own contract
+    # (e.g. an existing contract maturing exactly then). Its own contract term
+    # differing from the horizon is not a limit on the strategy comparison.
+    summed = _compared_positions(result['rows'], resolved)
+    for group, group_reasons in rejected:
+        if not all(_position_key(resolved.items[key]) in summed for key in group):
+            reasons.extend(group_reasons)
     if result['rows']:
         result['status'] = 'comparable_metrics'
         result['warnings'].append('표에 있는 동일 기준 지표만 비교합니다. 전체 전략 우열을 자동 확정하지 않습니다.')

@@ -6,15 +6,23 @@ from agent.consultation.amounts import additional_savings, personal_funding_text
 def fact(value, quote, source='user_reported'):
     return {'value':value,'quote':quote,'source':source}
 
-def one(text, patterns, parser):
+def one(text, patterns, parser, *, role_quote=False):
     if isinstance(patterns,str):patterns=[patterns]
     matches=[]
     for p in patterns:
         for m in re.finditer(p,text,re.I):
             v=parser(m['v'])
-            if v is not None:matches.append((v,m['v']))
+            if v is None:continue
+            quote=m['v']
+            # "1년 동안 납입" vs "앞으로 1년 뒤": a bare period that recurs cannot prove
+            # which role it plays, so keep the matched phrase that names the role.
+            if role_quote and text.count(quote)>1 and text.count(m[0].strip())==1:quote=m[0].strip()
+            matches.append((v,quote))
     if matches and all(x[0]==matches[0][0] for x in matches):return fact(*matches[0])
     return None
+
+# Periods whose meaning depends on the surrounding words (elapsed, total term, horizon).
+ROLE_PERIODS=frozenset({'contract_elapsed_months','contract_term_months','horizon_months'})
 
 def goals_from(text):
     # A named goal, explicit deadline, and amount are required; no anonymous goal merging.
@@ -61,7 +69,7 @@ def extract(text, template_id):
     funds = personal_funding_text(text)
     for field,(patterns,parser) in PATTERNS.items():
         source = funds if field in ('deposit_total_krw','own_funds_krw') else text
-        value=one(source,patterns,parser)
+        value=one(source,patterns,parser,role_quote=field in ROLE_PERIODS)
         if value is not None:out[field]=value
     if template_id not in ('contract_switch','deposit_switch','maintain_and_add','policy_switch','contract_maturity'):
         out={k:v for k,v in out.items() if not k.startswith('contract_') and k not in ('additional_monthly_krw','new_term_months')}
@@ -76,12 +84,15 @@ def extract(text, template_id):
         if c is not None:out['contract_monthly_krw']=c
         if template_id=='deposit_switch':out.pop('contract_monthly_krw',None)
     if re.search(r'(?:모아둔|모은|기존\s*저축)\s*(?:돈|자금|액)?\s*(?:은|는|이|가)?\s*(?:따로\s*)?(?:없어요|없습니다|없어|없고|없다)',text):out['initial_savings_krw']=fact(0,'기존 저축 없음')
-    if template_id=='simple_calculation':
+    if template_id in ('simple_calculation','product_based_calculation'):
+        # Both templates require the stated contribution and period.
         amount=one(text,[rf'(?:원금|예치금|납입액|매달|매월|월)\s*(?:은|는|이|가|:)?\s*(?P<v>{MONEY})',rf'(?P<v>{MONEY})\s*(?:을|를|씩)?\s*(?=\d+\s*(?:개월|년|달)|예치|저축|납입)'],money)
-        term=one(text,[rf'(?P<v>{DURATION})\s*(?:간|동안)?\s*(?=예치|저축|납입|만기|짜리)',rf'(?:기간|만기)\s*(?:은|는|이|가|:)?\s*(?P<v>{DURATION})'],months)
-        rate=one(text,r'(?:연\s*|금리\s*(?:은|는|이|가|:)?\s*)(?P<v>\d+(?:\.\d+)?)\s*%',float)
+        term=one(text,[rf'(?P<v>{DURATION})\s*(?:간|동안)?\s*(?=(?:더\s*)?(?:예치|저축|납입|만기|짜리|넣|붓|부으|부어|모으|모아))',rf'(?:기간|만기)\s*(?:은|는|이|가|:)?\s*(?P<v>{DURATION})'],months)
         if amount:out['calculation_amount_krw']=amount
         if term:out['term_months']=term
+    if template_id=='simple_calculation':
+        # A product calculation uses the product's disclosed rate, never a stated one.
+        rate=one(text,r'(?:연\s*|금리\s*(?:은|는|이|가|:)?\s*)(?P<v>\d+(?:\.\d+)?)\s*%',float)
         if rate:out['calculation_rate_pct']=rate
         if re.search(r'매달|매월|적금|월납입',text) and not re.search(r'예금|일시납',text):out['calculation_kind']=fact('savings','월납입 명시')
         elif re.search(r'예치|예금|일시납',text) and not re.search(r'매달|매월|적금',text):out['calculation_kind']=fact('deposit','예치/일시납 명시')

@@ -175,12 +175,18 @@ def _check_provenance(state, task, output):
                 from agent.consultation.clarification import valid_fact, with_deposit_split
                 from agent.consultation.context import task_inputs
                 facts=with_deposit_split(task_inputs(state.get('consultation_context'),task,state.get('scenario_state')))
+                goal=p.get('derivation')=='goal_allocation_fixed_monthly'
+                if goal:
+                    # A goal candidate's tranche: projected again from the registry, then re-derived.
+                    from agent.consultation.scope import project_inputs
+                    facts=project_inputs(state,task,facts)
                 parts=str(p.get('ref') or '').split('.')
                 key=parts[1] if len(parts)==3 and parts[0]=='consultation' and parts[2]=='value' else None
                 fact=facts.get(key) if key else None
                 # Any documented derivation, re-checked from its stated inputs, used as-is.
                 if (task.get('scenario_id') is not None or key is None
-                        or not valid_fact(key,fact,facts) or fact.get('source')!='derived'
+                        or not valid_fact(key,fact,facts,goal_allocation=goal and bool(task.get('candidate_scope')) and r['tool']=='calculate_savings_maturity')
+                        or fact.get('source')!='derived'
                         or e['inputs'].get(p.get('field'))!=fact.get('value')):
                     errors.append('상담 파생값의 산술 또는 출처가 일치하지 않습니다.')
             crefs=rows(p.get('candidate_refs')) + ([p['candidate_ref']] if 'candidate_ref' in p else [])

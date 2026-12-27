@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from agent.consultation.amounts import MONEY, parse_money, parse_months
 
 from .core import Blocked, json_value, stated_key, validate
-from ..inputs.adapters import profile_fields, candidate_index, candidate_terms, candidate_benefit, get_path
+from ..inputs.adapters import profile_fields, candidate_index, candidate_terms, candidate_benefit, fact_option_terms, get_path
 from ..inputs.search_adapter import fact_index, metric, resolve_fact, snapshot_maturity_interest, verified_maturity_interest
 from ..tools import discover_tools
 from .result_view import enrich_result, metric_unit
@@ -146,7 +146,7 @@ def quote_value(quote: str, key: str, texts: tuple[str, ...]):
 
 class ToolManager:
     def __init__(self,request:dict,as_of=None):
-        self.request=deepcopy(request);self._stated={}
+        self.request=deepcopy(request);self._stated={};self._candidate_savings=False
         self.specs=discover_tools()
         self.profile_issue=None
         try:self.profile=profile_fields(request)
@@ -192,7 +192,7 @@ class ToolManager:
                         raise Blocked([key],'Consultation reference field mismatch')
                     fact=(self.request.get('consultation_inputs') or {}).get(parts[1])
                     from agent.consultation.clarification import valid_fact
-                    if not valid_fact(parts[1],fact,self.request.get('consultation_inputs') or {}):
+                    if not valid_fact(parts[1],fact,self.request.get('consultation_inputs') or {},goal_allocation=self._candidate_savings):
                         raise Blocked([key],'Missing or invalid consultation input')
                     x=fact['value']
                 elif ref.startswith('result.'):
@@ -229,6 +229,12 @@ class ToolManager:
                 params={k:self.resolve(v,k,provenance,trusted=trusted) for k,v in c.items() if k not in {'candidate_ref','kind','rate_option_id','rate_basis'}}
                 resolved,meta=candidate_terms(self.candidates[c['candidate_ref']],kind=c.get('kind'),rate_option_id=c.get('rate_option_id'),rate_basis=c.get('rate_basis','base_rate'),**params)
                 provenance.append({'field':key,'candidate_ref':c['candidate_ref'],**meta});return resolved
+            if set(value)=={'fact_option_terms'}:
+                c=value['fact_option_terms']
+                if not isinstance(c,dict) or c.get('fact_ref') not in self.facts:raise Blocked([key],'허용되지 않은 사실 참조',source='supervisor')
+                params={k:self.resolve(v,k,provenance,trusted=trusted) for k,v in c.items() if k not in {'fact_ref','kind','rate_option_id'}}
+                resolved,meta=fact_option_terms(self.facts[c['fact_ref']],kind=c.get('kind'),rate_option_id=c.get('rate_option_id'),**params)
+                provenance.append({'field':key,'fact_ref':c['fact_ref'],**meta});return resolved
             if set(value)=={'candidate_benefit'}:
                 c=value['candidate_benefit']
                 if not isinstance(c,dict) or c.get('candidate_ref') not in self.candidates:raise Blocked([key],'허용되지 않은 정책 후보 참조')
@@ -253,6 +259,8 @@ class ToolManager:
         spec=self.specs.get(name)
         if spec is None:raise Blocked(['tool_name'],'등록되지 않은 연산 도구')
         self._stated={k:stated_key(spec.schema,k) for k in spec.schema.model_fields}
+        # Only an assigned candidate's savings maturity may read a goal's derived tranche.
+        self._candidate_savings=name=='calculate_savings_maturity' and bool(self.request.get('candidate_scope'))
         if not isinstance(arguments,dict):raise Blocked(['arguments'],'인자는 객체여야 합니다.')
         provenance=[]
         maturity_kind = {'calculate_deposit_maturity': 'deposit', 'calculate_savings_maturity': 'savings'}.get(name)
