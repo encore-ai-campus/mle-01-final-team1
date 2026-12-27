@@ -39,6 +39,15 @@ EXISTING_MARKER = '[reported_existing_principal]'
 CANDIDATE_MARKER = '[independent_candidate_maturity]'
 # The savings recommendation's own principal step: the user's monthly amount x period.
 SAVINGS_PRINCIPAL_OBJECTIVE = '사용자가 제시한 월 납입 예정액과 기간으로 총 납입 원금을 계산. '
+# A deposit recommendation's principal step: the amount to deposit, with or
+# without an emergency reserve the user asked to keep out of it.
+DEPOSIT_PRINCIPAL_OBJECTIVE = '예치 원금 확인. 비상금 및 전체 보유자금은 미확인이면 추정하지 않음. '
+DEPOSIT_RESERVE_PRINCIPAL_OBJECTIVE = '예치 원금 및 사용자가 지정한 비상금 분리액을 계산. '
+PRINCIPAL_STEP_TOOLS = (
+    (SAVINGS_PRINCIPAL_OBJECTIVE, 'calculate_savings_principal'),
+    (DEPOSIT_PRINCIPAL_OBJECTIVE, 'calculate_deposit_allocation'),
+    (DEPOSIT_RESERVE_PRINCIPAL_OBJECTIVE, 'calculate_deposit_allocation'),
+)
 TASK_PREFIX = 'intake__'
 
 
@@ -654,6 +663,20 @@ def _reported_principal_call(inputs, parsed=None):
             return None
     return [{'name':'calculate_savings_principal','alias':'principal',
              'arguments':{key:{'ref':f'consultation.{key}.value'} for key in keys}}]
+
+
+def principal_step_tool(request):
+    """The one tool a recommendation's principal step owns, or None.
+
+    Interest and maturity belong to the candidate calculations, so this step's
+    result is only the stated principal (monthly x period, or the deposit
+    amount net of a stated reserve).
+    """
+    if (request.get('task_id') != 'principal_check' or request.get('scenario_id')
+            or request.get('candidate_scope')):
+        return None
+    objective = str(request.get('objective') or '')
+    return next((tool for prefix, tool in PRINCIPAL_STEP_TOOLS if objective.startswith(prefix)), None)
 
 
 def deterministic_calls(request):
