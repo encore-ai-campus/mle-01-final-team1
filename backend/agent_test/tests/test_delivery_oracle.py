@@ -1,5 +1,5 @@
 from io import BytesIO
-from agent_test.e2e.graph_checks import confirmed_term_delivered, comparison_delivered
+from agent_test.e2e.graph_checks import confirmed_term_delivered, comparison_delivered, superseded_monthly_claims
 from agent_test.e2e.usage import UsageAudit
 
 
@@ -44,3 +44,11 @@ def test_generation_usage_tracks_output_and_reasoning_separately():
     assert report['observed_output_tokens_by_role'] == {'product_selector': 9}
     assert report['observed_reasoning_tokens_by_role'] == {'product_selector': 4}
     assert report['total_tokens'] == 25
+
+
+def test_superseded_monthly_claim_distinguishes_history_and_current_budget():
+    assert superseded_monthly_claims("월 30만원 예산으로 추천합니다. 원금은 480만원입니다.", [300000]) == [300000]
+    assert superseded_monthly_claims("매달 300,000원 납입으로 계획합니다.", [300000]) == [300000]
+    assert not superseded_monthly_claims("이전 월 30만원에서 월 20만원으로 변경했습니다.", [300000])
+    assert not superseded_monthly_claims("월 20만원 기준으로 계산한 이자는 30만원입니다.", [300000])
+    assert superseded_monthly_claims("이전 월 30만원에서 변경했습니다. 현재 월 30만원 예산입니다.", [300000]) == [300000]

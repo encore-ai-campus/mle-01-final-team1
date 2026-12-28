@@ -506,8 +506,8 @@ def resolve_state(state: Mapping[str, Any], *, general=False):
         from agent.consultation.amounts import parse_money
         from agent.consultation.template_inputs import record_for
         context = obj(state.get('consultation_context'))
-        selected = set(rows(gate.get('continuity_template_ids')))
-        if gate.get('template_id'):
+        selected = {item for item in rows(gate.get('continuity_template_ids')) if isinstance(item, str)}
+        if isinstance(gate.get('template_id'), str):
             selected.add(gate['template_id'])
         fact = obj(obj(context.get('facts')).get('monthly_contribution_krw'))
         if (selected == {'saving_recommendation'} and record_for(context) is None

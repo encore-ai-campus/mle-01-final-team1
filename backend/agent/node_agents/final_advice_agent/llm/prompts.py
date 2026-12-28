@@ -50,6 +50,8 @@ def instructions_for(context):
     parts = [COMMON_PROMPT]
     if fund:
         parts.append(FUND_PROMPT)
+    if context.get('current_monthly_input_refs'):
+        parts.append('현재 월 납입액은 current_monthly_input_refs의 검증된 조건만 사용한다. 원문의 취소·정정 전 금액을 현재 예산으로 설명하지 않는다.')
     if search:
         parts.append(SEARCH_PROMPT)
         # Unknown or lookup-only domain: retain both sets of constraints.
