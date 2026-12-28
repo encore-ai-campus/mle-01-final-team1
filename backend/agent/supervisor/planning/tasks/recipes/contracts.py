@@ -1,5 +1,7 @@
 """Compile native strategy compositions with shared task work units."""
+from agent.consultation.amounts import written
 from agent.supervisor.planning.scenarios.composition import compile_core
+from agent.supervisor.planning.tasks.registry import REGISTRY
 from agent.supervisor.planning.tasks.work_units import candidate_search, contract_terms, policy_search, projection
 
 
@@ -35,9 +37,10 @@ def recipe_contract_switch(b, tid, question, facts, v, term, h, amount, name, mo
 
 def recipe_loan_repayment(b, tid, question, facts, v, term, h, amount, name, monthly, context, ctext):
     labels = {branch['id']: branch['label'] for branch in b.scenarios}
-    confirmed = {k: v(k) for k in ('loan_balance_krw', 'repayment_budget_krw', 'loan_rate_pct',
-                   'monthly_budget_krw', 'target_amount_krw', 'horizon_months', 'contract_name') if v(k) is not None}
-    basis = ' 확인된 상담 입력: ' + str(confirmed) + '. 미확인 약정·수수료·기간은 임의 확정하지 않음.'
+    # Labelled and with units: a branch reads its shared inputs only from here.
+    confirmed = [f'{r.label} {written(r.kind, v(r.field))}' for r in REGISTRY[tid].requirements
+                 if r.source == 'user' and v(r.field) is not None]
+    basis = ' 확인된 상담 입력: ' + ', '.join(confirmed) + '. 미확인 약정·수수료·기간은 임의 확정하지 않음.'
 
     def emit(step, sid, deps):
         kind, task_id = step.template_id, step.task_id

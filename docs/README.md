@@ -8,7 +8,7 @@
 |---|---|
 | `graph/` | 최상위 LangGraph 조립(`workflow`), 작업 DAG 제어·라우팅(`control`), MainState(`state`), 실행 진입점(`runtime`), 실행 예산(`execution_policy`), 관측(`observability`), 개발용 실행기(`cli`: `python -m agent.graph.cli`) |
 | `contracts/` | 노드 간 데이터 계약: 전문 Agent 입출력(`agent_io`), 검색 명령(`search_spec`), 검색기 v2(`retrieval`) |
-| `consultation/` | 요청 단위 상담 입력: 금액·기간 해석(`amounts`), 상담 입력(`context`), 독립 작업 범위(`scope`), 업무별 분리 입력(`template_inputs`), 추가 질문(`clarification`), 입력 충족(`requirements`), 복구(`recovery`), 진술 계약(`reported_contracts`), 검색 재사용(`resume_search`) |
+| `consultation/` | 요청 단위 상담 입력: 금액·기간 해석(`amounts`), 상담 입력(`context`), 독립 작업 범위(`scope`), 업무별 분리 입력(`template_inputs`), 추가 질문(`clarification`), 항목 이름·선택지(`field_labels`), 분기별 답변 연결(`branch_answers`), 입력 충족(`requirements`), 복구(`recovery`), 진술 계약(`reported_contracts`), 검색 재사용(`resume_search`) |
 | `candidates/` | 후보별 분석 작업 생성(`fanout`), 말단 Fund 결과 보존·추가 질문(`partial_fund`), 검증 후보 전달 진단(`delivery`) |
 | `supervisor/` | 계획 수립과 Profile·Memory 도구 |
 | `node_agents/` | 전문 Agent: `search/`(공용 검색 엔진), `financial_product_agent/`, `policy_agent/`, `fund_agent/`, `reflection_agent/`, `final_advice_agent/` |
@@ -58,6 +58,7 @@
 | [개발 평가](development/development_evaluation.md) | 실제 모델 호출 상담 검증과 골드셋 |
 | [검증 현황과 근거 모음](verification.md) | 강사님 가이드 ①~⑭ 항목별 검증 방법, 결과, 근거 링크, 남은 일 |
 | [Supervisor·Profile 연동 개선 보고서](test_and_fix/261223_Supervisor·Profile_연동_개선보고서.md) | 계약 등록 오류, 상담 값 추출 누락, 적금·예금 입력 분리의 원인과 검증. 차수별 성능 개선 보고서는 `test_and_fix/`에 있다 |
+| [시나리오 병렬 실행 전달 개선 보고서](test_and_fix/261228_시나리오_병렬실행_전달_개선보고서.md) | 추가 질문 후 재개, 분기별 입력 전달, 결과의 전략·상품 귀속 문제의 원인과 검증 |
 
 ## 변경 이력
 

@@ -2,7 +2,7 @@
 
 Alternatives use independent scopes; complementary objectives share one strategy.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from agent.supervisor.planning.tasks.coverage import STRATEGY_CANDIDATES
 
 @dataclass(frozen=True)
@@ -68,6 +68,15 @@ REGISTRY.update({tid: ScenarioRecipe('strategy_compare', tuple(
     for sid, label in zip(spec[1], {'savings_plan_comparison': ('저축안 A', '저축안 B'), 'housing_cost_comparison': ('월세 유지', '전세 전환'), 'multi_contract_reallocation': ('운용안 A', '운용안 B')}[tid])),
     SAME + ('범위별 입력을 검증한 후 계산',), 'scoped_validated')
     for tid, spec in STRATEGY_CANDIDATES.items()})
+# Defined and selectable, but the contract behind the comparison cannot be bound
+# to verified terms yet. They are refused before any input is asked for, with the
+# nearest request the service can carry out.
+UNBOUND_ALTERNATIVES = {
+    'deposit_switch': '새로 예치할 금액과 기간을 알려주시면 예금 후보와 조건별 만기 금액을 확인해 드릴 수 있어요.',
+    'policy_switch': '가입 자격이 맞는 정책형 상품을 찾아 드리거나, 새 적금의 월 납입액과 기간으로 후보를 비교해 드릴 수 있어요.',
+    'contract_maturity': '만기에 받을 금액과 다시 맡길 기간을 알려주시면 예금 후보와 조건별 만기 금액을 확인해 드릴 수 있어요.',
+}
+REGISTRY.update({tid: replace(REGISTRY[tid], execution_policy='binding_required') for tid in UNBOUND_ALTERNATIVES})
 DEFAULT=ScenarioRecipe('single')
 
 def scenario_recipe(template_id):return REGISTRY.get(template_id,DEFAULT)
@@ -84,3 +93,7 @@ def strategy_ids():
 def draft_only(template_id):
     return scenario_recipe(template_id).execution_policy == 'guidance_only'
 
+
+def binding_required(template_id):
+    """No verified contract binding exists, so the comparison never runs."""
+    return scenario_recipe(template_id).execution_policy == 'binding_required'

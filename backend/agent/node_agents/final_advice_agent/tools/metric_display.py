@@ -126,6 +126,12 @@ SCOPED_METRIC_LABELS = {'affordable_principal_krw': '상환 예산 기준 감당
 # END_NATIVE_LABELS
 
 METRIC_LABELS.update({
+    'monthly_budget_krw': '월 저축 예산',
+    'target_amount_krw': '목표 금액',
+    'fixed_principal_krw': '적립 원금',
+    'additional_liquid_savings_krw': '별도 유동 저축',
+    'remaining_months': '남은 계약 기간',
+    'keep_interest_krw': '기존 계약 유지 시 세전 이자',
     'break_even_rate_pct': '손익분기 금리',
     'tax_krw': '세금',
     'confirmed_refund_krw': '확인된 해지 환급금',

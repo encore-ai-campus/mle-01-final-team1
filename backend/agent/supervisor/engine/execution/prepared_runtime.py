@@ -53,7 +53,9 @@ def seed_facts(request, source, validator):
                              'source': 'validated_session', 'source_ref': source['turn_id']}
     template = (request.get('template_ids') or [None])[0]
     if (template in ('contract_switch', 'maintain_and_add') and len(request['template_ids']) == 1
-            and source.get('phase') == 'planning'):
+            and source.get('phase') in ('planning', 'waiting_for_user')):
+        # The registry of the original question stays its owner while waiting, so
+        # an answer to another field does not turn a derived value into a question.
         from agent.consultation.scope import derived_comparison_inputs
         for field, row in derived_comparison_inputs(source, request['user_query']).items():
             key = ('template:' + template, field)

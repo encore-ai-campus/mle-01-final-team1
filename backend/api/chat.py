@@ -25,9 +25,11 @@ from agent.nodes.output_guard import (
 from agent.supervisor.tools.integration import bind_authenticated_ports
 from agent.supervisor.services.chat_context import bind_chat_context
 from agent.supervisor.runtime import as_jsonable
-from agent.consultation.context import field_info
+from agent.consultation.context import canonical, field_info
 from agent.consultation.requirements import clarification_origin
-from agent.candidates.partial_fund import LABELS as FOLLOWUP_LABELS
+from agent.consultation.branch_answers import branch_labels
+from agent.consultation.field_labels import CHOICES
+from agent.supervisor.planning.tasks.registry import MAX_USER_INPUTS
 from agent.candidates.delivery import candidate_delivery_summary
 from agent.consultation.clarification import ClarificationInputError
 from api.consultation_saved import router as saved_router, publish_actions
@@ -56,7 +58,7 @@ class ChatRequest(BaseModel):
     model_config=ConfigDict(extra='forbid')
     message: str=Field(min_length=1,max_length=6000)
     consultation_id: str|None=Field(default=None,pattern=r'^consultation_[0-9a-f]{32}$')
-    answers: dict[str,dict[str,str|int|float|bool]]=Field(default_factory=dict,max_length=12)
+    answers: dict[str,dict[str,str|int|float|bool]]=Field(default_factory=dict,max_length=MAX_USER_INPUTS)
     clarification_reply: bool=False
     confirmation_action: Literal['confirm', 'consult_only'] | None = None
     income_basis: Literal['net', 'gross'] | None = None
@@ -119,12 +121,19 @@ def _confirmation_fallback(question):
         'pending_input': [],
     }
 
+def _field_spec(field):
+    label,kind=field_info(field)
+    spec={'key':field,'label':label,'kind':kind}
+    if kind=='choice':spec['choices']=[{'value':code,'label':name} for code,name,_ in CHOICES[canonical(field)]]
+    return spec
+
 def _questions(result):
-    rows=[]
+    rows=[];branches=branch_labels(result.get('scenario_state'))
     for q in result.get('pending_input') or []:
         if q.get('status')!='pending':continue
         row={k:q.get(k) for k in ('id','question','fields','target','scenario_id','status')}
-        row['field_specs']=[{'key':f,'label':FOLLOWUP_LABELS.get(f,field_info(f)[0]),'kind':field_info(f)[1]} for f in q.get('fields',[])]
+        row['scenario_label']=branches.get(q.get('scenario_id'))
+        row['field_specs']=[_field_spec(f) for f in q.get('fields',[])]
         if isinstance(row['question'],str):
             for spec in row['field_specs']:
                 if spec['label']!=spec['key']:
@@ -200,7 +209,7 @@ async def chat_stream(body:ChatRequest,current_user=Depends(get_current_user)):
 @trace_api
 def _chat_impl(body:ChatRequest,current_user,*,observation=None):
     question=body.message.strip()
-    if not question or any(len(fields)>12 for fields in body.answers.values()):raise HTTPException(400,'질문과 추가 답변을 확인해 주세요.')
+    if not question or any(len(fields)>MAX_USER_INPUTS for fields in body.answers.values()):raise HTTPException(400,'질문과 추가 답변을 확인해 주세요.')
     user_id=_owner(current_user)
     try:
         with sessions.checkout(str(user_id),body.consultation_id) as session:
@@ -424,7 +433,6 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     accepted = any(partial.values()) or any(q.get('status') == 'resolved' for q in state.get('pending_input', []))
                     message = ('확인된 답변은 이번 상담에 반영했습니다. 남은 항목을 입력해 주세요.'
                                if accepted else '아래 항목을 확인해 답변해 주세요.')
-                    from agent.consultation.context import canonical
                     from agent.consultation.savings_terms import savings_scope
                     remaining = {canonical(f) for q in pending for f in q['fields'] if f not in partial.get(q['id'], {})}
                     if remaining == {'term_months'}:

@@ -129,6 +129,7 @@ class Resolved:
         self.warnings = []
         self.omissions = []
         self.outcomes = []
+        self.optional = set()  # supplementary lookups outside every calculation
         self._counts = {}
 
     def add(self, kind, payload, *, context=None, internal=None):
@@ -483,6 +484,8 @@ def resolve_state(state: Mapping[str, Any], *, general=False):
     for t in tasks:
         deps=t['depends_on']; require(all(text(d) and d in by_id and d!=t['task_id'] for d in deps),'INVALID_DEPENDENCY')
         require(all(by_id[d]['scenario_id'] in (None,t['scenario_id']) for d in deps),'CROSS_SCENARIO_DEPENDENCY')
+    from agent.supervisor.planning.scenarios.composition import optional_task_ids
+    resolved.optional = optional_task_ids(plan)
     # Topological verification; don't accept orphaned, cyclic or rejected dependency chains.
     remaining = set(tids)
     while remaining:

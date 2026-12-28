@@ -31,3 +31,9 @@ test('partial coverage still marks omitted agents and tolerates missing historic
   assert.deepEqual([...v.reviewBlockedAgents(null)], [])
 })
 test('coverage reasons show incomplete requested facts without diagnostic codes',()=>{assert.deepEqual(v.coverageReasons(['REQUESTED_FACT_INCOMPLETE','SEARCH_MODE_MISMATCH','UNKNOWN_CODE','UNKNOWN_CODE']),['요청된 조사 사실 일부 누락','검색 범위 재확인 필요','추가 확인 필요']);assert.deepEqual(v.coverageReasons([]),['추가 확인 필요'])});
+test('comparison rows use Korean names and never show an internal key',()=>{
+  assert.equal(v.label('housing_total_cost_krw'),'비교 기간 주거비 총액');
+  assert.equal(v.label('remaining_months'),'남은 계약 기간');
+  assert.equal(v.label('unregistered_metric_krw'),'계산 항목');
+  assert.equal(v.label('푸른 적금'),'푸른 적금');
+});

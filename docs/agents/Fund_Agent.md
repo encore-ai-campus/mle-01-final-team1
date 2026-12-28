@@ -108,7 +108,7 @@ backend/agent/contracts/scoped_fund.py  # v7 공통 dispatch 계약
 |---|---|
 | 실행 ID | `task_id`, `run_id`, `plan_revision`, `scenario_id`: 현재 실행과 분기 일치 |
 | 업무 요청 | `objective`, `user_query`: 수행 목적과 범위 |
-| 상담 입력 | `consultation_inputs`, `source_quotes`, `extra_answers`: 검증된 값, 원문, 승인된 구조화 답변 |
+| 상담 입력 | `consultation_inputs`, `source_quotes`, `extra_answers`: 검증된 값, 원문(공통 추가 질문에 숫자로 답한 값은 같은 값의 서버 표현), 승인된 구조화 답변 |
 | 사용자 정보 | `profile_view`: Dispatcher가 허용한 프로필·보유 계약·부채 등 |
 | 선행 근거 | `upstream_results`, `candidate_scope`: 현재 계획의 검수된 검색/계산 결과 및 해당 후보 범위 |
 | 기존 실행 문맥 | `revision_feedback`, `prior_advice`: 기존 계약이 허용하는 범위에서만 활용 |
@@ -123,6 +123,8 @@ backend/agent/contracts/scoped_fund.py  # v7 공통 dispatch 계약
 - 약정금리를 중도해지율로 대체하지 않는다. 약관이 없으면 실제 정산금을 확정하지 않는다.
 - 정책 효과는 실제 지급 유형·기간·중복 여부를 확인한다. LLM이 만든 지원금은 실제 지급 확정으로 승격하지 않는다.
 - 후보별 만기 계산에서는 배정된 후보의 원본 옵션을 사용하고 다른 후보 조건을 섞지 않는다. 불충분한 공시로 일부 후보만 계산되지 않으면 원인과 범위를 별도로 남긴다.
+
+대출 계산에 필요한 상환 방식(`repayment_method`), 금리 방식(`rate_kind`), 조기상환 금액·수수료, 조기상환 뒤 기간이 없으면 임의로 정하지 않고 사용자에게 묻는다. 상환 방식과 금리 방식은 선택형 질문이며, 답변은 도구의 등록 코드로 바꾸어 `extra_answers`로 전달한다. 질문할 수 있는 항목은 `candidates/partial_fund.py`의 `FUND_USER_FIELDS`가 정한다.
 
 ### 3.3 도구 등록과 산술 정책
 

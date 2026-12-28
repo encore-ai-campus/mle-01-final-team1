@@ -254,13 +254,13 @@ distinguish: 가정 금리 계산, 공개 금리 조회, 기존 계약 유지·�
 | ID | 사용 목적 |
 |---|---|
 | `contract_switch` | 기존 적금 유지와 중도해지 후 전환의 전략 비교 |
-| `deposit_switch` | 기존 예금 유지와 해지 후 재예치 전략 비교 |
-| `policy_switch` | 기존 금융계약 유지와 정책금융 전환 비교 |
+| `deposit_switch` | 기존 예금 유지와 해지 후 재예치 전략 비교(현재 안내만 제공, 5.2절) |
+| `policy_switch` | 기존 금융계약 유지와 정책금융 전환 비교(현재 안내만 제공, 5.2절) |
 | `loan_repayment` | 기존 대출의 원래 상환 유지와 조기상환 중 전략 선택 |
 | `loan_refinance` | 기존 대출 유지와 새 대출로 대환 비교 |
 | `debt_vs_savings` | 월 여유자금을 기존 부채 상환 또는 저축에 배정할 전략 비교 |
 | `liquidity_crisis` | 긴급하게 필요한 유동자금을 마련할 대안 비교 |
-| `contract_maturity` | 기존 계약 만기 이후 수령자금의 보관·재운용 전략 |
+| `contract_maturity` | 기존 계약 만기 이후 수령자금의 보관·재운용 전략(현재 안내만 제공, 5.2절) |
 | `budget_reallocation` | 소득·지출 변화에 따른 기존 계약 유지·조정 및 예산 재배분 비교 |
 | `fixed_rate_comparison` | 동일 납입·예치 조건의 두 지정 금리 결과 비교 |
 | `goal_debt_allocation` | 하나의 순저축 목표와 기존 부채 추가상환 간 예산 비중 비교 |
@@ -293,9 +293,11 @@ distinguish: 가정 금리 계산, 공개 금리 조회, 기존 계약 유지·�
 
 | 상위 ID | 분기 | 실행 정책 |
 |---|---|---|
-| `contract_switch`, `deposit_switch`, `policy_switch` | `keep`, `switch` | native |
+| `contract_switch` | `keep`, `switch` | native |
+| `deposit_switch`, `policy_switch` | `keep`, `switch` | binding_required |
 | `loan_repayment`, `loan_refinance`, `debt_vs_savings` | `baseline`, `alternative` | native |
-| `liquidity_crisis`, `contract_maturity`, `budget_reallocation` | `baseline`, `alternative` | native |
+| `liquidity_crisis`, `budget_reallocation` | `baseline`, `alternative` | native |
+| `contract_maturity` | `baseline`, `alternative` | binding_required |
 | `fixed_rate_comparison` | `rate_a`, `rate_b` | native |
 | `goal_debt_allocation` | `saving_first`, `balanced`, `repay_first` | scoped |
 | `goal_funding_comparison` | `self_funded`, `loan_gap` | scoped |
@@ -305,11 +307,15 @@ distinguish: 가정 금리 계산, 공개 금리 조회, 기존 계약 유지·�
 | `financial_goal`, `multi_goal_planning` | 분기 없음(로드맵) | native |
 | `product_policy_combination`, `maintain_and_add` | 분기 없음(상호보완) | native |
 
+`binding_required`는 분기 정의는 있지만 기존 계약의 실제 조건과 정산액을 검증된 값으로 연결할 수 없어 실행하지 않는 업무이다. 선택되면 계약 조건을 묻기 전에 지원하지 않는 비교임을 알리고, `UNBOUND_ALTERNATIVES`의 가능한 대안과 함께 원하는 내용을 한 문장으로 다시 묻는다. 연결 기능이 구현되면 이 목록에서 제거한다.
+
 내부 업무는 `composition.CORE` 또는 기존 scoped compiler에서 정의한다. `CORE`는 기본·조건부 작업, 작업 ID, 의존성을 보유한다. 조건부 작업은 실제 확인된 계약 이름 등 정해진 조건에서만 추가한다. `OPTIONS`는 각 분기에 추가할 수 있는 등록된 공개 조회·검색 업무의 허용 목록이다. 모든 전략에서 임의의 추가 업무를 허용하는 것이 아니다.
 
-예를 들어 기존 예금 유지와 해지 후 재예치를 비교할 때, 두 대안의 기본 계산 및 교체 후보 검색은 서버의 구성 정의에 따라 실행한다. 모델이 해당 작업을 반복 선택하거나 새로운 분기를 작성하지 않는다. 월세/전세 비교에 정책 조회를 추가로 요청하면 최초 선택에서 `housing_cost_comparison`과 `policy_search`를 반환할 수 있고, 이후 서버가 원문 조건과 허용 목록으로 적합한 분기를 확정한다.
+예를 들어 기존 적금 유지와 해지 후 전환(`contract_switch`)을 비교할 때, 두 대안의 기본 계산 및 교체 후보 검색은 서버의 구성 정의에 따라 실행한다. 모델이 해당 작업을 반복 선택하거나 새로운 분기를 작성하지 않는다. 월세/전세 비교에 정책 조회를 추가로 요청하면 최초 선택에서 `housing_cost_comparison`과 `policy_search`를 반환할 수 있고, 이후 서버가 원문 조건과 허용 목록으로 적합한 분기를 확정한다.
 
 `semantic_reuse`와 `scenario_options`는 이미 선택된 추가 업무를 등록 분기와 사용자 원문에 바인딩한다. 분기 근거가 유일하지 않거나 허용되지 않는 조합이면 명확화 또는 차단한다. 현재 신규 추가 템플릿을 선택하기 위한 두 번째 Decision은 없다. 동일 ID의 여러 분기 반복 선택 및 여러 상위 전략의 임의 결합은 지원하지 않는다.
+
+추가 업무의 작업 ID는 서버 전용 접두사 `scenario_extra_`로 시작한다. 어떤 계산도 의존하지 않는 추가 공개 조회가 실패하거나 결과가 없으면 `composition.optional_task_ids()`로 구분하여, 완료된 전략 비교는 유지하고 확인하지 못한 조회만 안내한다.
 
 ### 5.3 업무 포함 관계와 중복 제거
 
@@ -358,7 +364,7 @@ Supervisor 내부의 `context.resolve.v1` 요청은 `context/profile/profile_con
 
 상담용 필수 금액·기간은 Profile의 규칙 추출이 먼저 처리한다. 규칙이 놓친 항목이 있고 원문에 쓰이지 않은 금액·기간 표현이 있으면 `profile/scoped_extraction.py`가 모델을 최대 1회 호출한다. 모델은 원문 표현을 항목에 연결하기만 하고, 숫자는 서버가 해석한다. 연결을 확인할 수 없으면 값을 채우지 않고 확인 질문으로 남긴다. 이 호출은 Profile 내부 호출이며 2.2절의 Supervisor 호출 상한에 포함되지 않는다.
 
-Profile의 확인 질문은 기존 `pending_input`으로 검증해 발행한다. 질문에 대한 검증된 답변이 동일 상담에 해당하면 `prepared_resume`의 기존 선택을 재사용할 수 있다. 서로 다른 업무의 동일 이름 필드를 하나의 값으로 섞거나, 저장 확인 영수증 없이 기존 영속 Profile을 덮어쓰지 않는다.
+Profile의 확인 질문은 기존 `pending_input`으로 검증해 발행한다. 항목의 한글 이름과 선택지는 `consultation/field_labels.py`에서 관리하며, 한 번에 받는 답변 수는 등록 템플릿의 최대 입력 수(`MAX_USER_INPUTS`)를 따른다. 질문에 대한 검증된 답변이 동일 상담에 해당하면 `prepared_resume`의 기존 선택을 재사용할 수 있다. 서로 다른 업무의 동일 이름 필드를 하나의 값으로 섞거나, 저장 확인 영수증 없이 기존 영속 Profile을 덮어쓰지 않는다.
 
 ### 6.3 단기 상담 문맥과 장기 기억
 
@@ -375,6 +381,10 @@ Supervisor는 상담 목적, 선택 ID, 실행 계획 및 제어 문맥을 관�
 | `clarify` | 상담·대안 참조가 불명확하여 추가 확인 |
 
 활성 상담에서 검증된 이전 값을 사용할 수 있는 범위는 기존 세션 계약에 한정된다. 과거 Advice가 존재한다는 이유로 금융 수치나 시나리오를 그대로 재실행하지 않는다. 모호한 대안·순번 또는 지원하지 않는 복합 분기 재개는 확인이나 중단 경로를 사용한다.
+
+**범위 검증 업무의 재개:** `contract_switch`, `maintain_and_add`, `multi_goal_planning`은 완결된 사용자 진술 하나를 근거로 실행된다. 추가 질문에 답하면 `completed_statement.resume()`이 원 질문 뒤에 서버의 항목 이름과 답변을 붙여 진술을 완성하고, 기존 게이트가 이를 그대로 검증한다. 원문에서 확인한 값은 원문 인용을 유지한다. 납입액·기간·원금이 서로 맞지 않으면 계산하지 않고 `intended_subject`로 조건 전체를 한 번 더 묻는다. 다시 받은 진술은 이전 조건을 대체하며 `target_restatement` 표시로 같은 상담의 답변인지 확인한다.
+
+**분기별 질문:** 분기 작업에서 부족한 값은 질문에 전략 이름을 붙여 묻는다. 답변은 질문 ID로 해당 분기에만 연결한다. 자연어 답변은 전략 이름이 함께 있고 값이 하나로 정해질 때만 연결하고(`consultation/branch_answers.py`), 그 밖에는 다시 묻는다.
 
 ### 6.4 과거 상담 참조 및 메모리 정책
 

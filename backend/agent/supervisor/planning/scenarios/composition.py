@@ -78,6 +78,18 @@ OPTIONS = {
     'contract_maturity': {'baseline': (), 'alternative': _PRODUCT},
     'budget_reallocation': {'baseline': _PRODUCT, 'alternative': _PRODUCT + _POLICY + ('policy_search',)},
 }
+# Reserved for the server: a plan that carries this ID without being the
+# materialized option is rejected before publication (scenario_options).
+OPTION_PREFIX = 'scenario_extra_'
+
+
+def optional_task_ids(plan):
+    """Supplementary public lookups that no calculation of the plan depends on."""
+    tasks = (plan or {}).get('tasks') or []
+    used = {dep for task in tasks for dep in task.get('depends_on') or []}
+    return {task['task_id'] for task in tasks
+            if task['task_id'].startswith(OPTION_PREFIX) and task.get('agent') in ('product', 'policy')
+            and not task.get('depends_on') and task['task_id'] not in used}
 
 
 from agent.supervisor.planning.scoped_execution import STRATEGIES as _SCOPED_STRATEGIES

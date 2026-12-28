@@ -56,9 +56,14 @@ def _existing_principal_task(reg,question):
 
 
 def clarification_for(tid, why, source):
-    if tid not in {'maintain_and_add','contract_switch'} or not why:
+    if not why:
         return None
     code = why[-1]
+    if tid == 'multi_goal_planning':
+        return ('목표마다 이름과 금액, 기한을 적고, 매달 저축할 수 있는 금액과 지금 모아둔 돈을 한 번에 다시 알려주세요.'
+                if code == 'NO_SCOPED_REGISTRY' else None)
+    if tid not in {'maintain_and_add','contract_switch'}:
+        return None
     if code == 'CONTRACT_QUOTE_UNVERIFIED':
         fields = ((registry_for(source) or {}).get('reported_holding') or {}).get('fields') or {}
         if 'annual_rate_pct' not in fields:
@@ -67,6 +72,9 @@ def clarification_for(tid, why, source):
         'ADD_FACTS_UNVERIFIED':'기존 납입액과 별도로 새 적금에 매달 얼마를 넣으실 건가요? 유지할 계약과 추가 가입 조건을 함께 적어 주세요.',
         'ADD_BUDGET_INVALID':'기존 적금을 유지하면서 추가 납입할 월 금액을 양수로 적어 주세요.',
         'KEEP_INTENT_MISSING':'기존 계약을 유지할지 해지할지, 새로 가입할 상품 조건과 함께 알려주세요.',
+        'RECOMMEND_INTENT_MISSING':'유지할 계약과 함께, 새로 가입할 적금을 추천받고 싶다는 점을 한 문장으로 적어 주세요.',
+        'NO_SCOPED_REGISTRY':'기존 적금의 상품명, 월 납입액, 전체 기간과 납입한 개월 수를 원하는 상담 내용과 함께 다시 적어 주세요. 납입한 기간은 전체 기간보다 짧아야 합니다.',
+        'REPORTED_NAME_UNVERIFIED':'기존 적금의 정확한 상품명을 납입 조건, 비교 요청과 함께 다시 적어 주세요.',
         'NO_REPORTED_SAVINGS':'비교할 기존 적금의 상품명, 월 납입액, 전체 기간과 납입한 개월 수를 함께 알려주세요.',
         'CONTRACT_INTAKE_MISSING':'기존 적금 이름과 현재 납입 중인 조건을 포함해 비교 요청을 다시 적어 주세요.',
         'CONTRACT_FACTS_INCONSISTENT':'월 납입액과 납입한 개월 수, 납입 원금이 일치하는지 확인하고 만기까지 남은 기간을 기준으로 다시 적어 주세요.',

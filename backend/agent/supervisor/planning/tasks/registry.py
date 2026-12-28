@@ -42,7 +42,8 @@ SAVING = (R('monthly_contribution_krw','월 신규 저축 가능액'), R('term_m
 DEPOSIT = (R('deposit_total_krw','운용할 보유자금'), R('emergency_reserve_krw','별도 비상금'), R('term_months','희망 예치 기간','months'))
 # Contract identity is separate from catalogue information. User-reported contracts are allowed.
 CONTRACT = (R('contract_name','기존 계약 상품명','text'), R('contract_principal_krw','현재 납입 원금'), R('contract_term_months','기존 계약 전체 기간','months'), R('contract_elapsed_months','이미 납입한 기간','months'), R('contract_monthly_krw','기존 월 납입액'), R('contract_rate_pct','기존 약정금리(연 %)','rate',required=False))
-SWITCH = CONTRACT + (R('horizon_months','비교 기간','months'), R('early_termination_terms','실제 해지 이율·환급 규칙','text','evidence',False,'catalog'))
+# Keep-or-switch computes the kept contract's maturity, so its rate is required.
+SWITCH = CONTRACT[:-1] + (R('contract_rate_pct','기존 약정금리(연 %)','rate'),) + (R('horizon_months','비교 기간','months'), R('early_termination_terms','실제 해지 이율·환급 규칙','text','evidence',False,'catalog'))
 GOAL_COMMON = (R('target_amount_krw','목표 금액'), R('horizon_months','공통 목표 기한','months'),
                R('initial_savings_krw','비상금을 제외하고 목표에 배정 가능한 초기 자금'),
                R('monthly_budget_krw','생활비 및 기존 의무 상환 후 매월 목표에 배정할 여유예산'))
@@ -125,3 +126,5 @@ TEMPLATES = tuple(_replace(t, requirements=tuple(R(k, f.label, f.kind, 'calculat
     if t.id in _SCOPED else t for t in TEMPLATES)
 REGISTRY = {t.id:t for t in TEMPLATES}
 assert len(REGISTRY) == len(TEMPLATES)
+# One intake can ask for every user input of one template, each as its own question.
+MAX_USER_INPUTS = max(sum(r.source != 'catalog' for r in t.requirements) for t in TEMPLATES)

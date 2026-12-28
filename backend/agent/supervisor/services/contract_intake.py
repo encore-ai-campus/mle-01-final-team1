@@ -63,6 +63,40 @@ def _extract_number(text,pattern,parser,turn,unit):
     return _field(*found[0],turn,unit) if found and len({a for a,_ in found})==1 else None
 
 
+def _named(raw,kind):
+    """(product name, institution) of one stated contract; the name may be absent."""
+    name=_trim_name(raw);institution=None
+    if name and kind!='policy':
+        bank=re.fullmatch(r'(?P<bank>[가-힣A-Za-z0-9 ]{1,24}은행)\s+(?P<product>.+)',name)
+        if bank and _public_name(bank['product']):institution=bank['bank'];name=bank['product']
+    return name,institution
+
+
+def _reported(kind,raw,name,institution,fields,turn_id,status='reported_existing'):
+    # Do not infer balance, actual benefit amount, account ID or date.
+    ref='reported_v2_'+_digest(str(turn_id)+'\0'+kind+'\0'+(name or raw))[:24]
+    return {'reported_contract_ref':ref,'source':'user_reported','source_turn_id':turn_id,
+            'product_type':kind,'reported_name':name,'reported_institution':institution,'fields':fields,'persist':False,
+            'reported_status':status,'verification':'user_statement_only','classification':'provisional_lookup_hint'}
+
+
+def _registry_fields(registry):
+    h=registry.get('reported_holding') or {}; facts=registry.get('facts') or {}
+    return {key:deepcopy(facts[ref]) for key,ref in h.get('fields',{}).items()
+            if isinstance(facts.get(ref),dict) and facts[ref].get('source') in {'user_reported','derived'}}
+
+
+def answered_report(name,registry,turn_id):
+    """The savings contract the user named in answer to the server's own question.
+
+    The question already fixed the product type and that it is a current contract,
+    so only the name itself is checked; another product family is not accepted.
+    """
+    if not isinstance(name,str) or _kind(name.strip()) not in {None,'savings'}:return None
+    raw=name.strip();name,institution=_named(raw,'savings')
+    return _reported('savings',raw,name,institution,_registry_fields(registry),turn_id) if name else None
+
+
 def extract_report(text,turn_id,registry=None):
     """One conservative, explicit report. Multiple or hypothetical clauses are not auto-linked."""
     if not isinstance(text,str) or not text.strip() or len(text)>6000 or text in SYNTHETIC:return None
@@ -94,11 +128,7 @@ def extract_report(text,turn_id,registry=None):
             if len(named)==1:matches=list(named.values())
     if len(matches)!=1:return None
     raw,kind,clause=matches[0]
-    name=_trim_name(raw)
-    institution=None
-    if name and kind!='policy':
-        bank=re.fullmatch(r'(?P<bank>[가-힣A-Za-z0-9 ]{1,24}은행)\s+(?P<product>.+)',name)
-        if bank and _public_name(bank['product']):institution=bank['bank'];name=bank['product']
+    name,institution=_named(raw,kind)
     if not name and normal_name(raw) not in {normal_name(x) for x in GENERIC}:return None
     # A generic benefit statement is not evidence of a named policy.
     if kind=='policy' and raw.endswith('통장') and not re.search(r'지원금|수혜|수령',clause):return None
@@ -109,11 +139,7 @@ def extract_report(text,turn_id,registry=None):
     clause=existing_contract_text(clause)
     if kind=='savings':
         reg=registry if isinstance(registry,dict) and registry.get('source_digest')==_ref(text) else extract_registry(text,turn_id)
-        h=reg.get('reported_holding') or {}
-        for key,ref in h.get('fields',{}).items():
-            fact=reg.get('facts',{}).get(ref)
-            if isinstance(fact,dict) and fact.get('source') in {'user_reported','derived'}:
-                fields[key]=deepcopy(fact)
+        fields.update(_registry_fields(reg))
         # If the term or elapsed months are absent, still retain an explicitly
         # labelled actual contribution, not a new-savings budget.
         if 'monthly_contribution_krw' not in fields:
@@ -131,12 +157,8 @@ def extract_report(text,turn_id,registry=None):
     if kind=='deposit':
         v=_extract_number(clause,rf'(?P<v>{MONEY})\s*(?:을|를)?\s*(?:예치했|넣어\s*둔|예치\s*중)',_money,turn_id,'KRW')
         if v:fields['principal_krw']=v
-    # Do not infer balance, actual benefit amount, account ID or date.
-    ref='reported_v2_'+_digest(str(turn_id)+'\0'+kind+'\0'+(name or raw))[:24]
-    return {'reported_contract_ref':ref,'source':'user_reported','source_turn_id':turn_id,
-            'product_type':kind,'reported_name':name,'reported_institution':institution,'fields':fields,'persist':False,
-            'reported_status':'receiving' if kind=='policy' and re.search(r'받|수령|수혜',clause) else 'reported_existing',
-            'verification':'user_statement_only','classification':'provisional_lookup_hint'}
+    return _reported(kind,raw,name,institution,fields,turn_id,
+                     'receiving' if kind=='policy' and re.search(r'받|수령|수혜',clause) else 'reported_existing')
 
 
 def profile_match(report,read):
@@ -182,12 +204,14 @@ def _note(supervisor,code,**values):
     if budget is not None:budget.note(code,**values)
 
 
-def prepare_contract_context(supervisor,work,*,inspect_fn=None,lookup_fn=None,latest_text_fn=None):
+def prepare_contract_context(supervisor,work,*,inspect_fn=None,lookup_fn=None,latest_text_fn=None,contract_name=None):
     """A bounded preflight. At most one authenticated read and one public lookup.
 
     Never raises a service failure into the advice pipeline. No writes or
     approval proposal. Only the existing verified read observation can hydrate
     actual profile fields; the public result is a planning hint.
+    ``contract_name`` is the user's answer to the server's own contract question;
+    its terms are then already typed in the scoped registry, not in free text.
     """
     source=work['source'];ctx=source.get('consultation_context') or {}
     if latest_text_fn is None:
@@ -196,7 +220,8 @@ def prepare_contract_context(supervisor,work,*,inspect_fn=None,lookup_fn=None,la
     text=latest_text_fn(source) or ''
     if text in SYNTHETIC:return None  # Never reuse stale reported terms on a correction/resume.
     if any(source.get(k) for k in ('basic_profile_changes','financial_profile_changes')):return None
-    report=extract_report(text,source.get('turn_id'),ctx.get('scoped_registry'))
+    report=(extract_report(text,source.get('turn_id'),ctx.get('scoped_registry')) if contract_name is None
+            else answered_report(contract_name,ctx.get('scoped_registry') or {},source.get('turn_id')))
     result={'schema_version':2,'source_digest':_digest(text),'source_turn_id':source.get('turn_id'),'records':[]}
     if not report:return result
     previous=ctx.get('reported_contracts_v2') or {}

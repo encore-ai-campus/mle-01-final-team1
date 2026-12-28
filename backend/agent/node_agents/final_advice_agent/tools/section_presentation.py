@@ -103,7 +103,8 @@ def compact_calculations(resolved, sections, declarations, generated, section_re
         block = rows[0].block
         if repeated[block.title] > 1:
             label = label_for(resolved.items[block.primary[0]]['payload']['name'])
-            prefix = block.title.removesuffix('계산 결과와 해석')
+            from .semantic_contract import HEADING
+            prefix = block.title.removesuffix(HEADING)
             title = prefix + label + ' 계산 내역'
             if len(title) <= 160:
                 for section in reversed(sections[start:end]):

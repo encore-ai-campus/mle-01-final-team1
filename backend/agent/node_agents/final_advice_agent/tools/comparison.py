@@ -202,6 +202,15 @@ def _compared_positions(rows_, resolved):
     return summed
 
 
+def core_gaps(source, optional=frozenset()):
+    """Missing or omitted results of a scope, without its supplementary lookups."""
+    optional = optional or getattr(source, 'optional', frozenset())
+    blocked, omissions = ((source.get('blocked'), source.get('omissions')) if isinstance(source, dict)
+                          else (source.blocked, source.omissions))
+    return [*(tid for tid in blocked or () if tid not in optional),
+            *(row for row in omissions or () if not (isinstance(row, dict) and row.get('task_id') in optional))]
+
+
 def _scenario_comparison(resolved):
     scenario_ids = [s['id'] for s in resolved.scenarios]
     by_metric = defaultdict(lambda: defaultdict(list))
@@ -213,7 +222,7 @@ def _scenario_comparison(resolved):
             by_metric[(tool, p['name'])][p['scenario_id']].append(key)
     result = {'kind': 'scenario', 'status': 'not_comparable', 'columns': resolved.scenarios,
               'rows': [], 'baseline_ref': resolved.baseline_ref, 'warnings': []}
-    if any(resolved.blocked) or resolved.omissions:
+    if core_gaps(resolved):
         result['warnings'].append('일부 실행 또는 원본 참조가 누락되어 전체 시나리오 비교를 확정할 수 없습니다.')
         return result
     reasons = []

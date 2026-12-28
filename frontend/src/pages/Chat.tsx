@@ -265,6 +265,13 @@ function ProfileSaveCard({ offer, busy, receipt, onAction }: {
   )
 }
 
+const BOOL_CHOICES = [{ value: 'true', label: '예' }, { value: 'false', label: '아니요' }]
+
+function answerText(q: Question, key: string, value: Scalar) {
+  const choices = q.field_specs?.find(f => f.key === key)?.choices
+  return choices?.find(choice => choice.value === value)?.label ?? String(value)
+}
+
 function Clarifications({
   questions,
   busy,
@@ -338,16 +345,14 @@ function Clarifications({
         const label =
           q.field_specs?.find(f => f.key === k)?.label || k
 
-        const scope = q.scenario_id
-          ? ` (${q.scenario_id})`
-          : ''
+        const scope = q.scenario_label ? `${q.scenario_label} · ` : ''
 
         const value =
           typeof v === 'boolean'
             ? v ? '예' : '아니요'
-            : String(v)
+            : answerText(q, k, v)
 
-        return `${label}${scope}: ${value}`
+        return `${scope}${label}: ${value}`
       })
     )
 
@@ -385,14 +390,14 @@ function Clarifications({
                 key={f.key}
                 className="clarification-input-label"
               >
-                {f.label}
+                {q.scenario_label ? `${q.scenario_label} · ${f.label}` : f.label}
                 {f.kind === 'money'
                   ? ' (원)'
                   : f.kind === 'months'
                     ? ' (개월)'
                     : ''}
 
-                {f.kind === 'bool' ? (
+                {f.kind === 'bool' || f.choices?.length ? (
                   <select
                     className="input"
                     disabled={busy}
@@ -408,8 +413,9 @@ function Clarifications({
                     }
                   >
                     <option value="">선택</option>
-                    <option value="true">예</option>
-                    <option value="false">아니요</option>
+                    {(f.choices ?? BOOL_CHOICES).map(choice => (
+                      <option key={choice.value} value={choice.value}>{choice.label}</option>
+                    ))}
                   </select>
                 ) : (
                   <input

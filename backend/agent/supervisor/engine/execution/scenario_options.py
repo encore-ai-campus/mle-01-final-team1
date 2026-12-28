@@ -8,11 +8,9 @@ from copy import deepcopy
 from dataclasses import dataclass
 
 from agent.supervisor.engine.semantic_contracts import ContractError
-from agent.supervisor.planning.scenarios.composition import CORE, OPTIONS
+from agent.supervisor.planning.scenarios.composition import CORE, OPTION_PREFIX as PREFIX, OPTIONS
 from agent.supervisor.planning.scenarios.registry import is_strategy
 
-
-PREFIX = 'scenario_extra_'
 
 
 @dataclass(frozen=True)

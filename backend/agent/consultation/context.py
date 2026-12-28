@@ -10,6 +10,7 @@ import re
 from datetime import date
 from agent.consultation.amounts import personal_funding_text, unsafe_statement, DEPOSIT_TOTAL, OWN_FUNDS, SAVING_TERM, DURATION, MONEY, MONEY_MAX, parse_money, parse_monthly_savings_shorthand
 from agent.consultation.amounts import parse_months as parse_duration
+from .field_labels import CHOICES, choice_code, label_for
 from .savings_terms import initial_bound, minimum_requested
 from agent.consultation.clarification import plain_money, extend_inputs, derive_deposit, resolve_intake, actual_text
 
@@ -85,24 +86,31 @@ ALIASES = {
 }
 
 
+# A server-issued question whose answer is one complete sentence of the request.
+RESTATEMENTS = {'profile_update_statement': '프로필 저장 요청 전체',
+                'intended_subject': '상담 대상과 조건을 포함한 요청 전체'}
+
+
 def canonical(field):
     return ALIASES.get(field,field)
 
 
 def field_info(field):
     key=canonical(field)
-    if key == 'profile_update_statement':
-        return ('프로필 저장 요청 전체', 'text')
+    if key in RESTATEMENTS:
+        return (RESTATEMENTS[key], 'text')
     if key in FIELDS: return FIELDS[key]
+    if key in CHOICES: return (label_for(key),'choice')
+    label=label_for(field)
     last=key.rsplit('.',1)[-1]
-    if last.endswith('_krw'): return (field,'money')
-    if last.endswith('_months') or last=='months': return (field,'months')
-    if last in {'owns_home','has_regular_income'}: return (field,'bool')
-    if last in {'birth_date','target_date'} or last.endswith('_date'): return (field,'date')
-    if last in {'age','household_size'}: return (field,'age')
-    if last.endswith('_pct'): return (field,'rate')
-    if last in {'holdings','liabilities','policy_benefits','goals'}: return (field,'unsupported')
-    return (field,'text')
+    if last.endswith('_krw'): return (label,'money')
+    if last.endswith('_months') or last=='months': return (label,'months')
+    if last in {'owns_home','has_regular_income'}: return (label,'bool')
+    if last in {'birth_date','target_date'} or last.endswith('_date'): return (label,'date')
+    if last in {'age','household_size'}: return (label,'age')
+    if last.endswith('_pct'): return (label,'rate')
+    if last in {'holdings','liabilities','policy_benefits','goals'}: return (label,'unsupported')
+    return (label,'text')
 
 
 def checked_answer(field, value):
@@ -131,6 +139,9 @@ def checked_answer(field, value):
         if isinstance(value,str):
             try: return date.fromisoformat(value).isoformat()
             except ValueError: pass
+    elif kind=='choice':
+        code=choice_code(canonical(field),value)
+        if code is not None: return code
     elif kind=='text':
         if isinstance(value,str) and 0<len(value.strip())<=500 and '\x00' not in value: return value.strip()
     raise ValueError('INVALID_CLARIFICATION_VALUE')
@@ -269,6 +280,8 @@ def _answer_natural(field, text, fresh, *, single=False):
         elif kind=='date':
             try: return checked_answer(field,q)
             except ValueError: pass
+        elif kind=='choice':
+            return choice_code(key,q) if len(q)<=40 else None
         elif kind=='age':
             p=re.fullmatch(r'(\d{1,3})\s*(?:살|세)?(?:이에요|입니다)?',q)
             if p:
@@ -277,8 +290,8 @@ def _answer_natural(field, text, fresh, *, single=False):
     return None
 
 
-def resolve_questions(pending, context, question, turn_id, explicit=None, previous_partial=None, *, budget=None):
-    return resolve_intake(pending, context, question, turn_id, explicit, previous_partial, budget=budget)
+def resolve_questions(pending, context, question, turn_id, explicit=None, previous_partial=None, *, budget=None, scenario_state=None):
+    return resolve_intake(pending, context, question, turn_id, explicit, previous_partial, budget=budget, scenario_state=scenario_state)
 
 def guided_questions(kind, context):
     v=values(context)
@@ -342,9 +355,22 @@ def scoped_question(task,scenario_state,latest):
     return task['objective'] if (scenario_state or {}).get('scenarios') else latest
 
 
-def scoped_quotes(task,scenario_state,messages):
+def answered_common_values(pending):
+    """Typed answers to the server's own questions that belong to every branch."""
+    out={}
+    for q in pending or []:
+        if (q.get('status')!='resolved' or q.get('target')!='supervisor' or q.get('scenario_id') is not None
+                or not isinstance(q.get('answers'),dict)):continue
+        for field,value in q['answers'].items():
+            kind=field_info(field)[1]
+            if kind in ('money','months','rate') and type(value) in (int,float):out.setdefault(kind,set()).add(Decimal(str(value)))
+    return out
+
+
+def scoped_quotes(task,scenario_state,messages,pending=None):
     """A scenario task sees only numeric phrases in its own objective that are also
-    present in actual human messages. The LLM-generated objective alone is not proof.
+    present in actual human messages, or that restate the user's typed answer to a
+    common question. The LLM-generated objective alone is not proof.
     All branch assumptions remain available separately in profile_view.
     """
     texts=[]
@@ -354,12 +380,17 @@ def scoped_quotes(task,scenario_state,messages):
         if role in ('human','user') and isinstance(text,str): texts.append(text)
     if not (scenario_state or {}).get('scenarios'): return texts[-8:]
     source=task['objective']; candidates=[]
-    patterns=((MONEY,parse_money),(DURATION,parse_duration),(r'(?<![\d.])\d+(?:\.\d+)?\s*%',lambda x:Decimal(x.rstrip('%').strip())),(r'(?<!\d)\d+\s*회',lambda x:int(x[:-1].strip())))
-    for pattern,parser in patterns:
+    answered=answered_common_values(pending)
+    patterns=((MONEY,parse_money,'money'),(DURATION,parse_duration,'months'),(r'(?<![\d.])\d+(?:\.\d+)?\s*%',lambda x:Decimal(x.rstrip('%').strip()),'rate'),(r'(?<!\d)\d+\s*회',lambda x:int(x[:-1].strip()),None))
+    for pattern,parser,kind in patterns:
         scoped={parser(m[0]) for m in re.finditer(pattern,source)}-{None}
+        said=set()
         for t in texts:
             for m in re.finditer(pattern,t):
-                if parser(m[0]) in scoped:candidates.append(m[0])
+                if parser(m[0]) in scoped:candidates.append(m[0]);said.add(parser(m[0]))
+        # A typed answer has no wording of its own; the server's phrase stands for it.
+        candidates+=[m[0] for m in re.finditer(pattern,source)
+                     if parser(m[0]) not in said and parser(m[0]) in answered.get(kind,())]
     return list(dict.fromkeys(candidates))[:32]
 
 

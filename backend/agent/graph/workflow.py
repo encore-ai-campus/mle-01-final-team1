@@ -157,7 +157,7 @@ def _build_input(binding: AgentBinding, state: WorkflowState, task: dict, *, req
         payload[SCOPE] = deepcopy(task[SCOPE])
     if "consultation_context" in state:
         payload["consultation_inputs"] = task_inputs(state.get("consultation_context"), task, state.get("scenario_state"))
-        payload["source_quotes"] = scoped_quotes(task, state.get("scenario_state"), state.get("messages"))
+        payload["source_quotes"] = scoped_quotes(task, state.get("scenario_state"), state.get("messages"), state.get("pending_input"))
         payload["consultation_inputs"] = project_inputs(state, task, payload["consultation_inputs"])
         quotes = projected_quotes(payload)
         if quotes is not None:
@@ -588,7 +588,9 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
     def _clarification_drafts(state):
         from agent.consultation.context import FIELDS, canonical, field_info
         from agent.supervisor.tools.profile_fields import READ_FIELDS
-        from agent.candidates.partial_fund import missing_user_fields, FUND_USER_FIELDS, LABELS
+        from agent.candidates.partial_fund import missing_user_fields, FUND_USER_FIELDS
+        from agent.consultation.branch_answers import branch_labels
+        branches=branch_labels(state.get('scenario_state'))
         drafts=[]; prior=state.get('pending_input') or []
         plan=state.get('execution_plan') or {}; tasks=task_index(state)
         for task in plan.get('tasks',[]):
@@ -617,9 +619,10 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
                        and (q.get('status')!='resolved' or availability!='invalid')
                        for q in [*prior,*drafts]):continue
                 label,kind=field_info(f)
-                label=LABELS.get(f,label)
                 if kind=='unsupported':continue
-                drafts.append({'question':f'{label} 정보를 확인해 주세요.', 'fields':[f], 'target':task['task_id'], 'scenario_id':task.get('scenario_id')})
+                branch=branches.get(task.get('scenario_id'))
+                scope=f"'{branch}' 계산에 필요한 " if branch else ''
+                drafts.append({'question':f'{scope}{label} 정보를 확인해 주세요.', 'fields':[f], 'target':task['task_id'], 'scenario_id':task.get('scenario_id')})
         return drafts[:8]
 
     def clarify_work(state: WorkflowState):

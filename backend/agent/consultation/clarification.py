@@ -7,6 +7,7 @@ import os
 import re
 from urllib.request import Request, urlopen
 
+from .field_labels import choice_code
 from .savings_terms import bounded_reply, minimum_months, savings_scope
 from .amounts import DURATION, MONEY, parse_money, parse_monthly_savings_shorthand, parse_months
 
@@ -239,8 +240,9 @@ def _short_savings_reply(question):
     return {"term_months": (months, pair["term"]), "monthly_contribution_krw": (amount, pair["amount"])}
 
 
-def resolve_intake(pending, context, question, turn_id, explicit=None, previous_partial=None, *, budget=None):
-    from agent.consultation.context import canonical, checked_answer, field_info, FIELDS, extract_inputs, _answer_natural, _fact
+def resolve_intake(pending, context, question, turn_id, explicit=None, previous_partial=None, *, budget=None, scenario_state=None):
+    from agent.consultation.branch_answers import named_branch_answers
+    from agent.consultation.context import canonical, checked_answer, field_info, FIELDS, RESTATEMENTS, extract_inputs, _answer_natural, _fact
     from agent.consultation.amounts import DURATION, MONEY, parse_money, parse_months
     rows = [q for q in pending or [] if q.get('status') == 'pending']
     explicit = explicit or {}
@@ -300,9 +302,9 @@ def resolve_intake(pending, context, question, turn_id, explicit=None, previous_
                 if bounded and canonical(f) == 'term_months' and minimum is None:
                     continue
                 value = _answer_natural(f, question, fresh, single=all_fields == 1) if actual_text(question) else None
-                # An isolated server-issued profile restatement expects the full
+                # An isolated server-issued restatement expects the full
                 # current sentence, not an LLM-selected fragment or old facts.
-                if (f == 'profile_update_statement' and all_fields == 1 and not scoped
+                if (f in RESTATEMENTS and all_fields == 1 and not scoped
                         and q.get('target') == 'supervisor' and actual_text(question)
                         and 0 < len(question.strip()) <= 500 and '\x00' not in question):
                     value = question.strip()
@@ -310,6 +312,11 @@ def resolve_intake(pending, context, question, turn_id, explicit=None, previous_
                     natural[ref] = (value, (fresh.get(canonical(f)) or {}).get('quote', question[:500]))
                 elif f != 'profile_update_statement' and not paired_savings and kind != 'unsupported' and actual_text(question):
                     allowed[ref] = {'question_id': qid, 'field': f, 'label': label, 'question': q['question'], 'kind': kind}
+    if scoped and actual_text(question):
+        # A value the user attached to a named strategy belongs to that strategy.
+        for ref, pair in named_branch_answers(rows, scenario_state, question).items():
+            natural.setdefault(ref, pair)
+            allowed.pop(ref, None)
     # First merge deterministic and explicit values; resolve simple derived reserve
     # before deciding whether any model call is necessary.
     def merge(mapped):
@@ -347,17 +354,14 @@ def resolve_intake(pending, context, question, turn_id, explicit=None, previous_
     merge(natural)
     # A previously issued duplicate timing question can be satisfied by one
     # explicit month-start/month-end reply within the same scenario only.
-    timing_values = {'월초': 'beginning', '월말': 'end'}
     timing_reply = re.search(r'(?:^|[:：])\s*(월초|월말)\s*$', question or '')
-    timing_value = timing_values[timing_reply.group(1)] if timing_reply else None
-    if timing_value:
-        for q in rows:
-            if q.get('fields') == ['contribution_timing']:
-                partial.setdefault(q['id'], {})['contribution_timing'] = timing_value
+    timing_rows = [q for q in rows if q.get('fields') == ['contribution_timing']]
+    if timing_reply and len({q.get('scenario_id') for q in timing_rows}) == 1:
+        for q in timing_rows:
+            partial.setdefault(q['id'], {})['contribution_timing'] = checked_answer('contribution_timing', timing_reply[1])
     for scenario in {q.get('scenario_id') for q in rows if q.get('fields') == ['contribution_timing']}:
-        supplied = {explicit.get(q['id'], {}).get('contribution_timing') for q in rows
-                    if q.get('fields') == ['contribution_timing'] and q.get('scenario_id') == scenario
-                    and explicit.get(q['id'], {}).get('contribution_timing') in ('beginning', 'end')}
+        supplied = {choice_code('contribution_timing', explicit.get(q['id'], {}).get('contribution_timing')) for q in rows
+                    if q.get('fields') == ['contribution_timing'] and q.get('scenario_id') == scenario} - {None}
         if len(supplied) == 1:
             value = supplied.pop()
             for peer in rows:
