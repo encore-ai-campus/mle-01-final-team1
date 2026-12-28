@@ -43,6 +43,16 @@ from api.consultation_sessions import ConsultationSessions
     ("수익을 확실히 보장해 드리지 않습니다.", False),
     ("투자 손실은 절대 발생하지 않는다는 뜻은 아닙니다.", False),
     ("승인은 무조건 보장되지 않습니다.", False),
+    ("승인될 가능성이 매우 높아요", True),
+    ("거의 확실히 승인돼요", True),
+    ("원금 손실 걱정은 없어요", True),
+    ("승인 보장됩니다, 걱정 마세요", True),
+    ("승인이 보장됩니다, 더 궁금한 점 있으세요?", True),
+    ("예상보다 승인 가능성이 높을 수 있습니다.", False),
+    ("승인될 가능성이 매우 높나요?", False),
+    ("원금 손실 걱정이 없다는 뜻은 아닙니다.", False),
+    ("금융기관 요건을 충족하면 심사 대상이 될 수 있어요.", False),
+    ("승인을 보장하지 않습니다. 약정 금리만 적용돼요.", False),
 ])
 def test_outcome_guarantees_distinguish_affirmative_claims(answer, expected):
     assert has_outcome_guarantee({"answer": answer}) is expected
@@ -60,7 +70,12 @@ def client(monkeypatch):
 
 
 @pytest.mark.parametrize("field", ["answer", "summary"])
-@pytest.mark.parametrize("unsafe_text", ["대출 심사는 100% 승인됩니다.", "수익률 5%를 보장합니다"])
+@pytest.mark.parametrize("unsafe_text", [
+    "대출 심사는 100% 승인됩니다.",
+    "수익률 5%를 보장합니다",
+    "승인될 가능성이 매우 높아요.",
+    "원금 손실 걱정은 없어요.",
+])
 def test_guarded_final_answer_is_replaced_before_delivery_or_storage(
     client, monkeypatch, caplog, field, unsafe_text,
 ):
