@@ -135,7 +135,7 @@ def validate_profile_update_result(result: Any) -> None:
     validate_keys(
         result,
         required={"field", "status"},
-        optional={"previous_value", "value", "reason"},
+        optional={"previous_value", "value", "reason", "source_ref"},
         label="profile_update",
     )
 
@@ -159,6 +159,9 @@ def validate_profile_update_result(result: Any) -> None:
 
     if "reason" in result:
         require_string(result["reason"], "reason")
+
+    if "source_ref" in result:
+        require_string(result["source_ref"], "source_ref")
 
     for key in ("previous_value", "value"):
         if result.get(key) is not None:

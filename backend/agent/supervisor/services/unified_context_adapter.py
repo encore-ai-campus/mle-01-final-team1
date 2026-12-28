@@ -75,6 +75,7 @@ def execute_supervisor_context(
     turn_id,
     consultation_id,
     as_of,
+    allow_profile_save: bool = False,
 ):
     """Execute the versioned Supervisor request using the unified agent."""
 
@@ -161,6 +162,7 @@ def execute_supervisor_context(
         answer_observations=deepcopy(
             existing["answer_observations"]
         ),
+        allow_profile_save=allow_profile_save,
     )
 
     # 6. Validate the internal result.
@@ -201,6 +203,7 @@ def bind_supervisor_context_port(
     turn_id,
     consultation_id,
     as_of,
+    allow_profile_save: bool = False,
 ):
     """Bind the versioned Supervisor context port."""
 
@@ -234,6 +237,7 @@ def bind_supervisor_context_port(
             turn_id=turn_id,
             consultation_id=consultation_id,
             as_of=as_of,
+            allow_profile_save=allow_profile_save,
         )
 
         return convert_prepare_response(execution)

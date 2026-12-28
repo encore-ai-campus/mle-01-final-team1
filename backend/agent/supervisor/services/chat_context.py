@@ -13,7 +13,9 @@ from agent.supervisor.services.ports import SupervisorPorts
 
 
 def bind_chat_context(ports, *, authenticated_user_id, state, as_of=None,
-                      agent_factory=None, context_binder=None):
+                      agent_factory=None, context_binder=None,
+                      allow_profile_save: bool = False,
+                      profile_save_receipts=None):
     """Add the versioned prepare_context callable, preserving explicit injection.
 
     `state` comes from authenticated session.prepare_turn, not a browser State.
@@ -60,10 +62,27 @@ def bind_chat_context(ports, *, authenticated_user_id, state, as_of=None,
                 from agent.supervisor.services.unified_context_adapter import bind_supervisor_context_port
                 binder = bind_supervisor_context_port
             agent = factory(authenticated_user_id=authenticated_user_id)
+            save_kwargs = (
+                {'allow_profile_save': True}
+                if allow_profile_save else {}
+            )
             bound = binder(agent, authenticated_user_id=authenticated_user_id,
                            user_text=user_text, turn_id=turn_id,
-                           consultation_id=consultation_id, as_of=as_of)
+                           consultation_id=consultation_id, as_of=as_of,
+                           **save_kwargs)
         # The Profile-owned adapter performs full request/response validation.
-        return bound(request)
+        response = bound(request)
+
+        if allow_profile_save and profile_save_receipts is not None:
+            for receipt in response.get('profile_updates', []):
+                if (
+                    receipt.get('status') in {'saved', 'updated'}
+                    and isinstance(receipt.get('source_ref'), str)
+                    and receipt['source_ref'].startswith('auto_profile_')
+                ):
+                    if receipt not in profile_save_receipts:
+                        profile_save_receipts.append(dict(receipt))
+
+        return response
 
     return replace(ports, prepare_context=prepare)

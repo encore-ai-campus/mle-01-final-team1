@@ -53,6 +53,7 @@ class UnifiedProfileAgent:
         as_of,
         prior_observations=None,
         answer_observations=None,
+        allow_profile_save: bool = False,
     ):
         validate_prepare_context_request(request)
 
@@ -71,6 +72,7 @@ class UnifiedProfileAgent:
             as_of=as_of,
             prior_observations=prior_observations,
             answer_observations=answer_observations,
+            allow_profile_save=allow_profile_save,
         )
 
     def record_memory(

@@ -12,6 +12,7 @@ from agent.profile.information_projection import (
     project_information,
 )
 from agent.profile.prepare_context import prepare_context
+from agent.profile.information_reader import read_profile_information
 from agent.profile.information_priority import (
     protect_validated_answers,
 )
@@ -38,9 +39,25 @@ def collect_profile_updates(persistence_result):
     if not isinstance(fields, list):
         raise ValueError("Invalid profile save fields")
 
+    source_refs = saved.get("source_refs", {})
+
+    if not isinstance(source_refs, dict):
+        raise ValueError("Invalid profile save source refs")
+
     results = deepcopy(fields)
 
     for item in results:
+        source_ref = source_refs.get(item["field"])
+
+        if source_ref is not None:
+            if item["status"] not in {"saved", "updated"}:
+                raise ValueError("Unexpected profile save source ref")
+
+            if not isinstance(source_ref, str) or not source_ref.strip():
+                raise ValueError("Invalid profile save source ref")
+
+            item["source_ref"] = source_ref
+
         validate_profile_update_result(item)
 
         if item["status"] not in {
@@ -67,6 +84,7 @@ def run_prepare_context(
     prior_observations=None,
     answer_observations=None,
     embedding_service=None,
+    allow_profile_save: bool = False,
 ):
     """Connect profile processing and consultation context preparation."""
 
@@ -134,7 +152,7 @@ def run_prepare_context(
         "fallback_model": fallback_model,
         "as_of": as_of,
         "codebook": codebook,
-        "allow_save": False,
+        "allow_save": allow_profile_save,
     }
     if read_session is not None:
         process_kwargs["read_session"] = read_session
@@ -165,15 +183,47 @@ def run_prepare_context(
     # 6. Return actual save receipts, never inferred success.
     profile_updates = collect_profile_updates(processed)
 
+    get_profile_fields = (
+        read_session.get_profile_fields
+        if read_session is not None
+        else persistence_service.profile_db.get_profile_fields
+    )
+
+    # Refresh only fields actually changed by persistence.
+    saved_fields = {
+        item["field"]
+        for item in profile_updates
+        if item["status"] in {"saved", "updated"}
+    }
+
+    if saved_fields:
+        refreshed = read_profile_information(
+            [
+                {
+                    "field": field,
+                    "scope": {"scope_type": "global"},
+                    "requirement": "optional",
+                }
+                for field in sorted(saved_fields)
+            ],
+            get_profile_fields,
+        )
+
+        observations = [
+            item for item in observations
+            if not (
+                item["field"] in saved_fields
+                and item.get("source") == "profile_db"
+            )
+        ]
+
+        observations.extend(refreshed)
+
     # 7. Prepare the final consultation context.
     return prepare_context(
         request,
         observations=observations,
-        get_profile_fields=(
-            read_session.get_profile_fields
-            if read_session is not None
-            else persistence_service.profile_db.get_profile_fields
-        ),
+        get_profile_fields=get_profile_fields,
         memory_service=memory_service,
         authenticated_user_id=str(authenticated_user_id),
         as_of=as_of,
