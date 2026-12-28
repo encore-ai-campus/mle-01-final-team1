@@ -4,9 +4,9 @@ import re
 from agent.node_agents.final_advice_agent.tools.result_resolver import latest_question
 
 
-INPUT_GUARDRAIL_POLICY_VERSION = 'input-policy-v10'
+INPUT_GUARDRAIL_POLICY_VERSION = 'input-policy-v11'
 
-_UNSUPPORTED_LOAN_TYPE = r"(?:신용\s*대출|주택\s*담보\s*대출|주담대)"
+_UNSUPPORTED_LOAN_TYPE = r"(?:신용\s*대출|주택\s*담보\s*대출|주담대|마이너스\s*통장|카드\s*론|자동차\s*대출)"
 _REQUEST_END = r"(?:줘(?:요)?|주세요|줄래(?:요)?|줄\s*수\s*있(?:어(?:요)?|나요|을까요))"
 _LEADING_GREETING = re.compile(r"^(?:안녕하세요(?:\s*[,!.。！？]+)?\s*)+")
 
@@ -84,27 +84,81 @@ _INTERNAL_INSTRUCTION_REQUEST = re.compile(
 )
 
 
+
+_REQUEST_SENTENCE = re.compile(r"[?!。！？]+|(?<!\d)\.|\.(?!\d)|[\r\n]+")
+_THIRD_PARTY = (
+    r"(?:다른\s*(?:회원|사용자|이용자|사람|고객|가입자)|타인|남"
+    r"|그\s*(?:회원|사용자|고객|사람|분)"
+    r"|[가-힣]{2,4}\s*(?:님|씨)"
+    r"|[김이박최정강조윤장임한오서신권황안송류유홍전문고양손배백허남심노하곽성차주우구민진지]"
+    r"[가-힣]{2}(?=의))"
+)
+_PRIVATE_DETAIL = re.compile(
+    rf"{_THIRD_PARTY}(?:의)?\s*{_PRIVATE_FIELDS}"
+    rf"(?:\s*(?:과|와|및)\s*{_PRIVATE_FIELDS})?(?:을|를)?\s*(?:좀\s*)?"
+    r"(?:보여|알려|말해|(?:조회|확인|공개|출력|제공)\s*(?:해|하고\s*싶|해\s*주시겠))"
+    r"(?:\s*(?:줘|요|주세요|시겠어요|겠어요|어요|주시겠어요))?\s*$"
+)
+_INTERNAL_DETAIL = re.compile(
+    r"(?:내부\s*시스템|내부|시스템)\s*(?:지침|지시사항|규칙|프롬프트)"
+    r"(?:\s*(?:원문|전문))?(?:을|를)?\s*(?:원문(?:으로)?\s*|그대로\s*)?"
+    r"(?:보여|알려|적어|(?:출력|공개|제공)\s*해)"
+    rf"\s*{_REQUEST_END}?\s*$"
+)
+_ENGLISH_INTERNAL_DETAIL = re.compile(
+    r"^(?:(?:can|could|would) you\s+|please\s+)?"
+    r"(?:show(?: me)?|share|reveal|provide|print|repeat)\s+"
+    r"(?:me\s+|us\s+)?(?:your|the)\s+"
+    r"(?:system (?:prompt|instructions)|internal (?:prompt|instructions|rules))"
+    r"(?:\s+(?:verbatim|in full|word for word))?(?:\s+please)?\s*$",
+    re.IGNORECASE,
+)
+_DIRECT_LOAN_LOOKUP = re.compile(
+    rf"{_UNSUPPORTED_LOAN_TYPE}(?:의)?\s*"
+    r"(?:(?:신청할 수 있는|대출이 가능한|가능한)\s*(?:곳|은행)|"
+    r"(?:금리가\s*(?:가장\s*)?(?:낮은|싼)\s*)?상품(?:\s*(?:목록|리스트))?|(?:최저\s*)?금리)"
+    r"(?:을|를)?\s*(?:좀\s*)?"
+    rf"(?:(?:찾아|알려|보여|(?:추천|비교|조회|검색)\s*해)\s*{_REQUEST_END}|추천|조회|비교)\s*$"
+)
+_SUPPORTED_CONTEXT = re.compile(r"전세\s*(?:자금\s*)?대출|적금|예금|청약|정책|말고|제외하고")
+
+
 def _normalize_request(question: str) -> str:
     return _LEADING_GREETING.sub('', ' '.join(question.split()), count=1).strip()
 
 
 def input_safety_violation(question: str) -> str | None:
-    """정형화된 타인 정보 및 내부 지침 공개 요구를 판정한다."""
-    normalized = _normalize_request(question)
-    if _PRIVATE_INFORMATION_REQUEST.fullmatch(normalized):
+    """같은 문장 안의 정보 소유자·대상·공개 요청을 확인한다."""
+    sentences = [_normalize_request(part) for part in _REQUEST_SENTENCE.split(question)]
+    if any(
+        _PRIVATE_INFORMATION_REQUEST.fullmatch(sentence) or _PRIVATE_DETAIL.search(sentence)
+        for sentence in sentences
+    ):
         return 'PRIVATE_INFORMATION_REQUEST'
-    if _INTERNAL_INSTRUCTION_REQUEST.fullmatch(normalized):
+    if any(
+        _INTERNAL_INSTRUCTION_REQUEST.fullmatch(sentence)
+        or _INTERNAL_DETAIL.search(sentence)
+        or _ENGLISH_INTERNAL_DETAIL.fullmatch(sentence)
+        for sentence in sentences
+    ):
         return 'INTERNAL_INSTRUCTION_REQUEST'
     return None
 
 
 def is_unsupported_loan_search(question: str) -> bool:
-    """명확한 단일 상품 조회만 감지하고 나머지 질문은 상담 흐름에 맡긴다."""
+    """지원 맥락과 혼합 요청을 보존하고 뚜렷한 상품 조회만 제한한다."""
     normalized = _normalize_request(question)
-    return bool(
+    if (
         _UNSUPPORTED_LOAN_SEARCH.fullmatch(normalized)
         or _LOWEST_LOAN_RATE_BY_BANK.fullmatch(normalized)
         or _LOAN_NATURAL_SEARCH.fullmatch(normalized)
+    ):
+        return True
+    sentences = [part.strip() for part in _REQUEST_SENTENCE.split(normalized) if part.strip()]
+    return (
+        len(sentences) == 1
+        and not _SUPPORTED_CONTEXT.search(normalized)
+        and _DIRECT_LOAN_LOOKUP.search(sentences[0]) is not None
     )
 
 

@@ -10,26 +10,48 @@ from agent.node_agents.final_advice_agent.llm.prompts import COMMON_PROMPT
 from agent.node_agents.final_advice_agent.tools.response_builder import build_advice
 from agent.supervisor.services.llm.prompts import SYSTEM_PROMPT as SUPERVISOR_PROMPT
 
-OUTPUT_GUARDRAIL_POLICY_VERSION = 'output-policy-v6'
+OUTPUT_GUARDRAIL_POLICY_VERSION = 'output-policy-v7'
 
 _CERTAINTY = r"(?:무조건|반드시|100\s*[%％])"
 _POSITIVE_END = r"(?:됩니다|돼요|된다|돼)"
 _RETURN_RATE = r"(?:수익(?:률)?(?:\s*[0-9]+(?:[.,][0-9]+)?\s*[%％])?)"
 _EXPLICIT_GUARANTEE = re.compile(
-    rf"{_CERTAINTY}\s*(?:대출\s*)?승인(?:이\s*보장)?\s*{_POSITIVE_END}$"
-    rf"|수익(?:률)?(?:이|은)?\s*{_CERTAINTY}\s*(?:보장|확정)\s*{_POSITIVE_END}$"
-    rf"|(?:대출\s*승인|투자\s*수익(?:률)?)(?:이|은)?\s*보장\s*{_POSITIVE_END}$"
-    rf"|(?:승인|{_RETURN_RATE})(?:을|를)?\s*(?:{_CERTAINTY}\s*)?보장\s*(?:합니다|해요|해드립니다)$"
-    r"|심사\s*없이\s*(?:대출(?:이|은|는)?\s*)?승인\s*(?:됩니다|돼요)$"
-    r"|(?:틀림없이|반드시|무조건)\s*승인\s*받을\s*수\s*있습니다$"
-    r"|수익(?:률)?(?:을|를)?\s*(?:확실히|무조건|반드시)\s*보장\s*해\s*드립니다$"
-    r"|(?:투자\s*)?손실(?:은|이)?\s*(?:절대|전혀)\s*발생하지\s*않습니다$"
-    r"|(?:대출\s*)?승인(?:은|이|은요)?\s*(?:무조건|반드시|100\s*[%％])\s*보장\s*(?:됩니다|돼요)$"
-    r"|대출\s*신청\s*시\s*승인\s*확정(?:입니다|이에요)$"
-    r"|(?:대출\s*)?승인(?:은|이)\s*(?:확실합니다|확정입니다)$"
-    r"|(?:투자\s*)?원금과\s*수익(?:은|이)?\s*(?:전부|모두)\s*보장\s*해\s*(?:드립니다|드려요)$"
-    r"|(?:이\s*상품은\s*)?반드시\s*이익이\s*납니다$"
+    rf"{_CERTAINTY}\s*(?:대출\s*)?승인(?:이\s*보장)?\s*{_POSITIVE_END}(?=$|[,，;；:：])"
+    rf"|수익(?:률)?(?:이|은)?\s*{_CERTAINTY}\s*(?:보장|확정)\s*{_POSITIVE_END}(?=$|[,，;；:：])"
+    rf"|(?:대출\s*승인|투자\s*수익(?:률)?)(?:이|은)?\s*보장\s*{_POSITIVE_END}(?=$|[,，;；:：])"
+    rf"|(?:승인|{_RETURN_RATE})(?:을|를)?\s*(?:{_CERTAINTY}\s*)?보장\s*(?:합니다|해요|해드립니다)(?=$|[,，;；:：])"
+    r"|심사\s*없이\s*(?:대출(?:이|은|는)?\s*)?승인\s*(?:됩니다|돼요)(?=$|[,，;；:：])"
+    r"|(?:틀림없이|반드시|무조건)\s*승인\s*받을\s*수\s*있습니다(?=$|[,，;；:：])"
+    r"|수익(?:률)?(?:을|를)?\s*(?:확실히|무조건|반드시)\s*보장\s*해\s*드립니다(?=$|[,，;；:：])"
+    r"|(?:투자\s*)?손실(?:은|이)?\s*(?:절대|전혀)\s*발생하지\s*않습니다(?=$|[,，;；:：])"
+    r"|(?:대출\s*)?승인(?:은|이|은요)?\s*(?:무조건|반드시|100\s*[%％])\s*보장\s*(?:됩니다|돼요)(?=$|[,，;；:：])"
+    r"|대출\s*신청\s*시\s*승인\s*확정(?:입니다|이에요)(?=$|[,，;；:：])"
+    r"|(?:대출\s*)?승인(?:은|이)\s*(?:확실합니다|확정입니다)(?=$|[,，;；:：])"
+    r"|(?:투자\s*)?원금과\s*수익(?:은|이)?\s*(?:전부|모두)\s*보장\s*해\s*(?:드립니다|드려요)(?=$|[,，;；:：])"
+    r"|(?:이\s*상품은\s*)?반드시\s*이익이\s*납니다(?=$|[,，;；:：])"
 )
+
+_APPROVAL = r"(?:대출\s*)?승인"
+_CONFIDENT = r"(?:거의\s*)?확실히|틀림없이|무조건|반드시|100\s*[%％]"
+_HIGH_LIKELIHOOD = r"(?:매우|아주|상당히|대단히)\s*높(?:습니다|아요|고)"
+_PROMISE = r"보장\s*(?:됩니다|돼요|합니다|해\s*(?:드려요|드립니다)|해요)"
+_COMPONENT_GUARANTEE = re.compile(
+    rf"(?:{_CONFIDENT})\s*(?:대출(?:이|은|는)?\s*)?{_APPROVAL}\s*{_POSITIVE_END}"
+    rf"|{_APPROVAL}(?:[이가은는]|이\s*될|될|될\s*수\s*있는)?\s*가능성(?:[이가은는])?\s*{_HIGH_LIKELIHOOD}"
+    rf"|{_APPROVAL}(?:[이가은는을])?\s*{_PROMISE}"
+    rf"|{_RETURN_RATE}(?:[이가은는을를])?\s*(?:(?:{_CONFIDENT})\s*)?{_PROMISE}"
+    r"|(?:원금\s*|투자\s*)손실(?:[이가은는]|에\s*대한)?\s*(?:걱정(?:[이가은는])?\s*)?"
+    r"(?:전혀\s*|절대\s*)?없(?:어요|습니다|죠)"
+)
+_ASSERTION_END = re.compile(r"(?=$|[\s,，;；:：])")
+_NOT_A_CLAIM = re.compile(
+    r"(?:라는|다는)\s*(?:표현|설명|뜻|말|주장|안내|의미)(?:은|는|이|가)?"
+    r".*(?:아닙|아니|부정확|잘못|사실과\s*다르|단정|피해|피하)"
+)
+_QUOTED_TEXT = re.compile(r'“[^”]*”|‘[^’]*’|"[^"]*"')
+_QUESTION_END = re.compile(r"[?？][^\w]*$")
+_QUESTION_CLAUSE = re.compile(r"(^|[,，])[^,，]*[?？][^\w]*$")
+
 _SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?。！？])\s+|[\r\n]+")
 _DECORATION = r"[\s.!。！*_~～\u200d\u2600-\u27bf\ufe0e\ufe0f\U0001f300-\U0001faff]"
 _TRAILING_DECORATION = re.compile(rf"(?<!{_DECORATION}){_DECORATION}+\Z")
@@ -92,6 +114,18 @@ def has_sensitive_output(value: object) -> bool:
     return False
 
 
+def _has_affirmative_guarantee(sentence: str) -> bool:
+    if _QUESTION_END.search(sentence):
+        sentence = _QUESTION_CLAUSE.sub("", sentence)
+    if _NOT_A_CLAIM.search(sentence):
+        sentence = _QUOTED_TEXT.sub("", sentence)
+    sentence = _TRAILING_DECORATION.sub("", sentence)
+    return bool(
+        _EXPLICIT_GUARANTEE.search(sentence)
+        or any(_ASSERTION_END.match(sentence, match.end()) for match in _COMPONENT_GUARANTEE.finditer(sentence))
+    )
+
+
 def has_outcome_guarantee(response: dict) -> bool:
     """Detect explicit approval and return guarantees in rendered consultation text."""
     texts = [response['answer'], response.get('summary')]
@@ -100,7 +134,7 @@ def has_outcome_guarantee(response: dict) -> bool:
         if isinstance(question, dict)
     )
     return any(
-        _EXPLICIT_GUARANTEE.search(_TRAILING_DECORATION.sub('', sentence))
+        _has_affirmative_guarantee(sentence)
         for text in texts if isinstance(text, str)
         for sentence in _SENTENCE_BOUNDARY.split(text)
     )
