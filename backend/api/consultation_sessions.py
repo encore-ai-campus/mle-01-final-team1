@@ -104,6 +104,8 @@ class _Session:
     # 실제 프로필 DB 변경과는 별개
     input_confirmation: dict|None=None
     busy: bool=False
+    # Consultation-only is a server-owned choice for this session, not a turn flag.
+    profile_consult_only: bool=False
 
     def input_state(self):
         state={'consultation_id':self.consultation_id,'messages':deepcopy(self.messages)}

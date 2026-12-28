@@ -81,10 +81,18 @@ def _new_profile_values(question, state, previous, partial_answers, previous_par
 
 def offer_profile_save(
     session, question, state, previous, read_profile, *, partial_answers=None, previous_partial_answers=None,
+    saved_fields=(),
 ):
     values, reported = _new_profile_values(
         question, state, previous, partial_answers or {}, previous_partial_answers or {},
     )
+    # Exclude only fields confirmed written in this turn, not the whole offer.
+    saved_fields = set(saved_fields)
+    values = {field: value for field, value in values.items()
+              if PROFILE_DB_FIELDS[field] not in saved_fields}
+    # An unclassified monthly income could overwrite an already saved basis.
+    if saved_fields.intersection((PROFILE_DB_FIELDS[NET], PROFILE_DB_FIELDS[GROSS])):
+        reported = None
     if not values and reported is None:
         return None
 

@@ -85,6 +85,7 @@ def run_prepare_context(
     answer_observations=None,
     embedding_service=None,
     allow_profile_save: bool = False,
+    on_profile_saved=None,
 ):
     """Connect profile processing and consultation context preparation."""
 
@@ -156,6 +157,28 @@ def run_prepare_context(
     }
     if read_session is not None:
         process_kwargs["read_session"] = read_session
+
+    if allow_profile_save:
+        def before_save(persistence):
+            # Check the same exact-scope observations before the write,
+            # without re-running extraction or changing the save snapshot.
+            projected = project_information(
+                persistence["candidates"],
+                turn_id=turn_id,
+                consultation_id=consultation_id,
+            )
+            protect_validated_answers(
+                [*observations, *persistence["observations"], *projected],
+                answer_observations or [],
+            )
+
+        process_kwargs["before_save"] = before_save
+        if on_profile_saved is not None:
+            def on_saved(result):
+                on_profile_saved(collect_profile_updates(result))
+
+            process_kwargs["on_saved"] = on_saved
+
     processed = persistence_service.process(user_text, **process_kwargs)
 
     persistence = processed["persistence"]

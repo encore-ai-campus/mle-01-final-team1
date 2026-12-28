@@ -41,6 +41,20 @@ def bind_chat_context(ports, *, authenticated_user_id, state, as_of=None,
 
     bound = None
 
+    def remember_receipts(receipts):
+        if not allow_profile_save or profile_save_receipts is None:
+            return
+        for receipt in receipts:
+            if (
+                receipt.get('status') in {'saved', 'updated'}
+                and isinstance(receipt.get('source_ref'), str)
+                and receipt['source_ref'].startswith('auto_profile_')
+            ):
+                # Match the wire shape so early and late receipts deduplicate.
+                row = {key: receipt[key] for key in ('field', 'value', 'status', 'source_ref')}
+                if row not in profile_save_receipts:
+                    profile_save_receipts.append(row)
+
     def prepare(request):
         nonlocal bound
         # Reject wrong-turn or identity-injected requests before service creation.
@@ -66,6 +80,8 @@ def bind_chat_context(ports, *, authenticated_user_id, state, as_of=None,
                 {'allow_profile_save': True}
                 if allow_profile_save else {}
             )
+            if allow_profile_save and profile_save_receipts is not None:
+                save_kwargs['on_profile_saved'] = remember_receipts
             bound = binder(agent, authenticated_user_id=authenticated_user_id,
                            user_text=user_text, turn_id=turn_id,
                            consultation_id=consultation_id, as_of=as_of,
@@ -73,15 +89,7 @@ def bind_chat_context(ports, *, authenticated_user_id, state, as_of=None,
         # The Profile-owned adapter performs full request/response validation.
         response = bound(request)
 
-        if allow_profile_save and profile_save_receipts is not None:
-            for receipt in response.get('profile_updates', []):
-                if (
-                    receipt.get('status') in {'saved', 'updated'}
-                    and isinstance(receipt.get('source_ref'), str)
-                    and receipt['source_ref'].startswith('auto_profile_')
-                ):
-                    if receipt not in profile_save_receipts:
-                        profile_save_receipts.append(dict(receipt))
+        remember_receipts(response.get('profile_updates', []))
 
         return response
 
