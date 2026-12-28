@@ -38,7 +38,8 @@ def summarize(rows):
     return {'requested': len(rows), 'measured': len(measured), 'passed': len(passed), 'external_errors': len(rows) - len(measured),
             'verdict': verdict, 'attempts': [{
                 'attempt': i, 'usage': {k: (r.get('observations') or {}).get(k) for k in (
-                    'llm_calls', 'total_tokens', 'observed_tokens', 'usage_calls', 'tokens_by_role')},
+                    'llm_calls', 'total_tokens', 'observed_tokens', 'usage_calls', 'tokens_by_role',
+                    'observed_output_tokens_by_role', 'observed_reasoning_tokens_by_role')},
                 'status': r.get('diagnostic_status'), 'score': r.get('score'), 'first_problem': problem_label(r),
                 'error_type': r.get('error_type'), 'elapsed_seconds': r.get('elapsed_seconds'),
                 'failed_checks': [c['name'] for c in r.get('failed_checks', [])]} for i, r in enumerate(rows, 1)]}
@@ -72,7 +73,8 @@ def run_repeated(case, opts, config, run):
         for key in ('llm_calls', 'total_tokens', 'observed_tokens', 'usage_calls'):
             values = [u[key] for u in usage]
             result.setdefault('observations', {})[key] = sum(values) if None not in values else None
-        for key in ('tokens_by_role', 'usage_calls_by_role'):
+        for key in ('tokens_by_role', 'usage_calls_by_role', 'observed_output_tokens_by_role',
+                    'observed_reasoning_tokens_by_role'):
             counts = {}
             for row in rows:
                 for role, n in ((row.get('observations') or {}).get(key) or {}).items():

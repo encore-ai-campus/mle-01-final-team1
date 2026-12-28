@@ -9,6 +9,8 @@ class UsageAudit:
         self.lock = Lock()
         self.tokens = Counter()
         self.counts = Counter()
+        self.outputs = Counter()
+        self.reasoning = Counter()
 
     def observe(self, role, response):
         audit = self
@@ -33,6 +35,13 @@ class UsageAudit:
                         with audit.lock:
                             audit.tokens[role] += total
                             audit.counts[role] += 1
+                            output = usage.get('output_tokens')
+                            details = usage.get('output_tokens_details')
+                            reasoning = details.get('reasoning_tokens') if isinstance(details, dict) else None
+                            if type(output) is int and output >= 0:
+                                audit.outputs[role] += output
+                            if type(reasoning) is int and reasoning >= 0:
+                                audit.reasoning[role] += reasoning
                             self.recorded = True
                 return body
 
@@ -44,4 +53,6 @@ class UsageAudit:
             tokens = sum(self.tokens.values())
             return {'total_tokens': tokens if measured == calls else None,
                     'observed_tokens': tokens, 'usage_calls': measured,
+                    'observed_output_tokens_by_role': dict(self.outputs),
+                    'observed_reasoning_tokens_by_role': dict(self.reasoning),
                     'tokens_by_role': dict(self.tokens), 'usage_calls_by_role': dict(self.counts)}

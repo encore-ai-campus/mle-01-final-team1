@@ -9,7 +9,7 @@ from decimal import Decimal
 import re
 from datetime import date
 from agent.consultation.amounts import personal_funding_text, unsafe_statement, DEPOSIT_TOTAL, OWN_FUNDS, SAVING_TERM, DURATION, MONEY, MONEY_MAX, parse_money, parse_monthly_savings_shorthand
-from agent.consultation.amounts import parse_months as parse_duration
+from agent.consultation.amounts import MONTHLY, parse_months as parse_duration
 from .field_labels import CHOICES, choice_code, label_for
 from .savings_terms import initial_bound, minimum_requested
 from agent.consultation.clarification import plain_money, extend_inputs, derive_deposit, resolve_intake, actual_text
@@ -160,12 +160,31 @@ def _unique_matches(text, pattern, parser):
     return matches[0] if len(vals)==1 else None
 
 
+_MONTHLY_AMOUNT = re.compile(
+    rf'(?:{MONTHLY}\s*(?:최대\s*)?(?P<before>{MONEY})\s*(?:씩|까지|을|를|정도|으로)?'
+    rf'|(?P<after>{MONEY})\s*(?:씩|을|를)?\s*(?:매달|매월|한\s*달에))'
+    r'\s*(?=저축|납입|적금|모으|(?:넣|부)을|\d+\s*(?:년|개월|달)\s*(?:동안|간|짜리)?\s*(?:저축|납입|적금|모으)|\d+\s*(?:년|개월|달)\s*동안|더\s*저축)'
+)
+
+
+def _monthly_input(text):
+    """Keep the original span. Defer revisions and conflicting roles to semantic intake."""
+    found = {}
+    for match in _MONTHLY_AMOUNT.finditer(text):
+        quote = match['before'] or match['after']
+        tail = re.split(r'(?<!\d)\.|\.(?!\d)|[!?;。\n]', text[match.end():], maxsplit=1)[0]
+        if (re.search(rf'{MONEY}\s*(?:으?로\s*(?:바꿔|바꿨|바꾸|줄|늘|변경|수정)|만\s*(?:넣|저축|납입))', tail)
+                and re.search(r'하다가|하려다|부담|대신|바꿔|바꿨|바꾸|변경|수정', tail)):
+            return None
+        found[parse_money(quote)] = quote
+    return next(iter(found.items())) if len(found) == 1 and None not in found else None
+
+
 def extract_inputs(text, turn_id):
     """Only explicitly labelled single values. Do not treat every number as a profile field."""
     if not isinstance(text,str) or len(text)>6000: return {}
     if re.search(r'(?:저축|납입|적립|예치|모으)(?:을|를|은|는)?\s*(?:하지|못|안\s*할|안\s*해)',text) or unsafe_statement(text, r'아니라|아닌데|말고'): return {}
     patterns={
-      'monthly_contribution_krw': (rf'(?:매달|매월|한\s*달에|월)\s*(?:최대\s*)?(?P<v>{MONEY})\s*(?:씩|까지|을|를|정도|으로)?\s*(?=저축|납입|적금|모으|(?:넣|부)을|\d+\s*(?:년|개월|달)\s*(?:동안|간|짜리)?\s*(?:저축|납입|적금|모으)|\d+\s*(?:년|개월|달)\s*동안|더\s*저축)',parse_money),
       # "12개월 동안 모으기" and the bare "12개월 적금" both state the term of that saving.
       'term_months': (SAVING_TERM,parse_duration),
       'initial_savings_krw': (rf'(?:지금\s*)?(?:모아둔|모은|기존\s*저축)\s*(?:돈|금액|액)?\s*(?:은|는|이|가)?\s*(?P<v>{MONEY})',parse_money),
@@ -179,6 +198,8 @@ def extract_inputs(text, turn_id):
       'age': (r'(?<!\d)(?P<v>\d{1,3})\s*(?:살|세)(?!\d)',lambda x:int(x) if 0<=int(x)<=120 else None),
     }
     out={key: _fact(value, quote, turn_id) for key, (value, quote) in parse_monthly_savings_shorthand(text).items()}
+    if monthly := _monthly_input(text):
+        out['monthly_contribution_krw'] = _fact(*monthly, turn_id)
     funds = personal_funding_text(text)
     for key,(pattern,parser) in patterns.items():
         source = funds if key in ('deposit_total_krw','own_funds_krw') else text

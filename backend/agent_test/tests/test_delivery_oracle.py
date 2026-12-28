@@ -34,3 +34,13 @@ def test_missing_usage_is_not_zero():
     audit.observe('fund', BytesIO(b'{}')).read()
     assert audit.report(2)['total_tokens'] is None
     assert audit.report(2)['tokens_by_role'] == {'decision': 12}
+
+
+def test_generation_usage_tracks_output_and_reasoning_separately():
+    audit = UsageAudit()
+    data = b'{"usage":{"total_tokens":25,"output_tokens":9,"output_tokens_details":{"reasoning_tokens":4}}}'
+    audit.observe('product_selector', BytesIO(data)).read()
+    report = audit.report(1)
+    assert report['observed_output_tokens_by_role'] == {'product_selector': 9}
+    assert report['observed_reasoning_tokens_by_role'] == {'product_selector': 4}
+    assert report['total_tokens'] == 25

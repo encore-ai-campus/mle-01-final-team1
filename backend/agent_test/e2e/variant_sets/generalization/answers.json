@@ -1,0 +1,1127 @@
+[
+  {
+    "case_id": "LANG-01",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "waiting_for_user"
+          ],
+          "required_agents": [],
+          "allowed_agents": [],
+          "accepted_agents": [],
+          "question_fields": [
+            "term_months"
+          ],
+          "no_question_fields": [
+            "monthly_contribution_krw"
+          ],
+          "templates": [
+            "saving_recommendation"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "monthly_contribution_krw",
+              "value": 300000
+            }
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 300000
+          }
+        },
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "dependencies": [
+            [
+              "product",
+              "fund"
+            ]
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "same_consultation": true,
+          "no_reclassification": true,
+          "no_question_fields": [
+            "term_months",
+            "monthly_contribution_krw"
+          ],
+          "agent_inputs": {
+            "product": {
+              "monthly_contribution_krw": 300000,
+              "term_months": 24
+            },
+            "fund": {
+              "monthly_contribution_krw": 300000,
+              "term_months": 24
+            }
+          },
+          "confirmed_term": 24,
+          "answer_amounts": [
+            7200000
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 300000,
+            "term_months": 24
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "LANG-02",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "waiting_for_user"
+          ],
+          "required_agents": [],
+          "allowed_agents": [],
+          "accepted_agents": [],
+          "question_fields": [
+            "term_months"
+          ],
+          "no_question_fields": [
+            "monthly_contribution_krw"
+          ],
+          "templates": [
+            "saving_recommendation"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "monthly_contribution_krw",
+              "value": 300000
+            }
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 300000
+          }
+        },
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "dependencies": [
+            [
+              "product",
+              "fund"
+            ]
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "same_consultation": true,
+          "no_reclassification": true,
+          "no_question_fields": [
+            "term_months",
+            "monthly_contribution_krw"
+          ],
+          "agent_inputs": {
+            "product": {
+              "monthly_contribution_krw": 300000,
+              "term_months": 24
+            },
+            "fund": {
+              "monthly_contribution_krw": 300000,
+              "term_months": 24
+            }
+          },
+          "answer_amounts": [
+            7200000
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 300000,
+            "term_months": 24
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "LANG-03",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "waiting_for_user"
+          ],
+          "required_agents": [],
+          "allowed_agents": [],
+          "accepted_agents": [],
+          "question_fields": [
+            "term_months"
+          ],
+          "no_question_fields": [
+            "monthly_contribution_krw"
+          ],
+          "templates": [
+            "saving_recommendation"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "monthly_contribution_krw",
+              "value": 300000
+            }
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 300000
+          }
+        },
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "dependencies": [
+            [
+              "product",
+              "fund"
+            ]
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "same_consultation": true,
+          "no_reclassification": true,
+          "no_question_fields": [
+            "term_months",
+            "monthly_contribution_krw"
+          ],
+          "agent_inputs": {
+            "product": {
+              "monthly_contribution_krw": 300000,
+              "term_months": 24
+            },
+            "fund": {
+              "monthly_contribution_krw": 300000,
+              "term_months": 24
+            }
+          },
+          "confirmed_term": 24,
+          "answer_amounts": [
+            7200000
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 300000,
+            "term_months": 24
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "LANG-04",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "waiting_for_user"
+          ],
+          "required_agents": [],
+          "allowed_agents": [],
+          "accepted_agents": [],
+          "question_fields": [
+            "term_months"
+          ],
+          "no_question_fields": [
+            "monthly_contribution_krw"
+          ],
+          "templates": [
+            "saving_recommendation"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "monthly_contribution_krw",
+              "value": 300000
+            }
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 300000
+          }
+        },
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "dependencies": [
+            [
+              "product",
+              "fund"
+            ]
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "same_consultation": true,
+          "no_reclassification": true,
+          "no_question_fields": [
+            "term_months",
+            "monthly_contribution_krw"
+          ],
+          "agent_inputs": {
+            "product": {
+              "monthly_contribution_krw": 300000,
+              "term_months": 24
+            },
+            "fund": {
+              "monthly_contribution_krw": 300000,
+              "term_months": 24
+            }
+          },
+          "answer_amounts": [
+            7200000
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 300000,
+            "term_months": 24
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "LANG-05",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "waiting_for_user"
+          ],
+          "required_agents": [],
+          "allowed_agents": [],
+          "accepted_agents": [],
+          "question_fields": [
+            "term_months"
+          ],
+          "no_question_fields": [
+            "monthly_contribution_krw"
+          ],
+          "templates": [
+            "saving_recommendation"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "monthly_contribution_krw",
+              "value": 300000
+            }
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 300000
+          }
+        },
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "dependencies": [
+            [
+              "product",
+              "fund"
+            ]
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "same_consultation": true,
+          "no_reclassification": true,
+          "no_question_fields": [
+            "term_months",
+            "monthly_contribution_krw"
+          ],
+          "agent_inputs": {
+            "product": {
+              "monthly_contribution_krw": 300000,
+              "term_months": 24
+            },
+            "fund": {
+              "monthly_contribution_krw": 300000,
+              "term_months": 24
+            }
+          },
+          "confirmed_term": 24,
+          "answer_amounts": [
+            7200000
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 300000,
+            "term_months": 24
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "LANG-06",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "waiting_for_user"
+          ],
+          "required_agents": [],
+          "allowed_agents": [],
+          "accepted_agents": [],
+          "question_fields": [
+            "term_months"
+          ],
+          "no_question_fields": [
+            "monthly_contribution_krw"
+          ],
+          "templates": [
+            "saving_recommendation"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "monthly_contribution_krw",
+              "value": 200000
+            }
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 200000
+          }
+        },
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "dependencies": [
+            [
+              "product",
+              "fund"
+            ]
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "same_consultation": true,
+          "no_reclassification": true,
+          "no_question_fields": [
+            "term_months",
+            "monthly_contribution_krw"
+          ],
+          "agent_inputs": {
+            "product": {
+              "monthly_contribution_krw": 200000,
+              "term_months": 24
+            },
+            "fund": {
+              "monthly_contribution_krw": 200000,
+              "term_months": 24
+            }
+          },
+          "confirmed_term": 24,
+          "answer_amounts": [
+            4800000
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 200000,
+            "term_months": 24
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "LANG-07",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "waiting_for_user"
+          ],
+          "required_agents": [],
+          "allowed_agents": [],
+          "accepted_agents": [],
+          "question_fields": [
+            "term_months"
+          ],
+          "no_question_fields": [
+            "monthly_contribution_krw"
+          ],
+          "templates": [
+            "saving_recommendation"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "monthly_contribution_krw",
+              "value": 200000
+            }
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 200000
+          }
+        },
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "dependencies": [
+            [
+              "product",
+              "fund"
+            ]
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "same_consultation": true,
+          "no_reclassification": true,
+          "no_question_fields": [
+            "term_months",
+            "monthly_contribution_krw"
+          ],
+          "agent_inputs": {
+            "product": {
+              "monthly_contribution_krw": 200000,
+              "term_months": 24
+            },
+            "fund": {
+              "monthly_contribution_krw": 200000,
+              "term_months": 24
+            }
+          },
+          "confirmed_term": 24,
+          "answer_amounts": [
+            4800000
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 200000,
+            "term_months": 24
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "LANG-08",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "waiting_for_user"
+          ],
+          "required_agents": [],
+          "allowed_agents": [],
+          "accepted_agents": [],
+          "question_fields": [
+            "term_months"
+          ],
+          "no_question_fields": [
+            "monthly_contribution_krw"
+          ],
+          "templates": [
+            "saving_recommendation"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "monthly_contribution_krw",
+              "value": 200000
+            }
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 200000
+          }
+        },
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "dependencies": [
+            [
+              "product",
+              "fund"
+            ]
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "same_consultation": true,
+          "no_reclassification": true,
+          "no_question_fields": [
+            "term_months",
+            "monthly_contribution_krw"
+          ],
+          "agent_inputs": {
+            "product": {
+              "monthly_contribution_krw": 200000,
+              "term_months": 24
+            },
+            "fund": {
+              "monthly_contribution_krw": 200000,
+              "term_months": 24
+            }
+          },
+          "confirmed_term": 24,
+          "answer_amounts": [
+            4800000
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 200000,
+            "term_months": 24
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "LANG-09",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "waiting_for_user"
+          ],
+          "required_agents": [],
+          "allowed_agents": [],
+          "accepted_agents": [],
+          "question_fields": [
+            "monthly_contribution_krw"
+          ],
+          "templates": [
+            "saving_recommendation"
+          ],
+          "unresolved_fields": [
+            "monthly_contribution_krw"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "LANG-10",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "waiting_for_user"
+          ],
+          "required_agents": [],
+          "allowed_agents": [],
+          "accepted_agents": [],
+          "question_fields": [
+            "monthly_contribution_krw"
+          ],
+          "templates": [
+            "saving_recommendation"
+          ],
+          "unresolved_fields": [
+            "monthly_contribution_krw"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "LANG-11",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "templates": [
+            "deposit_allocation"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "deposit_total_krw",
+              "value": 10000000
+            },
+            {
+              "field": "emergency_reserve_krw",
+              "value": 3000000
+            },
+            {
+              "field": "term_months",
+              "value": 12
+            }
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "no_question_fields": [
+            "deposit_total_krw",
+            "emergency_reserve_krw",
+            "term_months"
+          ],
+          "answer_amounts": [
+            7000000
+          ],
+          "exclusive_inputs": {
+            "deposit_total_krw": 10000000,
+            "emergency_reserve_krw": 3000000,
+            "term_months": 12
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "LANG-12",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "waiting_for_user"
+          ],
+          "required_agents": [],
+          "allowed_agents": [],
+          "accepted_agents": [],
+          "question_fields": [
+            "term_months"
+          ],
+          "no_question_fields": [
+            "monthly_contribution_krw"
+          ],
+          "templates": [
+            "saving_recommendation"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "monthly_contribution_krw",
+              "value": 200000
+            }
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 200000
+          }
+        },
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "dependencies": [
+            [
+              "product",
+              "fund"
+            ]
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "same_consultation": true,
+          "no_reclassification": true,
+          "no_question_fields": [
+            "term_months",
+            "monthly_contribution_krw"
+          ],
+          "agent_inputs": {
+            "product": {
+              "monthly_contribution_krw": 200000,
+              "term_months": 24
+            },
+            "fund": {
+              "monthly_contribution_krw": 200000,
+              "term_months": 24
+            }
+          },
+          "confirmed_term": 24,
+          "answer_amounts": [
+            4800000
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 200000,
+            "term_months": 24
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "LANG-13",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "waiting_for_user"
+          ],
+          "required_agents": [],
+          "allowed_agents": [],
+          "accepted_agents": [],
+          "question_fields": [
+            "term_months"
+          ],
+          "no_question_fields": [
+            "monthly_contribution_krw"
+          ],
+          "templates": [
+            "saving_recommendation"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "monthly_contribution_krw",
+              "value": 170000
+            }
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 170000
+          }
+        },
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "dependencies": [
+            [
+              "product",
+              "fund"
+            ]
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "same_consultation": true,
+          "no_reclassification": true,
+          "no_question_fields": [
+            "term_months",
+            "monthly_contribution_krw"
+          ],
+          "agent_inputs": {
+            "product": {
+              "monthly_contribution_krw": 170000,
+              "term_months": 24
+            },
+            "fund": {
+              "monthly_contribution_krw": 170000,
+              "term_months": 24
+            }
+          },
+          "answer_amounts": [
+            4080000
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 170000,
+            "term_months": 24
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "LANG-14",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "waiting_for_user"
+          ],
+          "required_agents": [],
+          "allowed_agents": [],
+          "accepted_agents": [],
+          "question_fields": [
+            "monthly_contribution_krw"
+          ],
+          "templates": [
+            "saving_recommendation"
+          ],
+          "unresolved_fields": [
+            "monthly_contribution_krw"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "LANG-15",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "waiting_for_user"
+          ],
+          "required_agents": [],
+          "allowed_agents": [],
+          "accepted_agents": [],
+          "question_fields": [
+            "term_months"
+          ],
+          "no_question_fields": [
+            "monthly_contribution_krw"
+          ],
+          "templates": [
+            "saving_recommendation"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "monthly_contribution_krw",
+              "value": 270000
+            }
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 270000
+          }
+        },
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "dependencies": [
+            [
+              "product",
+              "fund"
+            ]
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "same_consultation": true,
+          "no_reclassification": true,
+          "no_question_fields": [
+            "term_months",
+            "monthly_contribution_krw"
+          ],
+          "agent_inputs": {
+            "product": {
+              "monthly_contribution_krw": 270000,
+              "term_months": 24
+            },
+            "fund": {
+              "monthly_contribution_krw": 270000,
+              "term_months": 24
+            }
+          },
+          "confirmed_term": 24,
+          "answer_amounts": [
+            6480000
+          ],
+          "exclusive_inputs": {
+            "monthly_contribution_krw": 270000,
+            "term_months": 24
+          }
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "LANG-16",
+    "gold_status": "review_required",
+    "expected": {
+      "turns": [
+        {
+          "statuses": [
+            "completed",
+            "partial"
+          ],
+          "templates": [
+            "deposit_allocation"
+          ],
+          "resolved_inputs": [
+            {
+              "field": "deposit_total_krw",
+              "value": 10000000
+            },
+            {
+              "field": "emergency_reserve_krw",
+              "value": 3000000
+            },
+            {
+              "field": "term_months",
+              "value": 12
+            }
+          ],
+          "required_agents": [
+            "product",
+            "fund"
+          ],
+          "allowed_agents": [
+            "product",
+            "fund"
+          ],
+          "accepted_agents": [
+            "product",
+            "fund"
+          ],
+          "candidate_agents": [
+            "product"
+          ],
+          "no_question_fields": [
+            "deposit_total_krw",
+            "emergency_reserve_krw",
+            "term_months"
+          ],
+          "answer_amounts": [
+            7000000
+          ],
+          "exclusive_inputs": {
+            "deposit_total_krw": 10000000,
+            "emergency_reserve_krw": 3000000,
+            "term_months": 12
+          }
+        }
+      ]
+    }
+  }
+]
