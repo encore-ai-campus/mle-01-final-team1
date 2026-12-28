@@ -245,7 +245,8 @@ def prepare(supervisor, source, selection, fields, validator):
              'resolved_information':list(ctx['resolved'].values()),
              'missing_information':[{'scope':s,'field':f,'status':v} for (s,f),v in ctx['missing'].items()],
              'memory_context':list(ctx['memory'].values()),
-             'profile_update_count':len(ctx['profile_updates'])}
+             'profile_update_count':len(ctx['profile_updates']),
+             'profile_save_count':len(ctx.get('profile_save_receipts', []))}
         selection.prepared_context=ctx
         selection.scope_collision=bool(overlapping) and not selection.scoped_inputs
         if questions and not selection.scope_collision:

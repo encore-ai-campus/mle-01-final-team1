@@ -75,6 +75,34 @@ correction은 이전에 말하거나 기록한 값을 고치는 새 값에 사�
 후보에 전파하거나, 명확히 제시된 가정값을 불확실한 실제 사실로 바꾸지 않습니다.
 scope나 서버의 scenario ID를 생성하지 않습니다. 출력은 기존 네 필드만 사용합니다.
 
+
+[실제 상태 변화와 정정의 구분]
+
+A real-world change in the user's current circumstances is a
+statement, not a correction of previously reported information.
+
+Use statement when the user reports a completed salary increase,
+salary decrease, relocation, employment change, or other new
+current fact without correcting a previously incorrect report.
+
+Use correction only when the user explicitly corrects a previous
+statement, incorrect record, or erroneous value.
+
+Examples:
+
+- "이제 세후 월급이 320만 원으로 올랐어."
+  -> self, actual, statement
+
+- "세후 월급이 250만 원으로 줄었어."
+  -> self, actual, statement
+
+- "아까 월급을 잘못 말했어. 320만 원이야."
+  -> self, actual, correction
+
+A completed real-world change does not authorize classification
+of hypothetical, future, uncertain, or other-person information
+as an actual self-reported statement.
+
 [판단 예시]
 
 입력: 저는 26살이고 친구는 28살입니다.

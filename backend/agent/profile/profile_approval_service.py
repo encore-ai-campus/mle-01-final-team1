@@ -491,6 +491,7 @@ class ProfileApprovalService:
 
         results = []
         new_versions = {}
+        source_refs = {}
 
         with SessionLocal.begin() as db:
             # Serialize automatic profile writes for the same user.
@@ -650,6 +651,9 @@ class ProfileApprovalService:
                         if item["action"] == "unchanged":
                             continue
 
+                        source_ref = f"auto_profile_{uuid4().hex}"
+                        source_refs[f"{domain}.{item['field']}"] = source_ref
+
                         db.execute(
                             insert(change_requests()).values(
                                 change_id=uuid4(),
@@ -665,9 +669,7 @@ class ProfileApprovalService:
                                 ),
                                 status="approved",
                                 resolved_at=func.now(),
-                                source_change_id=(
-                                    f"auto_profile_{uuid4().hex}"
-                                ),
+                                source_change_id=source_ref,
                             )
                         )
 
@@ -702,6 +704,7 @@ class ProfileApprovalService:
             ),
             "fields": results,
             "new_versions": new_versions,
+            "source_refs": source_refs,
         }
 
 

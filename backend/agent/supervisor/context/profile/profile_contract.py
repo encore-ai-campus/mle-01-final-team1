@@ -71,6 +71,7 @@ def decode_response(request, raw, compiler, *, seed=None, latest_user_message=''
     historical = prior_information or {}
     reused = set()
     receipts = {}
+    save_receipts = {}
     for row in raw['profile_updates']:
         if (not isinstance(row,dict) or set(row) != {'field','value','status','source_ref'}
                 or row['status'] not in {'saved','updated','unchanged','failed','not_saved'}
@@ -78,11 +79,21 @@ def decode_response(request, raw, compiler, *, seed=None, latest_user_message=''
                 or not isinstance(row['field'],str) or not is_profile_field(row['field'])):
             raise ContractError('PROFILE_UPDATE_RECEIPT')
         key=('authenticated_profile',row['field'])
-        if key not in allowed or key in receipts:
+        if key in receipts or key in save_receipts:
             raise ContractError('UNREQUESTED_PROFILE_UPDATE')
         value=compiler.validate_value(row['field'],row['value'])
         if value is None: raise ContractError('NULL_PROFILE_UPDATE')
-        receipts[key]={**row,'value':value}
+
+        receipt = {**row, 'value': value}
+        if (row['status'] in {'saved', 'updated'}
+                and row['source_ref'].startswith('auto_profile_')):
+            save_receipts[key] = receipt
+            if key not in allowed:
+                continue
+        elif key not in allowed:
+            raise ContractError('UNREQUESTED_PROFILE_UPDATE')
+
+        receipts[key] = receipt
     if not isinstance(raw['resolved_information'],list):
         raise ContractError('RESOLVED_SCHEMA')
     quotes={}
@@ -142,6 +153,13 @@ def decode_response(request, raw, compiler, *, seed=None, latest_user_message=''
         if q: quotes[key]=q
         accepted.append({k:deepcopy(row[k]) for k in ('scope','field','value','source','source_ref')})
     for key, receipt in receipts.items():
+        if key in save_receipts:
+            matching = [r for r in accepted
+                        if (r['scope'], r['field']) == key
+                        and r['source'] == 'authenticated_profile']
+            if matching and any(r['value'] != receipt['value'] for r in matching):
+                raise ContractError('PROFILE_UPDATE_VALUE_MISMATCH')
+            continue
         if receipt['status'] in {'saved','updated','unchanged'} and not any(
                 (r['scope'],r['field'])==key and r['source']=='authenticated_profile' and r['value']==receipt['value'] for r in accepted):
             raise ContractError('PROFILE_UPDATE_WITHOUT_SNAPSHOT')
@@ -166,5 +184,6 @@ def decode_response(request, raw, compiler, *, seed=None, latest_user_message=''
     ctx['source_quotes']=quotes
     ctx['reused_session_facts']={key:deepcopy(historical[key]) for key in reused}
     ctx['profile_updates']=commits
+    ctx['profile_save_receipts']=deepcopy(list(save_receipts.values()))
     ctx['profile_overlays']=overlays
     return ctx

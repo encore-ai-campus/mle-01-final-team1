@@ -131,11 +131,30 @@ def convert_prepare_response(execution):
         result,
     )
 
-    # Actual save receipts require a separate trusted adapter.
-    if result["profile_updates"]:
-        raise ValueError(
-            "Profile update receipt adapter required"
-        )
+    # Convert confirmed persistence receipts independently
+    # from the requested consultation information.
+    profile_updates = []
+
+    for item in result["profile_updates"]:
+        if item["status"] not in {"saved", "updated"}:
+            continue
+
+        source_ref = item.get("source_ref")
+
+        if not isinstance(source_ref, str) or not source_ref.strip():
+            raise ValueError("Missing profile save source ref")
+
+        domain, field = item["field"].split(".", 1)
+
+        if domain not in {"basic_profile", "financial_profile"}:
+            raise ValueError("Unsupported profile update domain")
+
+        profile_updates.append({
+            "field": item["field"],
+            "value": deepcopy(item["value"]),
+            "status": item["status"],
+            "source_ref": source_ref,
+        })
 
     memory_context = deepcopy(
         execution.get("memory_context", [])
@@ -248,5 +267,5 @@ def convert_prepare_response(execution):
         "missing_information": missing,
         "memory_context": memory_context,
         "pending_questions": questions,
-        "profile_updates": [],
+        "profile_updates": profile_updates,
     }

@@ -424,6 +424,7 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                 logger.warning('Consultation intake failed: %s',type(exc).__name__)
                 raise HTTPException(422,'추가 질문의 답변 형식 또는 상담 상태를 확인해 주세요.') from None
             captured=[];result={}
+            profile_save_receipts=[]
             try:
                 ports=None
                 pending=[q for q in state.get('pending_input',[]) if q.get('status')=='pending']
@@ -447,7 +448,13 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                         'response':{**_failure_response(message),'questions':pending}}}
                 else:
                     ports=bind_authenticated_ports(authenticated_user_id=user_id,load_advice_snapshot=session.load_advice)
-                    ports=bind_chat_context(ports, authenticated_user_id=user_id, state=state)
+                    ports=bind_chat_context(
+                        ports,
+                        authenticated_user_id=user_id,
+                        state=state,
+                        allow_profile_save=body.confirmation_action is None,
+                        profile_save_receipts=profile_save_receipts,
+                    )
                     observation_kwargs={'observation':observation} if observation is not None else {}
                     result=invoke_consultation(state,ports=ports,budget=budget,evaluation_sink=lambda *event:captured.append(event),**observation_kwargs)
                 envelope=response_envelope(result,budget);envelope['consultation_id']=session.consultation_id
@@ -508,7 +515,7 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                             {'consultation_id': session.consultation_id}, budget,
                             guardrail_code=output_guardrail_code,
                         )
-                        if profile_saved:
+                        if profile_saved or profile_save_receipts:
                             blocked_envelope['response']['profile_saved'] = True
                         return blocked_envelope
                 if explicit_suggestion is not None and envelope['status'] == 'waiting_for_user':
@@ -571,6 +578,7 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                         session.input_confirmation = None
                 from agent.profile.explicit_registration import STATEMENT_FIELD
                 if (body.consultation_id and body.confirmation_action is None
+                        and not profile_save_receipts
                         and envelope['status'] in {'completed', 'partial', 'waiting_for_user'}
                         and not profile_action
                         and not any(STATEMENT_FIELD in q.get('fields', []) for q in envelope['pending_input'])
@@ -613,7 +621,7 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
             except Exception as exc:
                 logger.warning('Consultation failed: %s',type(exc).__name__)
                 envelope=response_envelope({'consultation_id':session.consultation_id},budget)
-            if profile_saved:
+            if profile_saved or profile_save_receipts:
                 envelope['response']['profile_saved'] = True
             if envelope['status']=='failed':
                 report = result.get('workflow_report') or {}
