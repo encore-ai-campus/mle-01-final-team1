@@ -18,6 +18,7 @@ from .input_conditions import (draft_item, has_draft_ref, input_refs_in_literal,
 from .metric_display import primary_metric_keys
 from .response_builder import (TOKEN, build_advice, _section_text, _resolve_token,
                                _PROFILE_WRITE_CLAIM, SUMMARY_KINDS)
+from .result_owners import CODE as RESULT_OWNER_MISMATCH, candidate_ref
 from .source_text import RAW_LINK
 from .semantic_recovery import bind_result_literals, repair_empty_sections
 from .native_relations import bind_native_relation_literals, relation_for_keys
@@ -88,7 +89,7 @@ def _permitted(exc, *, summary=False):
         return reason in ('empty_or_too_long', 'expanded_text_too_long',
                           'unauthorized_candidate_or_strategy_decision')
     return code in ('METRIC_LABEL_CONFLICT', 'INPUT_SCOPE_MISMATCH', 'INPUT_PROVENANCE_MISMATCH',
-                    'GOAL_SCOPE_MISMATCH', 'COMPARISON_PROSE_MISMATCH',
+                    'GOAL_SCOPE_MISMATCH', 'COMPARISON_PROSE_MISMATCH', RESULT_OWNER_MISMATCH,
                     'UNVERIFIED_PERSONAL_ELIGIBILITY', 'UNSUPPORTED_LOAN_CATALOG_CLAIM') or (
                         summary and code in _SUMMARY_ERRORS
                     )
@@ -116,20 +117,26 @@ def _group_result_refs(resolved, keys, *, summary=False):
         # with one side of the comparison.
         branch = scenario_ref(resolved, sid) if sid is not None and item['kind'] != 'D' else None
         # Do not associate a candidate with an unrelated calculation period.
-        scope = (branch, period, p.get('source_task_id'), item['internal'].get('alias'))
+        scope = (branch, period, candidate_ref(resolved, item), p.get('source_task_id'), item['internal'].get('alias'))
         groups.setdefault(scope, []).append(key)
-    return groups
+    # Results headed by their own product need no separate product line; a
+    # wrongly attributed name in the damaged sentence must not head them.
+    if any(scope[2] for scope in groups):
+        groups = {scope: [k for k in rows if resolved.items[k]['kind'] != 'C'] for scope, rows in groups.items()}
+    return {scope: rows for scope, rows in groups.items() if rows}
 
 
 def _contextual_text(resolved, keys, *, summary=False, limit=None):
     lines, declared = [], []
-    for (branch, period, _, _), group in _group_result_refs(resolved, keys, summary=summary).items():
+    for (branch, period, product, _, _), group in _group_result_refs(resolved, keys, summary=summary).items():
         prefixes = []
         if branch:
             # A scoped calculation-input phrase can already include the branch.
             period_item = draft_item(resolved, period) if period else None
             if not period_item or period_item['context'].get('scenario_id') is None:
                 prefixes.append(branch)
+        if product:
+            prefixes.append(product)
         if period:
             prefixes.append(period)
         if limit is not None:
@@ -512,7 +519,7 @@ def _repair_section_declarations(resolved, section, index):
 
 def _repairable_heading(code, reason):
     """Presentation-only errors; authority/provenance/unsafe text stay strict."""
-    return (code == 'UNDECLARED_TEXT_REFERENCE'
+    return (code in ('UNDECLARED_TEXT_REFERENCE', RESULT_OWNER_MISMATCH)
             or (code == 'UNREFERENCED_NUMBER_LINK_OR_TOKEN'
                 and reason in ('unreferenced_number', 'malformed_token'))
             or (code == 'INVALID_DRAFT_TEXT'
@@ -786,7 +793,8 @@ def _compose_with_recovery(resolved, draft, comparison):
                 if (not repaired or (stats['discarded_fragments'] and not stats['input_bindings']
                         and not _visible_output(resolved, repaired, refs) and not stats['replaced_fragments'])):
                     if not sibling_ok and not summary_ok and not safe_body and code not in (
-                            'METRIC_LABEL_CONFLICT', 'GOAL_SCOPE_MISMATCH', 'COMPARISON_PROSE_MISMATCH'):
+                            'METRIC_LABEL_CONFLICT', 'GOAL_SCOPE_MISMATCH', 'COMPARISON_PROSE_MISMATCH',
+                            RESULT_OWNER_MISMATCH):
                         raise
                     if part == 'title':
                         repaired, refs = '확인된 결과', keys

@@ -28,6 +28,86 @@ export function reviewBlockedAgents(result: unknown): Set<string> {
 }
 
 export const names:Record<string,string>={deposit_total_krw:'전체 보유자금',net_interest_krw:'세후 예상 이자',net_maturity_krw:'세후 예상 만기금',tax_krw:'예상 세금',base_rate:'기본금리',max_rate:'최고금리',min_rate:'최저금리',average_rate:'평균금리',term_months:'기간',monthly_limit_krw:'월 납입한도',principal_limit_krw:'예치 한도',principal_krw:'원금',gross_interest_krw:'세전 이자',gross_maturity_krw:'세전 만기금',funding_gap_krw:'부족액',projected_goal_amount_krw:'예상 목표금액',monthly_contribution_krw:'월 납입액',monthly_budget_krw:'월 저축 예산',monthly_net_income_krw:'월 실수령액',annual_gross_income_krw:'세전 연소득',available_assets_krw:'가용 자산',emergency_reserve_krw:'비상금',fixed_principal_krw:'적립 원금',additional_liquid_savings_krw:'별도 유동 저축',target_amount_krw:'목표 금액',monthly_allocation_krw:'월 배정액',estimated_refund_krw:'조건부 예상 환급액',confirmed_refund_krw:'확인된 환급액',projected_total_assets_krw:'예상 총자산',total_assets_krw:'총자산',net_worth_krw:'순자산',total_debt_krw:'총부채',cash_krw:'현금',other_assets_krw:'기타 자산',unmatured_principal_krw:'만기 전 원금',first_month_payment_krw:'첫 달 상환액',last_month_payment_krw:'마지막 달 상환액',total_payment_krw:'총 상환액',total_interest_krw:'총 이자',total_principal_krw:'총 원금',total_cost_krw:'총 비용',remaining_debt_krw:'남은 부채',annual_rate_pct:'연 적용 가정금리',tax_rate_pct:'세율 가정',achievement_pct:'목표 달성률',required_monthly_contribution_krw:'필요 월 납입액',monthly_surplus_krw:'월 잉여자금',monthly_deficit_krw:'월 부족액',new_savings_capacity_krw:'추가 저축 가능액',total_benefit_krw:'예상 총 지원금',monthly_benefit_krw:'월 지원금',total_support_krw:'예상 총 지원금',monthly_support_krw:'월 지원금',nominal_benefit_krw:'조건부 총 지원금',cash_support_krw:'현금 지원금',expense_offset_limit_krw:'비용 상계 한도',restricted_or_noncash_krw:'사용 제한·비현금 혜택',amount_krw:'금액',payment_krw:'상환액',interest_krw:'이자',horizon_months:'평가 기간',payment_count:'지급 횟수',contribution_timing:'납입 시점',interest_type:'이자 방식',repayment_method:'상환 방식',rate_kind:'금리 유형',goal_achieved:'목표 달성 여부',feasible:'계획 가능 여부',months:'개월 수',product_type:'상품 유형',product_name:'상품명',policy_name:'정책명',institution_name:'금융기관',status:'상태',opened_at:'가입일',maturity_date:'만기일',balance_krw:'현재 잔액',original_principal_krw:'대출 원금',monthly_payment_krw:'월 상환액',liability_type:'부채 유형',start_date:'시작일',end_date:'종료일'}
+// Same names as the server's answer text (metric_display.METRIC_LABELS);
+// backend/tests/test_scenario_result_delivery.py keeps the two complete.
+Object.assign(names,{
+  affordable_principal_krw:'상환 예산 기준 감당 가능한 원금',
+  after_term_months:'변경 후 기간',
+  base_monthly_surplus_krw:'기준 월 잉여액',
+  break_even_rate_pct:'손익분기 금리',
+  cash_deficit_krw:'자금 부족액',
+  clawback_krw:'환수액',
+  comparison_assets_krw:'비교 종료일 자산',
+  debt_burden_pct:'부채 부담률',
+  deposit_principal_krw:'예금 원금',
+  eligible_expense_monthly_krw:'월 지원 대상 지출',
+  ending_cash_krw:'예상 가용 현금',
+  expense_offset_krw:'지출 절감액',
+  extra_principal_repaid_krw:'추가상환한 원금',
+  fees_krw:'수수료',
+  funding_gap_at_horizon_krw:'평가 종료일 목표 부족액',
+  housing_total_cost_krw:'비교 기간 주거비 총액',
+  hypothetical_loan_principal_krw:'부족분 가정 대출 원금',
+  immediate_cash_outflow_krw:'즉시 상환 및 수수료 지출',
+  immediate_net_refunds_krw:'즉시 순환급금',
+  interest_saved_krw:'조기상환 이자 절감액',
+  jeonse_deposit_krw:'전세보증금',
+  keep_interest_krw:'기존 계약 유지 시 세전 이자',
+  loan_principal_krw:'가정 대출 원금',
+  loan_total_cost_krw:'가정 대출 이자 및 수수료',
+  loan_total_interest_krw:'가정 대출 총 이자',
+  locked_own_deposit_krw:'보증금에 묶인 자기자금',
+  max_limit_krw:'최대 한도',
+  max_monthly_contribution_krw:'최대 월 납입액',
+  max_payment_krw:'최대 월 상환액',
+  min_subscription_amount_krw:'최소 가입 금액',
+  monthly_available_krw:'월 가용자금',
+  monthly_budget_shortfall_krw:'월 예산 부족액',
+  monthly_debt_payment_krw:'월 부채 상환액',
+  monthly_housing_cost_krw:'월 주거비',
+  monthly_loan_interest_krw:'월 대출 이자',
+  monthly_max_loan_payment_krw:'최대 월 대출 상환액',
+  monthly_payment_shortfall_krw:'월 상환 예산 부족액',
+  monthly_remaining_budget_krw:'월 잔여 예산',
+  monthly_required_krw:'월 필요 납입액',
+  monthly_shortfall_krw:'월 부족액',
+  net_gain_or_loss_krw:'원금 대비 순손익',
+  net_position_krw:'목표저축에서 잔여부채를 뺀 순포지션',
+  net_saving_krw:'수수료 차감 후 순절감액',
+  opening_net_worth_krw:'시작 순자산',
+  own_funds_krw:'투입할 자기자금',
+  projected_net_worth_krw:'예상 순자산',
+  projected_total_debt_krw:'예상 잔여부채',
+  refund_krw:'비용 차감 후 해지 환급금',
+  refundable_deposit_krw:'반환 가정 보증금',
+  released_mandatory_cash_krw:'완제 등으로 남은 의무상환 예산',
+  remaining_available_assets_krw:'잔여 가용자산',
+  remaining_cash_krw:'가용 현금',
+  remaining_loan_principal_krw:'잔여 대출 원금',
+  remaining_months:'남은 계약 기간',
+  required_funding_krw:'필요 자금',
+  required_months:'필요 기간',
+  retained_contract_value_krw:'유지 계약 종료일 가치',
+  support_amount_krw:'자료상 지원액',
+  target_period_months:'목표일까지 남은 기간',
+  theoretical_upper_bound_krw:'이론적 대출 원금 상한',
+  total_cash_support_krw:'예상 현금 지원',
+  total_expense_offset_krw:'예상 지출 절감',
+  total_loan_interest_krw:'예상 대출 이자',
+  total_prepayment_fees_krw:'추가상환 수수료 합계',
+  total_product_interest_krw:'예상 상품 이자',
+  unallocated_monthly_budget_krw:'미배정 월 예산',
+  unused_support_krw:'미사용 지원액',
+  upfront_fee_shortfall_krw:'선납 수수료 부족액',
+  loan_fees_krw:'대출 부대비용',
+  post_goal_monthly_budget_krw:'목표 이후 월 상환 예산',
+  loan_principal_paid_krw:'상환한 대출 원금',
+  loan_interest_krw:'대출 이자',
+  product_interest_krw:'상품 이자',
+  fees_and_one_time_expenses_krw:'수수료 및 일시 지출',
+  income_krw:'소득',
+  living_expenses_krw:'생활비',
+})
 export const agentNames:Record<string,string>={product:'금융상품',policy:'청년정책',fund:'재무 계산'}
 export const conditionStatusLabel=(status:unknown)=>({no_restriction:'제한 없음 (공시)',no_preferential_condition:'별도 우대조건 없음',no_limit:'한도 제한 없음 (공시)',not_listed:'별도 조건 기재 없음',disclosed:'조건 기재됨',satisfied:'해당 항목 충족',not_satisfied:'해당 항목 불충족',not_disclosed:'미공시',source_unresolved:'근거 확인 필요',ambiguous:'조건 상충 · 확인 필요',needs_check:'기재 조건 미확인'} as Record<string,string>)[str(status)]||'미확인'
 export function candidateConditionHeadline(card:Obj){
@@ -48,7 +128,8 @@ export function candidateConditionHeadline(card:Obj){
   if(!parts.length&&e.status==='eligible')parts.push('공시 조건 검토 완료')
   return [...new Set([...parts,availability])].join(' · ')
 }
-export const label=(name:unknown)=>names[str(name)]||str(name)||'계산 항목'
+const internalKey=/^[a-z][a-z0-9]*(?:_[a-z0-9]+)*_(?:krw|pct|months|count)$/
+export const label=(name:unknown)=>names[str(name)]||(internalKey.test(str(name))?'':str(name))||'계산 항목'
 export function fmt(v:unknown,unit?:unknown) {
   let n:string
   if(typeof v==='number'&&Number.isFinite(v)) n=v.toLocaleString('ko-KR',{maximumFractionDigits:20})
@@ -56,7 +137,7 @@ export function fmt(v:unknown,unit?:unknown) {
   else if(typeof v==='boolean') return v?'예':'아니요'
   else if(typeof v==='string'&&v.trim()) return v
   else return '미확인'
-  return n+(unit==='KRW'?'원':unit==='KRW/month'?'원/월':unit==='month'?'개월':unit==='%/year'?'% (연)':unit==='%'?'%':typeof unit==='string'?' '+unit:'')
+  return n+(unit==='KRW'?'원':unit==='KRW/month'?'원/월':unit==='month'?'개월':unit==='%/year'?'% (연)':unit==='%'?'%':unit==='percentage_point'?'%p':typeof unit==='string'?' '+unit:'')
 }
 export const amount=(v:unknown)=>fmt(v,'KRW')
 export function inferUnit(k:string) {return k.endsWith('_krw')?'KRW':k.endsWith('_pct')?'%':k.endsWith('_months')||k==='months'?'month':undefined}

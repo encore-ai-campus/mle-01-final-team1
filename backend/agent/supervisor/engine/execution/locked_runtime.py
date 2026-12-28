@@ -18,7 +18,7 @@ from agent.supervisor.planning.tasks.compiler import compile_template
 from agent.supervisor.planning.tasks.info_catalog import INFO, verify_info
 from agent.supervisor.planning.tasks.lookup_catalog import LOOKUPS, parse_lookup
 from agent.supervisor.planning.tasks.registry import REGISTRY
-from agent.supervisor.planning.scenarios.registry import draft_only
+from agent.supervisor.planning.scenarios.registry import binding_required, draft_only
 from agent.supervisor.context.continuity.session import CONTEXTUAL_TEMPLATES
 from agent.supervisor.engine.execution.recipe_runtime import blueprint_facts
 from agent.supervisor.engine.execution.prepared_runtime import seed_facts
@@ -275,7 +275,7 @@ def compile_selection(selection, source, question, validator):
             if (source.get('consultation_context') or {}).get('reported_contracts_v2', {}).get('records'):
                 # Only the native scoped gate can reconcile a reported private contract.
                 fail('LOCKED_REGISTERED_CONTRACT_BINDING_REQUIRED')
-            if tid in {'deposit_switch', 'policy_switch', 'contract_maturity'}:
+            if binding_required(tid):
                 fail('LOCKED_CONTRACT_SCENARIO_BINDING_REQUIRED')
             # No invented holding/loan ID, allocations, rates or hypothetical
             # action fields. A common horizon must be explicitly validated.

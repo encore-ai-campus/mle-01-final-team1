@@ -249,6 +249,10 @@ def write_flow(path, record, *, attempt=1, attempts=1):
     path = Path(path)
     title = f"## {record['case_id']} · {record.get('capability') or record['kind']}" + (f' ({attempt}/{attempts}회차)' if attempts > 1 else '')
     out = [title, '', f"- 질문: {_short(record['question'], 400)}"]
+    usage = obj(record.get('observations'))
+    if 'usage_calls' in usage:
+        out.append(f"- 토큰 측정 {usage['usage_calls']}/{usage.get('llm_calls')}회 · 관측 {usage['observed_tokens']}개"
+                   + (' (일부 미측정)' if usage.get('total_tokens') is None else ''))
     if record.get('error_type'):
         out.append(f"- 실행 오류: `{record['error_type']}`" + (f" ({record['error_stage']})" if record.get('error_stage') else ''))
     turns = obj(record.get('actual')).get('turns') or []

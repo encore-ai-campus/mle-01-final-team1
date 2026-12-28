@@ -10,6 +10,10 @@ from agent.consultation.template_inputs import KEY as TEMPLATE_INPUTS
 from agent.supervisor.context.continuity.session import KEY as ACTIVE, capture_active
 
 
+# Written by native_runtime when it asks for a complete restatement of the request.
+RESTATEMENT_MARKERS=('history_restatement','target_restatement')
+
+
 def _pending(result):
     return [q for q in result.get('pending_input') or [] if isinstance(q,dict) and q.get('status')=='pending']
 
@@ -31,7 +35,9 @@ def prepare_turn(session,question,*,answers=None,budget=None,clarification_reply
         if not discard and saved:
             old=saved.get('consultation_context') or {}; ctx=state.get('consultation_context') or {}
             if old.get('original_query')==ctx.get('original_query'):
-                for k in ('scoped_registry','scoped_original_turn_id','profile_preparation',TEMPLATE_INPUTS):
+                # The restatement markers let the answer replace the earlier conditions;
+                # without them it would look like an unrelated second subject.
+                for k in ('scoped_registry','scoped_original_turn_id','profile_preparation',TEMPLATE_INPUTS,*RESTATEMENT_MARKERS):
                     if k in old:ctx[k]=deepcopy(old[k])
                 # A saved follow-up route is only valid with the snapshot it follows.
                 relation=((old.get('profile_preparation') or {}).get('route') or {}).get('continuity') or {}

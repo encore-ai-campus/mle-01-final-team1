@@ -6,7 +6,7 @@ import re
 
 from ..common.metrics import check, matches_any, na
 
-VERSION = 'agent_eval.graph_e2e.v3'
+VERSION = 'agent_eval.graph_e2e.v4'
 IDENTITY = ('task_id', 'run_id', 'plan_revision', 'scenario_id')
 AGENTS = {'product', 'policy', 'fund'}
 SUCCESS = {'completed', 'partial'}
@@ -17,7 +17,8 @@ GOAL_GROUPS = {
     'understanding': {'templates_selected', 'resolved_input', 'branch_ids', 'required_question_fields', 'registration_proposal'},
     'execution': {'agent_input', 'required_actual_agents', 'distinct_dispatched_tasks', 'actual_dependency_edges',
                   'required_accepted_agents', 'facts_agents', 'candidate_agents', 'accepted_metric'},
-    'answer': {'terminal_status', 'facts_delivered', 'candidate_cards_delivered', 'delivered_metric', 'answer_amount', 'answer_mention', 'answer_fact_group'},
+    'answer': {'terminal_status', 'facts_delivered', 'candidate_cards_delivered', 'delivered_metric', 'answer_amount', 'answer_mention', 'answer_fact_group',
+               'confirmed_term_delivered', 'comparison_delivered'},
 }
 _GROUP_OF = {name: group for group, names in GOAL_GROUPS.items() for name in names}
 
@@ -96,7 +97,7 @@ def validate_case(case):
     keys = {'statuses', 'required_agents', 'allowed_agents', 'accepted_agents', 'forbidden_accepted_agents',
             'dependencies', 'branch_ids', 'metrics', 'question_fields', 'no_question_fields', 'profile_calls',
             'facts_agents', 'candidate_agents', 'fault_required', 'same_consultation', 'no_reclassification', 'min_distinct_tasks',
-            'templates', 'resolved_inputs', 'agent_inputs', 'answer_amounts', 'answer_mentions', 'answer_fact_groups', 'registration'}
+            'templates', 'resolved_inputs', 'agent_inputs', 'answer_amounts', 'answer_mentions', 'answer_fact_groups', 'registration', 'comparison_metric', 'confirmed_term'}
     for step, rule in zip(steps, rules):
         if not isinstance(step, dict) or set(step) - {'message', 'answers'} or not isinstance(step.get('message'), str) or not step['message'].strip():
             raise ValueError('GRAPH_E2E_STEP')
@@ -104,6 +105,12 @@ def validate_case(case):
             raise ValueError('GRAPH_E2E_SCRIPTED_ANSWERS')
         if not isinstance(rule, dict) or set(rule) - keys or not isinstance(rule.get('statuses'), list) or not rule['statuses'] or not set(rule['statuses']) <= SUCCESS | {'waiting_for_user', 'failed'}:
             raise ValueError('GRAPH_E2E_RULE')
+        if 'confirmed_term' in rule and (type(rule['confirmed_term']) is not int or rule['confirmed_term'] <= 0
+                                        or rule['confirmed_term'] != step.get('answers', {}).get('term_months')):
+            raise ValueError('GRAPH_E2E_CONFIRMED_TERM')
+        if 'comparison_metric' in rule and (not isinstance(rule['comparison_metric'], str)
+                                            or not rule['comparison_metric'].strip()):
+            raise ValueError('GRAPH_E2E_COMPARISON_METRIC')
         for k in ('required_agents', 'allowed_agents', 'accepted_agents', 'forbidden_accepted_agents', 'facts_agents', 'candidate_agents'):
             if k in rule and (not isinstance(rule[k], list) or not set(rule[k]) <= AGENTS):
                 raise ValueError('GRAPH_E2E_AGENT_RULE')
@@ -160,6 +167,47 @@ def readability_issues(turn):
     return issues
 
 
+def confirmed_term_delivered(answer, months):
+    """Check the stated duration and reject a renewed request to choose it."""
+    text = re.sub(r'[\s*]+', '', answer)
+    stated = re.search(rf'(?<!\d){months}개월', text)
+    if months % 12 == 0:
+        stated = stated or re.search(rf'(?<!\d){months // 12}년(?!\d)', text)
+    stale = re.search(r'(?:가입|희망|저축|납입|예치)?기간(?:이|은|을|도)?(?:아직)?'
+                      r'(?:미정|정해지지|정하지않|정하지못|확정되지|선택할수있는지먼저정|먼저정해|다시정해|알려주세요)', text)
+    return bool(stated and not stale)
+
+
+def comparison_delivered(response, name, branch_ids):
+    from decimal import Decimal, InvalidOperation
+    if len(branch_ids) < 2 or None in branch_ids:
+        return False
+    for table in rows(response.get('comparisons')):
+        if not isinstance(table, dict) or table.get('kind') != 'scenario' or table.get('status') != 'comparable_metrics':
+            continue
+        for row in rows(table.get('rows')):
+            if not isinstance(row, dict) or row.get('name') != name:
+                continue
+            try:
+                cells = row['cells']
+                values = {c['scenario_id']: Decimal(str(c['metric']['value'])) for c in cells}
+                if (set(values) != branch_ids or len(cells) != len(values)
+                        or any(not v.is_finite() for v in values.values())
+                        or any(c['metric']['scenario_id'] != c['scenario_id'] or c['metric']['name'] != name
+                               or c['metric']['unit'] != row['unit'] for c in cells)):
+                    continue
+                base = cells[0]['scenario_id']
+                diffs = row['differences']
+                if (len(diffs) == len(values) - 1 and
+                        {d['to_scenario_id'] for d in diffs} == branch_ids - {base} and
+                        all(d['from_scenario_id'] == base and Decimal(str(d['value'])) ==
+                            values[d['to_scenario_id']] - values[base] for d in diffs)):
+                    return True
+            except (KeyError, TypeError, InvalidOperation, IndexError):
+                continue
+    return False
+
+
 def grade_turn(turn, rule, previous=None):
     """Grade observed State, actual binding calls and actual wire records.
 
@@ -185,6 +233,12 @@ def grade_turn(turn, rule, previous=None):
         checks.append(check(name, group_of(name), bool(passed), expected=expected, actual=actual, critical=True))
 
     add('terminal_status', status in rule['statuses'], rule['statuses'], status)
+    if 'confirmed_term' in rule:
+        add('confirmed_term_delivered', confirmed_term_delivered(str(response.get('answer')), rule['confirmed_term']),
+            expected=rule['confirmed_term'])
+    if 'comparison_metric' in rule:
+        add('comparison_delivered', comparison_delivered(response, rule['comparison_metric'], branch_ids),
+            expected=rule['comparison_metric'])
     add('response_present', bool(isinstance(response.get('answer'), str) and response['answer'].strip()))
     stages = [r.get('stage') for r in rows(report.get('stages'))]
     add('execution_observed', bool(stages) and stages[0] == 'entry' and 'supervisor' in stages, actual=stages)

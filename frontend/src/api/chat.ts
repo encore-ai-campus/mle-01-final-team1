@@ -3,7 +3,7 @@ import { requestChatStream, type ProgressListener } from './chatStream'
 export type ConsultationStatus = 'completed' | 'partial' | 'waiting_for_user' | 'failed'
 export type Scalar = string | number | boolean
 export type Answers = Record<string, Record<string, Scalar>>
-export type Question = { id: string; question: string; target: string; scenario_id?: string | null; fields: string[]; partial_values?: Record<string, Scalar>; field_specs?: { key: string; label: string; kind: string }[] }
+export type Question = { id: string; question: string; target: string; scenario_id?: string | null; scenario_label?: string | null; fields: string[]; partial_values?: Record<string, Scalar>; field_specs?: { key: string; label: string; kind: string; choices?: { value: string; label: string }[] }[] }
 export type Change = { change_id: string; field: string; value: unknown; expected_version: number | null; supported: boolean }
 export type RegistrationSuggestion = { change_id: string; suggestion_ref: string; field: 'holdings' | 'liabilities' | 'policy_benefits'; operation: 'create'; proposed_value: Record<string, unknown>; expected_version: number; status: 'suggested'; blocking: false; missing_fields?: string[]; catalog_link_status?: string }
 export type InputConfirmation = {

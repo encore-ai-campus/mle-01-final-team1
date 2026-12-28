@@ -139,7 +139,7 @@ def prepare_registration(text, turn_id, consultation_id, reader, *, budget=None)
         return 'unavailable', None
 
 
-def single_statement_question(rows, *, status='pending'):
+def single_statement_question(rows, *, status='pending', fields=(STATEMENT_FIELD,)):
     """Only an isolated, server-issued restatement question may be resumed."""
     rows = list(rows or [])
     if len(rows) != 1:
@@ -147,7 +147,7 @@ def single_statement_question(rows, *, status='pending'):
     q = rows[0]
     if (isinstance(q, dict) and q.get('status') == status
             and q.get('target') == 'supervisor' and q.get('scenario_id') is None
-            and q.get('fields') == [STATEMENT_FIELD] and isinstance(q.get('id'), str)):
+            and q.get('fields') in [[field] for field in fields] and isinstance(q.get('id'), str)):
         return q
     return None
 
@@ -158,16 +158,17 @@ def normalize_statement_reply(question, answers, pending):
     It then passes the normal API and graph input guardrails and clarification
     validator. A conflict or unrelated answer keeps the ordinary rejection path.
     """
-    q = single_statement_question(pending)
+    from agent.consultation.context import RESTATEMENTS
+    q = single_statement_question(pending, fields=tuple(RESTATEMENTS))
     if q is None or not isinstance(answers, dict) or set(answers) != {q['id']}:
         return question
     values = answers[q['id']]
-    if not isinstance(values, dict) or set(values) != {STATEMENT_FIELD}:
+    if not isinstance(values, dict) or set(values) != set(q['fields']):
         return question
     from agent.consultation.clarification import SYNTHETIC
     if question not in SYNTHETIC:
         return question
-    text = values[STATEMENT_FIELD]
+    text = values[q['fields'][0]]
     if isinstance(text, str) and 0 < len(text.strip()) <= 500 and '\x00' not in text and text.strip() not in SYNTHETIC:
         return text.strip()
     return question

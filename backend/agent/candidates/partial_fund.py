@@ -9,6 +9,7 @@ from __future__ import annotations
 from copy import deepcopy
 import re
 
+
 _CODE = re.compile(r'^[A-Za-z0-9_.:-]{1,120}$')
 
 
@@ -113,14 +114,9 @@ def mark_partial_omissions(resolved):
 FUND_USER_FIELDS=frozenset({'annual_rate_pct','principal_krw','balance_krw','original_principal_krw',
     'monthly_payment_krw','remaining_months','elapsed_months','horizon_months',
     'target_amount_krw','monthly_budget_krw','initial_goal_assets_krw','monthly_contribution_krw',
-    'deposit_principal_krw','term_months','contribution_timing'})
-LABELS={'financial_profile.monthly_net_income_krw':'월 실수령액',
-    'financial_profile.monthly_living_expenses_krw':'월 생활비',
-    'annual_rate_pct':'현재 계약의 약정금리(연 %)', 'principal_krw':'원금',
-    'balance_krw':'현재 잔액','original_principal_krw':'최초 계약 원금','monthly_payment_krw':'월 상환액',
-    'remaining_months':'남은 계약 기간','elapsed_months':'이미 경과한 기간','horizon_months':'비교할 평가 기간',
-    'target_amount_krw':'목표 금액','monthly_budget_krw':'월 저축 예산','initial_goal_assets_krw':'현재 목표 자금',
-    'contribution_timing':'납입 시점(beginning: 월초, end: 월말)'}
+    'deposit_principal_krw','term_months','contribution_timing',
+    # An existing loan's own terms: only the user can state them.
+    'repayment_method','rate_kind','prepayment_krw','prepayment_fee_krw','after_term_months'})
 CATALOG_ONLY=frozenset({'annual_rate_pct','term_months'})
 CATALOG_SOURCES=frozenset({'product','policy'})
 

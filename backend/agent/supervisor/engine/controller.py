@@ -124,13 +124,15 @@ class TemplateSupervisor(ContractSupport):
                             **({} if decision is not None else {'reason':reason})}
         self._note('TEMPLATE_GATE',**self.template_gate)
 
-    def _contract_intake(self,work):
+    def _contract_intake(self,work,*,statement=None,contract_name=None):
         # Equivalent to the existing contract-aware read-only hook, but run once
         # after this pipeline's preflight. Do not use catalogue data as personal terms.
+        # A completed statement is read instead of the latest short answer.
         if self.budget is None or work['source'].get('phase')=='executing':return
         try:
             from agent.supervisor.services.contract_intake import prepare_contract_context
-            with budget_scope(self.budget):intake=prepare_contract_context(self,work)
+            with budget_scope(self.budget):intake=prepare_contract_context(
+                self,work,latest_text_fn=(lambda _:statement) if statement else None,contract_name=contract_name)
             if intake is not None:
                 ctx=deepcopy(work['source'].get('consultation_context') or {})
                 ctx.pop('reported_contracts_v2',None)

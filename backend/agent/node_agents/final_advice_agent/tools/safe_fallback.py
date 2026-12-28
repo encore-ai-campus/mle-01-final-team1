@@ -6,6 +6,8 @@ from agent.contracts.search_spec import compare
 from .response_builder import _resolve_token, search_outcome_draft
 from .metric_display import METRIC_LABELS as METRIC_LABELS
 from .source_text import safe_source_text
+from .input_conditions import scenario_ref
+from .result_owners import candidate_ref
 from .candidate_status import candidate_status_sentence
 from agent.node_agents.search.catalog_conditions import catalog_records, public_condition_summary
 
@@ -112,6 +114,22 @@ LOOKUP_LABELS = {
 }
 
 
+def _products(resolved, keys):
+    return {candidate_ref(resolved, resolved.items[k]) for k in keys if resolved.items[k]['kind'] == 'M'} - {None}
+
+
+def _owner_title(resolved, sid, keys):
+    """Name the strategy and the product by reference, never by position alone."""
+    products = _products(resolved, keys)
+    strategy = scenario_ref(resolved, sid) if sid is not None else None
+    if strategy is None and sid is not None:
+        ordinals = ('첫 번째', '두 번째', '세 번째')
+        index = next((i for i, s in enumerate(resolved.scenarios) if s['id'] == sid), len(ordinals))
+        return (ordinals[index] + ' 시나리오 확인 결과' if index < len(ordinals) else '확인된 계산 및 조사 결과'), []
+    owners = [key for key in (strategy, next(iter(products)) if len(products) == 1 else None) if key]
+    return (' · '.join('[[' + key + ']]' for key in owners) + ' 확인 결과' if owners else '확인된 계산 및 조사 결과'), owners
+
+
 def fallback_draft(resolved, *, lookup=False):
     """Model-independent draft still goes through build_advice and Output Guard.
 
@@ -164,7 +182,9 @@ def fallback_draft(resolved, *, lookup=False):
                 if lookup:
                     label = LOOKUP_LABELS.get(p.get('field'), label)
                     lookup_groups.setdefault(label, []).append(key)
-                lines.append('- [['+key+']]' if kind == 'M' else '- '+label+': [['+key+']]');keys.append(key)
+                owner = candidate_ref(resolved, item) if len(_products(resolved, [k for k, _ in group])) > 1 else None
+                if owner and owner not in keys: keys.append(owner)
+                lines.append(('- [['+owner+']]: [['+key+']]' if owner else '- [['+key+']]') if kind == 'M' else '- '+label+': [['+key+']]');keys.append(key)
             elif kind in ('S','G','A','R'):
                 keys.append(key)
         if len(keys)>80: limited=True;keys=keys[:80]
@@ -181,9 +201,10 @@ def fallback_draft(resolved, *, lookup=False):
                 append(label, body, refs)
             continue
         sid=resolved.accepted[tid]['scenario_id']
-        ordinals=('첫 번째','두 번째','세 번째')
-        index=next((i for i,s in enumerate(resolved.scenarios) if s['id']==sid),None)
-        title=(ordinals[index]+' 시나리오 확인 결과') if index is not None and index<len(ordinals) else '확인된 계산 및 조사 결과'
+        title,owners=_owner_title(resolved,sid,keys)
+        if len(owners) + len(keys) > 80:
+            limited=True;keys=keys[:80 - len(owners)]
+        keys=[*owners,*keys]
         append(title,lines or ['검수된 상세 지표와 시각화 자료를 표시합니다.'],keys)
     if not sections:
         return None

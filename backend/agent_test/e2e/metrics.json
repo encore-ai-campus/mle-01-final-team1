@@ -7,5 +7,5 @@
   },
   "pass_threshold": 100,
   "must_pass": [],
-  "note": "Graph E2E v3: score = goals this question needed (understanding, execution, answer). Contract checks earn no score but any violation fails the case. No LLM judge, no dynamic catalog ranking oracle. Approved is an authored structural oracle, not a claim of a passed live baseline. Fault injection is labelled."
+  "note": "Graph E2E v4: confirmed follow-up terms and required comparison deltas are graded; score = goals this question needed (understanding, execution, answer). Contract checks earn no score but any violation fails the case. No LLM judge, no dynamic catalog ranking oracle. Approved is an authored structural oracle, not a claim of a passed live baseline. Fault injection is labelled."
 }

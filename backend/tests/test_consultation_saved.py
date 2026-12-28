@@ -208,8 +208,9 @@ def rebased_chat(mod,monkeypatch):
     path=Path(__file__).resolve().parents[1]/'api'/'chat.py'
     spec=spec_from_file_location('_finpath_rebased_chat_test',path)
     chat=module_from_spec(spec);monkeypatch.setitem(sys.modules,spec.name,chat);spec.loader.exec_module(chat)
-    monkeypatch.setattr(chat, 'FOLLOWUP_LABELS',
-                        {**chat.FOLLOWUP_LABELS, **{'principal_krw': '\ud655\uc778\ud560 \uc6d0\uae08'}})
+    named = chat.field_info
+    monkeypatch.setattr(chat, 'field_info', lambda field: (
+        ('확인할 원금', 'money') if field == 'principal_krw' else named(field)))
     app=FastAPI();app.include_router(chat.router)
     app.dependency_overrides[chat.get_current_user]=lambda:{'user_id':owner_id}
     return SimpleNamespace(client=TestClient(app),context=context,events=events,sid=sid,session=session)

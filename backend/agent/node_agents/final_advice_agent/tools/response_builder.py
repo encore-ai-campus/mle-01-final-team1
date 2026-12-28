@@ -18,6 +18,7 @@ from .metric_display import (label_for, metric_label, metric_relevance,
                              normalize_metric_labels, render_metric)
 from agent.node_agents.search.retrieval_stability import policy_amount_order_requested
 
+from .result_owners import validate_heading_owner, validate_result_owners
 from .reference_forms import TOKEN, canonical_tokens, compact_requested
 from .reference_semantics import (candidate_term_claims, contextualize_candidate_lists,
                                   validate_explicit_input_roles)
@@ -155,6 +156,7 @@ def _section_text(resolved, value, keys, *, field, max_len, title=False,
         candidate_term_claims(resolved, semantic_text, field=field)
     validate_goal_usage(resolved, semantic_text, field=field)
     validate_comparison_prose(resolved, semantic_text, field=field)
+    validate_result_owners(resolved, semantic_text, field=field)
     if not title:
         normalize_metric_labels(semantic_text, resolved.items, field=field, keep_matching=True)
     # Preserve the legacy condition caveat at the first body mention of
@@ -676,6 +678,7 @@ def build_advice(resolved, draft, comparison):
         raw_body = compact_common_lines(raw_body, keys, semantic)
         body = _section_text(resolved, raw_body, keys, field=field + '.body', max_len=6000,
                              seen_candidates=seen_candidates, owner_title=title)
+        validate_heading_owner(resolved, section['title'], raw_body, field=field + '.title')
         output_keys = unique([*output_keys, *candidate_term_claims(resolved, _literal_refs(resolved, raw_body, keys), field=field + '.body')])
         sections.append({'title': title, 'body': body, **_section_refs(resolved, output_keys)})
         section_keys.append(output_keys)

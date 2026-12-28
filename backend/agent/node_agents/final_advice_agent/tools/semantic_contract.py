@@ -22,6 +22,7 @@ from .calculation_inputs import iter_fields, path_text
 from .semantic_delivery import DeliveryLedger, ProseUnit, compact_reference_clauses
 from .native_relations import CODE_PREFIX, relation_for_scope
 from .goal_targets import attach_goal_context, goal_label
+from .result_owners import owner_of, product_name
 
 VERSION = 'final_advice.semantic_contract.v2'
 
@@ -117,15 +118,24 @@ def template_binding(resolved, scope):
     return next(iter(matches)) if len(matches) == 1 else None
 
 
-def _label(resolved, sid):
-    if sid is None:
-        return '계산 결과와 해석'
+HEADING = '계산 결과와 해석'
+
+
+def _strategy_name(resolved, sid):
     label = next((s.get('label') for s in resolved.scenarios if s.get('id') == sid), None)
     if safe_source_text(label) and len(label) <= 120 and not any(c in label for c in '\n\r\t'):
-        return label + ' · 계산 결과와 해석'
+        return label
     # No raw identifier or arbitrary untrusted label in user-facing prose.
     index = next((i for i, s in enumerate(resolved.scenarios) if s.get('id') == sid), -1)
-    return ('첫 번째', '두 번째', '세 번째')[index] + ' 전략 · 계산 결과와 해석' if 0 <= index < 3 else '전략별 계산 결과와 해석'
+    return ('첫 번째', '두 번째', '세 번째')[index] + ' 전략' if 0 <= index < 3 else None
+
+
+def _label(resolved, sid, product=None):
+    """The heading states every owner: the strategy, then the product it used."""
+    strategy = None if sid is None else _strategy_name(resolved, sid)
+    if sid is not None and strategy is None:
+        return ' · '.join([*([product] if product else []), '전략별 ' + HEADING])
+    return ' · '.join([part for part in (strategy, product) if part] + [HEADING])
 
 
 def _condition_keys(resolved, scope):
@@ -314,6 +324,8 @@ def compile_contract(resolved, comparison, state=None):
     from .delivery_policy import requested_metric_plan
     request_plan = requested_metric_plan(resolved, grouped, native_tool, RULES)
     blocks, all_primary = [], []
+    # One product needs no repeated name; parallel candidates each need theirs.
+    several_products = len({owner_of(resolved.items[k], 'candidate') for kk in grouped.values() for k in kk} - {None}) > 1
     for scope, keys in grouped.items():
         first = resolved.items[keys[0]]
         tool = native_tool(first)
@@ -401,7 +413,8 @@ def compile_contract(resolved, comparison, state=None):
             clause = _meaning_clause(meaning, by_name, primary, scope, proofs, condition_keys)
             if clause is not None:
                 clauses.append(clause)
-        blocks.append(Block(scope, _label(resolved, scope[3]), tid, tool, tuple(clauses), primary))
+        product = product_name(resolved, first) if several_products else None
+        blocks.append(Block(scope, _label(resolved, scope[3], product), tid, tool, tuple(clauses), primary))
 
     # Only collapse rows whose original comparison permission has survived.
     selected = {k for block in blocks for c in block.clauses for k in c.result_refs}
@@ -693,11 +706,11 @@ def append_contract(resolved, contract, sections, section_keys, narrated, sectio
             raise ValueError('SEMANTIC_CONTRACT_SECTION_LIMIT')
         target = (None if counts[group_key(block)] > 1 else
                   _section_target(resolved, block, sections, section_keys, keys, body))
-        if target is not None and block.scope and block.scope[3] is not None and sections[target]['title'] != block.title:
+        if target is not None and block.scope and block.title != HEADING and sections[target]['title'] != block.title:
             # The model's generic heading is not a proof of branch identity.
             # Make the added subparagraph explicitly owned instead of creating
             # a second section for the same accepted calculation.
-            body = block.title.removesuffix(' · 계산 결과와 해석') + ':\n' + body
+            body = block.title.removesuffix(' · ' + HEADING) + ':\n' + body
             if len(sections[target]['body']) + len(body) + 2 > 24000:
                 target = None
         if target is None:

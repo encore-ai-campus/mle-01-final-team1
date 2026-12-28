@@ -155,7 +155,8 @@ class _Session:
             if 'profile_preparation' in old_context:
                 context['profile_preparation'] = deepcopy(old_context['profile_preparation'])
             done,partial=resolve_questions(state['pending_input'],context,question,state['turn_id'],
-                                           explicit=answers,previous_partial=self.partial_answers,budget=budget)
+                                           explicit=answers,previous_partial=self.partial_answers,budget=budget,
+                                           scenario_state=state.get('scenario_state'))
             if done:
                 try:state.update(resolve_validated_answers(state,done))
                 except ValueError:

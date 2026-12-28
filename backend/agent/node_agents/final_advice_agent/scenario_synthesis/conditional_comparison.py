@@ -3,11 +3,14 @@
 A public contract-facts lookup can complete with zero facts and a partial
 outcome. That is not a failed Fund computation, nor proof of a refund amount.
 """
-from agent.consultation.scope import SWITCH_WARNING, ASSUMED_SWITCH_WARNING
+from agent.consultation.scope import SWITCH_WARNING, ASSUMED_SWITCH_WARNING, SWITCH_MARKER
+
+from ..tools.comparison import core_gaps
 
 _INCOMPLETE_FACTS = 'FACTS_INCOMPLETE_OR_AMBIGUOUS'
 _TERMINATION_FIELD = 'early_termination_terms'
-_FOUND_RECORD_NOTES = ('DIRECT_GRAPH_PROPERTY_EVIDENCE_REFS',)
+_FOUND_RECORD_NOTES = ('DIRECT_GRAPH_PROPERTY_EVIDENCE_REFS', 'SEARCH_SELF_RECOVERY_NO_ALTERNATIVE',
+                       'SEARCH_SELF_RECOVERY_NO_GAIN')
 _EMPTY_COUNTS = (
     'candidate_limit', 'retrieved_count', 'reviewed_count', 'selected_count',
     'unknown_filter_count', 'excluded_count', 'fact_count',
@@ -85,19 +88,48 @@ def _public_record_without_personal_terms(spec, targets, facts, output):
     return isinstance(refs, list) and bool(refs) and {f['evidence_ref'] for f in facts} <= set(refs)
 
 
-def allows_conditional_comparison(state, resolved, comparison, hierarchy):
+def _optional(resolved):
+    return getattr(resolved, 'optional', frozenset())
+
+
+def _comparable_core(resolved, comparison, hierarchy):
+    """Validated identities and rows, with every gap outside the core comparison."""
     synthesis = hierarchy['synthesis']
     if (synthesis.get('native_contract') != 'validated'
             or comparison.get('kind') != 'scenario'
             or comparison.get('status') != 'comparable_metrics'
-            or not comparison.get('rows') or resolved.blocked or resolved.omissions
-            or any(b.get('blocked') or b.get('omissions') or b.get('unaccepted_task_ids')
-                   or b.get('missing_task_ids') or b.get('unusable_task_ids')
-                   for b in hierarchy['branches'])):
+            or not comparison.get('rows') or core_gaps(resolved)
+            or any(core_gaps(b, _optional(resolved)) or any(
+                set(b.get(field) or ()) - _optional(resolved)
+                for field in ('unaccepted_task_ids', 'missing_task_ids', 'unusable_task_ids'))
+                for b in hierarchy['branches'])):
+        return False
+    return True
+
+
+def _core_outcome_gaps(resolved):
+    return [o for o in resolved.outcomes if o.get('outcome') != 'found'
+            and o.get('source_task_id') not in _optional(resolved)]
+
+
+def has_optional_gaps(resolved):
+    optional = _optional(resolved)
+    return bool(optional & {*resolved.blocked, *(o['task_id'] for o in resolved.omissions),
+                            *(o.get('source_task_id') for o in resolved.outcomes if o.get('outcome') != 'found')})
+
+
+def only_optional_gaps(resolved, comparison, hierarchy):
+    """Every strategy result is present; only a supplementary lookup came back short."""
+    return bool(_optional(resolved) and _comparable_core(resolved, comparison, hierarchy)
+                and not _core_outcome_gaps(resolved))
+
+
+def allows_conditional_comparison(state, resolved, comparison, hierarchy):
+    if not _comparable_core(resolved, comparison, hierarchy):
         return False
     # Keep native metric compatibility and identity/acceptance requirements.
     # Only the narrow public termination-facts availability gap can be covered.
-    gaps = [o for o in resolved.outcomes if o.get('outcome') != 'found']
+    gaps = _core_outcome_gaps(resolved)
     if not gaps:
         return False
     tasks = {t['task_id']: t for t in (state.get('execution_plan') or {}).get('tasks', [])}
@@ -129,4 +161,14 @@ def allows_conditional_comparison(state, resolved, comparison, hierarchy):
             out = resolved.accepted.get(tid, {})
             if any(w in out.get('warnings', []) for w in (SWITCH_WARNING, ASSUMED_SWITCH_WARNING)):
                 covered.update(gap_ids & ancestors(tid))
+            # An explicit hypothetical rate makes the public terms query independent.
+            # Match only the unique missing terms lookup within this same strategy.
+            sid = tasks.get(tid, {}).get('scenario_id')
+            if (sid and sid == cell['metric'].get('scenario_id')
+                    and tasks[tid].get('agent') == 'fund'
+                    and str(tasks[tid].get('objective', '')).startswith(SWITCH_MARKER)
+                    and ASSUMED_SWITCH_WARNING in out.get('warnings', [])):
+                same = {dep for dep in gap_ids if tasks[dep].get('scenario_id') == sid}
+                if len(same) == 1:
+                    covered.update(same)
     return covered == gap_ids

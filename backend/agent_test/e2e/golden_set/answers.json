@@ -390,6 +390,7 @@
               "term_months": 24
             }
           },
+          "confirmed_term": 24,
           "answer_amounts": [
             7200000
           ]
@@ -784,6 +785,7 @@
             "contract_principal_krw",
             "horizon_months"
           ],
+          "comparison_metric": "projected_total_assets_krw",
           "answer_amounts": [
             7515000,
             3644850

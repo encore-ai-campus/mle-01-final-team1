@@ -1,0 +1,36 @@
+from io import BytesIO
+from agent_test.e2e.graph_checks import confirmed_term_delivered, comparison_delivered
+from agent_test.e2e.usage import UsageAudit
+
+
+def test_period_is_not_reopened():
+    assert confirmed_term_delivered('요청한 24개월 기준으로 상품 가입 가능 여부를 확인하세요.', 24)
+    assert not confirmed_term_delivered('24개월 상품이지만 기간이 미정인 지금은', 24)
+    assert not confirmed_term_delivered('24개월입니다. 그 기간을 선택할 수 있는지 먼저 정하신 뒤', 24)
+    assert not confirmed_term_delivered('124개월 납입합니다.', 24)
+
+
+def test_difference_must_link_both_strategies_and_have_correct_sign():
+    cells = [{'scenario_id': sid, 'metric': {'scenario_id': sid, 'name': 'assets', 'unit': 'KRW', 'value': v}}
+             for sid, v in [('a', 120), ('b', 100)]]
+    delta = {'from_scenario_id': 'a', 'to_scenario_id': 'b', 'value': -20}
+    row = {'name': 'assets', 'unit': 'KRW', 'cells': cells, 'differences': [delta]}
+    table = {'kind': 'scenario', 'status': 'comparable_metrics', 'rows': [row]}
+    response = {'comparisons': [table]}
+    assert comparison_delivered(response, 'assets', {'a', 'b'})
+    delta['value'] = 20
+    assert not comparison_delivered(response, 'assets', {'a', 'b'})
+    table['rows'] = []
+    assert not comparison_delivered(response, 'assets', {'a', 'b'})
+
+
+def test_missing_usage_is_not_zero():
+    audit = UsageAudit()
+    raw = b'{"usage":{"input_tokens":5,"output_tokens":7}}'
+    stream = audit.observe('decision', BytesIO(raw))
+    assert stream.read() == raw
+    assert stream.read() == b''
+    assert audit.report(1)['total_tokens'] == 12
+    audit.observe('fund', BytesIO(b'{}')).read()
+    assert audit.report(2)['total_tokens'] is None
+    assert audit.report(2)['tokens_by_role'] == {'decision': 12}

@@ -25,7 +25,9 @@ from agent.supervisor.context.continuity.relation import validate_relation, FOLL
 from agent.supervisor.planning.semantic.catalog import from_native
 from agent.supervisor.planning.semantic.composer import compose, scope_fields
 from agent.supervisor.context.profile.resolver import validate_response, public_questions
-from agent.supervisor.planning.scenarios.registry import is_strategy, draft_only, scenario_recipe
+from agent.supervisor.planning.scenarios.registry import (
+    UNBOUND_ALTERNATIVES, binding_required, draft_only, is_strategy, scenario_recipe,
+)
 
 # Only these existing recipes may be promoted from semantic classification.
 # Other selections guide the native planner; no new scenario or approval path.
@@ -456,6 +458,24 @@ def _bind_locked(supervisor, selection, decision, diagnostics):
     }, route='plan' if decision['kind'] == 'submit_plan' else 'requirements')
 
 
+def _ask_restatement(supervisor, work, selection, source, question, *, message, reason, path, marker='target_restatement'):
+    """Ask for the whole request again; the marker lets the reply replace the old terms."""
+    from agent.supervisor.engine.contracts import validate_questions
+    pending = validate_questions([{'question': message, 'fields': ['intended_subject'], 'target': 'supervisor'}])
+    selection.resolved_guidance = {**(selection.resolved_guidance or {}), 'pending_questions': pending}
+    context = deepcopy(work['source'].get('consultation_context') or {})
+    # Don't store a route that would just reach the same dead end repeatedly.
+    context.pop('profile_preparation', None)
+    context[marker] = {'consultation_id': source['consultation_id'], 'turn_id': source['turn_id']}
+    work['source']['consultation_context'] = context
+    work['prepared_context_verified'] = True
+    decision = {'kind': 'ask_user', 'reason': reason,
+                'intent': {'purpose': question, 'operation': 'new', 'supplied_values': {}}, 'pending_input': pending}
+    _bind_locked(supervisor, selection, decision,
+                 {'paths': [{'template_id': t, 'path': path} for t in selection.request['template_ids']], 'waves': []})
+    return work
+
+
 def enter(supervisor, source, question, selection):
     """One confirmed selection -> scoped context -> deterministic native plan."""
     from agent.supervisor.engine.nodes.context_load import load
@@ -471,6 +491,17 @@ def enter(supervisor, source, question, selection):
     supervisor.locked_active = True
     if draft_only(selection.scenario_template):
         raise SupervisorContractError('LOCKED_SCENARIO_AMOUNT_BINDING_NOT_VERIFIED')
+    if binding_required(selection.scenario_template):
+        # Refuse before asking for up to six contract terms that nothing can use.
+        from agent.supervisor.planning.tasks.registry import REGISTRY
+        tid = selection.scenario_template
+        work = create_working_state(deepcopy(source))
+        work['source']['memory'] = supervisor._skip_memory(source)
+        return _ask_restatement(
+            supervisor, work, selection, source, question,
+            message=(f"'{REGISTRY[tid].title}' 비교는 기존 계약의 실제 조건과 정산액을 확인할 방법이 없어 아직 계산해 드리지 못해요. "
+                     f"{UNBOUND_ALTERNATIVES[tid]} 원하시는 내용을 한 문장으로 알려주세요."),
+            reason='지원하지 않는 기존 계약 비교', path='binding_unavailable')
     from agent.supervisor.planning.tasks.coverage import MODES, mode_supported
     if any(c.template_id in MODES and c.template_id != 'existing_contract_projection' and not mode_supported(c.template_id, c.quote) for c in selection.route.selections):
         raise SupervisorContractError('LOCKED_COVERAGE_MODE_NOT_VERIFIED')
@@ -524,20 +555,8 @@ def enter(supervisor, source, question, selection):
                        '이번에 원하는 조회·비교·계산 조건을 함께 알려주세요.')
             if selection.route.memory_opt_out:
                 message = '기억을 사용하지 않고 상담할게요. 대상 이름과 이번에 원하는 조건을 알려주세요.'
-            from agent.supervisor.engine.contracts import validate_questions
-            pending = validate_questions([{'question':message,'fields':['intended_subject'],'target':'supervisor'}])
-            selection.resolved_guidance = {**(selection.resolved_guidance or {}), 'pending_questions':pending}
-            # Don't store a route that would just retrieve the same unresolved
-            # memory repeatedly. The reply is a fresh explicit user request.
-            context = deepcopy(work['source'].get('consultation_context') or {})
-            context.pop('profile_preparation', None)
-            context['history_restatement'] = {'consultation_id': source['consultation_id'], 'turn_id': source['turn_id']}
-            work['source']['consultation_context'] = context
-            work['prepared_context_verified'] = True
-            decision = {'kind':'ask_user','reason':'과거 추천 대상의 명시적 확인 필요',
-                        'intent':{'purpose':question,'operation':'new','supplied_values':{}}, 'pending_input':pending}
-            _bind_locked(supervisor, selection, decision, {'paths':[{'template_id':t,'path':'history_held'} for t in selection.request['template_ids']], 'waves':[]})
-            return work
+            return _ask_restatement(supervisor, work, selection, source, question, message=message,
+                                    reason='과거 추천 대상의 명시적 확인 필요', path='history_held', marker='history_restatement')
     questions = (selection.resolved_guidance or {}).get('pending_questions') or []
     if selection.prepared_context is not None and questions:
         if selection.scope_collision:
@@ -547,10 +566,26 @@ def enter(supervisor, source, question, selection):
                     'pending_input':questions}
         _bind_locked(supervisor, selection, decision, {'paths': [{'template_id': t, 'path': 'held'} for t in selection.request['template_ids']], 'waves': []})
         return work
+    completed_name = None
+    if ids := list(dict.fromkeys(c.template_id for c in selection.route.selections if not c.scenario_branch)):
+        from agent.supervisor.engine.execution.completed_statement import resume
+        from agent.supervisor.engine.execution.locked_runtime import SCOPED_NATIVE, validated_rows
+        if len(ids) == 1 and ids[0] in SCOPED_NATIVE and source.get('phase') == 'waiting_for_user':
+            rows = validated_rows(selection, source_with_reads(work), _ValueValidator())
+            completed = resume(work['source'], ids[0], rows)
+            if completed is not None:
+                # The gates below verify one statement: the question and its answers.
+                work['source'] = completed
+                work['prepared_context_verified'] = True
+                question = completed['consultation_context']['original_query']
+                completed_name = (rows.get(('template:' + ids[0], 'contract_name')) or {}).get('value')
     if selection.scenario_template == 'contract_switch':
         if integrated:
             supervisor.ports = replace(supervisor.ports, get_profile_fields=None)
-        supervisor._contract_intake(work)
+        if completed_name:
+            supervisor._contract_intake(work, statement=question, contract_name=completed_name)
+        else:
+            supervisor._contract_intake(work)
     if needs_template_context:
         selection.template_context = resolve_template_context(
             selection, prior_source, work, prior_port=prior_port,
@@ -562,19 +597,10 @@ def enter(supervisor, source, question, selection):
         choice = selection.route.selections[0]
         target_context = context_for_choice(choice, selection)
         if not any(t.get('kind', '').startswith('product_') for t in target_context['targets']):
-            from agent.supervisor.engine.contracts import validate_questions
-            pending = validate_questions([{'question': '상품의 정확한 이름과 이번에 확인할 금액·기간 또는 가입 조건을 함께 알려주세요.',
-                                           'fields': ['intended_subject'], 'target': 'supervisor'}])
-            selection.resolved_guidance = {**(selection.resolved_guidance or {}), 'pending_questions': pending}
-            context = deepcopy(work['source'].get('consultation_context') or {})
-            context.pop('profile_preparation', None)
-            context['target_restatement'] = {'consultation_id': source['consultation_id'], 'turn_id': source['turn_id']}
-            work['source']['consultation_context'] = context
-            work['prepared_context_verified'] = True
-            decision = {'kind': 'ask_user', 'reason': '지정 상품의 확인 가능한 이름 필요',
-                        'intent': {'purpose': question, 'operation': 'new', 'supplied_values': {}}, 'pending_input': pending}
-            _bind_locked(supervisor, selection, decision, {'paths': [{'template_id': choice.template_id, 'path': 'target_held'}], 'waves': []})
-            return work
+            return _ask_restatement(
+                supervisor, work, selection, source, question,
+                message='상품의 정확한 이름과 이번에 확인할 금액·기간 또는 가입 조건을 함께 알려주세요.',
+                reason='지정 상품의 확인 가능한 이름 필요', path='target_held')
     try:
         decision, diagnostics = compile_selection(selection, source_with_reads(work), question, _ValueValidator())
         _bind_locked(supervisor, selection, decision, diagnostics)

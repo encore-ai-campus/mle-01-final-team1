@@ -190,3 +190,12 @@ def parse_monthly_savings_shorthand(text):
     if amount is None or months is None:
         return {}
     return {"monthly_contribution_krw": (amount, pair["amount"]), "term_months": (months, pair["term"])}
+
+
+def written(kind, value):
+    """A verified value in the one form the same parsers read back unchanged."""
+    if kind == 'money':
+        return f'{value}원'
+    if kind == 'months':
+        return f'{value}개월'
+    return f'{value:g}%' if kind == 'rate' else str(value).strip()

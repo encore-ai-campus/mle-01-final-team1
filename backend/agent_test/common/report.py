@@ -74,6 +74,10 @@ def report(out, rows, metadata, config):
         for k,v in r.get('case_metrics',{}).items():
             if type(v) in (int,float): observed[k].append(v)
     vals=[r['elapsed_seconds'] for r in rows if r.get('elapsed_seconds') is not None and r['status']!='not_run']
+    if metadata.get('agent') == 'e2e' and metadata.get('repeat', 1) > 1:
+        vals = [attempt['elapsed_seconds'] for row in rows
+                for attempt in (row.get('stability') or {}).get('attempts', [row])
+                if attempt.get('elapsed_seconds') is not None and attempt.get('status') != 'not_run']
     group_scores=defaultdict(list)
     for r in official:
         for k,v in r.get('group_scores',{}).items():

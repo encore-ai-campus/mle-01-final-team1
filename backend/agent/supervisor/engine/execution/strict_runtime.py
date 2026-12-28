@@ -256,11 +256,15 @@ def initial(supervisor, main_state):
             # Explicit restatement is the new source of financial conditions;
             # nothing from an ambiguous prior lookup may survive by accident.
             from agent.consultation.context import extract_inputs
+            from agent.consultation.scope import update_context
             ctx.pop('scoped_registry', None)
+            ctx.pop('scoped_original_turn_id', None)
             ctx.pop('reported_contracts_v2', None)
             ctx.pop('active_consultation_v1', None)
             ctx['facts'] = extract_inputs(latest, source['turn_id'])
             ctx['guided_kind'] = None
+            # The restated contract terms are read like a first question's.
+            ctx = update_context({**source, 'consultation_context': ctx}, latest)
         elif ctx.get('facts') or ctx.get('scoped_registry') or ctx.get('reported_contracts_v2'):
             raise SupervisorContractError('STRICT_NEW_SUBJECT_REQUIRES_NEW_CONSULTATION')
         source['consultation_context'] = ctx
