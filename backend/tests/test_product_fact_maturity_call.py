@@ -215,3 +215,9 @@ def test_binding_that_does_not_validate_keeps_the_model_path():
     out = build_fund_agent(model).invoke(request)
     assert model.calls == 1
     assert [r['alias'] for r in out['data']['calculations']] == ['p']
+
+
+@pytest.mark.parametrize('frequency', ['매주', '매일', '격주로', ''])
+def test_distributive_suffix_alone_does_not_establish_monthly_frequency(frequency):
+    request = _request(f'가온 정기적금에 {frequency} 30만 원씩 12개월 동안 넣으면 만기에 얼마 받아요?')
+    assert _calls(request) is None

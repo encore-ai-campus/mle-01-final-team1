@@ -5,6 +5,7 @@ scope, search amount limits, Fund argument checks) must read the same quote as t
 same value; otherwise a value handed from one node to the next no longer matches
 its quote and is rejected downstream. Only unambiguous forms are accepted:
 `N원`, `N(억|천만|백만|십만|만|천|백|십)원` and the compound `N억 M(unit)원`.
+Semantic quotes also support Sino-Korean 만원, 년 and 개월 forms.
 Anything else (e.g. `3천5백만원`, malformed comma groups) is None, never a guess.
 """
 from __future__ import annotations
@@ -24,6 +25,17 @@ AMOUNT = rf'(?<![\d.,]){_NUMBER}(?:\s*{_UNIT})?\s*원'
 MONEY = rf'(?<![\d.,])(?:{_NUMBER}\s*억\s*{_NUMBER}\s*{_SUB_UNIT}\s*원|{_NUMBER}(?:\s*{_UNIT})?\s*원)'
 # Compound first here too: `1년 6개월` is 18 months, never its `6개월` suffix.
 DURATION = r'(?<![\d.])(?:\d{1,2}\s*년\s*(?:\d{1,2}\s*(?:개월|달)|반(?![가-힣])|반(?=\s*(?:동안|짜리|만기|간|으로|이면|이|은|을)))|(?<!\d년)(?<!\d년\s)\d{1,3}\s*(?:개월|년|달))'
+
+# Bare 월 is a cadence label only outside dates and durations.
+MONTHLY = r'(?:매달|매월|한\s*달에|(?<![\d개])월)'
+_OTHER_CADENCE = r'(?:매주|격주|매일|매년|분기마다|주마다|하루에|일주일에|한\s*주에|주당|격월)'
+
+
+def nonmonthly_amount(text, quote):
+    """A distributive suffix (씩) does not override an explicit non-monthly period."""
+    literal = re.escape(quote)
+    return bool(re.search(rf'{_OTHER_CADENCE}\s*(?:로\s*)?{literal}|{literal}\s*(?:씩\s*)?{_OTHER_CADENCE}', text))
+
 
 # Shared labelled amounts. The label determines the pool, the parser owns units.
 def labelled_money(labels):
@@ -136,11 +148,39 @@ def _number(raw: str) -> Decimal | None:
     return Decimal(raw.replace(',', ''))
 
 
+# Word forms are candidates for semantic interpretation only. Keep the literal
+# MONEY/DURATION patterns narrow for existing extraction and registration paths.
+_SINO = '일이삼사오육칠팔구'
+_SINO_NUMBER = rf'[{_SINO}십백천]{{1,7}}'
+WORD_MONEY = rf'(?<![가-힣\d.,]){_SINO_NUMBER}\s*만\s*원'
+WORD_DURATION = rf'(?<![가-힣\d.,]){_SINO_NUMBER}\s*(?:개월|년)'
+
+
+def _sino_integer(word):
+    """A single group below 만, with strictly descending place values."""
+    total, digit, previous = 0, None, 10000
+    for char in word:
+        if char in _SINO:
+            if digit is not None:
+                return None
+            digit = _SINO.index(char) + 1
+        else:
+            place = UNITS[char]
+            if place >= previous:
+                return None
+            total += (digit or 1) * place
+            digit, previous = None, place
+    return total + (digit or 0)
+
+
 def parse_money(text) -> int | None:
     """Exact won value of one explicit amount expression, or None."""
     if not isinstance(text, str):
         return None
     compact = re.sub(r'\s', '', text)
+    if re.fullmatch(WORD_MONEY, text.strip()):
+        number = _sino_integer(compact[:-2])
+        return number * 10000 if number else None
     compound = re.fullmatch(rf'({_NUMBER})억({_NUMBER})({_SUB_UNIT})원', compact)
     simple = re.fullmatch(rf'({_NUMBER})({_UNIT})?원', compact)
     try:
@@ -165,6 +205,11 @@ def parse_months(text) -> int | None:
     """Months of one explicit period (`N개월`, `N달`, `N년`, `N년 M개월`, `N년 반`), or None."""
     if not isinstance(text, str):
         return None
+    if re.fullmatch(WORD_DURATION, text.strip()):
+        unit = '개월' if text.strip().endswith('개월') else '년'
+        number = _sino_integer(text.strip().removesuffix(unit).strip())
+        months = (number or 0) * (12 if unit == '년' else 1)
+        return months if 1 <= months <= MAX_MONTHS else None
     compound = re.fullmatch(r'\s*(\d{1,2})\s*년\s*(?:(\d{1,2})\s*(?:개월|달)|반)\s*', text)
     if compound:
         extra = 6 if compound[2] is None else int(compound[2])

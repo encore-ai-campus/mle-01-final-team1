@@ -149,3 +149,105 @@ def test_client_reuses_budgeted_transport():
     tool, = payload["tools"]
     assert tool["name"] == payload["tool_choice"]["name"] == "assign_expressions"
     assert "profile_scoped" in budget.report()["llm_calls_by_role"]
+
+
+
+def saving_request(text):
+    req = converted()
+    req["user_text"] = text
+    req["objectives"] = [objective(SAVING, text)]
+    req["internal_request"]["information_requests"] = [
+        field("monthly_contribution_krw", SAVING), field("term_months", SAVING),
+    ]
+    return req
+
+
+@pytest.mark.parametrize("text,old,current,expected", [
+    ("월 30만원씩 저축하다가 20만원으로 바꿨어. 적금 추천", "30만원", "20만원", 200000),
+    ("매달 35만원씩 저축하는 건 부담돼서 18만원만 넣고 싶어", "35만원", "18만원", 180000),
+    ("매월 42만원씩 저축하려다 2만원으로 줄였어", "42만원", "2만원", 20000),
+    ("매달 50만원씩 말고 27만원씩 넣을 적금 추천", "50만원", "27만원", 270000),
+])
+def test_profile_reviews_competing_amounts_once(text, old, current, expected):
+    from agent.profile.scoped_extraction import resolve_scoped_inputs
+    req = saving_request(text)
+    existing = {"prior_observations": [], "answer_observations": []}
+    assert extract_scoped_consultation_information(req) == []
+    request, _ = build_scoped_request(req, [])
+    slot, = request["slots"]
+    assert slot["expressions"] == [old, current]
+    schema = OpenAIScopedExtractor(api_key="test", model="test").schema(request)
+    assert set(schema["properties"]["assignments"]["items"]["required"]) == {
+        "id", "quote", "role", "previous_quote"}
+    row = {"id": slot["id"], "quote": current, "role": "replacement", "previous_quote": old}
+    model = Mock(return_value={"assignments": [row]})
+    result, = resolve_scoped_inputs(req, existing, model=model)
+    model.assert_called_once()
+    assert (result["value"], result["quote"], result["source_ref"]) == (expected, current, "turn_01")
+    for bad in [dict(row, previous_quote=current), dict(row, previous_quote="1억원"),
+                dict(row, quote=old, previous_quote=current), dict(row, value=123)]:
+        assert supplement(req, Mock(return_value={"assignments": [bad]})) == []
+    assert resolve_scoped_inputs(req, existing, model=Mock(side_effect=TimeoutError)) == []
+
+
+def test_profile_binds_korean_amount_and_period_without_normalizing_evidence():
+    req = saving_request("한 달에 삼십만 원씩 이 년 동안 넣을 적금을 찾아줘.")
+    request, _ = build_scoped_request(req, [])
+    model = Mock(return_value={"assignments": [
+        {"id": slot["id"], "quote": slot["expressions"][0]} for slot in request["slots"]
+    ]})
+    result = supplement(req, model)
+    assert {(r["quote"], r["value"]) for r in result} == {("삼십만 원", 300000), ("이 년", 24)}
+
+
+@pytest.mark.parametrize("text", [
+    "친구가 매달 삼십만원씩 넣을 적금", "매달 삼십만원 정도 적금 추천",
+    "격주로 이십만원씩 저축할래", "매달 삼십십만원씩 저축할래",
+    "삼십만원 말고 적금은 아직 미정", "매주 15만원씩 저축할래",
+    "일억 삼천만원으로 적금 추천", "일 년 반 동안 저축할래",
+])
+def test_no_numeric_autofill_without_supported_evidence(text):
+    model = Mock()
+    req = saving_request(text)
+    assert not extract_scoped_consultation_information(req)
+    assert not supplement(req, model)
+    model.assert_not_called()
+
+
+def test_revision_retains_independent_amount_and_changes_period():
+    req = saving_request("기간은 2년 말고 1년. 매월 35만원 적금 추천")
+    request, _ = build_scoped_request(req, [])
+    rows = []
+    for slot in request["slots"]:
+        period = "1년" in slot["expressions"]
+        rows.append({"id": slot["id"], "role": "replacement" if period else "current",
+                     "quote": "1년" if period else "35만원", "previous_quote": "2년" if period else ""})
+    assert values(supplement(req, Mock(return_value={"assignments": rows}))) == {
+        (SAVING, "monthly_contribution_krw"): 350000, (SAVING, "term_months"): 12,
+    }
+
+
+def test_background_holding_is_not_a_replacement():
+    req = saving_request("별도로 월 19만원씩 넣을 새 적금 추천해줘. 기존 적금은 매달 31만원씩 넣어.")
+    response = {"assignments": [{"id": "slot_1", "role": "current", "quote": "19만원", "previous_quote": ""}]}
+    assert values(supplement(req, Mock(return_value=response))) == {
+        (SAVING, "monthly_contribution_krw"): 190000,
+    }
+
+
+def test_current_heuristic_is_not_a_trusted_session_answer():
+    from agent.supervisor.engine.execution.prepared_runtime import _defer_provisional_inputs
+    text = "월 40만원씩 저축할래. 다시 생각해보니 25만원으로 바꿀게."
+    key = "monthly_contribution_krw"
+    scope = "template:" + SAVING
+    request = {"objectives": [objective(SAVING, text)], "optional_information": [],
+               "required_information": [{"scope": scope, "field": key}]}
+    row = {"value": 400000, "source": "user_reported", "source_turn_id": "t"}
+    source = {"turn_id": "t", "consultation_context": {"facts": {key: row}}}
+    view, held = _defer_provisional_inputs(request, source)
+    assert held == {(scope, key)}
+    assert not view["consultation_context"]["facts"]
+    assert source["consultation_context"]["facts"][key] == row
+    assert not _defer_provisional_inputs(request, dict(source, turn_id="later"))[1]
+    source["pending_input"] = [{"status": "resolved", "answers": {key: 400000}}]
+    assert not _defer_provisional_inputs(request, source)[1]
