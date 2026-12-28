@@ -19,7 +19,7 @@ HOUSEHOLD_PATTERN = re.compile(
 
 EMPLOYMENT_PATTERNS = {
     "employed": re.compile(
-        r"직장인(?:입니다|이에요|이고|이며)"
+        r"직장인(?:입니다|이에요|이고|이며|이야)(?![가-힣])"
         r"|회사에\s*다니고\s*있(?:어요|습니다)"
         r"|재직\s*중(?:입니다|이에요)"
     ),

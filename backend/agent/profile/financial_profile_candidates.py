@@ -32,7 +32,7 @@ SAVINGS_CAPACITY_PATTERNS = (
         rf"(?:매달|매월|월)\s*"
         rf"(?P<amount>{MONEY})"
         rf"\s*(?:씩|을|를|정도)?\s*"
-        rf"저축할\s*수\s*있(?:어요|습니다)"
+        rf"저축할\s*수\s*있(?:어요|습니다|어)(?![가-힣])"
     ),
 )
 

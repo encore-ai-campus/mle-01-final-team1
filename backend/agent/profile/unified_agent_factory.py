@@ -1,4 +1,13 @@
+import logging
+import os
+from pathlib import Path
 from uuid import UUID
+
+from agent.node_agents.search.retrieval_stability import (
+    load_region_codebook,
+)
+
+logger = logging.getLogger(__name__)
 
 from agent.profile.unified_profile_agent import (
     UnifiedProfileAgent,
@@ -36,6 +45,21 @@ def create_unified_profile_agent(
 
     if type(enable_fallback) is not bool:
         raise ValueError("Invalid fallback setting")
+
+    if codebook is None:
+        codebook_path = os.getenv("POLICY_REGION_CODEBOOK") or (
+            Path(__file__).resolve().parents[2]
+            / "config/policy_regions_seoul_2026.json"
+        )
+
+        try:
+            codebook = load_region_codebook(codebook_path)
+        except (OSError, ValueError, TypeError) as exc:
+            logger.warning(
+                "Profile region codebook unavailable: %s",
+                type(exc).__name__,
+            )
+            codebook = None
 
     persistence_service = ProfilePersistenceService(
         authenticated_user_id
