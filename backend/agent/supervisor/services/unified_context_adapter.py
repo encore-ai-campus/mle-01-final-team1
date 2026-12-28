@@ -85,12 +85,7 @@ def execute_supervisor_context(
     from agent.profile.supervisor_observation_adapter import (
         convert_supervisor_observations,
     )
-    from agent.profile.scoped_consultation_adapter import (
-        extract_scoped_consultation_information,
-    )
-    from agent.profile.scoped_extraction import (
-        supplement_scoped_information,
-    )
+    from agent.profile.scoped_extraction import resolve_scoped_inputs
 
     # 1. Validate trusted server context.
     if not isinstance(authenticated_user_id, UUID):
@@ -131,23 +126,8 @@ def execute_supervisor_context(
     # 3. Reuse trusted information and structured answers.
     existing = convert_supervisor_observations(converted)
 
-    # 4. Extract explicit task-scoped consultation facts.
-    scoped = extract_scoped_consultation_information(
-        converted
-    )
-
-    observations = [
-        *existing["prior_observations"],
-        *scoped,
-    ]
-
-    # Required values the literal grammar missed: a model may only point at
-    # an unused amount or period in the user's own words.
-    observations.extend(supplement_scoped_information(
-        converted,
-        [*observations, *existing["answer_observations"]],
-        model=agent.scoped_model,
-    ))
+    # 4. Profile resolves the requested fields within the Supervisor's objectives.
+    observations = resolve_scoped_inputs(converted, existing, model=agent.scoped_model)
 
     # 5. Execute the existing unified agent exactly once.
     internal_request = converted["internal_request"]
@@ -162,7 +142,7 @@ def execute_supervisor_context(
         answer_observations=deepcopy(
             existing["answer_observations"]
         ),
-        allow_profile_save=allow_profile_save,
+        **({"allow_profile_save": True} if allow_profile_save else {}),
     )
 
     # 6. Validate the internal result.

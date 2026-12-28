@@ -8,7 +8,7 @@ from __future__ import annotations
 from copy import deepcopy
 import re
 
-from .amounts import DURATION, parse_months
+from .amounts import DURATION, MONTHLY, nonmonthly_amount, parse_months
 
 # Only these exact scalar inputs can be shared by sibling copies of one template.
 # Do not share term, rate, goal, horizon, private record IDs or arbitrary aliases.
@@ -402,8 +402,12 @@ def product_fact_maturity_call(request, facts):
     if not rows or not all(_reported(row, parse_money) for row in rows.values()) or len({r['value'] for r in rows.values()}) != 1:
         return None
     amount = rows.get(own) or rows['calculation_amount_krw']
+    if any(nonmonthly_amount(text, amount['quote']) for text in texts):
+        return None
     quoted = re.escape(amount['quote'])
-    monthly = any(re.search(rf'(?:매달|매월|(?<!개)월)\s*{quoted}|{quoted}\s*씩', text) for text in texts)
+    monthly = any(re.search(rf'{MONTHLY}\s*{quoted}|{quoted}\s*(?:씩\s*)?(?:매월|매달|한\s*달에)', text) for text in texts)
+    if not monthly and any(re.search(rf'{quoted}\s*씩', text) for text in texts) and own not in rows:
+        return None
     if own not in rows and monthly != (kind == 'savings'):
         return None
 

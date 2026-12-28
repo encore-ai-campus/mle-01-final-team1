@@ -515,7 +515,7 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                             {'consultation_id': session.consultation_id}, budget,
                             guardrail_code=output_guardrail_code,
                         )
-                        if profile_saved:
+                        if profile_saved or profile_save_receipts:
                             blocked_envelope['response']['profile_saved'] = True
                         return blocked_envelope
                 if explicit_suggestion is not None and envelope['status'] == 'waiting_for_user':

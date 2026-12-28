@@ -160,6 +160,11 @@ def execute(agents,opts,*,ids=None,quick=False,failed_only=False,include_multi=F
             from .evaluation_budget import graph_budget_settings
             meta['evaluation_contract'] = VERSION
             meta['graph_budget'] = graph_budget_settings(opts.graph_budget_mode)
+            for key in ('SEARCH_AGENT_REASONING_EFFORT',
+                        'FINAL_ADVICE_REASONING_EFFORT'):
+                effort = os.getenv(key, '').strip().lower()
+                if effort in {'none', 'minimal', 'low', 'medium', 'high', 'xhigh'}:
+                    meta['model_config'][key] = effort
             meta['repeat'] = opts.repeat
             meta['source_identity'] = source_identity(REPO)
         if agent == 'supervisor':

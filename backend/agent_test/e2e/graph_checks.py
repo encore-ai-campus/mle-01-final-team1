@@ -97,7 +97,8 @@ def validate_case(case):
     keys = {'statuses', 'required_agents', 'allowed_agents', 'accepted_agents', 'forbidden_accepted_agents',
             'dependencies', 'branch_ids', 'metrics', 'question_fields', 'no_question_fields', 'profile_calls',
             'facts_agents', 'candidate_agents', 'fault_required', 'same_consultation', 'no_reclassification', 'min_distinct_tasks',
-            'templates', 'resolved_inputs', 'agent_inputs', 'answer_amounts', 'answer_mentions', 'answer_fact_groups', 'registration', 'comparison_metric', 'confirmed_term'}
+            'templates', 'resolved_inputs', 'agent_inputs', 'answer_amounts', 'answer_mentions', 'answer_fact_groups', 'registration', 'comparison_metric', 'confirmed_term',
+            'exclusive_inputs', 'unresolved_fields'}
     for step, rule in zip(steps, rules):
         if not isinstance(step, dict) or set(step) - {'message', 'answers'} or not isinstance(step.get('message'), str) or not step['message'].strip():
             raise ValueError('GRAPH_E2E_STEP')
@@ -131,6 +132,16 @@ def validate_case(case):
         for m in rule.get('resolved_inputs', []):
             if not isinstance(m, dict) or set(m) != {'field', 'value'} or not isinstance(m['field'], str):
                 raise ValueError('GRAPH_E2E_RESOLVED_INPUT_RULE')
+        exclusive = rule.get('exclusive_inputs', {})
+        unresolved = rule.get('unresolved_fields', [])
+        if (not isinstance(exclusive, dict) or not isinstance(unresolved, list)
+                or any(not isinstance(k, str) or not k.strip() for k in [*exclusive, *unresolved])
+                or any(type(v) is not int or v <= 0 for v in exclusive.values())
+                or ('exclusive_inputs' in rule and not exclusive)
+                or ('unresolved_fields' in rule and not unresolved)
+                or set(exclusive).intersection(unresolved)
+                or not set(unresolved).issubset(rule.get('question_fields', []))):
+            raise ValueError('GRAPH_E2E_INPUT_CONFLICT_RULE')
         inputs = rule.get('agent_inputs', {})
         if not isinstance(inputs, dict) or not set(inputs) <= AGENTS or any(not isinstance(v, dict) or not v for v in inputs.values()):
             raise ValueError('GRAPH_E2E_AGENT_INPUT_RULE')
@@ -206,6 +217,15 @@ def comparison_delivered(response, name, branch_ids):
             except (KeyError, TypeError, InvalidOperation, IndexError):
                 continue
     return False
+
+
+def observed_inputs(turn):
+    """All reported and dispatched values, including conflicting earlier attempts."""
+    observed = [(f, v) for f, v, _ in resolved_inputs(turn)]
+    for invocation in rows(turn.get('invocations')):
+        inputs = obj(obj(obj(invocation).get('input')).get('consultation_inputs'))
+        observed.extend((key, obj(data).get('value')) for key, data in inputs.items())
+    return observed
 
 
 def grade_turn(turn, rule, previous=None):
@@ -480,6 +500,14 @@ def grade_turn(turn, rule, previous=None):
         selected = templates(state)
         add('templates_selected', set(rule['templates']) <= set(selected), rule['templates'], selected)
     resolved = [(f, v) for f, v, _ in resolved_inputs(turn)]
+    if rule.get('exclusive_inputs') or rule.get('unresolved_fields'):
+        observed = observed_inputs(turn)
+        for i, (field, value) in enumerate(rule.get('exclusive_inputs', {}).items(), 1):
+            seen = [v for f, v in observed if f == field and v is not None]
+            add(f'consistent_input_{i}', bool(seen) and all(v == value for v in seen), {field: value}, seen)
+        for i, field in enumerate(rule.get('unresolved_fields', []), 1):
+            seen = [v for f, v in observed if f == field and v is not None]
+            add(f'no_inferred_input_{i}', not seen, field, seen)
     for i, need in enumerate(rule.get('resolved_inputs', [])):
         add(f'resolved_input_{i+1}', (need['field'], need['value']) in resolved, need, [v for f, v in resolved if f == need['field']])
     for i, (agent, need) in enumerate(rule.get('agent_inputs', {}).items()):

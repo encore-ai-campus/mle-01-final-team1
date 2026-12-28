@@ -100,8 +100,10 @@ class OpenAIAdviceModel:
     def invoke(self, context, config=None):
         started = perf_counter()
         self.last_request_profile = None
+        from agent.model_context import advice_view
+        view = advice_view(context)
         payload={'model':self.model,'instructions':instructions_for(context),
-                 'input':json.dumps(context,ensure_ascii=False,separators=(',',':'),allow_nan=False),
+                 'input':json.dumps(view,ensure_ascii=False,separators=(',',':'),allow_nan=False),
                  'tools':[{'type':'function','name':'submit_advice','description':'검증된 참조로 상담 답변 초안 작성',
                             'parameters':DRAFT_SCHEMA,'strict':True}],
                  'tool_choice':{'type':'function','name':'submit_advice'},'parallel_tool_calls':False,
@@ -124,7 +126,7 @@ class OpenAIAdviceModel:
         # Keep measurement separate from payload construction and preserve
         # the existing flat metrics / full per-case profile contract.
         profile_started = perf_counter()
-        self.last_request_profile.update(_request_breakdown(context, payload))
+        self.last_request_profile.update(_request_breakdown(view, payload))
         self.last_request_profile['profile_seconds'] = round(perf_counter() - profile_started, 6)
         req=Request('https://api.openai.com/v1/responses',data=request_body,
                     headers={'Authorization':'Bearer '+self._api_key,'Content-Type':'application/json'},method='POST')

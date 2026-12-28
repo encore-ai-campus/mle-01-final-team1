@@ -10,7 +10,7 @@ from copy import deepcopy
 from hashlib import sha256
 import json
 import re
-from agent.consultation.amounts import additional_savings, mask_kept_contract, personal_funding_text, EARLY_RATE_IN_SOURCE, DURATION, MONEY, MAX_MONTHS, MONEY_MAX, parse_money as _money, parse_months as _months
+from agent.consultation.amounts import MONTHLY, nonmonthly_amount, additional_savings, mask_kept_contract, personal_funding_text, EARLY_RATE_IN_SOURCE, DURATION, MONEY, MAX_MONTHS, MONEY_MAX, parse_money as _money, parse_months as _months
 from agent.consultation.reported_contracts import has_existing_statement, existing_contract_text, new_savings_text
 
 LABEL = r'(?:[가-힣]{0,4}(?:여행|독립|이사|결혼|주거|전세|비상금|학비|교육|자동차|차량|유학|은퇴)|[가-힣A-Za-z]{1,12}(?=\s*(?:자금|비용|목표)))'
@@ -126,10 +126,12 @@ def extract_registry(text, turn_id):
     wished=new_savings_text(personal_funding_text(text)) if not re.search(r'갈아타|갈아탈|옮기|전환',text) else ''
     if wished:
         for field,pattern,parser,unit in (
-                ('monthly_contribution_krw',rf'(?:(?:매달|매월|한\s*달에|월)\s*(?P<v>{MONEY})|(?P<w>{MONEY})\s*씩)',_money,'KRW/month'),
+                ('monthly_contribution_krw',rf'(?:{MONTHLY}\s*(?P<v>{MONEY})|(?P<w>{MONEY})\s*씩)',_money,'KRW/month'),
                 ('term_months',rf'(?P<v>{DURATION})(?!\s*(?:뒤|후|전|째))',_months,'month')):
             if 'new_savings:'+field in facts:continue
             quotes={parser(q):q for m in re.finditer(pattern,wished) for q in (m['v'] or m.groupdict().get('w'),)}
+            if field == 'monthly_contribution_krw' and any(nonmonthly_amount(wished, q) for q in quotes.values()):
+                continue
             if len(quotes)==1 and None not in quotes:
                 facts['new_savings:'+field]=_fact(*next(iter(quotes.items())),turn_id,'new_savings',unit)
     # Scope isolation also applies to incomplete existing contracts. Never use
@@ -651,14 +653,16 @@ def _housing_gap_call(inputs):
              'arguments': {key: {'ref': f'consultation.{key}.value'} for key in keys}}]
 
 
-def _reported_principal_call(inputs, parsed=None):
+def _reported_principal_call(inputs, parsed=None, *, form_period=False):
     """Principal of the user's own monthly amount and period, both quoted this consultation."""
     keys = ('monthly_contribution_krw','term_months')
     for key, parser in zip(keys, (_money,_months)):
         row = inputs.get(key) or {}
         if (row.get('source') != 'user_reported' or not row.get('source_turn_id')
                 or not isinstance(row.get('quote'), str) or type(row.get('value')) is not int
-                or parser(row['quote']) != row['value']
+                or (parser(row['quote']) != row['value'] and not (
+                    form_period and key == 'term_months' and row['quote'] == str(row['value'])
+                    and row['value'] > 0))
                 or (parsed and key in parsed and parsed[key]['value'] != row['value'])):
             return None
     return [{'name':'calculate_savings_principal','alias':'principal',
@@ -672,11 +676,39 @@ def principal_step_tool(request):
     result is only the stated principal (monthly x period, or the deposit
     amount net of a stated reserve).
     """
-    if (request.get('task_id') != 'principal_check' or request.get('scenario_id')
+    task_id = request.get('task_id')
+    if (task_id not in ('principal_check', 'saving_recommendation__principal_check',
+                        'deposit_allocation__principal_check', 'product_policy_combination__principal_check')
+            or request.get('scenario_id')
             or request.get('candidate_scope')):
         return None
     objective = str(request.get('objective') or '')
-    return next((tool for prefix, tool in PRINCIPAL_STEP_TOOLS if objective.startswith(prefix)), None)
+    tool = next((tool for prefix, tool in PRINCIPAL_STEP_TOOLS if objective.startswith(prefix)), None)
+    if task_id.startswith('saving_recommendation__') and tool != 'calculate_savings_principal':
+        return None
+    if task_id.startswith('deposit_allocation__') and tool != 'calculate_deposit_allocation':
+        return None
+    return tool
+
+
+def _reserve_allocation_call(inputs):
+    keys = ('deposit_total_krw', 'emergency_reserve_krw')
+    values = []
+    for key in keys:
+        row = inputs.get(key) or {}
+        if (row.get('source') != 'user_reported' or not row.get('source_turn_id')
+                or type(row.get('value')) is not int or not isinstance(row.get('quote'), str)
+                or _money(row['quote']) != row['value']):
+            return None
+        values.append(row['value'])
+    principal = inputs.get('deposit_principal_krw') or {}
+    if (not 0 <= values[1] < values[0] or principal.get('source') != 'derived'
+            or principal.get('derivation') != 'deposit_total_minus_reserve'
+            or principal.get('derived_from') != list(keys)
+            or principal.get('value') != values[0] - values[1]):
+        return None
+    return [{'name': 'calculate_deposit_allocation', 'alias': 'deposit_allocation',
+             'arguments': {key: {'ref': f'consultation.{key}.value'} for key in keys}}]
 
 
 def deterministic_calls(request):
@@ -695,12 +727,14 @@ def deterministic_calls(request):
         compiled = (not parsed and str(request.get('objective') or '').startswith('적금 원금 계산.'))
         if compiled or (parsed and parsed[0] == 'savings_principal'):
             return _reported_principal_call(inputs, parsed[1] if parsed else {})
-    if (request.get('task_id') == 'principal_check' and not request.get('scenario_id')
-            and not request.get('candidate_scope')
-            and str(request.get('objective') or '').startswith(SAVINGS_PRINCIPAL_OBJECTIVE)):
+    step = principal_step_tool(request)
+    if (step == 'calculate_deposit_allocation'
+            and request['objective'].startswith(DEPOSIT_RESERVE_PRINCIPAL_OBJECTIVE)):
+        return _reserve_allocation_call(request.get('consultation_inputs') or {})
+    if step == 'calculate_savings_principal':
         # Interest belongs to the candidate calculation; this step is only the
         # stated monthly amount x period, so no model choice can add a rate.
-        return _reported_principal_call(request.get('consultation_inputs') or {})
+        return _reported_principal_call(request.get('consultation_inputs') or {}, form_period=True)
     if request.get('task_id') == 'loan_need' and not request.get('scenario_id') and not request.get('candidate_scope'):
         return _housing_gap_call(request.get('consultation_inputs') or {})
     if not request.get('task_id','').startswith(TASK_PREFIX) or request.get('candidate_scope'):return None

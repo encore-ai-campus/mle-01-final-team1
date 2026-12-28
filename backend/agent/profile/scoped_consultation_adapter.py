@@ -2,6 +2,7 @@ import re
 from copy import deepcopy
 
 from agent.consultation.amounts import _PLAN_NEGATED, DURATION, MONEY, literal_clauses, unsafe_statement
+from agent.consultation.amounts import WORD_DURATION, WORD_MONEY, nonmonthly_amount, parse_money, parse_months
 from agent.consultation.context import extract_inputs
 from agent.supervisor.context.intake import extract
 from agent.profile.information_fields import (
@@ -21,13 +22,13 @@ from agent.supervisor.node_planning.registry import REGISTRY
 
 
 # A cue is unsafe only in a clause that carries a number; see unsafe_statement.
+REVISION = r"아니라|아닌데|말고|정정|수정"
 UNSAFE_CONTEXT = (
-    r"아니라|아닌데|말고|"
     r"만약|이라면|라면|한다면|"
     r"친구|부모|동생|배우자|타인|"
     r"하지\s*않|하지\s*못|안\s*할"
 )
-CORRECTED = r"정정|수정|취소|" + _PLAN_NEGATED
+CANCELLED = r"취소|" + _PLAN_NEGATED
 
 UNCERTAIN_DURATION = re.compile(
     r"\d+\s*(?:개월|년|달)\s*"
@@ -69,7 +70,46 @@ def occurrences(evidence, text):
     return text.count(evidence)
 
 
-def scoped_targets(converted):
+KINDS = {
+    "money": (re.compile(rf'{MONEY}|{WORD_MONEY}'), parse_money),
+    "months": (re.compile(rf'{DURATION}|{WORD_DURATION}'), parse_months),
+}
+
+
+def competing_kinds(quote, template_id, fields):
+    """Defer competing values for a single role, not separate contract or scenario fields."""
+    kinds = [req.kind for field in fields if (req := REQUIREMENTS.get((template_id, field)))]
+    return {
+        kind for kind, (pattern, parser) in KINDS.items()
+        if kinds.count(kind) == 1
+        and len({parser(m[0]) for m in pattern.finditer(quote)} - {None}) > 1
+    }
+
+
+def provisional_fields(request):
+    """Identify fields where a first-pass match cannot establish task ownership."""
+    fields = {}
+    for row in request["required_information"] + request["optional_information"]:
+        fields.setdefault(row["scope"], set()).add(row["field"])
+    for objective in request.get("objectives", []):
+        scope = objective["scope"]
+        tid = scope.removeprefix("template:")
+        names = fields.get(scope, set())
+        competing = competing_kinds(objective.get("quote") or "", tid, names)
+        for field in names:
+            requirement = REQUIREMENTS.get((tid, field))
+            if requirement and requirement.kind in competing:
+                yield scope, field
+
+
+def _numeric_projection(match):
+    """Normalize only for owner/uncertainty checks. Evidence stays verbatim."""
+    money = match[0].endswith("원")
+    value = (parse_money if money else parse_months)(match[0])
+    return match[0] if value is None else str(value) + ("원" if money else "개월")
+
+
+def scoped_targets(converted, *, semantic=False):
     """Return requested consultation fields and isolated quotes per task.
 
     An empty result means the message cannot support exact scoped facts.
@@ -81,8 +121,17 @@ def scoped_targets(converted):
     if not isinstance(objectives, list):
         raise ValueError("Invalid objectives")
 
-    # Conservative first implementation:
-    # do not resolve corrections or hypothetical conditions.
+    # Literal extraction cannot choose between revisions. The semantic path
+    # may review competing values only within one intact objective.
+    # Do not expose just one part of an unsupported compound as a complete value.
+    if re.search(rf"(?:(?:억|(?<![가-힣])[일이삼사오육칠팔구십백천\d]+)\s+{WORD_MONEY}"
+                 rf"|{WORD_DURATION}\s*(?:반|{WORD_DURATION}|\d+\s*(?:개월|달))"
+                 rf"|\d+\s*년\s*{WORD_DURATION})", text):
+        return {}, {}
+    projected = re.sub(rf"{WORD_MONEY}|{WORD_DURATION}", _numeric_projection, text)
+    revised = unsafe_statement(projected, r"아니라|아닌데|말고", always=r"정정|수정")
+    if revised and (not semantic or len(objectives) != 1):
+        return {}, {}
     undecided = {
         UNDECIDED_KINDS.get(match["subject"])
         for match in UNDECIDED.finditer(text)
@@ -93,9 +142,9 @@ def scoped_targets(converted):
         return {}, {}
 
     if (
-        unsafe_statement(UNDECIDED.sub(" ", text), UNSAFE_CONTEXT, always=CORRECTED)
-        or has_uncertain_numeric_expression(text)
-        or UNCERTAIN_DURATION.search(text)
+        unsafe_statement(UNDECIDED.sub(" ", projected), UNSAFE_CONTEXT, always=CANCELLED)
+        or has_uncertain_numeric_expression(projected)
+        or UNCERTAIN_DURATION.search(projected)
     ):
         return {}, {}
 
@@ -168,6 +217,13 @@ def scoped_targets(converted):
         if literal.strip(" ,.!?;。\n"):
             spans[template_id] = (start, end, literal)
 
+    if revised:
+        for tid, (_, _, quote) in spans.items():
+            if not re.search(REVISION, quote):
+                return {}, {}
+            if not competing_kinds(quote, tid, targets[tid]):
+                return {}, {}
+
     # Overlapping quotes cannot establish independent task ownership.
     blocked = set()
 
@@ -209,7 +265,11 @@ def extract_scoped_consultation_information(converted):
                     "source": "user_reported",
                 }
 
+        competing = competing_kinds(quote, template_id, targets[template_id])
         for field, request in targets[template_id].items():
+            requirement = REQUIREMENTS.get((template_id, field))
+            if requirement and requirement.kind in competing:
+                continue
             candidates = [
                 row
                 for row in (
@@ -242,6 +302,8 @@ def extract_scoped_consultation_information(converted):
                 or len(evidence) > 500
                 or evidence not in quote
                 or occurrences(evidence, quote) != 1
+                or (field in {"monthly_contribution_krw", "additional_monthly_krw"}
+                    and nonmonthly_amount(quote, evidence))
             ):
                 continue
 

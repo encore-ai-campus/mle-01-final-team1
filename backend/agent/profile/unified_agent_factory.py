@@ -7,8 +7,6 @@ from agent.node_agents.search.retrieval_stability import (
     load_region_codebook,
 )
 
-logger = logging.getLogger(__name__)
-
 from agent.profile.unified_profile_agent import (
     UnifiedProfileAgent,
 )
@@ -30,6 +28,9 @@ from agent.memory.postgres_memory_service import (
 from agent.memory.memory_embedding import (
     MemoryEmbeddingService,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 def create_unified_profile_agent(

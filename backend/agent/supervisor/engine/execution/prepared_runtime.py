@@ -16,6 +16,26 @@ from agent.supervisor.engine.execution.template_scopes import (
 )
 
 
+def _defer_provisional_inputs(request, source):
+    """Do not promote a current-turn ambiguous match to a validated session value."""
+    from agent.profile.scoped_consultation_adapter import provisional_fields
+
+    context = source.get('consultation_context') or {}
+    facts = context.get('facts') or {}
+    if not facts:
+        return source, set()
+    confirmed = {key for q in source.get('pending_input') or [] if q.get('status') == 'resolved'
+                 for key in q.get('answers') or {}}
+    held = {(scope, field) for scope, field in provisional_fields(request)
+            if field not in confirmed and (row := facts.get(field))
+            and row.get('source') == 'user_reported' and row.get('source_turn_id') == source['turn_id']}
+    if not held:
+        return source, held
+    names = {field for _, field in held}
+    remaining = {k: v for k, v in facts.items() if k not in names}
+    return {**source, 'consultation_context': {**context, 'facts': remaining}}, held
+
+
 def seed_facts(request, source, validator):
     allowed=scope_fields(request)
     counts={f:sum(1 for s,k in allowed if k==f and s!='authenticated_profile') for _,f in allowed}
@@ -117,6 +137,7 @@ def prepare(supervisor, source, selection, fields, validator):
     if port is None or not req or not (req['required_information'] or req['optional_information'] or req['memory']['scopes']):
         return None
     try:
+        source, provisional = _defer_provisional_inputs(req, source)
         seed,answers=seed_facts(req,source,validator)
         if not request_for_unresolved(req, seed):
             return None
@@ -138,7 +159,7 @@ def prepare(supervisor, source, selection, fields, validator):
         previous=prior_rows(getattr(selection,'active_context',None),req,
                             (selection.route.continuity or {}).get('kind'),seed,validator)
         held=getattr(selection,'held_changes',None) or frozenset()
-        previous={key:row for key,row in previous.items() if key not in held}
+        previous={key:row for key,row in previous.items() if key not in held and key not in provisional}
         wire=prepare_request(req,latest_user_message=latest,validated_answers=answers,
                              known_information=[*seed.values(),*known_rows(previous)])
         with budget_scope(supervisor.budget), measured(supervisor.budget,'context.prepare'):

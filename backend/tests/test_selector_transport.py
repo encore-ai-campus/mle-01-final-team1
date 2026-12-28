@@ -70,3 +70,26 @@ def test_default_timeout_is_45_seconds(monkeypatch):
     monkeypatch.setenv('OPENAI_API_KEY', 'key')
     monkeypatch.setenv('SEARCH_AGENT_MODEL', 'model')
     assert s.OpenAISelector.from_env().timeout == 45
+
+
+@pytest.mark.parametrize('domain, constraints, full_rules', [
+    ('product', [], False), ('product', [{'kind': 'join_condition'}], True), ('policy', [], True),
+])
+def test_review_prompt_only_skips_inapplicable_checks(monkeypatch, domain, constraints, full_rules):
+    import json
+
+    selector = _selector()
+    monkeypatch.setenv('SEARCH_AGENT_REASONING_EFFORT', 'medium')
+
+    def reply(req, role, **kwargs):
+        payload = json.loads(req.data)
+        assert payload['reasoning'] == {'effort': 'medium'}
+        assert (s.CONSTRAINT_RULES in payload['instructions']) == full_rules
+        assert json.loads(payload['input'])['search_spec']['review_constraints'] == constraints
+        decision = {'mode': 'no_match', 'selected': [], 'needed_fields': []}
+        return {'status': 'completed', 'output': [{'type': 'function_call', 'name': 'select_search_results',
+                                                   'arguments': json.dumps(decision)}]}
+
+    monkeypatch.setattr(selector, '_send', reply)
+    assert selector({'domain': domain, 'hits': [], 'profile_view': {},
+                     'search_spec': {'review_constraints': constraints}})['mode'] == 'no_match'

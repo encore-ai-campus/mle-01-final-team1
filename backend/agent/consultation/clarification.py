@@ -9,7 +9,7 @@ from urllib.request import Request, urlopen
 
 from .field_labels import choice_code
 from .savings_terms import bounded_reply, minimum_months, savings_scope
-from .amounts import DURATION, MONEY, parse_money, parse_monthly_savings_shorthand, parse_months
+from .amounts import DURATION, MONEY, nonmonthly_amount, parse_money, parse_monthly_savings_shorthand, parse_months
 
 STRUCTURED_MESSAGE = '추가 질문에 대한 답변입니다.'
 SYNTHETIC = {STRUCTURED_MESSAGE, '추가 질문에 답변했습니다.', '추가 답변'}
@@ -198,7 +198,7 @@ def model_quotes(question, allowed, *, context=None, budget=None):
 def validate_model_quotes(raw, question, allowed):
     if not isinstance(raw, dict) or set(raw) != {'answers'} or not isinstance(raw['answers'], list) or len(raw['answers']) > 24:
         return {}
-    from agent.consultation.context import checked_answer
+    from agent.consultation.context import canonical, checked_answer
     result = {}
     conflicts = set()
     for row in raw['answers']:
@@ -209,6 +209,8 @@ def validate_model_quotes(raw, question, allowed):
             continue
         # Reject truncated numeric matches (e.g. 00만원 from 700만원).
         if not re.search(r'(?<![\d-])(?<!\d[.,])' + re.escape(quote) + r'(?!\d|[.,]\d)', question):
+            continue
+        if canonical(ref[1]) == 'monthly_contribution_krw' and nonmonthly_amount(question, quote):
             continue
         try:
             value = _quote_value(ref[1], quote)
@@ -222,6 +224,42 @@ def validate_model_quotes(raw, question, allowed):
         result[ref] = (value, quote)
     quotes = Counter(v[1] for ref,v in result.items() if ref not in conflicts)
     return {ref: v for ref, v in result.items() if ref not in conflicts and quotes[v[1]] == 1}
+
+
+# For a single pending field only. Never project these labels into stored profile facts.
+_REPLY_LABELS = {
+    'term_months': r'(?:(?:가입|저축|예치|희망)\s*)?기간(?:은|이)?',
+    'tenure_months': r'(?:(?:회사(?:에|를)?\s*)?다닌\s*지|근속\s*기간(?:은|이)?)',
+    'deposit_total_krw': r'(?:총|전체\s*(?:금액|자금)(?:은|이)?)',
+    'monthly_net_income_krw': r'(?:세후\s*월급|월\s*실수령액)(?:은|이)?',
+    'monthly_living_expenses_krw': r'(?:(?:매달|매월|월|한\s*달)\s*생활비(?:는|가)?|생활비(?:는|가)?\s*(?:매달|매월|한\s*달에))',
+}
+
+
+def _labelled_reply(key, text):
+    if key in ('financial_profile.monthly_net_income_krw', 'financial_profile.monthly_living_expenses_krw'):
+        key = key.split('.')[-1]
+    label = _REPLY_LABELS.get(key)
+    if not label or len(text) > 500:
+        return None
+    months = key in ('term_months', 'tenure_months')
+    unit = DURATION if months else MONEY
+    end = {
+        'term_months': r'(?:으?로\s*할게요|동안)',
+        'tenure_months': r'(?:됐어요|됐습니다)',
+        'deposit_total_krw': r'(?:있어요|있습니다)',
+        'monthly_living_expenses_krw': r'(?:들어요|써요)',
+    }.get(key)
+    suffix = r'이에요|예요|입니다|이요|요'
+    if end:
+        suffix += '|' + end
+    match = re.fullmatch(rf'\s*{label}\s*(?P<quote>{unit})\s*(?:{suffix})?[.!]?\s*', text)
+    if match:
+        quote = match['quote']
+        value = (parse_months if months else parse_money)(quote)
+        if value is not None:
+            return value, quote
+    return None
 
 
 def _short_savings_reply(question):
@@ -301,6 +339,11 @@ def resolve_intake(pending, context, question, turn_id, explicit=None, previous_
             if count[canonical(f)] == 1 and (not scoped or all_fields == 1):
                 if bounded and canonical(f) == 'term_months' and minimum is None:
                     continue
+                if all_fields == 1 and actual_text(question):
+                    labelled = _labelled_reply(canonical(f), question)
+                    if labelled:
+                        natural[ref] = labelled
+                        continue
                 value = _answer_natural(f, question, fresh, single=all_fields == 1) if actual_text(question) else None
                 # An isolated server-issued restatement expects the full
                 # current sentence, not an LLM-selected fragment or old facts.
