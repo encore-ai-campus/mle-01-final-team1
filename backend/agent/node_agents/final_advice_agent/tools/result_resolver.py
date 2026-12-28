@@ -448,6 +448,37 @@ def _resolve_fund(resolved, out):
                 resolved.add('M',metric,internal={'alias':alias,'provenance':provenance})
 
 
+def confirmed_inputs(pending, scenario_ids):
+    """Only typed answers declared by a resolved prompt, with their original scope."""
+    from agent.consultation.field_labels import CHOICES
+    from agent.consultation.context import field_info
+    from math import isfinite
+
+    confirmed = {}
+    for row in pending:
+        if not isinstance(row, dict) or row.get('status') != 'resolved':
+            continue
+        sid = row.get('scenario_id')
+        if sid is not None and sid not in scenario_ids:
+            continue
+        for field in rows(row.get('fields')):
+            if not isinstance(field, str):
+                continue
+            value = obj(row.get('answers')).get(field)
+            if type(value) in (int, float) and abs(value) < 10**16 and isfinite(value):
+                unit = next((unit for suffix, unit in (('_months', '개월'), ('_krw', '원'), ('_pct', '%'))
+                             if field.endswith(suffix)), None)
+                if not unit:
+                    continue
+                display = f'{value}{unit}'
+            else:
+                display = next((label for code, label, _ in CHOICES.get(field, ()) if code == value), None)
+                if not display:
+                    continue
+            confirmed[sid, field] = {'scenario_id': sid, 'field': field, 'label': field_info(field)[0], 'answer': display}
+    return list(confirmed.values())
+
+
 def resolve_state(state: Mapping[str, Any], *, general=False):
     require(isinstance(state,Mapping), 'INVALID_STATE')
     question = latest_question(state)
@@ -464,6 +495,9 @@ def resolve_state(state: Mapping[str, Any], *, general=False):
     require(baseline is None or text(baseline),'INVALID_BASELINE')
     resolved = Resolved(question,{k:deepcopy(intent[k]) for k in ('purpose','operation','analysis_mode','strategy_preference') if k in intent},
                         [{'id':s['id'],'label':s['label'],'horizon_months':obj(s.get('assumptions')).get('horizon_months')} for s in scenarios],baseline,general=general)
+    confirmed = confirmed_inputs(pending, sids)
+    if confirmed and not general:
+        resolved.intent['confirmed_inputs'] = confirmed
     gate = obj(obj(state.get('workflow_report')).get('template_gate'))
     if not general and not scenarios and gate.get('decision') == 'direct' and gate.get('template_id') in (
         'product_lookup', 'policy_lookup', 'institution_products', 'product_search', 'policy_search',

@@ -576,6 +576,33 @@ def _preserves_results(first, second):
     return all(f in after['facts'] for f in before['facts'] if f['status'] in ('verified', 'user_reported'))
 
 
+def _only_personal_fields_missing(spec, result):
+    """Replanning cannot establish a personal contract term from a public catalog."""
+    from agent.contracts.retrieval import fact_matches_target
+    from .validation import PERSONAL_CONTRACT_FIELDS
+
+    targets = spec.get('targets') or []
+    fields = set(spec.get('fact_fields') or ())
+    data = result.get('data') or {}
+    if (spec.get('mode') != 'facts' or not targets or not fields & PERSONAL_CONTRACT_FIELDS
+            or (data.get('search_meta') or {}).get('outcome') != 'partial'
+            or result.get('needed_fields') or set(result.get('warnings', ())) -
+            {'FACTS_INCOMPLETE_OR_AMBIGUOUS', 'DIRECT_GRAPH_PROPERTY_EVIDENCE_REFS'}):
+        return False
+    facts = data.get('facts') or []
+    if not facts or any(f.get('status') != 'verified' or f.get('source_kind') != 'catalog'
+                        or not f.get('evidence_ref') for f in facts):
+        return False
+    for target in targets:
+        matches = [f for f in facts if fact_matches_target(target, f)]
+        missing = fields - {f.get('field') for f in matches}
+        if (len({(f.get('entity_ref') or {}).get('id') for f in matches}) != 1
+                or any(not (f.get('entity_ref') or {}).get('id') for f in matches)
+                or not missing or not missing <= PERSONAL_CONTRACT_FIELDS):
+            return False
+    return True
+
+
 def _recoverable(result):
     data = result.get('data') or {}
     outcome = (data.get('search_meta') or {}).get('outcome')
@@ -676,7 +703,8 @@ class SearchAgent:
         spec=_complete_fact_fields(spec)
         result=self._execute(_planned_payload(payload,request,spec),config)
         executed=spec; warnings=[]
-        if allow_replan and self.planner is not None and _recoverable(result):
+        if (allow_replan and self.planner is not None and _recoverable(result)
+                and not (self.domain == 'product' and _only_personal_fields_missing(spec, result))):
             feedback={'executed_plan':{k:v for k,v in spec.items() if k!=PLANNING},
                       'outcome':(result['data'].get('search_meta') or {}).get('outcome'),
                       'candidate_count':len(result['data'].get('candidates') or []),

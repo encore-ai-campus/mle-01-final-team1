@@ -115,6 +115,8 @@ class PlannerAudit:
         self.local = ContextVar('graph_e2e_planner_call', default=None)
         self.lock = Lock()
         self.active = {}
+        from .usage import UsageAudit
+        self.usage = UsageAudit()
         self.records = []
 
     def budget(self, mode=None):
@@ -122,6 +124,9 @@ class PlannerAudit:
         audit = self
 
         class ObservedBudget(ExecutionBudget):
+            def observe_response(self, role, response):
+                return audit.usage.observe(role, response)
+
             def reserve(self, role, timeout):
                 result = super().reserve(role, timeout)
                 row = audit.local.get()
@@ -424,7 +429,7 @@ def run(case, opts, *, attempt=1):
     rec = record(case, {'turns': history, 'boundary': VERSION, 'fault_injection': inp.get('fault'), 'execution_error': execution_error}, checks, metrics=metrics,
                  observations={'source': 'production_graph_synthetic_readonly_storage', 'boundary': VERSION,
                                'profile_memory_integration_measured': any(t['profile_wires'] for t in history), 'permanent_db_write_measured': False,
-                               'llm_calls': calls, 'model_calls_scope': 'graph_budget_only', 'total_tokens': None,
+                               'llm_calls': calls, 'model_calls_scope': 'graph_budget_only', **planner.usage.report(calls),
                                'judge_calls': 0, 'turn_count': len(history), 'fault_injection': bool(inp.get('fault'))})
     rec['elapsed_seconds'] = round(perf_counter() - start, 4)
     rec['observations']['readability_issues_by_turn'] = [readability_issues(t) for t in history]

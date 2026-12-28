@@ -3,13 +3,14 @@
 A public contract-facts lookup can complete with zero facts and a partial
 outcome. That is not a failed Fund computation, nor proof of a refund amount.
 """
-from agent.consultation.scope import SWITCH_WARNING, ASSUMED_SWITCH_WARNING
+from agent.consultation.scope import SWITCH_WARNING, ASSUMED_SWITCH_WARNING, SWITCH_MARKER
 
 from ..tools.comparison import core_gaps
 
 _INCOMPLETE_FACTS = 'FACTS_INCOMPLETE_OR_AMBIGUOUS'
 _TERMINATION_FIELD = 'early_termination_terms'
-_FOUND_RECORD_NOTES = ('DIRECT_GRAPH_PROPERTY_EVIDENCE_REFS',)
+_FOUND_RECORD_NOTES = ('DIRECT_GRAPH_PROPERTY_EVIDENCE_REFS', 'SEARCH_SELF_RECOVERY_NO_ALTERNATIVE',
+                       'SEARCH_SELF_RECOVERY_NO_GAIN')
 _EMPTY_COUNTS = (
     'candidate_limit', 'retrieved_count', 'reviewed_count', 'selected_count',
     'unknown_filter_count', 'excluded_count', 'fact_count',
@@ -160,4 +161,14 @@ def allows_conditional_comparison(state, resolved, comparison, hierarchy):
             out = resolved.accepted.get(tid, {})
             if any(w in out.get('warnings', []) for w in (SWITCH_WARNING, ASSUMED_SWITCH_WARNING)):
                 covered.update(gap_ids & ancestors(tid))
+            # An explicit hypothetical rate makes the public terms query independent.
+            # Match only the unique missing terms lookup within this same strategy.
+            sid = tasks.get(tid, {}).get('scenario_id')
+            if (sid and sid == cell['metric'].get('scenario_id')
+                    and tasks[tid].get('agent') == 'fund'
+                    and str(tasks[tid].get('objective', '')).startswith(SWITCH_MARKER)
+                    and ASSUMED_SWITCH_WARNING in out.get('warnings', [])):
+                same = {dep for dep in gap_ids if tasks[dep].get('scenario_id') == sid}
+                if len(same) == 1:
+                    covered.update(same)
     return covered == gap_ids

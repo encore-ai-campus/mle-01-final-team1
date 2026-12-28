@@ -277,6 +277,29 @@ def explicit_scope_signals(state, question):
     return signals
 
 
+def _covered_coordination(projection, question):
+    """Ignore a weak conjunction only within one fully delivered maintain/add request."""
+    groups = projection.get('template_groups', [])
+    if (projection.get('coverage') != 'covered' or len(groups) != 1
+            or groups[0].get('template_id') != 'maintain_and_add'
+            or groups[0].get('binding') != 'direct_stage'
+            or set(groups[0]['task_ids']) != {t['task_id'] for t in projection['tasks']}
+            or any(t.get('coverage') != 'covered' or t.get('known_issues') for t in projection['tasks'])):
+        return False
+    refs = projection['references']
+    if not (any(r.get('kind') == 'C' for r in refs)
+            and any(r.get('name') == 'principal_krw' for r in refs)):
+        return False
+    # Other requests, qualifications or questions still need semantic review.
+    before, sep, after = question.partition('유지하면서')
+    if not sep or re.search(r'추천|비교|분석|계산|알려|[?？]', before):
+        return False
+    if not re.fullmatch(r'\s*(?:추가로\s*)?(?:매달|매월|월)?\s*[\d,.만천원개월년씩\s]+'
+                        r'(?:넣을|납입할|가입할)?\s*(?:적금|예금)(?:을|를)?\s*추천해\s*(?:줘|주세요)[.!?]?', after):
+        return False
+    return not compound_question(before)
+
+
 def detect_risks(projection):
     tasks = {t['task_id']: t for t in projection['tasks']}
     codes = []
@@ -305,7 +328,7 @@ def detect_risks(projection):
     if len(projection['scenarios']) > 1 and projection['comparison_status'] != 'not_comparable':
         codes.append('SCENARIO_SYNTHESIS')
     question = projection.get('original_question', projection['question'])
-    if compound_question(question):
+    if compound_question(question) and not _covered_coordination(projection, question):
         codes.append('POSSIBLE_OBJECTIVE_GAP')
     codes.extend(code for code in ('EXPLICIT_TARGET_SCOPE', 'EXPLICIT_HORIZON_SCOPE')
                  if code in rows(projection.get('scope_signals')))

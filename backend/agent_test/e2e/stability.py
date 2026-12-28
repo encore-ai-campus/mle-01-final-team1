@@ -37,7 +37,9 @@ def summarize(rows):
                else 'stable_fail' if not passed else 'flaky')
     return {'requested': len(rows), 'measured': len(measured), 'passed': len(passed), 'external_errors': len(rows) - len(measured),
             'verdict': verdict, 'attempts': [{
-                'attempt': i, 'status': r.get('diagnostic_status'), 'score': r.get('score'), 'first_problem': problem_label(r),
+                'attempt': i, 'usage': {k: (r.get('observations') or {}).get(k) for k in (
+                    'llm_calls', 'total_tokens', 'observed_tokens', 'usage_calls', 'tokens_by_role')},
+                'status': r.get('diagnostic_status'), 'score': r.get('score'), 'first_problem': problem_label(r),
                 'error_type': r.get('error_type'), 'elapsed_seconds': r.get('elapsed_seconds'),
                 'failed_checks': [c['name'] for c in r.get('failed_checks', [])]} for i, r in enumerate(rows, 1)]}
 
@@ -64,6 +66,22 @@ def run_repeated(case, opts, config, run):
     chosen = next((r for r in measured if r.get('diagnostic_status') != 'passed'), (measured or rows)[0])
     result = deepcopy(chosen)
     result['stability'] = stability
+    if len(rows) > 1:
+        # Representative answer and score stay intact. Costs cover every attempt.
+        usage = [a['usage'] for a in stability['attempts']]
+        for key in ('llm_calls', 'total_tokens', 'observed_tokens', 'usage_calls'):
+            values = [u[key] for u in usage]
+            result.setdefault('observations', {})[key] = sum(values) if None not in values else None
+        for key in ('tokens_by_role', 'usage_calls_by_role'):
+            counts = {}
+            for row in rows:
+                for role, n in ((row.get('observations') or {}).get(key) or {}).items():
+                    counts[role] = counts.get(role, 0) + n
+            result['observations'][key] = counts
+        result.setdefault('case_metrics', {})['recorded_llm_calls'] = result['observations']['llm_calls']
+        times = [a['elapsed_seconds'] for a in stability['attempts'] if a['elapsed_seconds'] is not None]
+        stability['mean_seconds'] = sum(times) / len(times) if times else None
+        stability['total_seconds'] = sum(times) if times else None
     if stability['measured']:
         result.setdefault('case_metrics', {})['attempt_pass_rate'] = stability['passed'] / stability['measured']
         if stability['external_errors'] and result['status'] not in ('execution_error', 'not_run'):

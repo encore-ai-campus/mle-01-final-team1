@@ -260,7 +260,9 @@ def model_open(request, *, timeout, role, opener=urlopen):
         timeout = budget.reserve(role, timeout)
     with measured(budget, "llm." + role):
         with opener(request, timeout=timeout) as response:
-            yield response
+            # Evaluation budgets can observe reads without changing live transport.
+            observe = getattr(budget, 'observe_response', None)
+            yield observe(role, response) if observe is not None else response
 
 
 def apply_reasoning(payload: dict, role: str) -> dict:

@@ -1,4 +1,4 @@
-"""Whole-utterance proof for one explicit actual self statement.
+"""Whole-utterance proof for explicit actual self statements.
 
 This is deliberately not a general classifier. Full grammar coverage, an exact
 matching rule candidate and verified rule evidence must all hold. Unknown tails,
@@ -37,9 +37,37 @@ def simple_statement_proof(user_text, extraction, *, turn_id):
     """Return request-local normalized/evidence results, or None to defer."""
     if (not isinstance(user_text,str) or len(user_text)>256
             or extraction.get('status')!='completed'
-            or len(extraction.get('information',[]))!=1
+            or not extraction.get('information')
             or extraction.get('unresolved_candidates')):
         return None
+    items = extraction['information']
+    if len(items) > 1:
+        # Require a bijection: each independent sentence proves one distinct
+        # field, using the original rule output. Never split mixed clauses.
+        parts = re.split(r'(?<=[.!。])\s+', user_text.strip())
+        if len(parts) != len(items) or len(parts) > 4:
+            return None
+        proofs, fields = [], set()
+        for item in items:
+            quote = item.get('quote')
+            matching = [part for part in parts if quote and quote in part]
+            if len(matching) != 1:
+                return None
+            part = matching[0]
+            proof = simple_statement_proof(part, {**extraction, 'information': [item]}, turn_id=turn_id)
+            if not proof:
+                return None
+            field = resolve_information_field(item['field'])['field']
+            if field in fields:
+                return None
+            fields.add(field)
+            parts.remove(part)
+            proofs.append(proof)
+        return {'normalized': [p['normalized'][0] for p in proofs],
+                'evidence': [p['evidence'][0] for p in proofs],
+                'response': {'classifications': [
+                    {**p['response']['classifications'][0], 'candidate_id': f'c{i}'}
+                    for i, p in enumerate(proofs, 1)]}}
     found = next(((field,match) for field,pattern in _GRAMMAR
                   if (match:=pattern.fullmatch(user_text.strip()))),None)
     if found is None:

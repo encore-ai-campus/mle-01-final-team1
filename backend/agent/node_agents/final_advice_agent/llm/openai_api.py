@@ -106,6 +106,11 @@ class OpenAIAdviceModel:
                             'parameters':DRAFT_SCHEMA,'strict':True}],
                  'tool_choice':{'type':'function','name':'submit_advice'},'parallel_tool_calls':False,
                  'max_output_tokens':8000,'store':False}
+        if (context.get('intent') or {}).get('confirmed_inputs'):
+            payload['instructions'] += (
+                '\nintent.confirmed_inputs는 사용자가 후속 질문에 확정한 조건이다. 같은 전략과 항목에서는 '
+                '원문의 미정 표현보다 우선한다. 이미 정한 조건을 다시 묻지 말고 해당 조건을 기준으로 답한다. '
+                '상품의 가입 가능 여부와 사용자 희망 조건은 구분한다. 수치는 기존 허용 참조만 인용한다.')
         if context.get('reflection_review'):
             payload['instructions'] += REFLECTION_ADVISORY_GUIDANCE
         apply_reasoning(payload, 'FINAL_ADVICE')
