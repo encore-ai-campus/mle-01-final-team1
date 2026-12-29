@@ -5,6 +5,12 @@ Two steps, so scoring can be repeated without re-running consultations:
     uv run --extra eval python scripts/run_ragas_eval.py --collect          # run the graph, write collected.jsonl
     uv run --extra eval python scripts/run_ragas_eval.py --score DIR        # score DIR/collected.jsonl
 
+Search-method comparison (same dataset, same answer model; only retrieval changes):
+
+    ... --collect --retrieval vector|graph|hybrid      # hybrid = production search, no patch
+    ... --summarize DIR                                # rebuild summaries from saved judge scores
+    ... --compare DIR [DIR ...]                        # per-domain table grouped by retrieval mode
+
 Collection runs the production consultation graph in-process with the Graph E2E
 read-only synthetic profile/memory stores: no HTTP server, no DB or profile writes.
 Each sample is one turn (`user_input` with its `profile_view`). Reference answers and
@@ -26,14 +32,19 @@ from __future__ import annotations
 import argparse
 import asyncio
 import csv
+import hashlib
 import importlib.util
 import json
 import math
 import os
 import subprocess
 import sys
+import tempfile
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack, contextmanager
+from contextvars import ContextVar
+from copy import deepcopy
 from datetime import date, datetime, timezone
 from pathlib import Path
 from statistics import mean
@@ -70,6 +81,11 @@ CEILINGS = {
     'answer_relevancy': lambda s: dict(user_input=s['user_input'], response=s['reference']),
     'context_entity_recall': lambda s: dict(reference=s['reference'], retrieved_contexts=s['reference_contexts']),
 }
+
+RETRIEVAL_MODES = ('hybrid', 'graph', 'vector')
+# Task success: basic = answered and an acceptable entity was retrieved;
+# strict = basic and the answer agrees with the reference (answer_correctness >= threshold).
+STRICT_CORRECTNESS = 0.5
 
 if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
@@ -227,7 +243,7 @@ def _avg(values):
     return (round(mean(values), 4), len(values)) if values else (None, 0)
 
 
-def aggregate(rows):
+def aggregate(rows, prices=None):
     """Headline and breakdowns. Reference metrics exclude multi_valid samples from the headline."""
     scored = [r for r in rows if r['scored']]
     single = [r for r in scored if not r['multi_valid']]
@@ -256,8 +272,77 @@ def aggregate(rows):
         'by_retrieval_path': {p: block([r for r in scored if r['retrieval_path'] == p])
                               for p in sorted({r['retrieval_path'] for r in scored})},
         'counts': {'single_valid_answered': len(single), 'multi_valid_answered': len(multi)},
+        'task_success': task_success(rows),
+        'operations': operations(rows, prices),
+        'task_success_by_domain': {d: task_success([r for r in rows if r['domain'] == d])
+                                   for d in sorted({r['domain'] for r in rows})},
+        'operations_by_domain': {d: operations([r for r in rows if r['domain'] == d], prices)
+                                 for d in sorted({r['domain'] for r in rows})},
     }
     return summary
+
+
+def task_success(rows):
+    """Share of all samples (unanswered count as failures).
+
+    basic: answered and an acceptable entity was retrieved. strict: basic and answer_correctness
+    >= STRICT_CORRECTNESS; multi_valid samples are left out of strict because their reference is
+    one of several valid answers.
+    """
+    def basic(r):
+        return bool(r['scored'] and r['hit'])
+
+    def strict(r):
+        value = r['scores'].get('answer_correctness')
+        return basic(r) and value is not None and value >= STRICT_CORRECTNESS
+    single = [r for r in rows if not r['multi_valid']]
+    return {'basic': _avg([float(basic(r)) for r in rows]),
+            'strict': _avg([float(strict(r)) for r in single]),
+            'strict_threshold': STRICT_CORRECTNESS}
+
+
+def percentile(values, q):
+    """Linear interpolation between closest ranks; None for no values."""
+    values = sorted(v for v in values if isinstance(v, (int, float)))
+    if not values:
+        return None
+    k = (len(values) - 1) * q
+    lo, hi = math.floor(k), math.ceil(k)
+    return round(values[lo] + (values[hi] - values[lo]) * (k - lo), 2)
+
+
+def row_cost(usage, prices):
+    """USD for one sample from observed tokens. prices: per 1M tokens {'input','output','embedding'}."""
+    if not usage or not prices:
+        return None
+    outputs = usage.get('observed_output_tokens_by_role') or {}
+    total = 0.0
+    for role, tokens in (usage.get('tokens_by_role') or {}).items():
+        if 'embedding' in role:
+            total += tokens * prices['embedding']
+        else:
+            out = outputs.get(role, 0)
+            total += (tokens - out) * prices['input'] + out * prices['output']
+    return total / 1_000_000
+
+
+def operations(rows, prices=None):
+    """Latency and token cost per consultation, over every collected sample."""
+    elapsed = [r.get('elapsed_seconds') for r in rows]
+    usages = [r.get('usage') for r in rows if r.get('usage')]
+    complete = [u for u in usages if u.get('total_tokens') is not None]
+    costs = [row_cost(u, prices) for u in usages]
+    return {
+        'latency_p50_seconds': percentile(elapsed, 0.5),
+        'latency_p95_seconds': percentile(elapsed, 0.95),
+        'latency_mean_seconds': _avg(elapsed)[0],
+        'tokens_mean': _avg([u.get('observed_tokens') for u in usages])[0],
+        'output_tokens_mean': _avg([sum((u.get('observed_output_tokens_by_role') or {}).values()) for u in usages])[0],
+        'cost_usd_mean': _avg([c for c in costs if c is not None])[0],
+        'usage_samples': len(usages),
+        'usage_complete_samples': len(complete),
+        'prices_per_1m_tokens': prices,
+    }
 
 
 # ---------------------------------------------------------------- collection
@@ -278,10 +363,211 @@ def _compile(bindings, as_of):
         return bindings.compile_graph()
 
 
-def collect_one(sample, as_of, catalog):
-    from agent.dev_evaluation.local_trace import run_graph
+# ---------------------------------------------------------------- retrieval modes (evaluation only)
+#
+# hybrid  production search, unchanged.
+# graph   policies by keyword search over the graph and its region relations only: no embedding
+#         channel. Products unchanged (production product search is already a structured scan
+#         of the graph: filters on rate options, then rate order).
+# vector  policies by the base searcher's pure ANN path (no keyword channel, no keyword fallback).
+#         Products by an in-memory embedding index, one chunk per rate option, ranked by cosine
+#         similarity alone: no structured filter, no rate sort, only the requested product type.
+#
+# Named-target fact lookups run the same code in every mode. These patches live in this
+# process only; nothing is written to Neo4j. Product chunk vectors are cached in the OS temp dir.
+
+_PRODUCT_QUERY = ContextVar('ragas_product_query', default=None)
+
+
+def _metric_value(value):
+    return value.get('value') if isinstance(value, dict) else value
+
+
+def product_chunk(hit, option, catalog=None):
+    """Text embedded for one rate option: the catalog text the RAGAS contexts use, else the hit's fields."""
+    if catalog is not None:
+        try:
+            return catalog.product_context(hit['source_id'], [option['rate_option_id']])
+        except KeyError:
+            pass
+    attrs = hit.get('key_attributes') or {}
+    kinds = ' '.join(str(option[k]) for k in ('rate_type', 'saving_type', 'repayment_type') if option.get(k))
+    rates = ' '.join(f'{label} {_metric_value(option[k])}%' for k, label in
+                     (('base_rate', '기본'), ('max_rate', '최고'), ('min_rate', '최저')) if option.get(k) is not None)
+    term = _metric_value(option.get('term_months'))
+    text = (f"[{hit['category']}] {attrs.get('institution_name') or ''} {hit.get('name') or ''} | "
+            f"{f'{term}개월 ' if term else ''}{kinds} {rates}")
+    if attrs.get('join_method'):
+        text += f" | 가입방법 {attrs['join_method']}"
+    return ' '.join(text.split())
+
+
+def cosine(a, b):
+    dot = sum(x * y for x, y in zip(a, b))
+    na, nb = math.sqrt(sum(x * x for x in a)), math.sqrt(sum(y * y for y in b))
+    return dot / (na * nb) if na and nb else 0.0
+
+
+def _rate_options(hit):
+    return [o for o in (hit.get('key_attributes') or {}).get('rate_options') or []
+            if isinstance(o, dict) and isinstance(o.get('rate_option_id'), str) and o['rate_option_id']]
+
+
+def rank_products_by_vector(hits, spec, query_vector, vector_of):
+    """Order products by their best-matching rate option chunk; same return shape as filter_and_order.
+
+    Each product keeps only its most similar option, as filter_and_order keeps the option that
+    satisfies the filters. Only the requested product type is kept; nothing else is filtered.
+    """
+    kinds = spec.get('product_types') or []
+    ranked = []
+    for hit in hits:
+        options = _rate_options(hit)
+        if (kinds and hit['category'] not in kinds) or not options:
+            continue
+        score, _, best = min(((cosine(query_vector, vector_of(hit, o)), o['rate_option_id'], o) for o in options),
+                             key=lambda x: (-x[0], x[1]))
+        h = deepcopy(hit)
+        h['selected_rate_option_id'] = best['rate_option_id']
+        if best.get('disclosure_id'):
+            h['disclosure_id'] = best['disclosure_id']
+        h['key_attributes']['rate_options'] = [best]
+        h['_rank_key'] = (-score,)
+        ranked.append(h)
+    ranked.sort(key=lambda h: (h['_rank_key'], h['source_id']))
+    return ranked, 0, 0
+
+
+def _openai_embeddings(texts):
+    from openai import OpenAI
+    response = OpenAI().embeddings.create(model=EMBEDDING_MODEL, input=texts)
+    return [d.embedding for d in response.data]
+
+
+class EmbeddingCache:
+    """Chunk vectors persisted outside the repository; query vectors kept in memory only."""
+
+    def __init__(self, path=None, embed=None):
+        self.path = Path(path or Path(tempfile.gettempdir()) / f'ragas_eval_product_chunks_{EMBEDDING_MODEL}.json')
+        self._embed = embed or _openai_embeddings
+        self.lock = threading.Lock()
+        try:
+            self.vectors = json.loads(self.path.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            self.vectors = {}
+        self.queries = {}
+
+    @staticmethod
+    def key(text):
+        return hashlib.sha256(text.encode('utf-8')).hexdigest()[:32]
+
+    def _fill(self, store, texts):
+        missing = [t for t in dict.fromkeys(texts) if self.key(t) not in store]
+        for i in range(0, len(missing), 256):
+            batch = missing[i:i + 256]
+            store.update({self.key(t): [round(x, 6) for x in v] for t, v in zip(batch, self._embed(batch))})
+        return missing
+
+    def chunks(self, texts):
+        with self.lock:
+            if self._fill(self.vectors, texts):
+                tmp = self.path.with_suffix('.tmp')
+                tmp.write_text(json.dumps(self.vectors), encoding='utf-8')
+                tmp.replace(self.path)
+            return [self.vectors[self.key(t)] for t in texts]
+
+    def query(self, text):
+        with self.lock:
+            self._fill(self.queries, [text])
+            return self.queries[self.key(text)]
+
+
+def vector_filter_and_order(original, cache, catalog=None):
+    """Replace product filtering/ordering inside the base product search; policies pass through."""
+    def run(hits, spec, domain, **kwargs):
+        query = _PRODUCT_QUERY.get()
+        if domain != 'product' or not query:
+            return original(hits, spec, domain, **kwargs)
+        kinds = spec.get('product_types') or []
+        pairs = [(h, o) for h in hits if not kinds or h['category'] in kinds for o in _rate_options(h)]
+        vectors = dict(zip(((h['source_id'], o['rate_option_id']) for h, o in pairs),
+                           cache.chunks([product_chunk(h, o, catalog) for h, o in pairs])))
+        return rank_products_by_vector(hits, spec, cache.query(query),
+                                       lambda h, o: vectors[(h['source_id'], o['rate_option_id'])])
+    return run
+
+
+def _search_query(request):
+    return (request['search_spec'].get('semantic_query') or request.get('objective') or '').strip()
+
+
+def vector_products(self, request):
+    """Full product scan (no keyword pre-filter), ordered by vector_filter_and_order."""
+    import agent.node_agents.search.neo4j_searcher as base
+    token = _PRODUCT_QUERY.set(_search_query(request))
+    try:
+        return base.Neo4jSearcher._products(self, request)
+    finally:
+        _PRODUCT_QUERY.reset(token)
+
+
+def vector_policies(self, request):
+    """The base searcher's ANN-only policy path: no keyword channel and no keyword fallback."""
+    import agent.node_agents.search.neo4j_searcher as base
+    spec = {**request['search_spec'], 'semantic_query': _search_query(request)}
+    return base.Neo4jSearcher._policies(self, {**request, 'search_spec': spec})
+
+
+def graph_policies(self, request):
+    """Keyword search over the graph only. Without keywords, use the same public words the
+    production empty-result fallback derives from the semantic query."""
+    from agent.node_agents.search.retrieval import _fallback_words, _keywords
+    spec = request['search_spec']
+    terms = _keywords(spec, 'policy')
+    # Housing boost words only reorder keyword matches; they are not match terms.
+    if not (terms['required'] or terms['preferred']):
+        words = _fallback_words(_search_query(request))
+        if not words:
+            return [], False, False, ['RAGAS_GRAPH_NO_KEYWORDS']
+        prior = spec.get('retrieval') or {}
+        spec = {**spec, 'retrieval': {**prior, 'strategy': 'keyword',
+                                      'keywords': {**(prior.get('keywords') or {}), 'preferred': words}}}
+    return self._policy_lexical({**request, 'search_spec': spec}, 'keyword')
+
+
+@contextmanager
+def retrieval_mode(mode, catalog=None, cache=None):
+    if mode not in RETRIEVAL_MODES:
+        raise ValueError(f'unknown retrieval mode: {mode}')
+    with ExitStack() as stack:
+        if mode != 'hybrid':
+            import agent.node_agents.search.neo4j_searcher as base
+            from agent.node_agents.search.retrieval import Phase2Neo4jSearcher
+            if mode == 'graph':
+                stack.enter_context(patch.object(Phase2Neo4jSearcher, '_policies', graph_policies))
+            else:
+                stack.enter_context(patch.object(Phase2Neo4jSearcher, '_policies', vector_policies))
+                stack.enter_context(patch.object(Phase2Neo4jSearcher, '_products', vector_products))
+                stack.enter_context(patch.object(base, 'filter_and_order',
+                                                 vector_filter_and_order(base.filter_and_order,
+                                                                         cache or EmbeddingCache(), catalog)))
+        yield
+
+
+def _usage_budget(audit):
+    """Production budget whose HTTP responses are read through UsageAudit (as the Graph E2E does)."""
     from agent.graph.execution_policy import ExecutionBudget
     from agent_test.common.evaluation_budget import graph_budget
+
+    class UsageBudget(ExecutionBudget):
+        def observe_response(self, role, response):
+            return audit.observe(role, response)
+
+    return graph_budget(UsageBudget)
+
+
+def collect_one(sample, as_of, catalog):
+    from agent.dev_evaluation.local_trace import run_graph
     from agent_test.e2e.graph_checks import pending
     from agent_test.e2e.graph_evaluator import BindingAudit, EmptyMemory, SyntheticProfileDB, _ports
     from api.consultation_followup_final import prepare_turn
@@ -291,7 +577,9 @@ def collect_one(sample, as_of, catalog):
     db, memory = SyntheticProfileDB(owner, sample.get('profile_view') or {}), EmptyMemory(owner)
     bindings = BindingAudit(None)
     graph = _compile(bindings, as_of)
-    budget = graph_budget(ExecutionBudget)
+    from agent_test.e2e.usage import UsageAudit
+    audit = UsageAudit()
+    budget = _usage_budget(audit)
     start = perf_counter()
     row = {'sample_id': sample['sample_id'], 'status': 'error', 'answer': '', 'error': None}
     try:
@@ -317,9 +605,10 @@ def collect_one(sample, as_of, catalog):
                      for r in bindings.records]
     refs = candidate_refs(bindings.records)
     contexts, unmapped = render_contexts(refs, catalog)
+    calls = budget.report().get('llm_calls')
     row.update(retrieved=refs, retrieved_ids=[r['id'] for r in refs], retrieved_contexts=contexts,
                calculation_contexts=calculation_contexts(bindings.records, candidate_names(bindings.records)),
-               unmapped_ids=unmapped, llm_calls=budget.report().get('llm_calls'),
+               unmapped_ids=unmapped, llm_calls=calls, usage=audit.report(calls or 0),
                elapsed_seconds=round(perf_counter() - start, 2))
     return row
 
@@ -339,9 +628,14 @@ def _warm_imports():
             importlib.import_module(f'agent.supervisor.{shim.stem}')
 
 
-def collect(samples, out_dir, workers, as_of):
+def collect(samples, out_dir, workers, as_of, mode='hybrid'):
     _warm_imports()
     catalog = load_builder().Catalog()
+    with retrieval_mode(mode, catalog):
+        return _collect(samples, out_dir, workers, as_of, catalog)
+
+
+def _collect(samples, out_dir, workers, as_of, catalog):
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / 'collected.jsonl'
     lock = threading.Lock()
@@ -429,7 +723,8 @@ async def score_rows(samples, collected, model, concurrency):
         answered = row['status'] in ANSWERED and bool(row['answer'].strip()) and not row.get('error')
         out = {'sample_id': row['sample_id'], 'domain': sample['domain'], 'retrieval_path': sample['retrieval_path'],
                'multi_valid': bool(sample.get('multi_valid')), 'status': row['status'], 'error': row.get('error'),
-               'scored': answered, 'scores': {}, 'ceilings': {}, 'score_notes': {}, **id_hits(row['retrieved_ids'], sample)}
+               'scored': answered, 'scores': {}, 'ceilings': {}, 'score_notes': {}, **id_hits(row['retrieved_ids'], sample),
+               'elapsed_seconds': row.get('elapsed_seconds'), 'llm_calls': row.get('llm_calls'), 'usage': row.get('usage')}
         rows.append((out, sample, row))
     jobs = [one(name, sample, row) for out, sample, row in rows if out['scored'] for name in METRICS]
     ceiling_jobs = [ceiling(name, sample) for out, sample, _ in rows if out['scored'] for name in CEILINGS]
@@ -472,11 +767,13 @@ def write_scores(rows, summary, out_dir, meta):
     with (out_dir / 'scores.csv').open('w', encoding='utf-8-sig', newline='') as f:
         w = csv.writer(f)
         w.writerow(['sample_id', 'domain', 'retrieval_path', 'multi_valid', 'status', 'scored', 'search_hit',
-                    'reference_id_recall', *METRICS, *[m + '_ceiling' for m in CEILINGS], 'notes'])
+                    'reference_id_recall', *METRICS, *[m + '_ceiling' for m in CEILINGS],
+                    'elapsed_seconds', 'llm_calls', 'tokens', 'notes'])
         for r in rows:
             w.writerow([r['sample_id'], r['domain'], r['retrieval_path'], r['multi_valid'], r['status'], r['scored'],
                         r['hit'], r['reference_id_recall'], *[r['scores'].get(m) for m in METRICS],
                         *[r['ceilings'].get(m) for m in CEILINGS],
+                        r.get('elapsed_seconds'), r.get('llm_calls'), (r.get('usage') or {}).get('observed_tokens'),
                         '; '.join(f'{k}: {v}' for k, v in r['score_notes'].items()) or (r.get('error') or '')])
     (out_dir / 'summary.json').write_text(json.dumps({'meta': meta, **summary}, ensure_ascii=False, indent=2),
                                           encoding='utf-8')
@@ -490,12 +787,24 @@ def render_summary(summary, meta, rows):
         ceil = block.get(m + '_ceiling')
         return fmt(block[m]) + (f', 상한 {ceil[0]:.3f}' if ceil and ceil[0] is not None else '')
     lines = [f"# RAGAS 평가 결과 {meta['run_id']}", '',
-             f"- commit `{meta['commit']}` · 채점 모델 `{meta['judge_model']}` · 임베딩 `{meta['embedding_model']}` · ragas {meta['ragas_version']}",
+             f"- commit `{meta['commit']}` · 검색 방식 `{meta.get('retrieval', 'hybrid')}` · 채점 모델 `{meta['judge_model']}`"
+             f" · 임베딩 `{meta['embedding_model']}` · ragas {meta['ragas_version']}",
              f"- 검색 기준일 {meta['as_of']} · 샘플 {summary['samples']}건 · 답변 {summary['answered']}건"
              f" · 채점 {meta.get('score_repeats', 1)}회 평균", '',
              '## 전체', '', '| 지표 | 점수 |', '|---|---|']
     lines += [f'| {m} | {cell(summary["overall"], m)} |' for m in METRICS]
     lines += [f'| search_hit_rate | {fmt(summary["overall"]["search_hit_rate"])} |', '']
+    ts, ops = summary.get('task_success'), summary.get('operations')
+    if ts and ops:
+        num = lambda v, f='{:.2f}': '-' if v is None else f.format(v)
+        lines += ['## 과제 성공률·지연·비용', '', '| 항목 | 값 |', '|---|---|',
+                  f"| task_success (기본: 답변 + 정답 후보 검색) | {fmt(ts['basic'])} |",
+                  f"| task_success (엄격: 기본 + answer_correctness ≥ {ts['strict_threshold']}) | {fmt(ts['strict'])} |",
+                  f"| 지연 p50 / p95 (초) | {num(ops['latency_p50_seconds'])} / {num(ops['latency_p95_seconds'])} |",
+                  f"| 상담 1건 평균 토큰 (출력) | {num(ops['tokens_mean'], '{:,.0f}')} ({num(ops['output_tokens_mean'], '{:,.0f}')}) |",
+                  f"| 상담 1건 평균 비용 (USD) | {num(ops['cost_usd_mean'], '{:.4f}')} |", '',
+                  f"토큰 기록 샘플 {ops['usage_samples']}건. 엄격 기준은 multi_valid를 뺀 샘플로 계산했다. "
+                  '임베딩 호출 토큰은 기록 대상이 아니다(질의당 수십 토큰).', '']
     if len(next(iter(summary.get('per_run_overall', {}).values()), [])) > 1:
         lines += ['## 회차별 전체 평균 (채점 편차)', '', '| 지표 | 회차별 | 최소~최대 |', '|---|---|---|']
         for m, vals in summary['per_run_overall'].items():
@@ -526,6 +835,54 @@ def render_summary(summary, meta, rows):
     return '\n'.join(lines) + '\n'
 
 
+# ---------------------------------------------------------------- comparison across retrieval modes
+
+COMPARE_ROWS = [
+    ('faithfulness', lambda s, d: s['by_domain'].get(d, {}).get('faithfulness', (None,))[0]),
+    ('answer_relevancy', lambda s, d: s['by_domain'].get(d, {}).get('answer_relevancy', (None,))[0]),
+    ('context_precision', lambda s, d: s['by_domain'].get(d, {}).get('context_precision', (None,))[0]),
+    ('context_recall', lambda s, d: s['by_domain'].get(d, {}).get('context_recall', (None,))[0]),
+    ('context_entity_recall', lambda s, d: s['by_domain'].get(d, {}).get('context_entity_recall', (None,))[0]),
+    ('answer_correctness', lambda s, d: s['by_domain'].get(d, {}).get('answer_correctness', (None,))[0]),
+    ('search_hit_rate', lambda s, d: s['by_domain'].get(d, {}).get('search_hit_rate', (None,))[0]),
+    ('task_success_basic', lambda s, d: (s.get('task_success_by_domain') or {}).get(d, {}).get('basic', (None,))[0]),
+    ('task_success_strict', lambda s, d: (s.get('task_success_by_domain') or {}).get(d, {}).get('strict', (None,))[0]),
+    ('latency_p50_seconds', lambda s, d: (s.get('operations_by_domain') or {}).get(d, {}).get('latency_p50_seconds')),
+    ('latency_p95_seconds', lambda s, d: (s.get('operations_by_domain') or {}).get(d, {}).get('latency_p95_seconds')),
+    ('tokens_mean', lambda s, d: (s.get('operations_by_domain') or {}).get(d, {}).get('tokens_mean')),
+    ('cost_usd_mean', lambda s, d: (s.get('operations_by_domain') or {}).get(d, {}).get('cost_usd_mean')),
+]
+
+
+def compare_summaries(summaries):
+    """Mean of each scored run's per-domain figure, grouped by retrieval mode.
+
+    Returns {domain: {mode: {row: (mean, runs)}}}; a run without the figure is left out.
+    """
+    out = {}
+    domains = sorted({d for s in summaries for d in s['by_domain']})
+    for d in domains:
+        for mode in RETRIEVAL_MODES:
+            group = [s for s in summaries if s['meta'].get('retrieval', 'hybrid') == mode and d in s['by_domain']]
+            if group:
+                out.setdefault(d, {})[mode] = {name: _avg([get(s, d) for s in group]) for name, get in COMPARE_ROWS}
+    return out
+
+
+def render_comparison(table, summaries):
+    fmt = lambda pair: '-' if pair[0] is None else (f'{pair[0]:,.0f}' if pair[0] >= 100 else f'{pair[0]:.3f}') + f' ({pair[1]})'
+    lines = ['# 검색 방식 비교', '',
+             '각 칸은 수집 회차별 점수(회차마다 채점 반복 평균)의 평균이고, 괄호는 회차 수다. '
+             '정답 비교 지표는 multi_valid 샘플을 뺐다.', '', '## 사용한 결과', '']
+    lines += [f"- `{s['meta']['run_id']}` {s['meta'].get('retrieval', 'hybrid')} · 샘플 {s['samples']} · "
+              f"채점 {s['meta'].get('score_repeats', 1)}회" for s in summaries]
+    for domain, modes in table.items():
+        lines += ['', f'## {domain}', '', '| 지표 | ' + ' | '.join(modes) + ' |', '|---|' + '---|' * len(modes)]
+        for name, _ in COMPARE_ROWS:
+            lines.append(f'| {name} | ' + ' | '.join(fmt(v[name]) for v in modes.values()) + ' |')
+    return '\n'.join(lines) + '\n'
+
+
 # ---------------------------------------------------------------- entry
 
 def _commit():
@@ -540,12 +897,33 @@ def main(argv=None):
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--collect', action='store_true', help='run the consultation graph for each sample')
     mode.add_argument('--score', type=Path, metavar='DIR', help='score DIR/collected.jsonl')
+    mode.add_argument('--compare', type=Path, nargs='+', metavar='DIR', help='compare scored runs by retrieval mode')
+    mode.add_argument('--summarize', type=Path, metavar='DIR',
+                      help='rebuild DIR summaries from scores_runs.json without new judge calls')
     parser.add_argument('--only', nargs='*', help='sample IDs, e.g. RAGAS-001 RAGAS-016')
+    parser.add_argument('--retrieval', choices=RETRIEVAL_MODES, default='hybrid',
+                        help='search method while collecting (evaluation-only patches; hybrid = production)')
     parser.add_argument('--workers', type=int, default=3)
     parser.add_argument('--concurrency', type=int, default=8, help='parallel judge calls while scoring')
     parser.add_argument('--repeat', type=int, default=1, help='score the same collection N times and average')
+    parser.add_argument('--price-input', type=float, help='USD per 1M input tokens of the answer model')
+    parser.add_argument('--price-output', type=float, help='USD per 1M output tokens of the answer model')
+    parser.add_argument('--price-embedding', type=float, default=0.02, help='USD per 1M embedding tokens')
     parser.add_argument('--out', type=Path, default=OUT)
     args = parser.parse_args(argv)
+    prices = ({'input': args.price_input, 'output': args.price_output, 'embedding': args.price_embedding}
+              if args.price_input is not None and args.price_output is not None else None)
+
+    if args.compare:
+        summaries = [json.loads((d / 'summary.json').read_text(encoding='utf-8')) for d in args.compare]
+        out_dir = args.out / ('compare_' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ'))
+        out_dir.mkdir(parents=True, exist_ok=True)
+        table = compare_summaries(summaries)
+        (out_dir / 'compare.json').write_text(json.dumps({'runs': [s['meta'] for s in summaries], 'table': table},
+                                                         ensure_ascii=False, indent=2), encoding='utf-8')
+        (out_dir / 'compare.md').write_text(render_comparison(table, summaries), encoding='utf-8')
+        print((out_dir / 'compare.md').read_text(encoding='utf-8'))
+        return 0
 
     from dotenv import load_dotenv
     load_dotenv(BACKEND / '.env', override=False)
@@ -557,11 +935,21 @@ def main(argv=None):
         as_of = date.fromisoformat(samples[0]['evaluation_as_of'])
         run_id = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
         out_dir = args.out / run_id
-        collect(samples, out_dir, args.workers, as_of)
+        collect(samples, out_dir, args.workers, as_of, args.retrieval)
         (out_dir / 'collect_meta.json').write_text(json.dumps({'run_id': run_id, 'commit': _commit(), 'as_of': as_of.isoformat(),
+                                                               'retrieval': args.retrieval,
                                                                'samples': [s['sample_id'] for s in samples]}, indent=2),
                                                    encoding='utf-8')
         print(f'collected -> {out_dir}')
+        return 0
+
+    if args.summarize:
+        out_dir = args.summarize
+        runs = json.loads((out_dir / 'scores_runs.json').read_text(encoding='utf-8'))
+        attach_collection(runs, load_dataset(out_dir / 'collected.jsonl'))
+        meta = json.loads((out_dir / 'summary.json').read_text(encoding='utf-8'))['meta']
+        meta.setdefault('retrieval', 'hybrid')
+        finish(runs, out_dir, meta, prices)
         return 0
 
     import ragas
@@ -577,15 +965,30 @@ def main(argv=None):
     for i in range(args.repeat):
         runs.append(asyncio.run(score_rows(samples, collected, meta['judge_model'], args.concurrency)))
         print(f'[score] run {i + 1}/{args.repeat} done', flush=True)
-    rows = merge_runs(runs)
-    summary = aggregate(rows)
-    # Run-to-run spread of the headline means shows how much a single run can be trusted.
-    per_run = [aggregate(r)['overall'] for r in runs]
-    summary['per_run_overall'] = {m: [o[m][0] for o in per_run] for m in METRICS}
     (out_dir / 'scores_runs.json').write_text(json.dumps(runs, ensure_ascii=False, indent=1), encoding='utf-8')
+    finish(runs, out_dir, meta, prices)
+    return 0
+
+
+def finish(runs, out_dir, meta, prices):
+    rows = merge_runs(runs)
+    summary = aggregate(rows, prices)
+    # Run-to-run spread of the headline means shows how much a single run can be trusted.
+    per_run = [aggregate(r, prices)['overall'] for r in runs]
+    summary['per_run_overall'] = {m: [o[m][0] for o in per_run] for m in METRICS}
     write_scores(rows, summary, out_dir, meta)
     print((out_dir / 'summary.md').read_text(encoding='utf-8'))
-    return 0
+
+
+def attach_collection(runs, collected):
+    """Copy latency/usage from collected rows into saved score rows (runs scored before they were kept)."""
+    by_id = {r['sample_id']: r for r in collected}
+    for rows in runs:
+        for r in rows:
+            c = by_id.get(r['sample_id'], {})
+            for key in ('elapsed_seconds', 'llm_calls', 'usage'):
+                r.setdefault(key, c.get(key))
+    return runs
 
 
 if __name__ == '__main__':

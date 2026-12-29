@@ -1,0 +1,23 @@
+{
+  "run_id": "20261229T031436Z",
+  "commit": "e926e8d",
+  "as_of": "2026-11-30",
+  "retrieval": "graph",
+  "samples": [
+    "RAGAS-016",
+    "RAGAS-017",
+    "RAGAS-018",
+    "RAGAS-019",
+    "RAGAS-020",
+    "RAGAS-021",
+    "RAGAS-022",
+    "RAGAS-023",
+    "RAGAS-024",
+    "RAGAS-025",
+    "RAGAS-026",
+    "RAGAS-027",
+    "RAGAS-028",
+    "RAGAS-029",
+    "RAGAS-030"
+  ]
+}

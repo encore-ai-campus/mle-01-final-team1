@@ -171,3 +171,186 @@ def test_repeated_scoring_averages_per_sample_and_skips_missing_runs():
     assert merged[0]['scores']['context_precision'] == 0.5
     assert merged[0]['ceilings']['answer_relevancy'] == 0.5
     assert merged[0]['score_notes']['context_precision'] == 'run3: judge error'
+
+
+# ---------------------------------------------------------------- search-method comparison
+
+def test_task_success_counts_unanswered_as_failure_and_strict_skips_multi_valid():
+    rows = [
+        _row('S1', False, {'answer_correctness': 0.7}),
+        _row('S2', False, {'answer_correctness': 0.3}),
+        _row('S3', False, {}, scored=False),
+        _row('S4', False, {'answer_correctness': 0.9}, hit=False),
+        _row('S5', True, {'answer_correctness': 0.1}),
+    ]
+    ts = ragas_eval.task_success(rows)
+    assert ts['basic'] == (0.6, 5)          # S1, S2, S5 answered with an acceptable entity
+    assert ts['strict'] == (0.25, 4)        # only S1 among single-valid samples
+
+
+def test_percentile_interpolates_and_ignores_missing():
+    assert ragas_eval.percentile([10, None, 20, 30, 40], 0.5) == 25.0
+    assert ragas_eval.percentile([10, 20, 30, 40], 0.95) == 38.5
+    assert ragas_eval.percentile([None], 0.5) is None
+
+
+def test_row_cost_prices_input_output_and_embedding_tokens():
+    usage = {'tokens_by_role': {'planner': 1000, 'policy_embedding': 500},
+             'observed_output_tokens_by_role': {'planner': 200}}
+    prices = {'input': 1.0, 'output': 10.0, 'embedding': 0.02}
+    assert ragas_eval.row_cost(usage, prices) == pytest.approx((800 * 1 + 200 * 10 + 500 * 0.02) / 1e6)
+    assert ragas_eval.row_cost(usage, None) is None
+
+
+def test_operations_report_latency_tokens_and_cost():
+    rows = [{**_row('S1', False, {}), 'elapsed_seconds': 10, 'usage': {
+                'observed_tokens': 1000, 'total_tokens': 1000, 'tokens_by_role': {'a': 1000},
+                'observed_output_tokens_by_role': {'a': 100}}},
+            {**_row('S2', False, {}, scored=False), 'elapsed_seconds': 30, 'usage': None}]
+    ops = ragas_eval.operations(rows, {'input': 2.0, 'output': 8.0, 'embedding': 0.02})
+    assert ops['latency_p50_seconds'] == 20.0
+    assert ops['tokens_mean'] == 1000 and ops['output_tokens_mean'] == 100
+    assert ops['cost_usd_mean'] == pytest.approx((900 * 2 + 100 * 8) / 1e6, abs=1e-4)
+    assert ops['usage_samples'] == 1
+
+
+def _product(pid, kind, *options):
+    return {'source_id': pid, 'name': pid, 'category': kind,
+            'key_attributes': {'institution_name': '은행', 'rate_options': [
+                {'rate_option_id': rid, 'disclosure_id': 'd-' + pid, 'base_rate': {'value': rate}} for rid, rate in options]}}
+
+
+def test_vector_ranking_uses_similarity_not_rate_and_keeps_best_option():
+    hits = [_product('high-rate', 'savings', ('h1', 9.0)),
+            _product('similar', 'savings', ('s1', 2.0), ('s2', 1.0)),
+            _product('loan', 'loan', ('l1', 3.0))]
+    vectors = {'h1': [0.0, 1.0], 's1': [0.6, 0.8], 's2': [1.0, 0.0], 'l1': [1.0, 0.0]}
+    ordered, unknown, excluded = ragas_eval.rank_products_by_vector(
+        hits, {'product_types': ['savings']}, [1.0, 0.0], lambda h, o: vectors[o['rate_option_id']])
+    assert [h['source_id'] for h in ordered] == ['similar', 'high-rate']
+    assert ordered[0]['selected_rate_option_id'] == 's2'
+    assert ordered[0]['key_attributes']['rate_options'] == [hits[1]['key_attributes']['rate_options'][1]]
+    assert ordered[0]['disclosure_id'] == 'd-similar'
+    assert hits[1]['key_attributes']['rate_options'][0]['rate_option_id'] == 's1'  # input not mutated
+    assert (unknown, excluded) == (0, 0)
+
+
+def test_product_chunk_falls_back_to_hit_fields_for_unknown_catalog_ids():
+    class Empty:
+        def product_context(self, pid, rates):
+            raise KeyError(pid)
+    hit = _product('P1', 'deposit', ('r1', 3.1))
+    hit['key_attributes']['rate_options'][0]['term_months'] = {'value': 12}
+    text = ragas_eval.product_chunk(hit, hit['key_attributes']['rate_options'][0], Empty())
+    assert text == '[deposit] 은행 P1 | 12개월 기본 3.1%'
+    assert ragas_eval.product_chunk(hit, {'rate_option_id': 'r1'}, FakeCatalog()) == "product P1 ['r1']"
+
+
+def test_embedding_cache_persists_chunks_only_and_embeds_missing_once(tmp_path):
+    calls = []
+
+    def embed(texts):
+        calls.append(list(texts))
+        return [[float(len(t)), 1.0] for t in texts]
+    path = tmp_path / 'vectors.json'
+    cache = ragas_eval.EmbeddingCache(path, embed)
+    assert cache.chunks(['ab', 'abc', 'ab']) == [[2.0, 1.0], [3.0, 1.0], [2.0, 1.0]]
+    cache.query('질문')
+    cache.query('질문')
+    assert calls == [['ab', 'abc'], ['질문']]
+    reloaded = ragas_eval.EmbeddingCache(path, embed)
+    assert reloaded.chunks(['abc']) == [[3.0, 1.0]] and len(calls) == 2
+    assert len(reloaded.vectors) == 2  # the query vector was not written
+
+
+def test_vector_filter_and_order_passes_policies_and_queryless_calls_through(tmp_path):
+    seen = []
+
+    def original(hits, spec, domain, **kwargs):
+        seen.append(domain)
+        return 'original'
+    cache = ragas_eval.EmbeddingCache(tmp_path / 'v.json', lambda texts: [[1.0, 0.0] for _ in texts])
+    run = ragas_eval.vector_filter_and_order(original, cache)
+    assert run([], {}, 'policy') == 'original'
+    assert run([], {}, 'product', monthly_contribution=1) == 'original'  # no query set
+    token = ragas_eval._PRODUCT_QUERY.set('적금 추천')
+    try:
+        ordered, _, _ = run([_product('P1', 'savings', ('r1', 1.0))], {'product_types': ['savings']}, 'product')
+    finally:
+        ragas_eval._PRODUCT_QUERY.reset(token)
+    assert seen == ['policy', 'product'] and [h['source_id'] for h in ordered] == ['P1']
+
+
+class LexicalRecorder:
+    def __init__(self):
+        self.calls = []
+
+    def _policy_lexical(self, request, route):
+        self.calls.append((request['search_spec'], route))
+        return ['hit'], False, False, []
+
+
+def test_graph_policies_use_keyword_route_and_derive_words_without_keywords():
+    searcher = LexicalRecorder()
+    spec = {'semantic_query': '청년 월세 지원 정책', 'retrieval': {'strategy': 'semantic', 'target_regions': []}}
+    ragas_eval.graph_policies(searcher, {'search_spec': spec, 'objective': '정책 추천'})
+    sent, route = searcher.calls[-1]
+    assert route == 'keyword' and sent['retrieval']['strategy'] == 'keyword'
+    assert sent['retrieval']['keywords']['preferred']
+    assert spec['retrieval'] == {'strategy': 'semantic', 'target_regions': []}  # request not mutated
+
+    keyed = {'semantic_query': 'x', 'retrieval': {'strategy': 'keyword', 'keywords': {'required': ['취업']}}}
+    ragas_eval.graph_policies(searcher, {'search_spec': keyed, 'objective': ''})
+    assert searcher.calls[-1] == (keyed, 'keyword')
+
+
+def test_vector_policies_call_the_base_ann_path_with_a_query(monkeypatch):
+    import agent.node_agents.search.neo4j_searcher as base
+    sent = []
+    monkeypatch.setattr(base.Neo4jSearcher, '_policies', lambda self, request: sent.append(request) or ([], False, False, []))
+    ragas_eval.vector_policies(object(), {'search_spec': {'semantic_query': None}, 'objective': '청년 주거 지원'})
+    assert sent[0]['search_spec']['semantic_query'] == '청년 주거 지원'
+
+
+def test_retrieval_mode_patches_only_inside_the_block():
+    import agent.node_agents.search.neo4j_searcher as base
+    from agent.node_agents.search.retrieval import Phase2Neo4jSearcher
+    policies, products, order = Phase2Neo4jSearcher._policies, Phase2Neo4jSearcher._products, base.filter_and_order
+    with ragas_eval.retrieval_mode('hybrid'):
+        assert Phase2Neo4jSearcher._policies is policies and base.filter_and_order is order
+    with ragas_eval.retrieval_mode('graph'):
+        assert Phase2Neo4jSearcher._policies is ragas_eval.graph_policies
+        assert Phase2Neo4jSearcher._products is products
+    with ragas_eval.retrieval_mode('vector', cache=object()):
+        assert Phase2Neo4jSearcher._policies is ragas_eval.vector_policies
+        assert Phase2Neo4jSearcher._products is ragas_eval.vector_products
+        assert base.filter_and_order is not order
+    assert (Phase2Neo4jSearcher._policies, Phase2Neo4jSearcher._products, base.filter_and_order) == (policies, products, order)
+    with pytest.raises(ValueError):
+        with ragas_eval.retrieval_mode('bm25'):
+            pass
+
+
+def _summary(mode, domain, faith, basic):
+    return {'meta': {'run_id': mode + domain, **({'retrieval': mode} if mode != 'hybrid' else {})}, 'samples': 1,
+            'by_domain': {domain: {'faithfulness': (faith, 1)}},
+            'task_success_by_domain': {domain: {'basic': (basic, 1)}}, 'operations_by_domain': {domain: {}}}
+
+
+def test_compare_groups_runs_by_mode_and_domain():
+    table = ragas_eval.compare_summaries([
+        _summary('hybrid', 'policy', 0.6, 1.0), _summary('hybrid', 'policy', 0.4, 0.0),
+        _summary('graph', 'policy', 0.3, 0.5), _summary('vector', 'product', 0.2, 0.0)])
+    assert table['policy']['hybrid']['faithfulness'] == (0.5, 2)
+    assert table['policy']['hybrid']['task_success_basic'] == (0.5, 2)
+    assert set(table['policy']) == {'hybrid', 'graph'} and set(table['product']) == {'vector'}
+    assert table['policy']['graph']['latency_p50_seconds'] == (None, 0)
+
+
+def test_attach_collection_fills_latency_and_usage_into_saved_scores():
+    runs = [[{'sample_id': 'S1'}, {'sample_id': 'S2', 'elapsed_seconds': 5}]]
+    collected = [{'sample_id': 'S1', 'elapsed_seconds': 12.5, 'llm_calls': 4, 'usage': {'observed_tokens': 9}},
+                 {'sample_id': 'S2', 'elapsed_seconds': 99}]
+    ragas_eval.attach_collection(runs, collected)
+    assert runs[0][0]['elapsed_seconds'] == 12.5 and runs[0][0]['usage'] == {'observed_tokens': 9}
+    assert runs[0][1]['elapsed_seconds'] == 5

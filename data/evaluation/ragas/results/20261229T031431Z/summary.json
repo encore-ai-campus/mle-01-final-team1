@@ -1,0 +1,360 @@
+{
+  "meta": {
+    "run_id": "20261229T031431Z",
+    "commit": "e926e8d",
+    "as_of": "2026-11-30",
+    "retrieval": "graph",
+    "samples": [
+      "RAGAS-016",
+      "RAGAS-017",
+      "RAGAS-018",
+      "RAGAS-019",
+      "RAGAS-020",
+      "RAGAS-021",
+      "RAGAS-022",
+      "RAGAS-023",
+      "RAGAS-024",
+      "RAGAS-025",
+      "RAGAS-026",
+      "RAGAS-027",
+      "RAGAS-028",
+      "RAGAS-029",
+      "RAGAS-030"
+    ],
+    "judge_model": "gpt-6-luna",
+    "judge_max_tokens": 8192,
+    "embedding_model": "text-embedding-3-small",
+    "ragas_version": "0.4.4",
+    "scored_at": "2026-12-29T03:17:14+00:00",
+    "score_repeats": 3
+  },
+  "samples": 15,
+  "answered": 12,
+  "not_answered": [
+    {
+      "sample_id": "RAGAS-026",
+      "status": "waiting_for_user",
+      "error": null
+    },
+    {
+      "sample_id": "RAGAS-027",
+      "status": "waiting_for_user",
+      "error": null
+    },
+    {
+      "sample_id": "RAGAS-028",
+      "status": "failed",
+      "error": null
+    }
+  ],
+  "overall": {
+    "faithfulness": [
+      0.4839,
+      9
+    ],
+    "answer_relevancy": [
+      0.3195,
+      12
+    ],
+    "answer_relevancy_ceiling": [
+      0.5046,
+      12
+    ],
+    "context_precision": [
+      0.1481,
+      9
+    ],
+    "context_recall": [
+      0.1852,
+      9
+    ],
+    "context_entity_recall": [
+      0.1975,
+      9
+    ],
+    "context_entity_recall_ceiling": [
+      0.5523,
+      9
+    ],
+    "answer_correctness": [
+      0.2261,
+      9
+    ],
+    "search_hit_rate": [
+      0.1667,
+      12
+    ]
+  },
+  "multi_valid_reference_metrics": {
+    "context_precision": [
+      0.0,
+      3
+    ],
+    "context_recall": [
+      0.0,
+      3
+    ],
+    "context_entity_recall": [
+      0.0,
+      3
+    ],
+    "answer_correctness": [
+      0.1686,
+      3
+    ]
+  },
+  "multi_valid_ceilings": {
+    "context_entity_recall": [
+      0.4763,
+      3
+    ]
+  },
+  "by_domain": {
+    "policy": {
+      "faithfulness": [
+        0.4839,
+        9
+      ],
+      "answer_relevancy": [
+        0.3195,
+        12
+      ],
+      "answer_relevancy_ceiling": [
+        0.5046,
+        12
+      ],
+      "context_precision": [
+        0.1481,
+        9
+      ],
+      "context_recall": [
+        0.1852,
+        9
+      ],
+      "context_entity_recall": [
+        0.1975,
+        9
+      ],
+      "context_entity_recall_ceiling": [
+        0.5523,
+        9
+      ],
+      "answer_correctness": [
+        0.2261,
+        9
+      ],
+      "search_hit_rate": [
+        0.1667,
+        12
+      ]
+    }
+  },
+  "by_retrieval_path": {
+    "policy_detail_eligibility": {
+      "faithfulness": [
+        0.5998,
+        2
+      ],
+      "answer_relevancy": [
+        0.3229,
+        2
+      ],
+      "answer_relevancy_ceiling": [
+        0.6602,
+        2
+      ],
+      "context_precision": [
+        0.5,
+        2
+      ],
+      "context_recall": [
+        0.5,
+        2
+      ],
+      "context_entity_recall": [
+        0.4306,
+        2
+      ],
+      "context_entity_recall_ceiling": [
+        0.4861,
+        2
+      ],
+      "answer_correctness": [
+        0.4047,
+        2
+      ],
+      "search_hit_rate": [
+        0.5,
+        2
+      ]
+    },
+    "policy_local_hybrid": {
+      "faithfulness": [
+        0.4949,
+        6
+      ],
+      "answer_relevancy": [
+        0.3875,
+        7
+      ],
+      "answer_relevancy_ceiling": [
+        0.5304,
+        7
+      ],
+      "context_precision": [
+        0.0556,
+        6
+      ],
+      "context_recall": [
+        0.1111,
+        6
+      ],
+      "context_entity_recall": [
+        0.1528,
+        6
+      ],
+      "context_entity_recall_ceiling": [
+        0.5553,
+        6
+      ],
+      "answer_correctness": [
+        0.1767,
+        6
+      ],
+      "search_hit_rate": [
+        0.1429,
+        7
+      ]
+    },
+    "policy_semantic": {
+      "faithfulness": [
+        0.186,
+        1
+      ],
+      "answer_relevancy": [
+        0.1585,
+        3
+      ],
+      "answer_relevancy_ceiling": [
+        0.3408,
+        3
+      ],
+      "context_precision": [
+        0.0,
+        1
+      ],
+      "context_recall": [
+        0.0,
+        1
+      ],
+      "context_entity_recall": [
+        0.0,
+        1
+      ],
+      "context_entity_recall_ceiling": [
+        0.6667,
+        1
+      ],
+      "answer_correctness": [
+        0.1652,
+        1
+      ],
+      "search_hit_rate": [
+        0.0,
+        3
+      ]
+    }
+  },
+  "counts": {
+    "single_valid_answered": 9,
+    "multi_valid_answered": 3
+  },
+  "task_success": {
+    "basic": [
+      0.1333,
+      15
+    ],
+    "strict": [
+      0.0833,
+      12
+    ],
+    "strict_threshold": 0.5
+  },
+  "operations": {
+    "latency_p50_seconds": 24.26,
+    "latency_p95_seconds": 35.45,
+    "latency_mean_seconds": 20.3453,
+    "tokens_mean": 25157.4,
+    "output_tokens_mean": 3353.3333,
+    "cost_usd_mean": 0.0039,
+    "usage_samples": 15,
+    "usage_complete_samples": 15,
+    "prices_per_1m_tokens": {
+      "input": 0.1,
+      "output": 0.5,
+      "embedding": 0.02
+    }
+  },
+  "task_success_by_domain": {
+    "policy": {
+      "basic": [
+        0.1333,
+        15
+      ],
+      "strict": [
+        0.0833,
+        12
+      ],
+      "strict_threshold": 0.5
+    }
+  },
+  "operations_by_domain": {
+    "policy": {
+      "latency_p50_seconds": 24.26,
+      "latency_p95_seconds": 35.45,
+      "latency_mean_seconds": 20.3453,
+      "tokens_mean": 25157.4,
+      "output_tokens_mean": 3353.3333,
+      "cost_usd_mean": 0.0039,
+      "usage_samples": 15,
+      "usage_complete_samples": 15,
+      "prices_per_1m_tokens": {
+        "input": 0.1,
+        "output": 0.5,
+        "embedding": 0.02
+      }
+    }
+  },
+  "per_run_overall": {
+    "faithfulness": [
+      0.4562,
+      0.4942,
+      0.5013
+    ],
+    "answer_relevancy": [
+      0.3121,
+      0.2739,
+      0.3726
+    ],
+    "context_precision": [
+      0.1481,
+      0.1481,
+      0.1481
+    ],
+    "context_recall": [
+      0.1852,
+      0.1852,
+      0.1852
+    ],
+    "context_entity_recall": [
+      0.213,
+      0.1667,
+      0.213
+    ],
+    "answer_correctness": [
+      0.2433,
+      0.1989,
+      0.2361
+    ]
+  }
+}
