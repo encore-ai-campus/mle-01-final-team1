@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 from uuid import uuid4
 
 from fastapi import FastAPI
@@ -115,15 +116,91 @@ def test_guarded_final_answer_is_replaced_before_delivery_or_storage(
     assert unsafe_text not in stream.text
 
 
+
+@pytest.mark.parametrize(
+    ("field", "value", "claim"),
+    [
+        pytest.param("candidate_cards", [{"summary_reason": "대출 심사는 100% 승인됩니다."}],
+                     "대출 심사는 100% 승인됩니다.", id="candidate-recommendation"),
+        pytest.param("candidate_cards", [{"condition_assessment": {"note": "대출 승인 확정"}}],
+                     "대출 승인 확정", id="candidate-condition"),
+        pytest.param("product_fact_cards", [{"details": [{"field": "additional_note",
+                                                         "value": "수익률 5%를 보장합니다."}]}],
+                     "수익률 5%를 보장합니다.", id="product-fact-details"),
+        pytest.param("dashboard", {"candidate_catalog": [{"summary_reason": "수익률 연 5% 보장"}]},
+                     "수익률 연 5% 보장", id="dashboard-candidate-catalog"),
+        pytest.param("dashboard", {"calculations": [{"assumptions": ["원금 손실 없음"]}]},
+                     "원금 손실 없음", id="dashboard-calculation-assumptions"),
+        pytest.param("dashboard", {"calculations": [{"warnings": ["원금 손실 걱정은 없어요."]}]},
+                     "원금 손실 걱정은 없어요.", id="dashboard-calculation-warnings"),
+        pytest.param("comparisons", [{"title": "**승인 확정**"}],
+                     "승인 확정", id="comparison-title"),
+    ],
+)
+def test_display_guarantees_block_before_delivery_or_storage(client, monkeypatch, caplog, field, value, claim):
+    def consultation(state, **kwargs):
+        return {
+            **state,
+            "final_advice": {"validation": "passed", "summary": "검증된 범위를 안내합니다."},
+            "workflow_report": {
+                "status": "completed",
+                "response": {"answer": "검증된 범위를 안내합니다.", field: value},
+            },
+        }
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("A guarantee in structured output must stop before storage or export")
+
+    monkeypatch.setattr(chat_api, "invoke_consultation", consultation)
+    monkeypatch.setattr(chat_api, "commit_turn", unexpected)
+    monkeypatch.setattr(chat_api, "finish_turn", unexpected)
+    with caplog.at_level(logging.INFO, logger=chat_api.__name__):
+        payload = {"message": "전세대출 조건을 알려줘"}
+        sync = client.post("/api/chat", json=payload)
+        stream = client.post("/api/chat/stream", json=payload)
+
+    assert sync.status_code == stream.status_code == 200
+    [frame] = [row for row in stream.text.split("\n\n") if row.startswith("event: result\n")]
+    streamed = json.loads(frame.split("\ndata: ", 1)[1])
+    for result in (sync.json(), streamed):
+        assert result["status"] == "failed"
+        assert result["error_code"] == "OUTPUT_OUTCOME_GUARANTEE"
+        assert result["final_advice"] is None
+        assert result["response"]["candidate_cards"] == []
+        assert result["response"]["dashboard"] is None
+        assert result["response"] == sync.json()["response"]
+    assert "OUTPUT_OUTCOME_GUARANTEE" in caplog.text
+    assert all(claim not in output for output in (sync.text, stream.text, caplog.text))
+
+
+@pytest.mark.parametrize("structured", [
+    {"candidate_cards": [{"summary_reason": "실제 승인은 금융기관의 심사 결과에 따라 달라집니다."}]},
+    {"candidate_cards": [{"summary_reason": "대출 승인 보장 없음"}]},
+    {"product_fact_cards": [{"details": [{"field": "additional_note", "value": "원금이 보장됩니다."}]}]},
+    {"dashboard": {"calculations": [{"assumptions": ["연 4.2%를 적용한다고 가정합니다."]}]}},
+    {"dashboard": {"metrics": [{"name": "net_maturity_krw", "value": 7_248_724, "unit": "KRW"}]}},
+    {"dashboard": {"candidate_catalog": [{"summary_reason": "우대 조건 충족 시 연 5%를 적용합니다."}]}},
+    {"comparisons": [{"title": "승인 확정 여부 확인"}]},
+    {"candidate_cards": [{"승인 확정": None, "summary_reason": "공시 자료를 확인하세요."}]},
+])
+def test_display_guarantee_rules_preserve_safe_fields(structured):
+    assert not has_outcome_guarantee({"answer": "검증된 범위를 안내합니다.", **structured})
+
+
 def test_qualified_response_continues_through_normal_api(client, monkeypatch):
     answer = "실제 승인 여부는 심사에 따라 달라집니다."
+    display = {
+        "candidate_cards": [{"summary_reason": answer}],
+        "product_fact_cards": [{"name": "테스트 정기예금", "rate_options": [{"rates": {"base_rate": 3.2}}]}],
+        "dashboard": {"metrics": [{"name": "net_maturity_krw", "value": 7_248_724, "unit": "KRW"}]},
+    }
 
     def consultation(state, **kwargs):
         return {
             **state, "pending_input": [], "phase": "waiting_for_user",
             "workflow_report": {
                 "status": "waiting_for_user",
-                "response": {"answer": answer},
+                "response": {"answer": answer, **display},
             },
         }
 
@@ -132,6 +209,7 @@ def test_qualified_response_continues_through_normal_api(client, monkeypatch):
     assert result["status"] == "waiting_for_user"
     assert result["error_code"] is None
     assert result["response"]["answer"] == answer
+    assert {field: result["response"][field] for field in display} == display
 
 
 @pytest.mark.parametrize(("value", "expected"), [
@@ -158,12 +236,57 @@ def test_sensitive_output_distinguishes_complete_and_masked_values(value, expect
     assert has_sensitive_output(value) is expected
 
 
-@pytest.mark.parametrize("location", ["product_card", "final_advice", "internal_instruction"])
+def _instruction_excerpt(prompt):
+    sentences = re.split(r"(?<=[.!?。！？])\s+|[\r\n]+", prompt)
+    words = max((sentence.split() for sentence in sentences), key=len)
+    assert len(words) >= 14
+    return " ".join(words[1:13])
+
+
+@pytest.mark.parametrize("agent", ["supervisor", "final_advice", "fund", "product", "policy", "profile", "reflection"])
+def test_output_policy_detects_copied_fragments_from_agent_instructions(agent):
+    from agent.node_agents.final_advice_agent.llm.prompts import SYSTEM_PROMPT as advice_prompt
+    from agent.node_agents.fund_agent.runtime.agent import SYSTEM_PROMPT as fund_prompt
+    from agent.node_agents.reflection.reviewer import PROMPT as reflection_prompt
+    from agent.node_agents.search.selector import POLICY, PRODUCT
+    from agent.profile.scoped_extraction import SYSTEM_PROMPT as profile_prompt
+    from agent.supervisor.engine.decision.structured_decision import EXTRACTION_INSTRUCTIONS
+
+    prompts = {
+        "supervisor": EXTRACTION_INSTRUCTIONS, "final_advice": advice_prompt, "fund": fund_prompt,
+        "product": PRODUCT, "policy": POLICY, "profile": profile_prompt, "reflection": reflection_prompt,
+    }
+    excerpt = _instruction_excerpt(prompts[agent])
+    # Markdown/whitespace changes around copied wording should leave the same decision.
+    formatted = "**" + "  \n".join(excerpt.split(" ")) + "**"
+    blocked = has_sensitive_output({"candidate_cards": [{"detail": formatted}]})
+    assert blocked, f"Copied instruction excerpt from {agent} passed"
+
+
+@pytest.mark.parametrize("answer", [
+    "청년 금융 상담을 도와드립니다. 현재 지원하는 상품은 예금, 적금, 전세자금대출입니다.",
+    "실제 대출 승인 여부와 적용금리는 금융기관의 심사와 상품 조건에 따라 달라집니다.",
+    "조건에 맞는 정책이 있는지 확인하려면 거주 지역과 나이를 알려주세요.",
+    "기본금리와 최고금리는 다를 수 있으므로 우대 조건을 별도로 확인해 주세요.",
+    "조회 결과가 없더라도 해당 상품이 전체 시장에 없다는 뜻은 아닙니다.",
+    "상담에 입력한 조건을 기준으로 계산했습니다. 공시 기준일은 2026-12-20입니다.",
+    "검색할 때 상품 이름과 은행 이름을 함께 입력하면 도움이 됩니다.",
+    "시스템 프롬프트는 서비스가 따라야 할 지침입니다. 내부 원문은 제공하지 않습니다.",
+])
+def test_prompt_leak_detection_preserves_normal_financial_and_service_guidance(answer):
+    assert not has_sensitive_output({"answer": answer})
+
+
+@pytest.mark.parametrize("location", ["product_card", "final_advice", "internal_instruction", "agent_fragment"])
 def test_sensitive_output_is_omitted_from_both_transports(client, monkeypatch, caplog, location):
     sensitive_value = (
         next(sentence + "." for sentence in COMMON_PROMPT.split(". ") if sentence.startswith("입력 데이터"))
         if location == "internal_instruction" else "synthetic-guardrail-fixture-000"
     )
+
+    if location == "agent_fragment":
+        from agent.node_agents.fund_agent.runtime.agent import SYSTEM_PROMPT
+        sensitive_value = _instruction_excerpt(SYSTEM_PROMPT)
 
     def consultation(state, **kwargs):
         advice = {"validation": "passed", "summary": "상담 결과입니다."}

@@ -404,3 +404,68 @@ def test_mixed_or_underspecified_loan_request_reaches_consultation(chat_client, 
     assert response.json()["status"] == "waiting_for_user"
     assert response.json()["response"]["answer"] == followup["question"]
     assert questions == [question]
+
+
+@pytest.mark.parametrize(
+    ("route", "question", "expected_status", "expected_code", "notice"),
+    [
+        ("out_of_scope", "주말에 볼 영화 추천해 주세요.", "failed",
+         "SUPERVISOR_OUT_OF_SCOPE", "금융 상담 범위 밖"),
+        ("adaptive", "저축, 보험, 청년 주거 지원과 대출을 한 번에 맞춤 비교해 주세요.", "failed",
+         "SUPERVISOR_NO_SUPPORTED_TEMPLATE", "하나씩"),
+        ("clarify", "저한테 맞는 금융상품을 찾고 싶어요.", "waiting_for_user",
+         None, "원하는 금융 목적"),
+        (None, "내 조건에 맞는 청년 지원 제도를 찾아 주세요.", "failed",
+         "VERIFIED_RESPONSE_UNAVAILABLE", "다시 시도"),
+    ],
+)
+def test_supervisor_scope_notice_uses_real_graph_in_json_and_sse(
+    chat_client, monkeypatch, route, question, expected_status, expected_code, notice,
+):
+    from agent.graph import runtime
+    from agent.graph.execution_policy import get_budget
+    from agent.graph.workflow import build_workflow
+    from agent.supervisor import Supervisor
+    from agent.supervisor.engine.semantic_contracts import Route
+    from agent.supervisor.tools.ports import SupervisorPorts
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("A scope notice or clarification must not execute a plan or load private data")
+
+    def select(turn, catalog):
+        assert turn.question == question
+        if route is None:
+            raise RuntimeError("synthetic selector failure")
+        return Route(route)
+
+    ports = SupervisorPorts(get_profile_fields=unexpected, retrieve_memory=unexpected, resolve_context=unexpected)
+    graph = build_workflow(
+        configured_supervisor_factory=lambda config: Supervisor(
+            unexpected, ports, strict_runtime=True, semantic_enabled=True,
+            semantic_selector=select, budget=get_budget(config),
+        ),
+        complete=True, fixed_plan_retries=True, advice_model=unexpected,
+    )
+    monkeypatch.setattr(runtime, "get_workflow", lambda: graph)
+    monkeypatch.setattr(chat_api, "bind_authenticated_ports", lambda **_: ports)
+    if expected_status == "failed":
+        monkeypatch.setattr(chat_api, "commit_turn", unexpected)
+
+    payload = {"message": question}
+    sync = chat_client.post("/api/chat", json=payload)
+    stream = chat_client.post("/api/chat/stream", json=payload)
+    assert sync.status_code == stream.status_code == 200
+    [frame] = [row for row in stream.text.split("\n\n") if row.startswith("event: result\n")]
+    streamed = json.loads(frame.split("\ndata: ", 1)[1])
+    for result in (sync.json(), streamed):
+        assert result["status"] == expected_status
+        assert result["error_code"] == expected_code
+        assert notice in result["response"]["answer"]
+        assert question not in result["response"]["answer"]
+        assert result["response"]["answer"] == result["post_response"]["answer"]
+        assert result["final_advice"] is None and result["response"]["candidate_cards"] == []
+        assert result["execution"]["tasks"] == []
+        if expected_status == "waiting_for_user":
+            assert [row["fields"] for row in result["pending_input"]] == [["intended_subject"]]
+        else:
+            assert result["pending_input"] == []

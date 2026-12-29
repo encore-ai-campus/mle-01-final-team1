@@ -1,7 +1,7 @@
 import re
 from copy import deepcopy
 
-from agent.consultation.amounts import _PLAN_NEGATED, complete_numeric_span, DURATION, MONEY, literal_clauses, unsafe_statement
+from agent.consultation.amounts import OTHER_OWNER, _PLAN_NEGATED, complete_numeric_span, DURATION, MONEY, literal_clauses, unsafe_statement
 from agent.consultation.amounts import WORD_DURATION, WORD_MONEY, numeric_atoms, nonmonthly_amount, parse_money, parse_months
 from agent.consultation.context import extract_inputs
 from agent.supervisor.context.intake import extract
@@ -25,7 +25,7 @@ from agent.supervisor.node_planning.registry import REGISTRY
 REVISION = r"아니라|아닌데|말고|정정|수정"
 UNSAFE_CONTEXT = (
     r"만약|이라면|라면|한다면|"
-    r"친구|부모|동생|배우자|타인|"
+    rf"{OTHER_OWNER}|"
     r"하지\s*않|하지\s*못|안\s*할"
 )
 CANCELLED = r"취소|" + _PLAN_NEGATED
@@ -120,6 +120,22 @@ def _numeric_projection(match):
 def _isolate_source(text, *, semantic):
     """Mask whole atoms, never their digits alone. Retain original coordinates."""
     spans = list(uncertain_spans(text, review_changes=semantic))
+    # Map uncertainty in the normalized reading back to original characters.
+    # An approximate Korean amount must not erase an independent exact term.
+    words = list(re.finditer(rf"{WORD_MONEY}|{WORD_DURATION}", text))
+    if words:
+        parts, positions, cursor = [], [], 0
+        for word in words:
+            parts.append(text[cursor:word.start()])
+            positions.extend(range(cursor, word.start()))
+            normalized = _numeric_projection(word)
+            parts.append(normalized)
+            positions.extend([word.start()] * len(normalized))
+            cursor = word.end()
+        parts.append(text[cursor:])
+        positions.extend(range(cursor, len(text)))
+        for a, b, kind in uncertain_spans("".join(parts), review_changes=semantic):
+            spans.append((positions[a], positions[b-1] + 1, kind))
     masked = list(text)
     atoms = numeric_atoms(text)
     for a, b in atoms:
@@ -127,6 +143,31 @@ def _isolate_source(text, *, semantic):
                 or any(a < end and start < b for start, end, _ in spans)):
             masked[a:b] = "·" * (b - a)
     return "".join(masked)
+
+
+def shared_term(text, objectives):
+    """One expressly common horizon, never shared money or a profile update."""
+    if len(objectives) != 2 or {o.get("scope") for o in objectives} != {
+        "template:saving_recommendation", "template:deposit_allocation"
+    }:
+        return None
+    if any(not o.get("quote") or text.count(o["quote"]) != 1 for o in objectives):
+        return None
+    periods = list(KINDS["months"][0].finditer(text))
+    if len(periods) != 1 or re.search(UNSAFE_CONTEXT + "|" + CANCELLED + "|" + REVISION, text):
+        return None
+    period = periods[0]
+    if not complete_numeric_span(text, *period.span()) or not parse_months(period[0]):
+        return None
+    # Limit the quantifier to the duration itself, not a nearby account or sum.
+    before, after = text[:period.start()], text[period.end():]
+    if not re.search(r"(?:^|[,.;!?\n])\s*(?:둘\s*다|두\s*상품\s*모두|공통(?:으로)?|모두)"
+                     r"\s*(?:(?:가입\s*)?기간(?:은|을|이)?\s*)?$", before):
+        return None
+    if not re.match(r"\s*(?:(?:으로|로)\s*(?:해\s*줘|할게요|부탁해요|설정해\s*줘)?|입니다|씩)?"
+                    r"\s*(?:$|[,.!?;\n])", after):
+        return None
+    return period[0]
 
 
 def scoped_targets(converted, *, semantic=False, offsets=None):
@@ -141,8 +182,6 @@ def scoped_targets(converted, *, semantic=False, offsets=None):
     if not isinstance(objectives, list):
         raise ValueError("Invalid objectives")
 
-    # Literal extraction cannot choose between revisions. The semantic path
-    # may review competing values only within one intact objective.
     # Do not expose just one part of an unsupported compound as a complete value.
     if re.search(rf"(?:(?:억|(?<![가-힣])[일이삼사오육칠팔구십백천\d]+)\s+{WORD_MONEY}"
                  rf"|{WORD_DURATION}\s*(?:반|{WORD_DURATION}|\d+\s*(?:개월|달))"
@@ -150,8 +189,6 @@ def scoped_targets(converted, *, semantic=False, offsets=None):
         return {}, {}
     projected = re.sub(rf"{WORD_MONEY}|{WORD_DURATION}", _numeric_projection, text)
     revised = unsafe_statement(projected, r"아니라|아닌데|말고", always=r"정정|수정")
-    if revised and (not semantic or len(objectives) != 1):
-        return {}, {}
     undecided = {}
     for match in UNDECIDED.finditer(text):
         owners = {obj["scope"] for obj in objectives
@@ -167,9 +204,8 @@ def scoped_targets(converted, *, semantic=False, offsets=None):
 
     # Only isolate a third party when the speaker explicitly switches back.
     source = text
-    other = r"친구|부모|동생|배우자|타인"
     switch = re.search(r"(?:[,;.!?]|\n)\s*(?:나는|저는|내가|제가)\s*", text)
-    if switch and re.search(other, text[:switch.start()]) and not re.search(
+    if switch and re.search(OTHER_OWNER, text[:switch.start()]) and not re.search(
         r"만약|가정|라면|한다면|" + CANCELLED, text[:switch.start()]
     ):
         source = " " * switch.start() + text[switch.start():]
@@ -186,9 +222,6 @@ def scoped_targets(converted, *, semantic=False, offsets=None):
     if has_uncertain_numeric_expression(outside) or UNCERTAIN_DURATION.search(outside):
         return {}, {}
     source = _isolate_source(source, semantic=semantic)
-    # Word numbers use a length-changing projection only for safety checks.
-    if projected != text and (has_uncertain_numeric_expression(projected) or UNCERTAIN_DURATION.search(projected)):
-        return {}, {}
 
     requests = converted["internal_request"][
         "information_requests"
@@ -262,29 +295,32 @@ def scoped_targets(converted, *, semantic=False, offsets=None):
         if literal.strip(" ,.!?;。\n"):
             spans[template_id] = (start, end, literal)
 
+    boundaries = dict(spans)
     if revised:
-        for tid, (_, _, quote) in spans.items():
-            if not re.search(REVISION, quote):
-                return {}, {}
-            if not competing_kinds(quote, tid, targets[tid]):
-                return {}, {}
+        # A correction in one task does not invalidate a separate objective.
+        # Do not infer ownership when the correction is outside all objectives.
+        if re.search(REVISION, outside):
+            return {}, {}
+        for tid, (_, _, quote) in list(spans.items()):
+            if re.search(REVISION, quote) and (
+                not semantic or not competing_kinds(quote, tid, targets[tid])
+            ):
+                del spans[tid]
 
-    # Overlapping quotes cannot establish independent task ownership.
-    blocked = set()
-
+    # Intersections do not prove ownership. Keep exclusive numeric evidence.
+    isolated = {}
     for left_id, left in spans.items():
-        for right_id, right in spans.items():
+        chars = list(left[2])
+        for right_id, right in boundaries.items():
             if left_id == right_id:
                 continue
-
-            if left[0] < right[1] and right[0] < left[1]:
-                blocked.update((left_id, right_id))
-
-    return targets, {
-        template_id: quote
-        for template_id, (_, _, quote) in spans.items()
-        if template_id not in blocked
-    }
+            a, b = max(left[0], right[0]), min(left[1], right[1])
+            if a < b:
+                chars[a-left[0]:b-left[0]] = " " * (b-a)
+        fragment = "".join(chars)
+        if fragment.strip():
+            isolated[left_id] = fragment
+    return targets, isolated
 
 
 def extract_scoped_consultation_information(converted):
@@ -295,6 +331,7 @@ def extract_scoped_consultation_information(converted):
     offsets = {}
     targets, quotes = scoped_targets(converted, offsets=offsets)
     observations = []
+    shared = shared_term(text, converted["objectives"]) if len(quotes) == 2 else None
 
     for template_id, quote in quotes.items():
         common = extract_inputs(quote, turn_id)
@@ -327,6 +364,8 @@ def extract_scoped_consultation_information(converted):
                 and row.get("source") == "user_reported"
             ]
 
+            if shared and field == "term_months":
+                candidates = [{"value": parse_months(shared), "quote": shared}]
             if not candidates:
                 continue
 
@@ -342,15 +381,18 @@ def extract_scoped_consultation_information(converted):
                 continue
 
             evidence = first.get("quote")
+            common_term = shared and field == "term_months"
+            owner = text if common_term else quote
+            offset = 0 if common_term else offsets[template_id]
 
             if (
                 not isinstance(evidence, str)
                 or not evidence.strip()
                 or len(evidence) > 500
-                or evidence not in quote
-                or occurrences(evidence, quote) != 1
+                or evidence not in owner
+                or occurrences(evidence, owner) != 1
                 or (requirement and requirement.kind in KINDS and not complete_numeric_span(
-                    text, start := offsets[template_id] + quote.index(evidence), start + len(evidence)
+                    text, start := offset + owner.index(evidence), start + len(evidence)
                 ))
                 or (field in {"monthly_contribution_krw", "additional_monthly_krw"}
                     and nonmonthly_amount(quote, evidence))

@@ -14,6 +14,22 @@ class SupervisorContractError(ValueError):
     """LLM 판단 또는 도구 반환이 공용 경계의 제약을 위반했다."""
 
 
+class SupervisorScopeError(SupervisorContractError):
+    """A validated choice cannot be served by the current consultation templates."""
+
+
+SUPERVISOR_SCOPE_MESSAGES = {
+    'SUPERVISOR_OUT_OF_SCOPE': (
+        '이 요청은 금융 상담 범위 밖이에요. '
+        '예금·적금, 전세자금대출, 청년 지원 정책이나 금융 계산을 물어보실 수 있어요.'
+    ),
+    'SUPERVISOR_NO_SUPPORTED_TEMPLATE': (
+        '요청하신 조건을 현재 상담에서 한 번에 처리하기 어려워요. '
+        '확인하고 싶은 금융 목적을 하나씩 나누어 알려주세요.'
+    ),
+}
+
+
 class ProfileRequest(TypedDict):
     instruction: str
     is_temporary: bool

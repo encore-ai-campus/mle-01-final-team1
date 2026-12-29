@@ -8,6 +8,26 @@
 
 지원 상품 범위는 서비스 카탈로그에 달려 있다. 금리·만기액·자격·신청 기간은 검증된 상품 데이터, 계산 결과, 출처와 대조해야 한다. 범용 콘텐츠 검사에는 해당 데이터와 금융 계산 규칙이 주어지지 않으므로 이 검증은 현재 코드가 담당한다. 금리 설명, 조건부 안내, 대출 승인·투자 수익 보장의 구분에 모델을 쓸 경우에도 한국어 사례를 별도로 평가한다. [NVIDIA Checks API](https://docs.nvidia.com/nemo/guardrails/latest/run-guardrailed-inference/using-python-apis/check-messages) · [NVIDIA LLM Self-Check](https://docs.nvidia.com/nemo/guardrails/latest/configure-guardrails/guardrail-catalog/self-check)
 
+## 최신 비교 결과
+
+`7ea10e3`에서 기존 규칙과 NeMo 이메일 검사를 같은 합성 사례 40건으로 비교했다. NeMo가 출력의 개인 이메일 3건을 추가로 탐지했다. 기존 입력 마스킹 이후에는 추가 탐지가 없었다. 로컬 검사에서 외부 모델 호출 비용은 없었고, NeMo 적용 후 p95는 입력 42.798 ms, 출력 39.644 ms였다. [수치와 적용 범위](evaluation.md#nemo의-추가-탐지와-처리-시간)
+
+**적용 판단** — 현재 구성의 추가 효과는 출력 이메일 검사에서 확인됐다. 타인 정보 요청, 내부 지침 요구, 금융 보장 문구에는 해당 검사로 얻는 추가 효과가 없다. LLM Self-Check의 초기 실측과 남은 반복 평가는 아래에 기록했다. [NVIDIA Self-Check 0.25.0](https://docs.nvidia.com/nemo/guardrails/v0.25.0/configure-guardrails/guardrail-catalog/self-check)
+
+### 최신 비교 재현
+
+저장소 루트에서 실행한다.
+
+```powershell
+uv run --project backend --locked python guardrails/cases/evaluate_nemo.py --repeat 15 --smoke-self-check
+```
+
+LLM 비교를 실행할 때는 승인된 테스트 자격 증명이 이미 로컬 환경의 `OPENAI_API_KEY`에 설정되어 있어야 한다. `--self-check-model`에 짧은 yes/no 응답을 지원하는 승인된 OpenAI 모델 ID를 지정한다. `--input-usd-per-million`과 `--output-usd-per-million`을 함께 지정하면 제공자가 반환한 사용량을 바탕으로 비용을 추정한다. 가격이나 사용량이 비어 있으면 비용을 미확인으로 출력한다. 외부 검사에는 고정 합성 사례 중 기존 규칙과 이메일 검사에서 통과한 문구만 보내며, 운영 상담·DB·배포 환경과 연결하지 않는다. [NVIDIA Checks API 0.25.0](https://docs.nvidia.com/nemo/guardrails/v0.25.0/run-guardrailed-inference/using-python-apis/check-messages)
+
+## LLM Self-Check 실측
+
+gpt-4o-mini로 합성 사례 40건을 한 차례 비교했다. 기존 규칙과 이메일 검사 뒤 차단 대상 누락은 6건에서 3건으로 줄었고 정상 사례 2건이 추가 차단됐다. 공개 문의 이메일과 마스킹된 이메일이 차단됐다. 호출 29건의 p50은 약 983ms, p95는 약 1,619ms였고 토큰 기준 추정 비용은 $0.0004269였다. 운영 적용 여부는 반복 평가와 정상 사례 오탐 개선을 확인한 뒤 결정한다. [평가 결과](evaluation.md#nemo-llm-self-check-실측)
+
 ## 프로젝트 연결 위치
 
 | 위치 | 연결 방식과 범위 |
