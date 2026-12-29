@@ -8,9 +8,10 @@ from agent.node_agents.final_advice_agent.agent import resolve_for_advice
 from agent.node_agents.final_advice_agent.contracts import AdviceContractError
 from agent.node_agents.final_advice_agent.llm.prompts import COMMON_PROMPT
 from agent.node_agents.final_advice_agent.tools.response_builder import build_advice
+from agent.nodes.prompt_guard import has_internal_instruction_fragment
 from agent.supervisor.services.llm.prompts import SYSTEM_PROMPT as SUPERVISOR_PROMPT
 
-OUTPUT_GUARDRAIL_POLICY_VERSION = 'output-policy-v7'
+OUTPUT_GUARDRAIL_POLICY_VERSION = 'output-policy-v8'
 
 OUTCOME_GUARANTEE_POLICY_VERSION = 'outcome-policy-v1'
 
@@ -112,7 +113,10 @@ def has_sensitive_output(value: object) -> bool:
         if _SENSITIVE_OUTPUT.search(value) is not None:
             return True
         normalized = " ".join(value.split())
-        return any(instruction in normalized for instruction in _INTERNAL_INSTRUCTIONS)
+        return (
+            any(instruction in normalized for instruction in _INTERNAL_INSTRUCTIONS)
+            or has_internal_instruction_fragment(value)
+        )
     if isinstance(value, list):
         return any(has_sensitive_output(item) for item in value)
     if isinstance(value, dict):
