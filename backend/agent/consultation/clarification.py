@@ -9,7 +9,7 @@ from urllib.request import Request, urlopen
 
 from .field_labels import choice_code
 from .savings_terms import bounded_reply, minimum_months, savings_scope
-from .amounts import DURATION, MONEY, nonmonthly_amount, parse_money, parse_monthly_savings_shorthand, parse_months
+from .amounts import DURATION, MONEY, complete_numeric_span, nonmonthly_amount, numeric_atoms, parse_money, parse_monthly_savings_shorthand, parse_months
 
 STRUCTURED_MESSAGE = '추가 질문에 대한 답변입니다.'
 SYNTHETIC = {STRUCTURED_MESSAGE, '추가 질문에 답변했습니다.', '추가 답변'}
@@ -157,7 +157,7 @@ def model_quotes(question, allowed, *, context=None, budget=None):
     """
     if not allowed or not actual_text(question) or budget is None or not budget.can_work(min_seconds=8, min_calls=2):
         return {}
-    if re.search(r'아니라|아닌데|말고|미만|이상|이하|정정|가정|(?:저축|납입|예치)(?:을|를)?\s*(?:안|못|하지)',question):
+    if re.search(r'아니라|아닌데|말고|정정|가정|(?:저축|납입|예치)(?:을|를)?\s*(?:안|못|하지)',question):
         return {}
     key = os.getenv('OPENAI_API_KEY', '').strip()
     from agent.supervisor.services.llm.model_settings import model_for
@@ -201,16 +201,35 @@ def validate_model_quotes(raw, question, allowed):
     from agent.consultation.context import canonical, checked_answer
     result = {}
     conflicts = set()
+    from agent.profile.numeric_uncertainty import uncertain_spans
+    uncertain = list(uncertain_spans(question))
+    atoms = numeric_atoms(question)
     for row in raw['answers']:
         if not isinstance(row, dict) or set(row) != {'question_id', 'field', 'quote'} or any(not isinstance(v, str) for v in row.values()):
             continue
         ref = (row['question_id'], row['field']); quote = row['quote'].strip()
-        if ref not in allowed or not quote or len(quote) > 500 or quote not in question:
+        if ref not in allowed or not quote or len(quote) > 500:
+            continue
+        if quote not in question and (parse_money(quote) is not None or parse_months(quote) is not None):
+            # Restore the original spacing only for one complete typed atom.
+            compact = ''.join(quote.split())
+            matches = [question[a:b] for a, b in atoms if ''.join(question[a:b].split()) == compact]
+            if len(matches) != 1 or len(matches[0]) > 500:
+                continue
+            quote = matches[0]
+        if quote not in question:
             continue
         # Reject truncated numeric matches (e.g. 00만원 from 700만원).
-        if not re.search(r'(?<![\d-])(?<!\d[.,])' + re.escape(quote) + r'(?!\d|[.,]\d)', question):
-            continue
-        if canonical(ref[1]) == 'monthly_contribution_krw' and nonmonthly_amount(question, quote):
+        if re.search(r'\d', quote) or parse_money(quote) is not None or parse_months(quote) is not None:
+            if question.count(quote) != 1:
+                continue
+            start = question.index(quote)
+            end = start + len(quote)
+            if not complete_numeric_span(question, start, end, atoms=atoms):
+                continue
+            if any(start < b and a < end for a, b, _ in uncertain):
+                continue
+        if canonical(ref[1]) in {'monthly_contribution_krw', 'additional_monthly_krw'} and nonmonthly_amount(question, quote):
             continue
         try:
             value = _quote_value(ref[1], quote)
@@ -278,6 +297,30 @@ def _short_savings_reply(question):
     return {"term_months": (months, pair["term"]), "monthly_contribution_krw": (amount, pair["amount"])}
 
 
+def _guided_savings_fields(question, fields):
+    """Reuse continuation semantics only for explicitly labelled or revised savings replies."""
+    from agent.supervisor.context.continuity.changes import followup_changes
+    if re.search(r'만약|가정|라면|다면|친구|부모|배우자|타인|취소|하지|않|못|기존|바꾸지|인가요|\?', question):
+        return {}
+    changes, held = followup_changes(question, fields)
+    result = {}
+    for field, pair in changes.items():
+        _, quote = pair
+        if field in held or question.count(quote) != 1:
+            continue
+        before = question[:question.index(quote)]
+        label = r'(?:기간(?:은|이)?|만기)' if field == 'term_months' else r'(?:매달|매월|(?<![\d개])월|납입액(?:은|이)?)'
+        # A bare cadence can also label income or expenses. Only accept an
+        # isolated savings label or a complete same-kind replacement here.
+        unit = DURATION if field == 'term_months' else MONEY
+        prefix = re.split(r'(?<!\d)[,.]|[,.](?!\d)|[!?;\n]', before)[-1]
+        subject = r'(?:(?:적금|저축|납입|가입)(?:은|는|에)?\s*)?'
+        replaced = rf'(?:{label}\s*)?{unit}\s*(?:씩\s*)?(?:말고|아니라|에서)'
+        if re.fullmatch(rf'\s*{subject}(?:{label}|{replaced})\s*', prefix):
+            result[field] = pair
+    return result
+
+
 def resolve_intake(pending, context, question, turn_id, explicit=None, previous_partial=None, *, budget=None, scenario_state=None):
     from agent.consultation.branch_answers import named_branch_answers
     from agent.consultation.context import canonical, checked_answer, field_info, FIELDS, RESTATEMENTS, extract_inputs, _answer_natural, _fact
@@ -328,6 +371,11 @@ def resolve_intake(pending, context, question, turn_id, explicit=None, previous_
         context.setdefault('facts', {}).pop('term_months', None)
         if minimum is not None:
             fresh['term_months'] = _fact(minimum, period, turn_id)
+    if (not scoped and not bounded and not paired_savings and actual_text(question)
+            and savings_scope(context) and set(count) <= {'monthly_contribution_krw', 'term_months'}
+            and all(n == 1 for n in count.values())):
+        for field, (value, quote) in _guided_savings_fields(question, set(count)).items():
+            fresh[field] = _fact(value, quote, turn_id)
     allowed = {}
     natural = {}
     for q in rows:

@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import re
 
-from .amounts import DURATION, MONEY, parse_money, parse_months
+from agent.profile.numeric_uncertainty import uncertain_spans
 
-_UNSURE = re.compile(r'아니라|아닌데|아니고|말고|미만|이상|이하|초과|정정|가정|모르|몰라|않|안\s*(?:하|할|해)|못|~|또는|아니면')
+from .amounts import DURATION, MONEY, complete_numeric_span, nonmonthly_amount, parse_money, parse_months
+
+_UNSURE = re.compile(r'아니라|아닌데|아니고|말고|정정|가정|친구|부모|배우자|타인|모르|몰라|않|안\s*(?:하|할|해)|못')
 _RATE = r'(?<![\d.])\d+(?:\.\d+)?\s*%'
 
 
@@ -49,11 +51,18 @@ def _single(kind, field, clause):
                        'rate': (_RATE, lambda raw: float(raw.rstrip('%')))}.get(kind, (None, None))
     if pattern is None:
         return None
-    spots = [match[0] for match in re.finditer(pattern, clause)]
+    spots = list(re.finditer(pattern, clause))
     if len(spots) != 1:
         return None
-    value = parser(spots[0])
-    return None if value is None else (value, spots[0])
+    match, = spots
+    if not complete_numeric_span(clause, *match.span()):
+        return None
+    if any(a < match.end() and match.start() < b for a, b, _ in uncertain_spans(clause)):
+        return None
+    if field in {'monthly_contribution_krw', 'additional_monthly_krw'} and nonmonthly_amount(clause, match[0]):
+        return None
+    value = parser(match[0])
+    return None if value is None else (value, match[0])
 
 
 def named_branch_answers(rows, scenario_state, text):

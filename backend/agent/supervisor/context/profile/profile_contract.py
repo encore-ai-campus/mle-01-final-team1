@@ -45,6 +45,26 @@ def prepare_request(request, *, latest_user_message='', validated_answers=(), kn
     }
 
 
+def numeric_source_span(request, row, latest):
+    """Validate literal task inputs against the correct turn and objective."""
+    from agent.consultation.amounts import parse_money, parse_months, scoped_numeric_span
+    field, scope, quote = row['field'], row['scope'], row.get('quote', '')
+    if not scope.startswith('template:') or not quote:
+        return None
+    parser = parse_money if field.endswith('_krw') else parse_months if field.endswith('_months') else None
+    if parser is None or parser(quote) is None:
+        return None  # Other typed answers keep their existing contract.
+    objectives = [o.get('quote') for o in request.get('objectives', []) if o['scope'] == scope]
+    objective = objectives[0] if len(objectives) == 1 and objectives[0] and objectives[0] in latest else None
+    selected = row.get('source_span')
+    if 'source_span' in row and (not objective or selected is None):
+        raise ContractError('CURRENT_FACT_PROVENANCE_REQUIRED')
+    span = scoped_numeric_span(latest, quote, objective, selected=selected)
+    if not span or row['source_ref'] != request['turn_id'] or parser(quote) != row['value']:
+        raise ContractError('CURRENT_FACT_PROVENANCE_REQUIRED')
+    return span
+
+
 def decode_response(request, raw, compiler, *, seed=None, latest_user_message='', validated_answers=(), prior_information=None):
     """Translate the scoped prepare_context wire response into the internal contract.
 
@@ -97,13 +117,14 @@ def decode_response(request, raw, compiler, *, seed=None, latest_user_message=''
     if not isinstance(raw['resolved_information'],list):
         raise ContractError('RESOLVED_SCHEMA')
     quotes={}
+    source_spans={}
     accepted=[]
     commits={}
     overlays={}
     approved_answers={(a['scope'],a['field']):a['value'] for a in validated_answers}
     latest=latest_user_message or request['user_query']
     for row in raw['resolved_information']:
-        if not isinstance(row,dict) or set(row)-{'scope','field','value','source','source_ref','quote'}:
+        if not isinstance(row,dict) or set(row)-{'scope','field','value','source','source_ref','quote','source_span'}:
             raise ContractError('RESOLVED_SCHEMA')
         if not {'scope','field','value','source','source_ref'} <= set(row):
             raise ContractError('RESOLVED_SCHEMA')
@@ -113,6 +134,14 @@ def decode_response(request, raw, compiler, *, seed=None, latest_user_message=''
         if value is None: raise ContractError('NULL_IS_NOT_RESOLVED')
         q=row.get('quote','')
         if not isinstance(q,str) or len(q)>500: raise ContractError('SOURCE_QUOTE')
+        if 'source_span' in row and source != 'current_message':
+            raise ContractError('CURRENT_FACT_PROVENANCE_REQUIRED')
+        if source == 'current_message':
+            span = numeric_source_span(request, row, latest)
+            if 'source_span' in row and (not span or span in source_spans.values()):
+                raise ContractError('CURRENT_FACT_PROVENANCE_REQUIRED')
+            if span:
+                source_spans[key] = span
         old=prior.get(key)
         # A known user answer may not be rewritten by the Profile service.
         if key in approved_answers and approved_answers[key] != value:
@@ -182,6 +211,7 @@ def decode_response(request, raw, compiler, *, seed=None, latest_user_message=''
             if item['memory_type'] not in {'consultation_summary','recommendation','user_decision'} or item['usage']=='preference_only':
                 raise ContractError('MEMORY_NOT_HISTORICAL_CONTEXT')
     ctx['source_quotes']=quotes
+    ctx['source_spans']=source_spans
     ctx['reused_session_facts']={key:deepcopy(historical[key]) for key in reused}
     ctx['profile_updates']=commits
     ctx['profile_save_receipts']=deepcopy(list(save_receipts.values()))

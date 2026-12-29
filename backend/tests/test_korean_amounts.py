@@ -23,6 +23,26 @@ class KoreanAmountTests(unittest.TestCase):
         self.assertEqual([m.group() for m in re.finditer(MONEY, text)], ['1억 5천만 원'])
         self.assertEqual([m.group() for m in re.finditer(DURATION, '1.12개월')], [])
 
+    def test_followup_requires_whole_exact_evidence(self):
+        from agent.consultation.clarification import validate_model_quotes
+
+        field = 'monthly_contribution_krw'
+        ref = ('q1', field)
+
+        def read(text, quote):
+            row = {'question_id': 'q1', 'field': field, 'quote': quote}
+            return validate_model_quotes({'answers': [row]}, text, {ref})
+
+        for text, quote in [('3천5백만원', '5백만원'), ('1억 5천만원', '5천만원'),
+                            ('- 30만원', '30만원'), ('격주로 통장에 10만원씩', '10만원'),
+                            ('월 20~30만원', '30만원'), ('월 약 20만원', '20만원')]:
+            self.assertEqual(read(text, quote), {})
+        self.assertEqual(read('월 20만원, 기간은 3년 이상', '20만원'), {ref: (200000, '20만원')})
+        self.assertEqual(read('적금에 매 달 20 만 원씩', '20만원'), {ref: (200000, '20 만 원')})
+        self.assertEqual(read('20 만 원과 20만 원', '20만원'), {})
+        self.assertEqual(read('월 2 0 만 원', '20만원'), {})
+        self.assertEqual(read('격 주로 20 만 원', '20만원'), {})
+
     def test_every_intake_path_shares_the_parser(self):
         for module, money, months in ((intake, 'money', 'months'),
                                       (consultation_context, 'parse_money', 'parse_duration'),

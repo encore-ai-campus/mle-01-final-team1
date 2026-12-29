@@ -209,13 +209,11 @@ def convert_prepare_response(execution):
             continue
 
         if observation["status"] == "available":
-            resolved.append(
-                convert_available_information(
-                    observation,
-                    converted,
-                    provenance,
-                )
-            )
+            row = convert_available_information(observation, converted, provenance)
+            span = execution.get("source_spans", {}).get(key)
+            if span and row["source"] == "current_message":
+                row["source_span"] = list(span)
+            resolved.append(row)
         else:
             missing.append({
                 "scope": convert_response_scope(
