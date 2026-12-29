@@ -18,6 +18,7 @@ from agent.nodes.input_guard import INPUT_GUARDRAIL_POLICY_VERSION, input_safety
 from agent.nodes.nemo_guard import check_nemo_guardrail
 from agent.nodes.input_redaction import mask_consultation_request, mask_sensitive_input
 from agent.nodes.output_guard import (
+    OUTCOME_GUARANTEE_POLICY_VERSION,
     OUTPUT_GUARDRAIL_POLICY_VERSION,
     has_outcome_guarantee,
     has_sensitive_output,
@@ -519,8 +520,11 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                         output_guardrail_code = 'OUTPUT_GUARDRAIL_CHECK_FAILED'
 
                     if output_guardrail_code is not None:
+                        policy_version = (OUTCOME_GUARANTEE_POLICY_VERSION
+                                          if output_guardrail_code == 'OUTPUT_OUTCOME_GUARANTEE'
+                                          else OUTPUT_GUARDRAIL_POLICY_VERSION)
                         logger.info('Consultation guardrail: stage=output policy_version=%s code=%s',
-                                    OUTPUT_GUARDRAIL_POLICY_VERSION, output_guardrail_code)
+                                    policy_version, output_guardrail_code)
                         blocked_envelope = response_envelope(
                             {'consultation_id': session.consultation_id}, budget,
                             guardrail_code=output_guardrail_code,

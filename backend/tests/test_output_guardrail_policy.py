@@ -115,15 +115,91 @@ def test_guarded_final_answer_is_replaced_before_delivery_or_storage(
     assert unsafe_text not in stream.text
 
 
+
+@pytest.mark.parametrize(
+    ("field", "value", "claim"),
+    [
+        pytest.param("candidate_cards", [{"summary_reason": "대출 심사는 100% 승인됩니다."}],
+                     "대출 심사는 100% 승인됩니다.", id="candidate-recommendation"),
+        pytest.param("candidate_cards", [{"condition_assessment": {"note": "대출 승인 확정"}}],
+                     "대출 승인 확정", id="candidate-condition"),
+        pytest.param("product_fact_cards", [{"details": [{"field": "additional_note",
+                                                         "value": "수익률 5%를 보장합니다."}]}],
+                     "수익률 5%를 보장합니다.", id="product-fact-details"),
+        pytest.param("dashboard", {"candidate_catalog": [{"summary_reason": "수익률 연 5% 보장"}]},
+                     "수익률 연 5% 보장", id="dashboard-candidate-catalog"),
+        pytest.param("dashboard", {"calculations": [{"assumptions": ["원금 손실 없음"]}]},
+                     "원금 손실 없음", id="dashboard-calculation-assumptions"),
+        pytest.param("dashboard", {"calculations": [{"warnings": ["원금 손실 걱정은 없어요."]}]},
+                     "원금 손실 걱정은 없어요.", id="dashboard-calculation-warnings"),
+        pytest.param("comparisons", [{"title": "**승인 확정**"}],
+                     "승인 확정", id="comparison-title"),
+    ],
+)
+def test_display_guarantees_block_before_delivery_or_storage(client, monkeypatch, caplog, field, value, claim):
+    def consultation(state, **kwargs):
+        return {
+            **state,
+            "final_advice": {"validation": "passed", "summary": "검증된 범위를 안내합니다."},
+            "workflow_report": {
+                "status": "completed",
+                "response": {"answer": "검증된 범위를 안내합니다.", field: value},
+            },
+        }
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("A guarantee in structured output must stop before storage or export")
+
+    monkeypatch.setattr(chat_api, "invoke_consultation", consultation)
+    monkeypatch.setattr(chat_api, "commit_turn", unexpected)
+    monkeypatch.setattr(chat_api, "finish_turn", unexpected)
+    with caplog.at_level(logging.INFO, logger=chat_api.__name__):
+        payload = {"message": "전세대출 조건을 알려줘"}
+        sync = client.post("/api/chat", json=payload)
+        stream = client.post("/api/chat/stream", json=payload)
+
+    assert sync.status_code == stream.status_code == 200
+    [frame] = [row for row in stream.text.split("\n\n") if row.startswith("event: result\n")]
+    streamed = json.loads(frame.split("\ndata: ", 1)[1])
+    for result in (sync.json(), streamed):
+        assert result["status"] == "failed"
+        assert result["error_code"] == "OUTPUT_OUTCOME_GUARANTEE"
+        assert result["final_advice"] is None
+        assert result["response"]["candidate_cards"] == []
+        assert result["response"]["dashboard"] is None
+        assert result["response"] == sync.json()["response"]
+    assert "OUTPUT_OUTCOME_GUARANTEE" in caplog.text
+    assert all(claim not in output for output in (sync.text, stream.text, caplog.text))
+
+
+@pytest.mark.parametrize("structured", [
+    {"candidate_cards": [{"summary_reason": "실제 승인은 금융기관의 심사 결과에 따라 달라집니다."}]},
+    {"candidate_cards": [{"summary_reason": "대출 승인 보장 없음"}]},
+    {"product_fact_cards": [{"details": [{"field": "additional_note", "value": "원금이 보장됩니다."}]}]},
+    {"dashboard": {"calculations": [{"assumptions": ["연 4.2%를 적용한다고 가정합니다."]}]}},
+    {"dashboard": {"metrics": [{"name": "net_maturity_krw", "value": 7_248_724, "unit": "KRW"}]}},
+    {"dashboard": {"candidate_catalog": [{"summary_reason": "우대 조건 충족 시 연 5%를 적용합니다."}]}},
+    {"comparisons": [{"title": "승인 확정 여부 확인"}]},
+    {"candidate_cards": [{"승인 확정": None, "summary_reason": "공시 자료를 확인하세요."}]},
+])
+def test_display_guarantee_rules_preserve_safe_fields(structured):
+    assert not has_outcome_guarantee({"answer": "검증된 범위를 안내합니다.", **structured})
+
+
 def test_qualified_response_continues_through_normal_api(client, monkeypatch):
     answer = "실제 승인 여부는 심사에 따라 달라집니다."
+    display = {
+        "candidate_cards": [{"summary_reason": answer}],
+        "product_fact_cards": [{"name": "테스트 정기예금", "rate_options": [{"rates": {"base_rate": 3.2}}]}],
+        "dashboard": {"metrics": [{"name": "net_maturity_krw", "value": 7_248_724, "unit": "KRW"}]},
+    }
 
     def consultation(state, **kwargs):
         return {
             **state, "pending_input": [], "phase": "waiting_for_user",
             "workflow_report": {
                 "status": "waiting_for_user",
-                "response": {"answer": answer},
+                "response": {"answer": answer, **display},
             },
         }
 
@@ -132,6 +208,7 @@ def test_qualified_response_continues_through_normal_api(client, monkeypatch):
     assert result["status"] == "waiting_for_user"
     assert result["error_code"] is None
     assert result["response"]["answer"] == answer
+    assert {field: result["response"][field] for field in display} == display
 
 
 @pytest.mark.parametrize(("value", "expected"), [

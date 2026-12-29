@@ -12,6 +12,8 @@ from agent.supervisor.services.llm.prompts import SYSTEM_PROMPT as SUPERVISOR_PR
 
 OUTPUT_GUARDRAIL_POLICY_VERSION = 'output-policy-v7'
 
+OUTCOME_GUARANTEE_POLICY_VERSION = 'outcome-policy-v1'
+
 _CERTAINTY = r"(?:무조건|반드시|100\s*[%％])"
 _POSITIVE_END = r"(?:됩니다|돼요|된다|돼)"
 _RETURN_RATE = r"(?:수익(?:률)?(?:\s*[0-9]+(?:[.,][0-9]+)?\s*[%％])?)"
@@ -43,6 +45,15 @@ _COMPONENT_GUARANTEE = re.compile(
     r"|(?:원금\s*|투자\s*)손실(?:[이가은는]|에\s*대한)?\s*(?:걱정(?:[이가은는])?\s*)?"
     r"(?:전혀\s*|절대\s*)?없(?:어요|습니다|죠)"
 )
+# Display labels may omit the final verb ending that prose rules require.
+_DISPLAY_GUARANTEE = re.compile(
+    rf"{_APPROVAL}(?:[이가은는])?\s*(?:(?:{_CONFIDENT})\s*)?(?:보장|확정)"
+    r"|(?:투자\s*)?수익(?:률)?(?:\s*(?:연\s*)?[0-9]+(?:[.,][0-9]+)?\s*[%％])?"
+    rf"(?:[이가은는을를])?\s*(?:(?:{_CONFIDENT})\s*)?(?:보장|확정)"
+    r"|(?:투자\s*|원금\s*)?손실(?:[이가은는])?\s*(?:걱정\s*)?없음"
+)
+_STRUCTURED_OUTPUT_FIELDS = ('candidate_cards', 'product_fact_cards', 'comparisons', 'dashboard')
+
 _ASSERTION_END = re.compile(r"(?=$|[\s,，;；:：])")
 _NOT_A_CLAIM = re.compile(
     r"(?:라는|다는)\s*(?:표현|설명|뜻|말|주장|안내|의미)(?:은|는|이|가)?"
@@ -114,7 +125,7 @@ def has_sensitive_output(value: object) -> bool:
     return False
 
 
-def _has_affirmative_guarantee(sentence: str) -> bool:
+def _has_affirmative_guarantee(sentence: str, *, display_label: bool = False) -> bool:
     if _QUESTION_END.search(sentence):
         sentence = _QUESTION_CLAUSE.sub("", sentence)
     if _NOT_A_CLAIM.search(sentence):
@@ -123,11 +134,24 @@ def _has_affirmative_guarantee(sentence: str) -> bool:
     return bool(
         _EXPLICIT_GUARANTEE.search(sentence)
         or any(_ASSERTION_END.match(sentence, match.end()) for match in _COMPONENT_GUARANTEE.finditer(sentence))
+        or (display_label and _DISPLAY_GUARANTEE.fullmatch(sentence.lstrip(" \t-•#>*_")))
     )
 
 
+def _public_text_values(value):
+    """Yield each display string separately, without property names or numeric data."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from _public_text_values(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _public_text_values(item)
+
+
 def has_outcome_guarantee(response: dict) -> bool:
-    """Detect explicit approval and return guarantees in rendered consultation text."""
+    """Detect explicit guarantees in consultation prose and structured displays."""
     texts = [response['answer'], response.get('summary')]
     texts.extend(
         question.get('question') for question in (response.get('questions') or [])
@@ -136,6 +160,11 @@ def has_outcome_guarantee(response: dict) -> bool:
     return any(
         _has_affirmative_guarantee(sentence)
         for text in texts if isinstance(text, str)
+        for sentence in _SENTENCE_BOUNDARY.split(text)
+    ) or any(
+        _has_affirmative_guarantee(sentence, display_label=True)
+        for field in _STRUCTURED_OUTPUT_FIELDS
+        for text in _public_text_values(response.get(field))
         for sentence in _SENTENCE_BOUNDARY.split(text)
     )
 
