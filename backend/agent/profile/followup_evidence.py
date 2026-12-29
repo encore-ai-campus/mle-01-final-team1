@@ -1,11 +1,11 @@
 """Admission rules for numeric changes to a previously confirmed consultation."""
 import re
 
-from agent.consultation.amounts import parse_money, parse_months
+from agent.consultation.amounts import OTHER_OWNER, parse_money, parse_months
 from agent.consultation.context import checked_answer
 
 _BOUNDARY = re.compile(r'(?<!\d)[,.]|[,.](?!\d)|[!?;。\n]')
-_OTHER_OWNER = re.compile(r'친구|부모|어머니|아버지|동생|누나|형은|언니|배우자|남편|아내|타인')
+_OTHER_OWNER = re.compile(OTHER_OWNER)
 _SELF = re.compile(r'(?:^|\s)(?:나는|저는|내가|제가|내\s|제\s)')
 _NON_SAVING = re.compile(r'월세|관리비|생활비|지출|월급|급여|연봉|소득|수입|상환액|보험료|용돈')
 _OTHER_TIME = re.compile(r'퇴직|은퇴|재직|근속|거주|경력|근무|나이|가입한\s*지|납입한\s*지')

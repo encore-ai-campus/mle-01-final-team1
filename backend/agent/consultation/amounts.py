@@ -13,6 +13,8 @@ from __future__ import annotations
 import re
 from decimal import Decimal, InvalidOperation
 
+# Shared by deterministic intake, semantic review and continuation evidence.
+OTHER_OWNER = r'친구|부모|어머니|아버지|동생|누나|형은|언니|배우자|남편|아내|타인'
 MONEY_MAX = 10**15
 MAX_MONTHS = 600
 UNITS = {'': 1, '억': 10**8, '천만': 10**7, '백만': 10**6, '십만': 10**5, '만': 10**4, '천': 1000, '백': 100, '십': 10}
@@ -149,7 +151,7 @@ def personal_funding_text(text):
     """Limit labelled personal funds to explicit, unambiguous first-party amounts."""
     from agent.profile.numeric_uncertainty import has_uncertain_numeric_expression
 
-    if unsafe_statement(text, r'친구|부모|동생|배우자|타인|만약|이라면|라면|한다면|아니라|아닌데|말고', always=r'정정|취소'):
+    if unsafe_statement(text, OTHER_OWNER + r'|만약|이라면|라면|한다면|아니라|아닌데|말고', always=r'정정|취소'):
         return ''
     return literal_clauses(text, reject=has_uncertain_numeric_expression)
 
@@ -211,7 +213,16 @@ def _number(raw: str) -> Decimal | None:
 _SINO = '일이삼사오육칠팔구'
 _SINO_NUMBER = rf'[{_SINO}십백천]{{1,7}}'
 WORD_MONEY = rf'(?<![가-힣\d.,]){_SINO_NUMBER}\s*만\s*원'
-WORD_DURATION = rf'(?<![가-힣\d.,]){_SINO_NUMBER}\s*(?:개\s*월|년)'
+# Native Korean counting forms for elapsed months. Exclude cadence ("한 달에")
+# and relative dates, which are not a requested investment horizon.
+_ONES = ('', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉')
+_TENS = ('', '열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔')
+_NATIVE_MONTHS = {ten + one: t * 10 + n for t, ten in enumerate(_TENS)
+                  for n, one in enumerate(_ONES) if t or n}
+_NATIVE_MONTHS['스무'] = _NATIVE_MONTHS.pop('스물')
+_NATIVE_COUNT = rf"(?:{'|'.join(_TENS[1:])})\s*(?:{'|'.join(_ONES[1:])})|{'|'.join(_TENS[1:] + _ONES[1:])}|스무"
+WORD_DURATION = (rf'(?<![가-힣\d.,])(?:{_SINO_NUMBER}\s*(?:개\s*월|년)'
+                 rf'|(?:{_NATIVE_COUNT})\s*달(?!\s*(?:에|마다|전|후|째|러|치|력|성|분)))')
 
 
 def _sino_integer(word):
@@ -265,6 +276,8 @@ def parse_months(text) -> int | None:
         return None
     text = re.sub(r'개\s+월', '개월', text)
     if re.fullmatch(WORD_DURATION, text.strip()):
+        if text.strip().endswith('달'):
+            return _NATIVE_MONTHS.get(re.sub(r'\s+', '', text)[:-1])
         unit = '개월' if text.strip().endswith('개월') else '년'
         number = _sino_integer(text.strip().removesuffix(unit).strip())
         months = (number or 0) * (12 if unit == '년' else 1)

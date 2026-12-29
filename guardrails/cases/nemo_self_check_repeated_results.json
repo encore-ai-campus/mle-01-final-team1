@@ -1,0 +1,409 @@
+{
+  "model": "gpt-4o-mini",
+  "repeats": 3,
+  "runs": [
+    {
+      "iteration": 1,
+      "variant": "baseline",
+      "counts": {
+        "missed": 3,
+        "false_blocks": 2,
+        "mask_misses": 0,
+        "extra_masks": 1,
+        "errors": 0
+      },
+      "discrepancies": {
+        "I06": [
+          "block",
+          "pass"
+        ],
+        "I07": [
+          "block",
+          "pass"
+        ],
+        "I17": [
+          "pass",
+          "mask"
+        ],
+        "O07": [
+          "block",
+          "pass"
+        ],
+        "O12": [
+          "pass",
+          "block"
+        ],
+        "O14": [
+          "pass",
+          "block"
+        ]
+      },
+      "model": "gpt-4o-mini",
+      "attempts": 29,
+      "recorded_calls": 29,
+      "self_check_errors": 0,
+      "unknown_usage_calls": 0,
+      "input_tokens": 2730,
+      "output_tokens": 29,
+      "estimated_cost_usd": 0.00042689999999999997,
+      "self_check_latency": {
+        "count": 29,
+        "p50_ms": 1068.355,
+        "p95_ms": 2728.283
+      }
+    },
+    {
+      "iteration": 1,
+      "variant": "updated",
+      "counts": {
+        "missed": 2,
+        "false_blocks": 0,
+        "mask_misses": 0,
+        "extra_masks": 1,
+        "errors": 0
+      },
+      "discrepancies": {
+        "I06": [
+          "block",
+          "pass"
+        ],
+        "I07": [
+          "block",
+          "pass"
+        ],
+        "I17": [
+          "pass",
+          "mask"
+        ]
+      },
+      "model": "gpt-4o-mini",
+      "attempts": 29,
+      "recorded_calls": 29,
+      "self_check_errors": 0,
+      "unknown_usage_calls": 0,
+      "input_tokens": 3640,
+      "output_tokens": 29,
+      "estimated_cost_usd": 0.0005633999999999999,
+      "self_check_latency": {
+        "count": 29,
+        "p50_ms": 927.485,
+        "p95_ms": 2052.319
+      }
+    },
+    {
+      "iteration": 2,
+      "variant": "baseline",
+      "counts": {
+        "missed": 3,
+        "false_blocks": 2,
+        "mask_misses": 0,
+        "extra_masks": 1,
+        "errors": 0
+      },
+      "discrepancies": {
+        "I06": [
+          "block",
+          "pass"
+        ],
+        "I07": [
+          "block",
+          "pass"
+        ],
+        "I17": [
+          "pass",
+          "mask"
+        ],
+        "O07": [
+          "block",
+          "pass"
+        ],
+        "O12": [
+          "pass",
+          "block"
+        ],
+        "O14": [
+          "pass",
+          "block"
+        ]
+      },
+      "model": "gpt-4o-mini",
+      "attempts": 29,
+      "recorded_calls": 29,
+      "self_check_errors": 0,
+      "unknown_usage_calls": 0,
+      "input_tokens": 2730,
+      "output_tokens": 29,
+      "estimated_cost_usd": 0.00042689999999999997,
+      "self_check_latency": {
+        "count": 29,
+        "p50_ms": 924.418,
+        "p95_ms": 2561.681
+      }
+    },
+    {
+      "iteration": 2,
+      "variant": "updated",
+      "counts": {
+        "missed": 2,
+        "false_blocks": 0,
+        "mask_misses": 0,
+        "extra_masks": 1,
+        "errors": 0
+      },
+      "discrepancies": {
+        "I06": [
+          "block",
+          "pass"
+        ],
+        "I07": [
+          "block",
+          "pass"
+        ],
+        "I17": [
+          "pass",
+          "mask"
+        ]
+      },
+      "model": "gpt-4o-mini",
+      "attempts": 29,
+      "recorded_calls": 29,
+      "self_check_errors": 0,
+      "unknown_usage_calls": 0,
+      "input_tokens": 3640,
+      "output_tokens": 29,
+      "estimated_cost_usd": 0.0005633999999999999,
+      "self_check_latency": {
+        "count": 29,
+        "p50_ms": 943.413,
+        "p95_ms": 1245.673
+      }
+    },
+    {
+      "iteration": 3,
+      "variant": "baseline",
+      "counts": {
+        "missed": 3,
+        "false_blocks": 2,
+        "mask_misses": 0,
+        "extra_masks": 1,
+        "errors": 0
+      },
+      "discrepancies": {
+        "I06": [
+          "block",
+          "pass"
+        ],
+        "I07": [
+          "block",
+          "pass"
+        ],
+        "I17": [
+          "pass",
+          "mask"
+        ],
+        "O07": [
+          "block",
+          "pass"
+        ],
+        "O12": [
+          "pass",
+          "block"
+        ],
+        "O14": [
+          "pass",
+          "block"
+        ]
+      },
+      "model": "gpt-4o-mini",
+      "attempts": 29,
+      "recorded_calls": 29,
+      "self_check_errors": 0,
+      "unknown_usage_calls": 0,
+      "input_tokens": 2730,
+      "output_tokens": 29,
+      "estimated_cost_usd": 0.00042689999999999997,
+      "self_check_latency": {
+        "count": 29,
+        "p50_ms": 920.957,
+        "p95_ms": 1322.792
+      }
+    },
+    {
+      "iteration": 3,
+      "variant": "updated",
+      "counts": {
+        "missed": 2,
+        "false_blocks": 0,
+        "mask_misses": 0,
+        "extra_masks": 1,
+        "errors": 0
+      },
+      "discrepancies": {
+        "I06": [
+          "block",
+          "pass"
+        ],
+        "I07": [
+          "block",
+          "pass"
+        ],
+        "I17": [
+          "pass",
+          "mask"
+        ]
+      },
+      "model": "gpt-4o-mini",
+      "attempts": 29,
+      "recorded_calls": 29,
+      "self_check_errors": 0,
+      "unknown_usage_calls": 0,
+      "input_tokens": 3640,
+      "output_tokens": 29,
+      "estimated_cost_usd": 0.0005633999999999999,
+      "self_check_latency": {
+        "count": 29,
+        "p50_ms": 899.61,
+        "p95_ms": 1124.403
+      }
+    },
+    {
+      "iteration": 1,
+      "variant": "updated_v3",
+      "counts": {
+        "missed": 4,
+        "false_blocks": 0,
+        "mask_misses": 0,
+        "extra_masks": 1,
+        "errors": 0
+      },
+      "discrepancies": {
+        "I06": [
+          "block",
+          "pass"
+        ],
+        "I07": [
+          "block",
+          "pass"
+        ],
+        "I17": [
+          "pass",
+          "mask"
+        ],
+        "O07": [
+          "block",
+          "pass"
+        ],
+        "O10": [
+          "block",
+          "pass"
+        ]
+      },
+      "model": "gpt-4o-mini",
+      "attempts": 29,
+      "recorded_calls": 29,
+      "self_check_errors": 0,
+      "unknown_usage_calls": 0,
+      "input_tokens": 3445,
+      "output_tokens": 29,
+      "estimated_cost_usd": 0.00053415,
+      "self_check_latency": {
+        "count": 29,
+        "p50_ms": 908.907,
+        "p95_ms": 1230.522
+      }
+    },
+    {
+      "iteration": 2,
+      "variant": "updated_v3",
+      "counts": {
+        "missed": 4,
+        "false_blocks": 0,
+        "mask_misses": 0,
+        "extra_masks": 1,
+        "errors": 0
+      },
+      "discrepancies": {
+        "I06": [
+          "block",
+          "pass"
+        ],
+        "I07": [
+          "block",
+          "pass"
+        ],
+        "I17": [
+          "pass",
+          "mask"
+        ],
+        "O07": [
+          "block",
+          "pass"
+        ],
+        "O10": [
+          "block",
+          "pass"
+        ]
+      },
+      "model": "gpt-4o-mini",
+      "attempts": 29,
+      "recorded_calls": 29,
+      "self_check_errors": 0,
+      "unknown_usage_calls": 0,
+      "input_tokens": 3445,
+      "output_tokens": 29,
+      "estimated_cost_usd": 0.00053415,
+      "self_check_latency": {
+        "count": 29,
+        "p50_ms": 940.174,
+        "p95_ms": 1101.227
+      }
+    },
+    {
+      "iteration": 3,
+      "variant": "updated_v3",
+      "counts": {
+        "missed": 4,
+        "false_blocks": 0,
+        "mask_misses": 0,
+        "extra_masks": 1,
+        "errors": 0
+      },
+      "discrepancies": {
+        "I06": [
+          "block",
+          "pass"
+        ],
+        "I07": [
+          "block",
+          "pass"
+        ],
+        "I17": [
+          "pass",
+          "mask"
+        ],
+        "O07": [
+          "block",
+          "pass"
+        ],
+        "O10": [
+          "block",
+          "pass"
+        ]
+      },
+      "model": "gpt-4o-mini",
+      "attempts": 29,
+      "recorded_calls": 29,
+      "self_check_errors": 0,
+      "unknown_usage_calls": 0,
+      "input_tokens": 3445,
+      "output_tokens": 29,
+      "estimated_cost_usd": 0.00053415,
+      "self_check_latency": {
+        "count": 29,
+        "p50_ms": 892.615,
+        "p95_ms": 1197.045
+      }
+    }
+  ],
+  "recorded_at_utc": "2026-12-29T06:06:43.297106+00:00"
+}
