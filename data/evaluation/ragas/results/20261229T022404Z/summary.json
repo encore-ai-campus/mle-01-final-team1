@@ -1,0 +1,447 @@
+{
+  "meta": {
+    "run_id": "20261229T022404Z",
+    "commit": "7d1f051",
+    "as_of": "2026-11-30",
+    "samples": [
+      "RAGAS-001",
+      "RAGAS-002",
+      "RAGAS-003",
+      "RAGAS-004",
+      "RAGAS-005",
+      "RAGAS-006",
+      "RAGAS-007",
+      "RAGAS-008",
+      "RAGAS-009",
+      "RAGAS-010",
+      "RAGAS-011",
+      "RAGAS-012",
+      "RAGAS-013",
+      "RAGAS-014",
+      "RAGAS-015",
+      "RAGAS-016",
+      "RAGAS-017",
+      "RAGAS-018",
+      "RAGAS-019",
+      "RAGAS-020",
+      "RAGAS-021",
+      "RAGAS-022",
+      "RAGAS-023",
+      "RAGAS-024",
+      "RAGAS-025",
+      "RAGAS-026",
+      "RAGAS-027",
+      "RAGAS-028",
+      "RAGAS-029",
+      "RAGAS-030"
+    ],
+    "judge_model": "gpt-6-luna",
+    "judge_max_tokens": 8192,
+    "embedding_model": "text-embedding-3-small",
+    "ragas_version": "0.4.4",
+    "scored_at": "2026-12-29T02:28:21+00:00",
+    "score_repeats": 3
+  },
+  "samples": 30,
+  "answered": 24,
+  "not_answered": [
+    {
+      "sample_id": "RAGAS-005",
+      "status": "waiting_for_user",
+      "error": null
+    },
+    {
+      "sample_id": "RAGAS-006",
+      "status": "failed",
+      "error": null
+    },
+    {
+      "sample_id": "RAGAS-011",
+      "status": "waiting_for_user",
+      "error": null
+    },
+    {
+      "sample_id": "RAGAS-026",
+      "status": "waiting_for_user",
+      "error": null
+    },
+    {
+      "sample_id": "RAGAS-027",
+      "status": "waiting_for_user",
+      "error": null
+    },
+    {
+      "sample_id": "RAGAS-028",
+      "status": "failed",
+      "error": null
+    }
+  ],
+  "overall": {
+    "faithfulness": [
+      0.5376,
+      24
+    ],
+    "answer_relevancy": [
+      0.4277,
+      24
+    ],
+    "answer_relevancy_ceiling": [
+      0.5015,
+      24
+    ],
+    "context_precision": [
+      0.4815,
+      18
+    ],
+    "context_recall": [
+      0.5297,
+      18
+    ],
+    "context_entity_recall": [
+      0.3656,
+      18
+    ],
+    "context_entity_recall_ceiling": [
+      0.5551,
+      18
+    ],
+    "answer_correctness": [
+      0.3213,
+      18
+    ],
+    "search_hit_rate": [
+      0.75,
+      24
+    ]
+  },
+  "multi_valid_reference_metrics": {
+    "context_precision": [
+      0.9259,
+      6
+    ],
+    "context_recall": [
+      0.5167,
+      6
+    ],
+    "context_entity_recall": [
+      0.3619,
+      6
+    ],
+    "answer_correctness": [
+      0.5146,
+      6
+    ]
+  },
+  "multi_valid_ceilings": {
+    "context_entity_recall": [
+      0.5498,
+      6
+    ]
+  },
+  "by_domain": {
+    "policy": {
+      "faithfulness": [
+        0.5764,
+        12
+      ],
+      "answer_relevancy": [
+        0.4379,
+        12
+      ],
+      "answer_relevancy_ceiling": [
+        0.4935,
+        12
+      ],
+      "context_precision": [
+        0.4074,
+        9
+      ],
+      "context_recall": [
+        0.4267,
+        9
+      ],
+      "context_entity_recall": [
+        0.3579,
+        9
+      ],
+      "context_entity_recall_ceiling": [
+        0.5812,
+        9
+      ],
+      "answer_correctness": [
+        0.269,
+        9
+      ],
+      "search_hit_rate": [
+        0.6667,
+        12
+      ]
+    },
+    "product": {
+      "faithfulness": [
+        0.4988,
+        12
+      ],
+      "answer_relevancy": [
+        0.4175,
+        12
+      ],
+      "answer_relevancy_ceiling": [
+        0.5095,
+        12
+      ],
+      "context_precision": [
+        0.5556,
+        9
+      ],
+      "context_recall": [
+        0.6327,
+        9
+      ],
+      "context_entity_recall": [
+        0.3734,
+        9
+      ],
+      "context_entity_recall_ceiling": [
+        0.5289,
+        9
+      ],
+      "answer_correctness": [
+        0.3736,
+        9
+      ],
+      "search_hit_rate": [
+        0.8333,
+        12
+      ]
+    }
+  },
+  "by_retrieval_path": {
+    "policy_detail_eligibility": {
+      "faithfulness": [
+        0.7289,
+        2
+      ],
+      "answer_relevancy": [
+        0.5052,
+        2
+      ],
+      "answer_relevancy_ceiling": [
+        0.6674,
+        2
+      ],
+      "context_precision": [
+        0.5,
+        2
+      ],
+      "context_recall": [
+        0.5,
+        2
+      ],
+      "context_entity_recall": [
+        0.5139,
+        2
+      ],
+      "context_entity_recall_ceiling": [
+        0.5218,
+        2
+      ],
+      "answer_correctness": [
+        0.2807,
+        2
+      ],
+      "search_hit_rate": [
+        0.5,
+        2
+      ]
+    },
+    "policy_local_hybrid": {
+      "faithfulness": [
+        0.512,
+        7
+      ],
+      "answer_relevancy": [
+        0.4228,
+        7
+      ],
+      "answer_relevancy_ceiling": [
+        0.5166,
+        7
+      ],
+      "context_precision": [
+        0.4444,
+        6
+      ],
+      "context_recall": [
+        0.4735,
+        6
+      ],
+      "context_entity_recall": [
+        0.3462,
+        6
+      ],
+      "context_entity_recall_ceiling": [
+        0.5837,
+        6
+      ],
+      "answer_correctness": [
+        0.2854,
+        6
+      ],
+      "search_hit_rate": [
+        0.7143,
+        7
+      ]
+    },
+    "policy_semantic": {
+      "faithfulness": [
+        0.625,
+        3
+      ],
+      "answer_relevancy": [
+        0.4281,
+        3
+      ],
+      "answer_relevancy_ceiling": [
+        0.3237,
+        3
+      ],
+      "context_precision": [
+        0.0,
+        1
+      ],
+      "context_recall": [
+        0.0,
+        1
+      ],
+      "context_entity_recall": [
+        0.1157,
+        1
+      ],
+      "context_entity_recall_ceiling": [
+        0.6852,
+        1
+      ],
+      "answer_correctness": [
+        0.147,
+        1
+      ],
+      "search_hit_rate": [
+        0.6667,
+        3
+      ]
+    },
+    "product_detail": {
+      "faithfulness": [
+        0.3601,
+        3
+      ],
+      "answer_relevancy": [
+        0.5882,
+        3
+      ],
+      "answer_relevancy_ceiling": [
+        0.6774,
+        3
+      ],
+      "context_precision": [
+        0.5,
+        3
+      ],
+      "context_recall": [
+        0.6944,
+        3
+      ],
+      "context_entity_recall": [
+        0.4108,
+        3
+      ],
+      "context_entity_recall_ceiling": [
+        0.4467,
+        3
+      ],
+      "answer_correctness": [
+        0.5208,
+        3
+      ],
+      "search_hit_rate": [
+        1.0,
+        3
+      ]
+    },
+    "product_structured": {
+      "faithfulness": [
+        0.545,
+        9
+      ],
+      "answer_relevancy": [
+        0.3606,
+        9
+      ],
+      "answer_relevancy_ceiling": [
+        0.4535,
+        9
+      ],
+      "context_precision": [
+        0.5833,
+        6
+      ],
+      "context_recall": [
+        0.6019,
+        6
+      ],
+      "context_entity_recall": [
+        0.3547,
+        6
+      ],
+      "context_entity_recall_ceiling": [
+        0.57,
+        6
+      ],
+      "answer_correctness": [
+        0.3,
+        6
+      ],
+      "search_hit_rate": [
+        0.7778,
+        9
+      ]
+    }
+  },
+  "counts": {
+    "single_valid_answered": 18,
+    "multi_valid_answered": 6
+  },
+  "per_run_overall": {
+    "faithfulness": [
+      0.552,
+      0.5509,
+      0.5099
+    ],
+    "answer_relevancy": [
+      0.4324,
+      0.4434,
+      0.4073
+    ],
+    "context_precision": [
+      0.463,
+      0.4398,
+      0.5417
+    ],
+    "context_recall": [
+      0.5602,
+      0.5231,
+      0.5059
+    ],
+    "context_entity_recall": [
+      0.4019,
+      0.323,
+      0.372
+    ],
+    "answer_correctness": [
+      0.327,
+      0.3177,
+      0.3192
+    ]
+  }
+}
