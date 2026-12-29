@@ -7,7 +7,7 @@ Unsupported meanings remain unverified rather than being guessed.
 """
 import re
 
-from agent.consultation.amounts import MONEY
+from agent.consultation.amounts import MONEY, complete_numeric_span
 from agent.profile.information_normalizer import normalize_value, SIDO_ALIASES
 from agent.profile.natural_language_facts import KOREAN_NUMBER, clause
 from agent.supervisor.contracts import SupervisorContractError
@@ -133,14 +133,33 @@ def _values(info, text, window, window_start, start, end):
     return [(v,a+window_start,b+window_start) for a,b,v in _numeric_atoms(field,window)]
 
 
+def _financial_window(text, start, end, field):
+    """Narrow only at explicit independent roles, retaining subject and assertion checks."""
+    sentence = clause(text, start, end)
+    left = max(text.rfind(p, 0, start) for p in '.!?\n') + 1
+    if not field.endswith("_krw"):
+        return sentence, left
+    # A separator alone cannot rule out a correction or another possible amount.
+    boundary = re.compile(r"(?:[,;]|이고|이며|하고)\s*(?=(?:매달|매월|월급|세후|세전|실수령|생활비|저축|적금|연봉|공제|비상금))")
+    edges = [0, *(m.end() for m in boundary.finditer(sentence)), len(sentence)]
+    for a, b in zip(edges, edges[1:]):
+        if a <= start-left and end-left <= b:
+            part = sentence[a:b]
+            other = sentence[:a] + " " + sentence[b:]
+            if (_money_role(field, part) and not _money_role(field, other)
+                    and not re.search(r"또는|아니면|혹은|사이|대신|말고|부터|~", sentence)):
+                return part, left+a
+    return sentence, left
+
+
 def verify_semantic_evidence(information, *, user_text):
     """Return a deterministic proof or an explicit refusal, never a new value."""
     quote = information["quote"]
     start = user_text.index(quote)
     end = start + len(quote)
-    window = clause(user_text,start,end)
-    window_start = max(user_text.rfind(p,0,start) for p in '.!?\n')+1
-    if not _context_consistent(information, window):
+    sentence = clause(user_text, start, end)
+    window, window_start = _financial_window(user_text, start, end, information["field"])
+    if not _context_consistent(information, sentence) or not _context_consistent(information, window):
         return {"status":"unverified","reason":"semantic_context_unresolved"}
     if _UNCERTAIN.search(window):
         return {"status":"ambiguous","reason":"semantic_uncertainty"}
@@ -149,6 +168,8 @@ def verify_semantic_evidence(information, *, user_text):
     # by the candidate value. In particular income basis never crosses clauses.
     values = []
     for raw, a, b in atoms:
+        if information["field"].endswith("_krw") and not complete_numeric_span(user_text, a, b):
+            return {"status":"unverified","reason":"semantic_atom_not_exact"}
         try:
             value = normalize_value(information["field"],raw)
         except (ValueError, SupervisorContractError):

@@ -300,6 +300,19 @@ def test_version_conflict(db):
 
 # 8. Reject row created after snapshot
 
+def test_two_requests_from_same_snapshot_commit_one_audit(db):
+    seed(db, version=3, monthly_net_income_krw=2500000)
+    original = snapshot(db, FINANCIAL, 3, monthly_net_income_krw=2500000)
+    first, stale = (module.ProfileApprovalService(db["owner"]) for _ in range(2))
+    first.save_validated_profile_fields([decision(INCOME, 3100000, 2500000)], deepcopy(original))
+    with pytest.raises(ValueError, match="version conflict"):
+        stale.save_validated_profile_fields([decision(INCOME, 2800000, 2500000)], original)
+    row = read_row(db)
+    assert (row["version"], row["monthly_net_income_krw"]) == (4, 3100000)
+    assert len(audits(db)) == 1
+    assert audits(db)[0]["expected_version"] == 3
+
+
 def test_row_created_after_snapshot(db):
     seed(db, version=1, monthly_net_income_krw=2500000)
 

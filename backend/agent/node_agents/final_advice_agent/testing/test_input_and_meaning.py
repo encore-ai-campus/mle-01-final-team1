@@ -318,3 +318,17 @@ def test_current_savings_input_does_not_publish_replaced_monthly_ref():
     del resolved.current_monthly_contribution
     assert any("30만원" in row["context"]["literal"]
                for row in collect_input_conditions(resolved).values())
+
+
+def test_corrected_contribution_without_principal_keeps_other_roles():
+    from ..tools.input_conditions import collect_input_conditions
+    from ..tools.result_resolver import Resolved
+
+    resolved = Resolved("월 예산 50만원, 월 30만원에서 20만원으로 변경. 3년 이상.", {}, [], None)
+    resolved.current_monthly_contribution = 200000
+    resolved.current_contribution_quote = "20만원"
+    contexts = [item["context"] for item in collect_input_conditions(resolved).values()]
+    assert not any("30만원" in c["literal"] for c in contexts)
+    assert any("50만원" in c["literal"] for c in contexts)
+    assert not any(c["role"] == "period" for c in contexts)
+    assert [c["value"] for c in contexts if c["field"] == "question_monthly_amount"] == [200000]
