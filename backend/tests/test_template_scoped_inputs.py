@@ -70,6 +70,25 @@ EXPECTED = {
 }
 
 
+def test_numeric_source_is_bound_to_turn_and_scope():
+    from agent.supervisor.context.profile.profile_contract import numeric_source_span
+    from agent.supervisor.engine.semantic_contracts import ContractError
+
+    text = '적금에 20만원, 예금에 20만원'
+    scope = 'template:' + SAVING
+    req = {'turn_id': 't2', 'objectives': [{'scope': scope, 'quote': '적금에 20만원'}]}
+    row = {'scope': scope, 'field': 'monthly_contribution_krw', 'source_ref': 't2',
+           'value': 200000, 'quote': '20만원'}
+    assert numeric_source_span(req, row, text) == (4, 8)
+    for bad in [dict(row, source_ref='t1'), dict(row, value=300000)]:
+        with pytest.raises(ContractError):
+            numeric_source_span(req, bad, text)
+    with pytest.raises(ContractError):
+        numeric_source_span(req, row, '적금에 120만원')
+    with pytest.raises(ContractError):
+        numeric_source_span(req, dict(row, quote='30만원', value=300000), '적금에 20만원, 예금에 30만원')
+
+
 def test_each_task_is_bound_to_its_own_inputs():
     update = plan_for(QUESTION, BOTH).update
     context = update['consultation_context']

@@ -52,3 +52,19 @@ def test_superseded_monthly_claim_distinguishes_history_and_current_budget():
     assert not superseded_monthly_claims("이전 월 30만원에서 월 20만원으로 변경했습니다.", [300000])
     assert not superseded_monthly_claims("월 20만원 기준으로 계산한 이자는 30만원입니다.", [300000])
     assert superseded_monthly_claims("이전 월 30만원에서 변경했습니다. 현재 월 30만원 예산입니다.", [300000]) == [300000]
+
+
+def test_task_evidence_is_not_borrowed_from_a_sibling_or_prior_turn():
+    from agent_test.e2e.graph_checks import source_issues
+
+    scope = 'template:saving_recommendation'
+    request = {'latest_user_message': '적금 20만원, 예금 30만원', 'turn_id': 'now',
+               'objectives': [{'scope': scope, 'quote': '적금 20만원'}]}
+    row = {'scope': scope, 'field': 'monthly_contribution_krw', 'source': 'current_message',
+           'quote': '20만원', 'value': 200000, 'source_ref': 'now'}
+    wire = {'request': request, 'response': {'resolved_information': [row]}}
+    assert not source_issues([wire])
+    row['source_ref'] = 'old'
+    assert source_issues([wire])
+    row.update(source_ref='now', quote='30만원', value=300000)
+    assert source_issues([wire])

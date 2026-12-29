@@ -19,6 +19,7 @@ from agent.supervisor.engine.execution.template_scopes import (
 def _defer_provisional_inputs(request, source):
     """Do not promote a current-turn ambiguous match to a validated session value."""
     from agent.profile.scoped_consultation_adapter import provisional_fields
+    from agent.consultation.savings_terms import minimum_requested
 
     context = source.get('consultation_context') or {}
     facts = context.get('facts') or {}
@@ -27,7 +28,9 @@ def _defer_provisional_inputs(request, source):
     confirmed = {key for q in source.get('pending_input') or [] if q.get('status') == 'resolved'
                  for key in q.get('answers') or {}}
     held = {(scope, field) for scope, field in provisional_fields(request)
-            if field not in confirmed and (row := facts.get(field))
+            if not (scope == 'template:saving_recommendation' and field == 'term_months'
+                    and minimum_requested(facts))
+            and field not in confirmed and (row := facts.get(field))
             and row.get('source') == 'user_reported' and row.get('source_turn_id') == source['turn_id']}
     if not held:
         return source, held

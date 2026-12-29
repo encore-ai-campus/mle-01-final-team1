@@ -222,6 +222,9 @@ ROWS = [{'id': 'qa', 'fields': ['monthly_contribution_krw'], 'scenario_id': 'a'}
     ('소액 저축은 11만 원, 고액 저축은 33만 원이고 월말', {'qa': 110000, 'qb': 330000, 'qt': 'end'}),
     ('고액 저축: 월말', {'qt': 'end'}),
     ('둘 다 11만 원', {}),
+    ('소액 저축은 격주로 통장에 10만원씩, 고액 저축은 매달 25만원', {'qb': 250000}),
+    ('소액 저축은 약 10만원, 고액 저축은 10만원', {'qb': 100000}),
+    ('소액 저축은 3천5백만원, 고액 저축은 - 10만원', {}),
     ('소액 저축은 11만 원 아니면 12만 원', {}),
     ('소액 저축은 11만 원, 소액 저축은 12만 원', {}),
     ('소액 저축은 11만 원 말고 다른 금액', {}),
@@ -229,6 +232,12 @@ ROWS = [{'id': 'qa', 'fields': ['monthly_contribution_krw'], 'scenario_id': 'a'}
 def test_only_a_named_unambiguous_value_belongs_to_a_branch(text, expected):
     found = named_branch_answers(ROWS, SCENARIOS, text)
     assert {qid: value for (qid, _), (value, _) in found.items()} == expected
+
+
+def test_branch_period_bound_keeps_only_exact_sibling_values():
+    rows = ROWS + [{'id': 'term', 'fields': ['term_months'], 'scenario_id': 'a'}]
+    found = named_branch_answers(rows, SCENARIOS, '소액 저축은 월 12만원, 기간은 2년 이상. 고액 저축은 월 12만원')
+    assert {qid: value for (qid, _), (value, _) in found.items()} == {'qa': 120000, 'qb': 120000}
 
 
 def test_timing_reply_is_not_broadcast_to_other_branches():

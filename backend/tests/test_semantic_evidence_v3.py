@@ -101,6 +101,15 @@ def test_existing_resolution_contract_is_unchanged(labels,status):
     assert resolve_processed_information(result)["status"]==status
 
 
+def test_exact_income_next_to_uncertain_savings_is_consultation_only():
+    text = "공제 후 월 지급액은 415만원이고 매달 저축 가능액은 약 65만원입니다."
+    result = check(text, "financial_profile.monthly_net_income_krw", 4150000, "415만원")
+    assert result["evidence"]["reason"] == CONSULTATION_VERIFIED
+    assert resolve_processed_information(result)["status"] == "consultation_only"
+    for field in ("monthly_net_income_krw", "reported_monthly_savings_capacity_krw"):
+        assert check(text, "financial_profile." + field, 650000, "65만원")["evidence"]["status"] != "verified"
+
+
 def test_repeated_quote_stays_unverified_and_no_missing_text_is_reconstructed():
     result=check("나이는 예순하나입니다. 다시 예순하나입니다.","basic_profile.age",61,"예순하나")
     assert result["evidence"]["status"]=="unverified"

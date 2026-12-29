@@ -247,6 +247,29 @@ def comparison_delivered(response, name, branch_ids):
     return False
 
 
+def source_issues(wires):
+    """Independently compare task literals with the captured request, without logging PII."""
+    from agent.consultation.amounts import parse_money, parse_months, scoped_numeric_span
+    issues = []
+    for wire in wires:
+        req, response = obj(wire.get('request')), obj(wire.get('response'))
+        text = req.get('latest_user_message') or req.get('user_query') or ''
+        for row in rows(response.get('resolved_information')):
+            field, scope = row.get('field') or '', row.get('scope') or ''
+            if row.get('source') != 'current_message' or not scope.startswith('template:'):
+                continue
+            quote = row.get('quote') or ''
+            parser = parse_money if field.endswith('_krw') else parse_months if field.endswith('_months') else None
+            if not parser or parser(quote) is None:
+                continue
+            owners = [o['quote'] for o in rows(req.get('objectives'))
+                      if o.get('scope') == scope and o.get('quote') and o['quote'] in text]
+            if (row.get('source_ref') != req.get('turn_id') or parser(quote) != row.get('value')
+                    or len(owners) > 1 or not scoped_numeric_span(text, quote, owners[0] if owners else None)):
+                issues.append((scope, field))
+    return issues
+
+
 def observed_inputs(turn):
     """All reported and dispatched values, including conflicting earlier attempts."""
     observed = [(f, v) for f, v, _ in resolved_inputs(turn)]
@@ -584,6 +607,8 @@ def grade_turn(turn, rule, previous=None):
                 or not req.get('request_id') or not res or any(res.get(k) != req.get(k) for k in ('contract_version', 'request_id', 'consultation_id', 'turn_id'))
                 or res.get('profile_updates') != []):
             wire_ok = False
+    problems = source_issues(wires)
+    add('profile_literal_provenance', not problems, actual=problems)
     add('profile_wire_identity_no_write', wire_ok and len(set(request_ids)) == len(request_ids))
     add('no_persist_proposals', not state.get('basic_profile_changes') and not state.get('financial_profile_changes'))
     if 'same_consultation' in rule:

@@ -121,6 +121,11 @@ def _verify_rule_information_evidence(
     ):
         return {"status": "unverified", "reason": "unsafe_numeric_boundary"}
 
+    if field.endswith("_krw"):
+        from agent.consultation.amounts import complete_numeric_span
+        if not complete_numeric_span(user_text, quote_start, quote_end):
+            return {"status": "unverified", "reason": "unsafe_numeric_boundary"}
+
     # Reject truncated or negative numeric quotes.
     if quote[0].isdigit() and quote_start > 0:
         previous = user_text[quote_start - 1]
@@ -261,6 +266,19 @@ def verify_information_evidence(information, *, user_text: str, turn_id: str) ->
     evidence = _verify_rule_information_evidence(
         information, user_text=user_text, turn_id=turn_id,
     )
+    if (information["method"] == "llm" and information["field"].endswith("_krw")
+            and evidence.get("reason") == "uncertain_numeric_expression"):
+        # Only a separately grounded, exact role may be used for this consultation.
+        # Never turn an ambiguous rule proof into permission to persist.
+        from agent.profile.numeric_uncertainty import uncertain_spans
+        from agent.profile.semantic_evidence import verify_semantic_evidence
+        start = user_text.index(information["quote"])
+        end = start + len(information["quote"])
+        if not any(a < end and start < b for a, b, _ in uncertain_spans(user_text)):
+            proof = verify_semantic_evidence(information, user_text=user_text)
+            if proof["status"] == "verified":
+                return proof
+        return evidence
     if (information["method"] != "llm" or evidence != {
         "status": "unverified", "reason": "no_matching_rule_evidence",
     }):

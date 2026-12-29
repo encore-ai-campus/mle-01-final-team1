@@ -60,6 +60,22 @@ def complete_numeric_span(text, start, end, *, atoms=None):
     return not any(a < start < b or a < end < b for a, b in atoms)
 
 
+def scoped_numeric_span(text, quote, objective=None):
+    """Find one intact occurrence inside its owning objective, in turn coordinates."""
+    start, end = 0, len(text)
+    if objective:
+        if text.count(objective) != 1:
+            return None
+        start = text.index(objective)
+        end = start + len(objective)
+    if not quote or quote not in text[start:end]:
+        return None
+    atoms = numeric_atoms(text)
+    spans = [(a, b) for a, b in atoms if start <= a and b <= end and text[a:b] == quote
+             and complete_numeric_span(text, a, b, atoms=atoms)]
+    return spans[0] if len(spans) == 1 else None
+
+
 # Shared labelled amounts. The label determines the pool, the parser owns units.
 def labelled_money(labels):
     return rf'(?:{labels})\s*(?:은|는|이|가|:)?\s*(?:총\s*|모두\s*)?(?P<v>{MONEY})'
