@@ -12,7 +12,7 @@
 
 `7ea10e3`에서 기존 규칙과 NeMo 이메일 검사를 같은 합성 사례 40건으로 비교했다. NeMo가 출력의 개인 이메일 3건을 추가로 탐지했다. 기존 입력 마스킹 이후에는 추가 탐지가 없었다. 로컬 검사에서 외부 모델 호출 비용은 없었고, NeMo 적용 후 p95는 입력 42.798 ms, 출력 39.644 ms였다. [수치와 적용 범위](evaluation.md#nemo의-추가-탐지와-처리-시간)
 
-**적용 판단** — 현재 구성의 추가 효과는 출력 이메일 검사에서 확인됐다. 타인 정보 요청, 내부 지침 요구, 금융 보장 문구에는 해당 검사로 얻는 추가 효과가 없다. LLM Self-Check의 판정은 운영에서 적용하기 전에 같은 데이터로 별도 평가해야 한다. [NVIDIA Self-Check 0.25.0](https://docs.nvidia.com/nemo/guardrails/v0.25.0/configure-guardrails/guardrail-catalog/self-check)
+**적용 판단** — 현재 구성의 추가 효과는 출력 이메일 검사에서 확인됐다. 타인 정보 요청, 내부 지침 요구, 금융 보장 문구에는 해당 검사로 얻는 추가 효과가 없다. LLM Self-Check의 초기 실측과 남은 반복 평가는 아래에 기록했다. [NVIDIA Self-Check 0.25.0](https://docs.nvidia.com/nemo/guardrails/v0.25.0/configure-guardrails/guardrail-catalog/self-check)
 
 ### 최신 비교 재현
 
