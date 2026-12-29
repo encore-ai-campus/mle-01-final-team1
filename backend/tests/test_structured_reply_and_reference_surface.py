@@ -91,3 +91,20 @@ def test_calculation_period_retains_value_and_provenance():
             "field": "term_months", "label": "계산 기간", "literal": "24개월",
             "display_text": "계산 기간 24개월 (계산 입력)"}}
     assert display("[[I0001]] 기간으로 했습니다.", item) == "계산 기간 24개월 (계산 입력)로 했습니다."
+
+
+
+@pytest.mark.parametrize("prefix,name,unit,value,expected", [
+    ("월 ", "monthly_contribution_krw", "원/월", 300000, "월 납입액 300,000원/월 (계획)씩"),
+    ("12월 ", "monthly_contribution_krw", "원/월", 170000, "12월 월 납입액 170,000원/월 (계획)씩"),
+    ("자료상 ", "term_months", "개월", 12, "자료상 상품 기간 12개월씩"),
+    ("자료상 ", "monthly_limit_krw", "원/월", 300000, "자료상 월 한도 300,000원/월씩"),
+])
+def test_metric_prefix_preserves_native_labels(prefix, name, unit, value, expected):
+    payload = {"name": name, "value": value, "unit": unit}
+    if name == "monthly_contribution_krw":
+        payload["value_kind"] = "planned"
+    else:
+        payload["candidate_id"] = "product"
+    item = {"kind": "M", "internal": {}, "payload": payload}
+    assert display(prefix + "[[M0001]]씩", item) == expected

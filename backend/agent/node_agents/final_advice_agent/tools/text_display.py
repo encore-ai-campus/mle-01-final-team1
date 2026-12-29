@@ -209,6 +209,12 @@ def _reference_boundary(prefix, item, replacement, value, end):
 
     payload = item['payload']
     label = metric_label(item)
+    # Only remove a standalone prefix repeated by the approved metric itself.
+    if replacement.startswith(label + ' '):
+        for marker in ('월', '자료상'):
+            if label.startswith(marker + ' '):
+                prefix = re.sub(r'(?<!\w)' + marker + r'[ \t]*$', '', prefix)
+                break
     if payload['name'] == 'emergency_reserve_krw' and replacement.startswith(label + ' '):
         prefix = re.sub(r'(?<!\w)' + re.escape(label) + r'(?:으로|로)[ \t]*$', '', prefix)
     if (payload.get('candidate_id') and payload['name'] in ('monthly_limit_krw', 'term_months')
