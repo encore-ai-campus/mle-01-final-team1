@@ -514,6 +514,7 @@ def resolve_state(state: Mapping[str, Any], *, general=False):
                 and fact.get('source') == 'user_reported' and text(fact.get('source_turn_id'))
                 and type(fact.get('value')) is int and parse_money(fact.get('quote')) == fact['value']):
             resolved.current_monthly_contribution = fact['value']
+            resolved.current_contribution_quote = fact['quote']
     if not general and not scenarios and gate.get('decision') == 'direct' and gate.get('template_id') in (
         'product_lookup', 'policy_lookup', 'institution_products', 'product_search', 'policy_search',
         'product_facts_lookup', 'policy_facts_lookup', 'info_compare'

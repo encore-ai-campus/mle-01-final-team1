@@ -251,3 +251,55 @@ def test_current_heuristic_is_not_a_trusted_session_answer():
     assert not _defer_provisional_inputs(request, dict(source, turn_id="later"))[1]
     source["pending_input"] = [{"status": "resolved", "answers": {key: 400000}}]
     assert not _defer_provisional_inputs(request, source)[1]
+
+
+@pytest.mark.parametrize("text", [
+    "월급은 약 300만원이고 매달 20만원씩 적금",
+    "매달 20만원, 기간은 3년 이상",
+    "친구는 월 30만원, 나는 매달 20만원씩 적금",
+    "적금은 월 20만원에 2년 또는 3년",
+])
+def test_exact_amount_survives_independent_uncertainty(text):
+    request, _ = build_scoped_request(saving_request(text), [])
+    slot, = request["slots"]
+    assert slot["expressions"] == ["20만원"]
+    a, b = map(int, slot["evidence"]["20만원"].split(":"))
+    assert text[a:b] == "20만원"
+
+
+@pytest.mark.parametrize("text", [
+    "격주로 통장에 10만원씩 저축", "3천5백만원 적금", "월 20~30만원",
+    "월 - 20만원", "월 2,00만원", "적금 2년 또는 3년",
+])
+def test_no_incomplete_or_ambiguous_slot(text):
+    assert build_scoped_request(saving_request(text), []) == (None, {})
+
+
+def test_equal_amounts_are_distinct_sources():
+    req = converted()
+    left, right = "적금에 20만원", "예금에 20만원"
+    req["user_text"] = left + ", " + right
+    req["objectives"] = [objective(SAVING, left), objective(DEPOSIT, right)]
+    req["internal_request"]["information_requests"] = [
+        field("monthly_contribution_krw", SAVING), field("deposit_total_krw", DEPOSIT),
+    ]
+    rows = supplement_scoped_information(req, [], model=answer("20만원", "20만원"))
+    assert values(rows) == {
+        (SAVING, "monthly_contribution_krw"): 200000, (DEPOSIT, "deposit_total_krw"): 200000,
+    }
+
+
+def test_ungrounded_period_does_not_discard_independent_amount():
+    req = saving_request("매월 22만원씩 2년 적금")
+    rows = supplement_scoped_information(req, [], model=answer("22만원", "8년"))
+    assert values(rows) == {(SAVING, "monthly_contribution_krw"): 220000}
+
+
+def test_change_review_is_directional():
+    req = saving_request("월 30만원에서 20만원으로 바꿨어")
+    def review(current, previous):
+        row = {"id": "slot_1", "role": "replacement", "quote": current, "previous_quote": previous}
+        return supplement_scoped_information(req, [], model=Mock(return_value={"assignments": [row]}))
+
+    assert values(review("20만원", "30만원")) == {(SAVING, "monthly_contribution_krw"): 200000}
+    assert not review("30만원", "20만원")

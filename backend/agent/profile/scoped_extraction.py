@@ -4,12 +4,13 @@ The model never authors a value: it assigns a server-listed amount or period
 from the user's own sentence to a server-listed open field. The server parses
 the number, and any doubtful assignment is dropped so the user is asked.
 """
+from collections import Counter
 from copy import deepcopy
 import logging
 import re
 from typing import Any
 
-from agent.consultation.amounts import nonmonthly_amount
+from agent.consultation.amounts import complete_numeric_span, nonmonthly_amount, numeric_atoms
 from agent.profile.fallback_extraction_api import OpenAIFallbackExtractor
 from agent.profile.information_extraction import extract_rule_information
 from agent.profile.result_validation import (
@@ -82,9 +83,9 @@ def _written(value, text):
 def build_scoped_request(converted, observations):
     """List open requested fields that still have an unused literal value."""
 
-    targets, quotes = scoped_targets(converted, semantic=True)
+    offsets = {}
+    targets, quotes = scoped_targets(converted, semantic=True, offsets=offsets)
     known = {information_key(item) for item in observations}
-    used = [item["quote"] for item in observations if item.get("quote")]
     text = converted["user_text"]
     open_fields = []
 
@@ -114,9 +115,17 @@ def build_scoped_request(converted, observations):
     # Compare positions, not digits: "5천만원" inside "1억 5천만원" is another amount.
     taken = [
         match.span()
-        for value in (*used, *personal)
+        for value in personal
         for match in _written(value, text)
     ]
+
+    for item in observations:
+        if not item.get("quote"):
+            continue
+        tid = (item.get("scope") or {}).get("scope_id")
+        start = offsets.get(tid, 0)
+        taken.extend((start + m.start(), start + m.end())
+                     for m in _written(item["quote"], quotes.get(tid, text)))
 
     objectives = {
         item["scope"]: item["objective"] for item in converted["objectives"]
@@ -124,22 +133,23 @@ def build_scoped_request(converted, observations):
     slots = []
     requests = {}
 
+    atoms = numeric_atoms(text)
     for requirement, request, quote in open_fields:
         pattern, parser = KINDS[requirement.kind]
-        expressions = [match.group() for match in pattern.finditer(quote)]
-        # A repeated expression has no unique source position.
-        expressions = [
-            value for value in expressions
-            if parser(value) is not None
-            and len(places := [m for m in pattern.finditer(text) if m[0] == value]) == 1
-            and not any(
-                places[0].start() < end and start < places[0].end()
-                for start, end in taken
-            )
-        ]
-
-        if requirement.field in {"monthly_contribution_krw", "additional_monthly_krw"}:
-            expressions = [v for v in expressions if not nonmonthly_amount(quote, v)]
+        offset = offsets[request["scope"]["scope_id"]]
+        matches = list(pattern.finditer(quote))
+        counts = Counter(m[0] for m in matches)
+        evidence = {}
+        for match in matches:
+            value = match[0]
+            a, b = offset + match.start(), offset + match.end()
+            if (counts[value] != 1 or parser(value) is None or not complete_numeric_span(text, a, b, atoms=atoms)
+                    or any(a < end and start < b for start, end in taken)):
+                continue
+            if requirement.field in {"monthly_contribution_krw", "additional_monthly_krw"} and nonmonthly_amount(quote, value):
+                continue
+            evidence[value] = f"{a}:{b}"
+        expressions = list(evidence)
         if not expressions:
             continue
 
@@ -154,6 +164,7 @@ def build_scoped_request(converted, observations):
             ],
             "sentence": quote,
             "expressions": expressions,
+            "evidence": evidence,
         })
 
     if not slots:
@@ -180,10 +191,10 @@ def _discarded(slot, quote):
     if not later:
         return False
     between = tail[:min(later)]
-    return bool(re.search(r'하다가|하려다|부담|대신|정정|말고|아니라', between))
+    return bool(re.search(r'하다가|하려다|부담(?!\s*(?:이\s*)?없)|대신|에서\s*$|정정|말고|아니라', between))
 
 
-def validate_scoped_response(response, request):
+def _strict_assignment(response, request):
     if not isinstance(response, dict) or set(response) != {"assignments"}:
         raise ScopedExtractionError("Invalid response")
 
@@ -217,18 +228,39 @@ def validate_scoped_response(response, request):
                     or _discarded(slot, row["quote"])):
                 raise ScopedExtractionError("Invalid amount or period role")
 
-    if roles and {row["quote"] for row in rows} & {row["previous_quote"] for row in rows}:
-        raise ScopedExtractionError("Superseded expression reused")
 
-    for key in ("id", "quote"):
-        values = [row[key] for row in rows]
-
-        if len(values) != len(set(values)):
-            raise ScopedExtractionError("Ambiguous assignment")
+def validate_scoped_response(response, request):
+    """Discard invalid slots and every participant in a conflicting assignment."""
+    if not isinstance(response, dict) or set(response) != {"assignments"}:
+        raise ScopedExtractionError("Invalid response")
+    rows = response["assignments"]
+    if not isinstance(rows, list) or len(rows) > 2 * len(request["slots"]):
+        raise ScopedExtractionError("Invalid assignments")
+    slots = {s["id"]: s for s in request["slots"]}
+    usage = Counter()
+    valid = []
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get("id"), str):
+            continue
+        slot = slots.get(row["id"])
+        if not slot:
+            continue
+        keys = [("slot", row["id"])]
+        for field in ("quote", "previous_quote"):
+            value = row.get(field)
+            if isinstance(value, str) and value in slot["expressions"]:
+                keys.append(("source", slot.get("evidence", {}).get(value, value)))
+        usage.update(keys)
+        try:
+            _strict_assignment({"assignments": [row]}, request)
+        except ScopedExtractionError:
+            continue
+        valid.append((row, keys))
+    return [row for row, keys in valid if all(usage[key] == 1 for key in keys)]
 
 
 def supplement_scoped_information(converted, observations, *, model):
-    """Return grounded observations, or none when anything is uncertain."""
+    """Keep independently grounded observations from one model call."""
 
     if model is None:
         return []
@@ -240,7 +272,7 @@ def supplement_scoped_information(converted, observations, *, model):
 
     try:
         response = model(deepcopy(request))
-        validate_scoped_response(response, request)
+        assignments = validate_scoped_response(response, request)
     except Exception as exc:
         # Missing values remain ordinary clarification questions.
         logger.warning("profile_scoped_unavailable type=%s", type(exc).__name__)
@@ -248,7 +280,7 @@ def supplement_scoped_information(converted, observations, *, model):
 
     results = []
 
-    for row in response["assignments"]:
+    for row in assignments:
         requirement, target = requests[row["id"]]
         observation = {
             "field": target["field"],

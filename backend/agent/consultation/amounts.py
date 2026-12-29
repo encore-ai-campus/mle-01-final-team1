@@ -20,9 +20,9 @@ _UNIT = r'(?:억|천만|백만|십만|만|천|백|십)'
 _SUB_UNIT = r'(?:천만|백만|십만|만|천|백|십)'
 _NUMBER = r'\d[\d,]*(?:\.\d+)?'
 # Simple amount; the lookbehind keeps `1.5만원`/`1,000원` from matching a suffix.
-AMOUNT = rf'(?<![\d.,]){_NUMBER}(?:\s*{_UNIT})?\s*원'
+AMOUNT = rf'(?<![\d.,−－+-])(?<!\d[억천백십만])(?<!\d[억천백십만]\s){_NUMBER}(?:\s*{_UNIT})?\s*원'
 # Compound first, so `1억 5천만 원` is never read as its `5천만 원` suffix.
-MONEY = rf'(?<![\d.,])(?:{_NUMBER}\s*억\s*{_NUMBER}\s*{_SUB_UNIT}\s*원|{_NUMBER}(?:\s*{_UNIT})?\s*원)'
+MONEY = rf'(?<![\d.,−－+-])(?<!\d[억천백십만])(?<!\d[억천백십만]\s)(?:{_NUMBER}\s*억\s*{_NUMBER}\s*{_SUB_UNIT}\s*원|{_NUMBER}(?:\s*{_UNIT})?\s*원)'
 # Compound first here too: `1년 6개월` is 18 months, never its `6개월` suffix.
 DURATION = r'(?<![\d.])(?:\d{1,2}\s*년\s*(?:\d{1,2}\s*(?:개월|달)|반(?![가-힣])|반(?=\s*(?:동안|짜리|만기|간|으로|이면|이|은|을)))|(?<!\d년)(?<!\d년\s)\d{1,3}\s*(?:개월|년|달))'
 
@@ -34,7 +34,30 @@ _OTHER_CADENCE = r'(?:매주|격주|매일|매년|분기마다|주마다|하루�
 def nonmonthly_amount(text, quote):
     """A distributive suffix (씩) does not override an explicit non-monthly period."""
     literal = re.escape(quote)
-    return bool(re.search(rf'{_OTHER_CADENCE}\s*(?:로\s*)?{literal}|{literal}\s*(?:씩\s*)?{_OTHER_CADENCE}', text))
+    # Do not cross another figure, an explicit monthly reset or a clause break.
+    gap = rf'(?:(?!{MONTHLY}|{_OTHER_CADENCE})[^\d,.!?;\n]){{0,24}}'
+    return bool(re.search(rf'{_OTHER_CADENCE}{gap}{literal}|{literal}\s*(?:씩\s*)?{_OTHER_CADENCE}', text))
+
+
+def numeric_atoms(text):
+    return [m.span() for pattern in (MONEY, DURATION, WORD_MONEY, WORD_DURATION)
+            for m in re.finditer(pattern, text)]
+
+
+def complete_numeric_span(text, start, end, *, atoms=None):
+    """Check the original source even when a task quote starts inside a number."""
+    left, right = text[:start], text[end:]
+    if re.search(r'[\d−－+-]$|\d[.,]$|[−－+-]\s*$|\d\s*[억천백십만]\s*$', left):
+        return False
+    if re.match(r'\d|[.,]\d', right):
+        return False
+    if re.search(r'\d{4}[-./]\d{1,2}[-./]$', left) or re.match(r'[-./]\d{1,2}[-./]\d', right):
+        return False
+    if re.match(r'\s*반', right) and text[start:end].endswith('년'):
+        return False
+    if atoms is None:
+        atoms = numeric_atoms(text)
+    return not any(a < start < b or a < end < b for a, b in atoms)
 
 
 # Shared labelled amounts. The label determines the pool, the parser owns units.

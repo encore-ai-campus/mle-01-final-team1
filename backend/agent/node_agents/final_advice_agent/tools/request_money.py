@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import re
 
-from agent.consultation.amounts import MONEY, parse_money
+from agent.consultation.amounts import MONEY, complete_numeric_span, parse_money
 from agent.consultation.clarification import derive_deposit, valid_fact
 
 
@@ -58,7 +58,7 @@ def named_amounts(question: str) -> dict[str, NamedAmount]:
                     ambiguous = True
                     continue
                 # Do not interpret a negative number's positive suffix.
-                if re.search(r'[-−]\s*$', question[:m.start('amount')]):
+                if not complete_numeric_span(question, *m.span('amount')):
                     ambiguous = True
                     continue
                 value = parse_money(m['amount'])

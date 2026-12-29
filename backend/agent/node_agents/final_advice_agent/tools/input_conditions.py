@@ -125,13 +125,13 @@ def collect_input_conditions(resolved):
         if isinstance(record.get('inputs'), dict):
             records[scope] = record['inputs']
     current_monthly = getattr(resolved, 'current_monthly_contribution', None)
-    # Require a surviving, source-bound principal calculation to agree.
+    # A verified recommendation may have no principal calculation (e.g. a minimum term).
+    # A contradictory calculation still prevents publishing a shared current amount.
     monthly_values = {inputs.get('monthly_contribution_krw')
                       for scope, inputs in records.items()
-                      if scope[4] == 'calculate_savings_principal'
-                      and type(inputs.get('monthly_contribution_krw')) is int}
-    if current_monthly is None or monthly_values != {current_monthly}:
-        current_monthly = None
+                      if type(inputs.get('monthly_contribution_krw')) is int}
+    conflicting = current_monthly is not None and bool(monthly_values - {current_monthly})
+    current_ref = False
 
     question = resolved.question or ''
     for match in _QUESTION_SPAN.finditer(question):
@@ -149,17 +149,27 @@ def collect_input_conditions(resolved):
         if role == 'money':
             if re.match(r'(?:월\s*|매달|매월)', phrase):
                 field = 'question_monthly_amount'
-                if current_monthly is not None and not re.match(r'월\s*상환액', phrase):
+                if re.match(r'월\s*(?:예산|여유자금|상환액)', phrase):
+                    field = 'question_money'
+                elif current_monthly is not None:
                     from agent.consultation.amounts import MONEY, parse_money
                     amount = re.search(MONEY, phrase)
-                    if amount and parse_money(amount.group()) != current_monthly:
+                    if conflicting or not amount or parse_money(amount.group()) != current_monthly:
                         # Historical or replaced amounts must not become current input refs.
                         continue
+                    current_ref = True
             else:
                 field = 'question_money'
         else:
             field = None
         add('user_question', role, phrase, '질문에서 제시한 ' + phrase, value=value, field=field)
+
+    if current_monthly is not None and not conflicting and not current_ref and not monthly_values:
+        quote = getattr(resolved, 'current_contribution_quote', None)
+        if quote:
+            phrase = '월 납입액 ' + quote
+            add('user_question', 'money', phrase, '질문에서 제시한 ' + phrase,
+                value=current_monthly, field='question_monthly_amount')
 
     scenario_labels = {}
     for scenario in resolved.scenarios:

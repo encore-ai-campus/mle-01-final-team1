@@ -9,7 +9,7 @@ from urllib.request import Request, urlopen
 
 from .field_labels import choice_code
 from .savings_terms import bounded_reply, minimum_months, savings_scope
-from .amounts import DURATION, MONEY, nonmonthly_amount, parse_money, parse_monthly_savings_shorthand, parse_months
+from .amounts import DURATION, MONEY, complete_numeric_span, nonmonthly_amount, parse_money, parse_monthly_savings_shorthand, parse_months
 
 STRUCTURED_MESSAGE = '추가 질문에 대한 답변입니다.'
 SYNTHETIC = {STRUCTURED_MESSAGE, '추가 질문에 답변했습니다.', '추가 답변'}
@@ -157,7 +157,7 @@ def model_quotes(question, allowed, *, context=None, budget=None):
     """
     if not allowed or not actual_text(question) or budget is None or not budget.can_work(min_seconds=8, min_calls=2):
         return {}
-    if re.search(r'아니라|아닌데|말고|미만|이상|이하|정정|가정|(?:저축|납입|예치)(?:을|를)?\s*(?:안|못|하지)',question):
+    if re.search(r'아니라|아닌데|말고|정정|가정|(?:저축|납입|예치)(?:을|를)?\s*(?:안|못|하지)',question):
         return {}
     key = os.getenv('OPENAI_API_KEY', '').strip()
     from agent.supervisor.services.llm.model_settings import model_for
@@ -201,6 +201,8 @@ def validate_model_quotes(raw, question, allowed):
     from agent.consultation.context import canonical, checked_answer
     result = {}
     conflicts = set()
+    from agent.profile.numeric_uncertainty import uncertain_spans
+    uncertain = list(uncertain_spans(question))
     for row in raw['answers']:
         if not isinstance(row, dict) or set(row) != {'question_id', 'field', 'quote'} or any(not isinstance(v, str) for v in row.values()):
             continue
@@ -208,9 +210,16 @@ def validate_model_quotes(raw, question, allowed):
         if ref not in allowed or not quote or len(quote) > 500 or quote not in question:
             continue
         # Reject truncated numeric matches (e.g. 00만원 from 700만원).
-        if not re.search(r'(?<![\d-])(?<!\d[.,])' + re.escape(quote) + r'(?!\d|[.,]\d)', question):
-            continue
-        if canonical(ref[1]) == 'monthly_contribution_krw' and nonmonthly_amount(question, quote):
+        if re.search(r'\d', quote) or parse_money(quote) is not None or parse_months(quote) is not None:
+            if question.count(quote) != 1:
+                continue
+            start = question.index(quote)
+            end = start + len(quote)
+            if not complete_numeric_span(question, start, end):
+                continue
+            if any(start < b and a < end for a, b, _ in uncertain):
+                continue
+        if canonical(ref[1]) in {'monthly_contribution_krw', 'additional_monthly_krw'} and nonmonthly_amount(question, quote):
             continue
         try:
             value = _quote_value(ref[1], quote)

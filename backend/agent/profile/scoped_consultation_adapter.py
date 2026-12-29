@@ -1,8 +1,8 @@
 import re
 from copy import deepcopy
 
-from agent.consultation.amounts import _PLAN_NEGATED, DURATION, MONEY, literal_clauses, unsafe_statement
-from agent.consultation.amounts import WORD_DURATION, WORD_MONEY, nonmonthly_amount, parse_money, parse_months
+from agent.consultation.amounts import _PLAN_NEGATED, complete_numeric_span, DURATION, MONEY, literal_clauses, unsafe_statement
+from agent.consultation.amounts import WORD_DURATION, WORD_MONEY, numeric_atoms, nonmonthly_amount, parse_money, parse_months
 from agent.consultation.context import extract_inputs
 from agent.supervisor.context.intake import extract
 from agent.profile.information_fields import (
@@ -10,7 +10,7 @@ from agent.profile.information_fields import (
 )
 from agent.profile.information_conflict import same_value
 from agent.profile.numeric_uncertainty import (
-    has_uncertain_numeric_expression,
+    has_uncertain_numeric_expression, uncertain_spans,
 )
 from agent.profile.result_validation import (
     validate_information_result,
@@ -98,7 +98,15 @@ def provisional_fields(request):
         competing = competing_kinds(objective.get("quote") or "", tid, names)
         for field in names:
             requirement = REQUIREMENTS.get((tid, field))
-            if requirement and requirement.kind in competing:
+            if not requirement or requirement.kind not in KINDS:
+                continue
+            quote = objective.get("quote") or ""
+            pattern, _ = KINDS[requirement.kind]
+            spans = list(uncertain_spans(quote))
+            if (requirement.kind in competing
+                    or any(a < m.end() and m.start() < b for m in pattern.finditer(quote) for a, b, _ in spans)
+                    or (field in {"monthly_contribution_krw", "additional_monthly_krw"}
+                        and any(nonmonthly_amount(quote, m[0]) for m in pattern.finditer(quote)))):
                 yield scope, field
 
 
@@ -109,7 +117,19 @@ def _numeric_projection(match):
     return match[0] if value is None else str(value) + ("원" if money else "개월")
 
 
-def scoped_targets(converted, *, semantic=False):
+def _isolate_source(text, *, semantic):
+    """Mask whole atoms, never their digits alone. Retain original coordinates."""
+    spans = list(uncertain_spans(text, review_changes=semantic))
+    masked = list(text)
+    atoms = numeric_atoms(text)
+    for a, b in atoms:
+        if (not complete_numeric_span(text, a, b, atoms=atoms)
+                or any(a < end and start < b for start, end, _ in spans)):
+            masked[a:b] = " " * (b - a)
+    return "".join(masked)
+
+
+def scoped_targets(converted, *, semantic=False, offsets=None):
     """Return requested consultation fields and isolated quotes per task.
 
     An empty result means the message cannot support exact scoped facts.
@@ -132,20 +152,41 @@ def scoped_targets(converted, *, semantic=False):
     revised = unsafe_statement(projected, r"아니라|아닌데|말고", always=r"정정|수정")
     if revised and (not semantic or len(objectives) != 1):
         return {}, {}
-    undecided = {
-        UNDECIDED_KINDS.get(match["subject"])
-        for match in UNDECIDED.finditer(text)
-    }
+    undecided = {}
+    for match in UNDECIDED.finditer(text):
+        owners = {obj["scope"] for obj in objectives
+                  if isinstance(obj.get("quote"), str) and text.count(obj["quote"]) == 1
+                  and text.index(obj["quote"]) <= match.start()
+                  and match.end() <= text.index(obj["quote"]) + len(obj["quote"])}
+        for owner in owners or {None}:
+            undecided.setdefault(owner, set()).add(UNDECIDED_KINDS.get(match["subject"]))
 
     # A non-local "assume all of this" has no narrower scope to isolate.
     if re.search(r'(?:^|[.!?;\n])\s*가정', text):
         return {}, {}
 
-    if (
-        unsafe_statement(UNDECIDED.sub(" ", projected), UNSAFE_CONTEXT, always=CANCELLED)
-        or has_uncertain_numeric_expression(projected)
-        or UNCERTAIN_DURATION.search(projected)
+    # Only isolate a third party when the speaker explicitly switches back.
+    source = text
+    other = r"친구|부모|동생|배우자|타인"
+    switch = re.search(r"(?:[,;.!?]|\n)\s*(?:나는|저는|내가|제가)\s*", text)
+    if switch and re.search(other, text[:switch.start()]) and not re.search(
+        r"만약|가정|라면|한다면|" + CANCELLED, text[:switch.start()]
     ):
+        source = " " * switch.start() + text[switch.start():]
+    if unsafe_statement(UNDECIDED.sub(" ", re.sub(rf"{WORD_MONEY}|{WORD_DURATION}", _numeric_projection, source)), UNSAFE_CONTEXT, always=CANCELLED):
+        return {}, {}
+    # Unowned qualifiers may apply to the entire request.
+    outside = source
+    for objective in objectives:
+        fragment = objective.get("quote") if isinstance(objective, dict) else None
+        if isinstance(fragment, str) and fragment and text.count(fragment) == 1:
+            pos = text.index(fragment)
+            outside = outside[:pos] + " " * len(fragment) + outside[pos + len(fragment):]
+    if has_uncertain_numeric_expression(outside) or UNCERTAIN_DURATION.search(outside):
+        return {}, {}
+    source = _isolate_source(source, semantic=semantic)
+    # Word numbers use a length-changing projection only for safety checks.
+    if projected != text and (has_uncertain_numeric_expression(projected) or UNCERTAIN_DURATION.search(projected)):
         return {}, {}
 
     requests = converted["internal_request"][
@@ -172,7 +213,8 @@ def scoped_targets(converted, *, semantic=False):
         )
 
         # Never fill a value the user explicitly left open.
-        if requirement is not None and requirement.kind in undecided:
+        blocked_kinds = undecided.get(None, set()) | undecided.get("template:" + scope["scope_id"], set())
+        if requirement and requirement.kind in blocked_kinds:
             continue
 
         targets.setdefault(
@@ -213,7 +255,9 @@ def scoped_targets(converted, *, semantic=False):
 
         # A separate hypothetical clause must not overwrite an actual holding.
         # Keep decimal points and thousands separators inside numeric quotes.
-        literal = literal_clauses(quote)
+        literal = literal_clauses(source[start:end])
+        if offsets is not None:
+            offsets[template_id] = start
         if literal.strip(" ,.!?;。\n"):
             spans[template_id] = (start, end, literal)
 
@@ -246,7 +290,9 @@ def extract_scoped_consultation_information(converted):
     """Extract explicit consultation facts from isolated task quotes."""
 
     turn_id = converted["turn_id"]
-    targets, quotes = scoped_targets(converted)
+    text = converted["user_text"]
+    offsets = {}
+    targets, quotes = scoped_targets(converted, offsets=offsets)
     observations = []
 
     for template_id, quote in quotes.items():
@@ -302,6 +348,9 @@ def extract_scoped_consultation_information(converted):
                 or len(evidence) > 500
                 or evidence not in quote
                 or occurrences(evidence, quote) != 1
+                or (requirement and requirement.kind in KINDS and not complete_numeric_span(
+                    text, start := offsets[template_id] + quote.index(evidence), start + len(evidence)
+                ))
                 or (field in {"monthly_contribution_krw", "additional_monthly_krw"}
                     and nonmonthly_amount(quote, evidence))
             ):
