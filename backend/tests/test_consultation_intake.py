@@ -728,3 +728,38 @@ def test_product_payment_reply_does_not_offer_a_profile_change_even_with_monthly
         resolved = {**pending, "status": "resolved", "answers": {"monthly_contribution_krw": 500_000}}
         assert offer_profile_save(session, "매달 50만원 2년", {"pending_input": [resolved]},
                                   {"pending_input": [pending]}, unexpected_read) is None
+
+def test_save_receipt_excludes_only_written_fields(monkeypatch):
+    from api import profile_save
+    from api.consultation_sessions import ConsultationSessions
+
+    monkeypatch.setattr(profile_save, "_new_profile_values", lambda *args: (
+        {"monthly_net_income_krw": 3200000, "employment_status": "employed"}, None,
+    ))
+    with ConsultationSessions().checkout(str(uuid4())) as session:
+        seen = []
+
+        def reader(paths):
+            seen.extend(paths)
+            return {"basic_profile": {"employment_status": "unemployed"}}
+
+        result = profile_save.offer_profile_save(
+            session, "상담", {}, None, reader,
+            saved_fields={"financial_profile.monthly_net_income_krw"},
+        )
+        assert seen == ["basic_profile.employment_status"]
+        assert [row["field"] for row in result["fields"]] == ["employment_status"]
+
+
+def test_consult_only_choice_is_session_local():
+    from api.consultation_sessions import ConsultationSessions
+
+    store = ConsultationSessions()
+    owner = str(uuid4())
+    with store.checkout(owner) as session:
+        session.profile_consult_only = True
+        sid = session.consultation_id
+    with store.checkout(owner, sid) as session:
+        assert session.profile_consult_only is True
+    with store.checkout(owner) as session:
+        assert session.profile_consult_only is False

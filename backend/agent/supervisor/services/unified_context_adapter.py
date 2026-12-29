@@ -76,6 +76,7 @@ def execute_supervisor_context(
     consultation_id,
     as_of,
     allow_profile_save: bool = False,
+    on_profile_saved=None,
 ):
     """Execute the versioned Supervisor request using the unified agent."""
 
@@ -143,6 +144,7 @@ def execute_supervisor_context(
             existing["answer_observations"]
         ),
         **({"allow_profile_save": True} if allow_profile_save else {}),
+        **({"on_profile_saved": on_profile_saved} if on_profile_saved is not None else {}),
     )
 
     # 6. Validate the internal result.
@@ -184,6 +186,7 @@ def bind_supervisor_context_port(
     consultation_id,
     as_of,
     allow_profile_save: bool = False,
+    on_profile_saved=None,
 ):
     """Bind the versioned Supervisor context port."""
 
@@ -218,6 +221,7 @@ def bind_supervisor_context_port(
             consultation_id=consultation_id,
             as_of=as_of,
             allow_profile_save=allow_profile_save,
+            on_profile_saved=on_profile_saved,
         )
 
         return convert_prepare_response(execution)

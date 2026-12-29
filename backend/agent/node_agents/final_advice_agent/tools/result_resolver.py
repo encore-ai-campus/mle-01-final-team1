@@ -499,6 +499,21 @@ def resolve_state(state: Mapping[str, Any], *, general=False):
     if confirmed and not general:
         resolved.intent['confirmed_inputs'] = confirmed
     gate = obj(obj(state.get('workflow_report')).get('template_gate'))
+    # A native single-scope recommendation has one current contribution, not
+    # every amount mentioned in its original question. Do not infer a profile
+    # fact or flatten independent template / scenario amounts.
+    if not general and not scenarios:
+        from agent.consultation.amounts import parse_money
+        from agent.consultation.template_inputs import record_for
+        context = obj(state.get('consultation_context'))
+        selected = {item for item in rows(gate.get('continuity_template_ids')) if isinstance(item, str)}
+        if isinstance(gate.get('template_id'), str):
+            selected.add(gate['template_id'])
+        fact = obj(obj(context.get('facts')).get('monthly_contribution_krw'))
+        if (selected == {'saving_recommendation'} and record_for(context) is None
+                and fact.get('source') == 'user_reported' and text(fact.get('source_turn_id'))
+                and type(fact.get('value')) is int and parse_money(fact.get('quote')) == fact['value']):
+            resolved.current_monthly_contribution = fact['value']
     if not general and not scenarios and gate.get('decision') == 'direct' and gate.get('template_id') in (
         'product_lookup', 'policy_lookup', 'institution_products', 'product_search', 'policy_search',
         'product_facts_lookup', 'policy_facts_lookup', 'info_compare'

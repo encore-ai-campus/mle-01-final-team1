@@ -290,3 +290,31 @@ class InputMeaningTests(TestCase):
         self.assertNotIn('예상 순자산', advice['sections'][0]['body'])
         self.assertIn('계산 조건을 확인합니다.', advice['sections'][0]['body'])
         self.assertTrue(any(m['name'] == 'projected_net_worth_krw' for section in advice['sections'] for m in section.get('metrics', [])))
+
+def test_current_savings_input_does_not_publish_replaced_monthly_ref():
+    from ..tools.input_conditions import collect_input_conditions
+    from ..tools.result_resolver import Resolved
+
+    resolved = Resolved("월 30만원씩 저축하다가 20만원으로 바꿨어.", {}, [], None)
+    resolved.current_monthly_contribution = 200000
+    resolved.items["M0001"] = {
+        "kind": "M",
+        "payload": {"source_task_id": "principal", "source_run_id": "run_principal",
+                    "scenario_id": None, "evidence_ref": "calc:principal"},
+        "internal": {"alias": "principal", "tool": "calculate_savings_principal"},
+    }
+    resolved.accepted["principal"] = {
+        "run_id": "run_principal", "scenario_id": None,
+        "data": {"calculation_evidence": {"calc:principal": {
+            "result_alias": "principal", "tool": "calculate_savings_principal",
+            "inputs": {"monthly_contribution_krw": 200000, "term_months": 24},
+        }}},
+    }
+    contexts = [row["context"] for row in collect_input_conditions(resolved).values()]
+    assert not any("30만원" in row["literal"] for row in contexts)
+    assert any(row["field"] == "monthly_contribution_krw" and row["value"] == 200000
+               for row in contexts)
+    # Without a verified current amount, retain the original reference behavior.
+    del resolved.current_monthly_contribution
+    assert any("30만원" in row["context"]["literal"]
+               for row in collect_input_conditions(resolved).values())

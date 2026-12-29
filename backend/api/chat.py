@@ -279,6 +279,9 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                 profile_saved = (
                     body.confirmation_action == 'confirm' and session.input_confirmation.get('_profile_saved') is True
                 )
+                # Preserve this choice across retries and subsequent turns.
+                if body.confirmation_action == 'consult_only':
+                    session.profile_consult_only = True
                 # consult_only resumes the same original question without a DB write.
 
                 # 클라이언트 메시지 대신 서버에 보관된 원래 질문 사용
@@ -452,7 +455,8 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                         ports,
                         authenticated_user_id=user_id,
                         state=state,
-                        allow_profile_save=body.confirmation_action is None,
+                        allow_profile_save=(body.confirmation_action is None
+                                            and not getattr(session, 'profile_consult_only', False)),
                         profile_save_receipts=profile_save_receipts,
                     )
                     observation_kwargs={'observation':observation} if observation is not None else {}
@@ -577,8 +581,8 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     if body.confirmation_action in ('confirm', 'consult_only'):
                         session.input_confirmation = None
                 from agent.profile.explicit_registration import STATEMENT_FIELD
-                if (body.consultation_id and body.confirmation_action is None
-                        and not profile_save_receipts
+                if (body.confirmation_action is None
+                        and not getattr(session, 'profile_consult_only', False)
                         and envelope['status'] in {'completed', 'partial', 'waiting_for_user'}
                         and not profile_action
                         and not any(STATEMENT_FIELD in q.get('fields', []) for q in envelope['pending_input'])
@@ -593,6 +597,7 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                         proposal = offer_profile_save(
                             session, question, state, previous_continuation, read_current_profile,
                             partial_answers=partial, previous_partial_answers=previous_partial_answers,
+                            saved_fields={row['field'] for row in profile_save_receipts},
                         )
                         if proposal:
                             envelope['response']['profile_save'] = proposal

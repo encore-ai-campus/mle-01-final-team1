@@ -67,6 +67,8 @@ class ProfilePersistenceService:
         codebook: dict[str, Any] | None = None,
         allow_save: bool = False,
         read_session=None,
+        before_save=None,
+        on_saved=None,
     ) -> ProfilePersistenceResult:
         """Process one user turn using a single save snapshot."""
 
@@ -171,6 +173,10 @@ class ProfilePersistenceService:
             result["reason"] = "profile_snapshot_unavailable"
             return result
 
+        # Check the caller's verified consultation answers before any write.
+        if before_save is not None:
+            before_save(persistence)
+
         # 6. Persist using the exact validated snapshot.
         try:
             saved = (
@@ -189,6 +195,10 @@ class ProfilePersistenceService:
 
         result["status"] = saved["status"]
         result["save_result"] = saved
+
+        # Publish actual transaction receipts before any downstream context work.
+        if on_saved is not None:
+            on_saved(result)
 
         if read_session is not None and hasattr(read_session, "invalidate"):
             read_session.invalidate()

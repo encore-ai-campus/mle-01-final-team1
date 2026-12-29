@@ -306,3 +306,59 @@ def test_classification_failure_not_saved(service, db):
     assert read_row(db) is None
     assert audits(db) == []
 
+def _prepare_saving_context(service, **kwargs):
+    from agent.profile.context_service import run_prepare_context
+
+    return run_prepare_context(
+        {
+            "operation": "prepare_context",
+            "consultation_purpose": "저축 상담",
+            "information_requests": [{
+                "field": INCOME,
+                "scope": {"scope_type": "global"},
+                "requirement": "required",
+            }],
+            "memory_policy": "none",
+        },
+        user_text="세후 월급은 300만원입니다.",
+        turn_id="integration-turn-1",
+        consultation_id="consultation-1",
+        authenticated_user_id=service.user_id,
+        persistence_service=service,
+        classification_model=classify_all,
+        memory_service=Mock(),
+        as_of=AS_OF,
+        allow_profile_save=True,
+        **kwargs,
+    )
+
+
+def test_context_conflict_is_rejected_before_profile_write(service, db):
+    seed(db, version=2, monthly_net_income_krw=2500000)
+    answer = {
+        "field": INCOME,
+        "scope": {"scope_type": "global"},
+        "status": "available",
+        "value": 2800000,
+        "source": "user_input",
+        "source_ref": "question-1",
+    }
+    with pytest.raises(ValueError, match="Conflict with validated user answer"):
+        _prepare_saving_context(service, answer_observations=[answer])
+    assert read_row(db)["monthly_net_income_krw"] == 2500000
+    assert read_row(db)["version"] == 2
+    assert audits(db) == []
+
+
+def test_committed_receipt_survives_later_context_failure(service, db, monkeypatch):
+    from agent.profile import context_service
+
+    receipts = []
+    monkeypatch.setattr(context_service, "prepare_context", Mock(side_effect=RuntimeError("context failed")))
+    with pytest.raises(RuntimeError, match="context failed"):
+        _prepare_saving_context(service, on_profile_saved=receipts.extend)
+    assert read_row(db)["monthly_net_income_krw"] == 3000000
+    assert len(audits(db)) == 1
+    assert len(receipts) == 1
+    assert receipts[0]["field"] == INCOME
+    assert receipts[0]["source_ref"].startswith("auto_profile_")
