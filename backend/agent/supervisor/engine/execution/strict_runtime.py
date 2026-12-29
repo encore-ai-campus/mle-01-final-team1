@@ -6,7 +6,7 @@ Unsupported protected paths are stopped rather than translated into new work.
 from copy import deepcopy
 import re
 
-from agent.supervisor.engine.contracts import SupervisorContractError, validate_decision
+from agent.supervisor.engine.contracts import SupervisorContractError, SupervisorScopeError, validate_decision
 from agent.supervisor.engine.state import copy_main_source, create_working_state
 from agent.supervisor.services.memory import latest_user_text
 from agent.supervisor.services.profile_fields import FIELDS, validate_profile
@@ -273,6 +273,10 @@ def initial(supervisor, main_state):
     if chosen is None:
         raise SupervisorContractError('STRICT_DECISION_UNAVAILABLE')
     supervisor.semantic_selection = chosen
+    if chosen.route.kind == 'out_of_scope':
+        raise SupervisorScopeError('SUPERVISOR_OUT_OF_SCOPE')
+    if chosen.route.kind == 'adaptive':
+        raise SupervisorScopeError('SUPERVISOR_NO_SUPPORTED_TEMPLATE')
     if chosen.route.kind in {'clarify', 'resolve_reference'}:
         return clarify(supervisor, source)
     if (has_historical_reference(question) and not chosen.active_context and not chosen.route.memory_opt_out

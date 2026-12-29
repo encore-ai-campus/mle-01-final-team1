@@ -18,6 +18,7 @@ from agent.graph.observability import observe_node
 from agent.consultation.requirements import (delivery_manifest, input_state, project_reported_profile, normalize_followup_field)
 from agent.graph.state import MainState, RESET_OUTBOX
 from agent.supervisor.contracts import SupervisorContractError, execution_waves, validate_intent_scenarios
+from agent.supervisor.engine.contracts import SUPERVISOR_SCOPE_MESSAGES, SupervisorScopeError
 from agent.supervisor.candidate_budget import SEARCH_AGENTS, validate_candidate_limits, search_agent_input
 from agent.supervisor.tools.profile_fields import build_profile_view, merge_goals, PROFILE_FIELD_SETS
 from agent.supervisor.graph import build_main_supervisor_node
@@ -328,6 +329,8 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
                 report["supervisor_error_code"] = code
             if report.get("replans") and state.get("execution_plan"):
                 return Command(update={"workflow_report": report}, goto=first_advice_stage)
+            if isinstance(exc, SupervisorScopeError) and code in SUPERVISOR_SCOPE_MESSAGES:
+                report["supervisor_scope_code"] = code
             return Command(update={"workflow_report": report, "phase": "failed", "final_advice": None}, goto="renderer")
         report = record_stage(state, "supervisor", "completed")
         report["supervisor_route"] = command.goto
@@ -819,8 +822,15 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         if waiting: report['response']=_questions_response(state)
         else:
             # No invented final advice; ensure even an explicit failed response has text.
-            report['response']={'schema_version':'consultation.v1','answer':'상담 요청을 처리하는 중 필요한 결과를 검증하지 못했습니다. 확인되지 않은 금융 수치는 제공하지 않습니다. 새 상담에서 질문을 다시 시도해 주세요.',
-                                'questions':[],'candidate_cards':[],'comparisons':[],'dashboard':None}
+            notice = SUPERVISOR_SCOPE_MESSAGES.get(prior.get('supervisor_scope_code'))
+            if notice:
+                report['message'] = notice
+            report['response'] = {
+                'schema_version': 'consultation.v1',
+                'answer': notice or ('상담 요청을 처리하는 중 필요한 결과를 검증하지 못했습니다. '
+                                     '확인되지 않은 금융 수치는 제공하지 않습니다. 새 상담에서 질문을 다시 시도해 주세요.'),
+                'questions': [], 'candidate_cards': [], 'comparisons': [], 'dashboard': None,
+            }
         return {"phase":"waiting_for_user" if waiting else "failed","final_advice":None,"workflow_report":report}
 
     def _task_diagnostics(state,report):

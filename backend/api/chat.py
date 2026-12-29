@@ -25,6 +25,7 @@ from agent.nodes.output_guard import (
 from agent.supervisor.tools.integration import bind_authenticated_ports
 from agent.supervisor.services.chat_context import bind_chat_context
 from agent.supervisor.runtime import as_jsonable
+from agent.supervisor.engine.contracts import SUPERVISOR_SCOPE_MESSAGES
 from agent.consultation.context import canonical, field_info
 from agent.consultation.requirements import clarification_origin
 from agent.consultation.branch_answers import branch_labels
@@ -42,6 +43,7 @@ from api.input_confirmation import build_input_confirmation
 router=APIRouter(prefix='/api/chat',tags=['chat']);logger=logging.getLogger(__name__)
 INCOME_FIELDS={'monthly_net_income_krw','annual_gross_income_krw'}
 _GUARDRAIL_MESSAGES = {
+    **SUPERVISOR_SCOPE_MESSAGES,
     'UNSUPPORTED_LOAN_SEARCH': (
         '현재 대출 상품 조회는 전세자금대출을 지원해요. 전세대출 상품이나 조건을 물어보실 수 있어요.'
     ),
@@ -152,6 +154,10 @@ def _changes(result,key):
 
 def response_envelope(result,budget,*,guardrail_code=None):
     report=result.get('workflow_report') or {};status=report.get('status');response=report.get('response');advice=result.get('final_advice');execution=budget.report();error_code=None
+    scope_code = report.get('supervisor_scope_code')
+    if (guardrail_code is None and status == 'failed' and scope_code in SUPERVISOR_SCOPE_MESSAGES
+            and isinstance(response, dict) and response.get('answer') == SUPERVISOR_SCOPE_MESSAGES[scope_code]):
+        guardrail_code = scope_code
     if guardrail_code is not None:
         status = 'failed'
         error_code = guardrail_code
