@@ -80,6 +80,27 @@ def amount_patterns(amount):
     return [rf'(?<![\d.억만]){form}(?!\d)' for form in forms]
 
 
+def superseded_monthly_claims(answer, amounts):
+    """Find replaced amounts asserted as current monthly savings conditions."""
+    from agent.consultation.amounts import MONEY, parse_money
+    monthly = re.compile(
+        rf'(?:매달|매월|한\s*달에|월\s*(?:납입액|저축액|예산|가용\s*예산)?)'
+        rf'\s*(?:은|는|이|가|:|기준으로)?\s*(?P<amount>{MONEY})'
+    )
+    historical = re.compile(r'(?:이전|종전|당초|원래|기존|변경\s*전|정정\s*전|취소한|포기한)\s*$')
+    historical_tail = re.compile(r'\s*(?:씩)?\s*(?:에서|말고|이\s*아니라|가\s*아니라|대신)')
+    result = []
+    for clause in re.split(r'(?<!\d)\.|\.(?!\d)|[!?;\n。]', answer):
+        for match in monthly.finditer(clause):
+            value = parse_money(match['amount'])
+            if value not in amounts:
+                continue
+            if historical.search(clause[:match.start()]) or historical_tail.match(clause[match.end():]):
+                continue
+            result.append(value)
+    return list(dict.fromkeys(result))
+
+
 def validate_case(case):
     """Reject misspelled/empty oracle rules instead of silently passing a case."""
     inp, exp = case['input'], case['expected']
@@ -98,7 +119,7 @@ def validate_case(case):
             'dependencies', 'branch_ids', 'metrics', 'question_fields', 'no_question_fields', 'profile_calls',
             'facts_agents', 'candidate_agents', 'fault_required', 'same_consultation', 'no_reclassification', 'min_distinct_tasks',
             'templates', 'resolved_inputs', 'agent_inputs', 'answer_amounts', 'answer_mentions', 'answer_fact_groups', 'registration', 'comparison_metric', 'confirmed_term',
-            'exclusive_inputs', 'unresolved_fields'}
+            'exclusive_inputs', 'unresolved_fields', 'superseded_monthly_amounts'}
     for step, rule in zip(steps, rules):
         if not isinstance(step, dict) or set(step) - {'message', 'answers'} or not isinstance(step.get('message'), str) or not step['message'].strip():
             raise ValueError('GRAPH_E2E_STEP')
@@ -147,6 +168,13 @@ def validate_case(case):
             raise ValueError('GRAPH_E2E_AGENT_INPUT_RULE')
         if any(type(n) is not int or n <= 0 for n in rule.get('answer_amounts', [])):
             raise ValueError('GRAPH_E2E_ANSWER_AMOUNT_RULE')
+        if 'superseded_monthly_amounts' in rule:
+            old = rule['superseded_monthly_amounts']
+            current = exclusive.get('monthly_contribution_krw')
+            if (not isinstance(old, list) or not old
+                    or any(type(n) is not int or n <= 0 for n in old)
+                    or current is None or current in old):
+                raise ValueError('GRAPH_E2E_SUPERSEDED_MONTHLY_RULE')
         if any(not isinstance(m, list) or not m or any(not isinstance(t, str) or not t for t in m) for m in rule.get('answer_mentions', [])):
             raise ValueError('GRAPH_E2E_ANSWER_MENTION_RULE')
         if 'answer_fact_groups' in rule and (not isinstance(rule['answer_fact_groups'], list) or not rule['answer_fact_groups']):
@@ -517,6 +545,9 @@ def grade_turn(turn, rule, previous=None):
     answer = response.get('answer') if isinstance(response.get('answer'), str) else ''
     for i, amount in enumerate(rule.get('answer_amounts', [])):
         add(f'answer_amount_{i+1}', matches_any(answer, amount_patterns(amount)), amount)
+    if 'superseded_monthly_amounts' in rule:
+        stale = superseded_monthly_claims(answer, rule['superseded_monthly_amounts'])
+        add('no_superseded_monthly_claim', bool(answer) and not stale, [], stale)
     for i, words in enumerate(rule.get('answer_mentions', [])):
         mentioned = matches_any(answer, [re.escape(re.sub(r'\s+', '', w)) for w in words])
         add(f'answer_mention_{i+1}', mentioned, words)

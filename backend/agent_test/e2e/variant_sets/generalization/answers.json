@@ -502,7 +502,10 @@
           "exclusive_inputs": {
             "monthly_contribution_krw": 200000,
             "term_months": 24
-          }
+          },
+          "superseded_monthly_amounts": [
+            300000
+          ]
         }
       ]
     }
@@ -587,7 +590,10 @@
           "exclusive_inputs": {
             "monthly_contribution_krw": 200000,
             "term_months": 24
-          }
+          },
+          "superseded_monthly_amounts": [
+            300000
+          ]
         }
       ]
     }
@@ -672,7 +678,10 @@
           "exclusive_inputs": {
             "monthly_contribution_krw": 200000,
             "term_months": 24
-          }
+          },
+          "superseded_monthly_amounts": [
+            300000
+          ]
         }
       ]
     }
@@ -1060,7 +1069,10 @@
           "exclusive_inputs": {
             "monthly_contribution_krw": 270000,
             "term_months": 24
-          }
+          },
+          "superseded_monthly_amounts": [
+            420000
+          ]
         }
       ]
     }

@@ -362,6 +362,15 @@ def make_context(resolved, comparison):
     if context['intent'].get('purpose') == resolved.question:
         context['intent'] = {key: value for key, value in context['intent'].items() if key != 'purpose'}
     context['input_conditions'] = input_context_view(resolved)
+    current = getattr(resolved, 'current_monthly_contribution', None)
+    if current is not None:
+        from .input_conditions import input_catalog
+        verified = [(key, item['context'].get('value')) for key, item in input_catalog(resolved).items()
+                    if item['context'].get('source') == 'calculation_input'
+                    and item['context'].get('field') == 'monthly_contribution_krw'
+                    and item['context'].get('calculation_tool') == 'calculate_savings_principal']
+        if verified and all(value == current for _, value in verified):
+            context['current_monthly_input_refs'] = [key for key, _ in verified]
     if server_orders_policy_benefits(resolved):
         context['policy_amount_order'] = 'server_verified_groups'
     # Fail clearly instead of silently dropping relevant evidence. Schedules never enter this context.

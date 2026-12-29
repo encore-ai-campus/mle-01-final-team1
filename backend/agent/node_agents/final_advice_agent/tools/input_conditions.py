@@ -101,41 +101,6 @@ def collect_input_conditions(resolved):
         }}
         return key
 
-    question = resolved.question or ''
-    for match in _QUESTION_SPAN.finditer(question):
-        if len(catalog) >= 12:  # reserve space for native scenario/calculation refs
-            break
-        role = match.lastgroup
-        phrase = match.group().strip()
-        value = period_months(phrase) if role == 'period' else None
-        # Preserve the original wording, but qualify it as a question condition,
-        # not independently established age, market rate, or calculated result.
-        if role == 'age' and int(re.search(r'\d+', phrase).group()) > 150:
-            continue
-        if role == 'period' and (value is None or not 0 < value <= 1200):
-            continue
-        if role == 'money':
-            if re.match(r'(?:월\s*|매달|매월)', phrase):
-                field = 'question_monthly_amount'
-            else:
-                field = 'question_money'
-        else:
-            field = None
-        add('user_question', role, phrase, '질문에서 제시한 ' + phrase, value=value, field=field)
-
-    scenario_labels = {}
-    for scenario in resolved.scenarios:
-        sid, label = scenario['id'], scenario.get('label')
-        if _label_ok(label):
-            scenario_labels[sid] = label
-            add('scenario', 'scenario_label', label, '시나리오 ' + label, sid=sid)
-        horizon = scenario.get('horizon_months')
-        formatted = _format(horizon, 'month')
-        if formatted:
-            prefix = '시나리오 ' + scenario_labels[sid] + '의 ' if sid in scenario_labels else '시나리오 '
-            add('scenario', 'period', formatted, prefix + '비교 기간 ' + formatted,
-                sid=sid, field='horizon_months', value=horizon)
-
     # A surviving M establishes the exact accepted calculation identity. Read
     # only its bound evidence record; never use unrelated raw calculations.
     records = {}
@@ -159,6 +124,56 @@ def collect_input_conditions(resolved):
             continue
         if isinstance(record.get('inputs'), dict):
             records[scope] = record['inputs']
+    current_monthly = getattr(resolved, 'current_monthly_contribution', None)
+    # Require a surviving, source-bound principal calculation to agree.
+    monthly_values = {inputs.get('monthly_contribution_krw')
+                      for scope, inputs in records.items()
+                      if scope[4] == 'calculate_savings_principal'
+                      and type(inputs.get('monthly_contribution_krw')) is int}
+    if current_monthly is None or monthly_values != {current_monthly}:
+        current_monthly = None
+
+    question = resolved.question or ''
+    for match in _QUESTION_SPAN.finditer(question):
+        if len(catalog) >= 12:  # reserve space for native scenario/calculation refs
+            break
+        role = match.lastgroup
+        phrase = match.group().strip()
+        value = period_months(phrase) if role == 'period' else None
+        # Preserve the original wording, but qualify it as a question condition,
+        # not independently established age, market rate, or calculated result.
+        if role == 'age' and int(re.search(r'\d+', phrase).group()) > 150:
+            continue
+        if role == 'period' and (value is None or not 0 < value <= 1200):
+            continue
+        if role == 'money':
+            if re.match(r'(?:월\s*|매달|매월)', phrase):
+                field = 'question_monthly_amount'
+                if current_monthly is not None and not re.match(r'월\s*상환액', phrase):
+                    from agent.consultation.amounts import MONEY, parse_money
+                    amount = re.search(MONEY, phrase)
+                    if amount and parse_money(amount.group()) != current_monthly:
+                        # Historical or replaced amounts must not become current input refs.
+                        continue
+            else:
+                field = 'question_money'
+        else:
+            field = None
+        add('user_question', role, phrase, '질문에서 제시한 ' + phrase, value=value, field=field)
+
+    scenario_labels = {}
+    for scenario in resolved.scenarios:
+        sid, label = scenario['id'], scenario.get('label')
+        if _label_ok(label):
+            scenario_labels[sid] = label
+            add('scenario', 'scenario_label', label, '시나리오 ' + label, sid=sid)
+        horizon = scenario.get('horizon_months')
+        formatted = _format(horizon, 'month')
+        if formatted:
+            prefix = '시나리오 ' + scenario_labels[sid] + '의 ' if sid in scenario_labels else '시나리오 '
+            add('scenario', 'period', formatted, prefix + '비교 기간 ' + formatted,
+                sid=sid, field='horizon_months', value=horizon)
+
     for scope, value in fair_fields(((key, key[4], inputs) for key, inputs in records.items()), _FIELDS):
         if len(catalog) >= MAX_INPUT_REFS:
             break
