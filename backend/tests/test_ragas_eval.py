@@ -341,10 +341,10 @@ def test_compare_groups_runs_by_mode_and_domain():
     table = ragas_eval.compare_summaries([
         _summary('hybrid', 'policy', 0.6, 1.0), _summary('hybrid', 'policy', 0.4, 0.0),
         _summary('graph', 'policy', 0.3, 0.5), _summary('vector', 'product', 0.2, 0.0)])
-    assert table['policy']['hybrid']['faithfulness'] == (0.5, 2)
-    assert table['policy']['hybrid']['task_success_basic'] == (0.5, 2)
-    assert set(table['policy']) == {'hybrid', 'graph'} and set(table['product']) == {'vector'}
-    assert table['policy']['graph']['latency_p50_seconds'] == (None, 0)
+    assert table['policy']['hybrid/K10']['faithfulness'] == (0.5, 2)
+    assert table['policy']['hybrid/K10']['task_success_basic'] == (0.5, 2)
+    assert list(table['policy']) == ['hybrid/K10', 'graph/K10'] and set(table['product']) == {'vector/K10'}
+    assert table['policy']['graph/K10']['latency_p50_seconds'] == (None, 0)
 
 
 def test_attach_collection_fills_latency_and_usage_into_saved_scores():
@@ -354,3 +354,72 @@ def test_attach_collection_fills_latency_and_usage_into_saved_scores():
     ragas_eval.attach_collection(runs, collected)
     assert runs[0][0]['elapsed_seconds'] == 12.5 and runs[0][0]['usage'] == {'observed_tokens': 9}
     assert runs[0][1]['elapsed_seconds'] == 5
+
+
+# ---------------------------------------------------------------- Top-K and reranking
+
+def test_compare_separates_top_k_and_rerank_settings():
+    runs = [_summary('hybrid', 'policy', 0.5, 1.0), _summary('hybrid', 'policy', 0.3, 0.0)]
+    runs[1]['meta'].update(top_k=20)
+    runs.append(_summary('hybrid', 'policy', 0.1, 0.0))
+    runs[2]['meta'].update(top_k=10, rerank=False)
+    runs.append(_summary('hybrid', 'policy', 0.2, 0.0))
+    runs[3]['meta'].update(top_k=5)
+    table = ragas_eval.compare_summaries(runs)
+    assert list(table['policy']) == ['hybrid/K5', 'hybrid/K10', 'hybrid/K10/no-rerank', 'hybrid/K20']
+    assert table['policy']['hybrid/K10']['faithfulness'] == (0.5, 1)  # older run = production settings
+
+
+def test_review_pool_sets_max_pool_only_inside_the_block():
+    from agent.node_agents.search import engine
+    before = engine.MAX_POOL
+    with ragas_eval.review_pool(20):
+        assert engine.MAX_POOL == 20
+    assert engine.MAX_POOL == before
+    with pytest.raises(ValueError):
+        with ragas_eval.review_pool(0):
+            pass
+
+
+def _hit(sid, status='eligible'):
+    return {'source_id': sid, 'eligibility': {'status': status}}
+
+
+def test_passthrough_keeps_search_order_skips_ineligible_and_respects_limit():
+    context = {'candidate_limit': 2, 'hits': [_hit('A'), _hit('B', 'ineligible'), _hit('C', 'needs_check'), _hit('D')]}
+    decision = ragas_eval.passthrough_decision(context)
+    assert decision['mode'] == 'recommendations' and decision['needed_fields'] == []
+    assert [x['source_id'] for x in decision['selected']] == ['A', 'C']
+    assert all(x['reason'] and x['review_checks'] == [] for x in decision['selected'])
+    empty = ragas_eval.passthrough_decision({'candidate_limit': 3, 'hits': [_hit('B', 'ineligible')]})
+    assert empty == {'mode': 'no_match', 'selected': [], 'needed_fields': []}
+
+
+def test_passthrough_decision_passes_the_engine_contract():
+    from agent.node_agents.search.engine import _validate_decision
+    hits = {sid: {**_hit(sid), 'evidence_refs': []} for sid in ('A', 'C')}
+    decision = ragas_eval.passthrough_decision({'candidate_limit': 3, 'hits': list(hits.values())})
+    mode, selected, needed, dropped = _validate_decision(decision, hits, 3, 'policy', {})
+    assert mode == 'recommendations' and [x['source_id'] for x in selected] == ['A', 'C'] and dropped == 0
+
+
+def test_review_wrapper_logs_every_review_and_skips_llm_when_rerank_off():
+    calls, log = [], []
+
+    def selector(context):
+        calls.append(context)
+        return 'llm decision'
+    context = {'domain': 'product', 'candidate_limit': 1, 'hits': [_hit('A'), _hit('B')]}
+    assert ragas_eval.review_wrapper(selector, log, rerank=True)(context) == 'llm decision'
+    off = ragas_eval.review_wrapper(selector, log, rerank=False)(context)
+    assert len(calls) == 1 and [x['source_id'] for x in off['selected']] == ['A']
+    assert log == [{'domain': 'product', 'reviewed': 2, 'candidate_limit': 1}] * 2
+
+
+def test_review_cut_and_review_statistics():
+    records = [{'output': {'warnings': ['X']}}, {'output': {'warnings': ['REVIEW_POOL_TRIMMED_FOR_SIZE']}}]
+    assert ragas_eval.review_cut(records) and not ragas_eval.review_cut([{'output': None}])
+    rows = [{**_row('S1', False, {}), 'reviews': [{'reviewed': 10}, {'reviewed': 6}], 'review_cut': True},
+            {**_row('S2', False, {}), 'reviews': [], 'review_cut': False}]
+    ops = ragas_eval.operations(rows)
+    assert ops['reviewed_hits_mean'] == 8 and ops['review_cut_samples'] == 1
