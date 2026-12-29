@@ -265,7 +265,8 @@ def source_issues(wires):
             owners = [o['quote'] for o in rows(req.get('objectives'))
                       if o.get('scope') == scope and o.get('quote') and o['quote'] in text]
             if (row.get('source_ref') != req.get('turn_id') or parser(quote) != row.get('value')
-                    or len(owners) > 1 or not scoped_numeric_span(text, quote, owners[0] if owners else None)):
+                    or len(owners) > 1 or not scoped_numeric_span(
+                        text, quote, owners[0] if owners else None, selected=row.get('source_span'))):
                 issues.append((scope, field))
     return issues
 

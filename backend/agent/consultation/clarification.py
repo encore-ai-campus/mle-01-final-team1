@@ -9,7 +9,7 @@ from urllib.request import Request, urlopen
 
 from .field_labels import choice_code
 from .savings_terms import bounded_reply, minimum_months, savings_scope
-from .amounts import DURATION, MONEY, complete_numeric_span, nonmonthly_amount, parse_money, parse_monthly_savings_shorthand, parse_months
+from .amounts import DURATION, MONEY, complete_numeric_span, nonmonthly_amount, numeric_atoms, parse_money, parse_monthly_savings_shorthand, parse_months
 
 STRUCTURED_MESSAGE = '추가 질문에 대한 답변입니다.'
 SYNTHETIC = {STRUCTURED_MESSAGE, '추가 질문에 답변했습니다.', '추가 답변'}
@@ -203,11 +203,21 @@ def validate_model_quotes(raw, question, allowed):
     conflicts = set()
     from agent.profile.numeric_uncertainty import uncertain_spans
     uncertain = list(uncertain_spans(question))
+    atoms = numeric_atoms(question)
     for row in raw['answers']:
         if not isinstance(row, dict) or set(row) != {'question_id', 'field', 'quote'} or any(not isinstance(v, str) for v in row.values()):
             continue
         ref = (row['question_id'], row['field']); quote = row['quote'].strip()
-        if ref not in allowed or not quote or len(quote) > 500 or quote not in question:
+        if ref not in allowed or not quote or len(quote) > 500:
+            continue
+        if quote not in question and (parse_money(quote) is not None or parse_months(quote) is not None):
+            # Restore the original spacing only for one complete typed atom.
+            compact = ''.join(quote.split())
+            matches = [question[a:b] for a, b in atoms if ''.join(question[a:b].split()) == compact]
+            if len(matches) != 1 or len(matches[0]) > 500:
+                continue
+            quote = matches[0]
+        if quote not in question:
             continue
         # Reject truncated numeric matches (e.g. 00만원 from 700만원).
         if re.search(r'\d', quote) or parse_money(quote) is not None or parse_months(quote) is not None:
@@ -215,7 +225,7 @@ def validate_model_quotes(raw, question, allowed):
                 continue
             start = question.index(quote)
             end = start + len(quote)
-            if not complete_numeric_span(question, start, end):
+            if not complete_numeric_span(question, start, end, atoms=atoms):
                 continue
             if any(start < b and a < end for a, b, _ in uncertain):
                 continue

@@ -163,6 +163,7 @@ def saving_request(text):
 
 
 @pytest.mark.parametrize("text,old,current,expected", [
+    ("기존 월 30만원에서 20만원으로 바꿨어", "30만원", "20만원", 200000),
     ("월 30만원씩 저축하다가 20만원으로 바꿨어. 적금 추천", "30만원", "20만원", 200000),
     ("매달 35만원씩 저축하는 건 부담돼서 18만원만 넣고 싶어", "35만원", "18만원", 180000),
     ("매월 42만원씩 저축하려다 2만원으로 줄였어", "42만원", "2만원", 20000),
@@ -304,3 +305,62 @@ def test_change_review_is_directional():
 
     assert values(review("20만원", "30만원")) == {(SAVING, "monthly_contribution_krw"): 200000}
     assert not review("30만원", "20만원")
+
+
+@pytest.mark.parametrize("choice", ["current", "historical", "unknown", "omitted"])
+def test_repeated_literal_requires_server_occurrence(choice):
+    text = "기존 월 25만원 유지하고 새 적금 월 25만원"
+    req = saving_request(text)
+    request, _ = build_scoped_request(req, [])
+    slot, = request["slots"]
+    old, current = slot["occurrences"]
+    row = {"id": slot["id"], "quote": "25만원"}
+    if choice != "omitted":
+        row["evidence_id"] = {"current": current["id"], "historical": old["id"], "unknown": "0:1"}[choice]
+    spans = {}
+    rows = supplement_scoped_information(req, [], source_spans=spans,
+                                         model=Mock(return_value={"assignments": [row]}))
+    if choice == "current":
+        assert rows[0]["value"] == 250000
+        start, end = next(iter(spans.values()))
+        assert start == text.rindex("25만원") and text[start:end] == "25만원"
+    else:
+        assert not rows and not spans
+
+
+@pytest.mark.parametrize("text", ["매달25만원2년", "2년25만원씩", "25 만 원 씩 24 개 월", "2 년 동안 25 만 원 씩"])
+def test_adjacent_units_do_not_hide_a_sibling(text):
+    req = saving_request(text)
+    literal = extract_scoped_consultation_information(req)
+    def select(request):
+        return {"assignments": [{"id": s["id"], "quote": s["expressions"][0]} for s in request["slots"]]}
+    rows = literal + supplement_scoped_information(req, literal, model=select)
+    assert values(rows) == {(SAVING, "monthly_contribution_krw"): 250000, (SAVING, "term_months"): 24}
+
+
+def test_word_order_and_spacing_matrix():
+    """Same facts across permutations. A replay selects only server-listed expressions."""
+    from itertools import product
+    from agent.profile.scoped_extraction import resolve_scoped_inputs
+
+    existing = {"prior_observations": [], "answer_observations": []}
+    variants = product(["월", "매 달", "한 달에"], ["25만원", "25 만 원"],
+                       ["2년", "24 개 월"], ["", " ", ", "], [False, True])
+    for cadence, amount, term, separator, reverse in variants:
+        parts = [cadence + amount + "씩", term]
+        text = separator.join(parts[::-1] if reverse else parts) + " 적금 추천"
+        model = Mock(side_effect=lambda request: {"assignments": [
+            {"id": slot["id"], "quote": slot["expressions"][0]}
+            for slot in reversed(request["slots"])
+        ]})
+        rows = resolve_scoped_inputs(saving_request(text), existing, model=model)
+        assert model.call_count <= 1
+        assert values(rows) == {(SAVING, "monthly_contribution_krw"): 250000,
+                                (SAVING, "term_months"): 24}, text
+        assert all(row["quote"] in text for row in rows)
+
+
+def test_unrelated_approximate_income_does_not_veto_the_next_contribution():
+    req = saving_request("월급은 약 300만원인데 매달 20만원 저축")
+    rows = supplement_scoped_information(req, [], model=answer("20만원"))
+    assert values(rows) == {(SAVING, "monthly_contribution_krw"): 200000}

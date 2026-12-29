@@ -76,6 +76,36 @@ def period_months(phrase):
     return int(match.group(1)) * (12 if match.group(2) == '년' else 1) if match else None
 
 
+def _scoped_conditions(resolved, records, add, catalog):
+    """Publish only verified, task-owned user inputs. Calculations retain their own refs."""
+    from agent.consultation.amounts import parse_money, parse_months
+    from agent.supervisor.node_planning.registry import REGISTRY
+
+    for owner, facts in sorted(resolved.scoped_inputs.items()):
+        template = REGISTRY.get(owner.removeprefix('template:'))
+        if not template:
+            continue
+        for requirement in template.requirements:
+            field = requirement.field
+            fact = facts.get(field)
+            if (requirement.kind not in ('money', 'months') or not isinstance(fact, dict)
+                    or fact.get('source') != 'user_reported' or not fact.get('source_turn_id')):
+                continue
+            quote, value = fact.get('quote'), fact.get('value')
+            parser = parse_money if requirement.kind == 'money' else parse_months
+            if type(value) is not int or parser(quote) != value:
+                continue
+            if any(inputs[field] != value for scope, inputs in records.items()
+                   if resolved.task_owners.get(scope[0]) == owner and field in inputs):
+                continue
+            role = 'money' if requirement.kind == 'money' else 'period'
+            phrase = requirement.label + ' ' + quote
+            key = add('user_question', role, phrase, template.title + '의 ' + phrase,
+                      field=field, value=value, path=owner)
+            if key:
+                catalog[key]['internal']['owner'] = owner
+
+
 def collect_input_conditions(resolved):
     """Build stable typed I refs from question, native scenario and bound inputs."""
     if resolved.general:
@@ -139,10 +169,15 @@ def collect_input_conditions(resolved):
     question = resolved.question or ''
     uncertain = list(uncertain_spans(question))
     atoms = numeric_atoms(question)
+    scoped = getattr(resolved, 'scoped_inputs', None) is not None
+    if scoped:
+        _scoped_conditions(resolved, records, add, catalog)
     for match in _QUESTION_SPAN.finditer(question):
         if len(catalog) >= 12:  # reserve space for native scenario/calculation refs
             break
         role = match.lastgroup
+        if scoped and role in ('money', 'period'):
+            continue
         if role in ('period', 'money') and (
             not complete_numeric_span(question, *match.span(), atoms=atoms)
             or any(a < match.end() and match.start() < b for a, b, _ in uncertain)
@@ -222,7 +257,8 @@ def collect_input_conditions(resolved):
                         if isinstance(identity, str) and identity:
                             item['internal']['position_identity'] = position_ids.setdefault(identity, len(position_ids) + 1)
                         break
-    augment_request_money(resolved, catalog, add)
+    if not scoped:
+        augment_request_money(resolved, catalog, add)
     return catalog
 
 
@@ -854,6 +890,10 @@ def validate_input_usage(resolved, value, *, field):
         c, p = condition['context'], result['payload']
         wrong_branch = (c['scenario_id'] is not None and p.get('scenario_id') is not None
                         and c['scenario_id'] != p['scenario_id'])
+        owner = condition['internal'].get('owner')
+        if owner and resolved.task_owners.get(p.get('source_task_id')) != owner:
+            raise AdviceContractError('INPUT_SCOPE_MISMATCH', details={
+                'field': field, 'reason': 'input_template_mismatch', 'reference': match.group(1)})
         wrong_period = False
         if c['role'] == 'period' and c['value'] is not None:
             own = period_ref(resolved, match.group(2))

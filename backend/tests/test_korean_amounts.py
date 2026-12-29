@@ -38,6 +38,10 @@ class KoreanAmountTests(unittest.TestCase):
                             ('월 20~30만원', '30만원'), ('월 약 20만원', '20만원')]:
             self.assertEqual(read(text, quote), {})
         self.assertEqual(read('월 20만원, 기간은 3년 이상', '20만원'), {ref: (200000, '20만원')})
+        self.assertEqual(read('적금에 매 달 20 만 원씩', '20만원'), {ref: (200000, '20 만 원')})
+        self.assertEqual(read('20 만 원과 20만 원', '20만원'), {})
+        self.assertEqual(read('월 2 0 만 원', '20만원'), {})
+        self.assertEqual(read('격 주로 20 만 원', '20만원'), {})
 
     def test_every_intake_path_shares_the_parser(self):
         for module, money, months in ((intake, 'money', 'months'),

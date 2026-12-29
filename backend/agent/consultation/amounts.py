@@ -24,18 +24,21 @@ AMOUNT = rf'(?<![\d.,−－+-])(?<!\d[억천백십만])(?<!\d[억천백십만]\s
 # Compound first, so `1억 5천만 원` is never read as its `5천만 원` suffix.
 MONEY = rf'(?<![\d.,−－+-])(?<!\d[억천백십만])(?<!\d[억천백십만]\s)(?:{_NUMBER}\s*억\s*{_NUMBER}\s*{_SUB_UNIT}\s*원|{_NUMBER}(?:\s*{_UNIT})?\s*원)'
 # Compound first here too: `1년 6개월` is 18 months, never its `6개월` suffix.
-DURATION = r'(?<![\d.])(?:\d{1,2}\s*년\s*(?:\d{1,2}\s*(?:개월|달)|반(?![가-힣])|반(?=\s*(?:동안|짜리|만기|간|으로|이면|이|은|을)))|(?<!\d년)(?<!\d년\s)\d{1,3}\s*(?:개월|년|달))'
+DURATION = r'(?<![\d.])(?:\d{1,2}\s*년\s*(?:\d{1,2}\s*(?:개\s*월|달)|반(?![가-힣])|반(?=\s*(?:동안|짜리|만기|간|으로|이면|이|은|을)))|(?<!\d년)(?<!\d년\s)\d{1,3}\s*(?:개\s*월|년|달))'
 
 # Bare 월 is a cadence label only outside dates and durations.
-MONTHLY = r'(?:매달|매월|한\s*달에|(?<![\d개])월)'
-_OTHER_CADENCE = r'(?:매주|격주|매일|매년|분기마다|주마다|하루에|일주일에|한\s*주에|주당|격월)'
+MONTHLY = r'(?:매\s*달|매\s*월|한\s*달에|(?<![\d개])월)'
+_OTHER_CADENCE = r'(?:(?:매|격)\s*주|매\s*(?:일|년)|분기\s*마다|주\s*마다|하루에|일주일에|한\s*주에|주당|격\s*월)'
 
 
-def nonmonthly_amount(text, quote):
+def nonmonthly_amount(text, quote, *, span=None):
     """A distributive suffix (씩) does not override an explicit non-monthly period."""
     literal = re.escape(quote)
     # Do not cross another figure, an explicit monthly reset or a clause break.
     gap = rf'(?:(?!{MONTHLY}|{_OTHER_CADENCE})[^\d,.!?;\n]){{0,24}}'
+    if span is not None:
+        return bool(re.search(rf'{_OTHER_CADENCE}{gap}$', text[:span[0]])
+                    or re.match(rf'\s*(?:씩\s*)?{_OTHER_CADENCE}', text[span[1]:]))
     return bool(re.search(rf'{_OTHER_CADENCE}{gap}{literal}|{literal}\s*(?:씩\s*)?{_OTHER_CADENCE}', text))
 
 
@@ -49,7 +52,19 @@ def complete_numeric_span(text, start, end, *, atoms=None):
     left, right = text[:start], text[end:]
     if re.search(r'[\d−－+-]$|\d[.,]$|[−－+-]\s*$|\d\s*[억천백십만]\s*$', left):
         return False
-    if re.match(r'\d|[.,]\d', right):
+    if re.match(r'[.,]\d', right):
+        return False
+    if right[:1].isdigit():
+        # Adjacent, independently typed atoms ("2년25만원") still have a
+        # unit boundary. Never promote an incomplete run of digits.
+        if atoms is None:
+            atoms = numeric_atoms(text)
+        following = [text[a:b] for a, b in atoms if a == end]
+        if not any(b == end for _, b in atoms) or not any(
+            other.endswith('원') != text[start:end].endswith('원') for other in following
+        ):
+            return False
+    if re.search(r'\d\s+$', left) and text[start:start+1].isdigit():
         return False
     if re.search(r'\d{4}[-./]\d{1,2}[-./]$', left) or re.match(r'[-./]\d{1,2}[-./]\d', right):
         return False
@@ -60,7 +75,7 @@ def complete_numeric_span(text, start, end, *, atoms=None):
     return not any(a < start < b or a < end < b for a, b in atoms)
 
 
-def scoped_numeric_span(text, quote, objective=None):
+def scoped_numeric_span(text, quote, objective=None, *, selected=None):
     """Find one intact occurrence inside its owning objective, in turn coordinates."""
     start, end = 0, len(text)
     if objective:
@@ -73,6 +88,10 @@ def scoped_numeric_span(text, quote, objective=None):
     atoms = numeric_atoms(text)
     spans = [(a, b) for a, b in atoms if start <= a and b <= end and text[a:b] == quote
              and complete_numeric_span(text, a, b, atoms=atoms)]
+    if selected is not None:
+        if not isinstance(selected, list) or len(selected) != 2 or any(type(n) is not int for n in selected):
+            return None
+        return tuple(selected) if tuple(selected) in spans else None
     return spans[0] if len(spans) == 1 else None
 
 
@@ -192,7 +211,7 @@ def _number(raw: str) -> Decimal | None:
 _SINO = '일이삼사오육칠팔구'
 _SINO_NUMBER = rf'[{_SINO}십백천]{{1,7}}'
 WORD_MONEY = rf'(?<![가-힣\d.,]){_SINO_NUMBER}\s*만\s*원'
-WORD_DURATION = rf'(?<![가-힣\d.,]){_SINO_NUMBER}\s*(?:개월|년)'
+WORD_DURATION = rf'(?<![가-힣\d.,]){_SINO_NUMBER}\s*(?:개\s*월|년)'
 
 
 def _sino_integer(word):
@@ -244,6 +263,7 @@ def parse_months(text) -> int | None:
     """Months of one explicit period (`N개월`, `N달`, `N년`, `N년 M개월`, `N년 반`), or None."""
     if not isinstance(text, str):
         return None
+    text = re.sub(r'개\s+월', '개월', text)
     if re.fullmatch(WORD_DURATION, text.strip()):
         unit = '개월' if text.strip().endswith('개월') else '년'
         number = _sino_integer(text.strip().removesuffix(unit).strip())

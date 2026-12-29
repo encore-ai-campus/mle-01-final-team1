@@ -122,6 +122,8 @@ class Resolved:
         self.baseline_ref = baseline
         self.general = general
         self.info_template = None
+        self.task_owners = {}
+        self.scoped_inputs = None
         self.items = {}
         self.accepted = {}
         self.blocked = {}
@@ -556,6 +558,21 @@ def resolve_state(state: Mapping[str, Any], *, general=False):
     _exclude_candidate_disclosure_gaps(resolved,tasks,results)
     if not resolved.accepted:
         return resolved
+    from agent.consultation.template_inputs import record_for
+    record = record_for(obj(state.get('consultation_context')))
+    if record is not None:
+        # An unbound or stale task must never fall back to the entire question.
+        resolved.scoped_inputs = {}
+        if text(state.get('consultation_id')) and record.get('consultation_id') == state['consultation_id']:
+            for tid in resolved.accepted:
+                task = by_id[tid]
+                bindings = obj(record.get('tasks'))
+                owner = bindings.get(tid) or bindings.get(task.get('candidate_source_task_id'))
+                if not text(owner) or owner not in obj(record.get('scopes')):
+                    continue
+                resolved.task_owners[tid] = owner
+                entry = obj(record['scopes'][owner])
+                resolved.scoped_inputs[owner] = obj(entry.get('facts'))
     for tid,out in resolved.accepted.items():
         resolved.warnings.extend(out['warnings'])
         if by_id[tid]['agent']=='fund':
