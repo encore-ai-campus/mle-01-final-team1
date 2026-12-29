@@ -10,7 +10,7 @@ _AMOUNT = rf"(?:(?:매달|매월|월)\s*)?(?P<amount>{MONEY})(?:\s*씩)?"
 _SEPARATOR = r"\s*[,/]?\s*"
 _REPLIES = [
     re.compile(pattern + r"(?:\s*(?:동안|간|으로|요|이요|입니다))?[.!?]*")
-    for pattern in (_AMOUNT + _SEPARATOR + _PERIOD, _PERIOD + r"(?:\s*동안)?" + _SEPARATOR + _AMOUNT, _PERIOD)
+    for pattern in (_AMOUNT + _SEPARATOR + r"(?:기간(?:은|이)?\s*)?" + _PERIOD, _PERIOD + r"(?:\s*동안)?" + _SEPARATOR + _AMOUNT, _PERIOD)
 ]
 
 

@@ -128,7 +128,8 @@ def execute_supervisor_context(
     existing = convert_supervisor_observations(converted)
 
     # 4. Profile resolves the requested fields within the Supervisor's objectives.
-    observations = resolve_scoped_inputs(converted, existing, model=agent.scoped_model)
+    source_spans = {}
+    observations = resolve_scoped_inputs(converted, existing, model=agent.scoped_model, source_spans=source_spans)
 
     # 5. Execute the existing unified agent exactly once.
     internal_request = converted["internal_request"]
@@ -170,6 +171,7 @@ def execute_supervisor_context(
 
     return {
         "converted_request": converted,
+        **({"source_spans": source_spans} if source_spans else {}),
         "internal_result": result,
         "provenance": existing["provenance"],
         "memory_context": memory_context,

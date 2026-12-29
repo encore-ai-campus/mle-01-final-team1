@@ -16,7 +16,8 @@ from __future__ import annotations
 
 import re
 
-from agent.consultation.amounts import DURATION, MONEY, parse_money, parse_months
+from agent.consultation.amounts import DURATION, MONEY, complete_numeric_span, nonmonthly_amount, parse_money, parse_months
+from agent.profile.numeric_uncertainty import uncertain_spans
 
 # Words that name the pool or period a value belongs to. A label of a field that
 # is not carried means the value is about something else and changes nothing.
@@ -94,6 +95,7 @@ def _months_field(text, start, end, fields):
 def _read(text, pattern, parser, fields, locate, ignored):
     from agent.profile.followup_evidence import unrelated_number
     values, held = {}, set()
+    uncertain = list(uncertain_spans(text, review_changes=True))
     for match in re.finditer(pattern, text):
         if _REPLACED.match(text[match.end():]):
             continue
@@ -107,7 +109,16 @@ def _read(text, pattern, parser, fields, locate, ignored):
         if field is None:
             continue
         value, tail = parser(match.group()), text[match.end():]
-        if (value is None or _RELATIVE.match(tail) or _LOOSE.match(tail)
+        # A directed replacement has already discarded the first side above.
+        # A bare range, clipped atom or different cadence cannot replace a total.
+        directed = (re.search(r'에서\s*$', text[:match.start()]) and re.match(r'\s*(?:으로|로)', tail)
+                    and not re.search(r'(?:바꾸|변경하|수정하)지|않|취소', tail))
+        if (not complete_numeric_span(text, *match.span())
+                or (field in {'monthly_contribution_krw', 'monthly_budget_krw', 'additional_monthly_krw'}
+                    and nonmonthly_amount(text, match[0]))
+                or any(a < match.end() and match.start() < b and not (directed and a < match.start()
+                       and kind in {'choice', 'uncertain'} and b <= match.end()) for a, b, kind in uncertain)
+                or value is None or _RELATIVE.match(tail) or _LOOSE.match(tail)
                 or (field != 'emergency_reserve_krw' and _REMOVED.match(tail))
                 or (field == 'term_months' and _WITHIN.match(tail))
                 or _RELATIVE_BEFORE.search(text[:match.start()])):

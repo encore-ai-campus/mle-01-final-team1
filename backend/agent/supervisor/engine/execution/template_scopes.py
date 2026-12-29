@@ -114,6 +114,9 @@ def scoped_questions(selection, questions):
 def _verified_fact(ctx, source, context, shared, key):
     scope, field = key
     row = ctx['resolved'][key]
+    if row['source'] == 'current_message' and key in ctx.get('source_spans', {}):
+        return {'value': deepcopy(row['value']), 'source': 'user_reported',
+                'quote': ctx['source_quotes'][key], 'source_turn_id': source['turn_id']}
     common = None if field in shared else (context.get('facts') or {}).get(field)
     for known in (prior_fact(source, scope, field), common):
         if known and known.get('value') == row['value']:

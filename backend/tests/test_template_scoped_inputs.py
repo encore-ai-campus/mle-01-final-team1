@@ -70,6 +70,42 @@ EXPECTED = {
 }
 
 
+def test_numeric_source_is_bound_to_turn_and_scope():
+    from agent.supervisor.context.profile.profile_contract import numeric_source_span
+    from agent.supervisor.engine.semantic_contracts import ContractError
+
+    text = '적금에 20만원, 예금에 20만원'
+    scope = 'template:' + SAVING
+    req = {'turn_id': 't2', 'objectives': [{'scope': scope, 'quote': '적금에 20만원'}]}
+    row = {'scope': scope, 'field': 'monthly_contribution_krw', 'source_ref': 't2',
+           'value': 200000, 'quote': '20만원'}
+    assert numeric_source_span(req, row, text) == (4, 8)
+    for span in ([13, 17], [4, 7], [True, 8], "4:8"):
+        with pytest.raises(ContractError):
+            numeric_source_span(req, dict(row, source_span=span), text)
+    for bad in [dict(row, source_ref='t1'), dict(row, value=300000)]:
+        with pytest.raises(ContractError):
+            numeric_source_span(req, bad, text)
+    with pytest.raises(ContractError):
+        numeric_source_span(req, row, '적금에 120만원')
+    with pytest.raises(ContractError):
+        numeric_source_span(req, dict(row, quote='30만원', value=300000), '적금에 20만원, 예금에 30만원')
+
+
+def test_equal_amount_and_term_are_owned_independently():
+    saving = '매달 25만원씩 12개월 적금 추천과'
+    deposit = '별도 현금 700만원 중 비상금 25만원을 뺀 12개월 예금 추천을 모두 받고 싶어.'
+    update = plan_for(saving + ' ' + deposit, choose((SAVING, saving), (DEPOSIT, deposit))).update
+    facts = stored(update)
+    assert facts[SAVING] == {'monthly_contribution_krw': 250000, 'term_months': 12}
+    assert facts[DEPOSIT] == {'deposit_total_krw': 7000000, 'emergency_reserve_krw': 250000,
+                              'deposit_principal_krw': 6750000, 'term_months': 12}
+    for task in update['execution_plan']['tasks']:
+        owner = SAVING if task['task_id'].startswith(SAVING) else DEPOSIT
+        bound = bound_facts(update['consultation_context'], task)
+        assert {key: row['value'] for key, row in bound.items()} == facts[owner]
+
+
 def test_each_task_is_bound_to_its_own_inputs():
     update = plan_for(QUESTION, BOTH).update
     context = update['consultation_context']
@@ -141,6 +177,30 @@ def run_graph(question, select, *quotes):
     graph = build_workflow(supervisor_factory=lambda: supervisor(ports, select), agents=agents, complete=True,
                            fixed_plan_retries=True, advice_model=ReplayModel())
     return graph.invoke(state, config={'recursion_limit': 128}), payloads
+
+
+def test_scoped_final_advice_rejects_cross_task_attribution_and_stale_context():
+    from agent.node_agents.final_advice_agent.contracts import AdviceContractError
+    from agent.node_agents.final_advice_agent.tools.input_conditions import collect_input_conditions, validate_input_usage
+    from agent.node_agents.final_advice_agent.tools.result_resolver import resolve_state
+
+    state, _ = run_graph(QUESTION, BOTH)
+    state["consultation_context"][KEY]["scopes"]["template:" + SAVING]["facts"]["monthly_contribution_krw"].update(
+        value=190000, quote="19만원")
+    resolved = resolve_state(state)
+    resolved.input_conditions = collect_input_conditions(resolved)
+    # A stale request must not displace the 25만원 in the accepted calculation.
+    assert not any(item["context"]["field"] == "monthly_contribution_krw"
+                   and item["context"]["source"] == "user_question" for item in resolved.input_conditions.values())
+    deposit_key = next(k for k, item in resolved.input_conditions.items()
+                       if item["context"]["field"] == "deposit_total_krw")
+    saving_metric = next(k for k, item in resolved.items.items() if item["kind"] == "M"
+                         and item["payload"]["source_task_id"].startswith(SAVING))
+    with pytest.raises(AdviceContractError, match="INPUT_SCOPE_MISMATCH"):
+        validate_input_usage(resolved, f"[[{deposit_key}]] 기준 [[{saving_metric}]]", field="summary")
+    state["consultation_context"][KEY]["consultation_id"] = "unrelated"
+    assert not any(item["context"]["source"] == "user_question"
+                   for item in collect_input_conditions(resolve_state(state)).values())
 
 
 def test_question_runs_to_an_answer_without_mixing_amounts():
@@ -243,3 +303,62 @@ def test_single_recommendation_keeps_the_common_inputs():
     update = plan_for(question, choose((SAVING, question))).update
     assert update['execution_plan']['tasks']
     assert KEY not in update.get('consultation_context', {})
+
+
+@pytest.mark.parametrize("question", [
+    "2년동안매달25만원씩적금추천",
+    "매 달 25 만 원 씩 24 개 월 적금 추천",
+    "25만원씩 적금 추천해줘 기간은 2년",
+    "적금으로생각중인데2년간매달25만원씩가능해",
+    "기존 월 25만원 유지하고 새 적금 월 25만원 24개월 추천",
+])
+def test_structured_transport_to_plan_preserves_word_order_and_spacing(monkeypatch, question):
+    """Real schema, HTTP serialization, parser, Profile wire and planner. Replay only HTTP."""
+    from unittest.mock import Mock
+    from agent.profile.scoped_extraction import OpenAIScopedExtractor
+    from tests.test_fallback_extraction_api import MODULE, make_budget, mock_http_response
+
+    def build(owner, *args):
+        agent = OfflineProfile(owner)
+        agent.scoped_model = OpenAIScopedExtractor(api_key="test-key", model="test-model")
+        return agent
+
+    def reply(req, **kwargs):
+        payload = json.loads(req.data)
+        tool, = payload["tools"]
+        assert tool["strict"] and tool["name"] == "assign_expressions"
+        slots = json.loads(payload["input"])["slots"]
+        schema = tool["parameters"]["properties"]["assignments"]["items"]
+        rows = []
+        for slot in reversed(slots):
+            quote, = slot["expressions"]
+            row = {"id": slot["id"], "quote": quote}
+            if "occurrences" in slot:
+                # The fixture describes the existing contract first.
+                row["evidence_id"] = slot["occurrences"][-1]["id"]
+            assert set(row) == set(schema["required"])
+            assert all(v in schema["properties"][k]["enum"] for k, v in row.items())
+            rows.append(row)
+        return mock_http_response({"status": "completed", "output": [{
+            "type": "function_call", "name": tool["name"],
+            "arguments": json.dumps({"assignments": rows}, ensure_ascii=False),
+        }]})
+
+    opened = Mock(side_effect=reply)
+    monkeypatch.setattr(MODULE + ".urlopen", opened)
+    # Production supplies the budget in Supervisor.from_env. The offline helper
+    # otherwise has no budget and the HTTP client correctly refuses to run.
+    with ConsultationSessions().checkout('structured') as session:
+        state, _ = prepare_turn(session, question)
+    owner = uuid4()
+    ports, *_ = bind(state, owner=owner, agent=build(owner))
+    planner = supervisor(ports, choose((SAVING, question)))
+    planner.budget = make_budget(max_calls=8)
+    result = planner.run(state, use_graph=False).update
+    opened.assert_called_once()
+    assert planner.budget.report()["llm_calls_by_role"]["profile_scoped"] == 1
+    assert result.get("execution_plan") and not result.get("pending_input")
+    facts = result["consultation_context"]["facts"]
+    for key, value in (("monthly_contribution_krw", 250000), ("term_months", 24)):
+        assert facts[key]["value"] == value
+        assert facts[key]["quote"] in question

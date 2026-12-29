@@ -222,6 +222,9 @@ ROWS = [{'id': 'qa', 'fields': ['monthly_contribution_krw'], 'scenario_id': 'a'}
     ('소액 저축은 11만 원, 고액 저축은 33만 원이고 월말', {'qa': 110000, 'qb': 330000, 'qt': 'end'}),
     ('고액 저축: 월말', {'qt': 'end'}),
     ('둘 다 11만 원', {}),
+    ('소액 저축은 격주로 통장에 10만원씩, 고액 저축은 매달 25만원', {'qb': 250000}),
+    ('소액 저축은 약 10만원, 고액 저축은 10만원', {'qb': 100000}),
+    ('소액 저축은 3천5백만원, 고액 저축은 - 10만원', {}),
     ('소액 저축은 11만 원 아니면 12만 원', {}),
     ('소액 저축은 11만 원, 소액 저축은 12만 원', {}),
     ('소액 저축은 11만 원 말고 다른 금액', {}),
@@ -229,6 +232,12 @@ ROWS = [{'id': 'qa', 'fields': ['monthly_contribution_krw'], 'scenario_id': 'a'}
 def test_only_a_named_unambiguous_value_belongs_to_a_branch(text, expected):
     found = named_branch_answers(ROWS, SCENARIOS, text)
     assert {qid: value for (qid, _), (value, _) in found.items()} == expected
+
+
+def test_branch_period_bound_keeps_only_exact_sibling_values():
+    rows = ROWS + [{'id': 'term', 'fields': ['term_months'], 'scenario_id': 'a'}]
+    found = named_branch_answers(rows, SCENARIOS, '소액 저축은 월 12만원, 기간은 2년 이상. 고액 저축은 월 12만원')
+    assert {qid: value for (qid, _), (value, _) in found.items()} == {'qa': 120000, 'qb': 120000}
 
 
 def test_timing_reply_is_not_broadcast_to_other_branches():
@@ -257,3 +266,24 @@ def test_one_request_can_answer_every_question_of_the_largest_template():
     assert MAX_USER_INPUTS >= 13 and len(ChatRequest(message='답변', answers=answers).answers) == MAX_USER_INPUTS
     with pytest.raises(ValueError):
         ChatRequest(message='답변', answers={**answers, 'more': {'x': 1}})
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("월급 약 300만원, 적금 월 20만원", {"monthly_contribution_krw": 200000}),
+    ("월 20~30만원, 기간은 2년", {"term_months": 24}),
+    ("월 30만원에서 20만원으로 바꿨어", {"monthly_contribution_krw": 200000}),
+    ("20만원 말고 30만원으로, 기간 2년", {"monthly_contribution_krw": 300000, "term_months": 24}),
+    ("월 10만원 더", {}),
+    ("월급은 매달 300만원", {}),
+    ("생활비 월 20만원", {}),
+    ("월 20만원에서 30만원으로 바꾸지 마", {}),
+    ("격주로 통장에 10만원씩", {}),
+])
+def test_partial_guided_savings_reply(text, expected):
+    from agent.consultation.clarification import resolve_intake
+    q = {"id": "q", "fields": ["monthly_contribution_krw", "term_months"],
+         "target": "supervisor", "status": "pending", "question": "납입액과 기간"}
+    context = {"guided_kind": "savings", "facts": {}}
+    done, partial = resolve_intake([q], context, text, "t")
+    assert (done or partial).get("q", {}) == expected
+    assert {k: v["value"] for k, v in context["facts"].items()} == expected

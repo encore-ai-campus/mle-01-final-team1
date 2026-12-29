@@ -77,6 +77,28 @@ def mask_iso_dates(text: str) -> str:
     return ISO_DATE_PATTERN.sub(replace, text)
 
 
+# Consultation only. Preserve offsets and the stricter persistence policy.
+_CONSULT_QUANTITY = rf"{NUMBER}(?:\s*(?:개\s*월|년|달|%|{UNIT}))?"
+_CHANGE = re.compile(rf"{_CONSULT_QUANTITY}\s*에서\s*{_CONSULT_QUANTITY}\s*(?:으로|로)\s*(?:바꿨|바꾸|바꿈|변경|수정|정정|줄였|늘렸)(?!지|하지|하지는)")
+_CONSULT_PATTERNS = {
+    "choice": re.compile(rf"{_CONSULT_QUANTITY}\s*(?:또는|혹은|아니면|이나|나|~|～|에서|부터|[-–—])\s*{_CONSULT_QUANTITY}"),
+    "limit": re.compile(rf"(?:최소|최대|적어도)\s*{_CONSULT_QUANTITY}"),
+    "qualifier": re.compile(rf"{_CONSULT_QUANTITY}\s*(?:이상|이하|초과|미만|이내|정도|가량|쯤|내외|전후|안팎|대략)"),
+    "approximate": re.compile(rf"(?:약|대략|대충|얼추|마이너스|음수|[-−－])\s*{_CONSULT_QUANTITY}"),
+}
+
+
+def uncertain_spans(text, *, review_changes=False):
+    """Yield source intervals, allowing explicit changes only for role review."""
+    checked = mask_iso_dates(text)
+    changes = [m.span() for m in _CHANGE.finditer(checked)] if review_changes else []
+    patterns = [*_CONSULT_PATTERNS.items(), *(("uncertain", p) for p in UNCERTAINTY_PATTERNS)]
+    for kind, pattern in patterns:
+        for match in pattern.finditer(checked):
+            if not any(a <= match.start() and match.end() <= b for a, b in changes):
+                yield match.start(), match.end(), kind
+
+
 def has_uncertain_numeric_expression(text: str) -> bool:
     """Detect numeric expressions unsuitable for exact facts."""
 
