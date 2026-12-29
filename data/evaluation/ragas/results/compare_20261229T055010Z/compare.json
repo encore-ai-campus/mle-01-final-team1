@@ -1,0 +1,958 @@
+{
+  "runs": [
+    {
+      "run_id": "20261229T015639Z",
+      "commit": "7d1f051",
+      "as_of": "2026-11-30",
+      "samples": [
+        "RAGAS-001",
+        "RAGAS-002",
+        "RAGAS-003",
+        "RAGAS-004",
+        "RAGAS-005",
+        "RAGAS-006",
+        "RAGAS-007",
+        "RAGAS-008",
+        "RAGAS-009",
+        "RAGAS-010",
+        "RAGAS-011",
+        "RAGAS-012",
+        "RAGAS-013",
+        "RAGAS-014",
+        "RAGAS-015",
+        "RAGAS-016",
+        "RAGAS-017",
+        "RAGAS-018",
+        "RAGAS-019",
+        "RAGAS-020",
+        "RAGAS-021",
+        "RAGAS-022",
+        "RAGAS-023",
+        "RAGAS-024",
+        "RAGAS-025",
+        "RAGAS-026",
+        "RAGAS-027",
+        "RAGAS-028",
+        "RAGAS-029",
+        "RAGAS-030"
+      ],
+      "judge_model": "gpt-6-luna",
+      "judge_max_tokens": 8192,
+      "embedding_model": "text-embedding-3-small",
+      "ragas_version": "0.4.4",
+      "scored_at": "2026-12-29T02:01:03+00:00",
+      "score_repeats": 3,
+      "retrieval": "hybrid"
+    },
+    {
+      "run_id": "20261229T022401Z",
+      "commit": "7d1f051",
+      "as_of": "2026-11-30",
+      "samples": [
+        "RAGAS-001",
+        "RAGAS-002",
+        "RAGAS-003",
+        "RAGAS-004",
+        "RAGAS-005",
+        "RAGAS-006",
+        "RAGAS-007",
+        "RAGAS-008",
+        "RAGAS-009",
+        "RAGAS-010",
+        "RAGAS-011",
+        "RAGAS-012",
+        "RAGAS-013",
+        "RAGAS-014",
+        "RAGAS-015",
+        "RAGAS-016",
+        "RAGAS-017",
+        "RAGAS-018",
+        "RAGAS-019",
+        "RAGAS-020",
+        "RAGAS-021",
+        "RAGAS-022",
+        "RAGAS-023",
+        "RAGAS-024",
+        "RAGAS-025",
+        "RAGAS-026",
+        "RAGAS-027",
+        "RAGAS-028",
+        "RAGAS-029",
+        "RAGAS-030"
+      ],
+      "judge_model": "gpt-6-luna",
+      "judge_max_tokens": 8192,
+      "embedding_model": "text-embedding-3-small",
+      "ragas_version": "0.4.4",
+      "scored_at": "2026-12-29T02:27:56+00:00",
+      "score_repeats": 3,
+      "retrieval": "hybrid"
+    },
+    {
+      "run_id": "20261229T022404Z",
+      "commit": "7d1f051",
+      "as_of": "2026-11-30",
+      "samples": [
+        "RAGAS-001",
+        "RAGAS-002",
+        "RAGAS-003",
+        "RAGAS-004",
+        "RAGAS-005",
+        "RAGAS-006",
+        "RAGAS-007",
+        "RAGAS-008",
+        "RAGAS-009",
+        "RAGAS-010",
+        "RAGAS-011",
+        "RAGAS-012",
+        "RAGAS-013",
+        "RAGAS-014",
+        "RAGAS-015",
+        "RAGAS-016",
+        "RAGAS-017",
+        "RAGAS-018",
+        "RAGAS-019",
+        "RAGAS-020",
+        "RAGAS-021",
+        "RAGAS-022",
+        "RAGAS-023",
+        "RAGAS-024",
+        "RAGAS-025",
+        "RAGAS-026",
+        "RAGAS-027",
+        "RAGAS-028",
+        "RAGAS-029",
+        "RAGAS-030"
+      ],
+      "judge_model": "gpt-6-luna",
+      "judge_max_tokens": 8192,
+      "embedding_model": "text-embedding-3-small",
+      "ragas_version": "0.4.4",
+      "scored_at": "2026-12-29T02:28:21+00:00",
+      "score_repeats": 3,
+      "retrieval": "hybrid"
+    },
+    {
+      "run_id": "20261229T031441Z",
+      "commit": "e926e8d",
+      "as_of": "2026-11-30",
+      "retrieval": "hybrid",
+      "samples": [
+        "RAGAS-001",
+        "RAGAS-002",
+        "RAGAS-003",
+        "RAGAS-004",
+        "RAGAS-005",
+        "RAGAS-006",
+        "RAGAS-007",
+        "RAGAS-008",
+        "RAGAS-009",
+        "RAGAS-010",
+        "RAGAS-011",
+        "RAGAS-012",
+        "RAGAS-013",
+        "RAGAS-014",
+        "RAGAS-015",
+        "RAGAS-016",
+        "RAGAS-017",
+        "RAGAS-018",
+        "RAGAS-019",
+        "RAGAS-020",
+        "RAGAS-021",
+        "RAGAS-022",
+        "RAGAS-023",
+        "RAGAS-024",
+        "RAGAS-025",
+        "RAGAS-026",
+        "RAGAS-027",
+        "RAGAS-028",
+        "RAGAS-029",
+        "RAGAS-030"
+      ],
+      "judge_model": "gpt-6-luna",
+      "judge_max_tokens": 8192,
+      "embedding_model": "text-embedding-3-small",
+      "ragas_version": "0.4.4",
+      "scored_at": "2026-12-29T03:20:22+00:00",
+      "score_repeats": 3
+    },
+    {
+      "run_id": "20261229T052548Z",
+      "commit": "1037891",
+      "as_of": "2026-11-30",
+      "retrieval": "hybrid",
+      "top_k": 3,
+      "rerank": true,
+      "samples": [
+        "RAGAS-001",
+        "RAGAS-002",
+        "RAGAS-003",
+        "RAGAS-004",
+        "RAGAS-005",
+        "RAGAS-006",
+        "RAGAS-007",
+        "RAGAS-008",
+        "RAGAS-009",
+        "RAGAS-010",
+        "RAGAS-011",
+        "RAGAS-012",
+        "RAGAS-013",
+        "RAGAS-014",
+        "RAGAS-015",
+        "RAGAS-016",
+        "RAGAS-017",
+        "RAGAS-018",
+        "RAGAS-019",
+        "RAGAS-020",
+        "RAGAS-021",
+        "RAGAS-022",
+        "RAGAS-023",
+        "RAGAS-024",
+        "RAGAS-025",
+        "RAGAS-026",
+        "RAGAS-027",
+        "RAGAS-028",
+        "RAGAS-029",
+        "RAGAS-030"
+      ],
+      "judge_model": "gpt-6-luna",
+      "judge_max_tokens": 8192,
+      "embedding_model": "text-embedding-3-small",
+      "ragas_version": "0.4.4",
+      "scored_at": "2026-12-29T05:31:35+00:00",
+      "score_repeats": 3
+    },
+    {
+      "run_id": "20261229T052545Z",
+      "commit": "1037891",
+      "as_of": "2026-11-30",
+      "retrieval": "hybrid",
+      "top_k": 3,
+      "rerank": true,
+      "samples": [
+        "RAGAS-001",
+        "RAGAS-002",
+        "RAGAS-003",
+        "RAGAS-004",
+        "RAGAS-005",
+        "RAGAS-006",
+        "RAGAS-007",
+        "RAGAS-008",
+        "RAGAS-009",
+        "RAGAS-010",
+        "RAGAS-011",
+        "RAGAS-012",
+        "RAGAS-013",
+        "RAGAS-014",
+        "RAGAS-015",
+        "RAGAS-016",
+        "RAGAS-017",
+        "RAGAS-018",
+        "RAGAS-019",
+        "RAGAS-020",
+        "RAGAS-021",
+        "RAGAS-022",
+        "RAGAS-023",
+        "RAGAS-024",
+        "RAGAS-025",
+        "RAGAS-026",
+        "RAGAS-027",
+        "RAGAS-028",
+        "RAGAS-029",
+        "RAGAS-030"
+      ],
+      "judge_model": "gpt-6-luna",
+      "judge_max_tokens": 8192,
+      "embedding_model": "text-embedding-3-small",
+      "ragas_version": "0.4.4",
+      "scored_at": "2026-12-29T05:31:50+00:00",
+      "score_repeats": 3
+    },
+    {
+      "run_id": "20261229T052600Z",
+      "commit": "1037891",
+      "as_of": "2026-11-30",
+      "retrieval": "hybrid",
+      "top_k": 10,
+      "rerank": false,
+      "samples": [
+        "RAGAS-001",
+        "RAGAS-002",
+        "RAGAS-003",
+        "RAGAS-004",
+        "RAGAS-005",
+        "RAGAS-006",
+        "RAGAS-007",
+        "RAGAS-008",
+        "RAGAS-009",
+        "RAGAS-010",
+        "RAGAS-011",
+        "RAGAS-012",
+        "RAGAS-013",
+        "RAGAS-014",
+        "RAGAS-015",
+        "RAGAS-016",
+        "RAGAS-017",
+        "RAGAS-018",
+        "RAGAS-019",
+        "RAGAS-020",
+        "RAGAS-021",
+        "RAGAS-022",
+        "RAGAS-023",
+        "RAGAS-024",
+        "RAGAS-025",
+        "RAGAS-026",
+        "RAGAS-027",
+        "RAGAS-028",
+        "RAGAS-029",
+        "RAGAS-030"
+      ],
+      "judge_model": "gpt-6-luna",
+      "judge_max_tokens": 8192,
+      "embedding_model": "text-embedding-3-small",
+      "ragas_version": "0.4.4",
+      "scored_at": "2026-12-29T05:30:42+00:00",
+      "score_repeats": 3
+    },
+    {
+      "run_id": "20261229T052557Z",
+      "commit": "1037891",
+      "as_of": "2026-11-30",
+      "retrieval": "hybrid",
+      "top_k": 10,
+      "rerank": false,
+      "samples": [
+        "RAGAS-001",
+        "RAGAS-002",
+        "RAGAS-003",
+        "RAGAS-004",
+        "RAGAS-005",
+        "RAGAS-006",
+        "RAGAS-007",
+        "RAGAS-008",
+        "RAGAS-009",
+        "RAGAS-010",
+        "RAGAS-011",
+        "RAGAS-012",
+        "RAGAS-013",
+        "RAGAS-014",
+        "RAGAS-015",
+        "RAGAS-016",
+        "RAGAS-017",
+        "RAGAS-018",
+        "RAGAS-019",
+        "RAGAS-020",
+        "RAGAS-021",
+        "RAGAS-022",
+        "RAGAS-023",
+        "RAGAS-024",
+        "RAGAS-025",
+        "RAGAS-026",
+        "RAGAS-027",
+        "RAGAS-028",
+        "RAGAS-029",
+        "RAGAS-030"
+      ],
+      "judge_model": "gpt-6-luna",
+      "judge_max_tokens": 8192,
+      "embedding_model": "text-embedding-3-small",
+      "ragas_version": "0.4.4",
+      "scored_at": "2026-12-29T05:31:06+00:00",
+      "score_repeats": 3
+    },
+    {
+      "run_id": "20261229T052551Z",
+      "commit": "1037891",
+      "as_of": "2026-11-30",
+      "retrieval": "hybrid",
+      "top_k": 5,
+      "rerank": true,
+      "samples": [
+        "RAGAS-001",
+        "RAGAS-002",
+        "RAGAS-003",
+        "RAGAS-004",
+        "RAGAS-005",
+        "RAGAS-006",
+        "RAGAS-007",
+        "RAGAS-008",
+        "RAGAS-009",
+        "RAGAS-010",
+        "RAGAS-011",
+        "RAGAS-012",
+        "RAGAS-013",
+        "RAGAS-014",
+        "RAGAS-015",
+        "RAGAS-016",
+        "RAGAS-017",
+        "RAGAS-018",
+        "RAGAS-019",
+        "RAGAS-020",
+        "RAGAS-021",
+        "RAGAS-022",
+        "RAGAS-023",
+        "RAGAS-024",
+        "RAGAS-025",
+        "RAGAS-026",
+        "RAGAS-027",
+        "RAGAS-028",
+        "RAGAS-029",
+        "RAGAS-030"
+      ],
+      "judge_model": "gpt-6-luna",
+      "judge_max_tokens": 8192,
+      "embedding_model": "text-embedding-3-small",
+      "ragas_version": "0.4.4",
+      "scored_at": "2026-12-29T05:32:07+00:00",
+      "score_repeats": 3
+    },
+    {
+      "run_id": "20261229T052554Z",
+      "commit": "1037891",
+      "as_of": "2026-11-30",
+      "retrieval": "hybrid",
+      "top_k": 5,
+      "rerank": true,
+      "samples": [
+        "RAGAS-001",
+        "RAGAS-002",
+        "RAGAS-003",
+        "RAGAS-004",
+        "RAGAS-005",
+        "RAGAS-006",
+        "RAGAS-007",
+        "RAGAS-008",
+        "RAGAS-009",
+        "RAGAS-010",
+        "RAGAS-011",
+        "RAGAS-012",
+        "RAGAS-013",
+        "RAGAS-014",
+        "RAGAS-015",
+        "RAGAS-016",
+        "RAGAS-017",
+        "RAGAS-018",
+        "RAGAS-019",
+        "RAGAS-020",
+        "RAGAS-021",
+        "RAGAS-022",
+        "RAGAS-023",
+        "RAGAS-024",
+        "RAGAS-025",
+        "RAGAS-026",
+        "RAGAS-027",
+        "RAGAS-028",
+        "RAGAS-029",
+        "RAGAS-030"
+      ],
+      "judge_model": "gpt-6-luna",
+      "judge_max_tokens": 8192,
+      "embedding_model": "text-embedding-3-small",
+      "ragas_version": "0.4.4",
+      "scored_at": "2026-12-29T05:32:40+00:00",
+      "score_repeats": 3
+    }
+  ],
+  "table": {
+    "policy": {
+      "hybrid/K3": {
+        "faithfulness": [
+          0.5019,
+          2
+        ],
+        "answer_relevancy": [
+          0.3645,
+          2
+        ],
+        "context_precision": [
+          0.4132,
+          2
+        ],
+        "context_recall": [
+          0.393,
+          2
+        ],
+        "context_entity_recall": [
+          0.3119,
+          2
+        ],
+        "answer_correctness": [
+          0.2599,
+          2
+        ],
+        "search_hit_rate": [
+          0.5644,
+          2
+        ],
+        "task_success_basic": [
+          0.4334,
+          2
+        ],
+        "task_success_strict": [
+          0.0833,
+          2
+        ],
+        "latency_p50_seconds": [
+          26.33,
+          2
+        ],
+        "latency_p95_seconds": [
+          34.035,
+          2
+        ],
+        "tokens_mean": [
+          21212.2,
+          2
+        ],
+        "cost_usd_mean": [
+          0.0034,
+          2
+        ],
+        "reviewed_hits_mean": [
+          2.5,
+          2
+        ],
+        "review_cut_samples": [
+          0,
+          2
+        ]
+      },
+      "hybrid/K5": {
+        "faithfulness": [
+          0.5156,
+          2
+        ],
+        "answer_relevancy": [
+          0.4129,
+          2
+        ],
+        "context_precision": [
+          0.438,
+          2
+        ],
+        "context_recall": [
+          0.3971,
+          2
+        ],
+        "context_entity_recall": [
+          0.3284,
+          2
+        ],
+        "answer_correctness": [
+          0.2762,
+          2
+        ],
+        "search_hit_rate": [
+          0.5609,
+          2
+        ],
+        "task_success_basic": [
+          0.4667,
+          2
+        ],
+        "task_success_strict": [
+          0.0416,
+          2
+        ],
+        "latency_p50_seconds": [
+          29.995,
+          2
+        ],
+        "latency_p95_seconds": [
+          38.195,
+          2
+        ],
+        "tokens_mean": [
+          24876.2667,
+          2
+        ],
+        "cost_usd_mean": [
+          0.0042,
+          2
+        ],
+        "reviewed_hits_mean": [
+          4.4559,
+          2
+        ],
+        "review_cut_samples": [
+          0,
+          2
+        ]
+      },
+      "hybrid/K10": {
+        "faithfulness": [
+          0.5206,
+          4
+        ],
+        "answer_relevancy": [
+          0.407,
+          4
+        ],
+        "context_precision": [
+          0.4629,
+          4
+        ],
+        "context_recall": [
+          0.3952,
+          4
+        ],
+        "context_entity_recall": [
+          0.326,
+          4
+        ],
+        "answer_correctness": [
+          0.2722,
+          4
+        ],
+        "search_hit_rate": [
+          0.6042,
+          4
+        ],
+        "task_success_basic": [
+          0.4833,
+          4
+        ],
+        "task_success_strict": [
+          0.0625,
+          4
+        ],
+        "latency_p50_seconds": [
+          23.7975,
+          4
+        ],
+        "latency_p95_seconds": [
+          35.2425,
+          4
+        ],
+        "tokens_mean": [
+          25190.5333,
+          1
+        ],
+        "cost_usd_mean": [
+          0.004,
+          1
+        ],
+        "reviewed_hits_mean": [
+          null,
+          0
+        ],
+        "review_cut_samples": [
+          null,
+          0
+        ]
+      },
+      "hybrid/K10/no-rerank": {
+        "faithfulness": [
+          0.5954,
+          2
+        ],
+        "answer_relevancy": [
+          0.48,
+          2
+        ],
+        "context_precision": [
+          0.3607,
+          2
+        ],
+        "context_recall": [
+          0.3152,
+          2
+        ],
+        "context_entity_recall": [
+          0.2826,
+          2
+        ],
+        "answer_correctness": [
+          0.2471,
+          2
+        ],
+        "search_hit_rate": [
+          0.5192,
+          2
+        ],
+        "task_success_basic": [
+          0.4334,
+          2
+        ],
+        "task_success_strict": [
+          0.0833,
+          2
+        ],
+        "latency_p50_seconds": [
+          20.045,
+          2
+        ],
+        "latency_p95_seconds": [
+          24.535,
+          2
+        ],
+        "tokens_mean": [
+          16273.3333,
+          2
+        ],
+        "cost_usd_mean": [
+          0.0027,
+          2
+        ],
+        "reviewed_hits_mean": [
+          7.7692,
+          2
+        ],
+        "review_cut_samples": [
+          0,
+          2
+        ]
+      }
+    },
+    "product": {
+      "hybrid/K3": {
+        "faithfulness": [
+          0.535,
+          2
+        ],
+        "answer_relevancy": [
+          0.4665,
+          2
+        ],
+        "context_precision": [
+          0.4151,
+          2
+        ],
+        "context_recall": [
+          0.6173,
+          2
+        ],
+        "context_entity_recall": [
+          0.3437,
+          2
+        ],
+        "answer_correctness": [
+          0.3597,
+          2
+        ],
+        "search_hit_rate": [
+          0.7084,
+          2
+        ],
+        "task_success_basic": [
+          0.5666,
+          2
+        ],
+        "task_success_strict": [
+          0.0833,
+          2
+        ],
+        "latency_p50_seconds": [
+          27.92,
+          2
+        ],
+        "latency_p95_seconds": [
+          38.5,
+          2
+        ],
+        "tokens_mean": [
+          21468.9667,
+          2
+        ],
+        "cost_usd_mean": [
+          0.0038,
+          2
+        ],
+        "reviewed_hits_mean": [
+          3,
+          2
+        ],
+        "review_cut_samples": [
+          0,
+          2
+        ]
+      },
+      "hybrid/K5": {
+        "faithfulness": [
+          0.5271,
+          2
+        ],
+        "answer_relevancy": [
+          0.3841,
+          2
+        ],
+        "context_precision": [
+          0.3858,
+          2
+        ],
+        "context_recall": [
+          0.5139,
+          2
+        ],
+        "context_entity_recall": [
+          0.2998,
+          2
+        ],
+        "answer_correctness": [
+          0.3508,
+          2
+        ],
+        "search_hit_rate": [
+          0.6667,
+          2
+        ],
+        "task_success_basic": [
+          0.5333,
+          2
+        ],
+        "task_success_strict": [
+          0.1667,
+          2
+        ],
+        "latency_p50_seconds": [
+          29.415,
+          2
+        ],
+        "latency_p95_seconds": [
+          40.58,
+          2
+        ],
+        "tokens_mean": [
+          24418.5,
+          2
+        ],
+        "cost_usd_mean": [
+          0.0041,
+          2
+        ],
+        "reviewed_hits_mean": [
+          4.8571,
+          2
+        ],
+        "review_cut_samples": [
+          0,
+          2
+        ]
+      },
+      "hybrid/K10": {
+        "faithfulness": [
+          0.5201,
+          4
+        ],
+        "answer_relevancy": [
+          0.4081,
+          4
+        ],
+        "context_precision": [
+          0.4692,
+          4
+        ],
+        "context_recall": [
+          0.5472,
+          4
+        ],
+        "context_entity_recall": [
+          0.3443,
+          4
+        ],
+        "answer_correctness": [
+          0.335,
+          4
+        ],
+        "search_hit_rate": [
+          0.75,
+          4
+        ],
+        "task_success_basic": [
+          0.6,
+          4
+        ],
+        "task_success_strict": [
+          0.1667,
+          4
+        ],
+        "latency_p50_seconds": [
+          27.09,
+          4
+        ],
+        "latency_p95_seconds": [
+          41.4875,
+          4
+        ],
+        "tokens_mean": [
+          27956.1333,
+          1
+        ],
+        "cost_usd_mean": [
+          0.0044,
+          1
+        ],
+        "reviewed_hits_mean": [
+          null,
+          0
+        ],
+        "review_cut_samples": [
+          null,
+          0
+        ]
+      },
+      "hybrid/K10/no-rerank": {
+        "faithfulness": [
+          0.5577,
+          2
+        ],
+        "answer_relevancy": [
+          0.3738,
+          2
+        ],
+        "context_precision": [
+          0.3812,
+          2
+        ],
+        "context_recall": [
+          0.5556,
+          2
+        ],
+        "context_entity_recall": [
+          0.3049,
+          2
+        ],
+        "answer_correctness": [
+          0.3372,
+          2
+        ],
+        "search_hit_rate": [
+          0.6667,
+          2
+        ],
+        "task_success_basic": [
+          0.5333,
+          2
+        ],
+        "task_success_strict": [
+          0.2083,
+          2
+        ],
+        "latency_p50_seconds": [
+          23.555,
+          2
+        ],
+        "latency_p95_seconds": [
+          34.16,
+          2
+        ],
+        "tokens_mean": [
+          23572.5667,
+          2
+        ],
+        "cost_usd_mean": [
+          0.0037,
+          2
+        ],
+        "reviewed_hits_mean": [
+          9.1964,
+          2
+        ],
+        "review_cut_samples": [
+          0,
+          2
+        ]
+      }
+    }
+  }
+}

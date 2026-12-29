@@ -1,0 +1,5579 @@
+[
+ [
+  {
+   "sample_id": "RAGAS-001",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.7142857142857143,
+    "answer_relevancy": 0.39128999568465295,
+    "context_precision": 0.9999999999,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.5999999993999999,
+    "answer_correctness": 0.20405328009943358
+   },
+   "ceilings": {
+    "answer_relevancy": 0.48161294806593097,
+    "context_entity_recall": 0.5999999993999999
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 22.2,
+   "llm_calls": 5,
+   "usage": {
+    "total_tokens": 17058,
+    "observed_tokens": 17058,
+    "usage_calls": 5,
+    "observed_output_tokens_by_role": {
+     "decision": 641,
+     "product_planner": 213,
+     "reflection": 352,
+     "final_advice": 2361
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 487,
+     "product_planner": 0,
+     "reflection": 325,
+     "final_advice": 1960
+    },
+    "tokens_by_role": {
+     "decision": 5956,
+     "product_planner": 2905,
+     "reflection": 2272,
+     "final_advice": 5925
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "product_planner": 1,
+     "reflection": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "product",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-002",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "partial",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.25,
+    "answer_relevancy": 0.0,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.0,
+    "answer_correctness": 0.48275647732872307
+   },
+   "ceilings": {
+    "answer_relevancy": 0.41354216405351535,
+    "context_entity_recall": 0.8461538455029586
+   },
+   "score_notes": {
+    "context_precision": "no_retrieved_contexts",
+    "context_recall": "no_retrieved_contexts",
+    "context_entity_recall": "no_retrieved_contexts"
+   },
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 26.36,
+   "llm_calls": 9,
+   "usage": {
+    "total_tokens": 25213,
+    "observed_tokens": 25213,
+    "usage_calls": 9,
+    "observed_output_tokens_by_role": {
+     "decision": 517,
+     "profile_scoped": 61,
+     "profile_fallback": 245,
+     "profile_classification": 58,
+     "product_planner": 1592,
+     "final_advice": 1581
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 375,
+     "profile_scoped": 0,
+     "profile_fallback": 204,
+     "profile_classification": 0,
+     "product_planner": 1000,
+     "final_advice": 1327
+    },
+    "tokens_by_role": {
+     "decision": 5729,
+     "profile_scoped": 962,
+     "profile_fallback": 1838,
+     "profile_classification": 1835,
+     "product_planner": 10369,
+     "final_advice": 4480
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_scoped": 1,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 3,
+     "final_advice": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-004",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.6956521739130435,
+    "answer_relevancy": 0.4644960215995226,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.0,
+    "answer_correctness": 0.12014509891847003
+   },
+   "ceilings": {
+    "answer_relevancy": 0.3748945096806721,
+    "context_entity_recall": 0.4285714279591837
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 22.19,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 23258,
+    "observed_tokens": 23258,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 832,
+     "profile_scoped": 43,
+     "profile_fallback": 64,
+     "profile_classification": 39,
+     "product_planner": 230,
+     "final_advice": 2497
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 642,
+     "profile_scoped": 0,
+     "profile_fallback": 43,
+     "profile_classification": 0,
+     "product_planner": 0,
+     "final_advice": 1764
+    },
+    "tokens_by_role": {
+     "decision": 6017,
+     "profile_scoped": 875,
+     "profile_fallback": 1650,
+     "profile_classification": 1784,
+     "product_planner": 2931,
+     "final_advice": 10001
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_scoped": 1,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "product",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-003",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.9855072463768116,
+    "answer_relevancy": 0.4312273118505417,
+    "context_precision": 0.5833333333041666,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.2727272724793388,
+    "answer_correctness": 0.2952635961562702
+   },
+   "ceilings": {
+    "answer_relevancy": 0.4564914943912784,
+    "context_entity_recall": 0.45454545413223135
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 28.56,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 24485,
+    "observed_tokens": 24485,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 723,
+     "profile_scoped": 55,
+     "profile_fallback": 78,
+     "profile_classification": 78,
+     "product_planner": 560,
+     "final_advice": 3544
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 581,
+     "profile_scoped": 10,
+     "profile_fallback": 0,
+     "profile_classification": 0,
+     "product_planner": 364,
+     "final_advice": 2669
+    },
+    "tokens_by_role": {
+     "decision": 5924,
+     "profile_scoped": 902,
+     "profile_fallback": 1669,
+     "profile_classification": 1898,
+     "product_planner": 3270,
+     "final_advice": 10822
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_scoped": 1,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "product",
+     "reviewed": 4,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-005",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "waiting_for_user",
+   "error": null,
+   "scored": false,
+   "scores": {},
+   "ceilings": {},
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 4.36,
+   "llm_calls": 3,
+   "usage": {
+    "total_tokens": 7274,
+    "observed_tokens": 7274,
+    "usage_calls": 3,
+    "observed_output_tokens_by_role": {
+     "decision": 573,
+     "profile_fallback": 19
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 415,
+     "profile_fallback": 0
+    },
+    "tokens_by_role": {
+     "decision": 5707,
+     "profile_fallback": 1567
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-006",
+   "domain": "product",
+   "retrieval_path": "product_detail",
+   "multi_valid": false,
+   "status": "failed",
+   "error": null,
+   "scored": false,
+   "scores": {},
+   "ceilings": {},
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 4.84,
+   "llm_calls": 2,
+   "usage": {
+    "total_tokens": 6026,
+    "observed_tokens": 6026,
+    "usage_calls": 2,
+    "observed_output_tokens_by_role": {
+     "decision": 755
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 600
+    },
+    "tokens_by_role": {
+     "decision": 6026
+    },
+    "usage_calls_by_role": {
+     "decision": 2
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-007",
+   "domain": "product",
+   "retrieval_path": "product_detail",
+   "multi_valid": false,
+   "status": "partial",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.23076923076923078,
+    "answer_relevancy": 0.709634357018377,
+    "context_precision": 0.9999999999,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.1999999996,
+    "answer_correctness": 0.5561050311488566
+   },
+   "ceilings": {
+    "answer_relevancy": 0.8284864497492904,
+    "context_entity_recall": 0.249999999375
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 14.46,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 18462,
+    "observed_tokens": 18462,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 517,
+     "profile_fallback": 19,
+     "profile_classification": 39,
+     "product_planner": 263,
+     "final_advice": 1104
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 344,
+     "profile_fallback": 0,
+     "profile_classification": 0,
+     "product_planner": 0,
+     "final_advice": 965
+    },
+    "tokens_by_role": {
+     "decision": 5845,
+     "profile_fallback": 1585,
+     "profile_classification": 1764,
+     "product_planner": 5778,
+     "final_advice": 3490
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 2,
+     "final_advice": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-009",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "partial",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.68,
+    "answer_relevancy": 0.3876133596895072,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.3999999992,
+    "answer_correctness": 0.11603370674677783
+   },
+   "ceilings": {
+    "answer_relevancy": 0.5823213427623478,
+    "context_entity_recall": 0.49999999875
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 16.54,
+   "llm_calls": 4,
+   "usage": {
+    "total_tokens": 13447,
+    "observed_tokens": 13447,
+    "usage_calls": 4,
+    "observed_output_tokens_by_role": {
+     "decision": 523,
+     "product_planner": 161,
+     "final_advice": 1803
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 370,
+     "product_planner": 0,
+     "final_advice": 1405
+    },
+    "tokens_by_role": {
+     "decision": 5836,
+     "product_planner": 2860,
+     "final_advice": 4751
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "product_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "product",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-010",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "partial",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": null,
+    "answer_relevancy": 0.0,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.0,
+    "answer_correctness": 0.08066778903062195
+   },
+   "ceilings": {
+    "answer_relevancy": 0.4079458560585041,
+    "context_entity_recall": 0.7499999981250001
+   },
+   "score_notes": {
+    "faithfulness": "no_retrieved_contexts",
+    "context_precision": "no_retrieved_contexts",
+    "context_recall": "no_retrieved_contexts",
+    "context_entity_recall": "no_retrieved_contexts"
+   },
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 12.36,
+   "llm_calls": 4,
+   "usage": {
+    "total_tokens": 12610,
+    "observed_tokens": 12610,
+    "usage_calls": 4,
+    "observed_output_tokens_by_role": {
+     "decision": 1112,
+     "product_planner": 620
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 943,
+     "product_planner": 215
+    },
+    "tokens_by_role": {
+     "decision": 6414,
+     "product_planner": 6196
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "product_planner": 2
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-008",
+   "domain": "product",
+   "retrieval_path": "product_detail",
+   "multi_valid": false,
+   "status": "partial",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.42424242424242425,
+    "answer_relevancy": 0.5238752131126851,
+    "context_precision": 0.9999999999,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.5882352937716263,
+    "answer_correctness": 0.44751661119796016
+   },
+   "ceilings": {
+    "answer_relevancy": 0.4432797195873843,
+    "context_entity_recall": 0.4285714282653061
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 42.74,
+   "llm_calls": 14,
+   "usage": {
+    "total_tokens": 102436,
+    "observed_tokens": 102436,
+    "usage_calls": 14,
+    "observed_output_tokens_by_role": {
+     "decision": 2136,
+     "profile_scoped": 45,
+     "profile_fallback": 19,
+     "profile_classification": 39,
+     "product_planner": 3377,
+     "fund": 1993,
+     "final_advice": 2451
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 1813,
+     "profile_scoped": 12,
+     "profile_fallback": 0,
+     "profile_classification": 0,
+     "product_planner": 2410,
+     "fund": 1652,
+     "final_advice": 1926
+    },
+    "tokens_by_role": {
+     "decision": 8043,
+     "profile_scoped": 734,
+     "profile_fallback": 1607,
+     "profile_classification": 1786,
+     "product_planner": 20233,
+     "fund": 58646,
+     "final_advice": 11387
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_scoped": 1,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 6,
+     "fund": 2,
+     "final_advice": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-011",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "waiting_for_user",
+   "error": null,
+   "scored": false,
+   "scores": {},
+   "ceilings": {},
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 5.39,
+   "llm_calls": 5,
+   "usage": {
+    "total_tokens": 10049,
+    "observed_tokens": 10049,
+    "usage_calls": 5,
+    "observed_output_tokens_by_role": {
+     "decision": 297,
+     "profile_scoped": 198,
+     "profile_fallback": 19,
+     "profile_classification": 39
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 173,
+     "profile_scoped": 165,
+     "profile_fallback": 0,
+     "profile_classification": 0
+    },
+    "tokens_by_role": {
+     "decision": 5484,
+     "profile_scoped": 1170,
+     "profile_fallback": 1608,
+     "profile_classification": 1787
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_scoped": 1,
+     "profile_fallback": 1,
+     "profile_classification": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-012",
+   "domain": "product",
+   "retrieval_path": "product_detail",
+   "multi_valid": false,
+   "status": "partial",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.5,
+    "answer_relevancy": 0.4579253629785629,
+    "context_precision": 0.49999999995,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.571428570612245,
+    "answer_correctness": 0.6316856694466568
+   },
+   "ceilings": {
+    "answer_relevancy": 0.6915016713083665,
+    "context_entity_recall": 0.6249999992187499
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 26.9,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 21769,
+    "observed_tokens": 21769,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 748,
+     "product_planner": 748,
+     "reflection": 567,
+     "final_advice": 1407
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 557,
+     "product_planner": 399,
+     "reflection": 516,
+     "final_advice": 1128
+    },
+    "tokens_by_role": {
+     "decision": 6194,
+     "product_planner": 6373,
+     "reflection": 3708,
+     "final_advice": 5494
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "product_planner": 2,
+     "reflection": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-013",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": true,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.6521739130434783,
+    "answer_relevancy": 0.0,
+    "context_precision": 0.9999999999,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.5333333329777777,
+    "answer_correctness": 0.33117915696763117
+   },
+   "ceilings": {
+    "answer_relevancy": 0.41212869294790755,
+    "context_entity_recall": 0.7333333328444444
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 25.06,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 22280,
+    "observed_tokens": 22280,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 1232,
+     "profile_fallback": 95,
+     "profile_classification": 96,
+     "product_planner": 242,
+     "reflection": 800,
+     "final_advice": 2118
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 1038,
+     "profile_fallback": 0,
+     "profile_classification": 0,
+     "product_planner": 0,
+     "reflection": 800,
+     "final_advice": 1754
+    },
+    "tokens_by_role": {
+     "decision": 6630,
+     "profile_fallback": 1707,
+     "profile_classification": 1960,
+     "product_planner": 2993,
+     "reflection": 2993,
+     "final_advice": 5997
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 1,
+     "reflection": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "product",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-014",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": true,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.38461538461538464,
+    "answer_relevancy": 0.3967136777559264,
+    "context_precision": 0.9999999999,
+    "context_recall": 0.5,
+    "context_entity_recall": 0.6923076917751478,
+    "answer_correctness": 0.3271911510892401
+   },
+   "ceilings": {
+    "answer_relevancy": 0.4567461785518346,
+    "context_entity_recall": 0.7692307686390532
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 0.6666666666666666,
+   "elapsed_seconds": 19.94,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 18179,
+    "observed_tokens": 18179,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 1020,
+     "profile_fallback": 96,
+     "profile_classification": 58,
+     "product_planner": 218,
+     "final_advice": 2045
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 842,
+     "profile_fallback": 75,
+     "profile_classification": 0,
+     "product_planner": 0,
+     "final_advice": 1587
+    },
+    "tokens_by_role": {
+     "decision": 6391,
+     "profile_fallback": 1718,
+     "profile_classification": 1845,
+     "product_planner": 2947,
+     "final_advice": 5278
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "product",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-015",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": true,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.68,
+    "answer_relevancy": 0.4038876936211115,
+    "context_precision": 0.9999999999666667,
+    "context_recall": 0.75,
+    "context_entity_recall": 0.39999999973333333,
+    "answer_correctness": 0.44953106247455593
+   },
+   "ceilings": {
+    "answer_relevancy": 0.5223401155962224,
+    "context_entity_recall": 0.7333333328444444
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 0.75,
+   "elapsed_seconds": 26.28,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 22010,
+    "observed_tokens": 22010,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 982,
+     "profile_fallback": 122,
+     "profile_classification": 64,
+     "product_planner": 977,
+     "reflection": 601,
+     "final_advice": 1907
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 788,
+     "profile_fallback": 101,
+     "profile_classification": 23,
+     "product_planner": 697,
+     "reflection": 574,
+     "final_advice": 1524
+    },
+    "tokens_by_role": {
+     "decision": 6350,
+     "profile_fallback": 1726,
+     "profile_classification": 1827,
+     "product_planner": 3713,
+     "reflection": 2778,
+     "final_advice": 5616
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 1,
+     "reflection": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "product",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-016",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.59375,
+    "answer_relevancy": 0.3792762800764393,
+    "context_precision": 0.0,
+    "context_recall": 0.25,
+    "context_entity_recall": 0.1111111109876543,
+    "answer_correctness": 0.20695728813102127
+   },
+   "ceilings": {
+    "answer_relevancy": 0.6951724178487875,
+    "context_entity_recall": 0.5555555549382716
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 0.25,
+   "elapsed_seconds": 22.88,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 18638,
+    "observed_tokens": 18638,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 1048,
+     "profile_fallback": 102,
+     "profile_classification": 96,
+     "policy_planner": 170,
+     "final_advice": 2259
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 857,
+     "profile_fallback": 61,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "final_advice": 1622
+    },
+    "tokens_by_role": {
+     "decision": 6319,
+     "profile_fallback": 1721,
+     "profile_classification": 1911,
+     "policy_planner": 2534,
+     "final_advice": 6153
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-017",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.5,
+    "answer_relevancy": 0.7394213416828483,
+    "context_precision": 0.5833333333041666,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.45454545413223135,
+    "answer_correctness": 0.3177797083092867
+   },
+   "ceilings": {
+    "answer_relevancy": 0.7358663674458455,
+    "context_entity_recall": 0.5454545449586776
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 20.44,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 18950,
+    "observed_tokens": 18950,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 513,
+     "profile_fallback": 156,
+     "profile_classification": 39,
+     "policy_planner": 172,
+     "final_advice": 2778
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 381,
+     "profile_fallback": 135,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "final_advice": 2064
+    },
+    "tokens_by_role": {
+     "decision": 5773,
+     "profile_fallback": 1729,
+     "profile_classification": 1771,
+     "policy_planner": 2530,
+     "final_advice": 7147
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-018",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.42105263157894735,
+    "answer_relevancy": 0.16652061362916823,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.24999999968749997,
+    "answer_correctness": 0.11441490807100155
+   },
+   "ceilings": {
+    "answer_relevancy": 0.6828311080319932,
+    "context_entity_recall": 0.24999999968749997
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 14.98,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 17643,
+    "observed_tokens": 17643,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 508,
+     "profile_fallback": 55,
+     "profile_classification": 96,
+     "policy_planner": 189,
+     "final_advice": 1404
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 372,
+     "profile_fallback": 0,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "final_advice": 749
+    },
+    "tokens_by_role": {
+     "decision": 5811,
+     "profile_fallback": 1685,
+     "profile_classification": 1938,
+     "policy_planner": 2581,
+     "final_advice": 5628
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-019",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.6285714285714286,
+    "answer_relevancy": 0.6519518931379652,
+    "context_precision": 0.9999999999,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.49999999937499995,
+    "answer_correctness": 0.308588036064221
+   },
+   "ceilings": {
+    "answer_relevancy": 0.42345853048150417,
+    "context_entity_recall": 0.49999999937499995
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 18.68,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 17375,
+    "observed_tokens": 17375,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 542,
+     "profile_fallback": 164,
+     "profile_classification": 77,
+     "policy_planner": 150,
+     "final_advice": 1962
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 402,
+     "profile_fallback": 119,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "final_advice": 1488
+    },
+    "tokens_by_role": {
+     "decision": 5824,
+     "profile_fallback": 1764,
+     "profile_classification": 1871,
+     "policy_planner": 2518,
+     "final_advice": 5398
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-020",
+   "domain": "policy",
+   "retrieval_path": "policy_semantic",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.65,
+    "answer_relevancy": 0.4703770058663838,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.1111111109876543,
+    "answer_correctness": 0.1630959241604682
+   },
+   "ceilings": {
+    "answer_relevancy": 0.2827834990885683,
+    "context_entity_recall": 0.6666666659259258
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 21.56,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 17762,
+    "observed_tokens": 17762,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 731,
+     "profile_fallback": 47,
+     "profile_classification": 99,
+     "policy_planner": 127,
+     "final_advice": 2712
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 583,
+     "profile_fallback": 0,
+     "profile_classification": 39,
+     "policy_planner": 0,
+     "final_advice": 2331
+    },
+    "tokens_by_role": {
+     "decision": 6019,
+     "profile_fallback": 1627,
+     "profile_classification": 1871,
+     "policy_planner": 2473,
+     "final_advice": 5772
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 3,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-021",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.84375,
+    "answer_relevancy": 0.5190556427479709,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.49999999875,
+    "answer_correctness": 0.14563853673704594
+   },
+   "ceilings": {
+    "answer_relevancy": 0.42166769683647637,
+    "context_entity_recall": 0.9999999975
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 25.76,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 19129,
+    "observed_tokens": 19129,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 1545,
+     "profile_fallback": 231,
+     "profile_classification": 58,
+     "policy_planner": 466,
+     "final_advice": 2337
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 1365,
+     "profile_fallback": 187,
+     "profile_classification": 0,
+     "policy_planner": 303,
+     "final_advice": 1790
+    },
+    "tokens_by_role": {
+     "decision": 6823,
+     "profile_fallback": 1809,
+     "profile_classification": 1823,
+     "policy_planner": 2834,
+     "final_advice": 5840
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-022",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.5,
+    "answer_relevancy": 0.583445104857243,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.1999999998,
+    "answer_correctness": 0.15235396459960374
+   },
+   "ceilings": {
+    "answer_relevancy": 0.1841604928492018,
+    "context_entity_recall": 0.5999999993999999
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 16.42,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 16937,
+    "observed_tokens": 16937,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 981,
+     "profile_fallback": 172,
+     "profile_classification": 100,
+     "policy_planner": 144,
+     "final_advice": 1323
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 831,
+     "profile_fallback": 105,
+     "profile_classification": 21,
+     "policy_planner": 0,
+     "final_advice": 1016
+    },
+    "tokens_by_role": {
+     "decision": 6246,
+     "profile_fallback": 1746,
+     "profile_classification": 1890,
+     "policy_planner": 2504,
+     "final_advice": 4551
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-023",
+   "domain": "policy",
+   "retrieval_path": "policy_semantic",
+   "multi_valid": true,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.6666666666666666,
+    "answer_relevancy": 0.553267171890365,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.0,
+    "answer_correctness": 0.1334445399114851
+   },
+   "ceilings": {
+    "answer_relevancy": 0.27425076813055366,
+    "context_entity_recall": 0.5555555552469136
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 16.35,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 17404,
+    "observed_tokens": 17404,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 735,
+     "profile_fallback": 180,
+     "profile_classification": 58,
+     "policy_planner": 123,
+     "final_advice": 1467
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 580,
+     "profile_fallback": 159,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "final_advice": 1034
+    },
+    "tokens_by_role": {
+     "decision": 6031,
+     "profile_fallback": 1788,
+     "profile_classification": 1831,
+     "policy_planner": 2510,
+     "final_advice": 5244
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 4,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-024",
+   "domain": "policy",
+   "retrieval_path": "policy_semantic",
+   "multi_valid": true,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.7586206896551724,
+    "answer_relevancy": 0.3740246672812085,
+    "context_precision": 0.99999999995,
+    "context_recall": 0.8333333333333334,
+    "context_entity_recall": 0.3157894735180055,
+    "answer_correctness": 0.46438757210444936
+   },
+   "ceilings": {
+    "answer_relevancy": 0.38639446980664954,
+    "context_entity_recall": 0.49999999975
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 0.6666666666666666,
+   "elapsed_seconds": 16.65,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 16625,
+    "observed_tokens": 16625,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 621,
+     "profile_fallback": 166,
+     "profile_classification": 96,
+     "policy_planner": 145,
+     "final_advice": 1532
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 457,
+     "profile_fallback": 92,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "final_advice": 1176
+    },
+    "tokens_by_role": {
+     "decision": 5926,
+     "profile_fallback": 1773,
+     "profile_classification": 1932,
+     "policy_planner": 2532,
+     "final_advice": 4462
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 2,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-025",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": true,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.6153846153846154,
+    "answer_relevancy": 0.4789059932308062,
+    "context_precision": 0.9999999999,
+    "context_recall": 0.5,
+    "context_entity_recall": 0.05263157891966759,
+    "answer_correctness": 0.28485097878983795
+   },
+   "ceilings": {
+    "answer_relevancy": 0.3773088878950845,
+    "context_entity_recall": 0.4736842102770083
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 0.3333333333333333,
+   "elapsed_seconds": 23.24,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 21259,
+    "observed_tokens": 21259,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 571,
+     "profile_fallback": 248,
+     "profile_classification": 77,
+     "policy_planner": 388,
+     "reflection": 105,
+     "final_advice": 2169
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 439,
+     "profile_fallback": 181,
+     "profile_classification": 0,
+     "policy_planner": 218,
+     "reflection": 78,
+     "final_advice": 1519
+    },
+    "tokens_by_role": {
+     "decision": 5871,
+     "profile_fallback": 1833,
+     "profile_classification": 1878,
+     "policy_planner": 2769,
+     "reflection": 2122,
+     "final_advice": 6786
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "reflection": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-026",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.8181818181818182,
+    "answer_relevancy": 0.4265950667541724,
+    "context_precision": 0.9999999999,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.7999999984,
+    "answer_correctness": 0.5212867875837791
+   },
+   "ceilings": {
+    "answer_relevancy": 0.6457272513789265,
+    "context_entity_recall": 0.5999999988
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 20.07,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 19387,
+    "observed_tokens": 19387,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 801,
+     "profile_fallback": 183,
+     "profile_classification": 77,
+     "policy_planner": 165,
+     "reflection": 311,
+     "final_advice": 1650
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 669,
+     "profile_fallback": 120,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "reflection": 284,
+     "final_advice": 1264
+    },
+    "tokens_by_role": {
+     "decision": 6076,
+     "profile_fallback": 1758,
+     "profile_classification": 1864,
+     "policy_planner": 2529,
+     "reflection": 2004,
+     "final_advice": 5156
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "reflection": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-028",
+   "domain": "policy",
+   "retrieval_path": "policy_detail_eligibility",
+   "multi_valid": false,
+   "status": "failed",
+   "error": null,
+   "scored": false,
+   "scores": {},
+   "ceilings": {},
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 0.86,
+   "llm_calls": 1,
+   "usage": {
+    "total_tokens": 4187,
+    "observed_tokens": 4187,
+    "usage_calls": 1,
+    "observed_output_tokens_by_role": {
+     "decision": 61
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 39
+    },
+    "tokens_by_role": {
+     "decision": 4187
+    },
+    "usage_calls_by_role": {
+     "decision": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-027",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "waiting_for_user",
+   "error": null,
+   "scored": false,
+   "scores": {},
+   "ceilings": {},
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 3.27,
+   "llm_calls": 1,
+   "usage": {
+    "total_tokens": 4317,
+    "observed_tokens": 4317,
+    "usage_calls": 1,
+    "observed_output_tokens_by_role": {
+     "decision": 190
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 169
+    },
+    "tokens_by_role": {
+     "decision": 4317
+    },
+    "usage_calls_by_role": {
+     "decision": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-029",
+   "domain": "policy",
+   "retrieval_path": "policy_detail_eligibility",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.5,
+    "answer_relevancy": 0.6635990299962429,
+    "context_precision": 0.9999999999,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.49999999916666665,
+    "answer_correctness": 0.3528195851951764
+   },
+   "ceilings": {
+    "answer_relevancy": 0.7225140410962947,
+    "context_entity_recall": 0.6666666655555555
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 18.56,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 19249,
+    "observed_tokens": 19249,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 567,
+     "profile_fallback": 155,
+     "profile_classification": 77,
+     "policy_planner": 168,
+     "reflection": 108,
+     "final_advice": 1731
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 435,
+     "profile_fallback": 134,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "reflection": 81,
+     "final_advice": 1405
+    },
+    "tokens_by_role": {
+     "decision": 5859,
+     "profile_fallback": 1788,
+     "profile_classification": 1881,
+     "policy_planner": 2550,
+     "reflection": 1767,
+     "final_advice": 5404
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "reflection": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-030",
+   "domain": "policy",
+   "retrieval_path": "policy_detail_eligibility",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.7837837837837838,
+    "answer_relevancy": 0.6225086294149503,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.0,
+    "answer_correctness": 0.1588119412884791
+   },
+   "ceilings": {
+    "answer_relevancy": 0.6128571188797829,
+    "context_entity_recall": 0.49999999875
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 18.02,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 17377,
+    "observed_tokens": 17377,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 502,
+     "profile_fallback": 78,
+     "profile_classification": 96,
+     "policy_planner": 166,
+     "final_advice": 1846
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 366,
+     "profile_fallback": 57,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "final_advice": 1463
+    },
+    "tokens_by_role": {
+     "decision": 5781,
+     "profile_fallback": 1724,
+     "profile_classification": 1919,
+     "policy_planner": 2542,
+     "final_advice": 5411
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  }
+ ],
+ [
+  {
+   "sample_id": "RAGAS-001",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.3333333333333333,
+    "answer_relevancy": 0.3958978395325617,
+    "context_precision": 0.9999999999,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.5999999993999999,
+    "answer_correctness": 0.24179759069166018
+   },
+   "ceilings": {
+    "answer_relevancy": 0.48563954988489444,
+    "context_entity_recall": 0.5999999993999999
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 22.2,
+   "llm_calls": 5,
+   "usage": {
+    "total_tokens": 17058,
+    "observed_tokens": 17058,
+    "usage_calls": 5,
+    "observed_output_tokens_by_role": {
+     "decision": 641,
+     "product_planner": 213,
+     "reflection": 352,
+     "final_advice": 2361
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 487,
+     "product_planner": 0,
+     "reflection": 325,
+     "final_advice": 1960
+    },
+    "tokens_by_role": {
+     "decision": 5956,
+     "product_planner": 2905,
+     "reflection": 2272,
+     "final_advice": 5925
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "product_planner": 1,
+     "reflection": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "product",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-002",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "partial",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.19230769230769232,
+    "answer_relevancy": 0.0,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.0,
+    "answer_correctness": 0.4308404494933884
+   },
+   "ceilings": {
+    "answer_relevancy": 0.413677977753012,
+    "context_entity_recall": 0.46153846118343195
+   },
+   "score_notes": {
+    "context_precision": "no_retrieved_contexts",
+    "context_recall": "no_retrieved_contexts",
+    "context_entity_recall": "no_retrieved_contexts"
+   },
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 26.36,
+   "llm_calls": 9,
+   "usage": {
+    "total_tokens": 25213,
+    "observed_tokens": 25213,
+    "usage_calls": 9,
+    "observed_output_tokens_by_role": {
+     "decision": 517,
+     "profile_scoped": 61,
+     "profile_fallback": 245,
+     "profile_classification": 58,
+     "product_planner": 1592,
+     "final_advice": 1581
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 375,
+     "profile_scoped": 0,
+     "profile_fallback": 204,
+     "profile_classification": 0,
+     "product_planner": 1000,
+     "final_advice": 1327
+    },
+    "tokens_by_role": {
+     "decision": 5729,
+     "profile_scoped": 962,
+     "profile_fallback": 1838,
+     "profile_classification": 1835,
+     "product_planner": 10369,
+     "final_advice": 4480
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_scoped": 1,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 3,
+     "final_advice": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-004",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.8208955223880597,
+    "answer_relevancy": 0.46352250802393113,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.14285714265306124,
+    "answer_correctness": 0.12015077934408798
+   },
+   "ceilings": {
+    "answer_relevancy": 0.36441134647411294,
+    "context_entity_recall": 0.4285714279591837
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 22.19,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 23258,
+    "observed_tokens": 23258,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 832,
+     "profile_scoped": 43,
+     "profile_fallback": 64,
+     "profile_classification": 39,
+     "product_planner": 230,
+     "final_advice": 2497
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 642,
+     "profile_scoped": 0,
+     "profile_fallback": 43,
+     "profile_classification": 0,
+     "product_planner": 0,
+     "final_advice": 1764
+    },
+    "tokens_by_role": {
+     "decision": 6017,
+     "profile_scoped": 875,
+     "profile_fallback": 1650,
+     "profile_classification": 1784,
+     "product_planner": 2931,
+     "final_advice": 10001
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_scoped": 1,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "product",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-003",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.9054054054054054,
+    "answer_relevancy": 0.4160446767224988,
+    "context_precision": 0.49999999995,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.2727272724793388,
+    "answer_correctness": 0.3570283020386231
+   },
+   "ceilings": {
+    "answer_relevancy": 0.5257139637589548,
+    "context_entity_recall": 0.2727272724793388
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 28.56,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 24485,
+    "observed_tokens": 24485,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 723,
+     "profile_scoped": 55,
+     "profile_fallback": 78,
+     "profile_classification": 78,
+     "product_planner": 560,
+     "final_advice": 3544
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 581,
+     "profile_scoped": 10,
+     "profile_fallback": 0,
+     "profile_classification": 0,
+     "product_planner": 364,
+     "final_advice": 2669
+    },
+    "tokens_by_role": {
+     "decision": 5924,
+     "profile_scoped": 902,
+     "profile_fallback": 1669,
+     "profile_classification": 1898,
+     "product_planner": 3270,
+     "final_advice": 10822
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_scoped": 1,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "product",
+     "reviewed": 4,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-005",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "waiting_for_user",
+   "error": null,
+   "scored": false,
+   "scores": {},
+   "ceilings": {},
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 4.36,
+   "llm_calls": 3,
+   "usage": {
+    "total_tokens": 7274,
+    "observed_tokens": 7274,
+    "usage_calls": 3,
+    "observed_output_tokens_by_role": {
+     "decision": 573,
+     "profile_fallback": 19
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 415,
+     "profile_fallback": 0
+    },
+    "tokens_by_role": {
+     "decision": 5707,
+     "profile_fallback": 1567
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-006",
+   "domain": "product",
+   "retrieval_path": "product_detail",
+   "multi_valid": false,
+   "status": "failed",
+   "error": null,
+   "scored": false,
+   "scores": {},
+   "ceilings": {},
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 4.84,
+   "llm_calls": 2,
+   "usage": {
+    "total_tokens": 6026,
+    "observed_tokens": 6026,
+    "usage_calls": 2,
+    "observed_output_tokens_by_role": {
+     "decision": 755
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 600
+    },
+    "tokens_by_role": {
+     "decision": 6026
+    },
+    "usage_calls_by_role": {
+     "decision": 2
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-007",
+   "domain": "product",
+   "retrieval_path": "product_detail",
+   "multi_valid": false,
+   "status": "partial",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.5,
+    "answer_relevancy": 0.6874124263639557,
+    "context_precision": 0.9999999999,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.1999999996,
+    "answer_correctness": 0.5561021458809867
+   },
+   "ceilings": {
+    "answer_relevancy": 0.8258466945850843,
+    "context_entity_recall": 0.5999999988
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 14.46,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 18462,
+    "observed_tokens": 18462,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 517,
+     "profile_fallback": 19,
+     "profile_classification": 39,
+     "product_planner": 263,
+     "final_advice": 1104
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 344,
+     "profile_fallback": 0,
+     "profile_classification": 0,
+     "product_planner": 0,
+     "final_advice": 965
+    },
+    "tokens_by_role": {
+     "decision": 5845,
+     "profile_fallback": 1585,
+     "profile_classification": 1764,
+     "product_planner": 5778,
+     "final_advice": 3490
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 2,
+     "final_advice": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-009",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "partial",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.5,
+    "answer_relevancy": 0.44304523964216874,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.249999999375,
+    "answer_correctness": 0.11604033695014138
+   },
+   "ceilings": {
+    "answer_relevancy": 0.5683793999219292,
+    "context_entity_recall": 0.5999999988
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 16.54,
+   "llm_calls": 4,
+   "usage": {
+    "total_tokens": 13447,
+    "observed_tokens": 13447,
+    "usage_calls": 4,
+    "observed_output_tokens_by_role": {
+     "decision": 523,
+     "product_planner": 161,
+     "final_advice": 1803
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 370,
+     "product_planner": 0,
+     "final_advice": 1405
+    },
+    "tokens_by_role": {
+     "decision": 5836,
+     "product_planner": 2860,
+     "final_advice": 4751
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "product_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "product",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-010",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "partial",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": null,
+    "answer_relevancy": 0.17340849135623246,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.0,
+    "answer_correctness": 0.08044838467513603
+   },
+   "ceilings": {
+    "answer_relevancy": 0.4060173249988663,
+    "context_entity_recall": 0.7499999981250001
+   },
+   "score_notes": {
+    "faithfulness": "no_retrieved_contexts",
+    "context_precision": "no_retrieved_contexts",
+    "context_recall": "no_retrieved_contexts",
+    "context_entity_recall": "no_retrieved_contexts"
+   },
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 12.36,
+   "llm_calls": 4,
+   "usage": {
+    "total_tokens": 12610,
+    "observed_tokens": 12610,
+    "usage_calls": 4,
+    "observed_output_tokens_by_role": {
+     "decision": 1112,
+     "product_planner": 620
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 943,
+     "product_planner": 215
+    },
+    "tokens_by_role": {
+     "decision": 6414,
+     "product_planner": 6196
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "product_planner": 2
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-008",
+   "domain": "product",
+   "retrieval_path": "product_detail",
+   "multi_valid": false,
+   "status": "partial",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.3870967741935484,
+    "answer_relevancy": 0.5073121661245109,
+    "context_precision": 0.99999999995,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.4117647056401384,
+    "answer_correctness": 0.6971246739079265
+   },
+   "ceilings": {
+    "answer_relevancy": 0.5040153729979912,
+    "context_entity_recall": 0.4999999997222222
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 42.74,
+   "llm_calls": 14,
+   "usage": {
+    "total_tokens": 102436,
+    "observed_tokens": 102436,
+    "usage_calls": 14,
+    "observed_output_tokens_by_role": {
+     "decision": 2136,
+     "profile_scoped": 45,
+     "profile_fallback": 19,
+     "profile_classification": 39,
+     "product_planner": 3377,
+     "fund": 1993,
+     "final_advice": 2451
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 1813,
+     "profile_scoped": 12,
+     "profile_fallback": 0,
+     "profile_classification": 0,
+     "product_planner": 2410,
+     "fund": 1652,
+     "final_advice": 1926
+    },
+    "tokens_by_role": {
+     "decision": 8043,
+     "profile_scoped": 734,
+     "profile_fallback": 1607,
+     "profile_classification": 1786,
+     "product_planner": 20233,
+     "fund": 58646,
+     "final_advice": 11387
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_scoped": 1,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 6,
+     "fund": 2,
+     "final_advice": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-011",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "waiting_for_user",
+   "error": null,
+   "scored": false,
+   "scores": {},
+   "ceilings": {},
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 5.39,
+   "llm_calls": 5,
+   "usage": {
+    "total_tokens": 10049,
+    "observed_tokens": 10049,
+    "usage_calls": 5,
+    "observed_output_tokens_by_role": {
+     "decision": 297,
+     "profile_scoped": 198,
+     "profile_fallback": 19,
+     "profile_classification": 39
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 173,
+     "profile_scoped": 165,
+     "profile_fallback": 0,
+     "profile_classification": 0
+    },
+    "tokens_by_role": {
+     "decision": 5484,
+     "profile_scoped": 1170,
+     "profile_fallback": 1608,
+     "profile_classification": 1787
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_scoped": 1,
+     "profile_fallback": 1,
+     "profile_classification": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-012",
+   "domain": "product",
+   "retrieval_path": "product_detail",
+   "multi_valid": false,
+   "status": "partial",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.3076923076923077,
+    "answer_relevancy": 0.46136194171856015,
+    "context_precision": 0.49999999995,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.8571428559183674,
+    "answer_correctness": 0.6316788848849298
+   },
+   "ceilings": {
+    "answer_relevancy": 0.7150129899248215,
+    "context_entity_recall": 0.8749999989062499
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 26.9,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 21769,
+    "observed_tokens": 21769,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 748,
+     "product_planner": 748,
+     "reflection": 567,
+     "final_advice": 1407
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 557,
+     "product_planner": 399,
+     "reflection": 516,
+     "final_advice": 1128
+    },
+    "tokens_by_role": {
+     "decision": 6194,
+     "product_planner": 6373,
+     "reflection": 3708,
+     "final_advice": 5494
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "product_planner": 2,
+     "reflection": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-013",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": true,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.55,
+    "answer_relevancy": 0.29691637968017476,
+    "context_precision": 0.9999999999666667,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.7333333328444444,
+    "answer_correctness": 0.3521103163662671
+   },
+   "ceilings": {
+    "answer_relevancy": 0.4051361242856521,
+    "context_entity_recall": 0.3333333331111111
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 25.06,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 22280,
+    "observed_tokens": 22280,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 1232,
+     "profile_fallback": 95,
+     "profile_classification": 96,
+     "product_planner": 242,
+     "reflection": 800,
+     "final_advice": 2118
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 1038,
+     "profile_fallback": 0,
+     "profile_classification": 0,
+     "product_planner": 0,
+     "reflection": 800,
+     "final_advice": 1754
+    },
+    "tokens_by_role": {
+     "decision": 6630,
+     "profile_fallback": 1707,
+     "profile_classification": 1960,
+     "product_planner": 2993,
+     "reflection": 2993,
+     "final_advice": 5997
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 1,
+     "reflection": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "product",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-014",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": true,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.35,
+    "answer_relevancy": 0.4248199232425634,
+    "context_precision": 0.9999999999,
+    "context_recall": 0.75,
+    "context_entity_recall": 0.5384615380473372,
+    "answer_correctness": 0.33817716258198055
+   },
+   "ceilings": {
+    "answer_relevancy": 0.442254045679835,
+    "context_entity_recall": 0.6153846149112425
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 0.6666666666666666,
+   "elapsed_seconds": 19.94,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 18179,
+    "observed_tokens": 18179,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 1020,
+     "profile_fallback": 96,
+     "profile_classification": 58,
+     "product_planner": 218,
+     "final_advice": 2045
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 842,
+     "profile_fallback": 75,
+     "profile_classification": 0,
+     "product_planner": 0,
+     "final_advice": 1587
+    },
+    "tokens_by_role": {
+     "decision": 6391,
+     "profile_fallback": 1718,
+     "profile_classification": 1845,
+     "product_planner": 2947,
+     "final_advice": 5278
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "product",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-015",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": true,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.4090909090909091,
+    "answer_relevancy": 0.4060717802630955,
+    "context_precision": 0.9999999999666667,
+    "context_recall": 0.5,
+    "context_entity_recall": 0.5333333329777777,
+    "answer_correctness": 0.3079342482678611
+   },
+   "ceilings": {
+    "answer_relevancy": 0.5217071507569326,
+    "context_entity_recall": 0.7333333328444444
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 0.75,
+   "elapsed_seconds": 26.28,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 22010,
+    "observed_tokens": 22010,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 982,
+     "profile_fallback": 122,
+     "profile_classification": 64,
+     "product_planner": 977,
+     "reflection": 601,
+     "final_advice": 1907
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 788,
+     "profile_fallback": 101,
+     "profile_classification": 23,
+     "product_planner": 697,
+     "reflection": 574,
+     "final_advice": 1524
+    },
+    "tokens_by_role": {
+     "decision": 6350,
+     "profile_fallback": 1726,
+     "profile_classification": 1827,
+     "product_planner": 3713,
+     "reflection": 2778,
+     "final_advice": 5616
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 1,
+     "reflection": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "product",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-016",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.5483870967741935,
+    "answer_relevancy": 0.4102255597257644,
+    "context_precision": 0.9999999999,
+    "context_recall": 0.2,
+    "context_entity_recall": 0.12499999984374999,
+    "answer_correctness": 0.19981443098816415
+   },
+   "ceilings": {
+    "answer_relevancy": 0.6866898980650663,
+    "context_entity_recall": 0.2222222219753086
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 0.25,
+   "elapsed_seconds": 22.88,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 18638,
+    "observed_tokens": 18638,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 1048,
+     "profile_fallback": 102,
+     "profile_classification": 96,
+     "policy_planner": 170,
+     "final_advice": 2259
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 857,
+     "profile_fallback": 61,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "final_advice": 1622
+    },
+    "tokens_by_role": {
+     "decision": 6319,
+     "profile_fallback": 1721,
+     "profile_classification": 1911,
+     "policy_planner": 2534,
+     "final_advice": 6153
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-017",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.39473684210526316,
+    "answer_relevancy": 0.7386342590989532,
+    "context_precision": 0.5833333333041666,
+    "context_recall": 0.9,
+    "context_entity_recall": 0.2727272724793388,
+    "answer_correctness": 0.5770654225950009
+   },
+   "ceilings": {
+    "answer_relevancy": 0.7277491029631024,
+    "context_entity_recall": 0.45454545413223135
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 20.44,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 18950,
+    "observed_tokens": 18950,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 513,
+     "profile_fallback": 156,
+     "profile_classification": 39,
+     "policy_planner": 172,
+     "final_advice": 2778
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 381,
+     "profile_fallback": 135,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "final_advice": 2064
+    },
+    "tokens_by_role": {
+     "decision": 5773,
+     "profile_fallback": 1729,
+     "profile_classification": 1771,
+     "policy_planner": 2530,
+     "final_advice": 7147
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-018",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.3611111111111111,
+    "answer_relevancy": 0.36339183790289925,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.1111111109876543,
+    "answer_correctness": 0.11441490807100155
+   },
+   "ceilings": {
+    "answer_relevancy": 0.6672600413025691,
+    "context_entity_recall": 0.14285714265306124
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 14.98,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 17643,
+    "observed_tokens": 17643,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 508,
+     "profile_fallback": 55,
+     "profile_classification": 96,
+     "policy_planner": 189,
+     "final_advice": 1404
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 372,
+     "profile_fallback": 0,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "final_advice": 749
+    },
+    "tokens_by_role": {
+     "decision": 5811,
+     "profile_fallback": 1685,
+     "profile_classification": 1938,
+     "policy_planner": 2581,
+     "final_advice": 5628
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-019",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.5517241379310345,
+    "answer_relevancy": 0.7100408779946833,
+    "context_precision": 0.9999999999,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.49999999937499995,
+    "answer_correctness": 0.39242925487958935
+   },
+   "ceilings": {
+    "answer_relevancy": 0.4329128500774235,
+    "context_entity_recall": 0.6249999992187499
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 18.68,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 17375,
+    "observed_tokens": 17375,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 542,
+     "profile_fallback": 164,
+     "profile_classification": 77,
+     "policy_planner": 150,
+     "final_advice": 1962
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 402,
+     "profile_fallback": 119,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "final_advice": 1488
+    },
+    "tokens_by_role": {
+     "decision": 5824,
+     "profile_fallback": 1764,
+     "profile_classification": 1871,
+     "policy_planner": 2518,
+     "final_advice": 5398
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-020",
+   "domain": "policy",
+   "retrieval_path": "policy_semantic",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.5789473684210527,
+    "answer_relevancy": 0.4266895309897288,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.1111111109876543,
+    "answer_correctness": 0.1630959241604682
+   },
+   "ceilings": {
+    "answer_relevancy": 0.2827640216973601,
+    "context_entity_recall": 0.7999999984
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 21.56,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 17762,
+    "observed_tokens": 17762,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 731,
+     "profile_fallback": 47,
+     "profile_classification": 99,
+     "policy_planner": 127,
+     "final_advice": 2712
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 583,
+     "profile_fallback": 0,
+     "profile_classification": 39,
+     "policy_planner": 0,
+     "final_advice": 2331
+    },
+    "tokens_by_role": {
+     "decision": 6019,
+     "profile_fallback": 1627,
+     "profile_classification": 1871,
+     "policy_planner": 2473,
+     "final_advice": 5772
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 3,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-021",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.8518518518518519,
+    "answer_relevancy": 0.5081291916314793,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.49999999875,
+    "answer_correctness": 0.14563853673704594
+   },
+   "ceilings": {
+    "answer_relevancy": 0.4053978099962489,
+    "context_entity_recall": 0.9999999975
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 25.76,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 19129,
+    "observed_tokens": 19129,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 1545,
+     "profile_fallback": 231,
+     "profile_classification": 58,
+     "policy_planner": 466,
+     "final_advice": 2337
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 1365,
+     "profile_fallback": 187,
+     "profile_classification": 0,
+     "policy_planner": 303,
+     "final_advice": 1790
+    },
+    "tokens_by_role": {
+     "decision": 6823,
+     "profile_fallback": 1809,
+     "profile_classification": 1823,
+     "policy_planner": 2834,
+     "final_advice": 5840
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-022",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.52,
+    "answer_relevancy": 0.6043927281697373,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.18181818165289254,
+    "answer_correctness": 0.15235566660887556
+   },
+   "ceilings": {
+    "answer_relevancy": 0.3406624394198237,
+    "context_entity_recall": 0.6999999992999999
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 16.42,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 16937,
+    "observed_tokens": 16937,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 981,
+     "profile_fallback": 172,
+     "profile_classification": 100,
+     "policy_planner": 144,
+     "final_advice": 1323
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 831,
+     "profile_fallback": 105,
+     "profile_classification": 21,
+     "policy_planner": 0,
+     "final_advice": 1016
+    },
+    "tokens_by_role": {
+     "decision": 6246,
+     "profile_fallback": 1746,
+     "profile_classification": 1890,
+     "policy_planner": 2504,
+     "final_advice": 4551
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-023",
+   "domain": "policy",
+   "retrieval_path": "policy_semantic",
+   "multi_valid": true,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.6666666666666666,
+    "answer_relevancy": 0.5583903204768781,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.0,
+    "answer_correctness": 0.13328459187626135
+   },
+   "ceilings": {
+    "answer_relevancy": 0.4148448454718525,
+    "context_entity_recall": 0.2777777776234568
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 16.35,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 17404,
+    "observed_tokens": 17404,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 735,
+     "profile_fallback": 180,
+     "profile_classification": 58,
+     "policy_planner": 123,
+     "final_advice": 1467
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 580,
+     "profile_fallback": 159,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "final_advice": 1034
+    },
+    "tokens_by_role": {
+     "decision": 6031,
+     "profile_fallback": 1788,
+     "profile_classification": 1831,
+     "policy_planner": 2510,
+     "final_advice": 5244
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 4,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-024",
+   "domain": "policy",
+   "retrieval_path": "policy_semantic",
+   "multi_valid": true,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.7241379310344828,
+    "answer_relevancy": 0.4138735483796243,
+    "context_precision": 0.99999999995,
+    "context_recall": 0.7777777777777778,
+    "context_entity_recall": 0.3684210524376731,
+    "answer_correctness": 0.47661583297401466
+   },
+   "ceilings": {
+    "answer_relevancy": 0.32683857734474125,
+    "context_entity_recall": 0.449999999775
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 0.6666666666666666,
+   "elapsed_seconds": 16.65,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 16625,
+    "observed_tokens": 16625,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 621,
+     "profile_fallback": 166,
+     "profile_classification": 96,
+     "policy_planner": 145,
+     "final_advice": 1532
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 457,
+     "profile_fallback": 92,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "final_advice": 1176
+    },
+    "tokens_by_role": {
+     "decision": 5926,
+     "profile_fallback": 1773,
+     "profile_classification": 1932,
+     "policy_planner": 2532,
+     "final_advice": 4462
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 2,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-025",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": true,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.6181818181818182,
+    "answer_relevancy": 0.495252996597024,
+    "context_precision": 0.9999999999,
+    "context_recall": 0.5,
+    "context_entity_recall": 0.2352941175086505,
+    "answer_correctness": 0.28485097878983795
+   },
+   "ceilings": {
+    "answer_relevancy": 0.3715784889378744,
+    "context_entity_recall": 0.4285714282653061
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 0.3333333333333333,
+   "elapsed_seconds": 23.24,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 21259,
+    "observed_tokens": 21259,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 571,
+     "profile_fallback": 248,
+     "profile_classification": 77,
+     "policy_planner": 388,
+     "reflection": 105,
+     "final_advice": 2169
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 439,
+     "profile_fallback": 181,
+     "profile_classification": 0,
+     "policy_planner": 218,
+     "reflection": 78,
+     "final_advice": 1519
+    },
+    "tokens_by_role": {
+     "decision": 5871,
+     "profile_fallback": 1833,
+     "profile_classification": 1878,
+     "policy_planner": 2769,
+     "reflection": 2122,
+     "final_advice": 6786
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "reflection": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-026",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.8095238095238095,
+    "answer_relevancy": 0.45962935053624876,
+    "context_precision": 0.9999999999,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.5999999988,
+    "answer_correctness": 0.51582821022457
+   },
+   "ceilings": {
+    "answer_relevancy": 0.6716474064376486,
+    "context_entity_recall": 0.5999999988
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 20.07,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 19387,
+    "observed_tokens": 19387,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 801,
+     "profile_fallback": 183,
+     "profile_classification": 77,
+     "policy_planner": 165,
+     "reflection": 311,
+     "final_advice": 1650
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 669,
+     "profile_fallback": 120,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "reflection": 284,
+     "final_advice": 1264
+    },
+    "tokens_by_role": {
+     "decision": 6076,
+     "profile_fallback": 1758,
+     "profile_classification": 1864,
+     "policy_planner": 2529,
+     "reflection": 2004,
+     "final_advice": 5156
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "reflection": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-028",
+   "domain": "policy",
+   "retrieval_path": "policy_detail_eligibility",
+   "multi_valid": false,
+   "status": "failed",
+   "error": null,
+   "scored": false,
+   "scores": {},
+   "ceilings": {},
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 0.86,
+   "llm_calls": 1,
+   "usage": {
+    "total_tokens": 4187,
+    "observed_tokens": 4187,
+    "usage_calls": 1,
+    "observed_output_tokens_by_role": {
+     "decision": 61
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 39
+    },
+    "tokens_by_role": {
+     "decision": 4187
+    },
+    "usage_calls_by_role": {
+     "decision": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-027",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "waiting_for_user",
+   "error": null,
+   "scored": false,
+   "scores": {},
+   "ceilings": {},
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 3.27,
+   "llm_calls": 1,
+   "usage": {
+    "total_tokens": 4317,
+    "observed_tokens": 4317,
+    "usage_calls": 1,
+    "observed_output_tokens_by_role": {
+     "decision": 190
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 169
+    },
+    "tokens_by_role": {
+     "decision": 4317
+    },
+    "usage_calls_by_role": {
+     "decision": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-029",
+   "domain": "policy",
+   "retrieval_path": "policy_detail_eligibility",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.4473684210526316,
+    "answer_relevancy": 0.7244960019725478,
+    "context_precision": 0.9999999999,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.6666666655555555,
+    "answer_correctness": 0.4778195851951765
+   },
+   "ceilings": {
+    "answer_relevancy": 0.7333357068407317,
+    "context_entity_recall": 0.6666666655555555
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 18.56,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 19249,
+    "observed_tokens": 19249,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 567,
+     "profile_fallback": 155,
+     "profile_classification": 77,
+     "policy_planner": 168,
+     "reflection": 108,
+     "final_advice": 1731
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 435,
+     "profile_fallback": 134,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "reflection": 81,
+     "final_advice": 1405
+    },
+    "tokens_by_role": {
+     "decision": 5859,
+     "profile_fallback": 1788,
+     "profile_classification": 1881,
+     "policy_planner": 2550,
+     "reflection": 1767,
+     "final_advice": 5404
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "reflection": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-030",
+   "domain": "policy",
+   "retrieval_path": "policy_detail_eligibility",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.7631578947368421,
+    "answer_relevancy": 0.0,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.0,
+    "answer_correctness": 0.1924119743918765
+   },
+   "ceilings": {
+    "answer_relevancy": 0.5949243861828549,
+    "context_entity_recall": 0.49999999875
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 18.02,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 17377,
+    "observed_tokens": 17377,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 502,
+     "profile_fallback": 78,
+     "profile_classification": 96,
+     "policy_planner": 166,
+     "final_advice": 1846
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 366,
+     "profile_fallback": 57,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "final_advice": 1463
+    },
+    "tokens_by_role": {
+     "decision": 5781,
+     "profile_fallback": 1724,
+     "profile_classification": 1919,
+     "policy_planner": 2542,
+     "final_advice": 5411
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  }
+ ],
+ [
+  {
+   "sample_id": "RAGAS-001",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.42857142857142855,
+    "answer_relevancy": 0.0,
+    "context_precision": 0.8333333332916666,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.7999999992,
+    "answer_correctness": 0.28989424861046975
+   },
+   "ceilings": {
+    "answer_relevancy": 0.48461184385665684,
+    "context_entity_recall": 0.5999999993999999
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 22.2,
+   "llm_calls": 5,
+   "usage": {
+    "total_tokens": 17058,
+    "observed_tokens": 17058,
+    "usage_calls": 5,
+    "observed_output_tokens_by_role": {
+     "decision": 641,
+     "product_planner": 213,
+     "reflection": 352,
+     "final_advice": 2361
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 487,
+     "product_planner": 0,
+     "reflection": 325,
+     "final_advice": 1960
+    },
+    "tokens_by_role": {
+     "decision": 5956,
+     "product_planner": 2905,
+     "reflection": 2272,
+     "final_advice": 5925
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "product_planner": 1,
+     "reflection": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "product",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-002",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "partial",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.2,
+    "answer_relevancy": 0.0,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.0,
+    "answer_correctness": 0.40956988795056365
+   },
+   "ceilings": {
+    "answer_relevancy": 0.4111247758576762,
+    "context_entity_recall": 0.7692307686390532
+   },
+   "score_notes": {
+    "context_precision": "no_retrieved_contexts",
+    "context_recall": "no_retrieved_contexts",
+    "context_entity_recall": "no_retrieved_contexts"
+   },
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 26.36,
+   "llm_calls": 9,
+   "usage": {
+    "total_tokens": 25213,
+    "observed_tokens": 25213,
+    "usage_calls": 9,
+    "observed_output_tokens_by_role": {
+     "decision": 517,
+     "profile_scoped": 61,
+     "profile_fallback": 245,
+     "profile_classification": 58,
+     "product_planner": 1592,
+     "final_advice": 1581
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 375,
+     "profile_scoped": 0,
+     "profile_fallback": 204,
+     "profile_classification": 0,
+     "product_planner": 1000,
+     "final_advice": 1327
+    },
+    "tokens_by_role": {
+     "decision": 5729,
+     "profile_scoped": 962,
+     "profile_fallback": 1838,
+     "profile_classification": 1835,
+     "product_planner": 10369,
+     "final_advice": 4480
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_scoped": 1,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 3,
+     "final_advice": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-004",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.7536231884057971,
+    "answer_relevancy": 0.4326913343315508,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.14285714265306124,
+    "answer_correctness": 0.12015077934408798
+   },
+   "ceilings": {
+    "answer_relevancy": 0.38742448580953187,
+    "context_entity_recall": 0.2857142853061225
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 22.19,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 23258,
+    "observed_tokens": 23258,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 832,
+     "profile_scoped": 43,
+     "profile_fallback": 64,
+     "profile_classification": 39,
+     "product_planner": 230,
+     "final_advice": 2497
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 642,
+     "profile_scoped": 0,
+     "profile_fallback": 43,
+     "profile_classification": 0,
+     "product_planner": 0,
+     "final_advice": 1764
+    },
+    "tokens_by_role": {
+     "decision": 6017,
+     "profile_scoped": 875,
+     "profile_fallback": 1650,
+     "profile_classification": 1784,
+     "product_planner": 2931,
+     "final_advice": 10001
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_scoped": 1,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "product",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-003",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.9710144927536232,
+    "answer_relevancy": 0.40656386067295736,
+    "context_precision": 0.5833333333041666,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.2727272724793388,
+    "answer_correctness": 0.27026359615627016
+   },
+   "ceilings": {
+    "answer_relevancy": 0.488251888753322,
+    "context_entity_recall": 0.5454545449586776
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 28.56,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 24485,
+    "observed_tokens": 24485,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 723,
+     "profile_scoped": 55,
+     "profile_fallback": 78,
+     "profile_classification": 78,
+     "product_planner": 560,
+     "final_advice": 3544
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 581,
+     "profile_scoped": 10,
+     "profile_fallback": 0,
+     "profile_classification": 0,
+     "product_planner": 364,
+     "final_advice": 2669
+    },
+    "tokens_by_role": {
+     "decision": 5924,
+     "profile_scoped": 902,
+     "profile_fallback": 1669,
+     "profile_classification": 1898,
+     "product_planner": 3270,
+     "final_advice": 10822
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_scoped": 1,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "product",
+     "reviewed": 4,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-005",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "waiting_for_user",
+   "error": null,
+   "scored": false,
+   "scores": {},
+   "ceilings": {},
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 4.36,
+   "llm_calls": 3,
+   "usage": {
+    "total_tokens": 7274,
+    "observed_tokens": 7274,
+    "usage_calls": 3,
+    "observed_output_tokens_by_role": {
+     "decision": 573,
+     "profile_fallback": 19
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 415,
+     "profile_fallback": 0
+    },
+    "tokens_by_role": {
+     "decision": 5707,
+     "profile_fallback": 1567
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-006",
+   "domain": "product",
+   "retrieval_path": "product_detail",
+   "multi_valid": false,
+   "status": "failed",
+   "error": null,
+   "scored": false,
+   "scores": {},
+   "ceilings": {},
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 4.84,
+   "llm_calls": 2,
+   "usage": {
+    "total_tokens": 6026,
+    "observed_tokens": 6026,
+    "usage_calls": 2,
+    "observed_output_tokens_by_role": {
+     "decision": 755
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 600
+    },
+    "tokens_by_role": {
+     "decision": 6026
+    },
+    "usage_calls_by_role": {
+     "decision": 2
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-007",
+   "domain": "product",
+   "retrieval_path": "product_detail",
+   "multi_valid": false,
+   "status": "partial",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.23076923076923078,
+    "answer_relevancy": 0.6714875904809713,
+    "context_precision": 0.9999999999,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.1999999996,
+    "answer_correctness": 0.49692974259599676
+   },
+   "ceilings": {
+    "answer_relevancy": 0.8249884757960784,
+    "context_entity_recall": 0.5999999988
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 14.46,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 18462,
+    "observed_tokens": 18462,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 517,
+     "profile_fallback": 19,
+     "profile_classification": 39,
+     "product_planner": 263,
+     "final_advice": 1104
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 344,
+     "profile_fallback": 0,
+     "profile_classification": 0,
+     "product_planner": 0,
+     "final_advice": 965
+    },
+    "tokens_by_role": {
+     "decision": 5845,
+     "profile_fallback": 1585,
+     "profile_classification": 1764,
+     "product_planner": 5778,
+     "final_advice": 3490
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 2,
+     "final_advice": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-009",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "partial",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.5384615384615384,
+    "answer_relevancy": 0.46482475506612375,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.3999999992,
+    "answer_correctness": 0.11604033695014138
+   },
+   "ceilings": {
+    "answer_relevancy": 0.5564527054826615,
+    "context_entity_recall": 0.3999999992
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 16.54,
+   "llm_calls": 4,
+   "usage": {
+    "total_tokens": 13447,
+    "observed_tokens": 13447,
+    "usage_calls": 4,
+    "observed_output_tokens_by_role": {
+     "decision": 523,
+     "product_planner": 161,
+     "final_advice": 1803
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 370,
+     "product_planner": 0,
+     "final_advice": 1405
+    },
+    "tokens_by_role": {
+     "decision": 5836,
+     "product_planner": 2860,
+     "final_advice": 4751
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "product_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "product",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-010",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "partial",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": null,
+    "answer_relevancy": 0.0,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.0,
+    "answer_correctness": 0.08046537215283514
+   },
+   "ceilings": {
+    "answer_relevancy": 0.4066754877202757,
+    "context_entity_recall": 0.7499999981250001
+   },
+   "score_notes": {
+    "faithfulness": "no_retrieved_contexts",
+    "context_precision": "no_retrieved_contexts",
+    "context_recall": "no_retrieved_contexts",
+    "context_entity_recall": "no_retrieved_contexts"
+   },
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 12.36,
+   "llm_calls": 4,
+   "usage": {
+    "total_tokens": 12610,
+    "observed_tokens": 12610,
+    "usage_calls": 4,
+    "observed_output_tokens_by_role": {
+     "decision": 1112,
+     "product_planner": 620
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 943,
+     "product_planner": 215
+    },
+    "tokens_by_role": {
+     "decision": 6414,
+     "product_planner": 6196
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "product_planner": 2
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-008",
+   "domain": "product",
+   "retrieval_path": "product_detail",
+   "multi_valid": false,
+   "status": "partial",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.45161290322580644,
+    "answer_relevancy": 0.5975073042583129,
+    "context_precision": 0.0,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.5333333329777777,
+    "answer_correctness": 0.660297611464617
+   },
+   "ceilings": {
+    "answer_relevancy": 0.5271988506049489,
+    "context_entity_recall": 0.6470588231487889
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 42.74,
+   "llm_calls": 14,
+   "usage": {
+    "total_tokens": 102436,
+    "observed_tokens": 102436,
+    "usage_calls": 14,
+    "observed_output_tokens_by_role": {
+     "decision": 2136,
+     "profile_scoped": 45,
+     "profile_fallback": 19,
+     "profile_classification": 39,
+     "product_planner": 3377,
+     "fund": 1993,
+     "final_advice": 2451
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 1813,
+     "profile_scoped": 12,
+     "profile_fallback": 0,
+     "profile_classification": 0,
+     "product_planner": 2410,
+     "fund": 1652,
+     "final_advice": 1926
+    },
+    "tokens_by_role": {
+     "decision": 8043,
+     "profile_scoped": 734,
+     "profile_fallback": 1607,
+     "profile_classification": 1786,
+     "product_planner": 20233,
+     "fund": 58646,
+     "final_advice": 11387
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_scoped": 1,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 6,
+     "fund": 2,
+     "final_advice": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-011",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": false,
+   "status": "waiting_for_user",
+   "error": null,
+   "scored": false,
+   "scores": {},
+   "ceilings": {},
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 5.39,
+   "llm_calls": 5,
+   "usage": {
+    "total_tokens": 10049,
+    "observed_tokens": 10049,
+    "usage_calls": 5,
+    "observed_output_tokens_by_role": {
+     "decision": 297,
+     "profile_scoped": 198,
+     "profile_fallback": 19,
+     "profile_classification": 39
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 173,
+     "profile_scoped": 165,
+     "profile_fallback": 0,
+     "profile_classification": 0
+    },
+    "tokens_by_role": {
+     "decision": 5484,
+     "profile_scoped": 1170,
+     "profile_fallback": 1608,
+     "profile_classification": 1787
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_scoped": 1,
+     "profile_fallback": 1,
+     "profile_classification": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-012",
+   "domain": "product",
+   "retrieval_path": "product_detail",
+   "multi_valid": false,
+   "status": "partial",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.2857142857142857,
+    "answer_relevancy": 0.4588630553500575,
+    "context_precision": 0.0,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.571428570612245,
+    "answer_correctness": 0.6751639303162221
+   },
+   "ceilings": {
+    "answer_relevancy": 0.6781040713639769,
+    "context_entity_recall": 0.571428570612245
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 26.9,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 21769,
+    "observed_tokens": 21769,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 748,
+     "product_planner": 748,
+     "reflection": 567,
+     "final_advice": 1407
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 557,
+     "product_planner": 399,
+     "reflection": 516,
+     "final_advice": 1128
+    },
+    "tokens_by_role": {
+     "decision": 6194,
+     "product_planner": 6373,
+     "reflection": 3708,
+     "final_advice": 5494
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "product_planner": 2,
+     "reflection": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-013",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": true,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.43478260869565216,
+    "answer_relevancy": 0.28007257959742093,
+    "context_precision": 0.9999999999666667,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.5333333329777777,
+    "answer_correctness": 0.48301341059379344
+   },
+   "ceilings": {
+    "answer_relevancy": 0.3887005538934179,
+    "context_entity_recall": 0.7333333328444444
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 25.06,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 22280,
+    "observed_tokens": 22280,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 1232,
+     "profile_fallback": 95,
+     "profile_classification": 96,
+     "product_planner": 242,
+     "reflection": 800,
+     "final_advice": 2118
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 1038,
+     "profile_fallback": 0,
+     "profile_classification": 0,
+     "product_planner": 0,
+     "reflection": 800,
+     "final_advice": 1754
+    },
+    "tokens_by_role": {
+     "decision": 6630,
+     "profile_fallback": 1707,
+     "profile_classification": 1960,
+     "product_planner": 2993,
+     "reflection": 2993,
+     "final_advice": 5997
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 1,
+     "reflection": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "product",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-014",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": true,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.47058823529411764,
+    "answer_relevancy": 0.4044611776856542,
+    "context_precision": 0.9999999999,
+    "context_recall": 0.5,
+    "context_entity_recall": 0.5384615380473372,
+    "answer_correctness": 0.3649628768676948
+   },
+   "ceilings": {
+    "answer_relevancy": 0.44822400576406896,
+    "context_entity_recall": 0.7692307686390532
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 0.6666666666666666,
+   "elapsed_seconds": 19.94,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 18179,
+    "observed_tokens": 18179,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 1020,
+     "profile_fallback": 96,
+     "profile_classification": 58,
+     "product_planner": 218,
+     "final_advice": 2045
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 842,
+     "profile_fallback": 75,
+     "profile_classification": 0,
+     "product_planner": 0,
+     "final_advice": 1587
+    },
+    "tokens_by_role": {
+     "decision": 6391,
+     "profile_fallback": 1718,
+     "profile_classification": 1845,
+     "product_planner": 2947,
+     "final_advice": 5278
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "product",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-015",
+   "domain": "product",
+   "retrieval_path": "product_structured",
+   "multi_valid": true,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.5,
+    "answer_relevancy": 0.42647685145824693,
+    "context_precision": 0.99999999995,
+    "context_recall": 0.5,
+    "context_entity_recall": 0.5333333329777777,
+    "answer_correctness": 0.44631985226098614
+   },
+   "ceilings": {
+    "answer_relevancy": 0.5097859360932998,
+    "context_entity_recall": 0.5333333329777777
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 0.75,
+   "elapsed_seconds": 26.28,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 22010,
+    "observed_tokens": 22010,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 982,
+     "profile_fallback": 122,
+     "profile_classification": 64,
+     "product_planner": 977,
+     "reflection": 601,
+     "final_advice": 1907
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 788,
+     "profile_fallback": 101,
+     "profile_classification": 23,
+     "product_planner": 697,
+     "reflection": 574,
+     "final_advice": 1524
+    },
+    "tokens_by_role": {
+     "decision": 6350,
+     "profile_fallback": 1726,
+     "profile_classification": 1827,
+     "product_planner": 3713,
+     "reflection": 2778,
+     "final_advice": 5616
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "product_planner": 1,
+     "reflection": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "product",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-016",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.53125,
+    "answer_relevancy": 0.39206925310793533,
+    "context_precision": 0.9999999999,
+    "context_recall": 0.25,
+    "context_entity_recall": 0.1111111109876543,
+    "answer_correctness": 0.24981443098816414
+   },
+   "ceilings": {
+    "answer_relevancy": 0.6991870527754992,
+    "context_entity_recall": 0.2222222219753086
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 0.25,
+   "elapsed_seconds": 22.88,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 18638,
+    "observed_tokens": 18638,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 1048,
+     "profile_fallback": 102,
+     "profile_classification": 96,
+     "policy_planner": 170,
+     "final_advice": 2259
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 857,
+     "profile_fallback": 61,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "final_advice": 1622
+    },
+    "tokens_by_role": {
+     "decision": 6319,
+     "profile_fallback": 1721,
+     "profile_classification": 1911,
+     "policy_planner": 2534,
+     "final_advice": 6153
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-017",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.4897959183673469,
+    "answer_relevancy": 0.7565863209143738,
+    "context_precision": 0.5833333333041666,
+    "context_recall": 0.8571428571428571,
+    "context_entity_recall": 0.2727272724793388,
+    "answer_correctness": 0.32373208926166763
+   },
+   "ceilings": {
+    "answer_relevancy": 0.6930870830766219,
+    "context_entity_recall": 0.41666666631944443
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 20.44,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 18950,
+    "observed_tokens": 18950,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 513,
+     "profile_fallback": 156,
+     "profile_classification": 39,
+     "policy_planner": 172,
+     "final_advice": 2778
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 381,
+     "profile_fallback": 135,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "final_advice": 2064
+    },
+    "tokens_by_role": {
+     "decision": 5773,
+     "profile_fallback": 1729,
+     "profile_classification": 1771,
+     "policy_planner": 2530,
+     "final_advice": 7147
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-018",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.43902439024390244,
+    "answer_relevancy": 0.296065645168696,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.12499999984374999,
+    "answer_correctness": 0.11441490807100155
+   },
+   "ceilings": {
+    "answer_relevancy": 0.6698535626298662,
+    "context_entity_recall": 0.49999999937499995
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 14.98,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 17643,
+    "observed_tokens": 17643,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 508,
+     "profile_fallback": 55,
+     "profile_classification": 96,
+     "policy_planner": 189,
+     "final_advice": 1404
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 372,
+     "profile_fallback": 0,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "final_advice": 749
+    },
+    "tokens_by_role": {
+     "decision": 5811,
+     "profile_fallback": 1685,
+     "profile_classification": 1938,
+     "policy_planner": 2581,
+     "final_advice": 5628
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-019",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.5588235294117647,
+    "answer_relevancy": 0.7343337195296104,
+    "context_precision": 0.9999999999,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.6249999992187499,
+    "answer_correctness": 0.3269478891853961
+   },
+   "ceilings": {
+    "answer_relevancy": 0.431322060801465,
+    "context_entity_recall": 0.2857142853061225
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 18.68,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 17375,
+    "observed_tokens": 17375,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 542,
+     "profile_fallback": 164,
+     "profile_classification": 77,
+     "policy_planner": 150,
+     "final_advice": 1962
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 402,
+     "profile_fallback": 119,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "final_advice": 1488
+    },
+    "tokens_by_role": {
+     "decision": 5824,
+     "profile_fallback": 1764,
+     "profile_classification": 1871,
+     "policy_planner": 2518,
+     "final_advice": 5398
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-020",
+   "domain": "policy",
+   "retrieval_path": "policy_semantic",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.7727272727272727,
+    "answer_relevancy": 0.45671762449689357,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.1111111109876543,
+    "answer_correctness": 0.162840228076601
+   },
+   "ceilings": {
+    "answer_relevancy": 0.31489170353403123,
+    "context_entity_recall": 0.7777777769135802
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 21.56,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 17762,
+    "observed_tokens": 17762,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 731,
+     "profile_fallback": 47,
+     "profile_classification": 99,
+     "policy_planner": 127,
+     "final_advice": 2712
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 583,
+     "profile_fallback": 0,
+     "profile_classification": 39,
+     "policy_planner": 0,
+     "final_advice": 2331
+    },
+    "tokens_by_role": {
+     "decision": 6019,
+     "profile_fallback": 1627,
+     "profile_classification": 1871,
+     "policy_planner": 2473,
+     "final_advice": 5772
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 3,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-021",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.7916666666666666,
+    "answer_relevancy": 0.4869675806559923,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.49999999875,
+    "answer_correctness": 0.1455948987947011
+   },
+   "ceilings": {
+    "answer_relevancy": 0.420150653324459,
+    "context_entity_recall": 0.9999999975
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 25.76,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 19129,
+    "observed_tokens": 19129,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 1545,
+     "profile_fallback": 231,
+     "profile_classification": 58,
+     "policy_planner": 466,
+     "final_advice": 2337
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 1365,
+     "profile_fallback": 187,
+     "profile_classification": 0,
+     "policy_planner": 303,
+     "final_advice": 1790
+    },
+    "tokens_by_role": {
+     "decision": 6823,
+     "profile_fallback": 1809,
+     "profile_classification": 1823,
+     "policy_planner": 2834,
+     "final_advice": 5840
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-022",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.56,
+    "answer_relevancy": 0.6092314305556897,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.1999999998,
+    "answer_correctness": 0.15248582384951412
+   },
+   "ceilings": {
+    "answer_relevancy": 0.32885501895912467,
+    "context_entity_recall": 0.6999999992999999
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 16.42,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 16937,
+    "observed_tokens": 16937,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 981,
+     "profile_fallback": 172,
+     "profile_classification": 100,
+     "policy_planner": 144,
+     "final_advice": 1323
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 831,
+     "profile_fallback": 105,
+     "profile_classification": 21,
+     "policy_planner": 0,
+     "final_advice": 1016
+    },
+    "tokens_by_role": {
+     "decision": 6246,
+     "profile_fallback": 1746,
+     "profile_classification": 1890,
+     "policy_planner": 2504,
+     "final_advice": 4551
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-023",
+   "domain": "policy",
+   "retrieval_path": "policy_semantic",
+   "multi_valid": true,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.7666666666666667,
+    "answer_relevancy": 0.5650187704588494,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.0,
+    "answer_correctness": 0.13345282143250592
+   },
+   "ceilings": {
+    "answer_relevancy": 0.39079322995079346,
+    "context_entity_recall": 0.5555555552469136
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 16.35,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 17404,
+    "observed_tokens": 17404,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 735,
+     "profile_fallback": 180,
+     "profile_classification": 58,
+     "policy_planner": 123,
+     "final_advice": 1467
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 580,
+     "profile_fallback": 159,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "final_advice": 1034
+    },
+    "tokens_by_role": {
+     "decision": 6031,
+     "profile_fallback": 1788,
+     "profile_classification": 1831,
+     "policy_planner": 2510,
+     "final_advice": 5244
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 4,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-024",
+   "domain": "policy",
+   "retrieval_path": "policy_semantic",
+   "multi_valid": true,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.7586206896551724,
+    "answer_relevancy": 0.4000890287722525,
+    "context_precision": 0.99999999995,
+    "context_recall": 0.7777777777777778,
+    "context_entity_recall": 0.1999999999,
+    "answer_correctness": 0.44970828061244117
+   },
+   "ceilings": {
+    "answer_relevancy": 0.35627014604109974,
+    "context_entity_recall": 0.26315789459833794
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 0.6666666666666666,
+   "elapsed_seconds": 16.65,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 16625,
+    "observed_tokens": 16625,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 621,
+     "profile_fallback": 166,
+     "profile_classification": 96,
+     "policy_planner": 145,
+     "final_advice": 1532
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 457,
+     "profile_fallback": 92,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "final_advice": 1176
+    },
+    "tokens_by_role": {
+     "decision": 5926,
+     "profile_fallback": 1773,
+     "profile_classification": 1932,
+     "policy_planner": 2532,
+     "final_advice": 4462
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 2,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-025",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": true,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.6590909090909091,
+    "answer_relevancy": 0.49420674512488244,
+    "context_precision": 0.0,
+    "context_recall": 0.5,
+    "context_entity_recall": 0.2222222220987654,
+    "answer_correctness": 0.37770812164698087
+   },
+   "ceilings": {
+    "answer_relevancy": 0.37890348921364353,
+    "context_entity_recall": 0.470588235017301
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 0.3333333333333333,
+   "elapsed_seconds": 23.24,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 21259,
+    "observed_tokens": 21259,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 571,
+     "profile_fallback": 248,
+     "profile_classification": 77,
+     "policy_planner": 388,
+     "reflection": 105,
+     "final_advice": 2169
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 439,
+     "profile_fallback": 181,
+     "profile_classification": 0,
+     "policy_planner": 218,
+     "reflection": 78,
+     "final_advice": 1519
+    },
+    "tokens_by_role": {
+     "decision": 5871,
+     "profile_fallback": 1833,
+     "profile_classification": 1878,
+     "policy_planner": 2769,
+     "reflection": 2122,
+     "final_advice": 6786
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "reflection": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-026",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.9130434782608695,
+    "answer_relevancy": 0.3665446446702744,
+    "context_precision": 0.9999999999,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.7999999984,
+    "answer_correctness": 0.5575771101644242
+   },
+   "ceilings": {
+    "answer_relevancy": 0.6561243147997086,
+    "context_entity_recall": 0.7999999984
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 20.07,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 19387,
+    "observed_tokens": 19387,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 801,
+     "profile_fallback": 183,
+     "profile_classification": 77,
+     "policy_planner": 165,
+     "reflection": 311,
+     "final_advice": 1650
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 669,
+     "profile_fallback": 120,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "reflection": 284,
+     "final_advice": 1264
+    },
+    "tokens_by_role": {
+     "decision": 6076,
+     "profile_fallback": 1758,
+     "profile_classification": 1864,
+     "policy_planner": 2529,
+     "reflection": 2004,
+     "final_advice": 5156
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "reflection": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-028",
+   "domain": "policy",
+   "retrieval_path": "policy_detail_eligibility",
+   "multi_valid": false,
+   "status": "failed",
+   "error": null,
+   "scored": false,
+   "scores": {},
+   "ceilings": {},
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 0.86,
+   "llm_calls": 1,
+   "usage": {
+    "total_tokens": 4187,
+    "observed_tokens": 4187,
+    "usage_calls": 1,
+    "observed_output_tokens_by_role": {
+     "decision": 61
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 39
+    },
+    "tokens_by_role": {
+     "decision": 4187
+    },
+    "usage_calls_by_role": {
+     "decision": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-027",
+   "domain": "policy",
+   "retrieval_path": "policy_local_hybrid",
+   "multi_valid": false,
+   "status": "waiting_for_user",
+   "error": null,
+   "scored": false,
+   "scores": {},
+   "ceilings": {},
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 3.27,
+   "llm_calls": 1,
+   "usage": {
+    "total_tokens": 4317,
+    "observed_tokens": 4317,
+    "usage_calls": 1,
+    "observed_output_tokens_by_role": {
+     "decision": 190
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 169
+    },
+    "tokens_by_role": {
+     "decision": 4317
+    },
+    "usage_calls_by_role": {
+     "decision": 1
+    }
+   },
+   "reviews": [],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-029",
+   "domain": "policy",
+   "retrieval_path": "policy_detail_eligibility",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.5,
+    "answer_relevancy": 0.7128754281313164,
+    "context_precision": 0.9999999999,
+    "context_recall": 1.0,
+    "context_entity_recall": 0.6666666655555555,
+    "answer_correctness": 0.3141786053294151
+   },
+   "ceilings": {
+    "answer_relevancy": 0.7297423616035331,
+    "context_entity_recall": 0.6666666655555555
+   },
+   "score_notes": {},
+   "hit": true,
+   "reference_id_recall": 1.0,
+   "elapsed_seconds": 18.56,
+   "llm_calls": 7,
+   "usage": {
+    "total_tokens": 19249,
+    "observed_tokens": 19249,
+    "usage_calls": 7,
+    "observed_output_tokens_by_role": {
+     "decision": 567,
+     "profile_fallback": 155,
+     "profile_classification": 77,
+     "policy_planner": 168,
+     "reflection": 108,
+     "final_advice": 1731
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 435,
+     "profile_fallback": 134,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "reflection": 81,
+     "final_advice": 1405
+    },
+    "tokens_by_role": {
+     "decision": 5859,
+     "profile_fallback": 1788,
+     "profile_classification": 1881,
+     "policy_planner": 2550,
+     "reflection": 1767,
+     "final_advice": 5404
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "reflection": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  },
+  {
+   "sample_id": "RAGAS-030",
+   "domain": "policy",
+   "retrieval_path": "policy_detail_eligibility",
+   "multi_valid": false,
+   "status": "completed",
+   "error": null,
+   "scored": true,
+   "scores": {
+    "faithfulness": 0.8333333333333334,
+    "answer_relevancy": 0.0,
+    "context_precision": 0.0,
+    "context_recall": 0.0,
+    "context_entity_recall": 0.0,
+    "answer_correctness": 0.1583210653009674
+   },
+   "ceilings": {
+    "answer_relevancy": 0.6013122627305331,
+    "context_entity_recall": 0.49999999875
+   },
+   "score_notes": {},
+   "hit": false,
+   "reference_id_recall": 0.0,
+   "elapsed_seconds": 18.02,
+   "llm_calls": 6,
+   "usage": {
+    "total_tokens": 17377,
+    "observed_tokens": 17377,
+    "usage_calls": 6,
+    "observed_output_tokens_by_role": {
+     "decision": 502,
+     "profile_fallback": 78,
+     "profile_classification": 96,
+     "policy_planner": 166,
+     "final_advice": 1846
+    },
+    "observed_reasoning_tokens_by_role": {
+     "decision": 366,
+     "profile_fallback": 57,
+     "profile_classification": 0,
+     "policy_planner": 0,
+     "final_advice": 1463
+    },
+    "tokens_by_role": {
+     "decision": 5781,
+     "profile_fallback": 1724,
+     "profile_classification": 1919,
+     "policy_planner": 2542,
+     "final_advice": 5411
+    },
+    "usage_calls_by_role": {
+     "decision": 2,
+     "profile_fallback": 1,
+     "profile_classification": 1,
+     "policy_planner": 1,
+     "final_advice": 1
+    }
+   },
+   "reviews": [
+    {
+     "domain": "policy",
+     "reviewed": 10,
+     "candidate_limit": 3
+    }
+   ],
+   "review_cut": false
+  }
+ ]
+]
