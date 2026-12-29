@@ -8,6 +8,7 @@ Two steps, so scoring can be repeated without re-running consultations:
 Search-method comparison (same dataset, same answer model; only retrieval changes):
 
     ... --collect --retrieval vector|graph|hybrid      # hybrid = production search, no patch
+    ... --collect --top-k 5|10|20 --rerank on|off      # review pool size / skip the LLM review
     ... --summarize DIR                                # rebuild summaries from saved judge scores
     ... --compare DIR [DIR ...]                        # per-domain table grouped by retrieval mode
 
@@ -83,6 +84,8 @@ CEILINGS = {
 }
 
 RETRIEVAL_MODES = ('hybrid', 'graph', 'vector')
+DEFAULT_TOP_K = 10  # agent.node_agents.search.engine.MAX_POOL in production
+REVIEW_CUT_WARNINGS = ('REVIEW_POOL_TRIMMED_FOR_SIZE', 'REVIEW_TEXT_CLIPPED')
 # Task success: basic = answered and an acceptable entity was retrieved;
 # strict = basic and the answer agrees with the reference (answer_correctness >= threshold).
 STRICT_CORRECTNESS = 0.5
@@ -342,6 +345,9 @@ def operations(rows, prices=None):
         'usage_samples': len(usages),
         'usage_complete_samples': len(complete),
         'prices_per_1m_tokens': prices,
+        # Hits per LLM review (Top-K actually seen) and samples whose review was cut for size.
+        'reviewed_hits_mean': _avg([v['reviewed'] for r in rows for v in r.get('reviews') or []])[0],
+        'review_cut_samples': sum(bool(r.get('review_cut')) for r in rows),
     }
 
 
@@ -350,14 +356,16 @@ def operations(rows, prices=None):
 _COMPILE_LOCK = threading.Lock()
 
 
-def _compile(bindings, as_of):
-    """Compile under a lock: the search agents' date is patched for this graph only."""
+def _compile(bindings, as_of, review_log=None, rerank=True):
+    """Compile under a lock: the search agents' date and review hook are set for this graph only."""
     from agent.node_agents.search.engine import SearchAgent
     original = SearchAgent.__init__
 
     def init(self, *args, **kwargs):
         original(self, *args, **kwargs)
         self.today = lambda: as_of
+        if review_log is not None:
+            self.selector = review_wrapper(self.selector, review_log, rerank)
 
     with _COMPILE_LOCK, patch.object(SearchAgent, '__init__', init):
         return bindings.compile_graph()
@@ -554,6 +562,38 @@ def retrieval_mode(mode, catalog=None, cache=None):
         yield
 
 
+@contextmanager
+def review_pool(top_k):
+    """How many ranked search hits go to the LLM review (production MAX_POOL = 10)."""
+    from agent.node_agents.search import engine
+    if not 1 <= top_k <= 50:
+        raise ValueError('top_k must be between 1 and 50')
+    with patch.object(engine, 'MAX_POOL', top_k):
+        yield
+
+
+def passthrough_decision(context):
+    """Selector stand-in without the LLM: keep the search order and take the first candidates.
+
+    Hits already marked ineligible by structured checks are skipped (the engine would drop
+    them anyway). No text condition is judged, so later validation leaves them needs_check.
+    """
+    limit = context.get('candidate_limit') or 0
+    chosen = [{'source_id': h['source_id'], 'reason': '검색 순위 상위 후보 (LLM 검토 생략)', 'review_checks': []}
+              for h in context.get('hits') or []
+              if (h.get('eligibility') or {}).get('status') != 'ineligible'][:limit]
+    return {'mode': 'recommendations' if chosen else 'no_match', 'selected': chosen, 'needed_fields': []}
+
+
+def review_wrapper(selector, log, rerank=True):
+    """Record how many hits each review saw; with rerank off, skip the LLM review."""
+    def review(context):
+        log.append({'domain': context.get('domain'), 'reviewed': len(context.get('hits') or []),
+                    'candidate_limit': context.get('candidate_limit')})
+        return selector(context) if rerank else passthrough_decision(context)
+    return review
+
+
 def _usage_budget(audit):
     """Production budget whose HTTP responses are read through UsageAudit (as the Graph E2E does)."""
     from agent.graph.execution_policy import ExecutionBudget
@@ -566,7 +606,7 @@ def _usage_budget(audit):
     return graph_budget(UsageBudget)
 
 
-def collect_one(sample, as_of, catalog):
+def collect_one(sample, as_of, catalog, rerank=True):
     from agent.dev_evaluation.local_trace import run_graph
     from agent_test.e2e.graph_checks import pending
     from agent_test.e2e.graph_evaluator import BindingAudit, EmptyMemory, SyntheticProfileDB, _ports
@@ -576,7 +616,8 @@ def collect_one(sample, as_of, catalog):
     owner = uuid4()
     db, memory = SyntheticProfileDB(owner, sample.get('profile_view') or {}), EmptyMemory(owner)
     bindings = BindingAudit(None)
-    graph = _compile(bindings, as_of)
+    reviews = []
+    graph = _compile(bindings, as_of, reviews, rerank)
     from agent_test.e2e.usage import UsageAudit
     audit = UsageAudit()
     budget = _usage_budget(audit)
@@ -609,8 +650,15 @@ def collect_one(sample, as_of, catalog):
     row.update(retrieved=refs, retrieved_ids=[r['id'] for r in refs], retrieved_contexts=contexts,
                calculation_contexts=calculation_contexts(bindings.records, candidate_names(bindings.records)),
                unmapped_ids=unmapped, llm_calls=calls, usage=audit.report(calls or 0),
+               reviews=reviews, review_cut=review_cut(bindings.records),
                elapsed_seconds=round(perf_counter() - start, 2))
     return row
+
+
+def review_cut(records):
+    """True when a search review was shortened to fit the LLM input limit."""
+    return any(w in REVIEW_CUT_WARNINGS for r in records
+               for w in ((r.get('output') or {}).get('warnings') or []))
 
 
 def _warm_imports():
@@ -628,20 +676,20 @@ def _warm_imports():
             importlib.import_module(f'agent.supervisor.{shim.stem}')
 
 
-def collect(samples, out_dir, workers, as_of, mode='hybrid'):
+def collect(samples, out_dir, workers, as_of, mode='hybrid', top_k=DEFAULT_TOP_K, rerank=True):
     _warm_imports()
     catalog = load_builder().Catalog()
-    with retrieval_mode(mode, catalog):
-        return _collect(samples, out_dir, workers, as_of, catalog)
+    with retrieval_mode(mode, catalog), review_pool(top_k):
+        return _collect(samples, out_dir, workers, as_of, catalog, rerank)
 
 
-def _collect(samples, out_dir, workers, as_of, catalog):
+def _collect(samples, out_dir, workers, as_of, catalog, rerank=True):
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / 'collected.jsonl'
     lock = threading.Lock()
 
     def task(sample):
-        row = collect_one(sample, as_of, catalog)
+        row = collect_one(sample, as_of, catalog, rerank)
         with lock:
             with path.open('a', encoding='utf-8') as f:
                 f.write(json.dumps(row, ensure_ascii=False) + '\n')
@@ -724,7 +772,8 @@ async def score_rows(samples, collected, model, concurrency):
         out = {'sample_id': row['sample_id'], 'domain': sample['domain'], 'retrieval_path': sample['retrieval_path'],
                'multi_valid': bool(sample.get('multi_valid')), 'status': row['status'], 'error': row.get('error'),
                'scored': answered, 'scores': {}, 'ceilings': {}, 'score_notes': {}, **id_hits(row['retrieved_ids'], sample),
-               'elapsed_seconds': row.get('elapsed_seconds'), 'llm_calls': row.get('llm_calls'), 'usage': row.get('usage')}
+               'elapsed_seconds': row.get('elapsed_seconds'), 'llm_calls': row.get('llm_calls'), 'usage': row.get('usage'),
+               'reviews': row.get('reviews'), 'review_cut': row.get('review_cut')}
         rows.append((out, sample, row))
     jobs = [one(name, sample, row) for out, sample, row in rows if out['scored'] for name in METRICS]
     ceiling_jobs = [ceiling(name, sample) for out, sample, _ in rows if out['scored'] for name in CEILINGS]
@@ -787,7 +836,7 @@ def render_summary(summary, meta, rows):
         ceil = block.get(m + '_ceiling')
         return fmt(block[m]) + (f', 상한 {ceil[0]:.3f}' if ceil and ceil[0] is not None else '')
     lines = [f"# RAGAS 평가 결과 {meta['run_id']}", '',
-             f"- commit `{meta['commit']}` · 검색 방식 `{meta.get('retrieval', 'hybrid')}` · 채점 모델 `{meta['judge_model']}`"
+             f"- commit `{meta['commit']}` · 검색 설정 `{variant_label(variant(meta))}` · 채점 모델 `{meta['judge_model']}`"
              f" · 임베딩 `{meta['embedding_model']}` · ragas {meta['ragas_version']}",
              f"- 검색 기준일 {meta['as_of']} · 샘플 {summary['samples']}건 · 답변 {summary['answered']}건"
              f" · 채점 {meta.get('score_repeats', 1)}회 평균", '',
@@ -802,7 +851,9 @@ def render_summary(summary, meta, rows):
                   f"| task_success (엄격: 기본 + answer_correctness ≥ {ts['strict_threshold']}) | {fmt(ts['strict'])} |",
                   f"| 지연 p50 / p95 (초) | {num(ops['latency_p50_seconds'])} / {num(ops['latency_p95_seconds'])} |",
                   f"| 상담 1건 평균 토큰 (출력) | {num(ops['tokens_mean'], '{:,.0f}')} ({num(ops['output_tokens_mean'], '{:,.0f}')}) |",
-                  f"| 상담 1건 평균 비용 (USD) | {num(ops['cost_usd_mean'], '{:.4f}')} |", '',
+                  f"| 상담 1건 평균 비용 (USD) | {num(ops['cost_usd_mean'], '{:.4f}')} |",
+                  f"| LLM 검토 1회당 후보 수 | {num(ops.get('reviewed_hits_mean'), '{:.1f}')} |",
+                  f"| 검토 입력이 크기 제한으로 잘린 샘플 | {ops.get('review_cut_samples', '-')} |", '',
                   f"토큰 기록 샘플 {ops['usage_samples']}건. 엄격 기준은 multi_valid를 뺀 샘플로 계산했다. "
                   '임베딩 호출 토큰은 기록 대상이 아니다(질의당 수십 토큰).', '']
     if len(next(iter(summary.get('per_run_overall', {}).values()), [])) > 1:
@@ -851,21 +902,35 @@ COMPARE_ROWS = [
     ('latency_p95_seconds', lambda s, d: (s.get('operations_by_domain') or {}).get(d, {}).get('latency_p95_seconds')),
     ('tokens_mean', lambda s, d: (s.get('operations_by_domain') or {}).get(d, {}).get('tokens_mean')),
     ('cost_usd_mean', lambda s, d: (s.get('operations_by_domain') or {}).get(d, {}).get('cost_usd_mean')),
+    ('reviewed_hits_mean', lambda s, d: (s.get('operations_by_domain') or {}).get(d, {}).get('reviewed_hits_mean')),
+    ('review_cut_samples', lambda s, d: (s.get('operations_by_domain') or {}).get(d, {}).get('review_cut_samples')),
 ]
 
 
-def compare_summaries(summaries):
-    """Mean of each scored run's per-domain figure, grouped by retrieval mode.
+def variant(meta):
+    """Collection settings: (retrieval, top_k, rerank). Older runs predate the options: production values."""
+    return meta.get('retrieval', 'hybrid'), meta.get('top_k', DEFAULT_TOP_K), meta.get('rerank', True)
 
-    Returns {domain: {mode: {row: (mean, runs)}}}; a run without the figure is left out.
+
+def variant_label(key):
+    mode, top_k, rerank = key
+    return f'{mode}/K{top_k}' + ('' if rerank else '/no-rerank')
+
+
+def compare_summaries(summaries):
+    """Mean of each scored run's per-domain figure, grouped by collection settings.
+
+    Returns {domain: {label: {row: (mean, runs)}}}; a run without the figure is left out.
     """
     out = {}
-    domains = sorted({d for s in summaries for d in s['by_domain']})
-    for d in domains:
-        for mode in RETRIEVAL_MODES:
-            group = [s for s in summaries if s['meta'].get('retrieval', 'hybrid') == mode and d in s['by_domain']]
+    keys = sorted({variant(s['meta']) for s in summaries},
+                  key=lambda k: (RETRIEVAL_MODES.index(k[0]), k[1], not k[2]))
+    for d in sorted({d for s in summaries for d in s['by_domain']}):
+        for key in keys:
+            group = [s for s in summaries if variant(s['meta']) == key and d in s['by_domain']]
             if group:
-                out.setdefault(d, {})[mode] = {name: _avg([get(s, d) for s in group]) for name, get in COMPARE_ROWS}
+                out.setdefault(d, {})[variant_label(key)] = {name: _avg([get(s, d) for s in group])
+                                                             for name, get in COMPARE_ROWS}
     return out
 
 
@@ -874,7 +939,7 @@ def render_comparison(table, summaries):
     lines = ['# 검색 방식 비교', '',
              '각 칸은 수집 회차별 점수(회차마다 채점 반복 평균)의 평균이고, 괄호는 회차 수다. '
              '정답 비교 지표는 multi_valid 샘플을 뺐다.', '', '## 사용한 결과', '']
-    lines += [f"- `{s['meta']['run_id']}` {s['meta'].get('retrieval', 'hybrid')} · 샘플 {s['samples']} · "
+    lines += [f"- `{s['meta']['run_id']}` {variant_label(variant(s['meta']))} · 샘플 {s['samples']} · "
               f"채점 {s['meta'].get('score_repeats', 1)}회" for s in summaries]
     for domain, modes in table.items():
         lines += ['', f'## {domain}', '', '| 지표 | ' + ' | '.join(modes) + ' |', '|---|' + '---|' * len(modes)]
@@ -903,6 +968,10 @@ def main(argv=None):
     parser.add_argument('--only', nargs='*', help='sample IDs, e.g. RAGAS-001 RAGAS-016')
     parser.add_argument('--retrieval', choices=RETRIEVAL_MODES, default='hybrid',
                         help='search method while collecting (evaluation-only patches; hybrid = production)')
+    parser.add_argument('--top-k', type=int, default=DEFAULT_TOP_K,
+                        help=f'ranked hits sent to the LLM review (production {DEFAULT_TOP_K})')
+    parser.add_argument('--rerank', choices=('on', 'off'), default='on',
+                        help='off: skip the LLM review and keep the search order (evaluation only)')
     parser.add_argument('--workers', type=int, default=3)
     parser.add_argument('--concurrency', type=int, default=8, help='parallel judge calls while scoring')
     parser.add_argument('--repeat', type=int, default=1, help='score the same collection N times and average')
@@ -935,9 +1004,11 @@ def main(argv=None):
         as_of = date.fromisoformat(samples[0]['evaluation_as_of'])
         run_id = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
         out_dir = args.out / run_id
-        collect(samples, out_dir, args.workers, as_of, args.retrieval)
+        rerank = args.rerank == 'on'
+        collect(samples, out_dir, args.workers, as_of, args.retrieval, args.top_k, rerank)
         (out_dir / 'collect_meta.json').write_text(json.dumps({'run_id': run_id, 'commit': _commit(), 'as_of': as_of.isoformat(),
-                                                               'retrieval': args.retrieval,
+                                                               'retrieval': args.retrieval, 'top_k': args.top_k,
+                                                               'rerank': rerank,
                                                                'samples': [s['sample_id'] for s in samples]}, indent=2),
                                                    encoding='utf-8')
         print(f'collected -> {out_dir}')
@@ -986,7 +1057,7 @@ def attach_collection(runs, collected):
     for rows in runs:
         for r in rows:
             c = by_id.get(r['sample_id'], {})
-            for key in ('elapsed_seconds', 'llm_calls', 'usage'):
+            for key in ('elapsed_seconds', 'llm_calls', 'usage', 'reviews', 'review_cut'):
                 r.setdefault(key, c.get(key))
     return runs
 
