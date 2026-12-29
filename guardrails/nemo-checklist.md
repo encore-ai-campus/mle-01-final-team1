@@ -24,6 +24,10 @@ uv run --project backend --locked python guardrails/cases/evaluate_nemo.py --rep
 
 LLM 비교를 실행할 때는 승인된 테스트 자격 증명이 이미 로컬 환경의 `OPENAI_API_KEY`에 설정되어 있어야 한다. `--self-check-model`에 짧은 yes/no 응답을 지원하는 승인된 OpenAI 모델 ID를 지정한다. `--input-usd-per-million`과 `--output-usd-per-million`을 함께 지정하면 제공자가 반환한 사용량을 바탕으로 비용을 추정한다. 가격이나 사용량이 비어 있으면 비용을 미확인으로 출력한다. 외부 검사에는 고정 합성 사례 중 기존 규칙과 이메일 검사에서 통과한 문구만 보내며, 운영 상담·DB·배포 환경과 연결하지 않는다. [NVIDIA Checks API 0.25.0](https://docs.nvidia.com/nemo/guardrails/v0.25.0/run-guardrailed-inference/using-python-apis/check-messages)
 
+## LLM Self-Check 실측
+
+gpt-4o-mini로 합성 사례 40건을 한 차례 비교했다. 기존 규칙과 이메일 검사 뒤 차단 대상 누락은 6건에서 3건으로 줄었고 정상 사례 2건이 추가 차단됐다. 공개 문의 이메일과 마스킹된 이메일이 차단됐다. 호출 29건의 p50은 약 983ms, p95는 약 1,619ms였고 토큰 기준 추정 비용은 $0.0004269였다. 운영 적용 여부는 반복 평가와 정상 사례 오탐 개선을 확인한 뒤 결정한다. [평가 결과](evaluation.md#nemo-llm-self-check-실측)
+
 ## 프로젝트 연결 위치
 
 | 위치 | 연결 방식과 범위 |
