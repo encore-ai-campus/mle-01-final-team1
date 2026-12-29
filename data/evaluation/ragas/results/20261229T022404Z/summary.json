@@ -40,7 +40,8 @@
     "embedding_model": "text-embedding-3-small",
     "ragas_version": "0.4.4",
     "scored_at": "2026-12-29T02:28:21+00:00",
-    "score_repeats": 3
+    "score_repeats": 3,
+    "retrieval": "hybrid"
   },
   "samples": 30,
   "answered": 24,
@@ -411,6 +412,88 @@
   "counts": {
     "single_valid_answered": 18,
     "multi_valid_answered": 6
+  },
+  "task_success": {
+    "basic": [
+      0.6,
+      30
+    ],
+    "strict": [
+      0.125,
+      24
+    ],
+    "strict_threshold": 0.5
+  },
+  "operations": {
+    "latency_p50_seconds": 26.55,
+    "latency_p95_seconds": 37.23,
+    "latency_mean_seconds": 24.0497,
+    "tokens_mean": null,
+    "output_tokens_mean": null,
+    "cost_usd_mean": null,
+    "usage_samples": 0,
+    "usage_complete_samples": 0,
+    "prices_per_1m_tokens": {
+      "input": 0.1,
+      "output": 0.5,
+      "embedding": 0.02
+    }
+  },
+  "task_success_by_domain": {
+    "policy": {
+      "basic": [
+        0.5333,
+        15
+      ],
+      "strict": [
+        0.0833,
+        12
+      ],
+      "strict_threshold": 0.5
+    },
+    "product": {
+      "basic": [
+        0.6667,
+        15
+      ],
+      "strict": [
+        0.1667,
+        12
+      ],
+      "strict_threshold": 0.5
+    }
+  },
+  "operations_by_domain": {
+    "policy": {
+      "latency_p50_seconds": 26.61,
+      "latency_p95_seconds": 34.81,
+      "latency_mean_seconds": 22.7353,
+      "tokens_mean": null,
+      "output_tokens_mean": null,
+      "cost_usd_mean": null,
+      "usage_samples": 0,
+      "usage_complete_samples": 0,
+      "prices_per_1m_tokens": {
+        "input": 0.1,
+        "output": 0.5,
+        "embedding": 0.02
+      }
+    },
+    "product": {
+      "latency_p50_seconds": 26.48,
+      "latency_p95_seconds": 41.25,
+      "latency_mean_seconds": 25.364,
+      "tokens_mean": null,
+      "output_tokens_mean": null,
+      "cost_usd_mean": null,
+      "usage_samples": 0,
+      "usage_complete_samples": 0,
+      "prices_per_1m_tokens": {
+        "input": 0.1,
+        "output": 0.5,
+        "embedding": 0.02
+      }
+    }
   },
   "per_run_overall": {
     "faithfulness": [

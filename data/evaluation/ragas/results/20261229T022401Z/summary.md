@@ -1,6 +1,6 @@
 # RAGAS 평가 결과 20261229T022401Z
 
-- commit `7d1f051` · 채점 모델 `gpt-6-luna` · 임베딩 `text-embedding-3-small` · ragas 0.4.4
+- commit `7d1f051` · 검색 방식 `hybrid` · 채점 모델 `gpt-6-luna` · 임베딩 `text-embedding-3-small` · ragas 0.4.4
 - 검색 기준일 2026-11-30 · 샘플 30건 · 답변 24건 · 채점 3회 평균
 
 ## 전체
@@ -14,6 +14,18 @@
 | context_entity_recall | 0.344 (n=18), 상한 0.575 |
 | answer_correctness | 0.342 (n=18) |
 | search_hit_rate | 0.708 (n=24) |
+
+## 과제 성공률·지연·비용
+
+| 항목 | 값 |
+|---|---|
+| task_success (기본: 답변 + 정답 후보 검색) | 0.567 (n=30) |
+| task_success (엄격: 기본 + answer_correctness ≥ 0.5) | 0.125 (n=24) |
+| 지연 p50 / p95 (초) | 25.10 / 42.71 |
+| 상담 1건 평균 토큰 (출력) | - (-) |
+| 상담 1건 평균 비용 (USD) | - |
+
+토큰 기록 샘플 0건. 엄격 기준은 multi_valid를 뺀 샘플로 계산했다. 임베딩 호출 토큰은 기록 대상이 아니다(질의당 수십 토큰).
 
 ## 회차별 전체 평균 (채점 편차)
 
