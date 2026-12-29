@@ -89,6 +89,20 @@ def test_numeric_source_is_bound_to_turn_and_scope():
         numeric_source_span(req, dict(row, quote='30만원', value=300000), '적금에 20만원, 예금에 30만원')
 
 
+def test_equal_amount_and_term_are_owned_independently():
+    saving = '매달 25만원씩 12개월 적금 추천과'
+    deposit = '별도 현금 700만원 중 비상금 25만원을 뺀 12개월 예금 추천을 모두 받고 싶어.'
+    update = plan_for(saving + ' ' + deposit, choose((SAVING, saving), (DEPOSIT, deposit))).update
+    facts = stored(update)
+    assert facts[SAVING] == {'monthly_contribution_krw': 250000, 'term_months': 12}
+    assert facts[DEPOSIT] == {'deposit_total_krw': 7000000, 'emergency_reserve_krw': 250000,
+                              'deposit_principal_krw': 6750000, 'term_months': 12}
+    for task in update['execution_plan']['tasks']:
+        owner = SAVING if task['task_id'].startswith(SAVING) else DEPOSIT
+        bound = bound_facts(update['consultation_context'], task)
+        assert {key: row['value'] for key, row in bound.items()} == facts[owner]
+
+
 def test_each_task_is_bound_to_its_own_inputs():
     update = plan_for(QUESTION, BOTH).update
     context = update['consultation_context']

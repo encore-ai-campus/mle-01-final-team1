@@ -287,6 +287,30 @@ def _short_savings_reply(question):
     return {"term_months": (months, pair["term"]), "monthly_contribution_krw": (amount, pair["amount"])}
 
 
+def _guided_savings_fields(question, fields):
+    """Reuse continuation semantics only for explicitly labelled or revised savings replies."""
+    from agent.supervisor.context.continuity.changes import followup_changes
+    if re.search(r'만약|가정|라면|다면|친구|부모|배우자|타인|취소|하지|않|못|기존|바꾸지|인가요|\?', question):
+        return {}
+    changes, held = followup_changes(question, fields)
+    result = {}
+    for field, pair in changes.items():
+        _, quote = pair
+        if field in held or question.count(quote) != 1:
+            continue
+        before = question[:question.index(quote)]
+        label = r'(?:기간(?:은|이)?|만기)' if field == 'term_months' else r'(?:매달|매월|(?<![\d개])월|납입액(?:은|이)?)'
+        # A bare cadence can also label income or expenses. Only accept an
+        # isolated savings label or a complete same-kind replacement here.
+        unit = DURATION if field == 'term_months' else MONEY
+        prefix = re.split(r'(?<!\d)[,.]|[,.](?!\d)|[!?;\n]', before)[-1]
+        subject = r'(?:(?:적금|저축|납입|가입)(?:은|는|에)?\s*)?'
+        replaced = rf'(?:{label}\s*)?{unit}\s*(?:씩\s*)?(?:말고|아니라|에서)'
+        if re.fullmatch(rf'\s*{subject}(?:{label}|{replaced})\s*', prefix):
+            result[field] = pair
+    return result
+
+
 def resolve_intake(pending, context, question, turn_id, explicit=None, previous_partial=None, *, budget=None, scenario_state=None):
     from agent.consultation.branch_answers import named_branch_answers
     from agent.consultation.context import canonical, checked_answer, field_info, FIELDS, RESTATEMENTS, extract_inputs, _answer_natural, _fact
@@ -337,6 +361,11 @@ def resolve_intake(pending, context, question, turn_id, explicit=None, previous_
         context.setdefault('facts', {}).pop('term_months', None)
         if minimum is not None:
             fresh['term_months'] = _fact(minimum, period, turn_id)
+    if (not scoped and not bounded and not paired_savings and actual_text(question)
+            and savings_scope(context) and set(count) <= {'monthly_contribution_krw', 'term_months'}
+            and all(n == 1 for n in count.values())):
+        for field, (value, quote) in _guided_savings_fields(question, set(count)).items():
+            fresh[field] = _fact(value, quote, turn_id)
     allowed = {}
     natural = {}
     for q in rows:

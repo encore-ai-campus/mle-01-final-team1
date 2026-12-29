@@ -79,10 +79,11 @@ def mask_iso_dates(text: str) -> str:
 
 # Consultation only. Preserve offsets and the stricter persistence policy.
 _CONSULT_QUANTITY = rf"{NUMBER}(?:\s*(?:개월|년|달|%|{UNIT}))?"
-_CHANGE = re.compile(rf"{_CONSULT_QUANTITY}\s*에서\s*{_CONSULT_QUANTITY}\s*(?:으로|로)\s*(?:바꿨|바꾸|바꿈|변경|수정|정정|줄였|늘렸)")
+_CHANGE = re.compile(rf"{_CONSULT_QUANTITY}\s*에서\s*{_CONSULT_QUANTITY}\s*(?:으로|로)\s*(?:바꿨|바꾸|바꿈|변경|수정|정정|줄였|늘렸)(?!지|하지|하지는)")
 _CONSULT_PATTERNS = {
     "choice": re.compile(rf"{_CONSULT_QUANTITY}\s*(?:또는|혹은|아니면|이나|나|~|～|에서|부터|[-–—])\s*{_CONSULT_QUANTITY}"),
-    "qualifier": re.compile(rf"{_CONSULT_QUANTITY}\s*(?:이상|이하|초과|미만|정도|가량|쯤|내외|전후|안팎|대략)"),
+    "limit": re.compile(rf"(?:최소|최대|적어도)\s*{_CONSULT_QUANTITY}"),
+    "qualifier": re.compile(rf"{_CONSULT_QUANTITY}\s*(?:이상|이하|초과|미만|이내|정도|가량|쯤|내외|전후|안팎|대략)"),
     "approximate": re.compile(rf"(?:약|대략|대충|얼추|마이너스|음수|[-−－])\s*{_CONSULT_QUANTITY}"),
 }
 

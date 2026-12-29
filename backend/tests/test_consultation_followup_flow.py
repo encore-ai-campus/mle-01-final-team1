@@ -266,3 +266,24 @@ def test_one_request_can_answer_every_question_of_the_largest_template():
     assert MAX_USER_INPUTS >= 13 and len(ChatRequest(message='답변', answers=answers).answers) == MAX_USER_INPUTS
     with pytest.raises(ValueError):
         ChatRequest(message='답변', answers={**answers, 'more': {'x': 1}})
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("월급 약 300만원, 적금 월 20만원", {"monthly_contribution_krw": 200000}),
+    ("월 20~30만원, 기간은 2년", {"term_months": 24}),
+    ("월 30만원에서 20만원으로 바꿨어", {"monthly_contribution_krw": 200000}),
+    ("20만원 말고 30만원으로, 기간 2년", {"monthly_contribution_krw": 300000, "term_months": 24}),
+    ("월 10만원 더", {}),
+    ("월급은 매달 300만원", {}),
+    ("생활비 월 20만원", {}),
+    ("월 20만원에서 30만원으로 바꾸지 마", {}),
+    ("격주로 통장에 10만원씩", {}),
+])
+def test_partial_guided_savings_reply(text, expected):
+    from agent.consultation.clarification import resolve_intake
+    q = {"id": "q", "fields": ["monthly_contribution_krw", "term_months"],
+         "target": "supervisor", "status": "pending", "question": "납입액과 기간"}
+    context = {"guided_kind": "savings", "facts": {}}
+    done, partial = resolve_intake([q], context, text, "t")
+    assert (done or partial).get("q", {}) == expected
+    assert {k: v["value"] for k, v in context["facts"].items()} == expected
