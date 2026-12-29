@@ -1,6 +1,6 @@
 # Profile·Memory Agent 성능 개선 보고서 — V1
 
-- 프로젝트: FinY 청년 금융 Multi-Agent 상담 서비스
+- 프로젝트: YFin 청년 금융 Multi-Agent 상담 서비스
 - 작성일: 2026.12.23
 - 작업 브랜치: `jo/profile-memory-improvement`
 - Baseline 커밋: `2addb81`

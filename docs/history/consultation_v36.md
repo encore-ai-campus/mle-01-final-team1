@@ -1,4 +1,4 @@
-# FinY v36 상담 연결 안정화 패치
+# YFin v36 상담 연결 안정화 패치
 
 > v37에서 후보별 독립 작업으로 변경되었다. 현재 적용·실행 구조는 [consultation_v37.md](consultation_v37.md)를 우선 참조한다. 아래는 v36의 당시 변경 기록이다. 현재 직접 덮어쓰기 ZIP에는 적용 스크립트가 없으므로 이 문서의 과거 적용 명령은 사용하지 않는다.
 
@@ -22,7 +22,7 @@ if ($LASTEXITCODE -eq 0) {
 직접 덮어쓰기 파일을 생성하려면 위 `--check` 성공 후 다음 명령을 사용한다. 생성된 디렉터리 안의 `backend`, `frontend`, `docs`만 프로젝트 루트에 덮어쓴다. 이 경우 기존 파일 백업은 직접 한다.
 
 ```powershell
-python .\apply_v36.py --repo $repo --export "$HOME\Downloads\FinY_v36_Overlay"
+python .\apply_v36.py --repo $repo --export "$HOME\Downloads\YFin_v36_Overlay"
 ```
 
 `overlay` 폴더만 복사하면 기존 파일의 변환이 누락되므로 전체 적용에는 반드시 스크립트를 사용한다.

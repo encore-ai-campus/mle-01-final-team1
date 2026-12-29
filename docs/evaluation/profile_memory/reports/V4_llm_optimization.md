@@ -2,7 +2,7 @@
 
 ## 범위
 
-- 프로젝트: FinY
+- 프로젝트: YFin
 - 브랜치: `jo/profile-memory-optimization`
 - Baseline: `8b6f60e`
 - 목적: V3의 정확도·근거 검증·저장 안전성을 유지하면서 Fallback과 Classification 호출 및 토큰을 줄이는 효율 최적화

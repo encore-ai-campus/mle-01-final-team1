@@ -26,7 +26,7 @@ foreach ($entry in $manifest.files) {
 기존 평가 결과 파일을 덮어쓰지 않는다. 기존 V2 보고서는 별도 비공개 백업 후 교체한다. 다른 증빙 파일이 이미 있고 내용이 다르면 중단해 사용자 검토를 받는다.
 
 ```powershell
-$backup = Join-Path $env:LOCALAPPDATA "FinY\doc_backups\$tag"
+$backup = Join-Path $env:LOCALAPPDATA "YFin\doc_backups\$tag"
 New-Item -ItemType Directory -Path $backup | Out-Null
 $files = @(Get-ChildItem -LiteralPath (Join-Path $bundle 'docs') -Recurse -File)
 foreach ($file in $files) {
