@@ -65,6 +65,20 @@ npm run dev -- --host 127.0.0.1
 | [`scripts/`](scripts/) | Neo4j 스키마·적재, 정책 임베딩, 데이터 검증 스크립트 |
 | [`docs/`](docs/README.md) | 기능별 설계·계약 문서, 테스트와 CI 안내 |
 
+## 상담 가드레일
+
+상담 API는 입력의 지정된 민감정보를 가리고 타인 정보·내부 지침 공개 요청과 명확한 미지원 상품 조회를 검사합니다. 답변에서는 금융 근거와 승인·수익 보장 문구, 민감정보와 등록된 시스템 지침의 복사 구절을 검사합니다. 일반 API와 SSE가 같은 검사 경로를 사용합니다. 카드·대시보드의 보장 문구도 전송·저장 전에 확인합니다.
+
+NeMo Guardrails 0.25.0의 이메일 검사는 입력·출력에 선택적으로 연결돼 있습니다. 기본 모드는 `off`이며 `observe`는 판정을 기록하고 `enforce`는 제한을 적용합니다. LLM Self-Check는 합성 사례를 이용한 별도 평가 단계입니다. [NeMo 설정과 적용 범위](guardrails/implementation-guide.md#nemo-검사-설정)
+
+| 검증 결과 | 확인 범위 |
+| --- | --- |
+| 관련 회귀 테스트 310건 통과 | 입력 마스킹·제한, 출력 정책, 일반 API·SSE의 로컬 테스트 |
+| NeMo 이메일 비교 | 합성 차단 대상 누락 9/17 → 6/17, 정상 오차단 0/19. 공식 문의 이메일 입력 1건은 과잉 마스킹 |
+| LLM Self-Check 반복 평가 | gpt-4o-mini로 합성 사례 40건을 지침별 3회 평가. 후보 지침별 누락·오탐이 달라 미사용 사례 추가 검증 필요 |
+
+수치는 각 합성 평가와 로컬 테스트에 한정합니다. 실제 모델 응답, 운영 DB·인증 및 NeMo 운영 설정은 별도 확인이 필요합니다. [가드레일 최종 성능 요약](guardrails/evaluation.md#최종-성능-요약) · [13개 항목 점검표](guardrails/checklist.md) · [Self-Check 반복 평가](guardrails/nemo-self-check-repeat.md)
+
 ## Neo4j 적재·검증 및 GraphRAG PoC
 
 처음 적재할 때는 저장소 루트에서 입력을 점검하고, [Neo4j 적재 및 검증 가이드](docs/neo4j/ingestion-and-validation.md)의 스키마 적용·적재·임베딩 등록 순서를 따릅니다.
