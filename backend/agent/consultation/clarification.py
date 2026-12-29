@@ -113,6 +113,13 @@ def valid_fact(key, fact, facts, *, goal_allocation=False):
         return False
     if fact.get('source') == 'user_reported':
         return True
+    if fact.get('source') == 'derived' and fact.get('derivation') == 'authenticated_profile_savings_capacity':
+        return (
+            key == 'monthly_contribution_krw'
+            and fact.get('derived_from') == ['financial_profile.reported_monthly_savings_capacity_krw']
+            and isinstance(fact.get('source_ref'), str) and bool(fact['source_ref'].strip())
+            and type(fact.get('value')) is int and fact['value'] > 0
+        )
     if fact.get('derivation') == 'goal_allocation_fixed_monthly':
         # Only a goal candidate's own maturity call (caller opts in): the fixed
         # tranche is re-derived from the user's stated goals, budget and assets.

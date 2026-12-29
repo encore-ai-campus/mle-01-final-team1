@@ -174,14 +174,14 @@ export default function ProfilePage() {
     : ''
   const basicError = (() => {
     if (!basicDraft || changedBasicFields.length === 0) return ''
-    if (changedBasicFields.some((key) => basicDraft[key].trim() === '')) return '수정한 기본 조건을 입력해 주세요.'
+    if (changedBasicFields.includes('birthDate') && basicDraft.birthDate.trim() === '') return '수정한 기본 조건을 입력해 주세요.'
     if (changedBasicFields.includes('birthDate')) {
       const date = basicDraft.birthDate
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)) || date > new Date().toISOString().slice(0, 10)) {
         return '올바른 생년월일을 입력해 주세요.'
       }
     }
-    if (changedBasicFields.includes('householdSize') && (!Number.isSafeInteger(Number(basicDraft.householdSize)) || Number(basicDraft.householdSize) < 1)) {
+    if (changedBasicFields.includes('householdSize') && basicDraft.householdSize.trim() !== '' && (!Number.isSafeInteger(Number(basicDraft.householdSize)) || Number(basicDraft.householdSize) < 1)) {
       return '가구원 수는 1명 이상으로 입력해 주세요.'
     }
     return ''
@@ -242,7 +242,8 @@ export default function ProfilePage() {
 
       let nextBasicVersion = basicVersion
       for (const key of changedBasicFields) {
-        const value = key === 'householdSize' ? Number(basicDraft![key]) : basicDraft![key].trim()
+        const input = basicDraft![key].trim()
+        const value = input === '' ? null : key === 'householdSize' ? Number(input) : input
         const change = nextBasicVersion === null
           ? await createInitialProfile('basic', basicColumns[key], value)
           : await createBasicChange(basicColumns[key], value, nextBasicVersion)

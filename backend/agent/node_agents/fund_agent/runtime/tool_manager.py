@@ -207,7 +207,10 @@ class ToolManager:
                 meta={'field':key,'ref':ref}
                 if ref.startswith('consultation.'):
                     meta.update(value_kind='planned',source_turn_id=fact.get('source_turn_id'),input_source=fact.get('source'))
-                    if fact.get('source')=='derived': meta.update(derivation=fact['derivation'],derived_from=fact['derived_from'])
+                    if fact.get('source')=='derived':
+                        meta.update(derivation=fact['derivation'],derived_from=fact['derived_from'])
+                        if isinstance(fact.get('source_ref'), str):
+                            meta['source_ref'] = fact['source_ref']
                 if ref.startswith('result.'):
                     alias=ref.split('.')[1]
                     origin=next((row for row in self.records if row['alias']==alias and row['status']=='completed'),None)

@@ -246,7 +246,12 @@ class ProfileApprovalService:
         if field not in allowed_fields:
             raise ValueError("지원하지 않는 일반 프로필 필드입니다.")
 
-        if value is None:
+        if value is None and field not in {
+            "region_sido",
+            "region_sigungu",
+            "employment_status",
+            "household_size",
+        }:
             raise ValueError("저장할 값이 필요합니다.")
 
         if type(expected_version) is not int or expected_version < 1:
@@ -1263,7 +1268,12 @@ class ProfileApprovalService:
                 if field not in allowed:
                     raise ValueError("Invalid basic profile field")
 
-                if value is None:
+                if value is None and field not in {
+                    "region_sido",
+                    "region_sigungu",
+                    "employment_status",
+                    "household_size",
+                }:
                     raise ValueError("Basic profile value is required")
 
                 validate_profile("basic_profile", {field: value})

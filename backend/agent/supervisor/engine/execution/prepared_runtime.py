@@ -129,6 +129,57 @@ def hold_changes(raw, request, held):
     return raw
 
 
+def resolve_saved_savings_capacity(ctx, request, *, validator, held, provisional):
+    """Bind an authenticated saved capacity to this recommendation's input.
+
+    This is request-local projection only. It does not update Profile, and a
+    current-turn value has already resolved the contribution before this runs.
+    """
+    if request.get('template_ids') != ['saving_recommendation'] or held or provisional:
+        return ctx
+
+    capacity_key = ('authenticated_profile',
+                    'financial_profile.reported_monthly_savings_capacity_krw')
+    contribution_key = ('template:saving_recommendation', 'monthly_contribution_krw')
+    required = {(r['scope'], r['field']) for r in request['required_information']}
+    if contribution_key not in required or contribution_key in ctx['resolved']:
+        return ctx
+
+    capacity = ctx['resolved'].get(capacity_key)
+    if not capacity or capacity.get('source') != 'authenticated_profile':
+        return ctx
+    value = capacity.get('value')
+    if type(value) is not int or value <= 0:
+        return ctx
+    try:
+        value = validator.validate_value('monthly_contribution_krw', value)
+    except (ValueError, TypeError, KeyError):
+        return ctx
+    if any(
+        contribution_key[1] in q.get('fields', [])
+        and q.get('fields', []) != [contribution_key[1]]
+        for q in ctx['questions']
+    ):
+        return ctx
+
+    updated = deepcopy(ctx)
+    updated['resolved'][contribution_key] = {
+        'scope': contribution_key[0], 'field': contribution_key[1],
+        'value': value, 'source': 'derived',
+        'source_ref': capacity['source_ref'],
+        'derivation': 'authenticated_profile_savings_capacity',
+        'derived_from': [capacity_key[1]],
+    }
+    updated['missing'].pop(contribution_key, None)
+    updated['questions'] = [
+        q for q in updated['questions']
+        if contribution_key[1] not in q.get('fields', [])
+    ]
+    if not updated['questions'] and updated['status'] == 'needs_user_input':
+        updated['status'] = 'ready_with_gaps' if updated['missing'] else 'ready'
+    return updated
+
+
 def prepare(supervisor, source, selection, fields, validator):
     from agent.supervisor.engine.state import create_working_state
     from agent.supervisor.services.profile_fields import READ_FIELDS, source_with_reads, validate_overlay, validate_profile
@@ -169,6 +220,9 @@ def prepare(supervisor, source, selection, fields, validator):
             raw=port(wire)
         raw=hold_changes(raw,req,held)
         ctx=decode_response(req,raw,validator,seed=seed,latest_user_message=latest,validated_answers=answers,prior_information=previous)
+        ctx = resolve_saved_savings_capacity(
+            ctx, req, validator=validator, held=held, provisional=provisional,
+        )
         work=create_working_state(deepcopy(source)); src=work['source']
         src['memory']=supervisor._skip_memory(source)
         if ctx['memory']:
@@ -215,6 +269,24 @@ def prepare(supervisor, source, selection, fields, validator):
         selection.scoped_inputs=independent(selection)
         context=deepcopy(src.get('consultation_context') or {}); facts=context.setdefault('facts',{})
         projected=False
+        saved_capacity_key=('template:saving_recommendation','monthly_contribution_krw')
+        saved_capacity_row=ctx['resolved'].get(saved_capacity_key)
+        if (req.get('template_ids') == ['saving_recommendation']
+                and isinstance(saved_capacity_row, dict)
+                and saved_capacity_row.get('source') == 'derived'
+                and saved_capacity_row.get('derivation') == 'authenticated_profile_savings_capacity'):
+            old=facts.get(saved_capacity_key[1])
+            if old and old.get('value') != saved_capacity_row['value']:
+                raise ContractError('NATIVE_FACT_CONFLICT')
+            if old is None:
+                facts[saved_capacity_key[1]]={
+                    'value': deepcopy(saved_capacity_row['value']),
+                    'source': 'derived',
+                    'source_ref': saved_capacity_row['source_ref'],
+                    'derivation': saved_capacity_row['derivation'],
+                    'derived_from': deepcopy(saved_capacity_row['derived_from']),
+                }
+                projected=True
         for (scope,field),row in ctx['resolved'].items():
             if scope=='authenticated_profile' or field in overlapping: continue
             if (scope,field) in seed and seed[scope,field]['source']!='user_confirmation': continue

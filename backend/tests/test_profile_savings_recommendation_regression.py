@@ -1,0 +1,408 @@
+from uuid import uuid4
+
+import pytest
+
+from agent.graph.workflow import build_workflow
+from agent.consultation.context import collect_context
+from agent.node_agents.final_advice_agent.testing.fixtures import ReplayModel
+from agent.node_agents.fund_agent.fund_agent_main import build_fund_binding
+from agent.node_agents.search.bindings import build_search_bindings
+from agent.node_agents.search.neo4j_searcher import product_hit
+from agent.supervisor.planning.tasks.router import select_rule
+from agent.supervisor.engine.execution.prepared_runtime import resolve_saved_savings_capacity
+from agent.supervisor.engine.execution.native_runtime import _ValueValidator
+from agent.supervisor.supervisor_main import Supervisor
+from agent.supervisor.tools.ports import SupervisorPorts
+from agent.supervisor.testing.regression.test_semantic_integration import selector
+from agent.supervisor.testing.regression.test_template_runtime import no_llm
+from api.consultation_followup_final import commit_turn, prepare_turn
+from api.consultation_sessions import ConsultationSessions
+from tests.test_profile_graph_bridge import OfflineProfile, bind
+from tests.test_replan_budget import AS_OF
+from tests.test_template_scoped_inputs import Fund, catalogue_row
+
+
+CAPACITY_FIELD = 'reported_monthly_savings_capacity_krw'
+INCOME_FIELD = 'monthly_net_income_krw'
+LIVING_FIELD = 'monthly_living_expenses_krw'
+DEBT_FIELD = 'monthly_debt_payment_krw'
+
+
+def _source(question):
+    return {
+        'messages': [{'role': 'user', 'content': question}],
+        'phase': 'planning',
+        'consultation_id': 'profile-savings-regression',
+        'turn_id': 'turn-1',
+        'memory': {},
+        'consultation_context': collect_context({}, question, 'turn-1', first=True),
+    }
+
+
+def _run(question, *, capacity=500_000, profile_failure=False):
+    calls = []
+
+    def read(fields):
+        calls.append(tuple(fields))
+        if profile_failure:
+            raise RuntimeError('profile unavailable')
+        values = {
+            CAPACITY_FIELD: capacity,
+            INCOME_FIELD: 2_800_000,
+            LIVING_FIELD: None,
+            DEBT_FIELD: None,
+        }
+        return {'financial_profile': {
+            field.rsplit('.', 1)[1]: values.get(field.rsplit('.', 1)[1])
+            for field in fields
+            if field.startswith('financial_profile.')
+            and values.get(field.rsplit('.', 1)[1]) is not None
+        }}
+
+    supervisor = Supervisor(
+        lambda _: (_ for _ in ()).throw(AssertionError('planning model fallback')),
+        SupervisorPorts(
+            get_profile_fields=read,
+            retrieve_memory=lambda _: {'retrieval_status': 'no_match', 'retrieved': []},
+        ),
+        adaptive=True,
+    )
+    return supervisor, supervisor.run(_source(question), use_graph=False), calls
+
+
+def _pending_fields(result):
+    return {
+        field
+        for question in result.update.get('pending_input') or []
+        for field in question.get('fields', [])
+        if question.get('status') == 'pending'
+    }
+
+
+def _plan_text(result):
+    return ' '.join(
+        task.get('objective', '')
+        for task in (result.update.get('execution_plan') or {}).get('tasks', [])
+    )
+
+
+@pytest.mark.parametrize('question, amount', [
+    ('매달 50만 원씩 24개월 적금 상품을 추천해 줘.', 500_000),
+    ('내 월 저축 가능액을 기준으로 24개월 적금 상품을 추천해 줘.', 500_000),
+    ('내 프로필에 저장된 월 저축 가능액으로 24개월 적금 상품을 추천해 줘.', 500_000),
+    ('내 조건에 맞는 24개월 적금 상품을 추천해 줘.', 500_000),
+    ('매달 30만 원씩 24개월 적금 상품을 추천해 줘.', 300_000),
+])
+def test_savings_recommendation_searches_without_optional_cashflow_questions(question, amount):
+    supervisor, result, _ = _run(question)
+
+    assert result.next_node == 'plan_validator'
+    assert _pending_fields(result) == set()
+    assert str(amount) in _plan_text(result)
+    assert supervisor.template_gate['template_id'] == 'saving_recommendation'
+
+
+def test_profile_saved_wording_is_recommendation_not_profile_update():
+    assert select_rule('내 프로필에 저장된 월 저축 가능액으로 24개월 적금 상품을 추천해 줘.') == 'saving_recommendation'
+
+
+def test_explicit_profile_update_wording_remains_profile_update():
+    assert select_rule('푸른 적금에 가입했어요. 등록해 줘.') == 'profile_update'
+
+
+def test_assuming_amount_overrides_saved_capacity_and_only_missing_term_is_asked():
+    _, result, _ = _run('매달 100만 원이라고 가정하고 적금 상품을 추천해 줘.')
+
+    assert _pending_fields(result) == {'term_months'}
+    assert 'monthly_contribution_krw' not in _pending_fields(result)
+
+
+def test_actual_capacity_request_selects_capacity_planning():
+    question = '내 월급과 생활비를 기준으로 실제 저축 가능액을 계산해 줘.'
+
+    assert select_rule(question) == 'savings_capacity_planning'
+
+
+def test_missing_saved_capacity_asks_only_for_monthly_contribution():
+    _, result, _ = _run('내 조건에 맞는 24개월 적금 상품을 추천해 줘.', capacity=None)
+
+    assert _pending_fields(result) == {'monthly_contribution_krw'}
+
+
+def test_zero_saved_capacity_is_not_used_as_a_contribution():
+    _, result, _ = _run('내 조건에 맞는 24개월 적금 상품을 추천해 줘.', capacity=0)
+
+    assert _pending_fields(result) == {'monthly_contribution_krw'}
+
+
+def test_profile_read_failure_does_not_invent_or_assume_capacity():
+    _, result, _ = _run(
+        '내 조건에 맞는 24개월 적금 상품을 추천해 줘.',
+        profile_failure=True,
+    )
+
+    assert _pending_fields(result) == {'monthly_contribution_krw'}
+
+
+def test_prepared_runtime_projects_saved_capacity_with_profile_provenance():
+    request = {
+        'template_ids': ['saving_recommendation'],
+        'required_information': [
+            {'scope': 'template:saving_recommendation', 'field': 'monthly_contribution_krw'},
+            {'scope': 'template:saving_recommendation', 'field': 'term_months'},
+        ],
+    }
+    contribution = ('template:saving_recommendation', 'monthly_contribution_krw')
+    context = {
+        'status': 'needs_user_input',
+        'resolved': {
+            ('authenticated_profile', 'financial_profile.reported_monthly_savings_capacity_krw'):
+                {'scope': 'authenticated_profile',
+                 'field': 'financial_profile.reported_monthly_savings_capacity_krw',
+                 'value': 500_000, 'source': 'authenticated_profile',
+                 'source_ref': 'profile-snapshot-7'},
+        },
+        'missing': {contribution: 'missing'},
+        'questions': [{'id': 'q', 'scope': contribution[0], 'fields': [contribution[1]],
+                       'question': '월 납입액을 알려주세요.'}],
+    }
+
+    resolved = resolve_saved_savings_capacity(
+        context, request, validator=_ValueValidator(), held=set(), provisional=set(),
+    )
+
+    assert resolved['resolved'][contribution]['value'] == 500_000
+    assert resolved['resolved'][contribution]['source'] == 'derived'
+    assert resolved['resolved'][contribution]['source_ref'] == 'profile-snapshot-7'
+    assert contribution not in resolved['missing']
+    assert resolved['questions'] == []
+
+
+def test_prepared_runtime_keeps_current_turn_amount_over_saved_capacity():
+    contribution = ('template:saving_recommendation', 'monthly_contribution_krw')
+    request = {
+        'template_ids': ['saving_recommendation'],
+        'required_information': [{'scope': contribution[0], 'field': contribution[1]}],
+    }
+    context = {
+        'status': 'ready',
+        'resolved': {contribution: {'scope': contribution[0], 'field': contribution[1],
+                                   'value': 300_000, 'source': 'current_message',
+                                   'source_ref': 'turn-1'}},
+        'missing': {}, 'questions': [],
+    }
+
+    resolved = resolve_saved_savings_capacity(
+        context, request, validator=_ValueValidator(), held=set(), provisional=set(),
+    )
+
+    assert resolved is context
+    assert resolved['resolved'][contribution]['value'] == 300_000
+
+
+def test_prepared_runtime_does_not_drop_a_combined_question():
+    contribution = ('template:saving_recommendation', 'monthly_contribution_krw')
+    request = {
+        'template_ids': ['saving_recommendation'],
+        'required_information': [
+            {'scope': contribution[0], 'field': contribution[1]},
+            {'scope': contribution[0], 'field': 'term_months'},
+        ],
+    }
+    question = {'id': 'q', 'scope': contribution[0],
+                'fields': [contribution[1], 'term_months'], 'question': '조건을 알려 주세요.'}
+    context = {
+        'status': 'needs_user_input',
+        'resolved': {
+            ('authenticated_profile', 'financial_profile.reported_monthly_savings_capacity_krw'):
+                {'scope': 'authenticated_profile',
+                 'field': 'financial_profile.reported_monthly_savings_capacity_krw',
+                 'value': 500_000, 'source': 'authenticated_profile',
+                 'source_ref': 'profile-snapshot-7'},
+        },
+        'missing': {contribution: 'missing',
+                    (contribution[0], 'term_months'): 'missing'},
+        'questions': [question],
+    }
+
+    resolved = resolve_saved_savings_capacity(
+        context, request, validator=_ValueValidator(), held=set(), provisional=set(),
+    )
+
+    assert resolved is context
+    assert resolved['questions'] == [question]
+
+
+class _SavedCapacityProfile(OfflineProfile):
+    def prepare_context(self, request, *, prior_observations, answer_observations, **context):
+        result = super().prepare_context(
+            request,
+            prior_observations=prior_observations,
+            answer_observations=answer_observations,
+            **context,
+        )
+        capacity_field = 'financial_profile.reported_monthly_savings_capacity_krw'
+        for requested in request['information_requests']:
+            if requested['field'] != capacity_field:
+                continue
+            result['resolved_information'] = [
+                ({**row, 'status': 'available', 'source': 'profile_db', 'value': 500_000}
+                 if row['field'] == capacity_field else row)
+                for row in result['resolved_information']
+            ]
+            result['missing_required_fields'] = [
+                row for row in result['missing_required_fields'] if row['field'] != capacity_field
+            ]
+            result['pending_questions'] = [
+                row for row in result['pending_questions'] if row['field'] != capacity_field
+            ]
+        if not result['pending_questions']:
+            result['status'] = 'ready'
+        return result
+
+
+def _savings_graph(state, owner, profile):
+    choose, _ = selector('saving_recommendation')
+
+    def retrieve(request):
+        return {
+            'outcome': 'found',
+            'facts': [],
+            'warnings': [],
+            'hits': [product_hit(catalogue_row(request), AS_OF)],
+        }
+
+    def pick(context):
+        return {
+            'mode': 'recommendations',
+            'needed_fields': [],
+            'selected': [
+                {'source_id': hit['source_id'], 'reason': 'verified test catalogue row'}
+                for hit in context['hits']
+            ],
+        }
+
+    ports, *_ = bind(state, owner=owner, agent=profile)
+    agents = build_search_bindings(product_searcher=retrieve, product_selector=pick)
+    agents['fund'] = build_fund_binding(Fund())
+    return build_workflow(
+        supervisor_factory=lambda: Supervisor(
+            no_llm,
+            ports,
+            adaptive=True,
+            semantic_selector=choose,
+            semantic_enabled=True,
+            strict_runtime=True,
+        ),
+        agents=agents,
+        complete=True,
+        fixed_plan_retries=True,
+        advice_model=ReplayModel(),
+    )
+
+
+def _calculation_inputs(result):
+    return [
+        evidence['inputs']
+        for output in (result.get('agent_results') or {}).values()
+        for evidence in (output.get('data', {}).get('calculation_evidence') or {}).values()
+    ]
+
+
+def _assert_product_and_fund_completed(result):
+    agent_results = result.get('agent_results') or {}
+    assert agent_results['product_search']['status'] == 'completed'
+    assert agent_results['principal_check']['status'] == 'completed'
+    assert any(
+        output.get('status') == 'completed'
+        for task_id, output in agent_results.items()
+        if task_id.startswith('candidate__')
+    )
+
+    principal = next(
+        calculation
+        for calculation in agent_results['principal_check']['data']['calculations']
+        if calculation.get('tool') == 'calculate_savings_principal'
+    )
+    assert principal['data']['principal_krw'] == 12_000_000
+
+    evidence = principal
+    contribution_provenance = next(
+        row for row in evidence['provenance']
+        if row.get('field') == 'monthly_contribution_krw'
+    )
+    assert contribution_provenance['input_source'] == 'derived'
+    assert contribution_provenance['derivation'] == 'authenticated_profile_savings_capacity'
+    assert contribution_provenance['derived_from'] == [
+        'financial_profile.reported_monthly_savings_capacity_krw'
+    ]
+    assert contribution_provenance['source_ref']
+
+
+def test_saved_capacity_reaches_product_fund_and_final_response():
+    question = '\ub0b4 \uc870\uac74\uc5d0 \ub9de\ub294 24\uac1c\uc6d4 \uc801\uae08 \uc0c1\ud488\uc744 \ucd94\ucc9c\ud574 \uc918.'
+    with ConsultationSessions().checkout('profile-savings-e2e') as session:
+        state, _ = prepare_turn(session, question)
+        owner = uuid4()
+        result = _savings_graph(state, owner, _SavedCapacityProfile(owner)).invoke(
+            state, config={'recursion_limit': 128}
+        )
+
+    assert result['workflow_report']['status'] in {'completed', 'partial'}
+    assert not [q for q in result.get('pending_input', []) if q.get('status') == 'pending']
+    assert result['final_advice']['validation'] == 'passed'
+    _assert_product_and_fund_completed(result)
+    inputs = _calculation_inputs(result)
+    assert any(
+        row.get('monthly_contribution_krw') == 500_000
+        and row.get('term_months') == 24
+        for row in inputs
+    )
+    assert any(
+        row.get('monthly_contribution_krw') == 500_000
+        and row.get('term_months') == 24
+        and row.get('monthly_contribution_krw') * row.get('term_months') == 12_000_000
+        for row in inputs
+    )
+
+
+@pytest.mark.parametrize('structured', [False, True], ids=['natural-language', 'structured'])
+def test_period_followup_resolves_once_and_reaches_fund(structured):
+    question = '\ub0b4 \uc870\uac74\uc5d0 \ub9de\ub294 \uc801\uae08 \uc0c1\ud488\uc744 \ucd94\ucc9c\ud574 \uc918.'
+    reply = '2\ub144' if not structured else '24\uac1c\uc6d4'
+    owner = uuid4()
+    profile = _SavedCapacityProfile(owner)
+    with ConsultationSessions().checkout('profile-savings-followup') as session:
+        first_state, _ = prepare_turn(session, question)
+        first = _savings_graph(first_state, owner, profile).invoke(
+            first_state, config={'recursion_limit': 128}
+        )
+        pending = [q for q in first.get('pending_input', []) if q.get('status') == 'pending']
+        assert [q['fields'] for q in pending] == [['term_months']]
+        commit_turn(session, question, first, first['workflow_report']['response'])
+
+        answers = {pending[0]['id']: {'term_months': 24}} if structured else None
+        resumed_state, partial = prepare_turn(
+            session,
+            reply,
+            answers=answers,
+            clarification_reply=True,
+        )
+        assert not partial
+        resolved = [q for q in resumed_state['pending_input'] if q['id'] == pending[0]['id']]
+        assert resolved and resolved[0]['status'] == 'resolved'
+        assert resolved[0]['answers']['term_months'] == 24
+
+        result = _savings_graph(resumed_state, owner, profile).invoke(
+            resumed_state, config={'recursion_limit': 128}
+        )
+
+    assert result['workflow_report']['status'] in {'completed', 'partial'}
+    assert not [q for q in result.get('pending_input', []) if q.get('status') == 'pending']
+    assert result['final_advice']['validation'] == 'passed'
+    _assert_product_and_fund_completed(result)
+    assert any(
+        row.get('monthly_contribution_krw') == 500_000 and row.get('term_months') == 24
+        for row in _calculation_inputs(result)
+    )
+

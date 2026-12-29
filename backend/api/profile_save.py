@@ -1,5 +1,6 @@
 """Offer to save facts from the latest user turn without pausing the consultation."""
 from copy import deepcopy
+from agent.profile.information_normalizer import normalize_value
 import re
 from uuid import uuid4
 
@@ -69,6 +70,13 @@ def _new_profile_values(question, state, previous, partial_answers, previous_par
     validated = {}
     for field, value in values.items():
         normalized = _approval_value(field, value)
+        if field == "region_sido":
+            try:
+                normalized = normalize_value(
+                    "basic_profile.region_sido", normalized
+                )
+            except ValueError:
+                continue
         domain = PROFILE_DB_FIELDS[field].split(".", 1)[0]
         try:
             validate_profile(domain, {field: normalized})
@@ -104,9 +112,20 @@ def offer_profile_save(
     for field in fields:
         domain, column = PROFILE_DB_FIELDS[field].split(".", 1)
         current[field] = snapshot[domain][column]
+    def comparable_value(field, value):
+        if field == "region_sido" and value is not None:
+            try:
+                return normalize_value(
+                    "basic_profile.region_sido", value
+                )
+            except ValueError:
+                return value
+        return value
+
     changes = [
         {"field": field, "label": LABELS[field], "value": value, "current_value": current[field]}
-        for field, value in values.items() if value != current[field]
+        for field, value in values.items()
+        if comparable_value(field, value) != comparable_value(field, current[field])
     ]
     if not changes and reported is None:
         return None
