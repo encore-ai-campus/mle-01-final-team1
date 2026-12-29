@@ -95,14 +95,14 @@ def provisional_fields(request):
         scope = objective["scope"]
         tid = scope.removeprefix("template:")
         names = fields.get(scope, set())
-        competing = competing_kinds(objective.get("quote") or "", tid, names)
+        quote = objective.get("quote") or ""
+        competing = competing_kinds(quote, tid, names)
+        spans = list(uncertain_spans(quote))
         for field in names:
             requirement = REQUIREMENTS.get((tid, field))
             if not requirement or requirement.kind not in KINDS:
                 continue
-            quote = objective.get("quote") or ""
             pattern, _ = KINDS[requirement.kind]
-            spans = list(uncertain_spans(quote))
             if (requirement.kind in competing
                     or any(a < m.end() and m.start() < b for m in pattern.finditer(quote) for a, b, _ in spans)
                     or (field in {"monthly_contribution_krw", "additional_monthly_krw"}
@@ -125,7 +125,7 @@ def _isolate_source(text, *, semantic):
     for a, b in atoms:
         if (not complete_numeric_span(text, a, b, atoms=atoms)
                 or any(a < end and start < b for start, end, _ in spans)):
-            masked[a:b] = " " * (b - a)
+            masked[a:b] = "·" * (b - a)
     return "".join(masked)
 
 
@@ -173,7 +173,8 @@ def scoped_targets(converted, *, semantic=False, offsets=None):
         r"만약|가정|라면|한다면|" + CANCELLED, text[:switch.start()]
     ):
         source = " " * switch.start() + text[switch.start():]
-    if unsafe_statement(UNDECIDED.sub(" ", re.sub(rf"{WORD_MONEY}|{WORD_DURATION}", _numeric_projection, source)), UNSAFE_CONTEXT, always=CANCELLED):
+    checked = re.sub(rf"{WORD_MONEY}|{WORD_DURATION}", _numeric_projection, source)
+    if unsafe_statement(UNDECIDED.sub(" ", checked), UNSAFE_CONTEXT, always=CANCELLED):
         return {}, {}
     # Unowned qualifiers may apply to the entire request.
     outside = source

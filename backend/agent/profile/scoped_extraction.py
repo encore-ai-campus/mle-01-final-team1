@@ -194,39 +194,19 @@ def _discarded(slot, quote):
     return bool(re.search(r'하다가|하려다|부담(?!\s*(?:이\s*)?없)|대신|에서\s*$|정정|말고|아니라', between))
 
 
-def _strict_assignment(response, request):
-    if not isinstance(response, dict) or set(response) != {"assignments"}:
-        raise ScopedExtractionError("Invalid response")
-
-    rows = response["assignments"]
-
-    if not isinstance(rows, list):
-        raise ScopedExtractionError("Invalid assignments")
-
-    slots = {slot["id"]: slot for slot in request["slots"]}
-
-    roles = _review_roles(request)
+def _valid_assignment(row, slot, *, roles):
     keys = {"id", "quote", "role", "previous_quote"} if roles else {"id", "quote"}
-    for row in rows:
-        if (
-            not isinstance(row, dict)
-            or set(row) != keys
-            or not isinstance(row["id"], str)
-            or row["id"] not in slots
-            or row["quote"] not in slots[row["id"]]["expressions"]
-        ):
-            raise ScopedExtractionError("Ungrounded assignment")
-
-        if roles:
-            slot = slots[row["id"]]
-            previous = row["previous_quote"]
-            replacement = row["role"] == "replacement"
-            if (row["role"] not in ("replacement", "current")
-                    or (not replacement and previous != "")
-                    or (not replacement and len(slot["expressions"]) > 1 and re.search(REVISION, slot["sentence"]))
-                    or (replacement and (previous not in slot["expressions"] or previous == row["quote"]))
-                    or _discarded(slot, row["quote"])):
-                raise ScopedExtractionError("Invalid amount or period role")
+    if set(row) != keys or row["quote"] not in slot["expressions"]:
+        return False
+    if not roles:
+        return True
+    if _discarded(slot, row["quote"]):
+        return False
+    previous = row["previous_quote"]
+    if row["role"] == "replacement":
+        return previous in slot["expressions"] and previous != row["quote"]
+    return (row["role"] == "current" and previous == ""
+            and not (len(slot["expressions"]) > 1 and re.search(REVISION, slot["sentence"])))
 
 
 def validate_scoped_response(response, request):
@@ -237,6 +217,7 @@ def validate_scoped_response(response, request):
     if not isinstance(rows, list) or len(rows) > 2 * len(request["slots"]):
         raise ScopedExtractionError("Invalid assignments")
     slots = {s["id"]: s for s in request["slots"]}
+    roles = _review_roles(request)
     usage = Counter()
     valid = []
     for row in rows:
@@ -251,11 +232,8 @@ def validate_scoped_response(response, request):
             if isinstance(value, str) and value in slot["expressions"]:
                 keys.append(("source", slot.get("evidence", {}).get(value, value)))
         usage.update(keys)
-        try:
-            _strict_assignment({"assignments": [row]}, request)
-        except ScopedExtractionError:
-            continue
-        valid.append((row, keys))
+        if _valid_assignment(row, slot, roles=roles):
+            valid.append((row, keys))
     return [row for row, keys in valid if all(usage[key] == 1 for key in keys)]
 
 

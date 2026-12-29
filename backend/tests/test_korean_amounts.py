@@ -28,6 +28,7 @@ class KoreanAmountTests(unittest.TestCase):
 
         field = 'monthly_contribution_krw'
         ref = ('q1', field)
+
         def read(text, quote):
             row = {'question_id': 'q1', 'field': field, 'quote': quote}
             return validate_model_quotes({'answers': [row]}, text, {ref})

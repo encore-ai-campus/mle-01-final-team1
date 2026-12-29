@@ -133,11 +133,21 @@ def collect_input_conditions(resolved):
     conflicting = current_monthly is not None and bool(monthly_values - {current_monthly})
     current_ref = False
 
+    from agent.consultation.amounts import MONEY, complete_numeric_span, numeric_atoms, parse_money
+    from agent.profile.numeric_uncertainty import uncertain_spans
+
     question = resolved.question or ''
+    uncertain = list(uncertain_spans(question))
+    atoms = numeric_atoms(question)
     for match in _QUESTION_SPAN.finditer(question):
         if len(catalog) >= 12:  # reserve space for native scenario/calculation refs
             break
         role = match.lastgroup
+        if role in ('period', 'money') and (
+            not complete_numeric_span(question, *match.span(), atoms=atoms)
+            or any(a < match.end() and match.start() < b for a, b, _ in uncertain)
+        ):
+            continue
         phrase = match.group().strip()
         value = period_months(phrase) if role == 'period' else None
         # Preserve the original wording, but qualify it as a question condition,
@@ -152,7 +162,6 @@ def collect_input_conditions(resolved):
                 if re.match(r'월\s*(?:예산|여유자금|상환액)', phrase):
                     field = 'question_money'
                 elif current_monthly is not None:
-                    from agent.consultation.amounts import MONEY, parse_money
                     amount = re.search(MONEY, phrase)
                     if conflicting or not amount or parse_money(amount.group()) != current_monthly:
                         # Historical or replaced amounts must not become current input refs.

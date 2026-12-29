@@ -297,6 +297,7 @@ def test_ungrounded_period_does_not_discard_independent_amount():
 
 def test_change_review_is_directional():
     req = saving_request("월 30만원에서 20만원으로 바꿨어")
+
     def review(current, previous):
         row = {"id": "slot_1", "role": "replacement", "quote": current, "previous_quote": previous}
         return supplement_scoped_information(req, [], model=Mock(return_value={"assignments": [row]}))

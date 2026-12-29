@@ -330,4 +330,5 @@ def test_corrected_contribution_without_principal_keeps_other_roles():
     contexts = [item["context"] for item in collect_input_conditions(resolved).values()]
     assert not any("30만원" in c["literal"] for c in contexts)
     assert any("50만원" in c["literal"] for c in contexts)
+    assert not any(c["role"] == "period" for c in contexts)
     assert [c["value"] for c in contexts if c["field"] == "question_monthly_amount"] == [200000]
