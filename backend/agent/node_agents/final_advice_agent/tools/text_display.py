@@ -188,6 +188,42 @@ def repeated_unit_end(value, end, item, replacement, format_number):
     return end + match.end() if match else end
 
 
+def _reference_boundary(prefix, item, replacement, value, end):
+    """Only consume grammar adjacent to an already rendered, matching label."""
+    if item['kind'] == 'I':
+        context = item['context']
+        if context.get('source') != 'calculation_input':
+            return prefix, end
+        label = context.get('label')
+        if label == '계산 기간' and replacement.startswith(label + ' '):
+            tail = re.match(r'[ \t]+기간(?=으로(?:\s|[,.]|$))', value[end:])
+            if tail:
+                end += tail.end()
+        if label == '월 납입액' and replacement.startswith(label + ' '):
+            prefix = re.sub(r'(?<!\w)월[ \t]*$', '', prefix)
+            # A standalone noun, never a verb or the start of "납입 방식".
+            tail = re.match(r'[ \t]+납입(?=[,.;]|$)', value[end:])
+            if tail:
+                end += tail.end()
+        return prefix, end
+
+    payload = item['payload']
+    label = metric_label(item)
+    if payload['name'] == 'emergency_reserve_krw' and replacement.startswith(label + ' '):
+        prefix = re.sub(r'(?<!\w)' + re.escape(label) + r'(?:으로|로)[ \t]*$', '', prefix)
+    if (payload.get('candidate_id') and payload['name'] in ('monthly_limit_krw', 'term_months')
+            and (replacement.startswith(label + ' ') or '의 ' + label + ' ' in replacement)):
+        # Preserve the native source label, amount, unit and qualifiers.
+        role = label.removeprefix('자료상 ')
+        if payload['name'] == 'term_months':
+            role = '기간'
+        tail = re.match(r'[ \t]+' + re.escape(role)
+                        + r'(?=(?:은|는|이|가|을|를|의)(?:\s|[.,!?]|$))', value[end:])
+        if tail:
+            end += tail.end()
+    return prefix, end
+
+
 def render_reference_text(value, token_pattern, resolved, lookup, render, format_number, *, title=False, owner_title=''):
     """Render validated tokens and immediately attached grammar in one pass.
 
@@ -304,6 +340,8 @@ def _render_reference_text(value, token_pattern, resolved, lookup, render, forma
         if not title and item['kind'] == 'I':
             from .reference_semantics import input_role_suffix_end
             end += input_role_suffix_end(item, value[end:], replacement)
+        if not title and item['kind'] in ('I', 'M'):
+            prefix, end = _reference_boundary(prefix, item, replacement, value, end)
         particle = _PARTICLE.match(value, end)
         if particle:
             # A rendered parenthetical can follow a noun; agreement follows

@@ -8,7 +8,7 @@ from copy import deepcopy
 from decimal import Decimal
 import re
 from datetime import date
-from agent.consultation.amounts import personal_funding_text, unsafe_statement, DEPOSIT_TOTAL, OWN_FUNDS, SAVING_TERM, DURATION, MONEY, MONEY_MAX, parse_money, parse_monthly_savings_shorthand
+from agent.consultation.amounts import OTHER_OWNER, literal_clauses, personal_funding_text, unsafe_statement, DEPOSIT_TOTAL, OWN_FUNDS, SAVING_TERM, DURATION, MONEY, MONEY_MAX, parse_money, parse_monthly_savings_shorthand
 from agent.consultation.amounts import MONTHLY, parse_months as parse_duration
 from .field_labels import CHOICES, choice_code, label_for
 from .savings_terms import initial_bound, minimum_requested
@@ -184,6 +184,9 @@ def extract_inputs(text, turn_id):
     """Only explicitly labelled single values. Do not treat every number as a profile field."""
     if not isinstance(text,str) or len(text)>6000: return {}
     if re.search(r'(?:저축|납입|적립|예치|모으)(?:을|를|은|는)?\s*(?:하지|못|안\s*할|안\s*해)',text) or unsafe_statement(text, r'아니라|아닌데|말고'): return {}
+    # Do not seed someone else's number as a trusted session answer.
+    if re.search(OTHER_OWNER, text):
+        text = literal_clauses(text, reject=lambda part: re.search(OTHER_OWNER, part) and re.search(r'\d', part))
     patterns={
       # "12개월 동안 모으기" and the bare "12개월 적금" both state the term of that saving.
       'term_months': (SAVING_TERM,parse_duration),
@@ -289,11 +292,11 @@ def _answer_natural(field, text, fresh, *, single=False):
     q=text.strip().rstrip('!.?')
     if single:
         if kind=='money':
-            p=re.fullmatch(rf'(?P<v>{MONEY})(?:\s*(?:정도|씩))?(?:\s*(?:이에요|입니다|이요|요))?',q)
+            p=re.fullmatch(rf'(?P<v>{MONEY})(?:\s*씩)?(?:\s*(?:이에요|입니다|이요|요))?',q)
             if p: return parse_money(p['v'])
             if re.fullmatch(r'(?:없어요|없습니다|없어|0원)',q): return 0
         elif kind=='months':
-            p=re.fullmatch(rf'(?P<v>{DURATION})(?:\s*(?:동안|정도|이에요|입니다|이요|요))*',q)
+            p=re.fullmatch(rf'(?P<v>{DURATION})(?:\s*(?:동안|이에요|입니다|이요|요))*',q)
             if p: return parse_duration(p['v'])
         elif kind=='bool':
             if q in ('네','예','맞아요','있어요','있습니다'): return True

@@ -6,10 +6,12 @@ Patterns describe request syntax, never evaluation sentences or identifiers.
 import re
 from typing import Literal
 
+from agent.consultation.clarification import SYNTHETIC
 from agent.profile.extraction_contracts import ExtractionResult
 
 
-SkipReason = Literal["greeting", "history_request", "recommendation_request", "profile_query", "financial_explanation"]
+SkipReason = Literal["greeting", "history_request", "recommendation_request", "profile_query", "financial_explanation",
+                     "structured_reply"]
 
 _END = r"[.!?。！？]*"
 _PLEASE = r"(?:좀\s*)?"
@@ -54,6 +56,10 @@ def fallback_skip_reason(user_text: str, extraction: ExtractionResult) -> SkipRe
         return None
     if not isinstance(user_text, str) or len(user_text) > 256:
         return None
+    # The form values travel separately as validated answers. Any extra
+    # user wording still needs normal extraction and conflict handling.
+    if user_text.strip() in SYNTHETIC:
+        return "structured_reply"
     for reason, pattern in _PATTERNS:
         if pattern.fullmatch(user_text.strip()):
             return reason

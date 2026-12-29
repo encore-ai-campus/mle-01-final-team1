@@ -45,6 +45,11 @@ def prepare_request(request, *, latest_user_message='', validated_answers=(), kn
     }
 
 
+def _common_term(request, latest, quote):
+    from agent.profile.scoped_consultation_adapter import shared_term
+    return bool(quote and shared_term(latest, request.get('objectives', [])) == quote)
+
+
 def numeric_source_span(request, row, latest):
     """Validate literal task inputs against the correct turn and objective."""
     from agent.consultation.amounts import parse_money, parse_months, scoped_numeric_span
@@ -56,6 +61,8 @@ def numeric_source_span(request, row, latest):
         return None  # Other typed answers keep their existing contract.
     objectives = [o.get('quote') for o in request.get('objectives', []) if o['scope'] == scope]
     objective = objectives[0] if len(objectives) == 1 and objectives[0] and objectives[0] in latest else None
+    if field == 'term_months' and objective and _common_term(request, latest, quote):
+        objective = latest
     selected = row.get('source_span')
     if 'source_span' in row and (not objective or selected is None):
         raise ContractError('CURRENT_FACT_PROVENANCE_REQUIRED')
@@ -138,7 +145,11 @@ def decode_response(request, raw, compiler, *, seed=None, latest_user_message=''
             raise ContractError('CURRENT_FACT_PROVENANCE_REQUIRED')
         if source == 'current_message':
             span = numeric_source_span(request, row, latest)
-            if 'source_span' in row and (not span or span in source_spans.values()):
+            if 'source_span' in row and not span:
+                raise ContractError('CURRENT_FACT_PROVENANCE_REQUIRED')
+            if span and span in source_spans.values() and not (
+                row['field'] == 'term_months' and _common_term(request, latest, q)
+            ):
                 raise ContractError('CURRENT_FACT_PROVENANCE_REQUIRED')
             if span:
                 source_spans[key] = span
