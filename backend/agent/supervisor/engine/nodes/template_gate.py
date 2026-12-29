@@ -118,7 +118,10 @@ def direct_decision(template_id,question,source,*,simple_proven=False,why=None,s
         if total is not None and reserve is not None:
             if total<=reserve or (principal is not None and total-reserve!=principal):return None
             known['deposit_principal_krw']=total-reserve
-    if template_id in SIMPLE and not deposit and known.get('monthly_contribution_krw')==0:return None
+    if template_id in SIMPLE and not deposit and known.get('monthly_contribution_krw') == 0:
+        # A stored zero is not a usable product-search contribution. Ask for a
+        # real consultation amount instead of falling back to the planner.
+        known['monthly_contribution_krw'] = None
     missing=[f for f in required if known.get(f) is None]
     existing=[q for q in (source.get('pending_input') or []) if q.get('status')=='pending']
     # A prior active question is not silently erased, nor reassigned to another

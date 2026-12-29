@@ -253,6 +253,10 @@ def choose(supervisor, source, question, rule_id, *, busy, continuing, fast, sce
         chosen.guided_only = False
         supervisor._note('SEMANTIC_SELECTED', template_ids=ids, guided=False)
         supervisor._emit('semantic_selection', {'template_ids': ids, 'guided_only': chosen.guided_only,
+            'required_fields': [
+                {'scope': row['scope'], 'field': row['field']}
+                for row in request['required_information']
+            ],
             'required_count': len(request['required_information']),
             'optional_count': len(request['optional_information']),
             'memory_policy': request['memory']['policy']}, route='context_read')
