@@ -17,7 +17,7 @@ foreach ($relative in $docs) {
 }
 $oldReport = Join-Path $project $reportRel
 if (Test-Path -LiteralPath $oldReport) {
-    $backup = Join-Path $env:LOCALAPPDATA "FinY/doc_backups/$stamp"
+    $backup = Join-Path $env:LOCALAPPDATA "YFin/doc_backups/$stamp"
     New-Item -ItemType Directory -Path $backup -Force | Out-Null
     Copy-Item -LiteralPath $oldReport -Destination (Join-Path $backup 'V3_evidence_verification.md')
 }

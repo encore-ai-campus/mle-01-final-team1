@@ -1,6 +1,6 @@
 # Profile·Memory Agent V2 성능 개선 보고서
 
-- 프로젝트: FinY / 브랜치: `jo/profile-memory-accuracy` / 최초 Baseline: `0fecf9f`
+- 프로젝트: YFin / 브랜치: `jo/profile-memory-accuracy` / 최초 Baseline: `0fecf9f`
 - 작성일: 2026-12-24 (Asia/Seoul), V2.1·V2.2 누적 결과
 - 상태: 문서·비식별 증빙·PR 초안 준비, 커밋·푸시·병합 미실행
 - 평가 데이터: `v2-draft-1`, 전체 정답 draft, **공식 KPI 아님**

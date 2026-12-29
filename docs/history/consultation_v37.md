@@ -1,4 +1,4 @@
-# FinY v37 - 후보별 독립 분석 복원 및 v36 누적 안정화
+# YFin v37 - 후보별 독립 분석 복원 및 v36 누적 안정화
 
 기준 저장소: `encore-ai-campus/mle-01-final-team1`. 원래 v37 변환 기준 `026eafc6ca59eeca2d606b49171f1e3ea3d7937a`; 덮어쓰기 호환 기준 최신 main `f2187f0e1ce099d55595360b4b24a72c6e6600a4` (개발 로그 기능 포함).
 

@@ -4,7 +4,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 프로젝트 | FinY — 청년 맞춤형 금융 상담 Multi-Agent 서비스 |
+| 프로젝트 | YFin — 청년 맞춤형 금융 상담 Multi-Agent 서비스 |
 | 담당 영역 | Profile·Memory Agent |
 | 개발 범위 | V0~V6 |
 | 작성일 | 2026.12.24 |

@@ -2,7 +2,7 @@
 
 ## 범위
 
-- 프로젝트: FinY
+- 프로젝트: YFin
 - 브랜치: jo/profile-memory-db-optimization
 - 기준 코드: c2c9488
 - 목적: V4의 추출, 근거 검증, 저장 계약을 유지하면서 동일 요청의 Profile DB 재조회와 중복 변환을 줄이는 것
