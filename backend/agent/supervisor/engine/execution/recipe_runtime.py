@@ -152,6 +152,15 @@ def build_blueprints(selection, source):
                 resolved=native.get(field)
             if isinstance(resolved,dict) and resolved.get('value') is not None:
                 facts[field]={'value':deepcopy(resolved['value'])}
+                from agent.consultation.reference_budget import FIELD, SCOPE, budget_value
+                if choice.scope == SCOPE and field == FIELD:
+                    quote = ((selection.prepared_context or {}).get('source_quotes') or {}).get((choice.scope, field))
+                    if not quote:
+                        old = native.get(field) or {}
+                        if old.get('source') == 'user_reported' and old.get('value') == resolved['value']:
+                            quote = old.get('quote')
+                    if budget_value(choice.scope, field, quote) == resolved['value']:
+                        facts[field]['quote'] = quote
         try:
             from agent.supervisor.planning.tasks.info_catalog import INFO, verify_info
             if choice.template_id in INFO:

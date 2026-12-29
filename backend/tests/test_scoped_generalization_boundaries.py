@@ -80,7 +80,9 @@ def test_malformed_phrase_cannot_author_a_value(phrase):
 
 def test_approximation_is_local():
     req, _ = build_scoped_request(saving_request("매달 삼십만원 정도로 18개월간"), [])
-    assert [slot["expressions"] for slot in req["slots"]] == [["18개월"]]
+    assert {slot["field"]: slot["expressions"] for slot in req["slots"]} == {
+        "monthly_contribution_krw": ["삼십만원 정도"], "term_months": ["18개월"],
+    }
 
 
 def test_pending_correction_keeps_only_latest_term():

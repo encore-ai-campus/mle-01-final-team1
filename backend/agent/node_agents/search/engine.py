@@ -603,6 +603,23 @@ def _only_personal_fields_missing(spec, result):
     return True
 
 
+def _note_product_attempt(result, attempt):
+    """Keep both attempts visible, even when the second result is discarded."""
+    from agent.graph.execution_policy import current_budget
+    budget = current_budget()
+    if budget is None:
+        return
+    meta = (result.get("data") or {}).get("search_meta") or {}
+    budget.note("PRODUCT_SEARCH_ATTEMPT", attempt=attempt, outcome=meta.get("outcome"),
+                retrieved=meta.get("retrieved_count", 0), reviewed=meta.get("reviewed_count", 0),
+                selected=meta.get("selected_count", 0), unknown=meta.get("unknown_filter_count", 0),
+                excluded=meta.get("excluded_count", 0),
+                filter_fields=[f["field"] for f in meta.get("resolved_filters", [])],
+                filter_ops=[f["op"] for f in meta.get("resolved_filters", [])],
+                warnings=[w.split(":", 1)[0] for w in result.get("warnings", [])
+                          if w.split(":", 1)[0].isupper()][:16])
+
+
 def _recoverable(result):
     data = result.get('data') or {}
     outcome = (data.get('search_meta') or {}).get('outcome')
@@ -702,6 +719,7 @@ class SearchAgent:
         """Execute one planned spec; replan once from the result when nothing was found."""
         spec=_complete_fact_fields(spec)
         result=self._execute(_planned_payload(payload,request,spec),config)
+        if self.domain == 'product': _note_product_attempt(result, 1)
         executed=spec; warnings=[]
         if (allow_replan and self.planner is not None and _recoverable(result)
                 and not (self.domain == 'product' and _only_personal_fields_missing(spec, result))):
@@ -710,6 +728,12 @@ class SearchAgent:
                       'candidate_count':len(result['data'].get('candidates') or []),
                       'verified_fields':sorted({f['field'] for f in result['data'].get('facts',[]) if f['status']=='verified'}),
                       'warnings':[w for w in result.get('warnings',[]) if w.isupper()][:8]}
+            if self.domain == 'product':
+                # The resolved filter set can differ from the planner's original plan.
+                meta = result['data'].get('search_meta') or {}
+                feedback['resolved_filters'] = [{k: f[k] for k in ('field', 'op')} for f in meta.get('resolved_filters', [])]
+                feedback['scan_counts'] = [w for w in result.get('warnings', [])
+                                           if w.startswith('PRODUCT_SCAN_COUNTS:')][:1]
             try: retry=self.plan({**payload,'search_spec':request},feedback=feedback)
             except (SearchSpecError,ValueError,TypeError,KeyError): retry={'specs':[]}
             # 요청이 모드를 정하지 않았고 첫 결과가 비었으면 모드가 달라도 받는다. 첫 계획이
@@ -720,6 +744,7 @@ class SearchAgent:
             if alternative is None: warnings.append('SEARCH_SELF_RECOVERY_NO_ALTERNATIVE')
             else:
                 second=self._execute(_planned_payload(payload,request,alternative),config)
+                if self.domain == 'product': _note_product_attempt(second, 2)
                 # 정책만 합친다. 상품은 금리 등으로 정렬된 결과라 뒤에 붙이면 정렬이 깨진다.
                 both=self.domain=='policy' and spec['mode']==alternative['mode']=='recommendations' and all(
                     r.get('status')=='completed' and r['data'].get('candidates') for r in (result,second))

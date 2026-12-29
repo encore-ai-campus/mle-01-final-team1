@@ -12,6 +12,10 @@ def recipe_saving_recommendation(b, tid, question, facts, v, term, h, amount, na
     minimum = not deposit and (facts.get('term_months') or {}).get('minimum') is True
     if minimum:
         obj = f'최소 {term}개월 이상 적금 검색. 월 {p}원. 원금과 만기금은 각 후보의 실제 공시 기간으로 계산.'
+    from agent.consultation.reference_budget import FIELD, budget_value
+    quote = (facts.get(FIELD) or {}).get('quote')
+    if not deposit and p is not None and budget_value('template:' + tid, FIELD, quote) == p:
+        obj += ' 월 납입액은 사용자의 근사 예산을 기준으로 한 계산 가정이며 확정 약정액이 아님.'
     candidate_search(b,'product_search',kind,term=term,objective=obj,term_op='gte' if minimum else 'eq')
     principal_objective = ((DEPOSIT_PRINCIPAL_OBJECTIVE if v('emergency_reserve_krw') is None else DEPOSIT_RESERVE_PRINCIPAL_OBJECTIVE) if deposit
                            else SAVINGS_PRINCIPAL_OBJECTIVE)

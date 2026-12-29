@@ -506,6 +506,7 @@ def resolve_state(state: Mapping[str, Any], *, general=False):
     # fact or flatten independent template / scenario amounts.
     if not general and not scenarios:
         from agent.consultation.amounts import parse_money
+        from agent.consultation.reference_budget import budget_value
         from agent.consultation.template_inputs import record_for
         context = obj(state.get('consultation_context'))
         selected = {item for item in rows(gate.get('continuity_template_ids')) if isinstance(item, str)}
@@ -514,7 +515,10 @@ def resolve_state(state: Mapping[str, Any], *, general=False):
         fact = obj(obj(context.get('facts')).get('monthly_contribution_krw'))
         if (selected == {'saving_recommendation'} and record_for(context) is None
                 and fact.get('source') == 'user_reported' and text(fact.get('source_turn_id'))
-                and type(fact.get('value')) is int and parse_money(fact.get('quote')) == fact['value']):
+                and type(fact.get('value')) is int
+                and (parse_money(fact.get('quote')) == fact['value']
+                     or budget_value('template:saving_recommendation', 'monthly_contribution_krw',
+                                     fact.get('quote')) == fact['value'])):
             resolved.current_monthly_contribution = fact['value']
             resolved.current_contribution_quote = fact['quote']
     if not general and not scenarios and gate.get('decision') == 'direct' and gate.get('template_id') in (

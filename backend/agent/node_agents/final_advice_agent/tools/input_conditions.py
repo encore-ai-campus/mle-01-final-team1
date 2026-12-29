@@ -208,10 +208,13 @@ def collect_input_conditions(resolved):
             field = None
         add('user_question', role, phrase, '질문에서 제시한 ' + phrase, value=value, field=field)
 
-    if current_monthly is not None and not conflicting and not current_ref and not monthly_values:
-        quote = getattr(resolved, 'current_contribution_quote', None)
+    from agent.consultation.reference_budget import budget_value
+    quote = getattr(resolved, 'current_contribution_quote', None)
+    approximate = current_monthly is not None and budget_value(
+        'template:saving_recommendation', 'monthly_contribution_krw', quote) == current_monthly
+    if current_monthly is not None and not conflicting and not current_ref and (approximate or not monthly_values):
         if quote:
-            phrase = '월 납입액 ' + quote
+            phrase = ('가정 월 납입액 ' if approximate else '월 납입액 ') + quote
             add('user_question', 'money', phrase, '질문에서 제시한 ' + phrase,
                 value=current_monthly, field='question_monthly_amount')
 

@@ -619,10 +619,20 @@ class Neo4jSearcher:
         preview=[]; row_by_id={}
         for row in rows:
             h=product_hit(row,as_of); h['eligibility']=_eligibility(h,request['profile_view']); preview.append(h); row_by_id[row['id']]=row
-        ordered,unknown,_=filter_and_order(
+        scan_counts = {}
+        ordered,unknown,excluded=filter_and_order(
             preview, spec, 'product',
             monthly_contribution=request.get('search_criteria', {}).get('monthly_contribution_krw'),
+            diagnostics=scan_counts,
         )
+        from agent.graph.execution_policy import current_budget
+        budget = current_budget()
+        if budget is not None:
+            budget.note('PRODUCT_SCAN_STAGES', raw_rows=len(raw_rows), catalog_rows=len(rows),
+                        invalid=invalid, with_options=sum(bool(h['key_attributes'].get('rate_options')) for h in preview),
+                        matched=len(ordered), unknown=unknown, excluded=excluded, reasons=scan_counts,
+                        filter_fields=[f['field'] for f in spec.get('filters', [])],
+                        filter_ops=[f['op'] for f in spec.get('filters', [])])
         # Without a cross-type sort, reserve a fair share for each requested category.
         ordered=balanced_pool(ordered,spec,'product')
         if unknown: warnings.append('PRODUCT_FILTER_OR_SORT_UNVERIFIED')
@@ -666,6 +676,9 @@ class Neo4jSearcher:
         if len(kinds)>1 and not spec.get('sort'):
             hits=balanced_pool(hits,spec,'product')
             if set(kinds)-{h['category'] for h in hits}: warnings.append('PRODUCT_TYPE_COVERAGE_INCOMPLETE'); partial=True
+        if budget is not None:
+            budget.note('PRODUCT_DETAIL_STAGES', matched=len(ordered), inspected=inspected,
+                        hits=len(hits[:limit]), missing_or_changed=max(0, inspected-len(hits)))
         return hits[:limit],partial,False,warnings
 
     def _policies(self, request):

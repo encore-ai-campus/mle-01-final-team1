@@ -4,6 +4,10 @@ from copy import deepcopy
 from agent.consultation.amounts import OTHER_OWNER, _PLAN_NEGATED, complete_numeric_span, DURATION, MONEY, literal_clauses, unsafe_statement
 from agent.consultation.amounts import WORD_DURATION, WORD_MONEY, numeric_atoms, nonmonthly_amount, parse_money, parse_months
 from agent.consultation.context import extract_inputs
+from agent.consultation.reference_budget import (
+    candidates as reference_budget_candidates,
+    single_savings_objective,
+)
 from agent.supervisor.context.intake import extract
 from agent.profile.information_fields import (
     resolve_information_field,
@@ -98,12 +102,20 @@ def provisional_fields(request):
         quote = objective.get("quote") or ""
         competing = competing_kinds(quote, tid, names)
         spans = list(uncertain_spans(quote))
+        # Meaning cues route current heuristic values to Profile; they are
+        # not grounds to delete the original evidence.
+        contextual = needs_plan_review(re.sub(rf"{WORD_MONEY}|{WORD_DURATION}", _numeric_projection, quote))
+        if len(request.get("objectives", [])) == 1:
+            contextual |= needs_plan_review(re.sub(rf"{WORD_MONEY}|{WORD_DURATION}", _numeric_projection, request.get("user_query") or quote))
+        if single_savings_objective(request.get("objectives", []), request.get("user_query") or quote):
+            spans.extend((a, b, "reference_budget") for a, b, _ in reference_budget_candidates(quote))
         for field in names:
             requirement = REQUIREMENTS.get((tid, field))
             if not requirement or requirement.kind not in KINDS:
                 continue
             pattern, _ = KINDS[requirement.kind]
-            if (requirement.kind in competing
+            if ((contextual and field in PLAN_FIELDS and pattern.search(quote))
+                    or requirement.kind in competing
                     or any(a < m.end() and m.start() < b for m in pattern.finditer(quote) for a, b, _ in spans)
                     or (field in {"monthly_contribution_krw", "additional_monthly_krw"}
                         and any(nonmonthly_amount(quote, m[0]) for m in pattern.finditer(quote)))):
@@ -170,7 +182,18 @@ def shared_term(text, objectives):
     return period[0]
 
 
-def scoped_targets(converted, *, semantic=False, offsets=None):
+# These are server-owned input roles, not phrase or product-name exceptions.
+PLAN_FIELDS = frozenset({"monthly_contribution_krw", "additional_monthly_krw",
+                         "term_months", "new_term_months", "horizon_months"})
+CONDITIONAL_CUES = r"만약|이라면|라면|한다면|가정"
+
+
+def needs_plan_review(text):
+    """Route a possibly conditional plan to semantic review, not rejection."""
+    return bool(unsafe_statement(text, CONDITIONAL_CUES, always=r"(?:^|[.!?;\n])\s*가정"))
+
+
+def scoped_targets(converted, *, semantic=False, offsets=None, review_scopes=None):
     """Return requested consultation fields and isolated quotes per task.
 
     An empty result means the message cannot support exact scoped facts.
@@ -199,7 +222,7 @@ def scoped_targets(converted, *, semantic=False, offsets=None):
             undecided.setdefault(owner, set()).add(UNDECIDED_KINDS.get(match["subject"]))
 
     # A non-local "assume all of this" has no narrower scope to isolate.
-    if re.search(r'(?:^|[.!?;\n])\s*가정', text):
+    if not semantic and re.search(r'(?:^|[.!?;\n])\s*가정', text):
         return {}, {}
 
     # Only isolate a third party when the speaker explicitly switches back.
@@ -210,8 +233,21 @@ def scoped_targets(converted, *, semantic=False, offsets=None):
     ):
         source = " " * switch.start() + text[switch.start():]
     checked = re.sub(rf"{WORD_MONEY}|{WORD_DURATION}", _numeric_projection, source)
-    if unsafe_statement(UNDECIDED.sub(" ", checked), UNSAFE_CONTEXT, always=CANCELLED):
+    reviewed = UNDECIDED.sub(" ", checked)
+    conditional_review = needs_plan_review(reviewed)
+    # Literal extraction stays conservative. In the semantic path a
+    # conditional expression is a review hint, not an input veto. Keep
+    # explicit cancellation/ownership protection and restrict newly
+    # admitted values to task planning fields, never actual profile facts.
+    hard_context = rf"{OTHER_OWNER}|하지\s*않|하지\s*못|안\s*할"
+    if unsafe_statement(reviewed, hard_context, always=CANCELLED):
         return {}, {}
+    if conditional_review and not semantic:
+        return {}, {}
+    conditional_scopes = {obj["scope"].removeprefix("template:") for obj in objectives
+                          if needs_plan_review(re.sub(rf"{WORD_MONEY}|{WORD_DURATION}", _numeric_projection, obj.get("quote") or ""))}
+    if conditional_review and (len(objectives) == 1 or not conditional_scopes):
+        conditional_scopes = {obj["scope"].removeprefix("template:") for obj in objectives}
     # Unowned qualifiers may apply to the entire request.
     outside = source
     for objective in objectives:
@@ -219,7 +255,11 @@ def scoped_targets(converted, *, semantic=False, offsets=None):
         if isinstance(fragment, str) and fragment and text.count(fragment) == 1:
             pos = text.index(fragment)
             outside = outside[:pos] + " " * len(fragment) + outside[pos + len(fragment):]
-    if has_uncertain_numeric_expression(outside) or UNCERTAIN_DURATION.search(outside):
+    # Outside uncertainty prevents deterministic ownership inference. In semantic
+    # mode the whole text remains context; only complete, task-owned scalar
+    # candidates are eligible. Never mask an unrelated objective wholesale.
+    outside_uncertainty = bool(has_uncertain_numeric_expression(outside) or UNCERTAIN_DURATION.search(outside))
+    if outside_uncertainty and not semantic:
         return {}, {}
     source = _isolate_source(source, semantic=semantic)
 
@@ -240,6 +280,8 @@ def scoped_targets(converted, *, semantic=False, offsets=None):
         )
 
         if resolved["category"] != "consultation":
+            continue
+        if scope["scope_id"] in conditional_scopes and resolved["field"] not in PLAN_FIELDS:
             continue
 
         requirement = REQUIREMENTS.get(
@@ -289,7 +331,9 @@ def scoped_targets(converted, *, semantic=False, offsets=None):
 
         # A separate hypothetical clause must not overwrite an actual holding.
         # Keep decimal points and thousands separators inside numeric quotes.
-        literal = literal_clauses(source[start:end])
+        literal = source[start:end] if semantic and template_id in conditional_scopes else literal_clauses(source[start:end])
+        if review_scopes is not None and (template_id in conditional_scopes or outside_uncertainty):
+            review_scopes.add(template_id)
         if offsets is not None:
             offsets[template_id] = start
         if literal.strip(" ,.!?;。\n"):

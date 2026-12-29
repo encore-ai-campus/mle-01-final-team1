@@ -54,6 +54,19 @@ def numeric_source_span(request, row, latest):
     """Validate literal task inputs against the correct turn and objective."""
     from agent.consultation.amounts import parse_money, parse_months, scoped_numeric_span
     field, scope, quote = row['field'], row['scope'], row.get('quote', '')
+    from agent.consultation.reference_budget import (
+        budget_source_span, budget_value, estimate_value, single_savings_objective,
+    )
+    if scope.startswith("template:") and estimate_value(quote) is not None:
+        objectives = request.get("objectives", [])
+        if (budget_value(scope, field, quote) != row["value"]
+                or row["source_ref"] != request["turn_id"]
+                or not single_savings_objective(objectives, latest)):
+            raise ContractError("CURRENT_FACT_PROVENANCE_REQUIRED")
+        span = budget_source_span(latest, objectives[0]["quote"], quote, selected=row.get("source_span"))
+        if not span or ("source_span" in row and row["source_span"] is None):
+            raise ContractError("CURRENT_FACT_PROVENANCE_REQUIRED")
+        return span
     if not scope.startswith('template:') or not quote:
         return None
     parser = parse_money if field.endswith('_krw') else parse_months if field.endswith('_months') else None
