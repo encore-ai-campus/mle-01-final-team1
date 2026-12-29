@@ -155,9 +155,12 @@ export default function ProfilePage() {
     !dbError &&
     !saving &&
     dbDraft !== null
-  const canEditFinancialField = (key: NumKey) =>
-    canEditFinancial && (dbVersion !== null || key === 'monthlySavable')
-  const canEditBasic = !dbLoading && !dbError && !saving && basicVersion !== null
+  // 저장된 프로필이 없으면(version null) 첫 항목을 저장할 때 새로 만든다.
+  const canEditBasic =
+    !dbLoading &&
+    !dbError &&
+    !saving &&
+    dbBasicDraft !== null
   const canEditProfile = canEditFinancial || canEditBasic
 
   const invalidField = changedFields.find((key) => {
@@ -194,7 +197,7 @@ export default function ProfilePage() {
   const onSave = async (goChat = false) => {
     if (saving) return
 
-    if (!canEditProfile || changedFields.some(key => !canEditFinancialField(key)) || (changedBasicFields.length > 0 && (!canEditBasic || !basicDraft || !dbBasicDraft || basicVersion === null))) {
+    if (!canEditProfile || (changedFields.length > 0 && !canEditFinancial) || (changedBasicFields.length > 0 && !canEditBasic)) {
       setSaveError('DB 프로필을 불러온 후 수정해 주세요.')
       return
     }
@@ -240,7 +243,9 @@ export default function ProfilePage() {
       let nextBasicVersion = basicVersion
       for (const key of changedBasicFields) {
         const value = key === 'householdSize' ? Number(basicDraft![key]) : basicDraft![key].trim()
-        const change = await createBasicChange(basicColumns[key], value, nextBasicVersion!)
+        const change = nextBasicVersion === null
+          ? await createInitialProfile('basic', basicColumns[key], value)
+          : await createBasicChange(basicColumns[key], value, nextBasicVersion)
         const approved = await approveProfileChange(change.change_id)
         nextBasicVersion = approved.new_version
       }
@@ -337,7 +342,7 @@ export default function ProfilePage() {
               </button>
               <button
                 className="btn btn-primary"
-                disabled={(changedFields.length === 0 && changedBasicFields.length === 0) || saving || !!amountError || !!basicError || changedFields.some(key => !canEditFinancialField(key)) || (changedBasicFields.length > 0 && !canEditBasic)}
+                disabled={(changedFields.length === 0 && changedBasicFields.length === 0) || saving || !!amountError || !!basicError || (changedFields.length > 0 && !canEditFinancial) || (changedBasicFields.length > 0 && !canEditBasic)}
                 onClick={() => void onSave()}
               >
                 {saving ? '저장 중…' : '확인·저장'}
@@ -399,7 +404,7 @@ export default function ProfilePage() {
 
             {!dbLoading && !dbError && dbVersion === null && (
               <div className="small muted">
-                월 저축 가능액을 저장하면 금융 프로필을 만들 수 있습니다.
+                아직 저장된 재무 정보가 없습니다. 아는 항목만 입력해 저장할 수 있습니다.
               </div>
             )}
 
@@ -425,7 +430,7 @@ export default function ProfilePage() {
                       disabled={
                         !editing ||
                         (f.key === 'monthlyDebtPayment' && financialDraft?.debt === '0') ||
-                        !canEditFinancialField(f.key)
+                        !canEditFinancial
                       }
                       inputMode="numeric"
                       placeholder={dbLoading ? "불러오는 중…" : undefined}
@@ -487,7 +492,7 @@ export default function ProfilePage() {
             </div>
 
             {basicVersion === null && !dbLoading && !dbError && (
-              <div className="small muted">DB에 등록된 기본 프로필이 없습니다.</div>
+              <div className="small muted">아직 저장된 기본 조건이 없습니다. 아는 항목만 입력해 저장할 수 있습니다.</div>
             )}
             {editing && basicError && <div className="err-text" role="alert">{basicError}</div>}
 
