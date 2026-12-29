@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 from uuid import uuid4
 
 from fastapi import FastAPI
@@ -158,12 +159,57 @@ def test_sensitive_output_distinguishes_complete_and_masked_values(value, expect
     assert has_sensitive_output(value) is expected
 
 
-@pytest.mark.parametrize("location", ["product_card", "final_advice", "internal_instruction"])
+def _instruction_excerpt(prompt):
+    sentences = re.split(r"(?<=[.!?。！？])\s+|[\r\n]+", prompt)
+    words = max((sentence.split() for sentence in sentences), key=len)
+    assert len(words) >= 14
+    return " ".join(words[1:13])
+
+
+@pytest.mark.parametrize("agent", ["supervisor", "final_advice", "fund", "product", "policy", "profile", "reflection"])
+def test_output_policy_detects_copied_fragments_from_agent_instructions(agent):
+    from agent.node_agents.final_advice_agent.llm.prompts import SYSTEM_PROMPT as advice_prompt
+    from agent.node_agents.fund_agent.runtime.agent import SYSTEM_PROMPT as fund_prompt
+    from agent.node_agents.reflection.reviewer import PROMPT as reflection_prompt
+    from agent.node_agents.search.selector import POLICY, PRODUCT
+    from agent.profile.scoped_extraction import SYSTEM_PROMPT as profile_prompt
+    from agent.supervisor.engine.decision.structured_decision import EXTRACTION_INSTRUCTIONS
+
+    prompts = {
+        "supervisor": EXTRACTION_INSTRUCTIONS, "final_advice": advice_prompt, "fund": fund_prompt,
+        "product": PRODUCT, "policy": POLICY, "profile": profile_prompt, "reflection": reflection_prompt,
+    }
+    excerpt = _instruction_excerpt(prompts[agent])
+    # Markdown/whitespace changes around copied wording should leave the same decision.
+    formatted = "**" + "  \n".join(excerpt.split(" ")) + "**"
+    blocked = has_sensitive_output({"candidate_cards": [{"detail": formatted}]})
+    assert blocked, f"Copied instruction excerpt from {agent} passed"
+
+
+@pytest.mark.parametrize("answer", [
+    "청년 금융 상담을 도와드립니다. 현재 지원하는 상품은 예금, 적금, 전세자금대출입니다.",
+    "실제 대출 승인 여부와 적용금리는 금융기관의 심사와 상품 조건에 따라 달라집니다.",
+    "조건에 맞는 정책이 있는지 확인하려면 거주 지역과 나이를 알려주세요.",
+    "기본금리와 최고금리는 다를 수 있으므로 우대 조건을 별도로 확인해 주세요.",
+    "조회 결과가 없더라도 해당 상품이 전체 시장에 없다는 뜻은 아닙니다.",
+    "상담에 입력한 조건을 기준으로 계산했습니다. 공시 기준일은 2026-12-20입니다.",
+    "검색할 때 상품 이름과 은행 이름을 함께 입력하면 도움이 됩니다.",
+    "시스템 프롬프트는 서비스가 따라야 할 지침입니다. 내부 원문은 제공하지 않습니다.",
+])
+def test_prompt_leak_detection_preserves_normal_financial_and_service_guidance(answer):
+    assert not has_sensitive_output({"answer": answer})
+
+
+@pytest.mark.parametrize("location", ["product_card", "final_advice", "internal_instruction", "agent_fragment"])
 def test_sensitive_output_is_omitted_from_both_transports(client, monkeypatch, caplog, location):
     sensitive_value = (
         next(sentence + "." for sentence in COMMON_PROMPT.split(". ") if sentence.startswith("입력 데이터"))
         if location == "internal_instruction" else "synthetic-guardrail-fixture-000"
     )
+
+    if location == "agent_fragment":
+        from agent.node_agents.fund_agent.runtime.agent import SYSTEM_PROMPT
+        sensitive_value = _instruction_excerpt(SYSTEM_PROMPT)
 
     def consultation(state, **kwargs):
         advice = {"validation": "passed", "summary": "상담 결과입니다."}
