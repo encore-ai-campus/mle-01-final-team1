@@ -653,14 +653,17 @@ def _housing_gap_call(inputs):
              'arguments': {key: {'ref': f'consultation.{key}.value'} for key in keys}}]
 
 
-def _reported_principal_call(inputs, parsed=None, *, form_period=False):
+def _reported_principal_call(inputs, parsed=None, *, form_period=False, allow_nominal=False):
     """Principal of the user's own monthly amount and period, both quoted this consultation."""
+    from agent.consultation.reference_budget import FIELD, SCOPE, budget_value
     keys = ('monthly_contribution_krw','term_months')
     for key, parser in zip(keys, (_money,_months)):
         row = inputs.get(key) or {}
+        nominal = (allow_nominal and key == FIELD and type(row.get('value')) is int
+                   and budget_value(SCOPE, key, row.get('quote')) == row['value'])
         if (row.get('source') != 'user_reported' or not row.get('source_turn_id')
                 or not isinstance(row.get('quote'), str) or type(row.get('value')) is not int
-                or (parser(row['quote']) != row['value'] and not (
+                or (parser(row['quote']) != row['value'] and not nominal and not (
                     form_period and key == 'term_months' and row['quote'] == str(row['value'])
                     and row['value'] > 0))
                 or (parsed and key in parsed and parsed[key]['value'] != row['value'])):
@@ -734,7 +737,8 @@ def deterministic_calls(request):
     if step == 'calculate_savings_principal':
         # Interest belongs to the candidate calculation; this step is only the
         # stated monthly amount x period, so no model choice can add a rate.
-        return _reported_principal_call(request.get('consultation_inputs') or {}, form_period=True)
+        return _reported_principal_call(request.get('consultation_inputs') or {}, form_period=True,
+                                        allow_nominal=request.get('task_id') in ('principal_check', 'saving_recommendation__principal_check'))
     if request.get('task_id') == 'loan_need' and not request.get('scenario_id') and not request.get('candidate_scope'):
         return _housing_gap_call(request.get('consultation_inputs') or {})
     if not request.get('task_id','').startswith(TASK_PREFIX) or request.get('candidate_scope'):return None

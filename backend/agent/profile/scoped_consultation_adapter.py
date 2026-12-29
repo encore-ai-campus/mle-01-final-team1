@@ -4,6 +4,10 @@ from copy import deepcopy
 from agent.consultation.amounts import OTHER_OWNER, _PLAN_NEGATED, complete_numeric_span, DURATION, MONEY, literal_clauses, unsafe_statement
 from agent.consultation.amounts import WORD_DURATION, WORD_MONEY, numeric_atoms, nonmonthly_amount, parse_money, parse_months
 from agent.consultation.context import extract_inputs
+from agent.consultation.reference_budget import (
+    candidates as reference_budget_candidates,
+    single_savings_objective,
+)
 from agent.supervisor.context.intake import extract
 from agent.profile.information_fields import (
     resolve_information_field,
@@ -86,24 +90,42 @@ def competing_kinds(quote, template_id, fields):
     }
 
 
-def provisional_fields(request):
+def provisional_fields(request, *, facts=None):
     """Identify fields where a first-pass match cannot establish task ownership."""
     fields = {}
     for row in request["required_information"] + request["optional_information"]:
         fields.setdefault(row["scope"], set()).add(row["field"])
-    for objective in request.get("objectives", []):
+    objectives = request.get("objectives", [])
+    text = request.get("user_query") or ""
+    unowned_review = unresolved_condition(outside_objectives(text, objectives))
+    unowned_review |= bool(UNBOUND_ASSUMPTION.search(text))
+    for objective in objectives:
         scope = objective["scope"]
         tid = scope.removeprefix("template:")
         names = fields.get(scope, set())
         quote = objective.get("quote") or ""
         competing = competing_kinds(quote, tid, names)
         spans = list(uncertain_spans(quote))
+        # Defer a current heuristic only when its own evidence needs review.
+        # A condition attached to another clause is not a property of every field.
+        literal = literal_plan_source(quote)
+        if single_savings_objective(request.get("objectives", []), request.get("user_query") or quote):
+            spans.extend((a, b, "reference_budget") for a, b, _ in reference_budget_candidates(quote))
         for field in names:
             requirement = REQUIREMENTS.get((tid, field))
             if not requirement or requirement.kind not in KINDS:
                 continue
             pattern, _ = KINDS[requirement.kind]
-            if (requirement.kind in competing
+            matches = list(pattern.finditer(quote))
+            evidence = ((facts or {}).get(field) or {}).get("quote")
+            if isinstance(evidence, str) and evidence and quote.count(evidence) == 1:
+                start = quote.index(evidence)
+                contextual = literal[start:start + len(evidence)] != evidence
+            else:
+                # Missing or repeated provenance cannot identify a unique role.
+                contextual = any(literal[m.start():m.end()] != m[0] for m in matches)
+            if ((unowned_review and matches) or contextual
+                    or requirement.kind in competing
                     or any(a < m.end() and m.start() < b for m in pattern.finditer(quote) for a, b, _ in spans)
                     or (field in {"monthly_contribution_krw", "additional_monthly_krw"}
                         and any(nonmonthly_amount(quote, m[0]) for m in pattern.finditer(quote)))):
@@ -170,7 +192,45 @@ def shared_term(text, objectives):
     return period[0]
 
 
-def scoped_targets(converted, *, semantic=False, offsets=None):
+CONDITIONAL_CUES = r"만약|이라면|라면|한다면"
+UNBOUND_ASSUMPTION = re.compile(r"(?:^|[.!?;\n])\s*가정")
+
+
+def unresolved_condition(text):
+    """Retain the existing conservative check for the literal path only."""
+    projected = re.sub(rf"{WORD_MONEY}|{WORD_DURATION}", _numeric_projection, text)
+    return bool(unsafe_statement(UNDECIDED.sub(" ", projected), CONDITIONAL_CUES))
+
+
+def literal_plan_source(text):
+    """Use the existing literal grammar; defer unresolved conditions to the model.
+
+    An assumption clause is isolated by the existing literal_clauses helper.
+    Other conditional expressions may bind across clauses: do not guess their
+    scope in the literal path. The semantic path keeps the original context.
+    """
+    if unresolved_condition(text):
+        return " " * len(text)
+    return literal_clauses(text)
+
+
+def needs_plan_review(text):
+    """Whether existing literal extraction withheld any context."""
+    return literal_plan_source(text) != text
+
+
+def outside_objectives(text, objectives, *, source=None):
+    """Keep coordinates while isolating text not owned by an objective."""
+    outside = text if source is None else source
+    for objective in objectives:
+        fragment = objective.get("quote") if isinstance(objective, dict) else None
+        if isinstance(fragment, str) and fragment and text.count(fragment) == 1:
+            pos = text.index(fragment)
+            outside = outside[:pos] + " " * len(fragment) + outside[pos + len(fragment):]
+    return outside
+
+
+def scoped_targets(converted, *, semantic=False, offsets=None, review_scopes=None):
     """Return requested consultation fields and isolated quotes per task.
 
     An empty result means the message cannot support exact scoped facts.
@@ -199,7 +259,7 @@ def scoped_targets(converted, *, semantic=False, offsets=None):
             undecided.setdefault(owner, set()).add(UNDECIDED_KINDS.get(match["subject"]))
 
     # A non-local "assume all of this" has no narrower scope to isolate.
-    if re.search(r'(?:^|[.!?;\n])\s*가정', text):
+    if not semantic and UNBOUND_ASSUMPTION.search(text):
         return {}, {}
 
     # Only isolate a third party when the speaker explicitly switches back.
@@ -210,16 +270,21 @@ def scoped_targets(converted, *, semantic=False, offsets=None):
     ):
         source = " " * switch.start() + text[switch.start():]
     checked = re.sub(rf"{WORD_MONEY}|{WORD_DURATION}", _numeric_projection, source)
-    if unsafe_statement(UNDECIDED.sub(" ", checked), UNSAFE_CONTEXT, always=CANCELLED):
+    reviewed = UNDECIDED.sub(" ", checked)
+    # Explicit cancellation/ownership remains a hard boundary. Conditional
+    # context is a literal-review hint, not a field or objective-wide veto.
+    hard_context = rf"{OTHER_OWNER}|하지\s*않|하지\s*못|안\s*할"
+    if unsafe_statement(reviewed, hard_context, always=CANCELLED):
         return {}, {}
-    # Unowned qualifiers may apply to the entire request.
-    outside = source
-    for objective in objectives:
-        fragment = objective.get("quote") if isinstance(objective, dict) else None
-        if isinstance(fragment, str) and fragment and text.count(fragment) == 1:
-            pos = text.index(fragment)
-            outside = outside[:pos] + " " * len(fragment) + outside[pos + len(fragment):]
-    if has_uncertain_numeric_expression(outside) or UNCERTAIN_DURATION.search(outside):
+    # Unowned qualifiers may apply to the entire request. Leave them for
+    # semantic review instead of committing a deterministic interpretation.
+    outside = outside_objectives(text, objectives, source=source)
+    outside_review = needs_plan_review(outside)
+    # Outside uncertainty prevents deterministic ownership inference. In semantic
+    # mode the whole text remains context; only complete, task-owned scalar
+    # candidates are eligible. Never mask an unrelated objective wholesale.
+    outside_uncertainty = bool(has_uncertain_numeric_expression(outside) or UNCERTAIN_DURATION.search(outside))
+    if (outside_uncertainty or unresolved_condition(outside)) and not semantic:
         return {}, {}
     source = _isolate_source(source, semantic=semantic)
 
@@ -257,6 +322,7 @@ def scoped_targets(converted, *, semantic=False, offsets=None):
 
     # Validate objective scopes and locate exact source spans.
     spans = {}
+    boundaries = {}
 
     for objective in objectives:
         if not isinstance(objective, dict):
@@ -284,18 +350,24 @@ def scoped_targets(converted, *, semantic=False, offsets=None):
         start = text.index(quote)
         end = start + len(quote)
 
-        if template_id in spans:
+        if template_id in boundaries:
             raise ValueError("Duplicate objective scope")
 
         # A separate hypothetical clause must not overwrite an actual holding.
         # Keep decimal points and thousands separators inside numeric quotes.
-        literal = literal_clauses(source[start:end])
+        # Only the literal path masks conditional clauses. The model sees
+        # all eligible task-scoped numeric candidates, not a phrase allowlist.
+        literal = source[start:end] if semantic else literal_plan_source(source[start:end])
+        if review_scopes is not None and (outside_review or outside_uncertainty
+                                          or needs_plan_review(text[start:end])):
+            review_scopes.add(template_id)
         if offsets is not None:
             offsets[template_id] = start
+        # An unresolved or fully masked objective still owns its source interval.
+        # Do not transfer overlapping evidence into a different objective.
+        boundaries[template_id] = (start, end, literal)
         if literal.strip(" ,.!?;。\n"):
-            spans[template_id] = (start, end, literal)
-
-    boundaries = dict(spans)
+            spans[template_id] = boundaries[template_id]
     if revised:
         # A correction in one task does not invalidate a separate objective.
         # Do not infer ownership when the correction is outside all objectives.

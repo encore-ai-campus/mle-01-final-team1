@@ -71,7 +71,8 @@ def _verified_snapshot(result,response):
         if 'verified_state' in snapshot:reason='SNAPSHOT_TOO_LARGE';blocker={}
         snapshot.pop('verified_state',None)
     if not _bounded(snapshot): snapshot['candidate_cards']=[]
-    _note_snapshot(reason or 'SNAPSHOT_VERIFIED',count=len(tasks),**blocker)
+    _note_snapshot(reason or 'SNAPSHOT_VERIFIED',count=len(tasks),
+                   compact_snapshot_retained=True, verified_state_retained='verified_state' in snapshot, **blocker)
     return snapshot
 
 

@@ -27,7 +27,7 @@ def _defer_provisional_inputs(request, source):
         return source, set()
     confirmed = {key for q in source.get('pending_input') or [] if q.get('status') == 'resolved'
                  for key in q.get('answers') or {}}
-    held = {(scope, field) for scope, field in provisional_fields(request)
+    held = {(scope, field) for scope, field in provisional_fields(request, facts=facts)
             if not (scope == 'template:saving_recommendation' and field == 'term_months'
                     and minimum_requested(facts))
             and field not in confirmed and (row := facts.get(field))

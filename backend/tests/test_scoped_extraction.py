@@ -202,7 +202,7 @@ def test_profile_binds_korean_amount_and_period_without_normalizing_evidence():
 
 
 @pytest.mark.parametrize("text", [
-    "친구가 매달 삼십만원씩 넣을 적금", "매달 삼십만원 정도 적금 추천",
+    "친구가 매달 삼십만원씩 넣을 적금",
     "격주로 이십만원씩 저축할래", "매달 삼십십만원씩 저축할래",
     "삼십만원 말고 적금은 아직 미정", "매주 15만원씩 저축할래",
     "일억 삼천만원으로 적금 추천", "일 년 반 동안 저축할래",
@@ -263,7 +263,9 @@ def test_current_heuristic_is_not_a_trusted_session_answer():
 def test_exact_amount_survives_independent_uncertainty(text):
     request, _ = build_scoped_request(saving_request(text), [])
     slot, = request["slots"]
-    assert slot["expressions"] == ["20만원"]
+    assert "20만원" in slot["expressions"]
+    if slot["expressions"] != ["20만원"]:
+        assert slot.get("nominal_expressions") == ["약 300만원"]
     a, b = map(int, slot["evidence"]["20만원"].split(":"))
     assert text[a:b] == "20만원"
 
@@ -362,5 +364,18 @@ def test_word_order_and_spacing_matrix():
 
 def test_unrelated_approximate_income_does_not_veto_the_next_contribution():
     req = saving_request("월급은 약 300만원인데 매달 20만원 저축")
-    rows = supplement_scoped_information(req, [], model=answer("20만원"))
+    def select(request):
+        slot, = request["slots"]
+        row = {"id": slot["id"], "quote": "20만원"}
+        if slot.get("semantic_review"):
+            row["interpretation"] = "task_value"
+        if len(slot["expressions"]) > 1:
+            row.update(role="current", previous_quote="")
+        return {"assignments": [row]}
+    rows = supplement_scoped_information(req, [], model=select)
     assert values(rows) == {(SAVING, "monthly_contribution_krw"): 200000}
+    request, _ = build_scoped_request(req, [])
+    slot, = request["slots"]
+    wrong = {"id": slot["id"], "quote": "약 300만원", "interpretation": "nominal_budget",
+             "role": "current", "previous_quote": ""}
+    assert not supplement_scoped_information(req, [], model=Mock(return_value={"assignments": [wrong]}))

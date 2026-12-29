@@ -174,7 +174,7 @@ def _revision_candidates(question, allowed):
     return {ref: changes[ref[1]][1] for ref in allowed if ref[1] in changes}
 
 
-def model_quotes(question, allowed, *, context=None, budget=None):
+def model_quotes(question, allowed, *, context=None, budget=None, allow_reference_budget=False):
     """Optional one-call semantic mapping, only existing IDs and exact quotes.
     No model-created numeric values, calculations, storage or approval. A failure
     leaves the questions pending and the normal form usable.
@@ -184,7 +184,8 @@ def model_quotes(question, allowed, *, context=None, budget=None):
     if _REVISION.search(question):
         eligible = _revision_candidates(question, allowed)
         allowed = {key: spec for key, spec in allowed.items() if key in eligible}
-    if not allowed or re.search(r'가정|(?:저축|납입|예치)(?:을|를)?\s*(?:안|못|하지)', question):
+    if (not allowed or re.search(r'(?:저축|납입|예치)(?:을|를)?\s*(?:안|못|하지)', question)
+            or ('가정' in question and not allow_reference_budget)):
         return {}
     key = os.getenv('OPENAI_API_KEY', '').strip()
     from agent.supervisor.services.llm.model_settings import model_for
@@ -195,7 +196,12 @@ def model_quotes(question, allowed, *, context=None, budget=None):
     schema = {'type': 'object', 'additionalProperties': False, 'required': ['answers'], 'properties': {
         'answers': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False,
             'required': ['question_id', 'field', 'quote'], 'properties': {k: {'type': 'string'} for k in ('question_id', 'field', 'quote')}}}}}
-    payload = {'model': model, 'instructions': CLARIFICATION_PROMPT,
+    instructions = CLARIFICATION_PROMPT
+    if allow_reference_budget:
+        instructions += (' 단일 신규 적금의 월 납입 계획을 묻는 경우에 한해 사용자의 근사 예산도 상담 기준값이다. '
+                         '근사 표현 전체를 quote로 인용한다. 조건부 계획 자체는 거부하지 않되 '
+                         '타인, 실제 소득, 기존 계약, 부정, 범위, 상한/하한, 미정인 값은 선택하지 않는다.')
+    payload = {'model': model, 'instructions': instructions,
         'input': json.dumps({'reply': question, 'questions': list(allowed.values()),
                              'original_question': (context or {}).get('original_query', '')}, ensure_ascii=False),
         'tools': [{'type': 'function', 'name': 'submit_answers', 'description': 'Map exact reply quotes', 'strict': True, 'parameters': schema}],
@@ -210,13 +216,14 @@ def model_quotes(question, allowed, *, context=None, budget=None):
         calls = [x for x in raw.get('output', []) if x.get('type') == 'function_call' and x.get('name') == 'submit_answers']
         if raw.get('status') != 'completed' or len(calls) != 1:
             return {}
-        return validate_model_quotes(json.loads(calls[0]['arguments']), question, allowed)
+        return validate_model_quotes(json.loads(calls[0]['arguments']), question, allowed,
+                                     allow_reference_budget=allow_reference_budget)
     except Exception:
         budget.note('CLARIFICATION_MODEL_UNAVAILABLE')
         return {}
 
 
-def validate_model_quotes(raw, question, allowed):
+def validate_model_quotes(raw, question, allowed, *, allow_reference_budget=False):
     if not isinstance(raw, dict) or set(raw) != {'answers'} or not isinstance(raw['answers'], list) or len(raw['answers']) > 24:
         return {}
     from agent.consultation.context import canonical, checked_answer
@@ -242,8 +249,19 @@ def validate_model_quotes(raw, question, allowed):
             quote = matches[0]
         if quote not in question or (eligible is not None and eligible.get(ref) != quote):
             continue
+        from agent.consultation.reference_budget import FIELD, SCOPE, budget_source_span, budget_value
+        nominal = budget_value(SCOPE, canonical(ref[1]), quote) if allow_reference_budget else None
+        if nominal is not None:
+            from agent.consultation.amounts import _PLAN_NEGATED, unsafe_statement
+            from agent.profile.followup_evidence import unrelated_number
+            span = budget_source_span(question, question, quote)
+            if (canonical(ref[1]) != FIELD or not span or revision
+                    or unsafe_statement(question, OTHER_OWNER, always=r'취소|' + _PLAN_NEGATED)
+                    or unrelated_number(question, *span, duration=False)
+                    or nonmonthly_amount(question, quote, span=span)):
+                continue
         # Reject truncated numeric matches (e.g. 00만원 from 700만원).
-        if re.search(r'\d', quote) or parse_money(quote) is not None or parse_months(quote) is not None:
+        elif re.search(r'\d', quote) or parse_money(quote) is not None or parse_months(quote) is not None:
             if question.count(quote) != 1:
                 continue
             start = question.index(quote)
@@ -263,7 +281,7 @@ def validate_model_quotes(raw, question, allowed):
         if canonical(ref[1]) in {'monthly_contribution_krw', 'additional_monthly_krw'} and nonmonthly_amount(question, quote):
             continue
         try:
-            value = _quote_value(ref[1], quote)
+            value = nominal if nominal is not None else _quote_value(ref[1], quote)
             if value is None:
                 continue
             value = checked_answer(ref[1], value)
@@ -509,7 +527,14 @@ def resolve_intake(pending, context, question, turn_id, explicit=None, previous_
     # Also check explicit-vs-free-text conflicts when a single semantic mapping is
     # necessary. Structured-only input never incurs a model call.
     if unresolved or any(ref[1] in explicit.get(ref[0], {}) for ref in allowed):
-        mapped = model_quotes(question, allowed, context=context, budget=budget)
+        reference_scope = (not scoped and savings_scope(context)
+                           and set(count) <= {'monthly_contribution_krw', 'term_months'}
+                           and count['monthly_contribution_krw'] == 1 and all(n == 1 for n in count.values()))
+        # Preserve the existing call signature outside this narrow scope.
+        if reference_scope:
+            mapped = model_quotes(question, allowed, context=context, budget=budget, allow_reference_budget=True)
+        else:
+            mapped = model_quotes(question, allowed, context=context, budget=budget)
         merge(mapped)
         derive_deposit(context, turn_id, strict=True)
         inject_derived()

@@ -79,13 +79,16 @@ def candidate_order(candidate, sort):
     return tuple(_sort_key(value(rule['field']), rule['direction']) for rule in sort)
 
 
-def filter_and_order(hits,spec,domain,*,monthly_contribution=None):
+def filter_and_order(hits,spec,domain,*,monthly_contribution=None,diagnostics=None):
     """One actual option must satisfy every condition. Unknown mandatory values fail closed."""
     accepted=[]; unknown=0; excluded=0
+    def count(code):
+        if diagnostics is not None:
+            diagnostics[code] = diagnostics.get(code, 0) + 1
     for hit in hits:
         h=deepcopy(hit)
         if domain=='product' and h['category'] not in spec.get('product_types',[]):
-            excluded+=1; continue
+            count('type_mismatch'); excluded+=1; continue
         if (domain == 'policy' and not discovery_requested(domain, spec)
                 and not (spec.get('retrieval') or {}).get('target_regions')
                 and ((h.get('key_attributes') or {}).get('region_match') or {}).get('status') == 'different_area'):
@@ -93,11 +96,14 @@ def filter_and_order(hits,spec,domain,*,monthly_contribution=None):
             continue
         if domain=='policy' and discovery_requested(domain,spec):
             if (spec.get('retrieval') or {}).get('temporal_scope','include_expired')=='current' and h['availability'] in {'expired','upcoming'}: excluded+=1; continue
-        elif h['eligibility']['status']=='ineligible': excluded+=1; continue
+        elif h['eligibility']['status']=='ineligible':
+            availability = h.get('availability')
+            count('expired' if availability == 'expired' else 'upcoming' if availability == 'upcoming' else 'ineligible')
+            excluded+=1; continue
         if h['category'] == 'savings' and number(monthly_contribution):
             limit = _attribute(h, 'monthly_limit_krw')
             if number(limit) and limit < monthly_contribution:
-                excluded += 1
+                count('monthly_limit'); excluded += 1
                 continue
         filters=spec.get('filters',[])
         basic=[f for f in filters if domain!='product' or f['field'] not in OPTION_FIELDS]
@@ -105,11 +111,14 @@ def filter_and_order(hits,spec,domain,*,monthly_contribution=None):
         if open_limits:
             h['_unverified_limits']=open_limits
             basic=[f for f in basic if not _open_limit(h,f)]
-        if any(_attribute(h,f['field']) is None or (f['field'] in {'application_status','disclosure_status'} and _attribute(h,f['field'])=='unknown' and not compare('unknown',f['op'],f['value'])) for f in basic): unknown+=1; continue
-        if not all(_match_attribute(h,f) for f in basic): excluded+=1; continue
+        if any(_attribute(h,f['field']) is None or (f['field'] in {'application_status','disclosure_status'} and _attribute(h,f['field'])=='unknown' and not compare('unknown',f['op'],f['value'])) for f in basic):
+            count('attribute_unknown'); unknown+=1; continue
+        if not all(_match_attribute(h,f) for f in basic):
+            count('attribute_mismatch'); excluded+=1; continue
         if domain=='product':
             options=h['key_attributes'].get('rate_options',[])
-            if not isinstance(options,list): unknown+=1; continue
+            if not isinstance(options,list):
+                count('rate_options_invalid'); unknown+=1; continue
             option_filters=[f for f in filters if f['field'] in OPTION_FIELDS]
             sorts=sort_for(spec,h['category']); matching=[]; indeterminate=False
             for o in options:
@@ -125,11 +134,14 @@ def filter_and_order(hits,spec,domain,*,monthly_contribution=None):
                     indeterminate=True; continue
                 matching.append((key,o['rate_option_id'],o))
             if not matching:
-                if indeterminate or not options: unknown+=1
-                else: excluded+=1
+                if indeterminate or not options:
+                    count('rate_options_missing' if not options else 'option_or_sort_unknown'); unknown+=1
+                else:
+                    count('option_mismatch'); excluded+=1
                 continue
             ids=[o[1] for o in matching]
-            if len(ids)!=len(set(ids)): unknown+=1; continue  # ambiguous option identity
+            if len(ids)!=len(set(ids)):
+                count('option_identity_conflict'); unknown+=1; continue  # ambiguous option identity
             matching.sort(key=lambda x:(x[0],x[1])); selected=matching[0][2]
             h['selected_rate_option_id']=selected['rate_option_id']
             if selected.get('disclosure_id'): h['disclosure_id']=selected['disclosure_id']
@@ -139,7 +151,7 @@ def filter_and_order(hits,spec,domain,*,monthly_contribution=None):
             if known_benefit_conflict(h,spec): excluded+=1; continue
             h['_rank_key']=tuple(_sort_key(_attribute(h,s['field']),s['direction']) for s in sort_for(spec,h['category']))
             if spec.get('sort') and any(_attribute(h,s['field']) is None for s in spec['sort']): unknown+=1; continue
-        accepted.append(h)
+        count('accepted'); accepted.append(h)
     if domain=='product' and len(spec.get('product_types',[]))>1 and not spec.get('sort'):
         accepted.sort(key=lambda h:(h['category'],h['_rank_key'],h['source_id']))
         accepted=balanced_pool(accepted,spec,domain)
