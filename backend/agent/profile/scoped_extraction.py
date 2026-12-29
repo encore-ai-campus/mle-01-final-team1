@@ -55,8 +55,8 @@ SYSTEM_PROMPT = """
 - slots: 아직 값이 확인되지 않은 항목 (id, label, meaning, objective, sentence, expressions)
 
 규칙:
-1. 각 항목의 expressions에 있는 표현 중, 사용자가 그 항목의 값으로 명시한 것만 고른다.
-2. quote는 expressions의 문자열을 그대로 복사한다. 계산하거나 단위를 바꾸지 않는다.
+1. 사용자가 그 항목의 값으로 명시한 근거를 sentence에서 선택한다. expressions는 수치 위치 안내다.
+2. quote는 원문의 수치와 단위를 그대로 인용한다. 역할을 밝히려면 수치 하나를 포함한 연속 구절도 가능하다. 계산이나 단위 변환은 금지한다.
 3. 소득, 생활비, 부채, 목표 금액, 이미 가입한 계약의 금액이나 기간을 새 계획의 값으로 고르지 않는다.
 4. 동일한 원문 위치를 여러 항목에 연결하지 않는다. 표현이 같아도 서로 다른 위치라면 역할을 따로 판단한다.
    evidence_id가 요구되면 해당 슬롯의 occurrences에서 quote와 문맥이 일치하는 id를 그대로 선택한다.
@@ -179,7 +179,7 @@ def build_scoped_request(converted, observations):
 
     if not slots:
         return None, {}
-    if re.search(REVISION, text) and not any(len(s["expressions"]) > 1 for s in slots):
+    if all(re.search(REVISION, s["sentence"]) for s in slots) and not _review_roles({"slots": slots}):
         return None, {}
 
     # Preserve the compact legacy protocol when each literal is unique.
@@ -217,6 +217,33 @@ def _discarded(slot, quote, location=None):
         return False
     between = tail[:min(later)]
     return bool(re.search(r'하다가|하려다|부담(?!\s*(?:이\s*)?없)|대신|에서\s*$|정정|말고|아니라', between))
+
+
+def _ground_phrase(row, slot, original):
+    """Bind a verbatim contextual quote to exactly one eligible numeric span."""
+    phrase = row.get("quote")
+    if not isinstance(phrase, str) or not phrase or len(phrase) > 500:
+        return row
+    if phrase in slot["expressions"]:
+        return row
+    text = slot["sentence"]
+    if text.count(phrase) != 1:
+        return row
+    start = text.index(phrase)
+    end = start + len(phrase)
+    if original[slot["offset"]+start:slot["offset"]+end] != phrase:
+        return row
+    atoms = [(a, b) for a, b in numeric_atoms(text) if a < end and start < b]
+    if len(atoms) != 1:
+        return row
+    a, b = atoms[0]
+    if not start <= a < b <= end:
+        return row
+    token = f"{slot['offset'] + a}:{slot['offset'] + b}"
+    value = text[a:b]
+    if token != row.get("evidence_id", slot["evidence"].get(value)):
+        return row
+    return {**row, "quote": value}
 
 
 def _valid_assignment(row, slot, *, roles):
@@ -257,6 +284,7 @@ def validate_scoped_response(response, request):
         slot = slots.get(row["id"])
         if not slot:
             continue
+        row = _ground_phrase(row, slot, request["user_text"])
         keys = [("slot", row["id"])]
         for field in ("quote", "previous_quote"):
             value = row.get(field)
@@ -337,10 +365,13 @@ class OpenAIScopedExtractor(OpenAIFallbackExtractor):
         slots = request["slots"]
         properties = {
             "id": {"type": "string", "enum": [slot["id"] for slot in slots]},
-            "quote": {"type": "string", "enum": sorted({
-                value for slot in slots for value in slot["expressions"]
-            })},
+            "quote": {"type": "string"},
         }
+        # Keep the compact enum for unambiguous numeric requests. For a
+        # contextual choice allow free spans, checked by _ground_phrase.
+        literals = sorted({v for slot in slots for v in slot["expressions"]})
+        if not _review_roles(request) and all(re.search(r"\d", v) for v in literals):
+            properties["quote"]["enum"] = literals
         if any("occurrences" in slot for slot in slots):
             properties["evidence_id"] = {"type": "string", "enum": sorted({
                 item["id"] for slot in slots for item in slot["occurrences"]
@@ -348,7 +379,7 @@ class OpenAIScopedExtractor(OpenAIFallbackExtractor):
         if _review_roles(request):
             properties.update({
                 "role": {"type": "string", "enum": ["current", "replacement"]},
-                "previous_quote": {"type": "string", "enum": ["", *properties["quote"]["enum"]]},
+                "previous_quote": {"type": "string", "enum": ["", *literals]},
             })
         return {
             "type": "object",
