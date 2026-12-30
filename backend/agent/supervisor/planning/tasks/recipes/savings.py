@@ -29,6 +29,26 @@ def recipe_saving_recommendation(b, tid, question, facts, v, term, h, amount, na
 
 
 def recipe_savings_capacity_planning(b, tid, question, facts, v, term, h, amount, name, monthly, context, ctext):
+    saved_capacity = v('financial_profile.reported_monthly_savings_capacity_krw')
+    if type(saved_capacity) is int and saved_capacity > 0:
+        upstream = b.fund(
+            'savings_capacity',
+            f'Use the authenticated saved monthly savings capacity {saved_capacity} KRW '
+            'as the confirmed contribution for this recommendation. Do not recalculate '
+            'it from living expenses or debt payments, and do not overwrite the profile value. '
+            'Verify the available-assets context and the requested term before proceeding.'
+        )
+        if v('recommend_savings') is True:
+            b.product(
+                'capacity_product', 'savings', term,
+                objective='Use the verified saved contribution and requested term to search savings products.',
+                deps=(upstream,),
+            )
+        b.checks += [
+            'Use authenticated saved savings capacity without recalculation',
+            'Keep profile persistence and recommendation inputs separate',
+        ]
+        return
     upstream = b.fund('savings_capacity', '확인된 월 실수령액·필수 생활비·의무 부채상환액으로 '
                       '실제 월 여유자금과 비상 유동성을 검토하고 지속 가능한 납입 가능 범위를 산정. '
                       '미확인 지출/부채를 0원으로 가정하거나 여유자금 전액 납입을 강제하지 않음. '

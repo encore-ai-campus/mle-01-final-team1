@@ -24,6 +24,14 @@ from test_extraction_pipeline import classify_all
 db = db_fixture
 
 AS_OF = date(2026, 12, 15)
+AVAILABLE = "financial_profile.available_assets_krw"
+
+
+def available_asset_statement(amount="500만 원"):
+    return (
+        f'현재 실제로 모아둔 사용 가능 자산은 {amount}이야. '
+        '이 돈과 매달 저축할 수 있는 금액을 고려해서 1년 동안 저축할 수 있는 적금 상품을 추천해 줘.'
+    )
 
 
 @pytest.fixture
@@ -91,6 +99,136 @@ def test_actual_income_saved(service, db):
     assert result["status"] == "saved"
     assert read_row(db)["monthly_net_income_krw"] == 3000000
     assert len(audits(db)) == 1
+
+
+def test_actual_available_assets_saved_from_fallback_candidate(service, db):
+    question = available_asset_statement()
+    quote = question.split('.')[0]
+
+    def fallback(_request):
+        return {'candidates': [{
+            'field': AVAILABLE,
+            'raw_value': 5_000_000,
+            'quote': quote,
+        }]}
+
+    result = service.process(
+        question,
+        turn_id='integration-turn-1',
+        classification_model=classify_all,
+        fallback_model=fallback,
+        as_of=AS_OF,
+        allow_save=True,
+    )
+
+    assert result['status'] == 'saved'
+    assert read_row(db)['available_assets_krw'] == 5_000_000
+    assert result['save_result']['fields'][0]['field'] == AVAILABLE
+    assert result['save_result']['source_refs'][AVAILABLE].startswith('auto_profile_')
+
+
+def test_same_available_assets_are_unchanged_without_second_write(service, db):
+    question = available_asset_statement()
+
+    first = process(service, question)
+    second = process(service, question)
+
+    assert first['status'] == 'saved'
+    assert second['status'] == 'unchanged'
+    assert read_row(db)['available_assets_krw'] == 5_000_000
+    assert len(audits(db)) == 1
+
+
+def test_changed_available_assets_follow_existing_update_policy(service, db):
+    seed(db, version=2, available_assets_krw=5_000_000)
+
+    result = process(service, available_asset_statement('600만 원'))
+
+    assert result['status'] == 'saved'
+    assert result['save_result']['fields'][0]['status'] == 'updated'
+    assert read_row(db)['available_assets_krw'] == 6_000_000
+
+
+@pytest.mark.parametrize('subject, context, assertion', [
+    ('other', 'actual', 'statement'),
+    ('self', 'hypothetical', 'statement'),
+    ('self', 'consultation', 'statement'),
+])
+def test_non_actual_available_assets_are_not_saved(service, db, subject, context, assertion):
+    result = process(
+        service,
+        available_asset_statement(),
+        classifier=classify_context(subject, context, assertion),
+    )
+
+    assert result['status'] == 'not_saved'
+    assert read_row(db) is None
+    assert audits(db) == []
+
+
+def test_zero_available_assets_are_saved_as_zero_not_missing(service, db):
+    result = process(service, available_asset_statement('0원'))
+
+    assert result['status'] == 'saved'
+    assert read_row(db)['available_assets_krw'] == 0
+
+
+def test_available_and_total_assets_are_saved_to_distinct_fields(service, db):
+    question = '사용 가능 자산은 500만 원이고 총자산은 1,000만 원이야.'
+
+    result = process(service, question)
+
+    assert result['status'] == 'saved'
+    row = read_row(db)
+    assert row['available_assets_krw'] == 5_000_000
+    assert row['total_assets_krw'] == 10_000_000
+
+
+def test_prepare_context_returns_saved_available_assets(service, db):
+    from agent.profile.context_service import run_prepare_context
+
+    result = run_prepare_context(
+        {
+            'operation': 'prepare_context',
+            'consultation_purpose': '저축 상담',
+            'information_requests': [{
+                'field': AVAILABLE,
+                'scope': {'scope_type': 'global'},
+                'requirement': 'optional',
+            }],
+            'memory_policy': 'none',
+        },
+        user_text=available_asset_statement(),
+        turn_id='integration-turn-1',
+        consultation_id='consultation-1',
+        authenticated_user_id=service.user_id,
+        persistence_service=service,
+        classification_model=classify_all,
+        memory_service=Mock(),
+        as_of=AS_OF,
+        allow_profile_save=True,
+    )
+
+    row = next(item for item in result['resolved_information'] if item['field'] == AVAILABLE)
+    assert row['value'] == 5_000_000
+    assert result['profile_updates'][0]['field'] == AVAILABLE
+    assert read_row(db)['available_assets_krw'] == 5_000_000
+
+
+def test_total_assets_ui_phrase_saves_without_overwriting_available_assets(service, db):
+    seed(db, version=1, available_assets_krw=5_000_000)
+    question = (
+        '\ud604\uc7ac \ub0b4 \uc804\uccb4 \ubcf4\uc720 \uc790\uc0b0\uc740 1,000\ub9cc \uc6d0\uc774\uc57c. '
+        '\uae30\uc874 \uc6d4 \uc800\ucd95 \uac00\ub2a5\uc561\uc744 \uae30\uc900\uc73c\ub85c '
+        '1\ub144 \ub9cc\uae30 \uc801\uae08 \uc0c1\ud488\uc744 \ucd94\ucc9c\ud574 \uc918.'
+    )
+
+    result = process(service, question)
+
+    assert result['status'] == 'saved'
+    row = read_row(db)
+    assert row['total_assets_krw'] == 10_000_000
+    assert row['available_assets_krw'] == 5_000_000
 
 
 def test_existing_income_updated(service, db):
