@@ -8,6 +8,7 @@ from agent.graph.execution_policy import budget_scope
 from agent.profile.scoped_consultation_adapter import (
     extract_scoped_consultation_information,
 )
+from agent.consultation.context_hints import build_context_hints
 from agent.profile.scoped_extraction import (
     OpenAIScopedExtractor,
     build_scoped_request,
@@ -56,6 +57,27 @@ def answer(*quotes):
             for slot, quote in zip(request["slots"], quotes)
         ]}
     return Mock(side_effect=model)
+
+
+def test_advisory_context_hints_reach_profile_scoped_extractor():
+    text = "기간은 2년 말고 1년. 매월 35만원 적금 추천"
+    req = saving_request(text)
+    req["context_hints"] = build_context_hints(text)
+
+    request, _ = build_scoped_request(req, [])
+    assert request["context_hints"] == req["context_hints"]
+    slot = next(row for row in request["slots"] if row["field"] == "term_months")
+    assert slot["expressions"] == ["2년", "1년"]
+
+    extractor = OpenAIScopedExtractor(api_key="test", model="test")
+    extractor.validate_request(request)
+
+
+def test_scoped_extractor_keeps_legacy_request_without_context_hints():
+    req = saving_request("매월 35만원씩 2년 적금 추천")
+    request, _ = build_scoped_request(req, [])
+    assert "context_hints" not in request
+    OpenAIScopedExtractor(api_key="test", model="test").validate_request(request)
 
 
 def test_only_open_fields_and_unused_expressions_are_offered():

@@ -11,6 +11,7 @@ import re
 from typing import Any
 
 from agent.consultation.amounts import complete_numeric_span, nonmonthly_amount, numeric_atoms
+from agent.consultation.context_hints import validate_context_hints
 from agent.consultation.reference_budget import (
     FIELD as REFERENCE_BUDGET_FIELD,
     budget_value, candidates as reference_budget_candidates, single_savings_objective,
@@ -53,6 +54,7 @@ FIELD_MEANINGS = {
 
 SYSTEM_PROMPT = """
 당신은 금융 상담 문장의 금액·기간 표현을 요청 항목에 연결하는 모듈이다.
+context_hints는 원문에서 추출한 참고 단서다. 단어 하나만으로 정정·부정·가정 여부를 확정하거나 다른 값을 제외하지 않는다. 각 단서가 어느 항목에 실제로 적용되는지는 원문 전체와 앞뒤 문맥으로 판단한다. 힌트와 무관한 독립 정보는 유지하고, 힌트가 없을 때도 자연어 문맥을 동일하게 해석한다.
 
 입력:
 - user_text: 사용자 원문
@@ -219,7 +221,12 @@ def build_scoped_request(converted, observations):
     if not any(len(slot["occurrences"]) > len(slot["expressions"]) for slot in slots):
         for slot in slots:
             slot.pop("occurrences")
-    return {"user_text": text, "slots": slots}, requests
+    scoped_request = {"user_text": text, "slots": slots}
+    if "context_hints" in converted:
+        scoped_request["context_hints"] = validate_context_hints(
+            text, converted["context_hints"],
+        )
+    return scoped_request, requests
 
 
 def _review_roles(request):
@@ -444,8 +451,15 @@ class OpenAIScopedExtractor(OpenAIFallbackExtractor):
         }
 
     def validate_request(self, request) -> None:
-        if not isinstance(request, dict) or set(request) != {"user_text", "slots"}:
+        if (not isinstance(request, dict)
+                or set(request) not in ({"user_text", "slots"},
+                                        {"user_text", "slots", "context_hints"})):
             raise ScopedExtractionError("Invalid request")
+        if "context_hints" in request:
+            try:
+                validate_context_hints(request["user_text"], request["context_hints"])
+            except (TypeError, ValueError) as exc:
+                raise ScopedExtractionError("Invalid context hints") from exc
 
     def validate_response(self, response, request) -> None:
         validate_scoped_response(response, request)
