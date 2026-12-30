@@ -379,6 +379,9 @@ def requested_rate_sort(data, agent='product'):
     if agent != 'product' or not isinstance(data, dict):
         return None
     meta = data.get('search_meta') if isinstance(data.get('search_meta'), dict) else {}
+    # A single-candidate projection carries only the order it was ranked by.
+    if isinstance(meta.get('rank_basis'), dict) and 'executed_spec' not in meta and 'executed_specs' not in meta:
+        meta = {'executed_spec': {'sort': [meta['rank_basis']]}}
     specs = meta.get('executed_specs') if isinstance(meta.get('executed_specs'), list) and meta.get('executed_specs') else [meta.get('executed_spec')]
     sorts = [spec.get('sort') if isinstance(spec, dict) and isinstance(spec.get('sort'), list) else [] for spec in specs]
     if not sorts[0] or any(s != sorts[0] for s in sorts) or not isinstance(sorts[0][0], dict):

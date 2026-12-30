@@ -4,6 +4,7 @@ from datetime import date
 import pytest
 
 from agent.node_agents.fund_agent.runtime.agent import run_fund_agent
+from agent.candidates.fanout import SOURCE, _child_id, project_candidate_input
 from agent.nodes.review_common import _check_provenance
 from tests.test_goal_candidate_allocation import metric, setup
 
@@ -24,6 +25,13 @@ def ranked(goal, term, base, top, sort):
         request['upstream_results'][source]['evidence_refs'].append(ref)
     if sort is not None:
         data['search_meta']['executed_spec'] = {'mode': 'recommendations', 'sort': sort}
+    # 그래프와 같이 실제 후보 작업 ID로, 후보 하나만 남긴 투영본을 Fund에 넘긴다.
+    scope = task['candidate_scope']
+    child = _child_id(scope['template_task_id'], source, scope['candidate_id'], scope['rate_option_id'])
+    state['execution_plan']['tasks'][-1].update(task_id=child, **{SOURCE: source})
+    task.update(task_id=child, **{SOURCE: source})
+    request['task_id'] = child
+    request['upstream_results'] = project_candidate_input(task, request['upstream_results'], 1)
     return state, task, request
 
 
