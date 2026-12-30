@@ -148,15 +148,14 @@ def choose(supervisor, source, question, rule_id, *, busy, continuing, fast, sce
     # Keep existing verified contract/independent multi-goal paths authoritative.
     # A single goal may select a new comparison, but never reinterpret a reported contract.
     if not strict and (ctx.get('reported_contracts_v2') or scoped.get('reported_holding')
-            or len(scoped.get('goals') or []) > 1):
+            or len(scoped.get('goals') or []) > 1 or rule_id in {'profile_update', 'context_correction'}):
         return None
     scoped_existing=bool(scoped.get('goals') or scoped.get('reported_holding'))
     scenario_candidate=scenario_aware and (is_strategy(rule_id) or rule_id in {'financial_goal','maintain_and_add','multi_goal_planning'} or scoped_existing)
     if scoped_existing and not scenario_aware and active is None:
         return None
     if (supervisor.semantic_selector is None or busy or continuing or fast is not None
-            or (not strict and rule_id in (LEGACY_PROTECTED - {'profile_update','context_correction'})
-                and not scenario_candidate and active is None) or source.get('phase') != 'planning'
+            or (not strict and rule_id in LEGACY_PROTECTED and not scenario_candidate and (active is None or rule_id in {'profile_update','context_correction'})) or source.get('phase') != 'planning'
             or any(q.get('status') == 'pending' for q in source.get('pending_input') or [])):
         return None
     if supervisor.budget is not None and not supervisor.budget.can_work(min_seconds=4, min_calls=1):
@@ -209,13 +208,12 @@ def choose(supervisor, source, question, rule_id, *, busy, continuing, fast, sce
         # protected contract, multi-goal or approval route is never reinterpreted.
         if strategy and scenario_tid is None:
             raise ContractError('SEMANTIC_SCENARIO_COMBINATION_UNSUPPORTED')
-        if len(ids) == 1 and ids[0] in {'profile_update','context_correction','custom'}:
-            supervisor._note('SEMANTIC_PROTECTED_SELECTION', template_id=ids[0])
-            if any(not s.quote or s.quote not in question for s in route.selections):
-                raise ContractError('UNSUPPORTED_USER_QUOTE')
-            return Selected(route, None, template_id=ids[0])
         if any(t in {'profile_update','context_correction','custom'} for t in ids):
             supervisor._note('SEMANTIC_PROTECTED_SELECTION')
+            if strict and ids == ['profile_update']:
+                if any(not s.quote or s.quote not in question for s in route.selections):
+                    raise ContractError('UNSUPPORTED_USER_QUOTE')
+                return Selected(route, None, template_id='profile_update')
             return None
         if not scenario_aware and any(t in LEGACY_PROTECTED for t in ids):
             return None
