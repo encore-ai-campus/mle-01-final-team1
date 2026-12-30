@@ -720,7 +720,13 @@ export default function Chat() {
         },
       ])
 
-      if (confirmationAction === 'confirm' && (confirmation?.save_consent_required || incomeBasis === 'net')) {
+      if (
+        r.response.profile_saved === true ||
+        (
+          confirmationAction === 'confirm' &&
+          (confirmation?.save_consent_required || incomeBasis === 'net')
+        )
+      ) {
         void refresh()
         void refreshData()
       }
