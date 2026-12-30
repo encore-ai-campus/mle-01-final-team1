@@ -1,0 +1,15 @@
+{
+  "run_id": "20261230T030123Z",
+  "commit": "e927b83",
+  "as_of": "2026-11-30",
+  "retrieval": "hybrid",
+  "top_k": 10,
+  "rerank": true,
+  "samples": [
+    "RAGAS-001",
+    "RAGAS-002",
+    "RAGAS-003",
+    "RAGAS-009",
+    "RAGAS-010"
+  ]
+}

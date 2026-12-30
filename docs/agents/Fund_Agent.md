@@ -123,6 +123,7 @@ backend/agent/contracts/scoped_fund.py  # v7 공통 dispatch 계약
 - 약정금리를 중도해지율로 대체하지 않는다. 약관이 없으면 실제 정산금을 확정하지 않는다.
 - 정책 효과는 실제 지급 유형·기간·중복 여부를 확인한다. LLM이 만든 지원금은 실제 지급 확정으로 승격하지 않는다.
 - 후보별 만기 계산에서는 배정된 후보의 원본 옵션을 사용하고 다른 후보 조건을 섞지 않는다. 불충분한 공시로 일부 후보만 계산되지 않으면 원인과 범위를 별도로 남긴다.
+- 검색이 최고금리 순으로 고른 후보(후보 투영본 `search_meta.rank_basis`가 `max_rate desc`)는 기본금리 기준(`maturity`)과 우대조건 충족 기준(`maturity_max_rate`, `rate_basis: max_rate`)으로 두 번 계산한다. 두 금리가 같거나, 사용자가 금리 기준을 직접 정했거나, 요청된 정렬이 최고금리가 아니면 한 번만 계산한다(`consultation/recovery.py` `candidate_maturity_call`).
 
 대출 계산에 필요한 상환 방식(`repayment_method`), 금리 방식(`rate_kind`), 조기상환 금액·수수료, 조기상환 뒤 기간이 없으면 임의로 정하지 않고 사용자에게 묻는다. 상환 방식과 금리 방식은 선택형 질문이며, 답변은 도구의 등록 코드로 바꾸어 `extra_answers`로 전달한다. 질문할 수 있는 항목은 `candidates/partial_fund.py`의 `FUND_USER_FIELDS`가 정한다.
 

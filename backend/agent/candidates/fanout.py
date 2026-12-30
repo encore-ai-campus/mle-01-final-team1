@@ -9,6 +9,8 @@ from copy import deepcopy
 from hashlib import sha256
 import json
 
+from agent.contracts.search_spec import requested_rate_sort
+
 PREFIX = 'candidate__'
 SOURCE = 'candidate_source_task_id'
 SCOPE = 'candidate_scope'
@@ -241,7 +243,8 @@ def project_candidate_input(task, upstream, revision):
     data = out['data']; meta = data.get('search_meta') or {}
     projected[source] = {**{k: deepcopy(out[k]) for k in ('task_id','run_id','plan_revision','scenario_id','status')},
         'summary': '현재 작업에 배정된 단일 후보', 'data': {'mode': data.get('mode'), 'candidates': [deepcopy(candidate)], 'facts': [],
-        'search_meta': {'outcome': meta.get('outcome'), 'candidate_limit': 1, 'selected_count': 1}},
+        'search_meta': {'outcome': meta.get('outcome'), 'candidate_limit': 1, 'selected_count': 1,
+                        **({'rank_basis': basis} if (basis := requested_rate_sort(data)) else {})}},
         'evidence_refs': list(dict.fromkeys(candidate['evidence_refs'])), 'warnings': [], 'needed_fields': []}
     return projected
 

@@ -116,6 +116,9 @@ def render_response(state,*,general=False):
               'summary_reason':c.get('summary_reason'),'key_attributes':deepcopy(c.get('key_attributes',{})),
               'evidence_refs':deepcopy(c['evidence_refs']),
               'selected_for_answer':selected_for_answer}
+        # 검색이 요청된 금리 기준으로 정렬한 경우에만 순위와 기준을 싣는다(화면 표의 대표 금리).
+        if item['context'].get('rank_basis'):
+            card['rank']=item['context']['rank']; card['rank_basis']=deepcopy(item['context']['rank_basis'])
         for k in ('official_url','application_url'):
             url=safe_public_url(c.get(k))
             if url: card[k]=url

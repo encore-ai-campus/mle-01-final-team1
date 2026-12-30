@@ -211,6 +211,27 @@ export function groupCalculations(dashboard:unknown){
   return {groups,unlinked:metrics.filter(m=>!taken.has(m)&&!invalid.includes(m)),invalid}
 }
 export type CalculationGroup=ReturnType<typeof groupCalculations>['groups'][number]
+// 후보 표의 금리 칸. 검색이 최고금리 순으로 고른 후보는 우대조건을 모두 채웠을 때의 최고금리를 앞에, 기본금리를 함께 보인다.
+export function candidateRate(card:Obj){
+  const o=rows(obj(card.key_attributes).rate_options)[0]||{}
+  const v=(k:string)=>{const n=obj(o[k]).value;return typeof n==='number'&&Number.isFinite(n)?n:null}
+  const term=v('term_months'),max=v('max_rate'),base=v('base_rate')
+  if(obj(card.rank_basis).field==='max_rate'&&max!==null&&base!==null&&max>base)return {main:`연 ${max}%`,sub:(term?`${term}개월 · `:'')+`우대 충족 시 · 기본 ${base}%`}
+  if(base!==null)return {main:`연 ${base}%`,sub:(term?`${term}개월 기본금리`:'기본금리')+(max!==null&&max>base?` · 최고 ${max}%`:'')}
+  if(v('min_rate')!==null||max!==null)return {main:[v('min_rate'),max].filter(x=>x!==null).map(x=>`${x}%`).join(' ~ '),sub:'연 금리 범위'}
+  if(v('average_rate')!==null)return {main:`연 ${v('average_rate')}%`,sub:'평균금리'}
+  return {main:'-',sub:''}
+}
+const rateBasisNames:Record<string,string>={base_rate:'기본금리 기준',max_rate:'우대 충족 시'}
+export const rateBasisLabel=(v:unknown)=>rateBasisNames[str(v)]||''
+// 후보 표의 예상 금액 칸. 같은 후보를 기본금리·최고금리로 각각 계산했으면 두 줄(기본금리 먼저), 아니면 한 줄.
+export function candidateAmounts(linked:CalculationGroup[]):{metric:Obj;basis:string}[]{
+  const lines=linked.map(g=>({metric:primaryMetrics(g.metrics,g.calc.tool)[0],basis:str(g.calc.rate_basis)})).filter((x):x is {metric:Obj;basis:string}=>!!x.metric)
+  const base=lines.find(x=>x.basis==='base_rate'),max=lines.find(x=>x.basis==='max_rate')
+  if(base&&max&&lines.filter(x=>x.basis in rateBasisNames).length===2&&base.metric.name===max.metric.name)
+    return [{metric:base.metric,basis:rateBasisNames.base_rate},{metric:max.metric,basis:rateBasisNames.max_rate}]
+  return lines.slice(0,1).map(x=>({metric:x.metric,basis:''}))
+}
 export function linkedToCard(group:CalculationGroup,card:Obj){const key=candidateKey(card.ref), c=group.calc;return !!key&&texts(c.candidate_refs).length===1&&texts(c.candidate_refs)[0]===key&&(c.scenario_id??null)===(card.scenario_id??null)&&(!Array.isArray(card.dashboard_calculation_ids)||card.dashboard_calculation_ids.includes(c.calculation_id))}
 export function scenarioName(id:unknown,dashboard:unknown){if(id===null||id===undefined)return '공통 / 단일 계산';return str(rows(obj(dashboard).scenarios).find(s=>s.id===id)?.label)||str(id)}
 

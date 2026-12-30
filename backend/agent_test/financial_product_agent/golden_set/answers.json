@@ -331,8 +331,7 @@
         "fss:saving:0010509:310012"
       ],
       "optimal_ids": [
-        "fss:saving:0010509:310012",
-        "fss:saving:0010575:JH0001B"
+        "fss:saving:0010509:310012"
       ],
       "expected_status": "completed",
       "eligibility_status": {
@@ -345,8 +344,8 @@
         "fss:saving:0010349:310007": 1,
         "fss:saving:0010349:310806": 1,
         "fss:saving:0010350:310010": 1,
-        "fss:saving:0010350:310011": 2,
-        "fss:saving:0010350:310013": 2,
+        "fss:saving:0010350:310011": 1,
+        "fss:saving:0010350:310013": 1,
         "fss:saving:0010358:310002": 1,
         "fss:saving:0010358:310003": 1,
         "fss:saving:0010358:310004": 1,
@@ -358,7 +357,7 @@
         "fss:saving:0010416:310009": 1,
         "fss:saving:0010416:310012": 1,
         "fss:saving:0010438:310009": 1,
-        "fss:saving:0010438:310010": 2,
+        "fss:saving:0010438:310010": 1,
         "fss:saving:0010460:310010": 1,
         "fss:saving:0010460:310011": 1,
         "fss:saving:0010460:310013": 1,
@@ -394,7 +393,7 @@
         "fss:saving:0010562:310004": 1,
         "fss:saving:0010574:310004": 1,
         "fss:saving:0010574:310005": 1,
-        "fss:saving:0010575:JH0001B": 3,
+        "fss:saving:0010575:JH0001B": 1,
         "fss:saving:0012120:310001": 1,
         "fss:saving:0012120:310008": 1,
         "fss:saving:0012120:310013": 1,
@@ -413,7 +412,7 @@
         "fss:saving:0013166:310001": 1,
         "fss:saving:0013166:310002": 1,
         "fss:saving:0013175:10-059-1264-0001": 1,
-        "fss:saving:0013909:52": 1,
+        "fss:saving:0013909:52": 2,
         "fss:saving:0014807:10141109800021": 1,
         "fss:saving:0010509:310012": 3
       },
@@ -426,14 +425,13 @@
         ]
       },
       "reference_rate_option_ids": [
-        "fss:saving:0010509:310012:202610:M:36:S",
-        "fss:saving:0010575:JH0001B:202610:M:36:S"
+        "fss:saving:0010509:310012:202610:M:36:S"
       ]
     },
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -455,7 +453,8 @@
       "profile_negated_tags": null,
       "age_assumed": false,
       "bank_only": false,
-      "data_basis_revision": "[데이터 기준 보정 2026-12-18] 꿈나무장학적금의 공시 가입대상은 \"1~19세\"이고 36개월 복리 5.00%로 최고 금리다. \"유아~고등학생\" 조건은 공시 데이터에 없어 19세는 데이터상 가입 가능하다. 조흥저축은행 정기적금과 함께 최적 후보로 인정한다."
+      "data_basis_revision": "[데이터 기준 보정 2026-12-18] 꿈나무장학적금의 공시 가입대상은 \"1~19세\"이고 36개월 복리 5.00%로 최고 금리다. \"유아~고등학생\" 조건은 공시 데이터에 없어 19세는 데이터상 가입 가능하다. 조흥저축은행 정기적금과 함께 최적 후보로 인정한다.",
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {
@@ -490,12 +489,12 @@
         "fss:saving:0010366:024310001",
         "fss:saving:0010366:024312001",
         "fss:saving:0010370:310000",
-        "fss:saving:0010370:310035",
         "fss:saving:0010378:310001",
         "fss:saving:0010378:310004",
         "fss:saving:0010378:310009",
         "fss:saving:0010388:310018",
         "fss:saving:0010388:310019",
+        "fss:saving:0010388:310024",
         "fss:saving:0010390:310008",
         "fss:saving:0010390:310009",
         "fss:saving:0010390:310017",
@@ -640,22 +639,22 @@
         "fss:saving:0013350:1130312001",
         "fss:saving:0013350:1130313002",
         "fss:saving:0013909:53",
-        "fss:saving:0014807:10140114700041",
-        "fss:saving:0010388:310024"
+        "fss:saving:0014807:10140114700041"
       ],
       "optimal_ids": [
-        "fss:saving:0013313:31115",
-        "fss:saving:0010537:310001",
-        "fss:saving:0010537:310005",
-        "fss:saving:0010537:310030"
+        "fss:saving:0013313:31115"
       ],
       "expected_status": "completed",
       "eligibility_status": {
         "fss:saving:0010569:310005": "needs_check",
         "fss:saving:0010569:310006": "needs_check",
-        "fss:saving:0010388:310024": "needs_check"
+        "fss:saving:0010388:310024": "needs_check",
+        "fss:saving:0010370:310035": "ineligible",
+        "fss:saving:0013313:31115": "eligible"
       },
-      "excluded_ids": [],
+      "excluded_ids": [
+        "fss:saving:0010370:310035"
+      ],
       "relevance_grades": {
         "fss:saving:0010002:00266451": 1,
         "fss:saving:0010017:01020400490002": 1,
@@ -682,12 +681,12 @@
         "fss:saving:0010366:024310001": 1,
         "fss:saving:0010366:024312001": 1,
         "fss:saving:0010370:310000": 1,
-        "fss:saving:0010370:310035": 1,
         "fss:saving:0010378:310001": 1,
         "fss:saving:0010378:310004": 1,
         "fss:saving:0010378:310009": 1,
         "fss:saving:0010388:310018": 1,
         "fss:saving:0010388:310019": 1,
+        "fss:saving:0010388:310024": 2,
         "fss:saving:0010390:310008": 1,
         "fss:saving:0010390:310009": 1,
         "fss:saving:0010390:310017": 1,
@@ -784,9 +783,9 @@
         "fss:saving:0010534:WR0001B": 1,
         "fss:saving:0010534:WR0001K": 1,
         "fss:saving:0010534:WR0001N": 1,
-        "fss:saving:0010537:310001": 3,
-        "fss:saving:0010537:310005": 3,
-        "fss:saving:0010537:310030": 3,
+        "fss:saving:0010537:310001": 2,
+        "fss:saving:0010537:310005": 2,
+        "fss:saving:0010537:310030": 2,
         "fss:saving:0010550:310006": 1,
         "fss:saving:0010551:310012": 1,
         "fss:saving:0010551:310018": 1,
@@ -832,8 +831,7 @@
         "fss:saving:0013350:1130312001": 1,
         "fss:saving:0013350:1130313002": 1,
         "fss:saving:0013909:53": 1,
-        "fss:saving:0014807:10140114700041": 1,
-        "fss:saving:0010388:310024": 2
+        "fss:saving:0014807:10140114700041": 1
       },
       "expected_rate_option_ids": {
         "fss:saving:0013313:31115": [
@@ -850,16 +848,13 @@
         ]
       },
       "reference_rate_option_ids": [
-        "fss:saving:0013313:31115:202610:S:6:S",
-        "fss:saving:0010537:310001:202610:S:6:S",
-        "fss:saving:0010537:310005:202610:S:6:S",
-        "fss:saving:0010537:310030:202610:S:6:S"
+        "fss:saving:0013313:31115:202610:S:6:S"
       ]
     },
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -881,7 +876,8 @@
       "profile_negated_tags": null,
       "age_assumed": false,
       "bank_only": false,
-      "data_basis_revision": "[데이터 기준 보정 2026-12-18] Fi 시드머니 적금은 공시 원문에 \"가입플랜별 가입기간 및 가입금액이 상이\"만 있고 6개월 플랜 금액(월 17만 원)은 공시 데이터에 없다. 제외 대상에서 빼고, 월 납입액 가능 여부 확인이 필요한 조건부 후보(needs_check)로 둔다."
+      "data_basis_revision": "[데이터 기준 보정 2026-12-18] Fi 시드머니 적금은 공시 원문에 \"가입플랜별 가입기간 및 가입금액이 상이\"만 있고 6개월 플랜 금액(월 17만 원)은 공시 데이터에 없다. 제외 대상에서 빼고, 월 납입액 가능 여부 확인이 필요한 조건부 후보(needs_check)로 둔다.",
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {
@@ -979,11 +975,12 @@
         "fss:saving:0017801:1001303001005"
       ],
       "optimal_ids": [
-        "fss:saving:0010485:310009",
-        "fss:saving:0010509:240019"
+        "fss:saving:0013350:1130313563"
       ],
       "expected_status": "completed",
-      "eligibility_status": {},
+      "eligibility_status": {
+        "fss:saving:0013350:1130313563": "eligible"
+      },
       "relevance_grades": {
         "fss:saving:0010001:WR0001F": 1,
         "fss:saving:0010001:WR0001L": 1,
@@ -1005,7 +1002,7 @@
         "fss:saving:0010026:01211210122": 1,
         "fss:saving:0010026:01211210129": 1,
         "fss:saving:0010030:03700": 1,
-        "fss:saving:0010345:HK00102": 1,
+        "fss:saving:0010345:HK00102": 2,
         "fss:saving:0010345:HK00104": 1,
         "fss:saving:0010346:31003": 1,
         "fss:saving:0010349:0803": 1,
@@ -1021,10 +1018,10 @@
         "fss:saving:0010477:310039": 1,
         "fss:saving:0010478:310004": 1,
         "fss:saving:0010478:310005": 1,
-        "fss:saving:0010485:310009": 3,
+        "fss:saving:0010485:310009": 1,
         "fss:saving:0010485:401003": 1,
-        "fss:saving:0010489:310008": 2,
-        "fss:saving:0010509:240019": 3,
+        "fss:saving:0010489:310008": 1,
+        "fss:saving:0010509:240019": 1,
         "fss:saving:0010510:310001": 1,
         "fss:saving:0010526:310007": 1,
         "fss:saving:0010526:310008": 1,
@@ -1033,9 +1030,9 @@
         "fss:saving:0010537:310003": 1,
         "fss:saving:0010537:310006": 1,
         "fss:saving:0010537:310031": 1,
-        "fss:saving:0010551:310012": 2,
-        "fss:saving:0010551:310018": 2,
-        "fss:saving:0010551:310020": 2,
+        "fss:saving:0010551:310012": 1,
+        "fss:saving:0010551:310018": 1,
+        "fss:saving:0010551:310020": 1,
         "fss:saving:0010553:310003": 1,
         "fss:saving:0010568:310001": 1,
         "fss:saving:0010572:310009": 1,
@@ -1056,7 +1053,7 @@
         "fss:saving:0013313:31140": 1,
         "fss:saving:0013350:1130313561": 1,
         "fss:saving:0013350:1130313562": 1,
-        "fss:saving:0013350:1130313563": 1,
+        "fss:saving:0013350:1130313563": 3,
         "fss:saving:0013909:52": 1,
         "fss:saving:0013909:53": 1,
         "fss:saving:0014674:01012000200000000003": 1,
@@ -1078,17 +1075,19 @@
         ],
         "fss:saving:0010509:240019": [
           "fss:saving:0010509:240019:202610:M:12:F"
+        ],
+        "fss:saving:0013350:1130313563": [
+          "fss:saving:0013350:1130313563:202610:S:12:F"
         ]
       },
       "reference_rate_option_ids": [
-        "fss:saving:0010485:310009:202610:S:12:F",
-        "fss:saving:0010509:240019:202610:M:12:F"
+        "fss:saving:0013350:1130313563:202610:S:12:F"
       ]
     },
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -1109,7 +1108,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": false,
-      "bank_only": false
+      "bank_only": false,
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {
@@ -1253,14 +1253,13 @@
         "fss:saving:0017801:1001303001004"
       ],
       "optimal_ids": [
-        "fss:saving:0013313:31115",
-        "fss:saving:0010537:310005",
-        "fss:saving:0010537:310030"
+        "fss:saving:0010345:HK00104"
       ],
       "expected_status": "completed",
       "eligibility_status": {
         "fss:saving:0010509:240019": "needs_check",
-        "fss:saving:0010569:310006": "needs_check"
+        "fss:saving:0010569:310006": "needs_check",
+        "fss:saving:0010345:HK00104": "eligible"
       },
       "relevance_grades": {
         "fss:saving:0010002:00266451": 1,
@@ -1278,7 +1277,7 @@
         "fss:saving:0010026:01211210129": 1,
         "fss:saving:0010030:03700": 1,
         "fss:saving:0010345:HK00002": 1,
-        "fss:saving:0010345:HK00104": 1,
+        "fss:saving:0010345:HK00104": 3,
         "fss:saving:0010346:31000": 1,
         "fss:saving:0010349:310806": 1,
         "fss:saving:0010350:310011": 1,
@@ -1290,7 +1289,7 @@
         "fss:saving:0010363:310027": 1,
         "fss:saving:0010363:310028": 1,
         "fss:saving:0010366:024312001": 1,
-        "fss:saving:0010370:310035": 1,
+        "fss:saving:0010370:310035": 2,
         "fss:saving:0010370:380008": 1,
         "fss:saving:0010378:310009": 1,
         "fss:saving:0010388:310019": 1,
@@ -1340,7 +1339,7 @@
         "fss:saving:0010508:02011": 1,
         "fss:saving:0010508:02012": 1,
         "fss:saving:0010508:02070": 1,
-        "fss:saving:0010509:240019": 2,
+        "fss:saving:0010509:240019": 1,
         "fss:saving:0010510:310010": 1,
         "fss:saving:0010521:310004": 1,
         "fss:saving:0010526:310010": 1,
@@ -1348,9 +1347,9 @@
         "fss:saving:0010533:310005": 1,
         "fss:saving:0010534:WR0001K": 1,
         "fss:saving:0010534:WR0001N": 1,
-        "fss:saving:0010537:310005": 3,
+        "fss:saving:0010537:310005": 1,
         "fss:saving:0010537:310006": 1,
-        "fss:saving:0010537:310030": 3,
+        "fss:saving:0010537:310030": 1,
         "fss:saving:0010537:310031": 1,
         "fss:saving:0010550:310006": 1,
         "fss:saving:0010551:310018": 1,
@@ -1358,7 +1357,7 @@
         "fss:saving:0010560:C614005": 1,
         "fss:saving:0010560:C614006": 1,
         "fss:saving:0010562:310004": 1,
-        "fss:saving:0010569:310006": 2,
+        "fss:saving:0010569:310006": 1,
         "fss:saving:0010572:310009": 1,
         "fss:saving:0010572:310010": 1,
         "fss:saving:0010574:310005": 1,
@@ -1382,7 +1381,7 @@
         "fss:saving:0013175:10-047-1365-0001": 1,
         "fss:saving:0013308:JTCSB310026": 1,
         "fss:saving:0013313:31110": 1,
-        "fss:saving:0013313:31115": 3,
+        "fss:saving:0013313:31115": 1,
         "fss:saving:0013350:1130313002": 1,
         "fss:saving:0013909:53": 1,
         "fss:saving:0014674:01012000200000000003": 1,
@@ -1405,18 +1404,19 @@
         ],
         "fss:saving:0010537:310030": [
           "fss:saving:0010537:310030:202610:S:6:S"
+        ],
+        "fss:saving:0010345:HK00104": [
+          "fss:saving:0010345:HK00104:202610:S:6:F"
         ]
       },
       "reference_rate_option_ids": [
-        "fss:saving:0013313:31115:202610:S:6:S",
-        "fss:saving:0010537:310005:202610:S:6:S",
-        "fss:saving:0010537:310030:202610:S:6:S"
+        "fss:saving:0010345:HK00104:202610:S:6:F"
       ]
     },
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -1437,7 +1437,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": false,
-      "bank_only": false
+      "bank_only": false,
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {
@@ -1463,7 +1464,6 @@
         "fss:saving:0010030:03101",
         "fss:saving:0010030:03700",
         "fss:saving:0010345:HK00002",
-        "fss:saving:0010345:HK00104",
         "fss:saving:0010346:31000",
         "fss:saving:0010349:310000",
         "fss:saving:0010349:310007",
@@ -1484,13 +1484,13 @@
         "fss:saving:0010366:024310001",
         "fss:saving:0010366:024312001",
         "fss:saving:0010370:310000",
-        "fss:saving:0010370:310035",
         "fss:saving:0010370:380008",
         "fss:saving:0010378:310001",
         "fss:saving:0010378:310004",
         "fss:saving:0010378:310009",
         "fss:saving:0010388:310018",
         "fss:saving:0010388:310019",
+        "fss:saving:0010388:310024",
         "fss:saving:0010390:310008",
         "fss:saving:0010390:310009",
         "fss:saving:0010390:310017",
@@ -1640,7 +1640,6 @@
         "fss:saving:0013166:310001",
         "fss:saving:0013166:310002",
         "fss:saving:0013175:10-047-1360-0002",
-        "fss:saving:0013175:10-047-1365-0001",
         "fss:saving:0013308:JTCSB310010",
         "fss:saving:0013308:JTCSB310026",
         "fss:saving:0013313:31000",
@@ -1660,22 +1659,27 @@
         "fss:saving:0015130:10-01-30-355-0005",
         "fss:saving:0015130:10-01-30-355-0009",
         "fss:saving:0017801:1001303001003",
-        "fss:saving:0017801:1001303001004",
-        "fss:saving:0010388:310024"
+        "fss:saving:0017801:1001303001004"
       ],
       "optimal_ids": [
-        "fss:saving:0010537:310001",
-        "fss:saving:0010537:310005",
-        "fss:saving:0010537:310030"
+        "fss:saving:0010927:010200100104"
       ],
       "expected_status": "completed",
       "eligibility_status": {
         "fss:saving:0010509:240019": "needs_check",
         "fss:saving:0010569:310005": "needs_check",
         "fss:saving:0010569:310006": "needs_check",
-        "fss:saving:0010388:310024": "needs_check"
+        "fss:saving:0010388:310024": "needs_check",
+        "fss:saving:0010345:HK00104": "ineligible",
+        "fss:saving:0010370:310035": "ineligible",
+        "fss:saving:0013175:10-047-1365-0001": "ineligible",
+        "fss:saving:0010927:010200100104": "eligible"
       },
-      "excluded_ids": [],
+      "excluded_ids": [
+        "fss:saving:0010345:HK00104",
+        "fss:saving:0010370:310035",
+        "fss:saving:0013175:10-047-1365-0001"
+      ],
       "relevance_grades": {
         "fss:saving:0010002:00266451": 1,
         "fss:saving:0010017:01020400490002": 1,
@@ -1684,7 +1688,7 @@
         "fss:saving:0010017:01020400660001": 1,
         "fss:saving:0010019:TD11330029000": 1,
         "fss:saving:0010020:220002101": 1,
-        "fss:saving:0010020:220002701": 1,
+        "fss:saving:0010020:220002701": 2,
         "fss:saving:0010024:21001116": 1,
         "fss:saving:0010024:21001199": 1,
         "fss:saving:0010024:21001259": 1,
@@ -1693,7 +1697,6 @@
         "fss:saving:0010030:03101": 1,
         "fss:saving:0010030:03700": 1,
         "fss:saving:0010345:HK00002": 1,
-        "fss:saving:0010345:HK00104": 1,
         "fss:saving:0010346:31000": 1,
         "fss:saving:0010349:310000": 1,
         "fss:saving:0010349:310007": 1,
@@ -1714,13 +1717,13 @@
         "fss:saving:0010366:024310001": 1,
         "fss:saving:0010366:024312001": 1,
         "fss:saving:0010370:310000": 1,
-        "fss:saving:0010370:310035": 1,
         "fss:saving:0010370:380008": 1,
         "fss:saving:0010378:310001": 1,
         "fss:saving:0010378:310004": 1,
         "fss:saving:0010378:310009": 1,
         "fss:saving:0010388:310018": 1,
         "fss:saving:0010388:310019": 1,
+        "fss:saving:0010388:310024": 1,
         "fss:saving:0010390:310008": 1,
         "fss:saving:0010390:310009": 1,
         "fss:saving:0010390:310017": 1,
@@ -1803,7 +1806,7 @@
         "fss:saving:0010508:02011": 1,
         "fss:saving:0010508:02012": 1,
         "fss:saving:0010508:02070": 1,
-        "fss:saving:0010509:240019": 2,
+        "fss:saving:0010509:240019": 1,
         "fss:saving:0010510:310001": 1,
         "fss:saving:0010510:310010": 1,
         "fss:saving:0010510:310011": 1,
@@ -1822,11 +1825,11 @@
         "fss:saving:0010534:WR0001B": 1,
         "fss:saving:0010534:WR0001K": 1,
         "fss:saving:0010534:WR0001N": 1,
-        "fss:saving:0010537:310001": 3,
+        "fss:saving:0010537:310001": 1,
         "fss:saving:0010537:310003": 1,
-        "fss:saving:0010537:310005": 3,
+        "fss:saving:0010537:310005": 1,
         "fss:saving:0010537:310006": 1,
-        "fss:saving:0010537:310030": 3,
+        "fss:saving:0010537:310030": 1,
         "fss:saving:0010537:310031": 1,
         "fss:saving:0010550:310006": 1,
         "fss:saving:0010551:310012": 1,
@@ -1841,8 +1844,8 @@
         "fss:saving:0010562:310003": 1,
         "fss:saving:0010562:310004": 1,
         "fss:saving:0010568:310001": 1,
-        "fss:saving:0010569:310005": 2,
-        "fss:saving:0010569:310006": 2,
+        "fss:saving:0010569:310005": 1,
+        "fss:saving:0010569:310006": 1,
         "fss:saving:0010572:310009": 1,
         "fss:saving:0010572:310010": 1,
         "fss:saving:0010574:310004": 1,
@@ -1851,7 +1854,7 @@
         "fss:saving:0010575:JH0002D": 1,
         "fss:saving:0010576:240001": 1,
         "fss:saving:0010927:010200100070": 1,
-        "fss:saving:0010927:010200100104": 1,
+        "fss:saving:0010927:010200100104": 3,
         "fss:saving:0011551:310001": 1,
         "fss:saving:0011551:310013": 1,
         "fss:saving:0011551:310021": 1,
@@ -1870,13 +1873,12 @@
         "fss:saving:0013166:310001": 1,
         "fss:saving:0013166:310002": 1,
         "fss:saving:0013175:10-047-1360-0002": 1,
-        "fss:saving:0013175:10-047-1365-0001": 1,
         "fss:saving:0013308:JTCSB310010": 1,
         "fss:saving:0013308:JTCSB310026": 1,
         "fss:saving:0013313:31000": 1,
         "fss:saving:0013313:31010": 1,
         "fss:saving:0013313:31110": 1,
-        "fss:saving:0013313:31115": 2,
+        "fss:saving:0013313:31115": 1,
         "fss:saving:0013350:1130311001": 1,
         "fss:saving:0013350:1130312001": 1,
         "fss:saving:0013350:1130313002": 1,
@@ -1890,8 +1892,7 @@
         "fss:saving:0015130:10-01-30-355-0005": 1,
         "fss:saving:0015130:10-01-30-355-0009": 1,
         "fss:saving:0017801:1001303001003": 1,
-        "fss:saving:0017801:1001303001004": 1,
-        "fss:saving:0010388:310024": 2
+        "fss:saving:0017801:1001303001004": 1
       },
       "expected_rate_option_ids": {
         "fss:saving:0010537:310001": [
@@ -1902,18 +1903,19 @@
         ],
         "fss:saving:0010537:310030": [
           "fss:saving:0010537:310030:202610:S:6:S"
+        ],
+        "fss:saving:0010927:010200100104": [
+          "fss:saving:0010927:010200100104:202610:S:6:F"
         ]
       },
       "reference_rate_option_ids": [
-        "fss:saving:0010537:310001:202610:S:6:S",
-        "fss:saving:0010537:310005:202610:S:6:S",
-        "fss:saving:0010537:310030:202610:S:6:S"
+        "fss:saving:0010927:010200100104:202610:S:6:F"
       ]
     },
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -1935,7 +1937,8 @@
       "profile_negated_tags": null,
       "age_assumed": false,
       "bank_only": false,
-      "data_basis_revision": "[데이터 기준 보정 2026-12-18] Fi 시드머니 적금은 공시 원문에 \"가입플랜별 가입기간 및 가입금액이 상이\"만 있고 6개월 플랜 금액(월 17만 원)은 공시 데이터에 없다. 제외 대상에서 빼고, 월 납입액 가능 여부 확인이 필요한 조건부 후보(needs_check)로 둔다."
+      "data_basis_revision": "[데이터 기준 보정 2026-12-18] Fi 시드머니 적금은 공시 원문에 \"가입플랜별 가입기간 및 가입금액이 상이\"만 있고 6개월 플랜 금액(월 17만 원)은 공시 데이터에 없다. 제외 대상에서 빼고, 월 납입액 가능 여부 확인이 필요한 조건부 후보(needs_check)로 둔다.",
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {
@@ -1975,23 +1978,24 @@
         "fss:saving:0013909:53",
         "fss:saving:0014674:01012000200000000003",
         "fss:saving:0014674:01012000200000000005",
-        "fss:saving:0014674:01012000200000000006",
         "fss:saving:0014674:01012000210000000000",
         "fss:saving:0014807:10141109800021",
         "fss:saving:0014807:10141114300011",
         "fss:saving:0014807:10141114700041",
         "fss:saving:0015130:10-01-30-355-0002",
-        "fss:saving:0015130:10-01-30-355-0007",
         "fss:saving:0015130:10-01-30-355-0009",
         "fss:saving:0017801:1001303001004",
         "fss:saving:0017801:1001303001005"
       ],
       "optimal_ids": [
-        "fss:saving:0010030:03700"
+        "fss:saving:0013175:10-047-1365-0001"
       ],
       "expected_status": "completed",
       "eligibility_status": {
-        "fss:saving:0010030:03700": "eligible"
+        "fss:saving:0010030:03700": "eligible",
+        "fss:saving:0014674:01012000200000000006": "ineligible",
+        "fss:saving:0015130:10-01-30-355-0007": "ineligible",
+        "fss:saving:0013175:10-047-1365-0001": "eligible"
       },
       "relevance_grades": {
         "fss:saving:0010001:WR0001F": 1,
@@ -2013,10 +2017,10 @@
         "fss:saving:0010026:01211210121": 1,
         "fss:saving:0010026:01211210122": 1,
         "fss:saving:0010026:01211210129": 1,
-        "fss:saving:0010030:03700": 3,
+        "fss:saving:0010030:03700": 1,
         "fss:saving:0010927:010200100084": 1,
         "fss:saving:0011625:230-0119-85": 1,
-        "fss:saving:0013175:10-047-1365-0001": 1,
+        "fss:saving:0013175:10-047-1365-0001": 3,
         "fss:saving:0013175:10-047-1381-0001": 1,
         "fss:saving:0013175:10-047-1387-0001": 1,
         "fss:saving:0013175:10-059-1264-0001": 1,
@@ -2024,30 +2028,35 @@
         "fss:saving:0013909:53": 1,
         "fss:saving:0014674:01012000200000000003": 1,
         "fss:saving:0014674:01012000200000000005": 1,
-        "fss:saving:0014674:01012000200000000006": 1,
         "fss:saving:0014674:01012000210000000000": 1,
         "fss:saving:0014807:10141109800021": 1,
         "fss:saving:0014807:10141114300011": 1,
         "fss:saving:0014807:10141114700041": 1,
-        "fss:saving:0015130:10-01-30-355-0002": 2,
-        "fss:saving:0015130:10-01-30-355-0007": 1,
-        "fss:saving:0015130:10-01-30-355-0009": 1,
+        "fss:saving:0015130:10-01-30-355-0002": 1,
+        "fss:saving:0015130:10-01-30-355-0009": 2,
         "fss:saving:0017801:1001303001004": 1,
-        "fss:saving:0017801:1001303001005": 1
+        "fss:saving:0017801:1001303001005": 2
       },
       "expected_rate_option_ids": {
         "fss:saving:0010030:03700": [
           "fss:saving:0010030:03700:202610:S:12:F"
+        ],
+        "fss:saving:0013175:10-047-1365-0001": [
+          "fss:saving:0013175:10-047-1365-0001:202610:M:12:F"
         ]
       },
       "reference_rate_option_ids": [
-        "fss:saving:0010030:03700:202610:S:12:F"
+        "fss:saving:0013175:10-047-1365-0001:202610:M:12:F"
+      ],
+      "excluded_ids": [
+        "fss:saving:0014674:01012000200000000006",
+        "fss:saving:0015130:10-01-30-355-0007"
       ]
     },
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -2070,7 +2079,8 @@
       ],
       "profile_negated_tags": null,
       "age_assumed": false,
-      "bank_only": true
+      "bank_only": true,
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {
@@ -2086,18 +2096,18 @@
         "fss:saving:0014807:10141109800021"
       ],
       "optimal_ids": [
-        "fss:saving:0013909:52",
-        "fss:saving:0013175:10-059-1264-0001"
+        "fss:saving:0013175:10-047-1365-0001"
       ],
       "expected_status": "completed",
       "eligibility_status": {
         "fss:saving:0013909:52": "eligible",
-        "fss:saving:0013175:10-059-1264-0001": "eligible"
+        "fss:saving:0013175:10-059-1264-0001": "eligible",
+        "fss:saving:0013175:10-047-1365-0001": "eligible"
       },
       "relevance_grades": {
-        "fss:saving:0013175:10-047-1365-0001": 2,
-        "fss:saving:0013175:10-059-1264-0001": 3,
-        "fss:saving:0013909:52": 3,
+        "fss:saving:0013175:10-047-1365-0001": 3,
+        "fss:saving:0013175:10-059-1264-0001": 1,
+        "fss:saving:0013909:52": 2,
         "fss:saving:0014807:10141109800021": 1
       },
       "expected_rate_option_ids": {
@@ -2106,17 +2116,19 @@
         ],
         "fss:saving:0013175:10-059-1264-0001": [
           "fss:saving:0013175:10-059-1264-0001:202610:M:24:F"
+        ],
+        "fss:saving:0013175:10-047-1365-0001": [
+          "fss:saving:0013175:10-047-1365-0001:202610:M:24:F"
         ]
       },
       "reference_rate_option_ids": [
-        "fss:saving:0013909:52:202610:M:24:F",
-        "fss:saving:0013175:10-059-1264-0001:202610:M:24:F"
+        "fss:saving:0013175:10-047-1365-0001:202610:M:24:F"
       ]
     },
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -2137,7 +2149,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": false,
-      "bank_only": true
+      "bank_only": true,
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {
@@ -2418,11 +2431,12 @@
         "fss:saving:0014807:10140114700041"
       ],
       "optimal_ids": [
-        "fss:saving:0010489:310012"
+        "fss:saving:0011551:310024"
       ],
       "expected_status": "completed",
       "eligibility_status": {
-        "fss:saving:0010345:HK00103": "needs_check"
+        "fss:saving:0010345:HK00103": "needs_check",
+        "fss:saving:0011551:310024": "eligible"
       },
       "relevance_grades": {
         "fss:saving:0010001:WR0001F": 1,
@@ -2521,7 +2535,7 @@
         "fss:saving:0010438:310009": 1,
         "fss:saving:0010438:310010": 1,
         "fss:saving:0010439:310008": 1,
-        "fss:saving:0010439:310012": 2,
+        "fss:saving:0010439:310012": 1,
         "fss:saving:0010448:31-0001": 1,
         "fss:saving:0010448:31-0002": 1,
         "fss:saving:0010448:31-0003": 1,
@@ -2580,8 +2594,8 @@
         "fss:saving:0010488:310034": 1,
         "fss:saving:0010489:310008": 1,
         "fss:saving:0010489:310010": 1,
-        "fss:saving:0010489:310011": 2,
-        "fss:saving:0010489:310012": 3,
+        "fss:saving:0010489:310011": 1,
+        "fss:saving:0010489:310012": 1,
         "fss:saving:0010492:31-0004": 1,
         "fss:saving:0010492:31-0005": 1,
         "fss:saving:0010492:31-0006": 1,
@@ -2647,8 +2661,8 @@
         "fss:saving:0011551:310001": 1,
         "fss:saving:0011551:310013": 1,
         "fss:saving:0011551:310020": 1,
-        "fss:saving:0011551:310023": 1,
-        "fss:saving:0011551:310024": 1,
+        "fss:saving:0011551:310023": 2,
+        "fss:saving:0011551:310024": 3,
         "fss:saving:0011767:310010": 1,
         "fss:saving:0012120:310001": 1,
         "fss:saving:0012120:310008": 1,
@@ -2698,16 +2712,19 @@
       "expected_rate_option_ids": {
         "fss:saving:0010489:310012": [
           "fss:saving:0010489:310012:202610:S:12:S"
+        ],
+        "fss:saving:0011551:310024": [
+          "fss:saving:0011551:310024:202610:S:12:S"
         ]
       },
       "reference_rate_option_ids": [
-        "fss:saving:0010489:310012:202610:S:12:S"
+        "fss:saving:0011551:310024:202610:S:12:S"
       ]
     },
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -2728,7 +2745,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": false,
-      "bank_only": false
+      "bank_only": false,
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {
@@ -4504,7 +4522,6 @@
         "fss:saving:0010017:01020400510001",
         "fss:saving:0010017:01020400530001",
         "fss:saving:0010019:TD11330029000",
-        "fss:saving:0010020:220002501",
         "fss:saving:0010022:10-01-30-031-0018-0000",
         "fss:saving:0010022:10-01-30-031-0036",
         "fss:saving:0010024:21000111",
@@ -4518,14 +4535,12 @@
         "fss:saving:0010927:010200100070",
         "fss:saving:0010927:010200100084",
         "fss:saving:0011625:230-0119-85",
-        "fss:saving:0013175:10-047-1365-0001",
         "fss:saving:0013175:10-047-1381-0001",
         "fss:saving:0013175:10-047-1387-0001",
         "fss:saving:0013175:10-059-1264-0001",
         "fss:saving:0013909:52",
         "fss:saving:0013909:53",
         "fss:saving:0014674:01012000200000000003",
-        "fss:saving:0014674:01012000200000000006",
         "fss:saving:0014674:01012000210000000000",
         "fss:saving:0014807:10140114300011",
         "fss:saving:0014807:10141109800021",
@@ -4534,11 +4549,15 @@
         "fss:saving:0017801:1001303001004"
       ],
       "optimal_ids": [
-        "fss:saving:0010030:03700"
+        "fss:saving:0010024:21001199"
       ],
       "expected_status": "completed",
       "eligibility_status": {
-        "fss:saving:0010030:03700": "eligible"
+        "fss:saving:0010030:03700": "eligible",
+        "fss:saving:0014674:01012000200000000006": "ineligible",
+        "fss:saving:0013175:10-047-1365-0001": "ineligible",
+        "fss:saving:0010020:220002501": "ineligible",
+        "fss:saving:0010024:21001199": "eligible"
       },
       "relevance_grades": {
         "fss:saving:0010001:WR0001F": 1,
@@ -4546,28 +4565,25 @@
         "fss:saving:0010017:01020400510001": 1,
         "fss:saving:0010017:01020400530001": 1,
         "fss:saving:0010019:TD11330029000": 1,
-        "fss:saving:0010020:220002501": 1,
         "fss:saving:0010022:10-01-30-031-0018-0000": 1,
         "fss:saving:0010022:10-01-30-031-0036": 1,
         "fss:saving:0010024:21000111": 1,
         "fss:saving:0010024:21001116": 1,
-        "fss:saving:0010024:21001199": 1,
+        "fss:saving:0010024:21001199": 3,
         "fss:saving:0010024:21001236": 1,
         "fss:saving:0010026:01211210129": 1,
-        "fss:saving:0010030:03101": 2,
-        "fss:saving:0010030:03700": 3,
+        "fss:saving:0010030:03101": 1,
+        "fss:saving:0010030:03700": 1,
         "fss:saving:0010927:010200100051": 1,
         "fss:saving:0010927:010200100070": 1,
         "fss:saving:0010927:010200100084": 1,
-        "fss:saving:0011625:230-0119-85": 1,
-        "fss:saving:0013175:10-047-1365-0001": 1,
+        "fss:saving:0011625:230-0119-85": 2,
         "fss:saving:0013175:10-047-1381-0001": 1,
         "fss:saving:0013175:10-047-1387-0001": 1,
         "fss:saving:0013175:10-059-1264-0001": 1,
         "fss:saving:0013909:52": 1,
         "fss:saving:0013909:53": 1,
         "fss:saving:0014674:01012000200000000003": 1,
-        "fss:saving:0014674:01012000200000000006": 1,
         "fss:saving:0014674:01012000210000000000": 1,
         "fss:saving:0014807:10140114300011": 1,
         "fss:saving:0014807:10141109800021": 1,
@@ -4578,16 +4594,24 @@
       "expected_rate_option_ids": {
         "fss:saving:0010030:03700": [
           "fss:saving:0010030:03700:202610:S:24:F"
+        ],
+        "fss:saving:0010024:21001199": [
+          "fss:saving:0010024:21001199:202610:S:24:F"
         ]
       },
       "reference_rate_option_ids": [
-        "fss:saving:0010030:03700:202610:S:24:F"
+        "fss:saving:0010024:21001199:202610:S:24:F"
+      ],
+      "excluded_ids": [
+        "fss:saving:0010020:220002501",
+        "fss:saving:0013175:10-047-1365-0001",
+        "fss:saving:0014674:01012000200000000006"
       ]
     },
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -4608,7 +4632,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": false,
-      "bank_only": true
+      "bank_only": true,
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {
@@ -5101,13 +5126,11 @@
         "fss:saving:0013350:1130312001",
         "fss:saving:0013350:1130313002",
         "fss:saving:0013350:1130315009",
-        "fss:saving:0013350:1130315011",
         "fss:saving:0013351:310001",
         "fss:saving:0013351:310030",
         "fss:saving:0013909:52",
         "fss:saving:0013909:53",
         "fss:saving:0014674:01012000200000000003",
-        "fss:saving:0014674:01012000200000000006",
         "fss:saving:0014674:01012000210000000000",
         "fss:saving:0014807:10140114300011",
         "fss:saving:0014807:10141109800021",
@@ -5116,10 +5139,14 @@
         "fss:saving:0017801:1001303001004"
       ],
       "optimal_ids": [
-        "fss:saving:0010489:310012"
+        "fss:saving:0013175:10-047-1365-0001"
       ],
       "expected_status": "completed",
-      "eligibility_status": {},
+      "eligibility_status": {
+        "fss:saving:0014674:01012000200000000006": "ineligible",
+        "fss:saving:0013350:1130315011": "ineligible",
+        "fss:saving:0013175:10-047-1365-0001": "eligible"
+      },
       "relevance_grades": {
         "fss:saving:0010001:WR0001F": 1,
         "fss:saving:0010002:00266451": 1,
@@ -5176,7 +5203,7 @@
         "fss:saving:0010389:31-1": 1,
         "fss:saving:0010390:310008": 1,
         "fss:saving:0010390:310009": 1,
-        "fss:saving:0010390:310022": 1,
+        "fss:saving:0010390:310022": 2,
         "fss:saving:0010390:310023": 1,
         "fss:saving:0010390:310025": 1,
         "fss:saving:0010391:KJ0001B": 1,
@@ -5197,8 +5224,8 @@
         "fss:saving:0010421:KH3102": 1,
         "fss:saving:0010421:KH3103": 1,
         "fss:saving:0010421:KH3104": 1,
-        "fss:saving:0010426:310006": 2,
-        "fss:saving:0010426:310007": 2,
+        "fss:saving:0010426:310006": 1,
+        "fss:saving:0010426:310007": 1,
         "fss:saving:0010430:310035": 1,
         "fss:saving:0010430:310036": 1,
         "fss:saving:0010430:310037": 1,
@@ -5211,7 +5238,7 @@
         "fss:saving:0010438:310009": 1,
         "fss:saving:0010438:310010": 1,
         "fss:saving:0010439:310008": 1,
-        "fss:saving:0010439:310012": 1,
+        "fss:saving:0010439:310012": 2,
         "fss:saving:0010448:31-0001": 1,
         "fss:saving:0010448:31-0002": 1,
         "fss:saving:0010448:31-0003": 1,
@@ -5228,7 +5255,7 @@
         "fss:saving:0010456:310010": 1,
         "fss:saving:0010456:310011": 1,
         "fss:saving:0010456:310012": 1,
-        "fss:saving:0010456:310014": 2,
+        "fss:saving:0010456:310014": 1,
         "fss:saving:0010457:310006": 1,
         "fss:saving:0010457:310007": 1,
         "fss:saving:0010457:310009": 1,
@@ -5265,7 +5292,7 @@
         "fss:saving:0010488:310034": 1,
         "fss:saving:0010489:310008": 1,
         "fss:saving:0010489:310010": 1,
-        "fss:saving:0010489:310012": 3,
+        "fss:saving:0010489:310012": 1,
         "fss:saving:0010492:31-0004": 1,
         "fss:saving:0010492:31-0005": 1,
         "fss:saving:0010492:31-0006": 1,
@@ -5295,11 +5322,11 @@
         "fss:saving:0010534:WR0001B": 1,
         "fss:saving:0010534:WR0001K": 1,
         "fss:saving:0010534:WR0001N": 1,
-        "fss:saving:0010537:310001": 2,
+        "fss:saving:0010537:310001": 1,
         "fss:saving:0010537:310003": 1,
-        "fss:saving:0010537:310005": 2,
+        "fss:saving:0010537:310005": 1,
         "fss:saving:0010537:310006": 1,
-        "fss:saving:0010537:310030": 2,
+        "fss:saving:0010537:310030": 1,
         "fss:saving:0010537:310031": 1,
         "fss:saving:0010550:310006": 1,
         "fss:saving:0010551:310012": 1,
@@ -5362,7 +5389,7 @@
         "fss:saving:0013166:240010": 1,
         "fss:saving:0013166:310001": 1,
         "fss:saving:0013166:310002": 1,
-        "fss:saving:0013175:10-047-1365-0001": 1,
+        "fss:saving:0013175:10-047-1365-0001": 3,
         "fss:saving:0013175:10-047-1381-0001": 1,
         "fss:saving:0013175:10-047-1387-0001": 1,
         "fss:saving:0013175:10-059-1264-0001": 1,
@@ -5379,13 +5406,11 @@
         "fss:saving:0013350:1130312001": 1,
         "fss:saving:0013350:1130313002": 1,
         "fss:saving:0013350:1130315009": 1,
-        "fss:saving:0013350:1130315011": 1,
         "fss:saving:0013351:310001": 1,
         "fss:saving:0013351:310030": 1,
         "fss:saving:0013909:52": 1,
         "fss:saving:0013909:53": 1,
         "fss:saving:0014674:01012000200000000003": 1,
-        "fss:saving:0014674:01012000200000000006": 1,
         "fss:saving:0014674:01012000210000000000": 1,
         "fss:saving:0014807:10140114300011": 1,
         "fss:saving:0014807:10141109800021": 1,
@@ -5396,16 +5421,23 @@
       "expected_rate_option_ids": {
         "fss:saving:0010489:310012": [
           "fss:saving:0010489:310012:202610:S:24:S"
+        ],
+        "fss:saving:0013175:10-047-1365-0001": [
+          "fss:saving:0013175:10-047-1365-0001:202610:M:24:F"
         ]
       },
       "reference_rate_option_ids": [
-        "fss:saving:0010489:310012:202610:S:24:S"
+        "fss:saving:0013175:10-047-1365-0001:202610:M:24:F"
+      ],
+      "excluded_ids": [
+        "fss:saving:0013350:1130315011",
+        "fss:saving:0014674:01012000200000000006"
       ]
     },
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -5426,7 +5458,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": false,
-      "bank_only": false
+      "bank_only": false,
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {
@@ -7850,16 +7883,15 @@
         "fss:saving:0017801:1001303001004"
       ],
       "optimal_ids": [
-        "fss:saving:0010537:310001",
-        "fss:saving:0010537:310005",
-        "fss:saving:0010537:310030"
+        "fss:saving:0010345:HK00104"
       ],
       "expected_status": "completed",
       "eligibility_status": {
         "fss:saving:0010509:240019": "needs_check",
         "fss:saving:0010569:310005": "needs_check",
         "fss:saving:0010569:310006": "needs_check",
-        "fss:saving:0013313:31115": "needs_check"
+        "fss:saving:0013313:31115": "needs_check",
+        "fss:saving:0010345:HK00104": "eligible"
       },
       "relevance_grades": {
         "fss:saving:0010002:00266451": 1,
@@ -7878,7 +7910,7 @@
         "fss:saving:0010030:03101": 1,
         "fss:saving:0010030:03700": 1,
         "fss:saving:0010345:HK00002": 1,
-        "fss:saving:0010345:HK00104": 1,
+        "fss:saving:0010345:HK00104": 3,
         "fss:saving:0010346:31000": 1,
         "fss:saving:0010349:310000": 1,
         "fss:saving:0010349:310007": 1,
@@ -7899,14 +7931,14 @@
         "fss:saving:0010366:024310001": 1,
         "fss:saving:0010366:024312001": 1,
         "fss:saving:0010370:310000": 1,
-        "fss:saving:0010370:310035": 1,
+        "fss:saving:0010370:310035": 2,
         "fss:saving:0010370:380008": 1,
         "fss:saving:0010378:310001": 1,
         "fss:saving:0010378:310004": 1,
         "fss:saving:0010378:310009": 1,
         "fss:saving:0010388:310018": 1,
         "fss:saving:0010388:310019": 1,
-        "fss:saving:0010388:310024": 2,
+        "fss:saving:0010388:310024": 1,
         "fss:saving:0010390:310008": 1,
         "fss:saving:0010390:310009": 1,
         "fss:saving:0010390:310017": 1,
@@ -7989,7 +8021,7 @@
         "fss:saving:0010508:02011": 1,
         "fss:saving:0010508:02012": 1,
         "fss:saving:0010508:02070": 1,
-        "fss:saving:0010509:240019": 2,
+        "fss:saving:0010509:240019": 1,
         "fss:saving:0010510:310001": 1,
         "fss:saving:0010510:310010": 1,
         "fss:saving:0010510:310011": 1,
@@ -8008,11 +8040,11 @@
         "fss:saving:0010534:WR0001B": 1,
         "fss:saving:0010534:WR0001K": 1,
         "fss:saving:0010534:WR0001N": 1,
-        "fss:saving:0010537:310001": 3,
+        "fss:saving:0010537:310001": 1,
         "fss:saving:0010537:310003": 1,
-        "fss:saving:0010537:310005": 3,
+        "fss:saving:0010537:310005": 1,
         "fss:saving:0010537:310006": 1,
-        "fss:saving:0010537:310030": 3,
+        "fss:saving:0010537:310030": 1,
         "fss:saving:0010537:310031": 1,
         "fss:saving:0010550:310006": 1,
         "fss:saving:0010551:310012": 1,
@@ -8027,8 +8059,8 @@
         "fss:saving:0010562:310003": 1,
         "fss:saving:0010562:310004": 1,
         "fss:saving:0010568:310001": 1,
-        "fss:saving:0010569:310005": 2,
-        "fss:saving:0010569:310006": 2,
+        "fss:saving:0010569:310005": 1,
+        "fss:saving:0010569:310006": 1,
         "fss:saving:0010572:310009": 1,
         "fss:saving:0010572:310010": 1,
         "fss:saving:0010574:310004": 1,
@@ -8062,7 +8094,7 @@
         "fss:saving:0013313:31000": 1,
         "fss:saving:0013313:31010": 1,
         "fss:saving:0013313:31110": 1,
-        "fss:saving:0013313:31115": 2,
+        "fss:saving:0013313:31115": 1,
         "fss:saving:0013350:1130311001": 1,
         "fss:saving:0013350:1130312001": 1,
         "fss:saving:0013350:1130313002": 1,
@@ -8087,18 +8119,19 @@
         ],
         "fss:saving:0010537:310030": [
           "fss:saving:0010537:310030:202610:S:6:S"
+        ],
+        "fss:saving:0010345:HK00104": [
+          "fss:saving:0010345:HK00104:202610:S:6:F"
         ]
       },
       "reference_rate_option_ids": [
-        "fss:saving:0010537:310001:202610:S:6:S",
-        "fss:saving:0010537:310005:202610:S:6:S",
-        "fss:saving:0010537:310030:202610:S:6:S"
+        "fss:saving:0010345:HK00104:202610:S:6:F"
       ]
     },
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -8119,7 +8152,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": true,
-      "bank_only": false
+      "bank_only": false,
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {
@@ -8445,18 +8479,19 @@
         "fss:deposit:0017801:1001202002014"
       ],
       "optimal_ids": [
-        "fss:deposit:0010022:10-01-20-024-0046-0000",
-        "fss:deposit:0010022:10-01-20-024-0068-0000"
+        "fss:deposit:0010002:00320342"
       ],
       "expected_status": "completed",
-      "eligibility_status": {},
+      "eligibility_status": {
+        "fss:deposit:0010002:00320342": "eligible"
+      },
       "relevance_grades": {
         "fss:deposit:0010001:WR0001B": 1,
-        "fss:deposit:0010002:00320342": 2,
+        "fss:deposit:0010002:00320342": 3,
         "fss:deposit:0010016:10511008001166004": 1,
         "fss:deposit:0010016:10511008001278000": 1,
         "fss:deposit:0010017:01030500510002": 1,
-        "fss:deposit:0010017:01030500560002": 1,
+        "fss:deposit:0010017:01030500560002": 2,
         "fss:deposit:0010017:01030500600002": 1,
         "fss:deposit:0010019:TD11300027000": 1,
         "fss:deposit:0010019:TD11300031000": 1,
@@ -8464,12 +8499,12 @@
         "fss:deposit:0010020:101272000006": 1,
         "fss:deposit:0010020:101272000057": 1,
         "fss:deposit:0010020:101272000058": 1,
-        "fss:deposit:0010022:10-01-20-024-0046-0000": 3,
-        "fss:deposit:0010022:10-01-20-024-0059-0000": 1,
+        "fss:deposit:0010022:10-01-20-024-0046-0000": 1,
+        "fss:deposit:0010022:10-01-20-024-0059-0000": 2,
         "fss:deposit:0010022:10-01-20-024-0063-0000": 1,
-        "fss:deposit:0010022:10-01-20-024-0068-0000": 3,
+        "fss:deposit:0010022:10-01-20-024-0068-0000": 1,
         "fss:deposit:0010024:21001115": 1,
-        "fss:deposit:0010024:21001280": 1,
+        "fss:deposit:0010024:21001280": 2,
         "fss:deposit:0010024:21001285": 1,
         "fss:deposit:0010026:01211310121": 1,
         "fss:deposit:0010026:01211310130": 1,
@@ -8498,17 +8533,19 @@
         ],
         "fss:deposit:0010022:10-01-20-024-0068-0000": [
           "fss:deposit:0010022:10-01-20-024-0068-0000:202610:S:12"
+        ],
+        "fss:deposit:0010002:00320342": [
+          "fss:deposit:0010002:00320342:202610:S:12"
         ]
       },
       "reference_rate_option_ids": [
-        "fss:deposit:0010022:10-01-20-024-0046-0000:202610:S:12",
-        "fss:deposit:0010022:10-01-20-024-0068-0000:202610:S:12"
+        "fss:deposit:0010002:00320342:202610:S:12"
       ]
     },
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -8529,7 +8566,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": false,
-      "bank_only": true
+      "bank_only": true,
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {
@@ -9133,7 +9171,7 @@
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -9154,7 +9192,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": false,
-      "bank_only": false
+      "bank_only": false,
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {
@@ -9336,7 +9375,7 @@
         "fss:deposit:0010359:240033": 1,
         "fss:deposit:0010363:240045": 1,
         "fss:deposit:0010366:024242001": 1,
-        "fss:deposit:0010370:250033": 1,
+        "fss:deposit:0010370:250033": 2,
         "fss:deposit:0010378:240010": 1,
         "fss:deposit:0010388:240044": 1,
         "fss:deposit:0010388:240046": 1,
@@ -9458,7 +9497,7 @@
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -9479,7 +9518,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": false,
-      "bank_only": false
+      "bank_only": false,
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {
@@ -9706,10 +9746,14 @@
         "fss:deposit:0013351:240099"
       ],
       "optimal_ids": [
-        "fss:deposit:0010551:240001"
+        "fss:deposit:0010388:240065",
+        "fss:deposit:0010388:240066"
       ],
       "expected_status": "completed",
-      "eligibility_status": {},
+      "eligibility_status": {
+        "fss:deposit:0010388:240065": "eligible",
+        "fss:deposit:0010388:240066": "eligible"
+      },
       "relevance_grades": {
         "fss:deposit:0010019:TD11300027000": 1,
         "fss:deposit:0010345:HK00001": 1,
@@ -9745,8 +9789,8 @@
         "fss:deposit:0010378:240010": 1,
         "fss:deposit:0010388:240044": 1,
         "fss:deposit:0010388:240046": 1,
-        "fss:deposit:0010388:240065": 1,
-        "fss:deposit:0010388:240066": 1,
+        "fss:deposit:0010388:240065": 3,
+        "fss:deposit:0010388:240066": 3,
         "fss:deposit:0010388:240075": 1,
         "fss:deposit:0010388:240076": 1,
         "fss:deposit:0010389:24": 1,
@@ -9864,7 +9908,7 @@
         "fss:deposit:0010537:240081": 1,
         "fss:deposit:0010550:240009": 1,
         "fss:deposit:0010550:240013": 1,
-        "fss:deposit:0010551:240001": 3,
+        "fss:deposit:0010551:240001": 2,
         "fss:deposit:0010551:240007": 1,
         "fss:deposit:0010551:240010": 1,
         "fss:deposit:0010553:240004": 1,
@@ -9922,7 +9966,7 @@
         "fss:deposit:0013350:1120241001": 1,
         "fss:deposit:0013350:1120242001": 1,
         "fss:deposit:0013350:1120243002": 1,
-        "fss:deposit:0013351:240070": 1,
+        "fss:deposit:0013351:240070": 2,
         "fss:deposit:0013351:240071": 2,
         "fss:deposit:0013351:240097": 1,
         "fss:deposit:0013351:240099": 1
@@ -9930,16 +9974,23 @@
       "expected_rate_option_ids": {
         "fss:deposit:0010551:240001": [
           "fss:deposit:0010551:240001:202610:M:24"
+        ],
+        "fss:deposit:0010388:240065": [
+          "fss:deposit:0010388:240065:202610:M:24"
+        ],
+        "fss:deposit:0010388:240066": [
+          "fss:deposit:0010388:240066:202610:M:24"
         ]
       },
       "reference_rate_option_ids": [
-        "fss:deposit:0010551:240001:202610:M:24"
+        "fss:deposit:0010388:240065:202610:M:24",
+        "fss:deposit:0010388:240066:202610:M:24"
       ]
     },
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -9960,7 +10011,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": false,
-      "bank_only": false
+      "bank_only": false,
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {
@@ -10341,7 +10393,7 @@
         "fss:deposit:0013350:1120242003": 1,
         "fss:deposit:0013350:1120243002": 1,
         "fss:deposit:0013350:1120243003": 1,
-        "fss:deposit:0013351:240070": 1,
+        "fss:deposit:0013351:240070": 2,
         "fss:deposit:0013351:240071": 2,
         "fss:deposit:0013351:240097": 1,
         "fss:deposit:0013351:240099": 1,
@@ -10362,7 +10414,7 @@
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -10383,7 +10435,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": false,
-      "bank_only": false
+      "bank_only": false,
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {
@@ -11120,7 +11173,7 @@
         "fss:deposit:0013909:4": 1,
         "fss:deposit:0014674:01013000100000000026": 3,
         "fss:deposit:0014674:01013000110000000001": 1,
-        "fss:deposit:0014807:10120114300011": 1,
+        "fss:deposit:0014807:10120114300011": 2,
         "fss:deposit:0014807:10120114700011": 2,
         "fss:deposit:0014807:10120116100011": 1,
         "fss:deposit:0015130:10-01-20-388-0002": 1,
@@ -11139,7 +11192,7 @@
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -11160,7 +11213,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": false,
-      "bank_only": false
+      "bank_only": false,
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {
@@ -11764,7 +11818,7 @@
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -11785,7 +11839,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": false,
-      "bank_only": false
+      "bank_only": false,
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {
@@ -12806,10 +12861,14 @@
         "fss:deposit:0017801:1001202002014"
       ],
       "optimal_ids": [
-        "fss:deposit:0010551:240001"
+        "fss:deposit:0010388:240065",
+        "fss:deposit:0010388:240066"
       ],
       "expected_status": "completed",
-      "eligibility_status": {},
+      "eligibility_status": {
+        "fss:deposit:0010388:240065": "eligible",
+        "fss:deposit:0010388:240066": "eligible"
+      },
       "relevance_grades": {
         "fss:deposit:0010001:WR0001B": 1,
         "fss:deposit:0010016:10511008001278000": 1,
@@ -12858,8 +12917,8 @@
         "fss:deposit:0010378:240010": 1,
         "fss:deposit:0010388:240044": 1,
         "fss:deposit:0010388:240046": 1,
-        "fss:deposit:0010388:240065": 1,
-        "fss:deposit:0010388:240066": 1,
+        "fss:deposit:0010388:240065": 3,
+        "fss:deposit:0010388:240066": 3,
         "fss:deposit:0010388:240075": 1,
         "fss:deposit:0010388:240076": 1,
         "fss:deposit:0010389:24": 1,
@@ -12977,7 +13036,7 @@
         "fss:deposit:0010537:240081": 1,
         "fss:deposit:0010550:240009": 1,
         "fss:deposit:0010550:240013": 1,
-        "fss:deposit:0010551:240001": 3,
+        "fss:deposit:0010551:240001": 2,
         "fss:deposit:0010551:240007": 1,
         "fss:deposit:0010551:240010": 1,
         "fss:deposit:0010553:240004": 1,
@@ -13039,7 +13098,7 @@
         "fss:deposit:0013350:1120241001": 1,
         "fss:deposit:0013350:1120242001": 1,
         "fss:deposit:0013350:1120243002": 1,
-        "fss:deposit:0013351:240070": 1,
+        "fss:deposit:0013351:240070": 2,
         "fss:deposit:0013351:240071": 2,
         "fss:deposit:0013351:240097": 1,
         "fss:deposit:0013351:240099": 1,
@@ -13051,16 +13110,23 @@
       "expected_rate_option_ids": {
         "fss:deposit:0010551:240001": [
           "fss:deposit:0010551:240001:202610:S:24"
+        ],
+        "fss:deposit:0010388:240065": [
+          "fss:deposit:0010388:240065:202610:M:24"
+        ],
+        "fss:deposit:0010388:240066": [
+          "fss:deposit:0010388:240066:202610:M:24"
         ]
       },
       "reference_rate_option_ids": [
-        "fss:deposit:0010551:240001:202610:S:24"
+        "fss:deposit:0010388:240065:202610:M:24",
+        "fss:deposit:0010388:240066:202610:M:24"
       ]
     },
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -13081,7 +13147,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": false,
-      "bank_only": false
+      "bank_only": false,
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {
@@ -13642,11 +13709,12 @@
         "fss:deposit:0017801:1001202002014"
       ],
       "optimal_ids": [
-        "fss:deposit:0010026:01211310121"
+        "fss:deposit:0010020:101272000057"
       ],
       "expected_status": "completed",
       "eligibility_status": {
-        "fss:deposit:0010026:01211310121": "eligible"
+        "fss:deposit:0010026:01211310121": "eligible",
+        "fss:deposit:0010020:101272000057": "eligible"
       },
       "relevance_grades": {
         "fss:deposit:0010001:WR0001B": 1,
@@ -13656,9 +13724,9 @@
         "fss:deposit:0010019:TD11300027000": 1,
         "fss:deposit:0010019:TD11300031000": 1,
         "fss:deposit:0010020:101272000006": 1,
-        "fss:deposit:0010020:101272000057": 1,
-        "fss:deposit:0010026:01211310121": 3,
-        "fss:deposit:0010026:01211310130": 2,
+        "fss:deposit:0010020:101272000057": 3,
+        "fss:deposit:0010026:01211310121": 2,
+        "fss:deposit:0010026:01211310130": 1,
         "fss:deposit:0010030:06492": 1,
         "fss:deposit:0010927:010300100335": 1,
         "fss:deposit:0011625:207-0135-12": 1,
@@ -13672,16 +13740,19 @@
       "expected_rate_option_ids": {
         "fss:deposit:0010026:01211310121": [
           "fss:deposit:0010026:01211310121:202610:S:36"
+        ],
+        "fss:deposit:0010020:101272000057": [
+          "fss:deposit:0010020:101272000057:202610:S:36"
         ]
       },
       "reference_rate_option_ids": [
-        "fss:deposit:0010026:01211310121:202610:S:36"
+        "fss:deposit:0010020:101272000057:202610:S:36"
       ]
     },
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -13702,7 +13773,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": false,
-      "bank_only": true
+      "bank_only": true,
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {
@@ -14454,7 +14526,7 @@
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -14475,7 +14547,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": true,
-      "bank_only": false
+      "bank_only": false,
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {
@@ -15227,7 +15300,7 @@
     "evaluation": {
       "top_k": 3,
       "relevance_set_complete": true,
-      "ranking_objective": "maximize_base_rate",
+      "ranking_objective": "maximize_max_rate",
       "unknown_condition_policy": "include_with_assumption"
     },
     "forbidden": [],
@@ -15248,7 +15321,8 @@
       "profile_tags": null,
       "profile_negated_tags": null,
       "age_assumed": true,
-      "bank_only": false
+      "bank_only": false,
+      "rate_ranking": "최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침"
     }
   },
   {

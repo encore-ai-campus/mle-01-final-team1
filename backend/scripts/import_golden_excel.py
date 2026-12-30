@@ -39,7 +39,37 @@ from agent_test.common.schema import read, validate_pair, write  # noqa: E402
 
 PRODUCT_TYPES = {'적금': 'savings', '예금': 'deposit', '전세대출': 'loan'}
 SORTS = {'maximize_base_rate': {'field': 'base_rate', 'direction': 'desc'},
+         'maximize_max_rate': {'field': 'max_rate', 'direction': 'desc'},
          'minimize_min_rate': {'field': 'min_rate', 'direction': 'asc'}}
+# '금리가 제일 높은/센/이자 많은' 예금·적금 문항은 우대조건을 모두 채웠을 때의 최고금리 순(같으면 기본금리 높은 순)으로
+# 채점한다(2026-12 결정, docs/agents/Financial_Product_Agent_설계안.md). 엑셀은 기본금리 순으로 검수돼 있어
+# 생성 결과를 아래 표로 고친다. 기본금리를 명시한 문항과 일반 추천 문항은 엑셀(기본금리 순) 그대로다.
+# 값: (새 1위 상품, 1위보다 최고금리가 높지만 가입 대상·월 납입 한도가 맞지 않아 뺀 상품). 1위가 None이면 엑셀 1위 그대로.
+_NH1934 = '농협은행주식회사 NH1934월복리적금'
+MAX_RATE_CASES = {
+    'P-001': (['아산저축은행 꿈나무장학적금'], []),
+    'P-002': (['신한저축은행 청포도 청년적금'], ['교보SBI저축은행 아이적금']),
+    'P-003': (['웰컴저축은행 웰뱅 라이킷(LIKIT) 적금'], []),
+    'P-004': (['애큐온저축은행 청년플랜적금'], []),
+    'P-005': (['국민은행 KB 특★한 적금'], ['애큐온저축은행 청년플랜적금', '교보SBI저축은행 아이적금', _NH1934]),
+    'P-006': ([_NH1934], ['케이뱅크 마이키즈 적금', '카카오뱅크 카카오뱅크 우리아이적금']),
+    'P-007': ([_NH1934], []),
+    'P-008': (['예가람저축은행 핑크스파이더스 V6 적금'], []),
+    'P-012': (['경남은행 BNK 위더스자유적금'], ['케이뱅크 마이키즈 적금', _NH1934, '제주은행 MZ 플랜적금']),
+    'P-014': ([_NH1934], ['케이뱅크 마이키즈 적금', '웰컴저축은행 웰컴 페이적금']),
+    'P-020': (['애큐온저축은행 청년플랜적금'], []),
+    'P-027': (['한국스탠다드차타드은행 e-그린세이브예금'], []),
+    'P-028': (None, []),
+    'P-029': (None, []),
+    'P-030': (['다올저축은행 Fi 하이브리드 정기예금 (대면)', '다올저축은행 Fi 하이브리드 정기예금 (비대면)'], []),
+    'P-031': (None, []),
+    'P-032': (None, []),
+    'P-033': (None, []),
+    'P-035': (['다올저축은행 Fi 하이브리드 정기예금 (대면)', '다올저축은행 Fi 하이브리드 정기예금 (비대면)'], []),
+    'P-037': (['제주은행 J정기예금(만기지급식)'], []),
+    'P-038': (None, []),
+    'P-039': (None, []),
+}
 # 엑셀 최종답이 서술형('…확인한 뒤 판정')이라 상품별 판정을 읽을 수 없는 확인 문항.
 # 검수된 최종답을 그대로 옮긴다: 두 문항 모두 '추가 확인 필요'(needs_check).
 MANUAL_CHECKS = {
@@ -263,14 +293,7 @@ def product_case(d, catalog, unresolved, version):
         relevant = sorted((set(values) | set(relevant)) - set(excluded))
         complete = not missing
         superset_by = len(relevant) - int(d['후보수_relevant'] or 0)
-        # 1위 정답 3점, 그다음 금리 2점, 나머지 1점(순위 지표용).
-        minimize = value_field == 'min_rate'
-        top = [values[i] for i in optimal if values.get(i) is not None]
-        cut = (max(top) if minimize else min(top)) if top else None
-        rest = sorted({v for i, v in values.items() if i in relevant and i not in optimal and v is not None
-                       and cut is not None and (v >= cut if minimize else v <= cut)}, reverse=not minimize)
-        second = rest[0] if rest else None
-        grades = {i: 3 if i in optimal else 2 if values.get(i) == second else 1 for i in relevant}
+        grades = relevance_grades(values, relevant, optimal, minimize=value_field == 'min_rate')
     elif checked and eligibility and check_resolved:
         # 확인·비교 질문은 물어본 상품만 답한다: 물어본 상품이 곧 전체 후보다.
         # 가입 불가로 판정된 상품은 추천하면 안 되므로, 전부 불가면 추천 후보가 없어야 정답이다.
@@ -297,7 +320,78 @@ def product_case(d, catalog, unresolved, version):
                        'excluded_count': d['제외수_excluded'], 'profile_tags': prof.get('tags'),
                        'profile_negated_tags': prof.get('negated_tags'), 'age_assumed': bool(prof.get('age_assumed')),
                        'bank_only': bool(cond.get('bank_only'))}}
+    if cid in MAX_RATE_CASES:
+        apply_max_rate(question, answer, catalog, unresolved)
     return question, answer
+
+
+def relevance_grades(values, relevant, optimal, minimize=False):
+    """1위 정답 3점, 그다음 금리 2점, 나머지 1점(순위 지표용)."""
+    top = [values[i] for i in optimal if values.get(i) is not None]
+    cut = (max(top) if minimize else min(top)) if top else None
+    rest = sorted({v for i, v in values.items() if i in relevant and i not in optimal and v is not None
+                   and cut is not None and (v >= cut if minimize else v <= cut)}, reverse=not minimize)
+    second = rest[0] if rest else None
+    return {i: 3 if i in optimal else 2 if values.get(i) == second else 1 for i in relevant}
+
+
+def rate_option_id(kind, rate):
+    """검색 DB의 금리 옵션 ID: 상품:공시월:금리유형:기간[:적립유형]."""
+    head = f"{rate['product_id']}:{rate['disclosure_month']}:{rate['rate_type_code']}:{rate['term_months']}"
+    return head + f":{rate['saving_type_code']}" if kind == 'savings' else head
+
+
+def _spec_condition(question, answer):
+    spec = question['input']['search_spec']
+    cond = {f['field']: f['value'] for f in spec['filters'] if f['field'] != 'join_method'}
+    cond.update({'join_channel': f['value'] for f in spec['filters'] if f['field'] == 'join_method'})
+    if answer['meta'].get('bank_only'):
+        cond['bank_only'] = True
+    return spec['product_types'][0], cond
+
+
+def apply_max_rate(question, answer, catalog, unresolved):
+    """MAX_RATE_CASES 문항을 최고금리 순 채점으로 고친다. 같은 입력에 다시 적용해도 결과가 같다."""
+    cid = question['case_id']
+    top_names, drop_names = MAX_RATE_CASES[cid]
+    kind, cond = _spec_condition(question, answer)
+    expected, evaluation = answer['expected'], answer['evaluation']
+
+    def resolve(names):
+        found = []
+        for name in names:
+            ids = catalog.product_ids(name, kind)
+            if len(ids) != 1:
+                unresolved.append({'case_id': cid, 'column': 'MAX_RATE_CASES', 'text': name,
+                                   'reason': 'not_found' if not ids else f'ambiguous:{ids}'})
+            found += ids[:1]
+        return found
+
+    question['input']['search_spec']['sort'] = [SORTS['maximize_max_rate']]
+    evaluation['ranking_objective'] = 'maximize_max_rate'
+    eligibility = expected['eligibility_status']
+    dropped = resolve(drop_names)
+    if dropped:
+        eligibility.update({i: 'ineligible' for i in dropped})
+        expected['relevant_ids'] = sorted(set(expected['relevant_ids']) - set(dropped))
+        expected['excluded_ids'] = sorted(set(expected.get('excluded_ids', [])) | set(dropped))
+    if top_names is not None:
+        top = resolve(top_names)
+        expected['optimal_ids'] = top
+        eligibility.update({i: 'eligible' for i in top})
+        options = {}
+        for i in top:
+            # 문항 조건(기간·금리유형·적립유형)에 맞는 옵션 중 최고금리, 같으면 기본금리가 가장 높은 옵션.
+            rows = [r for r in catalog.rates[kind] if r['product_id'] == i and r.get('max_rate') is not None
+                    and all(f not in cond or r.get(f) == cond[f] for f in ('term_months', 'rate_type', 'saving_type'))]
+            best = max(((r['max_rate'], r.get('base_rate') or 0) for r in rows), default=None)
+            options[i] = sorted(rate_option_id(kind, r) for r in rows
+                                if (r['max_rate'], r.get('base_rate') or 0) == best)
+        expected['expected_rate_option_ids'] = {**expected.get('expected_rate_option_ids', {}), **options}
+        expected['reference_rate_option_ids'] = [o for i in top for o in options[i]]
+    values = catalog.matching_products(kind, cond, 'max_rate')
+    expected['relevance_grades'] = relevance_grades(values, expected['relevant_ids'], expected['optimal_ids'])
+    answer['meta']['rate_ranking'] = '최고금리 순(같으면 기본금리 순), MAX_RATE_CASES로 엑셀 기본금리 순 정답을 고침'
 
 
 
