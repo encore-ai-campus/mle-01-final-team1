@@ -330,7 +330,36 @@ def candidate_maturity_call(request, candidates):
     # The stated term is checked against the option (a mismatch is a disclosure gap).
     args = {'term_months': {'ref': 'consultation.term_months.value'}} if valid_fact('term_months', known.get('term_months'), known) else {}
     call, bound = bind_maturity_candidate(request, candidates, tool, args)
-    return [{'name': tool, 'alias': 'maturity', 'arguments': call}] if bound else None
+    if not bound:
+        return None
+    calls = [{'name': tool, 'alias': 'maturity', 'arguments': call}]
+    if not _candidate_rate_bases(request) and _ranked_by_max_rate(request, candidates):
+        # 최고금리 순으로 고른 후보는 기본금리 기준과 우대조건을 모두 채웠을 때의
+        # 만기액을 함께 계산한다. 두 금리가 같으면 같은 계산이라 한 번만 한다.
+        maximum = deepcopy(call)
+        maximum['candidate_terms']['rate_basis'] = 'max_rate'
+        calls.append({'name': tool, 'alias': 'maturity_max_rate', 'arguments': maximum})
+    return calls
+
+
+def _rate_value(option, field):
+    value = _dict(option.get(field)).get('value') if isinstance(option.get(field), dict) else option.get(field)
+    return value if type(value) in (int, float) else None
+
+
+def _ranked_by_max_rate(request, candidates):
+    """The candidate was chosen by a requested max-rate order and its selected
+    option has a different (higher) disclosed max rate than its base rate."""
+    from agent.contracts.search_spec import requested_rate_sort
+    ref, entry = next(iter(candidates.items()))
+    upstream = _dict(request.get('upstream_results')).get(str(ref).split('/', 1)[0])
+    if requested_rate_sort(_dict(_dict(upstream).get('data'))) != {'field': 'max_rate', 'direction': 'desc'}:
+        return False
+    candidate = _dict(_dict(entry).get('candidate'))
+    option = next((o for o in _rows(_dict(candidate.get('key_attributes')).get('rate_options'))
+                   if isinstance(o, dict) and o.get('rate_option_id') == candidate.get('selected_rate_option_id')), None)
+    base, top = (_rate_value(option, f) for f in ('base_rate', 'max_rate')) if option else (None, None)
+    return base is not None and top is not None and top != base
 
 
 _PRODUCT_CALCULATION_TASK = re.compile(r'((?:[a-z0-9_]+__)?)product_calculation_(\d{1,2})')

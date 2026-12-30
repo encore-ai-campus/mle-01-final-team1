@@ -365,3 +365,25 @@ def spec_schema():
         'sort':arr(obj({'field':enum(PRODUCT_SORT|POLICY_SORT),'direction':enum({'asc','desc'})},['field','direction']),4),
         'review_focus':arr(s,8),'review_constraints':arr(obj({'kind':enum(REVIEW_KINDS),'value':s,'required':{'type':'boolean'}},['kind','value','required']),8),
         'requested_limit':{'type':'integer','minimum':1,'maximum':3},'retrieval':retrieval_schema()},['mode'])
+
+
+RANKABLE_RATES = frozenset(('base_rate', 'max_rate', 'min_rate', 'average_rate'))
+
+
+def requested_rate_sort(data, agent='product'):
+    """The rate a product search ranked its candidates by, only when it was requested.
+
+    The default order (no requested sort) and combined plans with different sorts
+    have no single rate basis. Returns {'field', 'direction'} or None.
+    """
+    if agent != 'product' or not isinstance(data, dict):
+        return None
+    meta = data.get('search_meta') if isinstance(data.get('search_meta'), dict) else {}
+    specs = meta.get('executed_specs') if isinstance(meta.get('executed_specs'), list) and meta.get('executed_specs') else [meta.get('executed_spec')]
+    sorts = [spec.get('sort') if isinstance(spec, dict) and isinstance(spec.get('sort'), list) else [] for spec in specs]
+    if not sorts[0] or any(s != sorts[0] for s in sorts) or not isinstance(sorts[0][0], dict):
+        return None
+    first = sorts[0][0]
+    if first.get('field') not in RANKABLE_RATES or first.get('direction') not in ('asc', 'desc'):
+        return None
+    return {'field': first['field'], 'direction': first['direction']}

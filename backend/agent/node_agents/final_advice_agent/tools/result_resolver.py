@@ -254,24 +254,9 @@ def _resolve_catalog_rate_options(resolved, payload, fact):
     return added
 
 
-RANKABLE_RATES = frozenset(('base_rate', 'max_rate', 'min_rate', 'average_rate'))
-
-
 def rank_basis(data, agent):
-    """The rate the search ranked product candidates by, only when it was requested.
-
-    The default order (no requested sort) and combined plans with different sorts
-    have no single rate basis to present.
-    """
-    meta = obj(data.get('search_meta'))
-    specs = rows(meta.get('executed_specs')) or [obj(meta.get('executed_spec'))]
-    sorts = [rows(obj(spec).get('sort')) for spec in specs]
-    if agent != 'product' or not sorts[0] or any(s != sorts[0] for s in sorts):
-        return None
-    first = obj(sorts[0][0])
-    if first.get('field') not in RANKABLE_RATES or first.get('direction') not in ('asc', 'desc'):
-        return None
-    return {'field': first['field'], 'direction': first['direction']}
+    from agent.contracts.search_spec import requested_rate_sort
+    return requested_rate_sort(data, agent)
 
 
 def _resolve_search(resolved, out, agent):
