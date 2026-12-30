@@ -224,11 +224,23 @@ def prepare_consultation_confirmation(
         raise SupervisorContractError("상담 입력 확인이 Supervisor ask_user 상태로 전환되지 않았습니다.")
 
     confirmation = _apply_profile_agent_classification(confirmation, trace)
-    capacity_path = PROFILE_DB_FIELDS[REPORTED_SAVINGS_CAPACITY]
-    for candidate in confirmation["profile_candidates"]:
-        if candidate["field"] == REPORTED_SAVINGS_CAPACITY and ports.get_profile_fields:
-            profile = ports.get_profile_fields([capacity_path])
-            candidate["expected_value"] = profile["financial_profile"][REPORTED_SAVINGS_CAPACITY]
+    if ports.get_profile_fields and confirmation["profile_candidates"]:
+        paths = [
+            candidate["db_path"]
+            for candidate in confirmation["profile_candidates"]
+            if candidate.get("db_path") in PROFILE_DB_FIELDS.values()
+        ]
+        profile = ports.get_profile_fields(paths)
+        for candidate in confirmation["profile_candidates"]:
+            path = candidate.get("db_path")
+            if path not in paths:
+                continue
+            domain, field = path.split(".", 1)
+            candidate["expected_value"] = (
+                profile.get(domain, {}).get(field)
+                if isinstance(profile, dict)
+                else None
+            )
 
     return {
         "status": "waiting_for_user",

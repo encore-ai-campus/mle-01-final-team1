@@ -39,7 +39,14 @@ from api.consultation_intake import (
     prepare_consultation_confirmation,
     save_confirmed_profile_fields,
 )
-from api.input_confirmation import build_input_confirmation
+from api import input_confirmation as _input_confirmation
+
+build_input_confirmation = _input_confirmation.build_input_confirmation
+is_profile_update_only = getattr(
+    _input_confirmation,
+    "is_profile_update_only",
+    lambda _question: False,
+)
 
 router=APIRouter(prefix='/api/chat',tags=['chat']);logger=logging.getLogger(__name__)
 INCOME_FIELDS={'monthly_net_income_krw','annual_gross_income_krw'}
@@ -291,6 +298,38 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     session.profile_consult_only = True
                 # consult_only resumes the same original question without a DB write.
 
+                if session.input_confirmation.get('profile_update_only'):
+                    answer = (
+                        '프로필 변경을 저장했습니다.'
+                        if profile_saved
+                        else '이번 입력은 프로필에 저장하지 않고 종료했습니다.'
+                    )
+                    raw_response = {
+                        **_failure_response(answer),
+                        'profile_saved': profile_saved,
+                    }
+                    result = {
+                        'consultation_id': session.consultation_id,
+                        'workflow_report': {
+                            'status': 'completed',
+                            'response': raw_response,
+                        },
+                        'final_advice': {
+                            'validation': 'passed',
+                            'advice_id': 'profile_update_' + session.consultation_id,
+                        },
+                    }
+                    envelope = response_envelope(result, budget)
+                    envelope['response']['profile_saved'] = profile_saved
+                    envelope['execution']['route'] = 'profile_update_only'
+                    session.commit(
+                        session.input_confirmation['original_question'],
+                        result,
+                        envelope['response'],
+                    )
+                    session.input_confirmation = None
+                    return envelope
+
                 # 클라이언트 메시지 대신 서버에 보관된 원래 질문 사용
                 question = mask_sensitive_input(session.input_confirmation['original_question'])
                 selected_basis = session.input_confirmation.get('_income_basis') or body.income_basis
@@ -343,8 +382,9 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     body.confirmation_action is not None,
                     bool(body.answers),
                 )
+            profile_update_only = is_profile_update_only(question)
             if (
-                body.request_profile_confirmation
+                (body.request_profile_confirmation or profile_update_only)
                 and body.confirmation_action is None
                 and body.consultation_id is None
                 and not body.clarification_reply
@@ -387,6 +427,7 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     session.input_confirmation = {
                         **confirmation,
                         'pending_input': intake.get('pending_input', []),
+                        'profile_update_only': profile_update_only,
                     }
                     if os.getenv('APP_ENV') == 'development':
                         logger.warning('Consultation intake timing: elapsed_ms=%s', budget.report()['elapsed_ms'])
