@@ -37,3 +37,21 @@ test('comparison rows use Korean names and never show an internal key',()=>{
   assert.equal(v.label('unregistered_metric_krw'),'계산 항목');
   assert.equal(v.label('푸른 적금'),'푸른 적금');
 });
+test('max-rate ranked candidate shows the preferential max rate first with the base rate', () => {
+  const opt = (base, max) => ({key_attributes:{rate_options:[{term_months:{value:18},base_rate:{value:base},...(max===null?{}:{max_rate:{value:max}})}]}})
+  assert.deepEqual(v.candidateRate({...opt(2.15, 4.7), rank_basis:{field:'max_rate',direction:'desc'}}), {main:'연 4.7%', sub:'18개월 · 우대 충족 시 · 기본 2.15%'})
+  // 기본 순서·기본금리 정렬, 두 금리가 같거나 최고금리가 없으면 기존처럼 기본금리가 앞.
+  assert.equal(v.candidateRate(opt(2.15, 4.7)).main, '연 2.15%')
+  assert.equal(v.candidateRate({...opt(2.15, 4.7), rank_basis:{field:'base_rate',direction:'desc'}}).main, '연 2.15%')
+  assert.equal(v.candidateRate({...opt(3.3, 3.3), rank_basis:{field:'max_rate',direction:'desc'}}).main, '연 3.3%')
+  assert.equal(v.candidateRate({...opt(3.3, null), rank_basis:{field:'max_rate',direction:'desc'}}).main, '연 3.3%')
+})
+test('expected amount shows base and preferential calculations as two lines, otherwise one', () => {
+  const g = (id, basis, value) => ({calc:{calculation_id:id, tool:'calculate_savings_maturity', rate_basis:basis}, metrics:[m('net_maturity_krw', value, null, id)]})
+  const lines = v.candidateAmounts([g('b', 'max_rate', 5120000), g('a', 'base_rate', 5040000)])
+  assert.deepEqual(lines.map(x => [x.basis, x.metric.value]), [['기본금리 기준', 5040000], ['우대 충족 시', 5120000]])
+  assert.deepEqual(v.candidateAmounts([g('a', 'base_rate', 5040000)]).map(x => [x.basis, x.metric.value]), [['', 5040000]])
+  assert.deepEqual(v.candidateAmounts([g('a', undefined, 700)]).map(x => x.metric.value), [700])
+  assert.equal(v.rateBasisLabel('max_rate'), '우대 충족 시')
+  assert.equal(v.rateBasisLabel('min_rate'), '')
+})

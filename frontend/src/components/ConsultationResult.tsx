@@ -4,7 +4,7 @@ import type { ChatResponse, ProductFactCard, ProductFactRateField } from '../api
 import { saveConsultationItem } from '../api/savedConsultations'
 import { useStore } from '../store'
 import { policyChecklistGroup } from './policyChecklist'
-import { obj, rows, str, texts, fmt, label, inferUnit, candidateKey, safeUrl, kindLabel, primaryMetrics, groupCalculations, linkedToCard, scenarioName, agentNames, verifiedComparisonRows, coverageReasons, conditionStatusLabel, candidateConditionHeadline, candidateSourceNames, policyCardDetails, type Obj, type CalculationGroup } from './consultationView'
+import { obj, rows, str, texts, fmt, label, inferUnit, candidateKey, safeUrl, kindLabel, primaryMetrics, groupCalculations, candidateRate, candidateAmounts, rateBasisLabel, linkedToCard, scenarioName, agentNames, verifiedComparisonRows, coverageReasons, conditionStatusLabel, candidateConditionHeadline, candidateSourceNames, policyCardDetails, type Obj, type CalculationGroup } from './consultationView'
 import { adviceNarrative, separateCalculationNotes } from './adviceNarrative'
 import './consultation-result.css'
 import { splitConditions } from '../data/conditions'
@@ -75,7 +75,7 @@ function Calculation({group,dashboard,compact=false}:{group:CalculationGroup;das
   const primary=primaryMetrics([...metrics,...derived],calc.tool)
   const detailMetrics=metrics.filter(m=>!primary.includes(m))
   const notes=separateCalculationNotes(texts(calc.assumptions),texts(calc.warnings))
-  return <section className="fp-calculation"><div className="fp-calc-head"><b>{str(calc.label)||'재무 계산'}</b><span className="xs muted">{kindLabel(calc.value_kind)}{calc.as_of?' · '+str(calc.as_of):''}</span></div>
+  return <section className="fp-calculation"><div className="fp-calc-head"><b>{str(calc.label)||'재무 계산'}{rateBasisLabel(calc.rate_basis)?' · '+rateBasisLabel(calc.rate_basis):''}</b><span className="xs muted">{kindLabel(calc.value_kind)}{calc.as_of?' · '+str(calc.as_of):''}</span></div>
     {calc.feasible===false&&<p className="fp-warning">현재 가정에서는 실행 가능한 계획이 아닙니다.</p>}
     {primary.length>0?<div className={'fp-kpis'+(compact?' fp-compact':'')}>{primary.map((m,i)=><div key={str(m.metric_id)||i}><span className="small muted">{label(m.name)} · {kindLabel(m.value_kind)}</span><strong className={i===0?'fp-kpi-main num':'fp-kpi-sub num'}>{fmt(m.value,m.unit)}</strong></div>)}</div>:metrics.length>0?<ValueRows values={metrics}/>:null}
     {!compact&&series.map((s,i)=><SeriesChart key={str(obj(s.ref).series_id)||i} series={s}/>)}
@@ -367,16 +367,6 @@ export function ContractSuggestion({suggestion,busy,receipt,onApprove}:{suggesti
 // 상담 결과 후보를 웹 방식 비교표로 보여 준다(카드 여러 장 대신 표 한 장, 줄을 펼치면 기존 상세 카드).
 // 레퍼런스: 금융상품한눈에 비교 목록, NerdWallet 비교표
 const toneText: Record<Tone, string> = { ok: '확인됨', check: '확인 필요', fail: '조건 불충족', unknown: '정보 없음' }
-function rateText(card: Obj) {
-  const o = rows(obj(card.key_attributes).rate_options)[0] || {}
-  const v = (k: string) => { const n = obj(o[k]).value; return typeof n === 'number' && Number.isFinite(n) ? n : null }
-  const term = v('term_months')
-  const max = v('max_rate'), base = v('base_rate')
-  if (base !== null) return { main: `연 ${base}%`, sub: (term ? `${term}개월 기본금리` : '기본금리') + (max !== null && max > base ? ` · 최고 ${max}%` : '') }
-  if (v('min_rate') !== null || v('max_rate') !== null) return { main: [v('min_rate'), v('max_rate')].filter(x => x !== null).map(x => `${x}%`).join(' ~ '), sub: '연 금리 범위' }
-  if (v('average_rate') !== null) return { main: `연 ${v('average_rate')}%`, sub: '평균금리' }
-  return { main: '-', sub: '' }
-}
 function CandidateGroup({ list, title, result, groups, busy, registerBlocked, onRegister }: { list: Obj[]; title: string; result: ChatResponse; groups: CalculationGroup[]; busy: boolean; registerBlocked: boolean; onRegister: (card: Obj) => void }) {
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const isPolicy = list[0]?.agent === 'policy'
@@ -393,9 +383,9 @@ function CandidateGroup({ list, title, result, groups, busy, registerBlocked, on
         </tr></thead>
         <tbody>{list.map((c, i) => {
           const k = keyOf(c, i), linked = groups.filter(g => linkedToCard(g, c)), tone = headlineTone(c)
-          const metric = linked.map(g => primaryMetrics(g.metrics, g.calc.tool)[0]).find(Boolean)
+          const amounts = candidateAmounts(linked)
           const policy = isPolicy ? policyCardDetails(c) : null
-          const rate = isPolicy ? null : rateText(c)
+          const rate = isPolicy ? null : candidateRate(c)
           const to = cardInfoId(c) ? detailPath(cardInfoId(c)) : ''
           return <tr key={k} className={open[k] ? 'on' : ''}>
             <td className="name">
@@ -407,7 +397,7 @@ function CandidateGroup({ list, title, result, groups, busy, registerBlocked, on
               <td className="num nowrap">{policy.applicationPeriod || '-'}</td>
             </> : <>
               <td className="r num"><b>{rate?.main}</b>{rate?.sub && <span className="xs muted">{rate.sub}</span>}</td>
-              <td className="r num">{metric ? <><b>{fmt(metric.value, metric.unit)}</b><span className="xs muted">{label(metric.name)}</span></> : <span className="muted">-</span>}</td>
+              <td className="r num">{amounts.length ? amounts.map((a, j) => <div key={j}><b>{fmt(a.metric.value, a.metric.unit)}</b><span className="xs muted">{a.basis ? `${a.basis} · ${label(a.metric.name)}` : label(a.metric.name)}</span></div>) : <span className="muted">-</span>}</td>
             </>}
             <td className="nowrap"><span className="row" style={{ gap: 6 }}><ToneIcon tone={tone} /><span className={`small tone-${tone}`}>{toneText[tone]}</span></span></td>
             <td className="r nowrap"><button type="button" className="btn btn-sm" aria-expanded={!!open[k]} onClick={() => toggle(k)}>{open[k] ? '접기' : '자세히·저장'}</button></td>
