@@ -241,6 +241,13 @@ def _extra_series(view, cid, item, record, meta):
         view['series'].append({'ref': ref, 'points': deepcopy(points)})
 
 
+def _candidate_rate_basis(evidence):
+    """The disclosed rate (base/max) a candidate calculation used, when it is one."""
+    bases = {prov.get('rate_basis') for prov in rows(evidence.get('provenance'))
+             if isinstance(prov, dict) and prov.get('candidate_ref')}
+    return next(iter(bases)) if len(bases) == 1 and bases <= {'base_rate', 'max_rate'} else None
+
+
 def _descriptor(item, record, evidence, cid):
     p = item['payload']; data = record['data']; inputs = obj(evidence.get('inputs')); tool = record['tool']
     assumptions = _texts([*rows(data.get('assumptions')), *[a for prov in rows(evidence.get('provenance'))
@@ -253,7 +260,8 @@ def _descriptor(item, record, evidence, cid):
             'calculation_alias': item['internal']['alias'], 'evidence_ref': p.get('evidence_ref'),
             'as_of': p.get('as_of'), 'value_kind': p.get('value_kind'),
             'amount_basis': data.get('amount_basis'), 'feasible': data.get('feasible'),
-            'candidate_refs': _candidate_refs(item), 'inputs': _public_inputs(inputs),
+            'candidate_refs': _candidate_refs(item), 'rate_basis': _candidate_rate_basis(evidence),
+            'inputs': _public_inputs(inputs),
             'outputs': _public_outputs(data),
             'assumptions': assumptions, 'warnings': warnings,
             'baseline': _baseline(tool, inputs, data), 'events': _events(tool, inputs),
