@@ -6,7 +6,7 @@ from agent.consultation.amounts import MONEY, parse_money
 
 INCOME_PATTERN = re.compile(
     rf"(?:(?P<basis_before>세전|세후)\s*)?"
-    rf"(?P<label>월\s*실수령액|월급|월\s*소득|연봉)"
+    rf"(?P<label>월\s*실수령액|월급|월\s*소득|연봉|연소득)"
     rf"\s*(?:은|는|이|을|도|:)?\s*"
     rf"(?:(?P<basis_after>세전|세후)\s*)?"
     rf"(?P<amount>{MONEY})"
@@ -30,7 +30,7 @@ def extract_income_candidates(
         amount = parse_money(raw_amount)
 
         period = (
-            "annual" if label == "연봉"
+            "annual" if label in {"연봉", "연소득"}
             else "monthly"
         )
 

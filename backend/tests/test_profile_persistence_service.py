@@ -215,6 +215,22 @@ def test_prepare_context_returns_saved_available_assets(service, db):
     assert read_row(db)['available_assets_krw'] == 5_000_000
 
 
+def test_total_assets_ui_phrase_saves_without_overwriting_available_assets(service, db):
+    seed(db, version=1, available_assets_krw=5_000_000)
+    question = (
+        '\ud604\uc7ac \ub0b4 \uc804\uccb4 \ubcf4\uc720 \uc790\uc0b0\uc740 1,000\ub9cc \uc6d0\uc774\uc57c. '
+        '\uae30\uc874 \uc6d4 \uc800\ucd95 \uac00\ub2a5\uc561\uc744 \uae30\uc900\uc73c\ub85c '
+        '1\ub144 \ub9cc\uae30 \uc801\uae08 \uc0c1\ud488\uc744 \ucd94\ucc9c\ud574 \uc918.'
+    )
+
+    result = process(service, question)
+
+    assert result['status'] == 'saved'
+    row = read_row(db)
+    assert row['total_assets_krw'] == 10_000_000
+    assert row['available_assets_krw'] == 5_000_000
+
+
 def test_existing_income_updated(service, db):
     seed(
         db,

@@ -67,6 +67,8 @@ class DiagnosisTests(unittest.TestCase):
     def test_net_worth(self): self.assertEqual(calculate_net_worth(dict(total_assets_krw=10000000,total_debt_krw=6000000))['net_worth_krw'],4000000)
     def test_cashflow_b07(self):
         self.assertEqual(calculate_cashflow(dict(monthly_net_income_krw=2800000,monthly_living_expenses_krw=1500000,monthly_debt_payment_krw=0,additional_monthly_expense_krw=600000))['monthly_surplus_krw'],700000)
+    def test_living_expenses_and_debt_payment_are_subtracted_once_each(self):
+        self.assertEqual(calculate_cashflow(dict(monthly_net_income_krw=2800000,monthly_living_expenses_krw=1000000,monthly_debt_payment_krw=300000))['monthly_surplus_krw'],1500000)
     def test_null_is_not_zero(self):
         with self.assertRaises(ValidationError):calculate_cashflow(dict(monthly_net_income_krw=2800000,monthly_living_expenses_krw=None,monthly_debt_payment_krw=0))
     def test_zero_and_deficit(self):

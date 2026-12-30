@@ -7,7 +7,7 @@ from agent.profile.natural_language_facts import clause
 
 # 1. 월 생활비
 LIVING_EXPENSES_PATTERN = re.compile(
-    rf"(?:월\s*생활비|한\s*달\s*생활비)"
+    rf"(?:월\s*생활비|한\s*달\s*생활비|월\s*지출|한\s*달\s*지출)"
     rf"\s*(?:은|는|이|가|:)?\s*"
     rf"(?P<amount>{MONEY})"
 )
@@ -39,7 +39,7 @@ SAVINGS_CAPACITY_PATTERNS = (
 
 # 3. 총자산
 TOTAL_ASSETS_PATTERN = re.compile(
-    rf"총\s*자산"
+    rf"(?:총\s*자산|전체\s*보유\s*자산|전체\s*자산|보유\s*자산)"
     rf"\s*(?:은|는|이|가|:)?\s*"
     rf"(?P<amount>{MONEY})"
 )
@@ -55,7 +55,7 @@ AVAILABLE_ASSETS_PATTERN = re.compile(
 
 # 5. 총부채
 TOTAL_DEBT_PATTERN = re.compile(
-    rf"(?:총\s*부채|전체\s*부채|전체\s*빚)"
+    rf"(?:총\s*부채|전체\s*부채|전체\s*빚|부채(?!\s*(?:상환|납부|갚)))"
     rf"\s*(?:은|는|이|가|:)?\s*"
     rf"(?P<amount>{MONEY})"
 )
