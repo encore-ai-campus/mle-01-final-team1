@@ -8,7 +8,14 @@ from __future__ import annotations
 import re
 
 from agent.consultation.context import extract_inputs
-from agent.consultation.amounts import MONEY, parse_money, parse_monthly_savings_shorthand
+from agent.consultation.amounts import (
+    MONEY,
+    OTHER_OWNER,
+    literal_clauses,
+    parse_money,
+    parse_monthly_savings_shorthand,
+    unsafe_statement,
+)
 from agent.supervisor.tools.profile_fields import MAX_REPORTED_SAVINGS_CAPACITY, REPORTED_SAVINGS_CAPACITY
 
 
@@ -54,6 +61,17 @@ LABELS = {
 
 # Tenure/goal periods may combine years and months (1년 6개월), unlike task terms.
 DURATION = r"\d+\s*년(?:\s*\d+\s*개월)?|\d+\s*개월"
+
+_CAPACITY_SHORTHAND = re.compile(
+    rf"(?:매달|매월|월)\s*(?P<money>{MONEY})\s*씩?\s*"
+    r"저축할\s*수\s*있(?:어|어요|습니다|죠)"
+)
+_PROFILE_UPDATE_CUES = re.compile(
+    r"올랐|내렸|바뀌|변경|수정|갱신|이제|현재|지금|새로"
+)
+_CONSULTATION_CUES = re.compile(
+    r"추천|상품|적금|예금|상담|계산|비교|가입|금리|만기"
+)
 
 PERSONAL_FIELDS = {
     "region_sido",
@@ -162,6 +180,23 @@ def _put(
         fields[key] = value
 
 
+def _capacity_shorthand(question: str) -> int | None:
+    """Extract a self-reported recurring capacity, excluding unsafe clauses."""
+    safe = literal_clauses(
+        question,
+        reject=lambda clause: re.search(
+            OTHER_OWNER + r"|만약|이라면|라면|한다면|아니라|아닌데|말고",
+            clause,
+        ),
+    )
+    matches = [
+        parse_money(match["money"])
+        for match in _CAPACITY_SHORTHAND.finditer(safe)
+    ]
+    values = {value for value in matches if value is not None}
+    return next(iter(values)) if len(values) == 1 else None
+
+
 def _extract_additional(
     question: str,
     fields: dict,
@@ -234,6 +269,11 @@ def _extract_additional(
     )
     if capacity:
         _put(fields, REPORTED_SAVINGS_CAPACITY, parse_money(capacity.group("money")))
+
+    shorthand_capacity = _capacity_shorthand(question)
+    if shorthand_capacity is not None and REPORTED_SAVINGS_CAPACITY not in fields:
+        _put(fields, REPORTED_SAVINGS_CAPACITY, shorthand_capacity)
+        fields.pop("monthly_contribution_krw", None)
 
     # 5. 목표 시점: 3년 뒤, 24개월 후 등
     goal_term = re.search(
@@ -347,3 +387,19 @@ def build_input_confirmation(
         **classification,
         "confirmed": False,
     }
+
+
+def is_profile_update_only(question: str) -> bool:
+    """Recognize an actual profile change that has no consultation objective."""
+    if not isinstance(question, str) or not question.strip():
+        return False
+    if unsafe_statement(
+        question,
+        OTHER_OWNER + r"|만약|이라면|라면|한다면|아니라|아닌데|말고",
+        always=r"정정|취소",
+    ):
+        return False
+    if _CONSULTATION_CUES.search(question) or not _PROFILE_UPDATE_CUES.search(question):
+        return False
+    confirmation = build_input_confirmation(question, "profile-update-detection")
+    return bool(confirmation and confirmation.get("profile_candidates"))
