@@ -134,16 +134,22 @@ def resolve_saved_savings_capacity(ctx, request, *, validator, held, provisional
 
     This is request-local projection only. It does not update Profile, and a
     current-turn value has already resolved the contribution before this runs.
+    Capacity planning also treats the saved amount as sufficient cash-flow
+    input, so it does not ask for the values that would otherwise be used to
+    recalculate that amount.
     """
-    if request.get('template_ids') != ['saving_recommendation'] or held or provisional:
+    template_ids = request.get('template_ids')
+    if template_ids not in (['saving_recommendation'], ['savings_capacity_planning']) \
+            or held or provisional:
         return ctx
 
     capacity_key = ('authenticated_profile',
                     'financial_profile.reported_monthly_savings_capacity_krw')
     contribution_key = ('template:saving_recommendation', 'monthly_contribution_krw')
     required = {(r['scope'], r['field']) for r in request['required_information']}
-    if contribution_key not in required or contribution_key in ctx['resolved']:
-        return ctx
+    if template_ids == ['saving_recommendation']:
+        if contribution_key not in required or contribution_key in ctx['resolved']:
+            return ctx
 
     capacity = ctx['resolved'].get(capacity_key)
     if not capacity or capacity.get('source') != 'authenticated_profile':
@@ -151,30 +157,53 @@ def resolve_saved_savings_capacity(ctx, request, *, validator, held, provisional
     value = capacity.get('value')
     if type(value) is not int or value <= 0:
         return ctx
-    try:
-        value = validator.validate_value('monthly_contribution_krw', value)
-    except (ValueError, TypeError, KeyError):
-        return ctx
-    if any(
-        contribution_key[1] in q.get('fields', [])
-        and q.get('fields', []) != [contribution_key[1]]
-        for q in ctx['questions']
-    ):
-        return ctx
-
     updated = deepcopy(ctx)
-    updated['resolved'][contribution_key] = {
-        'scope': contribution_key[0], 'field': contribution_key[1],
-        'value': value, 'source': 'derived',
-        'source_ref': capacity['source_ref'],
-        'derivation': 'authenticated_profile_savings_capacity',
-        'derived_from': [capacity_key[1]],
-    }
-    updated['missing'].pop(contribution_key, None)
-    updated['questions'] = [
-        q for q in updated['questions']
-        if contribution_key[1] not in q.get('fields', [])
-    ]
+    if template_ids == ['saving_recommendation']:
+        try:
+            value = validator.validate_value('monthly_contribution_krw', value)
+        except (ValueError, TypeError, KeyError):
+            return ctx
+        if any(
+            contribution_key[1] in q.get('fields', [])
+            and q.get('fields', []) != [contribution_key[1]]
+            for q in ctx['questions']
+        ):
+            return ctx
+        updated['resolved'][contribution_key] = {
+            'scope': contribution_key[0], 'field': contribution_key[1],
+            'value': value, 'source': 'derived',
+            'source_ref': capacity['source_ref'],
+            'derivation': 'authenticated_profile_savings_capacity',
+            'derived_from': [capacity_key[1]],
+        }
+        updated['missing'].pop(contribution_key, None)
+    else:
+        skipped_fields = {
+            'financial_profile.monthly_living_expenses_krw',
+            'financial_profile.monthly_debt_payment_krw',
+        }
+        for key in list(updated['missing']):
+            if key[1] in skipped_fields:
+                updated['missing'].pop(key, None)
+        questions = []
+        for question in updated['questions']:
+            remaining = [field for field in question.get('fields', [])
+                         if field not in skipped_fields]
+            if not remaining:
+                continue
+            if remaining == question.get('fields', []):
+                questions.append(question)
+            else:
+                kept = deepcopy(question)
+                kept['fields'] = remaining
+                questions.append(kept)
+        updated['questions'] = questions
+
+    if template_ids == ['saving_recommendation']:
+        updated['questions'] = [
+            q for q in updated['questions']
+            if contribution_key[1] not in q.get('fields', [])
+        ]
     if not updated['questions'] and updated['status'] == 'needs_user_input':
         updated['status'] = 'ready_with_gaps' if updated['missing'] else 'ready'
     return updated

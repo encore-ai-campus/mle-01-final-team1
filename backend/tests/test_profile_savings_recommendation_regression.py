@@ -123,6 +123,111 @@ def test_actual_capacity_request_selects_capacity_planning():
     assert select_rule(question) == 'savings_capacity_planning'
 
 
+def test_saved_capacity_skips_cashflow_questions_on_capacity_recommendation_route():
+    question = (
+        '\ud604\uc7ac \uc2e4\uc81c\ub85c \ubaa8\uc544\ub454 \uc0ac\uc6a9 \uac00\ub2a5 \uc790\uc0b0\uc740 500\ub9cc \uc6d0\uc774\uc57c. '
+        '\uc774 \ub3c8\uacfc \ub9e4\ub2ec \uc800\ucd95\ud560 \uc218 \uc788\ub294 \uae08\uc561\uc744 \uace0\ub824\ud574\uc11c '
+        '1\ub144 \ub3d9\uc548 \uc800\ucd95\ud560 \uc218 \uc788\ub294 \uc801\uae08 \uc0c1\ud488\uc744 \ucd94\ucc9c\ud574 \uc918.'
+    )
+
+    def read(fields):
+        values = {
+            CAPACITY_FIELD: 500_000,
+            INCOME_FIELD: 2_800_000,
+            'available_assets_krw': 5_000_000,
+        }
+        return {'financial_profile': {
+            field.rsplit('.', 1)[1]: values[field.rsplit('.', 1)[1]]
+            for field in fields
+            if field.startswith('financial_profile.')
+            and field.rsplit('.', 1)[1] in values
+        }}
+
+    choose, _ = selector(
+        'savings_capacity_planning',
+        info={'product_types': ['savings']},
+    )
+    supervisor = Supervisor(
+        lambda _: (_ for _ in ()).throw(AssertionError('planning model fallback')),
+        SupervisorPorts(
+            get_profile_fields=read,
+            retrieve_memory=lambda _: {'retrieval_status': 'no_match', 'retrieved': []},
+        ),
+        adaptive=True,
+        semantic_selector=choose,
+        semantic_enabled=True,
+    )
+
+    result = supervisor.run(_source(question), use_graph=False)
+
+    assert result.next_node == 'plan_validator'
+    assert _pending_fields(result) == set()
+    assert supervisor.template_gate['template_id'] == 'savings_capacity_planning'
+    assert {task['agent'] for task in result.update['execution_plan']['tasks']} == {'fund', 'product'}
+    assert result.update['financial_profile']['available_assets_krw'] == 5_000_000
+    assert '500000' in _plan_text(result)
+
+
+def test_saved_capacity_skips_cashflow_questions_in_profile_bridge():
+    question = (
+        '\ud604\uc7ac \uc2e4\uc81c\ub85c \ubaa8\uc544\ub454 \uc0ac\uc6a9 \uac00\ub2a5 \uc790\uc0b0\uc740 500\ub9cc \uc6d0\uc774\uc57c. '
+        '\uc774 \ub3c8\uacfc \ub9e4\ub2ec \uc800\ucd95\ud560 \uc218 \uc788\ub294 \uae08\uc561\uc744 \uace0\ub824\ud574\uc11c '
+        '1\ub144 \ub3d9\uc548 \uc800\ucd95\ud560 \uc218 \uc788\ub294 \uc801\uae08 \uc0c1\ud488\uc744 \ucd94\ucc9c\ud574 \uc918.'
+    )
+    choose, _ = selector('savings_capacity_planning', info={'product_types': ['savings']})
+    state = _source(question)
+    owner = uuid4()
+    profile = _SavedCapacityProfile(owner)
+    ports, *_ = bind(state, owner=owner, agent=profile)
+
+    result = Supervisor(
+        no_llm,
+        ports,
+        adaptive=True,
+        semantic_selector=choose,
+        semantic_enabled=True,
+    ).run(state, use_graph=False)
+
+    assert result.next_node == 'plan_validator'
+    assert _pending_fields(result) == set()
+    assert result.update['financial_profile']['reported_monthly_savings_capacity_krw'] == 500_000
+
+
+def test_capacity_planning_without_saved_capacity_keeps_cashflow_questions():
+    question = (
+        '\ud604\uc7ac \uc2e4\uc81c\ub85c \ubaa8\uc544\ub454 \uc0ac\uc6a9 \uac00\ub2a5 \uc790\uc0b0\uc740 500\ub9cc \uc6d0\uc774\uc57c. '
+        '\uc774 \ub3c8\uacfc \ub9e4\ub2ec \uc800\ucd95\ud560 \uc218 \uc788\ub294 \uae08\uc561\uc744 \uace0\ub824\ud574\uc11c '
+        '1\ub144 \ub3d9\uc548 \uc800\ucd95\ud560 \uc218 \uc788\ub294 \uc801\uae08 \uc0c1\ud488\uc744 \ucd94\ucc9c\ud574 \uc918.'
+    )
+
+    def read(fields):
+        return {'financial_profile': {
+            'monthly_net_income_krw': 2_800_000
+            for field in fields
+            if field == 'financial_profile.monthly_net_income_krw'
+        }}
+
+    choose, _ = selector('savings_capacity_planning', info={'product_types': ['savings']})
+    supervisor = Supervisor(
+        lambda _: (_ for _ in ()).throw(AssertionError('planning model fallback')),
+        SupervisorPorts(
+            get_profile_fields=read,
+            retrieve_memory=lambda _: {'retrieval_status': 'no_match', 'retrieved': []},
+        ),
+        adaptive=True,
+        semantic_selector=choose,
+        semantic_enabled=True,
+    )
+
+    result = supervisor.run(_source(question), use_graph=False)
+
+    assert result.next_node == 'ask_user'
+    assert _pending_fields(result) == {
+        'financial_profile.monthly_living_expenses_krw',
+        'financial_profile.monthly_debt_payment_krw',
+    }
+
+
 def test_missing_saved_capacity_asks_only_for_monthly_contribution():
     _, result, _ = _run('내 조건에 맞는 24개월 적금 상품을 추천해 줘.', capacity=None)
 

@@ -71,6 +71,18 @@ def facts_for(choice, request, rows, selection):
             # Keep existing proof in calculation previews; never fabricate a quote.
             result[field['field']] = deepcopy(rows[key])
     tid = choice.template_id
+    if tid == 'savings_capacity_planning':
+        saved = result.get('financial_profile.reported_monthly_savings_capacity_krw')
+        if isinstance(saved, dict) and type(saved.get('value')) is int and saved['value'] > 0:
+            result['monthly_contribution_krw'] = {
+                'scope': choice.scope,
+                'field': 'monthly_contribution_krw',
+                'value': saved['value'],
+                'source': 'derived',
+                'source_ref': saved.get('source_ref', 'authenticated_profile'),
+                'derivation': 'authenticated_profile_savings_capacity',
+                'derived_from': ['financial_profile.reported_monthly_savings_capacity_krw'],
+            }
     if tid in CONTEXTUAL_TEMPLATES:
         result.update(blueprint_facts(choice, selection))
     # Only purely arithmetic, existing validated inputs may create new facts.
@@ -81,7 +93,18 @@ def facts_for(choice, request, rows, selection):
 
 
 def _missing(choice, request, facts):
-    return [r for r in request['required_information'] if choice.scope in r['consumers']
+    saved_capacity = (
+        choice.template_id == 'savings_capacity_planning'
+        and available(facts, 'monthly_contribution_krw')
+        and facts['monthly_contribution_krw']['value'] > 0
+    )
+    skipped_with_saved_capacity = {
+        'financial_profile.monthly_living_expenses_krw',
+        'financial_profile.monthly_debt_payment_krw',
+    }
+    return [r for r in request['required_information']
+            if choice.scope in r['consumers']
+            and not (saved_capacity and r['field'] in skipped_with_saved_capacity)
             and not available(facts, r['field'])]
 
 

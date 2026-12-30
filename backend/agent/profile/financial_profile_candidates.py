@@ -47,7 +47,7 @@ TOTAL_ASSETS_PATTERN = re.compile(
 
 # 4. 가용 자산
 AVAILABLE_ASSETS_PATTERN = re.compile(
-    rf"(?:가용\s*자산|당장\s*사용할\s*수\s*있는\s*돈)"
+    rf"(?:가용\s*자산|사용\s*가능(?:한)?\s*자산|당장\s*사용할\s*수\s*있는\s*돈)"
     rf"\s*(?:은|는|이|가|:)?\s*"
     rf"(?P<amount>{MONEY})"
 )

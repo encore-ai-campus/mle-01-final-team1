@@ -82,6 +82,11 @@ def test_available_assets(text, expected):
     assert values(text, AVAILABLE_ASSETS) == [expected]
 
 
+def test_available_assets_accepts_user_facing_synonym():
+    assert values("사용 가능 자산은 500만 원이야.", AVAILABLE_ASSETS) == [5000000]
+    assert values("사용 가능한 자산은 500만 원이야.", AVAILABLE_ASSETS) == [5000000]
+
+
 # 5. 총부채 추출
 @pytest.mark.parametrize(
     "text, expected",
