@@ -13,7 +13,7 @@
 
 | JSON 경로 (`response` 기준) | 의미 |
 | --- | --- |
-| `candidate_cards` | 기존 최종 답변에 선택된 금융상품/정책 후보 카드 |
+| `candidate_cards` | 기존 최종 답변에 선택된 금융상품/정책 후보 카드. 검색이 요청된 금리 기준으로 정렬한 상품 후보에만 `rank`(1부터)와 `rank_basis`(`{field, direction}`)를 싣는다 |
 | `comparisons` | 기존 검증된 상품/시나리오 비교표, 비교 가능성 및 차이 |
 | `dashboard.schema_version`, `presentation_version`, `scope` | dashboard.v1, 2, consultation |
 | `dashboard.scenarios` | `id`, `label`, `horizon_months` |
@@ -23,7 +23,7 @@
 | `dashboard.goals` | `ref`, `values`: 목표 금액, 예상액, 부족액, 필요 납입액, 달성 여부 및 달성률 (있는 값만) |
 | `dashboard.asset_snapshots` | `ref`, `values`: 평가 종료 시점의 자산 분류/총자산/부채/순자산 |
 | `dashboard.roadmap` | `ref`, `values`: 목표별 배정, 기한, 부족액 등 원본 계산값 |
-| `dashboard.calculations` | 계산별 ID, 도구, 입력/출력, 가정, 주의사항, 기준값, 상대 일정, 금액 기준, 가능 여부 |
+| `dashboard.calculations` | 계산별 ID, 도구, 입력/출력, 가정, 주의사항, 기준값, 상대 일정, 금액 기준, 가능 여부. 후보 계산은 쓴 금리 기준 `rate_basis`(`base_rate`/`max_rate`, 알 수 없으면 null) |
 | `dashboard.candidate_catalog` | 검수된 후보 참조 및 공개 표시 정보. 최종 답변 추천 여부를 의미하지 않음 |
 | `dashboard.warnings` | 대시보드 참조 구성 오류. 기존 workflow의 partial 판정 유지 |
 | `dashboard.limitations`, `limitation_details` | 미완료/제외/유효한 공개 참조 부재 안내 |

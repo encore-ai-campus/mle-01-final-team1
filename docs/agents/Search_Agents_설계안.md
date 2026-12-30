@@ -148,6 +148,8 @@ Dispatcher의 `profile_view_for_task`와 `build_profile_view`를 재사용하되
 | 정책 | 나이·지역·재직·가구·무주택·세전소득·목표, 필요한 `policy_benefits` | 벡터 유사도 후보 확보, 날짜·연령·지역 필터, 혜택/자격 해석 |
 | 기존 계약/수혜 사실 | 지정된 보유/부채/수혜 레코드, 스냅샷과 개인 계약 근거 | 정확 ID/이름 조회, 계약 당시 자료 우선, 현재 공시와 구분 |
 
+예금·적금의 '금리·이자가 제일 높은/센/많은' 질문은 기본 정렬 대신 최고금리 desc → 기본금리 desc로 정렬한다(2026-12 결정, [Financial_Product_Agent_설계안.md](Financial_Product_Agent_설계안.md) 금리 기준).
+
 대출의 `max_rate`는 공시 범위 상한, 예·적금의 `max_rate`는 공시 최고금리. `average_rate`는 신규 대출 평균일 수 있고 개인 확정 금리가 아니다. 비교 기준(`*_rate_basis`, 기간, 유형)을 명시. 다른 유형의 금리·수익을 한 순위로 단순 비교하지 않는다. 정책 신청 상태는 active/expired/upcoming/unknown을 구분하며 상시 여부는 근거가 있을 때만 active. Policy의 지역 211,813 관계와 Evidence의 다중 관계를 동시에 전개해 카티션 중복을 만들지 말고 존재 검사 및 제한 후보별 서브쿼리/집계 사용. 벡터 top-k의 한계와 날짜/지역 필터 후 recall을 평가한다.
 
 ## 6. Retriever 및 구현 계약
