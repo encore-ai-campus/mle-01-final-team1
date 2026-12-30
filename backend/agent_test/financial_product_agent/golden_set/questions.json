@@ -1367,7 +1367,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
@@ -1421,7 +1421,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
@@ -1473,7 +1473,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
@@ -1527,7 +1527,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
@@ -1574,7 +1574,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
@@ -1626,7 +1626,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
@@ -1678,7 +1678,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
@@ -1730,7 +1730,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
@@ -1914,7 +1914,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
@@ -2011,7 +2011,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
@@ -2292,7 +2292,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
@@ -2509,7 +2509,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
@@ -2556,7 +2556,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
@@ -2607,7 +2607,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
@@ -2659,7 +2659,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
@@ -2706,7 +2706,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
@@ -2753,7 +2753,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
@@ -2799,7 +2799,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
@@ -2891,7 +2891,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
@@ -2983,7 +2983,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
@@ -3029,7 +3029,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
@@ -3075,7 +3075,7 @@
         ],
         "sort": [
           {
-            "field": "base_rate",
+            "field": "max_rate",
             "direction": "desc"
           }
         ]
