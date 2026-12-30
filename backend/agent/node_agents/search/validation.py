@@ -46,8 +46,19 @@ def _sort_key(value,direction):
     return (1,0) if not number(value) else (0,-value if direction=='desc' else value)
 
 
+# 예금·적금의 최고금리 순은 우대조건을 모두 채웠을 때의 순서다. 최고금리가 같으면
+# 조건 없이 받는 기본금리가 높은 상품을 앞에 둔다(상품 ID 순으로 정하지 않는다).
+# 순위만 정하는 보조 기준이라, 기본금리가 없는 상품을 제외하는 근거로 쓰지 않는다.
+_MAX_RATE_TIEBREAK={'field':'base_rate','direction':'desc'}
+
+
 def sort_for(spec,category):
-    if spec.get('sort'): return spec['sort']
+    if spec.get('sort'):
+        sort=spec['sort']
+        if (category in {'deposit','savings'} and sort[-1]=={'field':'max_rate','direction':'desc'}
+                and all(s['field']!='base_rate' for s in sort)):
+            return [*sort,_MAX_RATE_TIEBREAK]
+        return sort
     if category=='loan': return [{'field':'min_rate','direction':'asc'},{'field':'max_rate','direction':'asc'}]
     if category in {'deposit','savings'}: return [{'field':'base_rate','direction':'desc'},{'field':'max_rate','direction':'desc'}]
     return [{'field':'semantic_score','direction':'desc'}]
@@ -72,6 +83,7 @@ def _open_limit(hit,condition):
 def candidate_order(candidate, sort):
     """Re-use the validated option and units when merging independently ranked lists."""
     options = candidate['key_attributes'].get('rate_options') or []
+    sort = sort_for({'sort': sort}, candidate.get('product_type'))
     def value(field):
         if options and field in OPTION_FIELDS:
             return _option_value(options[0], field)
@@ -130,7 +142,7 @@ def filter_and_order(hits,spec,domain,*,monthly_contribution=None,diagnostics=No
                 def kval(s):
                     k=s['field']; return _option_value(o,k) if k in OPTION_FIELDS and _basis_compatible(h,o,k) else _attribute(h,k) if k not in OPTION_FIELDS else None
                 key=tuple(_sort_key(kval(s),s['direction']) for s in sorts)
-                if (spec.get('sort') and any(kval(s) is None for s in sorts)) or (not spec.get('sort') and kval(sorts[0]) is None):
+                if (spec.get('sort') and any(kval(s) is None for s in spec['sort'])) or (not spec.get('sort') and kval(sorts[0]) is None):
                     indeterminate=True; continue
                 matching.append((key,o['rate_option_id'],o))
             if not matching:
