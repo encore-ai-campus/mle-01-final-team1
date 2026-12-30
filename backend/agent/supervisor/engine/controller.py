@@ -240,6 +240,12 @@ class TemplateSupervisor(ContractSupport):
             return semantic_runtime.enter(self,source,question,selected)
         fast_route,fast=fast_decision(source,latest)
         selected=semantic_runtime.choose(self,source,question,tid,busy=busy,continuing=continuing,fast=fast,scenario_aware=True)
+        if selected is not None and selected.request is None and selected.template_id in {'profile_update','context_correction','custom'}:
+            # A semantic control route returns to its existing protected native path.
+            # It is not a profile write authorization or an executable plan.
+            tid = selected.template_id
+            protected = True
+            selected = None
         if selected is not None:
             self.semantic_selection=selected
             return semantic_runtime.enter(self,source,question,selected)

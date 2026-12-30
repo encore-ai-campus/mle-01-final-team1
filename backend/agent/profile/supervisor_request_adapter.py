@@ -6,6 +6,7 @@ from agent.profile.contract_validation import (
 from agent.profile.information_fields import (
     resolve_information_field,
 )
+from agent.consultation.context_hints import validate_context_hints
 
 
 CONTRACT_VERSION = "profile.prepare_context.v1"
@@ -150,6 +151,10 @@ def convert_prepare_request(request):
         "consultation_id": request["consultation_id"],
         "turn_id": request["turn_id"],
         "user_text": request["latest_user_message"],
+        "original_user_query": request["user_query"],
+        "context_hints": validate_context_hints(
+            request["latest_user_message"], request.get("context_hints"),
+        ),
         "objectives": deepcopy(request["objectives"]),
         "user_query": request["user_query"],
         "known_information": deepcopy(
