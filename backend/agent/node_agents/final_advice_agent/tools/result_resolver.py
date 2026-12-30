@@ -254,10 +254,31 @@ def _resolve_catalog_rate_options(resolved, payload, fact):
     return added
 
 
+RANKABLE_RATES = frozenset(('base_rate', 'max_rate', 'min_rate', 'average_rate'))
+
+
+def rank_basis(data, agent):
+    """The rate the search ranked product candidates by, only when it was requested.
+
+    The default order (no requested sort) and combined plans with different sorts
+    have no single rate basis to present.
+    """
+    meta = obj(data.get('search_meta'))
+    specs = rows(meta.get('executed_specs')) or [obj(meta.get('executed_spec'))]
+    sorts = [rows(obj(spec).get('sort')) for spec in specs]
+    if agent != 'product' or not sorts[0] or any(s != sorts[0] for s in sorts):
+        return None
+    first = obj(sorts[0][0])
+    if first.get('field') not in RANKABLE_RATES or first.get('direction') not in ('asc', 'desc'):
+        return None
+    return {'field': first['field'], 'direction': first['direction']}
+
+
 def _resolve_search(resolved, out, agent):
     data = out['data']
     refs = set(out['evidence_refs'])
     outcome = obj(data.get('search_meta')).get('outcome')
+    basis = rank_basis(data, agent)
     resolved.outcomes.append({**_source(out), 'agent': agent, 'outcome': outcome or 'unknown', 'mode': data.get('mode')})
     has_lookup_facts = resolved.info_template in ('product_lookup', 'policy_lookup', 'product_facts_lookup', 'policy_facts_lookup', 'info_compare') and any(
         isinstance(f, dict) and f.get('status') == 'verified' for f in rows(data.get('facts'))
@@ -295,6 +316,9 @@ def _resolve_search(resolved, out, agent):
                    'availability': c['availability'], 'summary_reason': str(c.get('summary_reason',''))[:500],
                    'as_of': c.get('as_of'), 'benefit_descriptions': [str(b.get('description',''))[:400] for b in rows(attrs.get('benefits'))[:10] if isinstance(b,dict)],
                    'selected_rate_option_id': c.get('selected_rate_option_id')}
+        if basis and type(c.get('rank')) is int and c['rank'] >= 1:
+            context['rank'] = c['rank']
+            context['rank_basis'] = dict(basis)
         if agent == 'policy':
             context['has_application_url'] = bool(
                 safe_public_url(c.get('application_url'))
