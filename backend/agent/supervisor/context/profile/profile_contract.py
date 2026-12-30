@@ -9,6 +9,7 @@ from uuid import uuid4
 from agent.supervisor.engine.semantic_contracts import ContractError
 from agent.supervisor.planning.semantic.composer import scope_fields, is_profile_field
 from agent.supervisor.context.profile.resolver import validate_response
+from agent.consultation.context_hints import build_context_hints
 
 VERSION = 'profile.prepare_context.v1'
 
@@ -16,6 +17,7 @@ VERSION = 'profile.prepare_context.v1'
 def prepare_request(request, *, latest_user_message='', validated_answers=(), known_information=()):
     """Do not flatten scope: the same field can belong to two different tasks."""
     memory = request['memory']
+    latest = latest_user_message or request['user_query']
     return {
         'contract_version': VERSION,
         'operation': 'prepare_context',
@@ -26,7 +28,8 @@ def prepare_request(request, *, latest_user_message='', validated_answers=(), kn
         'consultation_purpose': ' / '.join(o['objective'] for o in request['objectives']),
         'objectives': deepcopy(request['objectives']),
         'user_query': request['user_query'],
-        'latest_user_message': latest_user_message or request['user_query'],
+        'latest_user_message': latest,
+        'context_hints': build_context_hints(latest),
         'required_fields': deepcopy(request['required_information']),
         'optional_fields': deepcopy(request['optional_information']),
         'conditional_fields': deepcopy(request['conditional_information']),

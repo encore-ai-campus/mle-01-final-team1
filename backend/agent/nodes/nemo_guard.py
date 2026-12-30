@@ -1,9 +1,11 @@
 """Local NeMo Checks API with per-address public and example exclusions."""
 
+from concurrent.futures import ThreadPoolExecutor, wait
 from functools import lru_cache
-import re
 import logging
 import os
+import re
+from threading import BoundedSemaphore
 from time import monotonic
 from typing import Literal
 from unicodedata import normalize
@@ -29,6 +31,9 @@ _EXAMPLE_QUOTE = re.compile(
 )
 _EXAMPLE_DOMAINS = frozenset({"example.com", "example.net", "example.org"})
 _EXAMPLE_SUFFIXES = (".example", ".invalid", ".localhost", ".test")
+_MAX_CONCURRENT_CHECKS = 4
+_CHECK_SLOTS = BoundedSemaphore(_MAX_CONCURRENT_CHECKS)
+_CHECK_EXECUTOR = ThreadPoolExecutor(max_workers=_MAX_CONCURRENT_CHECKS, thread_name_prefix="nemo-guardrail")
 
 
 def _text_values(value):
@@ -82,6 +87,37 @@ def _rails():
     return Guardrails(config, use_iorails=True, require_iorails=True)
 
 
+def _sdk_check(stage: Stage, text: str) -> tuple[str, str]:
+    from nemoguardrails.rails.llm.options import RailStatus, RailType
+
+    role = "user" if stage == "input" else "assistant"
+    result = _rails().check([{"role": role, "content": text}], rail_types=[RailType(stage)])
+    if result.status == RailStatus.PASSED:
+        return "passed", "none"
+    if result.status == RailStatus.BLOCKED:
+        return "blocked", "none"
+    return "error", "unsupported_status"
+
+
+def _bounded_check(stage: Stage, text: str, timeout_seconds: float) -> tuple[str, str]:
+    # Share the worker limit with admission so timed-out checks cannot build a queue.
+    if not _CHECK_SLOTS.acquire(blocking=False):
+        return "error", "capacity"
+    try:
+        future = _CHECK_EXECUTOR.submit(_sdk_check, stage, text)
+    except BaseException:
+        _CHECK_SLOTS.release()
+        raise
+    future.add_done_callback(lambda _: _CHECK_SLOTS.release())
+
+    completed, _ = wait((future,), timeout=timeout_seconds)
+    if not completed:
+        # Cancel work that has not started. An active SDK call keeps its slot until it exits.
+        future.cancel()
+        return "error", "timeout"
+    return future.result()
+
+
 def check_nemo_guardrail(stage: Stage, payload: list[str] | dict) -> str | None:
     """Return an existing chat-envelope code when enforcement rejects a turn."""
     mode = os.getenv("NEMO_GUARDRAIL_MODE", "off").strip().lower()
@@ -89,11 +125,10 @@ def check_nemo_guardrail(stage: Stage, payload: list[str] | dict) -> str | None:
         return None
 
     started = monotonic()
-    verdict = "error"
+    verdict, reason = "error", "sdk_error"
     try:
         if mode not in {"observe", "enforce"}:
             raise ValueError("Unknown NeMo guardrail mode")
-        from nemoguardrails.rails.llm.options import RailStatus, RailType
 
         public_emails = frozenset(
             address.strip().lower()
@@ -107,20 +142,18 @@ def check_nemo_guardrail(stage: Stage, payload: list[str] | dict) -> str | None:
         if not text.strip():
             return None
 
-        role = "user" if stage == "input" else "assistant"
-        result = _rails().check([{"role": role, "content": text}], rail_types=[RailType(stage)])
-        if result.status == RailStatus.PASSED:
-            verdict = "passed"
-        elif result.status == RailStatus.BLOCKED:
-            verdict = "blocked"
+        timeout_ms = int(os.getenv("NEMO_GUARDRAIL_TIMEOUT_MS", "3000"))
+        if timeout_ms <= 0:
+            raise ValueError("NeMo timeout must be positive")
+        verdict, reason = _bounded_check(stage, text, timeout_ms / 1000)
     except Exception:
         # SDK/provider exception details can include message content.
         pass
 
     logger.log(
         logging.WARNING if verdict == "error" else logging.INFO,
-        "NeMo guardrail: stage=%s verdict=%s elapsed_ms=%d",
-        stage, verdict, round((monotonic() - started) * 1000),
+        "NeMo guardrail: stage=%s verdict=%s elapsed_ms=%d reason=%s",
+        stage, verdict, round((monotonic() - started) * 1000), reason,
     )
     if mode == "observe" or verdict == "passed":
         return None
