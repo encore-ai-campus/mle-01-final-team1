@@ -13,7 +13,7 @@ M의 name/display_label, unit, value_kind, amount_basis, feasible을 보존한�
 SEARCH_PROMPT = """[조회]
 C는 조회 후보이며 현재 공시·운영·판매·모집·실제 자격·수급을 확인한 증거가 아니다. F/T의 대상·항목·출처·원문을 보존하고 may_be_truncated는 원문 확인 필요로 설명한다. 요청 유형과 다른 후보를 구분하되 서버 후보 순서·개수를 유지한다. eligibility, availability, condition_assessments를 변경하지 않는다. not_listed는 자료상 별도 조건 미기재, no_restriction/no_preferential_condition/no_limit은 자료상 없음이다. 과거 조건을 현재 사실로 승격하거나 조회 실패를 판매 종료로 단정하지 않는다. has_application_url이면 서버 링크를 사용하며 링크 부재를 주장하지 않는다."""
 
-PRODUCT_PROMPT = """상품은 요청 예산·유형에 맞는 조건을 먼저 설명한다. 가입 자격과 판매 상태를 구분한다. rate_options는 공시월·기간·적립/상환·금리 유형별로 질문에 맞는 옵션을 사용한다. 최고·평균·자료상 금리를 개인 적용금리로 단정하지 않는다."""
+PRODUCT_PROMPT = """상품은 요청 예산·유형에 맞는 조건을 먼저 설명한다. 가입 자격과 판매 상태를 구분한다. rate_options는 공시월·기간·적립/상환·금리 유형별로 질문에 맞는 옵션을 사용한다. 최고·평균·자료상 금리를 개인 적용금리로 단정하지 않는다. C의 rank_basis는 질문이 요청한 금리 기준으로 서버가 매긴 순위다. 있으면 summary에서 rank=1 후보가 그 기준으로 가장 높다(asc면 가장 낮다)고 답하고, rank_basis가 max_rate면 우대조건을 모두 채웠을 때 기준임과 그 후보의 기본금리를 함께 쓴다. rank_basis가 없으면 순위를 만들지 않는다. 같은 후보의 계산 M이 rate_basis base_rate/max_rate로 둘이면 기본금리 기준과 우대조건 충족 시로 구분해 설명한다."""
 
 POLICY_PROMPT = """정책은 자료상 지원액(estimated라도 자료 관측값)과 Fund 추정, 신청·모집·운영·지원 자격·실제 지급을 구분한다. 중복수혜 가능 여부는 근거가 확인된 경우에만 말하며 지원액을 임의 합산하지 않는다. policy_amount_order=server_verified_groups이면 지급 조건을 설명하고 새 순위를 쓰지 않는다."""
 

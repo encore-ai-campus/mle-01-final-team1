@@ -12,7 +12,7 @@ from .source_text import RAW_LINK, safe_source_text
 from .evidence_retention import append_verified_evidence_sections, is_rate_option_payload
 from .input_conditions import (draft_item, has_draft_ref, context_view as input_context_view,
                                validate_input_usage)
-from .text_display import (candidate_caveats, candidate_comparison_body, final_warnings,
+from .text_display import (candidate_caveats, candidate_comparison_body, candidate_rank_basis, final_warnings,
                            qualify_fact, render_reference_text, fact_label, includes_institution)
 from .metric_display import (label_for, metric_label, metric_relevance,
                              normalize_metric_labels, render_metric)
@@ -319,6 +319,8 @@ def make_context(resolved, comparison):
             selected['search_reason']=c.get('summary_reason')
             if 'has_application_url' in c:
                 selected['has_application_url'] = c['has_application_url']
+            if c.get('rank_basis'):
+                selected['rank'] = c['rank']; selected['rank_basis'] = deepcopy(c['rank_basis'])
             selected['eligibility']={k:deepcopy(elig.get(k)) for k in ('status','matched_conditions','unverified_conditions','assessment_scope')}
         elif kind=='M':
             selected={k:p[k] for k in ('name','value','unit','value_kind','scenario_id','as_of','amount_basis','feasible','rate_basis','goal_ref') if k in p}
@@ -772,7 +774,7 @@ def build_advice(resolved, draft, comparison):
                 for key in unspoken[:2]:
                     body += '\n- ' + _resolve_token(resolved.items[key])
         else:
-            body = candidate_comparison_body(comparison)
+            body = candidate_comparison_body(comparison, candidate_rank_basis(resolved))
         sections.append({'title': '비교 기준 및 결과', 'body': body,
                          'comparison': deepcopy(comparison), **_section_refs(resolved, differences)})
     return {'advice_id': 'advice_' + uuid4().hex, 'summary': summary, 'sections': sections,

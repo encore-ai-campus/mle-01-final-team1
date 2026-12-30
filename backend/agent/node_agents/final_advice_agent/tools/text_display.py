@@ -391,13 +391,31 @@ def candidate_comparison_warnings(groups):
     return warnings
 
 
-def candidate_comparison_body(comparison):
+_RANK_RATE_NAMES = {'base_rate': '기본금리', 'max_rate': '우대조건을 모두 채웠을 때의 최고금리',
+                    'min_rate': '최저금리', 'average_rate': '평균금리'}
+
+
+def candidate_rank_basis(resolved):
+    """The single rate order every product candidate was ranked by, or None."""
+    products = [i['context'] for i in resolved.items.values()
+                if i['kind'] == 'C' and i['context'].get('agent') == 'product']
+    bases = {tuple(sorted((c.get('rank_basis') or {}).items())) for c in products}
+    if len(bases) != 1 or not products[0].get('rank_basis'):
+        return None
+    return dict(products[0]['rank_basis'])
+
+
+def candidate_comparison_body(comparison, rank_basis=None):
     if not comparison.get('groups'):
         return '동일 유형의 비교 후보가 부족합니다. 확인된 개별 조건을 안내합니다.'
     agents = {g['agent'] for g in comparison['groups']}
     if agents == {'policy'}:
         return '정책별 지원 조건과 자격을 나란히 확인합니다.'
     if agents == {'product'}:
+        name = _RANK_RATE_NAMES.get((rank_basis or {}).get('field'))
+        order = {'desc': '높은', 'asc': '낮은'}.get((rank_basis or {}).get('direction'))
+        if name and order:
+            return f'상품별 조건을 나란히 확인합니다. 후보는 자료상 {name}가 {order} 순입니다.'
         return '상품별 조건을 나란히 확인합니다. 확인되지 않은 순위는 부여하지 않습니다.'
     return '상품과 정책의 조건은 서로 다른 기준으로 확인합니다.'
 

@@ -49,3 +49,32 @@ def test_rank_basis_rules():
     assert rank_basis(meta([MAX_DESC]), "policy") is None
     assert rank_basis(meta([{"field": "term_months", "direction": "desc"}]), "product") is None
     assert rank_basis({"search_meta": {}}, "product") is None
+
+
+def _advice(sort=None):
+    s = case("candidate")
+    data = s["agent_results"]["product"]["data"]
+    if sort is not None:
+        data["search_meta"]["executed_spec"] = {"mode": "recommendations", "product_types": ["savings"], "sort": sort}
+    for candidate, rank in zip(data["candidates"], (1, 2)):
+        candidate["rank"] = rank
+    s["review_results"] = {}
+    s["review_results"], _ = run_acceptance(s, replay=lambda _: [])
+    model = ReplayModel()
+    result = run_final_advice(s, model=model, draft_sink=lambda _: None)
+    candidates = [r for r in model.context["references"] if r["kind"] == "C"]
+    body = next((sec["body"] for sec in result["final_advice"]["sections"] if sec["title"] == "비교 기준 및 결과"), "")
+    return candidates, body
+
+
+def test_final_advice_model_sees_server_rank_and_comparison_states_the_order():
+    candidates, body = _advice([MAX_DESC])
+    assert [(c.get("rank"), c.get("rank_basis")) for c in candidates] == [(1, MAX_DESC), (2, MAX_DESC)]
+    assert "우대조건을 모두 채웠을 때의 최고금리가 높은 순" in body
+    assert "확인되지 않은 순위" not in body
+
+
+def test_final_advice_without_requested_sort_keeps_no_rank():
+    candidates, body = _advice()
+    assert all("rank" not in c and "rank_basis" not in c for c in candidates)
+    assert "높은 순" not in body
