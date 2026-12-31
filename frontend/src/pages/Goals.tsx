@@ -6,7 +6,9 @@ import type { Goal } from '../data/mock'
 import { useSavingsSimulation } from '../api/useSavingsSimulation'
 import { MAX_GOALS, man, pct, pctLabel, useStore, won } from '../store'
 import { Modal, Notice } from '../components/ui'
-import { getSavedConsultationItems, saveConsultationItem, type SavedItem } from '../api/savedConsultations'
+import { getSessionUserId, saveConsultationItem, type SavedItem } from '../api/savedConsultations'
+import { useSavedConsultationItems } from '../api/useSavedConsultationItems'
+import { savedItemsConnection } from '../api/savedItemsState'
 import { goalPlanProjection, planSummary, type GoalPlanDraft } from '../data/goalPlan'
 import { hasChatSession } from '../chatSession'
 
@@ -21,21 +23,24 @@ export default function Goals() {
   const { goals, upsertGoal, removeGoal, profile, toast, dataLoading, dataError, user } = useStore()
   const [edit, setEdit] = useState<Goal | null>(null)
   const [planDraft, setPlanDraft] = useState<GoalPlanDraft | null>(null)
-  const [savedPlans, setSavedPlans] = useState<SavedItem[]>([])
   const location = useLocation()
   const [params, setParams] = useSearchParams()
   const [selected, setSelected] = useState(goals[0]?.id)
   const sel = goals.find((g) => g.id === selected) ?? goals[0]
+  const savedItems = useSavedConsultationItems({
+    enabled: Boolean(user && goals.some(goal => goal.consultationPlanRef)),
+    userId: user?.id ?? null,
+  })
 
   const total = goals.reduce((a, g) => a + g.target, 0)
   const cur = goals.reduce((a, g) => a + g.current, 0)
   const monthlyNeed = goals.reduce((a, g) => a + Math.max(0, g.target - g.current) / Math.max(1, g.months), 0)
   const conflict = monthlyNeed > profile.monthlySavable
-
-  useEffect(() => {
-    if (!goals.some(goal => goal.consultationPlanRef)) return
-    void getSavedConsultationItems().then(setSavedPlans).catch(() => setSavedPlans([]))
-  }, [goals])
+  const connection = sel?.consultationPlanRef
+    ? savedItems.stateForCurrentUser
+      ? savedItemsConnection(savedItems.state, sel.consultationPlanRef)
+      : { kind: 'loading' as const }
+    : null
 
   useEffect(() => {
     if (params.get('new') !== '1' || dataLoading || dataError) return
@@ -126,8 +131,12 @@ export default function Goals() {
               )
             })}
           </section>
-          {sel && sel.consultationPlanRef && savedPlans.find(item => item.id === sel.consultationPlanRef)?.plan && planSummary(savedPlans.find(item => item.id === sel.consultationPlanRef)?.plan)
-            ? <ProductGoalChart g={sel} color={colors[goals.indexOf(sel)]} item={savedPlans.find(item => item.id === sel.consultationPlanRef)!} />
+          {sel && connection?.kind === 'connected' && planSummary(connection.item.plan)
+            ? <ProductGoalChart g={sel} color={colors[goals.indexOf(sel)]} item={connection.item} />
+            : sel?.consultationPlanRef && connection?.kind === 'loading'
+            ? <div className="card"><Notice tone="info">연결된 상품 계획을 불러오는 중입니다.</Notice></div>
+            : sel?.consultationPlanRef && connection?.kind === 'error'
+            ? <div className="card"><Notice tone="danger">{connection.message}<button type="button" className="btn btn-sm" style={{ display: 'block', marginTop: 12 }} onClick={() => savedItems.retry()}>다시 시도</button></Notice></div>
             : sel?.consultationPlanRef
             ? <div className="card"><Notice tone="warn">연결된 상품 계획을 불러오지 못했습니다. 저장된 상담 계획을 확인해 주세요.</Notice></div>
             : sel && Number.isFinite(sel.target) && Number.isFinite(sel.current) && Number.isFinite(sel.months)
@@ -138,17 +147,23 @@ export default function Goals() {
 
       {edit && (
         <GoalModal key={edit.id} goal={edit} planDraft={planDraft} onClose={() => { setEdit(null); setPlanDraft(null) }} onSave={async (g) => {
+          const savingUserId = getSessionUserId()
+          if (!savingUserId || savingUserId !== user?.id) return '로그인 상태가 변경되었습니다. 다시 시도해 주세요.'
           let linked = g
           if (planDraft) {
             try {
               const item = await saveConsultationItem(planDraft.consultationId, planDraft.saveRef, 'planned', planDraft.calculationId)
               if (!planSummary(item.plan)) return '저장된 상품 계산 결과를 확인하지 못했습니다.'
+              if (getSessionUserId() !== savingUserId) return '로그인 상태가 변경되었습니다. 다시 시도해 주세요.'
+              savedItems.adopt(item)
               linked = { ...g, consultationPlanRef: item.id }
             } catch (error) {
               return error instanceof Error ? error.message : '상품 계획 저장에 실패했습니다.'
             }
           }
+          if (getSessionUserId() !== savingUserId) return '로그인 상태가 변경되었습니다. 다시 시도해 주세요.'
           const r = await upsertGoal(linked)
+          if (getSessionUserId() !== savingUserId) return '로그인 상태가 변경되었습니다. 저장 결과를 반영하지 않았습니다. 다시 시도해 주세요.'
           if (!r.ok) return r.message
           toast('목표가 저장되었어요')
           setEdit(null)
