@@ -629,3 +629,74 @@ def test_verified_offsets_separate_identical_amounts_and_conflicting_rate_prefer
                'source_quotes': ['다른 상담에서 기본금리로 해줘', question], 'candidate_scope': {'candidate_id': 'c'}}
     quote, = projected_quotes(payload, registry)
     assert '최고금리' in quote and '기본금리' not in quote and '기존 적금' not in quote
+
+
+@pytest.mark.parametrize('question, reply, monthly', [
+    ('기존 적금에 가입 중인데 이번에는 매달 27만원씩 18개월 적금 추천해줘.', None, 270_000),
+    ('기존 적금에 가입 중이야. 월 27만원씩 적금을 추천해줘.', '18개월', 270_000),
+    ('기존 적금에 가입 중이야. 18개월 적금 추천해줘.', None, 700_000),
+    ('기존 적금에 가입 중이야. 적금을 추천해줘.', '18개월', 700_000),
+    ('매달 27만원씩 18개월 적금 추천해줘. 최고금리는 적용하지 마.', None, 270_000),
+    ('기존 적금에 가입 중이야. 기존 상품은 최고금리였어. 월 27만원씩 18개월 적금 추천해줘.', None, 270_000),
+    ('기존 적금에 가입 중이야. 월 27만원씩 18개월 적금 추천해줘. 최고금리 말고 기본금리로 계산해.', None, 270_000),
+    ('기존 적금에 가입 중이야. 월 27만원씩 18개월 적금 추천해줘. 최대 금리는 빼고 계산해줘.', None, 270_000),
+])
+def test_recommendation_preserves_verified_basis_across_turns(question, reply, monthly):
+    from tests.test_template_scoped_inputs import profile
+
+    owner = uuid4()
+    account = _SavedCapacityProfile(owner)
+    account.capacity = 700_000
+    account.scoped_model = profile(owner, '27만원', '18개월').scoped_model
+
+    def invoke(state):
+        return _savings_graph(state, owner, account, max_basis=True).invoke(state, config={'recursion_limit': 128})
+
+    with ConsultationSessions().checkout('basis') as session:
+        state, _ = prepare_turn(session, question)
+        result = invoke(state)
+        if reply:
+            assert [p['fields'] for p in result['pending_input'] if p['status'] == 'pending'] == [['term_months']]
+            commit_turn(session, question, result, result['workflow_report']['response'])
+            state, _ = prepare_turn(session, reply, clarification_reply=True)
+            result = invoke(state)
+    assert not any(p['status'] == 'pending' for p in result.get('pending_input', []))
+    assert result['final_advice']['validation'] == 'passed'
+    maturity, = [c['data'] for a in result['agent_results'].values()
+                 for c in a['data'].get('calculations', []) if c['tool'] == 'calculate_savings_maturity']
+    interest = monthly * 153 * 3 // 1200
+    assert maturity['gross_interest_krw'] == interest
+    assert maturity['gross_maturity_krw'] == monthly * 18 + interest
+    answer = result['workflow_report']['response']['answer']
+    assert f'{interest:,}원' in answer
+    assert f'{monthly * 18 + interest:,}원' in answer
+    assert '우대 최고금리 충족을 전제로' not in answer
+
+
+@pytest.mark.parametrize('profile_value, expected', [(700_000, True), (400_000, False), (None, False)])
+def test_resumed_budget_must_still_match_authenticated_profile(profile_value, expected):
+    from agent.consultation.scope import bind_recommendation_inputs, update_context
+
+    query = '기존 적금에 가입 중이야. 새로 추천해줘.'
+    context = update_context({'turn_id': 'original'}, query)
+    amount = 'monthly_contribution_krw'
+    capacity = 'financial_profile.reported_monthly_savings_capacity_krw'
+    scope = 'template:saving_recommendation'
+    context['facts'] = {
+        amount: {'value': 700_000, 'source': 'derived', 'source_ref': 'previous-profile',
+                 'derivation': 'authenticated_profile_savings_capacity', 'derived_from': [capacity]},
+        'term_months': {'value': 24, 'source': 'user_reported', 'quote': '2년', 'source_turn_id': 'reply'},
+    }
+    resolved = {
+        (scope, amount): {'source': 'derived', 'value': 700_000, 'source_ref': 'reply'},
+        (scope, 'term_months'): {'source': 'user_confirmation', 'value': 24, 'source_ref': 'pending-term'},
+    }
+    if profile_value is not None:
+        resolved['authenticated_profile', capacity] = {'source': 'authenticated_profile', 'value': profile_value}
+    data = {'resolved': resolved, 'source_quotes': {}}
+    assert bool(bind_recommendation_inputs(context, data, query, 'reply')) is expected
+    facts = context['scoped_registry']['facts']
+    assert ('new_savings:' + amount in facts) is expected
+    if expected:
+        assert facts['new_savings:' + amount]['source_ref'] == 'previous-profile'
+        assert facts['new_savings:term_months']['source_turn_id'] == 'reply'

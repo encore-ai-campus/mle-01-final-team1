@@ -54,6 +54,20 @@ _NEW_WISH = re.compile(r'(?:하나|한\s*개)\s*(?:더|추가)|추가로|별도�
 _ACTUAL_THEN = re.compile(r'있(?:는데|고|으며|지만|어서|는\s*상태에서)\s*,?')
 
 
+def recommendation_clauses(text):
+    """Split only after an active holding predicate followed by a connective."""
+    for part in split_clauses(text):
+        for match in _ACTUAL.finditer(part):
+            ending = re.match(r'(?:인데|이고|이지만|는데|으며|지만|고)(?=\s)', part[match.end():])
+            if ending and has_existing_statement(part[:match.end()]):
+                boundary = match.end() + ending.end()
+                yield part[:boundary]
+                yield part[boundary:].strip()
+                break
+        else:
+            yield part
+
+
 def _owned_from(sentence,marker):
     """"월 25만원씩 12개월 넣을 새 적금": the terms before the marker are the new saving's."""
     breaks=[m.end() for m in re.finditer(r'(?<!\d)[,;]|[,;](?!\d)',sentence[:marker])]

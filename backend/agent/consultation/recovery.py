@@ -176,14 +176,8 @@ def _candidate_source_texts(request):
 
 
 def _candidate_rate_bases(request):
-    texts = _candidate_source_texts(request)
-    hints = set()
-    if any(re.search(r'최(?:고|대)\s*금리', text) for text in texts):
-        hints.add('max_rate')
-    if any(re.search(r'기본\s*금리|우대\s*(?:없이|빼고|제외)', text) for text in texts):
-        hints.add('base_rate')
-    return hints
-
+    from agent.consultation.maturity_rates import maturity_rate_bases
+    return maturity_rate_bases(_candidate_source_texts(request))
 
 
 def _stated_maturity_options(request, kind):

@@ -149,13 +149,11 @@ def _mentions_unique_title(product_kind, product_id, title, texts):
     return any(name.search(text) for text in texts)
 
 
-def _maturity_rate_fields(query):
-    prefers_max = bool(re.search(r'최고금리|최대금리', query))
-    prefers_base = bool(re.search(r'기본금리|우대없이|우대빼고|우대제외', query))
-    if prefers_max != prefers_base:
-        return ('max_rate',) if prefers_max else ('base_rate',)
-    return ('base_rate', 'max_rate')
+def _maturity_rate_fields(texts):
+    from agent.consultation.maturity_rates import maturity_rate_bases
 
+    bases = maturity_rate_bases(texts)
+    return tuple(bases) if len(bases) == 1 else ('base_rate', 'max_rate')
 
 
 def _maturity_query(texts):
@@ -217,7 +215,7 @@ def snapshot_maturity_interest(texts, product_kind, term_months, annual_rate_pct
     if end is not None and end < as_of:
         return None
 
-    rate_fields = _maturity_rate_fields(query)
+    rate_fields = _maturity_rate_fields(texts)
     methods = set()
     for option in rates:
         if (not isinstance(option, dict) or option.get('product_id') != product_id
@@ -269,7 +267,7 @@ def verified_maturity_interest(facts, texts, product_kind, term_months, annual_r
             or not isinstance(fact.get('value'), list)):
         return None
 
-    interested_rates = _maturity_rate_fields(query)
+    interested_rates = _maturity_rate_fields(texts)
 
     matches = []
     for option in fact['value']:

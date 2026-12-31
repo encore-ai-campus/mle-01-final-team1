@@ -252,7 +252,8 @@ def derived_comparison_inputs(state, question):
 
 def bind_recommendation_inputs(context, resolved, question, turn_id):
     """Recover a verified new payment and term isolated from a holding statement."""
-    from agent.consultation.reported_contracts import split_clauses
+    from agent.consultation.reported_contracts import recommendation_clauses
+    from agent.consultation.clarification import valid_fact
 
     reg = context.get('scoped_registry') or {}
     if (not reg.get('reported_savings_present') or reg.get('goals')
@@ -268,33 +269,63 @@ def bind_recommendation_inputs(context, resolved, question, turn_id):
         value = row.get('value')
         existing = reg['facts'].get('new_savings:' + field)
         span = resolved.get('source_spans', {}).get(key)
-        if (row.get('source') != 'current_message' or not span or not quote
-                or question[slice(*span)] != quote or parser(quote) != value
-                or type(value) is not int or value <= 0
-                or (existing and existing['value'] != value)):
+        if type(value) is not int or value <= 0 or (existing and existing['value'] != value):
+            return
+        source = row.get('source')
+        origin = turn_id
+        if source != 'current_message':
+            facts = context.get('facts') or {}
+            fact = facts.get(field)
+            if not valid_fact(field, fact, facts) or fact['value'] != value:
+                return
+            if source == 'derived':
+                if (fact['source'] != 'derived' or fact.get('derivation') != 'authenticated_profile_savings_capacity'
+                        or row.get('source_ref') not in (fact['source_ref'], turn_id)):
+                    return
+                if row['source_ref'] == turn_id:
+                    # On resume the seed references this turn, while the fact retains
+                    # the original profile ID. Recheck against the current snapshot.
+                    profile = resolved['resolved'].get(('authenticated_profile', fact['derived_from'][0])) or {}
+                    if profile.get('source') != 'authenticated_profile' or profile.get('value') != value:
+                        return
+                scoped['new_savings:' + field] = dict(deepcopy(fact), entity_ref='new_savings', unit=unit)
+                continue
+            origin = fact.get('source_turn_id')
+            quote = fact.get('quote')
+            if fact['source'] != 'user_reported' or not origin or not quote:
+                return
+            if source == 'user_confirmation' and origin == turn_id:
+                # The validated reply belongs to the pending field, not the original text.
+                scoped['new_savings:' + field] = _fact(value, quote, origin, 'new_savings', unit)
+                continue
+            if (source != 'validated_session' or row.get('source_ref') != origin
+                    or origin != context.get('scoped_original_turn_id') or question.count(quote) != 1):
+                return
+            start = question.index(quote)
+            span = (start, start + len(quote))
+        if not span or not quote or question[slice(*span)] != quote or parser(quote) != value:
             return
         spans.append(span)
-        scoped['new_savings:' + field] = _fact(value, quote, turn_id, 'new_savings', unit)
+        scoped['new_savings:' + field] = _fact(value, quote, origin, 'new_savings', unit)
 
-    # Verified offsets, not punctuation or the first occurrence of a number,
-    # identify the request. Never join across an existing contract statement.
-    start, end = min(a for a, _ in spans), max(b for _, b in spans)
-    cursor = 0
-    left_bound, right_bound = 0, len(question)
-    for part in split_clauses(question):
+    # Store offsets only. A current or reused quote must be in the same
+    # uninterrupted range as every other quote from the original question.
+    # A confirmed reply and authenticated budget need no original numeric span.
+    ranges = []
+    cursor = left_bound = 0
+    for part in recommendation_clauses(question):
         left = question.index(part, cursor)
         cursor = left + len(part)
-        if not has_existing_statement(part):
-            continue
-        if cursor <= start:
+        if has_existing_statement(part):
+            ranges.append([left_bound, left])
             left_bound = cursor
-        elif left >= end:
-            right_bound = left
-            break
-        else:
-            return
+    ranges.append([left_bound, len(question)])
+    ranges = [[a, b] for a, b in ranges if question[a:b].strip()
+              and all(a <= start < end <= b for start, end in spans)]
+    if not ranges:
+        return
     reg['facts'].update(scoped)
-    reg['recommendation_span'] = [left_bound, right_bound]
+    reg['recommendation_spans'] = ranges
     return True
 
 
@@ -913,11 +944,11 @@ def projected_quotes(payload, registry=None):
         if isinstance(fact,dict) and fact.get('entity_ref') == 'new_savings':
             # Preserve the request's rate basis, payment timing and tax qualifiers.
             # Reuse only the same authenticated user message, never previous turns.
-            span = (registry or {}).get('recommendation_span')
-            if span and payload.get('candidate_scope') and not payload.get('scenario_id'):
+            ranges = (registry or {}).get('recommendation_spans')
+            if ranges and payload.get('candidate_scope') and not payload.get('scenario_id'):
                 for text in reversed(payload.get('source_quotes') or []):
                     if _ref(text) == registry.get('source_digest'):
-                        return [text[slice(*span)]]
+                        return [text[a:b] for a, b in ranges]
             return [row['quote'] for row in payload['consultation_inputs'].values()
                     if isinstance(row,dict) and row.get('entity_ref')=='new_savings' and row.get('quote')]
         if payload.get('candidate_scope') and isinstance(fact,dict) and fact.get('entity_ref')=='switch_savings':
