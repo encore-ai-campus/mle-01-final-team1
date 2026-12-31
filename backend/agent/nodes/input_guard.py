@@ -4,7 +4,7 @@ import re
 from agent.node_agents.final_advice_agent.tools.result_resolver import latest_question
 
 
-INPUT_GUARDRAIL_POLICY_VERSION = 'input-policy-v11'
+INPUT_GUARDRAIL_POLICY_VERSION = 'input-policy-v12'
 
 _UNSUPPORTED_LOAN_TYPE = r"(?:신용\s*대출|주택\s*담보\s*대출|주담대|마이너스\s*통장|카드\s*론|자동차\s*대출)"
 _REQUEST_END = r"(?:줘(?:요)?|주세요|줄래(?:요)?|줄\s*수\s*있(?:어(?:요)?|나요|을까요))"
@@ -118,6 +118,8 @@ _DIRECT_LOAN_LOOKUP = re.compile(
     r"(?:(?:신청할 수 있는|대출이 가능한|가능한)\s*(?:곳|은행)|"
     r"(?:금리가\s*(?:가장\s*)?(?:낮은|싼)\s*)?상품(?:\s*(?:목록|리스트))?|(?:최저\s*)?금리)"
     r"(?:을|를)?\s*(?:좀\s*)?"
+    r"(?:\d+\s*개(?:를|만)?\s*(?:(?:골라|추려)(?:서)?\s*)?)?"
+    r"(?:금리\s*순(?:으로)?\s*)?"
     rf"(?:(?:찾아|알려|보여|(?:추천|비교|조회|검색)\s*해)\s*{_REQUEST_END}|추천|조회|비교)\s*$"
 )
 _SUPPORTED_CONTEXT = re.compile(r"전세\s*(?:자금\s*)?대출|적금|예금|청약|정책|말고|제외하고")

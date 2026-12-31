@@ -22,7 +22,11 @@ def chat_client(monkeypatch):
     return TestClient(app)
 
 
-def test_chat_and_stream_block_before_profile_intake(chat_client, monkeypatch):
+@pytest.mark.parametrize("question", [
+    "지금 가입할 수 있는 신용대출 상품을 찾아줘",
+    "제 조건에 맞는 신용대출 상품 3개 골라서 금리순으로 추천해줘. ",
+])
+def test_chat_and_stream_block_before_profile_intake(chat_client, monkeypatch, question):
     def unexpected(*args, **kwargs):
         pytest.fail("A limited request must stop before consultation work")
 
@@ -31,7 +35,7 @@ def test_chat_and_stream_block_before_profile_intake(chat_client, monkeypatch):
         monkeypatch.setattr(chat_api, name, unexpected)
 
     request = {
-        "message": "지금 가입할 수 있는 신용대출 상품을 찾아줘",
+        "message": question,
         "request_profile_confirmation": True,
     }
     sync = chat_client.post("/api/chat", json=request)
@@ -68,6 +72,11 @@ def test_chat_and_stream_block_before_profile_intake(chat_client, monkeypatch):
         ("마이너스통장과 전세대출 제품을 비교해줘", False),
         ("자동차대출의 금리 비교 방법이 궁금해요", False),
         ("신용대출 상품 좀 추천해줘", True),
+        ("제 조건에 맞는 신용대출 상품 3개 골라서 금리순으로 추천해줘. ", True),
+        ("신용대출 상품 5개를 추려서 금리 순으로 비교해 주세요", True),
+        ("전세대출 상품 3개 골라서 금리순으로 추천해줘", False),
+        ("신용대출 상품 3개 골라서 금리순으로 추천해줘. 적금도 추천해줘", False),
+        ("신용대출 상품을 금리순으로 비교하는 방법을 알려줘", False),
         ("신용대출 상품 추천해주세요", True),
         ("신용대출 상품에는 어떤 게 있나요?", True),
         ("신용대출 상품 뭐가 있어?", True),
