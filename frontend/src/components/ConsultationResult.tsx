@@ -424,7 +424,8 @@ export default function ConsultationResult({result,busy,activeSession,registerBl
   for(const card of cards){const key=JSON.stringify([card.scenario_id??null,card.agent]);grouped.set(key,[...(grouped.get(key)||[]),card])}
   const standalone=groups.filter(g=>!cards.some(c=>linkedToCard(g,c)))
   const partial=result.status==='partial'||coverage.status==='partial'
-  const warnings=compactWarnings(narrative.warnings)
+  // 답변 확인 사항 뒤에 대시보드 제한 문구(완료되지 않은 작업, 제외된 미검증 데이터)를 붙인다. 같은 문장은 한 번만.
+  const warnings=compactWarnings([...narrative.warnings,...texts(obj(dashboard).limitations)])
   const more=<>
     {narrative.sections.map((s,i)=><NarrativeSection key={i} title={s.title} body={s.body}/>)}
     <Comparison comparisons={rows(r.comparisons)}/>
