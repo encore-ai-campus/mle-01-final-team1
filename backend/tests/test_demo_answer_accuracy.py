@@ -12,7 +12,7 @@ from agent.node_agents.final_advice_agent.testing.fixtures import (
 from agent.node_agents.search.bindings import _prepare_policy, build_search_bindings
 from agent.node_agents.search.engine import SearchAgent
 from agent.node_agents.search.neo4j_searcher import (
-    DIMENSIONS, POLICY_DETAILS, POLICY_VECTOR, Neo4jSearcher, policy_hit, product_hit,
+    DIMENSIONS, POLICY_DETAILS, POLICY_NATIONWIDE_VECTOR, POLICY_VECTOR, Neo4jSearcher, policy_hit, product_hit,
 )
 from agent.nodes.renderer import render_response
 from agent.supervisor.supervisor_main import Supervisor
@@ -86,7 +86,7 @@ def test_rolling_policy_reaches_vector_detail_read_with_source_evidence(monkeypa
     searcher._embedding_checked = True
 
     def read(query, **params):
-        if query == POLICY_VECTOR:
+        if query in (POLICY_VECTOR, POLICY_NATIONWIDE_VECTOR):  # 사는 곳 미상이면 전국형 채널을 쓴다(이 정책은 지역 코드 없음)
             return [preview]
         if query == POLICY_DETAILS and params["ids"] == ["housing"]:
             return [detail]
