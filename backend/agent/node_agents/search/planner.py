@@ -538,6 +538,8 @@ def basic_plan(domain, request, *, objective='', question='', depends_on=()):
         return None
 
 
+from .policy_keywords import selective_keywords
+
 SEARCH_PLANNING_PROMPT = (
     "당신은 한국 청년 금융 서비스의 독립 검색 실행 계획 작성자다. "
     "질문에 답하지 말고 주어진 도메인의 search_specs만 생성한다. "
@@ -556,7 +558,9 @@ SEARCH_PLANNING_PROMPT = (
     "rate_type은 단리/복리/고정금리/변동금리, saving_type은 정액적립식/자유적립식, repayment_type은 실제 공시의 한국어 명칭을 사용한다. "
     "대출과 적금/예금을 각각 조사하는 요청은 독립 spec 두 개(최대 2개), 대출과 저축상품을 한 spec에 섞지 않는다. "
     "정책형 적금, 정부 매칭지원금, 이자지원은 policy 영역이다. 정책 semantic_query는 대상/목적 중심 한국어 검색어로 만들고 개인 식별 정보는 넣지 않는다. "
-    "정책 semantic_query의 대상에는 질문에 명시된 사용자 상황(재직·취업·구직·재학·창업·사업장 규모 등)을 포함한다. 상황별 지원과 저축 목적은 함께 담고 한쪽만 남기지 않는다. 나이·금액·기간 같은 개인 수치는 넣지 않는다. "
+    "정책 semantic_query의 대상에는 질문에 명시된 사용자 상황(재직·취업·구직·재학·창업·사업장 규모 등)을 포함한다. 저축·자산형성 목적은 질문에 저축 의도가 있을 때만 상황과 함께 담고, 질문에 없는 목적(저축·대출·주거 등)을 덧붙이지 않는다. 나이·금액·기간 같은 개인 수치는 넣지 않는다. "
+    "정책 추천에서 질문의 대상·목적이 다음 공식 정책 키워드와 분명히 맞으면 그 키워드를 그대로 retrieval.keywords.preferred에 최대 3개 넣는다(required에는 넣지 않는다, 애매하면 넣지 않는다): "
+    + ', '.join(selective_keywords()) + ". "
     "일반 안내에 필요한 적합 후보만 찾고, 사용자가 명시한 필수 텍스트 조건은 review_constraints에 넣는다. "
     "특정 대상 사실 조회는 정확한 이름(kind=product_name/policy_name)으로 하며, 실제 사용자가 제공한 ID가 아닌 ID는 생성 금지. "
     "개인 계약은 명확히 제공된 ID만 참조한다. 정확한 계약을 확인할 수 없다면 clarification으로 한 가지 질문한다. "

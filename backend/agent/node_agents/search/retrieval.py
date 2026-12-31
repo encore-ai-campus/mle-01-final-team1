@@ -19,6 +19,7 @@ from agent.contracts.retrieval import normal_name, institution_key, route_for, d
 from agent.contracts.search_spec import normalize_spec, RECORDS, number
 import agent.node_agents.search.neo4j_searcher as base
 from agent.node_agents.search.validation import filter_and_order, validate_facts, enrich_policy_benefits
+from agent.node_agents.search.policy_keywords import policies_with
 from agent.node_agents.search.retrieval_stability import (
     POLICY_NATIONWIDE_REGION_MIN, VERIFIED_NATIONWIDE_POLICIES, _SIDO, known_benefit_conflict, local_only_policy, parent_city, profile_sido,
     region_info, region_sido, residence_unknown,
@@ -29,6 +30,22 @@ KEYWORD_POOL=40
 # 지역 정책 채널: 사용자 지역에 걸린 정책 중 전국형을 빼고 의미 순으로 뽑는 후보 수.
 # 한 시군구의 지역 정책은 100~170개 정도라 20개로는 관련 정책이 자주 잘렸다.
 LOCAL_VECTOR_POOL=50
+TAG_VECTOR_POOL=30
+# 공식 정책 키워드가 맞는 정책을 질의 임베딩 유사도 순으로 돌려준다. 지역 코드도 함께 돌려 지역 적합성을 가른다.
+POLICY_TAG_VECTOR = '''
+MATCH (p:YouthPolicy) WHERE p.policy_id IN $ids AND p.semantic_embedding IS NOT NULL
+OPTIONAL MATCH (p)-[:APPLIES_TO]->(r:Region)
+WITH p, collect(DISTINCT r.region_code) AS codes
+WITH p, codes, vector.similarity.cosine(p.semantic_embedding, $vector) AS score
+RETURN p.policy_id AS id, p.policy_name AS name, p.age_limit_flag AS age_limit_flag,
+       p.min_age AS min_age, p.max_age AS max_age,
+       p.application_start_date AS application_start_date, p.application_end_date AS application_end_date,
+       p.application_period_code AS application_period_code,
+       p.business_start_date AS business_start_date, p.business_end_date AS business_end_date,
+       p.application_period AS application_period,p.application_method AS application_method,
+       p.business_period_note AS business_period_note,
+       codes, score ORDER BY score DESC, id LIMIT $pool
+'''
 # 필수 키워드 문구별 재검색은 문구 4개까지만 한다(비교 질문도 보통 2~3개).
 REQUIRED_PHRASE_RETRY_MAX=4
 DISCOVERY_LIMIT=3
@@ -467,7 +484,7 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         _note('SEARCH_KEYWORD',domain=domain,count=min(len(rows),KEYWORD_POOL),limited=partial)
         return rows[:KEYWORD_POOL],partial,warnings
 
-    def _vector_rows(self,spec):
+    def _vector_rows(self,spec,unknown_residence=False):
         if not self._embedding_checked:
             with self._embedding_lock:
                 if not self._embedding_checked:
@@ -476,7 +493,14 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         _ensure_time();self.last_embedding_calls+=1;vector=self.embed(spec['semantic_query'])
         if not isinstance(vector,list) or len(vector)!=base.DIMENSIONS or not all(number(v) for v in vector) or not any(vector):raise base.LiveSearchError('INVALID_POLICY_QUERY_VECTOR')
         self._stats.query_vector=vector  # 지역 정책 채널이 같은 질의 임베딩을 다시 쓴다.
-        rows,conflict=_dedup(self._run(base.POLICY_VECTOR,index=base.VECTOR_INDEX,pool=50,vector=vector))
+        if unknown_residence:
+            # 사는 곳을 모르면 지역 한정 정책은 어차피 빠지므로, 전국형 정책만 읽어 후보가 비지 않게 한다.
+            rows,conflict=_dedup(self._run(base.POLICY_NATIONWIDE_VECTOR,vector=vector,pool=50,
+                                           nationwide_min=POLICY_NATIONWIDE_REGION_MIN,
+                                           verified_ids=sorted(VERIFIED_NATIONWIDE_POLICIES),
+                                           nationwide_codes=list((self.region_codebook or {}).get('nationwide_codes',[]))))
+        else:
+            rows,conflict=_dedup(self._run(base.POLICY_VECTOR,index=base.VECTOR_INDEX,pool=50,vector=vector))
         return [r for r in rows if number(r.get('score'))],conflict
 
     def _local_vector_rows(self,codes):
@@ -486,6 +510,27 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         rows,conflict=_dedup(self._run(base.POLICY_LOCAL_VECTOR,codes=list(codes),vector=vector,
                                        nationwide_min=POLICY_NATIONWIDE_REGION_MIN,pool=LOCAL_VECTOR_POOL))
         return [r for r in rows if number(r.get('score'))],conflict
+
+    def _tag_vector_rows(self,ids,codes,unknown_residence):
+        """공식 정책 키워드가 맞는 정책 채널. 사용자 지역 정책은 지역 일치(0), 전국형은 2로 두고,
+        다른 지역 한정 정책은 넣지 않는다(사는 곳을 모르면 지역 한정 정책은 모두 뺀다)."""
+        vector=getattr(self._stats,'query_vector',None)
+        if not ids or not vector:return [],{},False
+        # 지역으로 거른 뒤에 상위 TAG_VECTOR_POOL개를 남긴다. 먼저 자르면 지역 정책만 남아 채널이 빌 수 있다.
+        rows,conflict=_dedup(self._run(POLICY_TAG_VECTOR,ids=list(ids),vector=vector,pool=len(ids)))
+        national=set((self.region_codebook or {}).get('nationwide_codes',[]));out=[];area={}
+        for row in rows:
+            if not number(row.get('score')):continue
+            row={**row};found=set(row.pop('codes',None) or [])
+            nationwide=(not found or len(found)>=POLICY_NATIONWIDE_REGION_MIN
+                        or row['id'] in VERIFIED_NATIONWIDE_POLICIES or bool(found&national))
+            if codes and found&set(codes):area[row['id']]=0
+            elif nationwide:area[row['id']]=2
+            elif codes or unknown_residence:continue
+            else:area[row['id']]=3
+            out.append(row)
+            if len(out)>=TAG_VECTOR_POOL:break
+        return out,area,conflict
 
     def _residence_codes(self,request):
         """Region codes of the stated residence district for a recommendation search.
@@ -517,7 +562,9 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
         self._stats.query_vector=None  # 이전 요청의 임베딩을 지역 채널이 쓰지 않게 비운다.
         if route=='hybrid':
             try:
-                vector,conflict=self._vector_rows(spec);partial|=conflict
+                unknown=residence_unknown(request['profile_view'],spec)
+                vector,conflict=self._vector_rows(spec,unknown);partial|=conflict
+                if unknown:warnings.append('POLICY_NATIONWIDE_CHANNEL')
             except Exception:errors+=1;partial=True;warnings.append('POLICY_VECTOR_CHANNEL_FAILED')
         if errors==channels:raise base.LiveSearchError('ALL_REQUESTED_SEARCH_CHANNELS_FAILED')
         required_keywords = bool(_keywords(spec,'policy')['required'])
@@ -536,20 +583,33 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
                 local,conflict=self._local_vector_rows(channel_codes);partial|=conflict
             except Exception:partial=True;warnings.append('POLICY_LOCAL_VECTOR_CHANNEL_FAILED')
 
+        # 검색 계획이 고른 공식 정책 키워드(출산·장기미취업청년 등)가 붙은 정책을 채널 하나로 더한다.
+        # 의미 검색만으로는 이런 정책이 상위 후보에 들지 못한다. 순위는 같은 질의 임베딩 유사도다.
+        tag=[];tag_area={}
+        tag_ids=policies_with([*terms['required'],*terms['preferred']]) if route=='hybrid' else []
+        if tag_ids:
+            try:
+                tag,tag_area,conflict=self._tag_vector_rows(tag_ids,channel_codes,residence_unknown(request['profile_view'],spec));partial|=conflict
+                if tag:warnings.append('POLICY_KEYWORD_TAG_CHANNEL')
+            except Exception:partial=True;warnings.append('POLICY_KEYWORD_TAG_CHANNEL_FAILED')
         ids = fuse_rankings(
             [r['id'] for r in kw],
             [r['id'] for r in vector],
             [r['id'] for r in local],
+            [r['id'] for r in tag],
         )
         kwmap = {r['id']: r for r in kw}
         vecmap = {r['id']: r for r in vector}
         localmap = {r['id']: r for r in local}
         for pid, row in localmap.items():
             vecmap.setdefault(pid, row)
+        for row in tag:
+            vecmap.setdefault(row['id'], row)
         # 지역 정책 채널 후보는 그래프에서 지역 일치가 확인된 정책이라 지역 일치(area 0)로 본다.
         def area(pid, default):
             if pid in kwmap: return kwmap[pid].get('area', default)
-            return 0 if pid in localmap else default
+            if pid in localmap: return 0
+            return tag_area.get(pid, default)
 
         # 필수 키워드는 기존처럼 유지한다.
         # 지역 조건만으로 벡터 후보를 제거하지 않는다.
@@ -567,7 +627,7 @@ class Phase2Neo4jSearcher(base.Neo4jSearcher):
             valid.append(pid)
         # 지역 정책 채널 후보는 앞에 정렬되므로 공용 상세 조회 상한을 쓰지 않게 한다.
         # 그래야 키워드·전국 벡터 후보 자리가 지역 채널 크기와 관계없이 유지된다.
-        ids=valid[:base.POLICY_DETAIL_MAX+len(localmap)]
+        ids=valid[:base.POLICY_DETAIL_MAX+len(localmap)+len(tag)]
         details=base._detail_map(self._run(base.POLICY_DETAILS,ids=ids),(('evidence',list),('benefits',list),('regions',list),('institutions',list))) if ids else {}
         hits=[]
         # 사는 곳을 모르면 지역 한정 정책은 신청할 수 있는지부터 알 수 없어 추천 후보에서 뺀다.
