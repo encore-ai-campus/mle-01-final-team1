@@ -7,9 +7,11 @@ export default function ChatProgress({ state, profileIntake = false, profileComp
   const groups = progressGroups(state)
   const terminal = state.runStatus !== null && state.runStatus !== 'running'
   const active = terminal ? [] : groups.filter(g => g.running > 0)
-  const headline = terminal ? '상담 응답을 받고 있습니다.'
+  // Agent 사이 대기 문구: 답변 작성이 끝났으면 마무리, 아니면 준비 중으로 보인다.
+  const adviceDone = groups.some(g => g.agent === 'final_advice' && g.completed > 0)
+  const headline = terminal ? '답변을 불러오고 있습니다.'
     : active.length ? `${active.map(g => agentLabels[g.agent] + (g.running > 1 ? ` (${g.running}건)` : '')).join(' · ')} 진행 중`
-    : groups.length ? '다음 상담 단계를 준비하고 있습니다.'
+    : groups.length ? (adviceDone ? '답변을 마무리하고 있습니다.' : '답변을 준비하고 있습니다.')
     : profileIntake ? '입력한 프로필 정보를 확인하고 있습니다.' : '상담 요청을 처리하고 있습니다.'
   return (
     <div className="msg" aria-label="상담 진행 상황">
