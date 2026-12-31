@@ -52,6 +52,11 @@ def prepare_turn(session,question,*,answers=None,budget=None,clarification_reply
 
 
 def commit_turn(session,question,result,response,*,partial_answers=None,clarification_reply=False):
+    from agent.supervisor.services.summary_recall import is_summary_response
+    # A read is not a new advice turn. Keep the active plan and optional answers
+    # intact and do not put recalled financial text into future model inputs.
+    if is_summary_response(result):
+        return
     report=result.get('workflow_report') or {}; status=report.get('status')
     optional=(status=='partial' and report.get('partial_followup')=='available' and bool(_pending(result)))
     continuing=(status=='waiting_for_user' and report.get('intake_only') and is_optional(session) and clarification_reply)

@@ -47,7 +47,7 @@ _SELF_AGE = re.compile(
 
 
 FIELDS = {
- 'monthly_contribution_krw': ('월 저축 가능액', 'money'),
+ 'monthly_contribution_krw': ('월 납입액', 'money'),
  'term_months': ('희망 저축 또는 예치 기간', 'months'),
  'initial_savings_krw': ('현재 모아둔 저축액', 'money'),
  'deposit_total_krw': ('운용할 전체 보유자금', 'money'),

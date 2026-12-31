@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from copy import deepcopy
+from dataclasses import replace
 from typing import Any
 from uuid import UUID
 
@@ -106,7 +107,7 @@ def bind_mvp_ports(*, memory_service: Any = None, authenticated_user_id: str = "
         # 이후 Memory 서비스에 인증된 활성 선호 조회가 추가되면 이 포트만 교체한다.
         prefetch = load_memory_context
     try:
-        return SupervisorPorts.with_profile_mvp(retrieve_memory=retrieve,
+        ports = SupervisorPorts.with_profile_mvp(retrieve_memory=retrieve,
             load_memory_context=prefetch, get_profile_fields=get_profile_fields,
             load_advice_snapshot=load_advice_snapshot,
             get_profile_change_snapshot=get_profile_change_snapshot, resolve_context=resolve_context,
@@ -114,10 +115,23 @@ def bind_mvp_ports(*, memory_service: Any = None, authenticated_user_id: str = "
     except ModuleNotFoundError as exc:
         if exc.name not in {"agent.profile", "agent.profile.profile_agent"}:
             raise
-        return SupervisorPorts(retrieve_memory=retrieve, load_memory_context=prefetch,
+        ports = SupervisorPorts(retrieve_memory=retrieve, load_memory_context=prefetch,
                                get_profile_fields=get_profile_fields, load_advice_snapshot=load_advice_snapshot,
                                get_profile_change_snapshot=get_profile_change_snapshot, resolve_context=resolve_context,
                                prepare_context=prepare_context, record_memory=record_memory)
+
+    if memory_service is None:
+        return ports
+
+    def recall_summary(topic):
+        from agent.memory.memory_retrieval import retrieve_consultation_memory
+        return retrieve_consultation_memory(
+            memory_service, authenticated_user_id=authenticated_user_id,
+            memory_policy='required', memory_purpose='이전 상담 목적 및 요약 조회',
+            memory_types=['consultation_summary'], query=topic or None, latest=not topic, limit=5,
+        )
+
+    return replace(ports, recall_summary=recall_summary)
 
 
 def bind_authenticated_ports(*, authenticated_user_id: UUID,

@@ -339,6 +339,8 @@ def test_prepared_runtime_does_not_drop_a_combined_question():
 
 
 class _SavedCapacityProfile(OfflineProfile):
+    capacity = 500_000
+
     def prepare_context(self, request, *, prior_observations, answer_observations, **context):
         result = super().prepare_context(
             request,
@@ -351,7 +353,7 @@ class _SavedCapacityProfile(OfflineProfile):
             if requested['field'] != capacity_field:
                 continue
             result['resolved_information'] = [
-                ({**row, 'status': 'available', 'source': 'profile_db', 'value': 500_000}
+                ({**row, 'status': 'available', 'source': 'profile_db', 'value': self.capacity}
                  if row['field'] == capacity_field else row)
                 for row in result['resolved_information']
             ]
@@ -366,15 +368,27 @@ class _SavedCapacityProfile(OfflineProfile):
         return result
 
 
-def _savings_graph(state, owner, profile):
+def _savings_graph(state, owner, profile, *, count=1, max_basis=False):
     choose, _ = selector('saving_recommendation')
 
     def retrieve(request):
+        hits = []
+        for index in range(count):
+            row = catalogue_row(request)
+            for target in (row, row['options'][0], row['disclosure']):
+                for key in ('id', 'rate_option_id', 'disclosure_id'):
+                    if key in target:
+                        target[key] = target[key].replace(':001', f':{index+1:03d}')
+            if max_basis:
+                row['options'][0]['max_rate_basis'] = 'advertised_max_rate'
+            row['name'] += str(index)
+            row['options'][0]['base_rate'] += index / 10
+            hits.append(product_hit(row, AS_OF))
         return {
             'outcome': 'found',
             'facts': [],
             'warnings': [],
-            'hits': [product_hit(catalogue_row(request), AS_OF)],
+            'hits': hits,
         }
 
     def pick(context):
@@ -511,3 +525,178 @@ def test_period_followup_resolves_once_and_reaches_fund(structured):
         for row in _calculation_inputs(result)
     )
 
+
+
+@pytest.mark.parametrize('question, amount, term', [
+    ('지난번 유럽 여행 경비 상담에서 이번에는 1년 동안 매달 40만 원씩 납입하는 조건으로 다시 추천해 줘.', '40만 원', '1년'),
+    ('기존 적금에 가입 중이야. 이번에는 1년 동안 매달 40만 원씩 납입하는 조건으로 다시 추천해 줘.', '40만 원', '1년'),
+    ('기존 적금에 가입 중이야. 매월 35만원씩 12개월 적금으로 추천 부탁해요.', '35만원', '12개월'),
+])
+def test_current_contribution_reaches_each_maturity(question, amount, term):
+    from tests.test_template_scoped_inputs import profile
+    owner = uuid4()
+    account = _SavedCapacityProfile(owner)
+    account.capacity = 700_000
+    account.scoped_model = profile(owner, amount, term).scoped_model
+    with ConsultationSessions().checkout('current-savings') as session:
+        state, _ = prepare_turn(session, question)
+        result = _savings_graph(state, owner, account, count=3).invoke(state, config={'recursion_limit': 128})
+    assert not result.get('pending_input')
+    assert result['final_advice']['validation'] == 'passed'
+    expected = 400_000 if amount == '40만 원' else 350_000
+    assert result['agent_results']['principal_check']['data']['calculations'][0]['data']['principal_krw'] == expected * 12
+    rows = [row for row in _calculation_inputs(result) if 'annual_rate_pct' in row]
+    assert sorted(float(row['annual_rate_pct']) for row in rows) == [3, 3.1, 3.2]
+    assert all(row['monthly_contribution_krw'] == expected and row['term_months'] == 12 for row in rows)
+    maturities = [calc['data'] for output in result['agent_results'].values()
+                  for calc in output['data'].get('calculations', [])
+                  if calc['tool'] == 'calculate_savings_maturity']
+    # Simple interest, month-end payments earn a total of 11+10+...+0 months.
+    interest = [expected * rate * 66 // 12000 for rate in (30, 31, 32)]
+    assert sorted(row['gross_interest_krw'] for row in maturities) == interest
+    assert sorted(row['gross_maturity_krw'] for row in maturities) == [12 * expected + i for i in interest]
+    assert not result.get('financial_profile_changes')
+
+
+def test_holding_only_is_not_a_new_contribution():
+    from agent.consultation.scope import bind_recommendation_inputs, update_context
+    from agent.consultation.context import field_info
+
+    question = '12개월 적금에 매월 40만원씩 납입 중이야. 다른 적금도 추천해 줘.'
+    context = update_context({'turn_id': 't'}, question)
+    data = {'resolved': {}, 'source_quotes': {}, 'source_spans': {}}
+    for field, value, quote in [('monthly_contribution_krw', 400_000, '40만원'), ('term_months', 12, '12개월')]:
+        key = ('template:saving_recommendation', field)
+        data['resolved'][key] = {'source': 'current_message', 'value': value}
+        data['source_quotes'][key] = quote
+        start = question.index(quote)
+        data['source_spans'][key] = (start, start + len(quote))
+    assert not bind_recommendation_inputs(context, data, question, 't')
+    assert 'new_savings:monthly_contribution_krw' not in context['scoped_registry']['facts']
+    assert field_info('monthly_contribution_krw')[0] == '월 납입액'
+    assert field_info('financial_profile.reported_monthly_savings_capacity_krw')[0] == '월 저축 가능액'
+
+
+@pytest.mark.parametrize('request_text, max_basis, expected_rate', [
+    ('18개월 동안, 월 27만원씩 적금 추천해줘', False, 3),
+    ('월 27만원씩. 기간은 18개월로 추천해줘', False, 3),
+    ('월 27만원씩 18개월로, 최고금리로 계산해줘', True, 4),
+    ('18개월 동안 월 27만원씩 최고금리로 계산해서 적금 추천해줘', False, None),
+])
+def test_scoped_savings_preserve_qualifiers(request_text, max_basis, expected_rate):
+    from tests.test_template_scoped_inputs import profile
+
+    owner = uuid4()
+    account = _SavedCapacityProfile(owner)
+    account.scoped_model = profile(owner, '27만원', '18개월').scoped_model
+    with ConsultationSessions().checkout('qualifiers') as session:
+        state, _ = prepare_turn(session, '기존 적금에 가입 중이야. ' + request_text)
+        result = _savings_graph(state, owner, account, max_basis=max_basis).invoke(
+            state, config={'recursion_limit': 128})
+    assert not result.get('pending_input')
+    assert result['final_advice']['validation'] == 'passed'
+    calculation, = [calc for output in result['agent_results'].values()
+                    for calc in output['data'].get('calculations', [])
+                    if calc['tool'] == 'calculate_savings_maturity']
+    if expected_rate is None:
+        assert calculation['status'] == 'needs_input'
+        assert calculation['issues'][0]['field'] == 'max_rate_basis'
+    else:
+        assert calculation['data']['principal_krw'] == 270_000 * 18
+        assert calculation['data']['gross_interest_krw'] == 270_000 * 153 * expected_rate // 1200
+
+
+def test_verified_offsets_separate_identical_amounts_and_conflicting_rate_preferences():
+    from agent.consultation.scope import bind_recommendation_inputs, projected_quotes, update_context
+
+    holding = '기본금리 기준 매달 27만원씩 기존 적금에 납입 중이야.'
+    request = '18개월 동안, 매달 27만원씩 최고금리로 추천해 줘.'
+    question = holding + ' ' + request
+    context = update_context({'turn_id': 't'}, question)
+    data = {'resolved': {}, 'source_quotes': {}, 'source_spans': {}}
+    for field, value, quote in [('monthly_contribution_krw', 270_000, '27만원'), ('term_months', 18, '18개월')]:
+        key = ('template:saving_recommendation', field)
+        data['resolved'][key] = {'source': 'current_message', 'value': value}
+        data['source_quotes'][key] = quote
+        start = question.index(quote)
+        data['source_spans'][key] = (start, start + len(quote))
+    assert not bind_recommendation_inputs(context, data, question, 't')
+    start = question.rindex('27만원')
+    data['source_spans']['template:saving_recommendation', 'monthly_contribution_krw'] = (start, start + len('27만원'))
+    assert bind_recommendation_inputs(context, data, question, 't')
+    registry = context['scoped_registry']
+    payload = {'consultation_inputs': {'monthly_contribution_krw': registry['facts']['new_savings:monthly_contribution_krw']},
+               'source_quotes': ['다른 상담에서 기본금리로 해줘', question], 'candidate_scope': {'candidate_id': 'c'}}
+    quote, = projected_quotes(payload, registry)
+    assert '최고금리' in quote and '기본금리' not in quote and '기존 적금' not in quote
+
+
+@pytest.mark.parametrize('question, reply, monthly', [
+    ('기존 적금에 가입 중인데 이번에는 매달 27만원씩 18개월 적금 추천해줘.', None, 270_000),
+    ('기존 적금에 가입 중이야. 월 27만원씩 적금을 추천해줘.', '18개월', 270_000),
+    ('기존 적금에 가입 중이야. 18개월 적금 추천해줘.', None, 700_000),
+    ('기존 적금에 가입 중이야. 적금을 추천해줘.', '18개월', 700_000),
+    ('매달 27만원씩 18개월 적금 추천해줘. 최고금리는 적용하지 마.', None, 270_000),
+    ('기존 적금에 가입 중이야. 기존 상품은 최고금리였어. 월 27만원씩 18개월 적금 추천해줘.', None, 270_000),
+    ('기존 적금에 가입 중이야. 월 27만원씩 18개월 적금 추천해줘. 최고금리 말고 기본금리로 계산해.', None, 270_000),
+    ('기존 적금에 가입 중이야. 월 27만원씩 18개월 적금 추천해줘. 최대 금리는 빼고 계산해줘.', None, 270_000),
+])
+def test_recommendation_preserves_verified_basis_across_turns(question, reply, monthly):
+    from tests.test_template_scoped_inputs import profile
+
+    owner = uuid4()
+    account = _SavedCapacityProfile(owner)
+    account.capacity = 700_000
+    account.scoped_model = profile(owner, '27만원', '18개월').scoped_model
+
+    def invoke(state):
+        return _savings_graph(state, owner, account, max_basis=True).invoke(state, config={'recursion_limit': 128})
+
+    with ConsultationSessions().checkout('basis') as session:
+        state, _ = prepare_turn(session, question)
+        result = invoke(state)
+        if reply:
+            assert [p['fields'] for p in result['pending_input'] if p['status'] == 'pending'] == [['term_months']]
+            commit_turn(session, question, result, result['workflow_report']['response'])
+            state, _ = prepare_turn(session, reply, clarification_reply=True)
+            result = invoke(state)
+    assert not any(p['status'] == 'pending' for p in result.get('pending_input', []))
+    assert result['final_advice']['validation'] == 'passed'
+    maturity, = [c['data'] for a in result['agent_results'].values()
+                 for c in a['data'].get('calculations', []) if c['tool'] == 'calculate_savings_maturity']
+    interest = monthly * 153 * 3 // 1200
+    assert maturity['gross_interest_krw'] == interest
+    assert maturity['gross_maturity_krw'] == monthly * 18 + interest
+    answer = result['workflow_report']['response']['answer']
+    assert f'{interest:,}원' in answer
+    assert f'{monthly * 18 + interest:,}원' in answer
+    assert '우대 최고금리 충족을 전제로' not in answer
+
+
+@pytest.mark.parametrize('profile_value, expected', [(700_000, True), (400_000, False), (None, False)])
+def test_resumed_budget_must_still_match_authenticated_profile(profile_value, expected):
+    from agent.consultation.scope import bind_recommendation_inputs, update_context
+
+    query = '기존 적금에 가입 중이야. 새로 추천해줘.'
+    context = update_context({'turn_id': 'original'}, query)
+    amount = 'monthly_contribution_krw'
+    capacity = 'financial_profile.reported_monthly_savings_capacity_krw'
+    scope = 'template:saving_recommendation'
+    context['facts'] = {
+        amount: {'value': 700_000, 'source': 'derived', 'source_ref': 'previous-profile',
+                 'derivation': 'authenticated_profile_savings_capacity', 'derived_from': [capacity]},
+        'term_months': {'value': 24, 'source': 'user_reported', 'quote': '2년', 'source_turn_id': 'reply'},
+    }
+    resolved = {
+        (scope, amount): {'source': 'derived', 'value': 700_000, 'source_ref': 'reply'},
+        (scope, 'term_months'): {'source': 'user_confirmation', 'value': 24, 'source_ref': 'pending-term'},
+    }
+    if profile_value is not None:
+        resolved['authenticated_profile', capacity] = {'source': 'authenticated_profile', 'value': profile_value}
+    data = {'resolved': resolved, 'source_quotes': {}}
+    assert bool(bind_recommendation_inputs(context, data, query, 'reply')) is expected
+    facts = context['scoped_registry']['facts']
+    assert ('new_savings:' + amount in facts) is expected
+    if expected:
+        assert facts['new_savings:' + amount]['source_ref'] == 'previous-profile'
+        assert facts['new_savings:term_months']['source_turn_id'] == 'reply'

@@ -66,3 +66,24 @@ def test_other_candidates_are_calculated_once(top, sort):
     assert out['status'] == 'completed'
     calc, = out['data']['calculations']
     assert calc['data']['gross_interest_krw'] == 8400
+
+
+@pytest.mark.parametrize('text, expected', [
+    ('기본금리와 최고금리를 비교해줘', {'base_rate', 'max_rate'}),
+    ('기본금리 말고 최고금리로 부탁해', {'max_rate'}),
+    ('최고금리로 가입했어요. 이번 적금은 기본금리로 계산해줘', {'base_rate'}),
+    ('최대 금리로 계산하지 말고 기본 금리 기준으로 해줘', {'base_rate'}),
+    ('최고금리 연 3.5%로 계산해줘', {'max_rate'}),
+    ('기존 상품은 최고금리였어.', set()),
+])
+def test_maturity_rate_evidence(text, expected):
+    from agent.consultation.maturity_rates import maturity_rate_bases
+
+    assert maturity_rate_bases([text]) == expected
+
+
+def test_excluded_maximum_is_not_reintroduced_by_sort():
+    _, _, request = ranked('goal_1', 6, 2.4, 5.2, MAX_DESC)
+    request['source_quotes'] = ['최고금리는 빼고 계산해줘']
+    out = run_fund_agent(request, model=None, as_of=date(2026, 11, 30))
+    assert bases(out) == ['base_rate']
