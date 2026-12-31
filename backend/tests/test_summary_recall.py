@@ -46,6 +46,15 @@ def test_read_only_summary(case, expected):
             no_llm, ports, adaptive=True, semantic_selector=lambda *_: route,
             semantic_enabled=True, strict_runtime=True), agents={}, complete=True, advice_model=no_llm)
         result = graph.invoke(state)
+        from api.consultation_followup_final import commit_turn
+        session.active = {'template_ids': ['saving_recommendation']}
+        session.continuation = {'optional_partial_followup': True}
+        session.partial_answers = {'q': {'term_months': 18}}
+        commit_turn(session, question, result, result['workflow_report']['response'])
+        assert session.active == {'template_ids': ['saving_recommendation']}
+        assert session.continuation == {'optional_partial_followup': True}
+        assert session.partial_answers == {'q': {'term_months': 18}}
+        assert not session.messages
     from agent.supervisor.services.summary_recall import is_summary_response
     assert is_summary_response(result)
     envelope = result['workflow_report']

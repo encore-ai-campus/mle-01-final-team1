@@ -259,6 +259,7 @@ def bind_recommendation_inputs(context, resolved, question, turn_id):
             or reg.get('source_digest') != _ref(question)):
         return
     scoped = {}
+    spans = []
     for field, parser, unit in (('monthly_contribution_krw', _money, 'KRW/month'),
                                 ('term_months', _months, 'month')):
         key = ('template:saving_recommendation', field)
@@ -266,17 +267,35 @@ def bind_recommendation_inputs(context, resolved, question, turn_id):
         quote = resolved['source_quotes'].get(key)
         value = row.get('value')
         existing = reg['facts'].get('new_savings:' + field)
-        if (row.get('source') != 'current_message' or key not in resolved.get('source_spans', {})
-                or not quote or question.count(quote) != 1 or parser(quote) != value
+        span = resolved.get('source_spans', {}).get(key)
+        if (row.get('source') != 'current_message' or not span or not quote
+                or question[slice(*span)] != quote or parser(quote) != value
                 or type(value) is not int or value <= 0
                 or (existing and existing['value'] != value)):
             return
+        spans.append(span)
         scoped['new_savings:' + field] = _fact(value, quote, turn_id, 'new_savings', unit)
-    # Never relabel the existing contract's instalment or duration.
-    if any(not has_existing_statement(part) and all(f['quote'] in part for f in scoped.values())
-           for part in split_clauses(question)):
-        reg['facts'].update(scoped)
-        return True
+
+    # Verified offsets, not punctuation or the first occurrence of a number,
+    # identify the request. Never join across an existing contract statement.
+    start, end = min(a for a, _ in spans), max(b for _, b in spans)
+    cursor = 0
+    left_bound, right_bound = 0, len(question)
+    for part in split_clauses(question):
+        left = question.index(part, cursor)
+        cursor = left + len(part)
+        if not has_existing_statement(part):
+            continue
+        if cursor <= start:
+            left_bound = cursor
+        elif left >= end:
+            right_bound = left
+            break
+        else:
+            return
+    reg['facts'].update(scoped)
+    reg['recommendation_span'] = [left_bound, right_bound]
+    return True
 
 
 def bind_contract_inputs(context, template_id, question, turn_id):
@@ -887,11 +906,18 @@ def switch_calls(request,candidates):
             strategy]
 
 
-def projected_quotes(payload):
+def projected_quotes(payload, registry=None):
     reg=(payload.get('consultation_inputs') or {}).get('scoped_registry')
     if not isinstance(reg,dict):
         fact=(payload.get('consultation_inputs') or {}).get('monthly_contribution_krw')
         if isinstance(fact,dict) and fact.get('entity_ref') == 'new_savings':
+            # Preserve the request's rate basis, payment timing and tax qualifiers.
+            # Reuse only the same authenticated user message, never previous turns.
+            span = (registry or {}).get('recommendation_span')
+            if span and payload.get('candidate_scope') and not payload.get('scenario_id'):
+                for text in reversed(payload.get('source_quotes') or []):
+                    if _ref(text) == registry.get('source_digest'):
+                        return [text[slice(*span)]]
             return [row['quote'] for row in payload['consultation_inputs'].values()
                     if isinstance(row,dict) and row.get('entity_ref')=='new_savings' and row.get('quote')]
         if payload.get('candidate_scope') and isinstance(fact,dict) and fact.get('entity_ref')=='switch_savings':

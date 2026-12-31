@@ -160,7 +160,7 @@ def _build_input(binding: AgentBinding, state: WorkflowState, task: dict, *, req
         payload["consultation_inputs"] = task_inputs(state.get("consultation_context"), task, state.get("scenario_state"))
         payload["source_quotes"] = scoped_quotes(task, state.get("scenario_state"), state.get("messages"), state.get("pending_input"))
         payload["consultation_inputs"] = project_inputs(state, task, payload["consultation_inputs"])
-        quotes = projected_quotes(payload)
+        quotes = projected_quotes(payload, registry_for(state))
         if quotes is not None:
             payload["source_quotes"] = quotes
             monthly = payload["consultation_inputs"].get("monthly_contribution_krw") or {}

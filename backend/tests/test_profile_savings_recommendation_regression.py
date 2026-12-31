@@ -368,7 +368,7 @@ class _SavedCapacityProfile(OfflineProfile):
         return result
 
 
-def _savings_graph(state, owner, profile, *, count=1):
+def _savings_graph(state, owner, profile, *, count=1, max_basis=False):
     choose, _ = selector('saving_recommendation')
 
     def retrieve(request):
@@ -379,6 +379,8 @@ def _savings_graph(state, owner, profile, *, count=1):
                 for key in ('id', 'rate_option_id', 'disclosure_id'):
                     if key in target:
                         target[key] = target[key].replace(':001', f':{index+1:03d}')
+            if max_basis:
+                row['options'][0]['max_rate_basis'] = 'advertised_max_rate'
             row['name'] += str(index)
             row['options'][0]['base_rate'] += index / 10
             hits.append(product_hit(row, AS_OF))
@@ -573,3 +575,57 @@ def test_holding_only_is_not_a_new_contribution():
     assert 'new_savings:monthly_contribution_krw' not in context['scoped_registry']['facts']
     assert field_info('monthly_contribution_krw')[0] == '월 납입액'
     assert field_info('financial_profile.reported_monthly_savings_capacity_krw')[0] == '월 저축 가능액'
+
+
+@pytest.mark.parametrize('request_text, max_basis, expected_rate', [
+    ('18개월 동안, 월 27만원씩 적금 추천해줘', False, 3),
+    ('월 27만원씩. 기간은 18개월로 추천해줘', False, 3),
+    ('월 27만원씩 18개월로, 최고금리로 계산해줘', True, 4),
+    ('18개월 동안 월 27만원씩 최고금리로 계산해서 적금 추천해줘', False, None),
+])
+def test_scoped_savings_preserve_qualifiers(request_text, max_basis, expected_rate):
+    from tests.test_template_scoped_inputs import profile
+
+    owner = uuid4()
+    account = _SavedCapacityProfile(owner)
+    account.scoped_model = profile(owner, '27만원', '18개월').scoped_model
+    with ConsultationSessions().checkout('qualifiers') as session:
+        state, _ = prepare_turn(session, '기존 적금에 가입 중이야. ' + request_text)
+        result = _savings_graph(state, owner, account, max_basis=max_basis).invoke(
+            state, config={'recursion_limit': 128})
+    assert not result.get('pending_input')
+    assert result['final_advice']['validation'] == 'passed'
+    calculation, = [calc for output in result['agent_results'].values()
+                    for calc in output['data'].get('calculations', [])
+                    if calc['tool'] == 'calculate_savings_maturity']
+    if expected_rate is None:
+        assert calculation['status'] == 'needs_input'
+        assert calculation['issues'][0]['field'] == 'max_rate_basis'
+    else:
+        assert calculation['data']['principal_krw'] == 270_000 * 18
+        assert calculation['data']['gross_interest_krw'] == 270_000 * 153 * expected_rate // 1200
+
+
+def test_verified_offsets_separate_identical_amounts_and_conflicting_rate_preferences():
+    from agent.consultation.scope import bind_recommendation_inputs, projected_quotes, update_context
+
+    holding = '기본금리 기준 매달 27만원씩 기존 적금에 납입 중이야.'
+    request = '18개월 동안, 매달 27만원씩 최고금리로 추천해 줘.'
+    question = holding + ' ' + request
+    context = update_context({'turn_id': 't'}, question)
+    data = {'resolved': {}, 'source_quotes': {}, 'source_spans': {}}
+    for field, value, quote in [('monthly_contribution_krw', 270_000, '27만원'), ('term_months', 18, '18개월')]:
+        key = ('template:saving_recommendation', field)
+        data['resolved'][key] = {'source': 'current_message', 'value': value}
+        data['source_quotes'][key] = quote
+        start = question.index(quote)
+        data['source_spans'][key] = (start, start + len(quote))
+    assert not bind_recommendation_inputs(context, data, question, 't')
+    start = question.rindex('27만원')
+    data['source_spans']['template:saving_recommendation', 'monthly_contribution_krw'] = (start, start + len('27만원'))
+    assert bind_recommendation_inputs(context, data, question, 't')
+    registry = context['scoped_registry']
+    payload = {'consultation_inputs': {'monthly_contribution_krw': registry['facts']['new_savings:monthly_contribution_krw']},
+               'source_quotes': ['다른 상담에서 기본금리로 해줘', question], 'candidate_scope': {'candidate_id': 'c'}}
+    quote, = projected_quotes(payload, registry)
+    assert '최고금리' in quote and '기본금리' not in quote and '기존 적금' not in quote
