@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 import os
 import re
 
-from agent.supervisor.engine.semantic_contracts import ContractError, Route, Turn, Requirement
+from agent.supervisor.engine.semantic_contracts import SUMMARY_ROUTE, ContractError, Route, Turn, Requirement
 from agent.supervisor.engine.decision.selector import OpenAIDecision
 from agent.supervisor.services.llm.model_settings import model_for, semantic_routing_enabled, decision_mode
 from agent.supervisor.context.continuity.session import (
@@ -193,6 +193,10 @@ def choose(supervisor, source, question, rule_id, *, busy, continuing, fast, sce
                 supervisor._note('CONTINUITY_PROFILE_PORT_REQUIRED');return None
         elif route.continuity is not None:
             raise ContractError('CONTINUITY_WITHOUT_ACTIVE_CONTEXT')
+        if route.kind == SUMMARY_ROUTE:
+            if route.selections or (route.reference and route.reference not in question):
+                raise ContractError('INVALID_SUMMARY_REFERENCE')
+            return Selected(route, None)
         if route.kind != 'template':
             # Out-of-scope and ambiguity remain the native guard/planner's responsibility.
             supervisor._note('SEMANTIC_DEFERRED', route_kind=route.kind)
@@ -490,6 +494,14 @@ def enter(supervisor, source, question, selection):
     from agent.supervisor.engine.state import create_working_state
     from agent.supervisor.planning.semantic.composer import request_needed
     from agent.graph.execution_policy import budget_scope
+
+    if selection.route.kind == SUMMARY_ROUTE:
+        from .strict_runtime import publish
+        supervisor.summary_request = selection.route
+        return publish(supervisor, source, {
+            'kind': 'compose', 'reason': '이전 상담 기록 읽기',
+            'intent': {'operation': 'explain', 'purpose': question},
+        })
 
     selection.locked = True
     supervisor.locked_active = True

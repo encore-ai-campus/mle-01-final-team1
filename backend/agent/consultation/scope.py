@@ -250,6 +250,35 @@ def derived_comparison_inputs(state, question):
     return out
 
 
+def bind_recommendation_inputs(context, resolved, question, turn_id):
+    """Recover a verified new payment and term isolated from a holding statement."""
+    from agent.consultation.reported_contracts import split_clauses
+
+    reg = context.get('scoped_registry') or {}
+    if (not reg.get('reported_savings_present') or reg.get('goals')
+            or reg.get('source_digest') != _ref(question)):
+        return
+    scoped = {}
+    for field, parser, unit in (('monthly_contribution_krw', _money, 'KRW/month'),
+                                ('term_months', _months, 'month')):
+        key = ('template:saving_recommendation', field)
+        row = resolved['resolved'].get(key) or {}
+        quote = resolved['source_quotes'].get(key)
+        value = row.get('value')
+        existing = reg['facts'].get('new_savings:' + field)
+        if (row.get('source') != 'current_message' or key not in resolved.get('source_spans', {})
+                or not quote or question.count(quote) != 1 or parser(quote) != value
+                or type(value) is not int or value <= 0
+                or (existing and existing['value'] != value)):
+            return
+        scoped['new_savings:' + field] = _fact(value, quote, turn_id, 'new_savings', unit)
+    # Never relabel the existing contract's instalment or duration.
+    if any(not has_existing_statement(part) and all(f['quote'] in part for f in scoped.values())
+           for part in split_clauses(question)):
+        reg['facts'].update(scoped)
+        return True
+
+
 def bind_contract_inputs(context, template_id, question, turn_id):
     """Bind only validated current reports. Never mix a new budget with a holding."""
     registry = context.get('scoped_registry') or {}
@@ -541,7 +570,11 @@ def project_inputs(state, task, legacy):
     if task.get('candidate_source_task_id') and (holding or reg.get('reported_savings_present') or new):
         for key in ('term_months','monthly_contribution_krw','annual_rate_pct','principal_krw','contract_term_months','elapsed_months','remaining_months'):
             out.pop(key,None)
-        if new and not reg.get('goals') and task.get('scenario_id') is None:out['monthly_contribution_krw']=deepcopy(new)
+        if new and not reg.get('goals') and task.get('scenario_id') is None:
+            for field in NEW_FIELDS.values():
+                row = reg['facts'].get('new_savings:' + field)
+                if row:
+                    out[field] = deepcopy(row)
         # Only an explicitly shared switch budget, in the identified switch branch.
         elif not reg.get('goals') and task.get('scenario_id') is not None:
             switch=reg['facts'].get('switch_savings:monthly_contribution_krw')

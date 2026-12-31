@@ -198,6 +198,7 @@ class TemplateSupervisor(ContractSupport):
         return super().reason(state)
 
     def initial(self,main_state):
+        self.summary_request=None
         self.semantic_selection=None
         self.locked_active=False
         self.continuity_guidance=None

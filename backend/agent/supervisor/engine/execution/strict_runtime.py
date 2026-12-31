@@ -273,6 +273,9 @@ def initial(supervisor, main_state):
     if chosen is None:
         raise SupervisorContractError('STRICT_DECISION_UNAVAILABLE')
     supervisor.semantic_selection = chosen
+    from agent.supervisor.engine.semantic_contracts import SUMMARY_ROUTE
+    if chosen.route.kind == SUMMARY_ROUTE:
+        return native_runtime.enter(supervisor, source, question, chosen)
     if chosen.route.kind == 'out_of_scope':
         raise SupervisorScopeError('SUPERVISOR_OUT_OF_SCOPE')
     if chosen.route.kind == 'adaptive':

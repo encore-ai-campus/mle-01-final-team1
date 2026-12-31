@@ -336,6 +336,16 @@ def build_workflow(*, supervisor_factory: Callable[[], Any] | None = None,
         report["supervisor_route"] = command.goto
         target = first_advice_stage if command.goto in ("final_advice", "final_advice_stage") else command.goto
         update=dict(command.update)
+        summary = getattr(instance, 'summary_request', None)
+        if complete and summary is not None and target == first_advice_stage:
+            from agent.supervisor.services.summary_recall import read_summary
+            with budget_scope(budget), measured(budget, 'summary_recall'):
+                status, answer = read_summary(instance.ports, summary)
+            report.update(status='completed', summary_recall=status, financial_advice_available=False,
+                          response={'schema_version': 'consultation.v1', 'answer': answer,
+                                    'candidate_cards': [], 'comparisons': [], 'questions': [], 'dashboard': None})
+            return Command(update={**update, 'phase': 'completed', 'workflow_report': report,
+                                   'memory_candidates': []}, goto='output_guardrail')
         from agent.profile.explicit_registration import NONBLOCKING_ACTIONS
         profile_action = getattr(instance, 'profile_action', None)
         if (complete and command.goto == 'ask_user' and isinstance(profile_action, str) and profile_action in NONBLOCKING_ACTIONS

@@ -13,8 +13,9 @@ from .amounts import DURATION, MONTHLY, nonmonthly_amount, parse_months
 # Only these exact scalar inputs can be shared by sibling copies of one template.
 # Do not share term, rate, goal, horizon, private record IDs or arbitrary aliases.
 SHARED_CANDIDATE_QUESTIONS = {
-    'monthly_contribution_krw': '월 저축 가능액 정보를 확인해 주세요.',
-    'deposit_principal_krw': '예치 예정 금액 정보를 확인해 주세요.',
+    # Keep already-issued questions valid across the display label change.
+    'monthly_contribution_krw': ('월 납입액 정보를 확인해 주세요.', '월 저축 가능액 정보를 확인해 주세요.'),
+    'deposit_principal_krw': ('예치 예정 금액 정보를 확인해 주세요.',),
 }
 SHARED_CANDIDATE_FIELDS = frozenset(SHARED_CANDIDATE_QUESTIONS)
 MATURITY_TOOLS = {'calculate_savings_maturity': 'savings', 'calculate_deposit_maturity': 'deposit'}
@@ -61,7 +62,7 @@ def shared_question_applies(question, task, tasks):
         return True
     fields = question.get('fields')
     if (not isinstance(fields, list) or len(fields) != 1 or fields[0] not in SHARED_CANDIDATE_FIELDS
-            or question.get('question') != SHARED_CANDIDATE_QUESTIONS[fields[0]]):
+            or question.get('question') not in SHARED_CANDIDATE_QUESTIONS[fields[0]]):
         return False
     parent = tasks.get(question.get('target'))
     current = family_key(task)

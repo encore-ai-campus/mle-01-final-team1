@@ -61,8 +61,17 @@ class Selection:
     def scope(self):
         return 'template:' + self.template_id
 
+SUMMARY_ROUTE = 'consultation_summary_recall'
+SUMMARY_GUIDANCE = (
+    '이전 상담의 목적이나 저장된 요약 자체만 묻는 경우 consultation_summary_recall, selections=[]. '
+    '특정 주제는 reference에 원문 주제만 지정하고 최근 상담은 비워 둔다. '
+    '기억 사용 금지, 이전 상품 재조회, 조건 변경 추천, 근거 재분석에는 사용하지 않는다.'
+)
+
+
 @dataclass(frozen=True)
 class Route:
+    """Summary recall uses an empty reference for latest, a literal topic otherwise."""
     kind: str
     selections: tuple[Selection, ...] = ()
     excluded_agents: tuple[dict, ...] = ()

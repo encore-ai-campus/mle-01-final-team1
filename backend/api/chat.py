@@ -33,6 +33,7 @@ from agent.consultation.branch_answers import branch_labels
 from agent.consultation.field_labels import CHOICES
 from agent.supervisor.planning.tasks.registry import MAX_USER_INPUTS
 from agent.candidates.delivery import candidate_delivery_summary
+from agent.supervisor.services.summary_recall import is_summary_response
 from agent.consultation.clarification import ClarificationInputError
 from api.consultation_saved import router as saved_router, publish_actions
 from api.consultation_intake import (
@@ -171,7 +172,7 @@ def response_envelope(result,budget,*,guardrail_code=None):
         error_code = guardrail_code
         response = _failure_response(_GUARDRAIL_MESSAGES[error_code])
         advice = None
-    elif (status not in {'completed','partial','waiting_for_user'} or not isinstance(response,dict) or not isinstance(response.get('answer'),str) or not response['answer'].strip() or (status in {'completed','partial'} and (not isinstance(advice,dict) or advice.get('validation')!='passed'))):
+    elif (status not in {'completed','partial','waiting_for_user'} or not isinstance(response,dict) or not isinstance(response.get('answer'),str) or not response['answer'].strip() or (status in {'completed','partial'} and not is_summary_response(result) and (not isinstance(advice,dict) or advice.get('validation')!='passed'))):
         status='failed';error_code=execution.get('budget_error') or 'VERIFIED_RESPONSE_UNAVAILABLE'
         message='상담 처리 예산 내에 검증된 답변을 완성하지 못했습니다. 기존 상담을 유지한 상태로 다시 시도할 수 있습니다.' if error_code in {'DEADLINE_EXCEEDED','LLM_BUDGET_EXCEEDED','WORK_BUDGET_RESERVED'} else '검증된 상담 결과를 생성하지 못했습니다. 다시 시도해 주세요.'
         response=_failure_response(message);advice=None
@@ -526,7 +527,8 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     envelope['post_response']['answer'] = envelope['response']['answer']
                     envelope['response']['profile_registration_suggestions'] = [as_jsonable(explicit_suggestion)] if explicit_suggestion else []
                     envelope['execution']['profile_registration'] = {'status': registration_status, 'count': int(explicit_suggestion is not None)}
-                if envelope['status'] in {'completed', 'partial'}:
+                summary_read = is_summary_response(result)
+                if not summary_read and envelope['status'] in {'completed', 'partial'}:
                     try:
                         from api.consultation_summary import build_consultation_summary
 
@@ -598,7 +600,7 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                     )
 
                     # Persist verified consultation memories independently.
-                    if envelope['status'] in {'completed', 'partial'}:
+                    if not summary_read and envelope['status'] in {'completed', 'partial'}:
                         try:
                             from datetime import datetime, timezone
                             from time import monotonic
@@ -635,7 +637,7 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                 if (body.confirmation_action is None
                         and not getattr(session, 'profile_consult_only', False)
                         and envelope['status'] in {'completed', 'partial', 'waiting_for_user'}
-                        and not profile_action
+                        and not profile_action and not summary_read
                         and not any(STATEMENT_FIELD in q.get('fields', []) for q in envelope['pending_input'])
                         and not (envelope['basic_profile_changes'] or envelope['financial_profile_changes'])):
                     try:
@@ -656,7 +658,7 @@ def _chat_impl(body:ChatRequest,current_user,*,observation=None):
                         logger.warning('Optional profile save offer unavailable: %s', type(exc).__name__)
                         envelope['response']['profile_save_unavailable'] = True
                 # Optional proposal errors never replace a valid consultation envelope.
-                if envelope['status'] in {'completed','partial'} and ports is not None:
+                if not summary_read and envelope['status'] in {'completed','partial'} and ports is not None:
                     try:
                         from api.contract_suggestions import collect_suggestions
                         suggestions=collect_suggestions(session,result,question,ports,budget)

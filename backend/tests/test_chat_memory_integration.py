@@ -205,3 +205,18 @@ def test_memory_runs_after_commit(runtime):
 
     assert envelope["status"] == "completed"
     assert calls == ["commit", "memory"]
+
+
+def test_summary_read_does_not_record_a_consultation(runtime):
+    owner, result, persist, commit = runtime
+    result.clear()
+    result.update(phase='completed', workflow_report={
+        'status': 'completed', 'summary_recall': 'found', 'financial_advice_available': False,
+        'guardrails': {'output': {'status': 'pass'}},
+        'response': {'schema_version': 'consultation.v1', 'answer': '상담 목적: 여행 경비'},
+    })
+    envelope = invoke(owner)
+    assert envelope['status'] == 'completed'
+    assert envelope['final_advice'] is None
+    assert envelope['response']['answer'] == '상담 목적: 여행 경비'
+    persist.assert_not_called()

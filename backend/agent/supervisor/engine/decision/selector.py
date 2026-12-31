@@ -7,7 +7,7 @@ import re
 from urllib.request import Request, urlopen
 from agent.graph.execution_policy import env_int
 from agent.graph.transport_retry import RetryAllowance, run_transport
-from agent.supervisor.engine.semantic_contracts import AGENTS, ContractError, Route, Selection
+from agent.supervisor.engine.semantic_contracts import SUMMARY_GUIDANCE, SUMMARY_ROUTE, AGENTS, ContractError, Route, Selection
 from agent.supervisor.services.llm.model_settings import LOCAL_SELECTION_MODELS, model_for
 from agent.supervisor.services.llm import local_selection
 from agent.supervisor.planning.scenarios.composition import options_view
@@ -36,7 +36,7 @@ def schema(catalog, active_context=None, *, include_branch=True):
                       'constraints':_arr(constraint),'reference':S,'info':info,
                       'memory_policy':{'type':'string','enum':['none','if_relevant','required']},
                       **({'scenario_branch': S} if include_branch else {})})
-    props={'route':{'type':'string','enum':['template','resolve_reference','clarify','adaptive','out_of_scope']},
+    props={'route':{'type':'string','enum':['template',SUMMARY_ROUTE,'resolve_reference','clarify','adaptive','out_of_scope']},
                  'selections':_arr(selection),'excluded_agents':_arr(_obj({'agent':{'type':'string','enum':sorted(AGENTS)},'quote':S})),
                  'reference':S,'memory_opt_out':S,'ambiguity':S,
                  'consultation_reality':{'type':'string','enum':['actual','hypothetical','unknown']},
@@ -58,7 +58,7 @@ def validate(raw, question, catalog, active_context=None, *, _routing_preflight=
             raise ContractError('INVALID_DECISION_TEXT')
         return value
     kind=raw['route']
-    if kind not in {'template','resolve_reference','clarify','adaptive','out_of_scope'}:
+    if kind not in {'template',SUMMARY_ROUTE,'resolve_reference','clarify','adaptive','out_of_scope'}:
         raise ContractError('INVALID_ROUTE')
     if not isinstance(raw['selections'],list) or len(raw['selections'])>4:
         raise ContractError('SELECTION_LIMIT')
@@ -280,7 +280,7 @@ class OpenAIDecision:
             return run_split(self, turn, catalog, data, active)
         # The former one-pass instructions included optional work in the same selection.
         # Remove that instruction rather than supplying contradictory commands.
-        base = INSTRUCTIONS
+        base = INSTRUCTIONS + "\n" + SUMMARY_GUIDANCE
         raw = self._request(data, base + ('\n' + CONTINUITY_INSTRUCTIONS if active is not None else '') + '\n' + STAGE_ONE,
                             first_schema(catalog, active), 'supervisor_primary')
         # Validate the semantic choices and server-owned binding before any

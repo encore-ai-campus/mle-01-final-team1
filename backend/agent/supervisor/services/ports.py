@@ -336,6 +336,7 @@ class SupervisorPorts:
     # New authenticated, server-owned Profile/Memory operations.
     prepare_context: Callable[[dict[str, Any]], dict[str, Any]] | None = None
     record_memory: Callable[[dict[str, Any]], dict[str, Any]] | None = None
+    recall_summary: Callable[[str], dict[str, Any]] | None = None
 
     @classmethod
     def with_profile_mvp(cls, *, retrieve_memory: ToolFn | None = None,
