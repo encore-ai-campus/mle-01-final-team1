@@ -1112,33 +1112,6 @@ export default function Chat() {
                   ) ? (
                     <div>
                       {m === msgs[msgs.length - 1] && <div ref={answerStart} />}
-                      {!!m.result.response.consultation_summary?.length && (
-                        <div
-                          className="card-flat stack profile-confirmation"
-                          style={{ marginBottom: 16 }}
-                        >
-                          <div className="card-title">
-                            입력하신 상담 정보
-                          </div>
-
-                          <div className="profile-confirmation-grid">
-                            {m.result.response.consultation_summary.map(item => (
-                              <div
-                                key={item.field}
-                                className="profile-confirmation-item"
-                              >
-                                <span className="small muted">
-                                  {item.label}
-                                </span>
-                                <b>
-                                  {confirmationValue(item.field, item.value)}
-                                </b>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
                       <ConsultationResult
                         result={m.result}
                         busy={busy || !!changes.length}
@@ -1153,6 +1126,17 @@ export default function Chat() {
                         }
                         onRegister={prepareRegistration}
                         profileSaveCard={renderProfileSaveCard(m)}
+                        conditions={!!m.result.response.consultation_summary?.length && (
+                          <div className="consult-chips" aria-label="입력하신 상담 정보">
+                            <span className="consult-chips-label">입력하신 조건</span>
+                            {m.result.response.consultation_summary.map(item => (
+                              <span key={item.field} className="consult-chip">
+                                <span>{item.label}</span>
+                                <b>{confirmationValue(item.field, item.value)}</b>
+                              </span>
+                            ))}
+                          </div>
+                        )}
                         handled={handled}
                         onApprove={(change_id, action) =>
                           void approve(

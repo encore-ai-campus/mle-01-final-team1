@@ -6,6 +6,7 @@ import { useStore } from '../store'
 import { policyChecklistGroup } from './policyChecklist'
 import { obj, rows, str, texts, fmt, label, inferUnit, candidateKey, safeUrl, kindLabel, primaryMetrics, groupCalculations, candidateRate, candidateAmounts, rateBasisLabel, linkedToCard, scenarioName, agentNames, verifiedComparisonRows, coverageReasons, conditionStatusLabel, candidateConditionHeadline, candidateSourceNames, policyCardDetails, type Obj, type CalculationGroup } from './consultationView'
 import { adviceNarrative, separateCalculationNotes } from './adviceNarrative'
+import { bodyLines, compactWarnings, mentionedCandidate, sharedBasis, splitTags, type TextPiece } from './resultDisplay'
 import './consultation-result.css'
 import { splitConditions } from '../data/conditions'
 import { cardInfoId, detailPath, rememberCard } from '../data/cardInfo'
@@ -305,12 +306,12 @@ function CandidateCard({card,result,groups,busy,registerBlocked,onRegister}:{car
 }
 function Comparison({comparisons}:{comparisons:Obj[]}) {
   if(!comparisons.length)return null
-  return <details className="card fp-details"><summary>상세 후보·시나리오 비교</summary>{comparisons.map((c,i)=><section key={i}><b>{c.kind==='candidate'?'후보 비교':'시나리오 비교'}</b><p className="xs muted">{c.status==='side_by_side_only'||c.status==='not_comparable'?'비교 조건이 달라 직접 순위 또는 차액을 산정하지 않습니다.':'동일 기준과 검증된 비교 자료만 표시합니다.'}</p>{(c.kind==='candidate'?rows(c.groups):[c]).map((g,j)=><div key={j} className="fp-table"><table><thead><tr><th>항목</th>{rows(g.columns).map((col,k)=><th key={k}>{str(col.name)||str(col.label)}<div className="xs muted">{str(col.as_of)}</div></th>)}</tr></thead><tbody>{rows(g.rows).map((r,k)=><tr key={k}><th scope="row">{label(r.name)}</th>{rows(r.cells).map((cell,l)=><td key={l}>{fmt(obj(cell.metric).value,obj(cell.metric).unit)}</td>)}</tr>)}</tbody></table>{!rows(g.rows).length&&<p className="small muted">동일 기준의 비교 지표가 없습니다.</p>}</div>)}</section>)}</details>
+  return <section className="fp-more-section"><h4>상세 후보·시나리오 비교</h4>{comparisons.map((c,i)=><section key={i}><b>{c.kind==='candidate'?'후보 비교':'시나리오 비교'}</b><p className="xs muted">{c.status==='side_by_side_only'||c.status==='not_comparable'?'비교 조건이 달라 직접 순위 또는 차액을 산정하지 않습니다.':'동일 기준과 검증된 비교 자료만 표시합니다.'}</p>{(c.kind==='candidate'?rows(c.groups):[c]).map((g,j)=><div key={j} className="fp-table"><table><thead><tr><th>항목</th>{rows(g.columns).map((col,k)=><th key={k}>{str(col.name)||str(col.label)}<div className="xs muted">{str(col.as_of)}</div></th>)}</tr></thead><tbody>{rows(g.rows).map((r,k)=><tr key={k}><th scope="row">{label(r.name)}</th>{rows(r.cells).map((cell,l)=><td key={l}>{fmt(obj(cell.metric).value,obj(cell.metric).unit)}</td>)}</tr>)}</tbody></table>{!rows(g.rows).length&&<p className="small muted">동일 기준의 비교 지표가 없습니다.</p>}</div>)}</section>)}</section>
 }
 function CoverageDetails({coverage,dashboard}:{coverage:Obj;dashboard:unknown}) {
   if(coverage.status!=='partial')return null
   const tasks=rows(coverage.tasks).filter(t=>t.status!=='covered')
-  return <details className="card fp-details"><summary>상담 확인 범위 · 일부 미완료</summary><p className="small muted">전체 요청이 완료된 것은 아닙니다. 확인되지 않은 정보는 확정 결과로 표시하지 않습니다.</p>{tasks.map((t,i)=><div className="fp-condition-line" key={str(t.task_id)||i}><b className="small">{agentNames[str(t.agent)]||'작업'}{t.scenario_id?' · '+scenarioName(t.scenario_id,dashboard):''}</b><p className="small muted">{coverageReasons(t.reason_codes).join(' · ')}</p></div>)}</details>
+  return <section className="fp-more-section"><h4>상담 확인 범위 · 일부 미완료</h4><p className="small muted">전체 요청이 완료된 것은 아닙니다. 확인되지 않은 정보는 확정 결과로 표시하지 않습니다.</p>{tasks.map((t,i)=><div className="fp-condition-line" key={str(t.task_id)||i}><b className="small">{agentNames[str(t.agent)]||'작업'}{t.scenario_id?' · '+scenarioName(t.scenario_id,dashboard):''}</b><p className="small muted">{coverageReasons(t.reason_codes).join(' · ')}</p></div>)}</section>
 }
 function VerifiedComparisons({dashboard}:{dashboard:unknown}) {
   const d=obj(dashboard),view=obj(d.verified_comparison_view),groups=verifiedComparisonRows(dashboard)
@@ -319,7 +320,7 @@ function VerifiedComparisons({dashboard}:{dashboard:unknown}) {
   const catalog=rows(d.candidate_catalog)
   const name=(key:string)=>{const c=catalog.find(x=>candidateKey(x.ref)===key);return c?[str(c.institution_name),str(c.name)].filter(Boolean).join(' · '):'검증 후보'}
   const calculationGroups=groupCalculations(dashboard).groups
-  return <details className="card fp-details"><summary>검증된 독립 계산 및 동일 기준 비교</summary>{groups.map((g,i)=><section key={i} className="fp-section-text"><b className="small">{label(g.group.name)} · {scenarioName(g.group.scenario_id,dashboard)} · {fmt(g.group.term_months,'month')} · {str(g.group.as_of)}</b><FieldRows values={obj(g.group.contribution_basis)}/>{g.cells.map((cell,j)=><div className="fp-value-row" key={j}><span>{name(cell.candidateKey)} · {kindLabel(cell.metric.value_kind)}</span><b className="num">{fmt(cell.metric.value,cell.metric.unit)}</b></div>)}</section>)}{verifiedGroups.map((g,i)=>{const calc=calculationGroups.find(c=>c.calc.calculation_id===g.calculation_id&&(c.calc.scenario_id??null)===(g.scenario_id??null));if(!calc)return null;const ids=texts(g.metric_ids),metrics=calc.metrics.filter(m=>ids.includes(str(m.metric_id)));if(!metrics.length)return null;return <section className="fp-section-text" key={str(g.calculation_id)||i}><b className="small">{str(calc.calc.label)||'검증된 계산'} · {scenarioName(g.scenario_id,dashboard)}</b><p className="xs muted">{texts(calc.calc.candidate_refs).map(name).join(' / ')} {str(calc.calc.as_of)}</p><ValueRows values={metrics}/></section>})}<p className="xs muted">{str(view.note)||'서로 다른 기준의 수치를 직접 비교하지 않습니다.'}</p></details>
+  return <section className="fp-more-section"><h4>검증된 독립 계산 및 동일 기준 비교</h4>{groups.map((g,i)=><section key={i} className="fp-section-text"><b className="small">{label(g.group.name)} · {scenarioName(g.group.scenario_id,dashboard)} · {fmt(g.group.term_months,'month')} · {str(g.group.as_of)}</b><FieldRows values={obj(g.group.contribution_basis)}/>{g.cells.map((cell,j)=><div className="fp-value-row" key={j}><span>{name(cell.candidateKey)} · {kindLabel(cell.metric.value_kind)}</span><b className="num">{fmt(cell.metric.value,cell.metric.unit)}</b></div>)}</section>)}{verifiedGroups.map((g,i)=>{const calc=calculationGroups.find(c=>c.calc.calculation_id===g.calculation_id&&(c.calc.scenario_id??null)===(g.scenario_id??null));if(!calc)return null;const ids=texts(g.metric_ids),metrics=calc.metrics.filter(m=>ids.includes(str(m.metric_id)));if(!metrics.length)return null;return <section className="fp-section-text" key={str(g.calculation_id)||i}><b className="small">{str(calc.calc.label)||'검증된 계산'} · {scenarioName(g.scenario_id,dashboard)}</b><p className="xs muted">{texts(calc.calc.candidate_refs).map(name).join(' / ')} {str(calc.calc.as_of)}</p><ValueRows values={metrics}/></section>})}<p className="xs muted">{str(view.note)||'서로 다른 기준의 수치를 직접 비교하지 않습니다.'}</p></section>
 }
 // 가입일~만기일의 꽉 찬 개월 수. 날짜가 없거나 순서가 맞지 않으면 null.
 function contractMonths(start:string,end:string){
@@ -367,13 +368,16 @@ export function ContractSuggestion({suggestion,busy,receipt,onApprove}:{suggesti
 // 상담 결과 후보를 웹 방식 비교표로 보여 준다(카드 여러 장 대신 표 한 장, 줄을 펼치면 기존 상세 카드).
 // 레퍼런스: 금융상품한눈에 비교 목록, NerdWallet 비교표
 const toneText: Record<Tone, string> = { ok: '확인됨', check: '확인 필요', fail: '조건 불충족', unknown: '정보 없음' }
-function CandidateGroup({ list, title, result, groups, busy, registerBlocked, onRegister }: { list: Obj[]; title: string; result: ChatResponse; groups: CalculationGroup[]; busy: boolean; registerBlocked: boolean; onRegister: (card: Obj) => void }) {
+function CandidateGroup({ list, title, lead, result, groups, busy, registerBlocked, onRegister }: { list: Obj[]; title: string; lead: string; result: ChatResponse; groups: CalculationGroup[]; busy: boolean; registerBlocked: boolean; onRegister: (card: Obj) => void }) {
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const isPolicy = list[0]?.agent === 'policy'
   const keyOf = (c: Obj, i: number) => candidateKey(c.ref) || String(i)
   const toggle = (k: string) => setOpen(o => ({ ...o, [k]: !o[k] }))
+  const mentioned = mentionedCandidate(lead, list.map(c => str(c.name)))
+  const basis = isPolicy ? '' : sharedBasis(list.map(c => groups.filter(g => linkedToCard(g, c)).map(g => obj(g.calc.inputs))))
   return <section className="fp-candidate-group">
     <h3>{title} <span className="xs muted" style={{ fontWeight: 500 }}>{list.length}건</span></h3>
+    {basis && <p className="fp-table-basis">예상 금액 계산 기준: {basis}</p>}
     <div className="fp-table-wrap">
       <table className="fp-table">
         <thead><tr>
@@ -390,6 +394,7 @@ function CandidateGroup({ list, title, result, groups, busy, registerBlocked, on
           return <tr key={k} className={open[k] ? 'on' : ''}>
             <td className="name">
               {to ? <Link to={to} state={{ from: 'chat' }} onClick={() => rememberCard(c)}>{str(c.name)}</Link> : <b>{str(c.name)}</b>}
+              {i === mentioned && <span className="fp-mention-badge">답변에 언급</span>}
               <span className="xs muted">{str(c.institution_name) || agentNames[str(c.agent)]}</span>
             </td>
             {policy ? <>
@@ -400,7 +405,7 @@ function CandidateGroup({ list, title, result, groups, busy, registerBlocked, on
               <td className="r num">{amounts.length ? amounts.map((a, j) => <div key={j}><b>{fmt(a.metric.value, a.metric.unit)}</b><span className="xs muted">{a.basis ? `${a.basis} · ${label(a.metric.name)}` : label(a.metric.name)}</span></div>) : <span className="muted">-</span>}</td>
             </>}
             <td className="nowrap"><span className="row" style={{ gap: 6 }}><ToneIcon tone={tone} /><span className={`small tone-${tone}`}>{toneText[tone]}</span></span></td>
-            <td className="r nowrap"><button type="button" className="btn btn-sm" aria-expanded={!!open[k]} onClick={() => toggle(k)}>{open[k] ? '접기' : '자세히·저장'}</button></td>
+            <td className="r nowrap"><button type="button" className="btn btn-sm" aria-expanded={!!open[k]} onClick={() => toggle(k)}>{open[k] ? '접기' : '상세 보기'}</button></td>
           </tr>
         })}</tbody>
       </table>
@@ -409,7 +414,7 @@ function CandidateGroup({ list, title, result, groups, busy, registerBlocked, on
   </section>
 }
 
-export default function ConsultationResult({result,busy,activeSession,registerBlocked,onRegister,handled,onApprove,profileSaveCard}:{result:ChatResponse;busy:boolean;activeSession:boolean;registerBlocked:boolean;onRegister:(card:Obj)=>void;handled:Record<string,string>;onApprove:(id:string,action:'approve'|'reject')=>void;profileSaveCard?:ReactNode}){
+export default function ConsultationResult({result,busy,activeSession,registerBlocked,onRegister,handled,onApprove,profileSaveCard,conditions}:{result:ChatResponse;busy:boolean;activeSession:boolean;registerBlocked:boolean;onRegister:(card:Obj)=>void;handled:Record<string,string>;onApprove:(id:string,action:'approve'|'reject')=>void;profileSaveCard?:ReactNode;conditions?:ReactNode}){
   const r=obj(result.response),dashboard=r.dashboard,cards=rows(r.candidate_cards),{groups,unlinked,invalid}=groupCalculations(dashboard)
   const coveredLinks=cards.filter(c=>c.agent==='policy'&&safeUrl(c.application_url)).map(c=>`- ${str(c.name)}: ${str(c.application_url)}`)
   const narrative=adviceNarrative(r,coveredLinks)
@@ -418,11 +423,17 @@ export default function ConsultationResult({result,busy,activeSession,registerBl
   const grouped=new Map<string,Obj[]>()
   for(const card of cards){const key=JSON.stringify([card.scenario_id??null,card.agent]);grouped.set(key,[...(grouped.get(key)||[]),card])}
   const standalone=groups.filter(g=>!cards.some(c=>linkedToCard(g,c)))
+  const partial=result.status==='partial'||coverage.status==='partial'
+  const warnings=compactWarnings(narrative.warnings)
+  const more=<>
+    {narrative.sections.map((s,i)=><NarrativeSection key={i} title={s.title} body={s.body}/>)}
+    <Comparison comparisons={rows(r.comparisons)}/>
+    <CoverageDetails coverage={coverage} dashboard={dashboard}/>
+    <VerifiedComparisons dashboard={dashboard}/>
+  </>
+  const hasMore=narrative.sections.length>0||rows(r.comparisons).length>0||coverage.status==='partial'||rows(obj(obj(dashboard).verified_comparison_view).candidate_metric_rows).length>0||rows(obj(obj(dashboard).verified_comparison_view).groups).length>0
   return <div className="fp-result">
-    <div className="card fp-summary"><div className="xs muted">{result.status==='partial'||coverage.status==='partial'?'부분 완료 · 확인된 범위':'상담 결과'}</div><div className="fp-summary-text">{narrative.lead}</div>{(result.status==='partial'||coverage.status==='partial')&&!narrative.structured&&<div className="fp-warning">일부 요청 또는 조건은 확인되지 않았습니다. 검증된 범위만 표시합니다.</div>}</div>
-    {narrative.sections.length>0&&<details className="card fp-details fp-narrative" open><summary>상담 설명 및 판단 근거</summary>{narrative.sections.map((s,i)=><section key={i} className="fp-section-text fp-narrative-section"><h3>{s.title}</h3><p>{s.body}</p></section>)}</details>}
-    {narrative.extras.map((extra,i)=><div className="card fp-narrative-extra" key={i}>{extra}</div>)}
-    {narrative.warnings.length>0&&<div className="card fp-cautions"><b>확인 사항</b><Notes values={narrative.warnings}/></div>}
+    <div className="card fp-summary">{conditions}{partial&&<span className="fp-status-badge">부분 완료 · 확인된 범위만 표시</span>}<div className="fp-summary-text">{narrative.lead}</div>{partial&&!narrative.structured&&<div className="fp-warning">일부 요청 또는 조건은 확인되지 않았습니다. 검증된 범위만 표시합니다.</div>}</div>
     {profileSaveCard}
     {productFacts.length > 0 && <section className="fp-candidate-group">
       <h3>상품 정보</h3>
@@ -431,13 +442,28 @@ export default function ConsultationResult({result,busy,activeSession,registerBl
       )}</div>
     </section>}
     {!activeSession&&cards.length>0&&<p className="xs muted">이전 상담 결과입니다. 저장하거나 등록하려면 현재 상담에서 다시 확인해 주세요.</p>}
-    {Array.from(grouped.entries()).map(([key,list])=><CandidateGroup key={key} list={list} title={(agentNames[str(list[0].agent)]||'후보')+(list[0].scenario_id?' · '+scenarioName(list[0].scenario_id,dashboard):'')} result={result} groups={groups} busy={busy||!activeSession} registerBlocked={registerBlocked} onRegister={onRegister}/>)}
+    {Array.from(grouped.entries()).map(([key,list])=><CandidateGroup key={key} list={list} lead={narrative.lead} title={(agentNames[str(list[0].agent)]||'후보')+(list[0].scenario_id?' · '+scenarioName(list[0].scenario_id,dashboard):'')} result={result} groups={groups} busy={busy||!activeSession} registerBlocked={registerBlocked} onRegister={onRegister}/>)}
     {standalone.length>0&&<section><h3>검증된 재무 계산</h3><div className="fp-grid fp-grid-auto">{standalone.map(g=><div key={str(g.calc.calculation_id)} className="card fp-general"><span className="xs muted">{scenarioName(g.calc.scenario_id,dashboard)}{texts(g.calc.candidate_refs).length>1?' · 복합 계산':''}</span><Calculation group={g} dashboard={dashboard}/></div>)}</div></section>}
     {invalid.length>0&&<div className="fp-warning" role="status">계산 참조 또는 시나리오가 일치하지 않는 일부 지표는 표시에서 제외했습니다.</div>}
     {unlinked.length>0&&<details className="card fp-details" open={!groups.length}><summary>추가 검증 지표</summary>{unlinked.map((m,i)=><div key={str(m.metric_id)||i} className="fp-value-row"><span>{label(m.name)} · {scenarioName(m.scenario_id,dashboard)} · {kindLabel(m.value_kind)}</span><b>{fmt(m.value,m.unit)}</b></div>)}</details>}
-    <Comparison comparisons={rows(r.comparisons)}/>
-    <CoverageDetails coverage={coverage} dashboard={dashboard}/>
-    <VerifiedComparisons dashboard={dashboard}/>
+    {narrative.extras.map((extra,i)=><div className="card fp-narrative-extra" key={i}>{extra}</div>)}
+    {warnings.length>0&&<Cautions values={warnings}/>}
     {activeSession&&rows(result.profile_registration_suggestions||r.profile_registration_suggestions).map((s,i)=><ContractSuggestion key={str(s.change_id)||i} suggestion={s} busy={busy} receipt={handled[str(s.change_id)]} onApprove={onApprove}/>)}
+    {hasMore&&<details className="card fp-details fp-more"><summary>자세히 보기 <span className="xs muted">계산 해석 · 후보 목록 · 비교 · 확인 범위</span></summary>{more}</details>}
   </div>
+}
+function Pieces({pieces}:{pieces:TextPiece[]}){
+  return <>{pieces.map((p,i)=>p.tag?<span key={i} className="fp-src-tag">{p.tag}</span>:<span key={i}>{p.text}</span>)}</>
+}
+function NarrativeSection({title,body}:{title:string;body:string}){
+  const lines=bodyLines(body)
+  return <section className="fp-section-text fp-narrative-section"><h3>{title}</h3>{lines.map((l,i)=>l.kind==='row'
+    ?<div key={i} className="fp-value-row fp-text-row"><span>{l.label}</span><b className="num">{l.value}{l.tag&&<span className="fp-src-tag">{l.tag}</span>}</b></div>
+    :<p key={i}><Pieces pieces={l.pieces}/></p>)}</section>
+}
+const CAUTION_PREVIEW=3
+function Cautions({values}:{values:string[]}){
+  const [all,setAll]=useState(false)
+  const shown=all?values:values.slice(0,CAUTION_PREVIEW)
+  return <div className="card fp-cautions"><b>확인 사항</b><ul className="fp-notes">{shown.map((v,i)=><li key={i}><Pieces pieces={splitTags(v)}/></li>)}</ul>{values.length>CAUTION_PREVIEW&&<button type="button" className="btn btn-sm fp-cautions-more" onClick={()=>setAll(a=>!a)}>{all?'접기':`${values.length-CAUTION_PREVIEW}개 더 보기`}</button>}</div>
 }

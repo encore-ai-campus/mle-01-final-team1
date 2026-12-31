@@ -83,3 +83,24 @@
 
 .fp-rate-preview + .fp-rate-preview { border-top:1px solid var(--border); padding-top:6px; }
 .fp-rate .fp-value-row strong { font-size:18px; }
+
+/* 가독성 정리: 결론 → 표 → 확인 사항 → 자세히 보기 */
+.fp-summary .fp-status-badge { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; background:color-mix(in srgb, var(--amber) 14%, transparent); color:var(--amber); font-size:var(--fs-label); font-weight:650; margin-bottom:8px; }
+.fp-summary .fp-summary-text { max-width:72ch; color:var(--text); font-weight:500; line-height:1.7; }
+.fp-table-basis { margin:-2px 0 8px; font-size:var(--fs-detail); color:var(--text-2); }
+.fp-table td.name .fp-mention-badge { display:inline-block; margin:4px 0 2px; padding:1px 8px; border-radius:999px; background:var(--primary-soft); color:var(--primary); font-size:var(--fs-label); font-weight:650; }
+.fp-cautions .fp-notes { color:var(--text); max-width:72ch; }
+.fp-cautions-more { margin-top:10px; }
+.fp-src-tag { display:inline-block; margin:0 2px 0 4px; padding:0 6px; border-radius:6px; background:var(--bg-sunken); color:var(--text-3); font-size:.78em; font-weight:500; line-height:1.6; vertical-align:1px; }
+.fp-result > details.fp-more.card { padding:var(--sp-3) var(--sp-4); }
+.fp-more > summary { font-size:var(--fs-body); font-weight:700; color:var(--text); }
+.fp-more > summary .xs { font-weight:500; margin-left:6px; }
+.fp-more .fp-narrative-section p { color:var(--text); line-height:1.65; max-width:72ch; margin:0; }
+.fp-more .fp-narrative-section p + p { margin-top:4px; }
+.fp-more .fp-text-row { max-width:520px; padding:5px 0; border-bottom:1px dashed var(--border); }
+.fp-more .fp-text-row:last-child { border-bottom:0; }
+.fp-more-section { padding:12px 0; border-top:1px solid var(--border); }
+.fp-more-section h4 { margin:0 0 8px; font-size:var(--fs-body); font-weight:650; }
+
+/* 결론은 배경 그라데이션 위가 아니라 흰 카드에 둔다 (refresh.css의 투명 처리를 덮어씀) */
+.fp-result > .card.fp-summary { background:var(--bg-elev) !important; border:1px solid var(--border) !important; border-radius:16px; padding:20px 24px !important; box-shadow:0 1px 2px rgba(15,23,42,.04), 0 4px 16px rgba(15,23,42,.05); }
