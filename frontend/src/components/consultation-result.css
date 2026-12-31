@@ -104,3 +104,13 @@
 
 /* 결론은 배경 그라데이션 위가 아니라 흰 카드에 둔다 (refresh.css의 투명 처리를 덮어씀) */
 .fp-result > .card.fp-summary { background:var(--bg-elev) !important; border:1px solid var(--border) !important; border-radius:16px; padding:20px 24px !important; box-shadow:0 1px 2px rgba(15,23,42,.04), 0 4px 16px rgba(15,23,42,.05); }
+
+/* 유지 vs 해지 요약 카드: 결론 카드와 같은 흰 카드, 숫자는 결과 KPI와 같은 크기 */
+.fp-result > .card.fp-decision { background:var(--bg-elev); border:1px solid var(--border); border-radius:16px; padding:20px 24px; }
+.fp-decision h3 { margin:0 0 14px; font-size:var(--fs-title); }
+.fp-decision-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.fp-decision-grid > div { display:flex; flex-direction:column; gap:4px; padding:14px 16px; border-radius:12px; background:var(--bg-sunken); border:1px solid var(--border); min-width:0; }
+.fp-decision-grid strong { font-size:clamp(18px,2.6cqi,22px); font-weight:750; color:var(--text); }
+.fp-decision-rule { margin:14px 0 6px; font-size:var(--fs-lead); line-height:1.6; }
+.fp-decision-rule b { color:var(--primary); }
+@container (max-width:480px) { .fp-decision-grid { grid-template-columns:minmax(0,1fr); } }

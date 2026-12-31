@@ -36,3 +36,39 @@ test('shared basis only when every row uses the same inputs', () => {
   assert.equal(sharedBasis([[a], [{ ...a, term_months: 12 }]]), '');
   assert.equal(sharedBasis([[a], []]), '');
 });
+
+const { contractDecision, contractSummaryLabel, dedupeCalculations } = mod.exports;
+const beCalc = (scenario) => ({ tool: 'calculate_switch_break_even_rate', scenario_id: scenario, value_kind: 'assumed',
+  inputs: { monthly_contribution_krw: 200000, annual_rate_pct: '2.8' },
+  outputs: { remaining_months: 9, keep_interest_krw: 99999, refund_krw: 1800000, break_even_rate_pct: '3.71', annual_rate_pct: '2.8' } });
+const maturityCalc = { tool: 'calculate_savings_maturity', scenario_id: 'a',
+  inputs: { monthly_contribution_krw: 200000, annual_rate_pct: '2.8', term_months: 18 },
+  outputs: { gross_interest_krw: 99999, gross_maturity_krw: 3699999 } };
+
+test('contract decision is built only from a break-even calculation', () => {
+  assert.equal(contractDecision([maturityCalc]), null);
+  const d = contractDecision([maturityCalc, beCalc('a')]);
+  assert.equal(d.breakEven, 3.71);
+  assert.equal(d.refund, 1800000);
+  assert.equal(d.remainingMonths, 9);
+  assert.equal(d.keepMaturity, 3699999);
+  assert.equal(d.termMonths, 18);
+});
+test('maturity is attached only when it is the same contract', () => {
+  const other = { ...maturityCalc, outputs: { gross_interest_krw: 1234, gross_maturity_krw: 5000000 } };
+  const d = contractDecision([other, beCalc('a')]);
+  assert.equal(d.keepMaturity, null);
+  assert.equal(d.termMonths, null);
+});
+test('summary chips are renamed only when values match the existing contract', () => {
+  const dash = { calculations: [maturityCalc, beCalc('a')] };
+  assert.equal(contractSummaryLabel('monthly_contribution_krw', 200000, '월 저축 예정액', dash), '기존 계약 월 납입액');
+  assert.equal(contractSummaryLabel('term_months', 18, '저축 기간', dash), '기존 계약 기간');
+  assert.equal(contractSummaryLabel('monthly_contribution_krw', 500000, '월 저축 예정액', dash), '월 저축 예정액');
+  assert.equal(contractSummaryLabel('monthly_contribution_krw', 200000, '월 저축 예정액', { calculations: [maturityCalc] }), '월 저축 예정액');
+});
+test('identical calculations are merged with their scenarios', () => {
+  const out = dedupeCalculations([{ calc: beCalc('a') }, { calc: maturityCalc }, { calc: beCalc('b') }]);
+  assert.equal(out.length, 2);
+  assert.deepEqual(out[0].scenarioIds, ['a', 'b']);
+});

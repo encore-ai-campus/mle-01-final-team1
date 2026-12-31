@@ -6,7 +6,7 @@ import { useStore } from '../store'
 import { policyChecklistGroup } from './policyChecklist'
 import { obj, rows, str, texts, fmt, label, inferUnit, candidateKey, safeUrl, kindLabel, primaryMetrics, groupCalculations, candidateRate, candidateAmounts, rateBasisLabel, linkedToCard, scenarioName, agentNames, verifiedComparisonRows, coverageReasons, conditionStatusLabel, candidateConditionHeadline, candidateSourceNames, policyCardDetails, type Obj, type CalculationGroup } from './consultationView'
 import { adviceNarrative, separateCalculationNotes } from './adviceNarrative'
-import { bodyLines, compactWarnings, mentionedCandidate, sharedBasis, splitTags, type TextPiece } from './resultDisplay'
+import { bodyLines, compactWarnings, contractDecision, dedupeCalculations, mentionedCandidate, sharedBasis, splitTags, type ContractDecision, type TextPiece } from './resultDisplay'
 import './consultation-result.css'
 import { splitConditions } from '../data/conditions'
 import { cardInfoId, detailPath, rememberCard } from '../data/cardInfo'
@@ -42,8 +42,8 @@ function ToneIcon({ tone }: { tone: Tone }) {
   return <Icon size={16} color={color} style={{ flexShrink: 0 }} />
 }
 
-function ValueRows({values}:{values:Obj[]}) {
-  return <div className="fp-values">{values.map((m,i)=><div key={str(m.metric_id)||i} className="fp-value-row"><span>{label(m.name)}{m.value_kind?' · '+kindLabel(m.value_kind):''}</span><b className="num">{fmt(m.value,m.unit)}</b></div>)}</div>
+function ValueRows({values,baseKind}:{values:Obj[];baseKind?:unknown}) {
+  return <div className="fp-values">{values.map((m,i)=><div key={str(m.metric_id)||i} className="fp-value-row"><span>{label(m.name)}{m.value_kind&&m.value_kind!==baseKind?' · '+kindLabel(m.value_kind):''}</span><b className="num">{fmt(m.value,m.unit)}</b></div>)}</div>
 }
 function FieldRows({values}:{values:Obj}) {
   return <div className="fp-values">{Object.entries(values).filter(([,v])=>v===null||['string','number','boolean'].includes(typeof v)).map(([k,v])=><div key={k} className="fp-value-row"><span>{label(k)}</span><b className="num">{fmt(v,inferUnit(k))}</b></div>)}</div>
@@ -78,9 +78,9 @@ function Calculation({group,dashboard,compact=false}:{group:CalculationGroup;das
   const notes=separateCalculationNotes(texts(calc.assumptions),texts(calc.warnings))
   return <section className="fp-calculation"><div className="fp-calc-head"><b>{str(calc.label)||'재무 계산'}{rateBasisLabel(calc.rate_basis)?' · '+rateBasisLabel(calc.rate_basis):''}</b><span className="xs muted">{kindLabel(calc.value_kind)}{calc.as_of?' · '+str(calc.as_of):''}</span></div>
     {calc.feasible===false&&<p className="fp-warning">현재 가정에서는 실행 가능한 계획이 아닙니다.</p>}
-    {primary.length>0?<div className={'fp-kpis'+(compact?' fp-compact':'')}>{primary.map((m,i)=><div key={str(m.metric_id)||i}><span className="small muted">{label(m.name)} · {kindLabel(m.value_kind)}</span><strong className={i===0?'fp-kpi-main num':'fp-kpi-sub num'}>{fmt(m.value,m.unit)}</strong></div>)}</div>:metrics.length>0?<ValueRows values={metrics}/>:null}
+    {primary.length>0?<div className={'fp-kpis'+(compact?' fp-compact':'')}>{primary.map((m,i)=><div key={str(m.metric_id)||i}><span className="small muted">{label(m.name)}{m.value_kind&&m.value_kind!==calc.value_kind?' · '+kindLabel(m.value_kind):''}</span><strong className={i===0?'fp-kpi-main num':'fp-kpi-sub num'}>{fmt(m.value,m.unit)}</strong></div>)}</div>:metrics.length>0?<ValueRows values={metrics} baseKind={calc.value_kind}/>:null}
     {!compact&&series.map((s,i)=><SeriesChart key={str(obj(s.ref).series_id)||i} series={s}/>)}
-    <details className="fp-details"><summary>계산 조건 및 상세 결과</summary><FieldRows values={obj(calc.inputs)}/>{primary.length>0&&detailMetrics.length>0&&<ValueRows values={detailMetrics}/>}<Notes values={notes.assumptions}/>{compact&&series.map((s,i)=><SeriesChart key={str(obj(s.ref).series_id)||i} series={s}/>)}{[...snaps,...goals,...roadmap].map((s,i)=><div key={i}><b className="small">{i<snaps.length?'예상 자산 구성':'목표별 계산'}{obj(s.ref).goal_ref?' · '+str(obj(s.ref).goal_ref):''}</b><FieldRows values={obj(s.values)}/></div>)}</details>
+    <details className="fp-details"><summary>계산 조건 및 상세 결과</summary><FieldRows values={obj(calc.inputs)}/>{primary.length>0&&detailMetrics.length>0&&<ValueRows values={detailMetrics} baseKind={calc.value_kind}/>}<Notes values={notes.assumptions}/>{compact&&series.map((s,i)=><SeriesChart key={str(obj(s.ref).series_id)||i} series={s}/>)}{[...snaps,...goals,...roadmap].map((s,i)=><div key={i}><b className="small">{i<snaps.length?'예상 자산 구성':'목표별 계산'}{obj(s.ref).goal_ref?' · '+str(obj(s.ref).goal_ref):''}</b><FieldRows values={obj(s.values)}/></div>)}</details>
     <Notes values={notes.warnings}/>
   </section>
 }
@@ -422,20 +422,25 @@ export default function ConsultationResult({result,busy,activeSession,registerBl
   const coverage=obj(r.objective_coverage||obj(dashboard).objective_coverage)
   const grouped=new Map<string,Obj[]>()
   for(const card of cards){const key=JSON.stringify([card.scenario_id??null,card.agent]);grouped.set(key,[...(grouped.get(key)||[]),card])}
-  const standalone=groups.filter(g=>!cards.some(c=>linkedToCard(g,c)))
+  const standalone=dedupeCalculations(groups.filter(g=>!cards.some(c=>linkedToCard(g,c))))
+  // 기존 계약 유지·해지 상담이면 비교 요약을 먼저 보이고, 개별 계산 카드는 '자세히 보기'로 옮긴다.
+  const decision=contractDecision(groups.map(g=>g.calc))
+  const calcSection=standalone.length>0&&<section className={decision?'fp-more-section':undefined}>{decision?<h4>개별 계산</h4>:<h3>검증된 재무 계산</h3>}<div className="fp-grid fp-grid-auto">{standalone.map(({group:g,scenarioIds})=><div key={str(g.calc.calculation_id)} className="card fp-general"><span className="xs muted">{scenarioIds.map(id=>scenarioName(id,dashboard)).filter(Boolean).join(' · ')}{texts(g.calc.candidate_refs).length>1?' · 복합 계산':''}</span><Calculation group={g} dashboard={dashboard}/></div>)}</div></section>
   const partial=result.status==='partial'||coverage.status==='partial'
   // 답변 확인 사항 뒤에 대시보드 제한 문구(완료되지 않은 작업, 제외된 미검증 데이터)를 붙인다. 같은 문장은 한 번만.
   const warnings=compactWarnings([...narrative.warnings,...texts(obj(dashboard).limitations)])
   const more=<>
+    {decision&&calcSection}
     {narrative.sections.map((s,i)=><NarrativeSection key={i} title={s.title} body={s.body}/>)}
     <Comparison comparisons={rows(r.comparisons)}/>
     <CoverageDetails coverage={coverage} dashboard={dashboard}/>
     <VerifiedComparisons dashboard={dashboard}/>
   </>
-  const hasMore=narrative.sections.length>0||rows(r.comparisons).length>0||coverage.status==='partial'||rows(obj(obj(dashboard).verified_comparison_view).candidate_metric_rows).length>0||rows(obj(obj(dashboard).verified_comparison_view).groups).length>0
+  const hasMore=(!!decision&&standalone.length>0)||narrative.sections.length>0||rows(r.comparisons).length>0||coverage.status==='partial'||rows(obj(obj(dashboard).verified_comparison_view).candidate_metric_rows).length>0||rows(obj(obj(dashboard).verified_comparison_view).groups).length>0
   return <div className="fp-result">
     <div className="card fp-summary">{conditions}{partial&&<span className="fp-status-badge">부분 완료 · 확인된 범위만 표시</span>}<div className="fp-summary-text">{narrative.lead}</div>{partial&&!narrative.structured&&<div className="fp-warning">일부 요청 또는 조건은 확인되지 않았습니다. 검증된 범위만 표시합니다.</div>}</div>
     {profileSaveCard}
+    {decision&&<DecisionCard d={decision}/>}
     {productFacts.length > 0 && <section className="fp-candidate-group">
       <h3>상품 정보</h3>
       <div className="fp-grid">{productFacts.map(card =>
@@ -444,7 +449,7 @@ export default function ConsultationResult({result,busy,activeSession,registerBl
     </section>}
     {!activeSession&&cards.length>0&&<p className="xs muted">이전 상담 결과입니다. 저장하거나 등록하려면 현재 상담에서 다시 확인해 주세요.</p>}
     {Array.from(grouped.entries()).map(([key,list])=><CandidateGroup key={key} list={list} lead={narrative.lead} title={(agentNames[str(list[0].agent)]||'후보')+(list[0].scenario_id?' · '+scenarioName(list[0].scenario_id,dashboard):'')} result={result} groups={groups} busy={busy||!activeSession} registerBlocked={registerBlocked} onRegister={onRegister}/>)}
-    {standalone.length>0&&<section><h3>검증된 재무 계산</h3><div className="fp-grid fp-grid-auto">{standalone.map(g=><div key={str(g.calc.calculation_id)} className="card fp-general"><span className="xs muted">{scenarioName(g.calc.scenario_id,dashboard)}{texts(g.calc.candidate_refs).length>1?' · 복합 계산':''}</span><Calculation group={g} dashboard={dashboard}/></div>)}</div></section>}
+    {!decision&&calcSection}
     {invalid.length>0&&<div className="fp-warning" role="status">계산 참조 또는 시나리오가 일치하지 않는 일부 지표는 표시에서 제외했습니다.</div>}
     {unlinked.length>0&&<details className="card fp-details" open={!groups.length}><summary>추가 검증 지표</summary>{unlinked.map((m,i)=><div key={str(m.metric_id)||i} className="fp-value-row"><span>{label(m.name)} · {scenarioName(m.scenario_id,dashboard)} · {kindLabel(m.value_kind)}</span><b>{fmt(m.value,m.unit)}</b></div>)}</details>}
     {narrative.extras.map((extra,i)=><div className="card fp-narrative-extra" key={i}>{extra}</div>)}
@@ -452,6 +457,18 @@ export default function ConsultationResult({result,busy,activeSession,registerBl
     {activeSession&&rows(result.profile_registration_suggestions||r.profile_registration_suggestions).map((s,i)=><ContractSuggestion key={str(s.change_id)||i} suggestion={s} busy={busy} receipt={handled[str(s.change_id)]} onApprove={onApprove}/>)}
     {hasMore&&<details className="card fp-details fp-more"><summary>자세히 보기 <span className="xs muted">계산 해석 · 후보 목록 · 비교 · 확인 범위</span></summary>{more}</details>}
   </div>
+}
+function DecisionCard({d}:{d:ContractDecision}){
+  const months=d.remainingMonths!==null?`남은 ${d.remainingMonths}개월`:'남은 기간'
+  return <section className="card fp-decision" aria-label="유지와 해지 비교">
+    <h3>유지 vs 해지 한눈에 보기</h3>
+    <div className="fp-decision-grid">
+      <div><span className="small muted">끝까지 유지하면</span><strong className="num">{d.keepMaturity!==null?`만기 ${fmt(d.keepMaturity,'KRW')}`:d.keepInterest!==null?`이자 ${fmt(d.keepInterest,'KRW')}`:'-'}</strong><span className="small muted">{d.keepMaturity!==null&&d.keepInterest!==null?`이자 ${fmt(d.keepInterest,'KRW')} 포함 · `:''}{months} 더 넣어요</span></div>
+      <div><span className="small muted">지금 해지하면</span><strong className="num">{d.refund!==null?`${fmt(d.refund,'KRW')} 환급`:'-'}</strong><span className="small muted">{months}은 다른 상품에 넣어요</span></div>
+    </div>
+    <p className="fp-decision-rule">갈아탈 상품 금리가 <b className="num">연 {d.breakEven}%</b>보다 높아야 해지가 유리해요.{d.currentRate!==null&&<span className="muted"> (지금 금리 연 {d.currentRate}%)</span>}</p>
+    <p className="xs muted">{kindLabel(d.valueKind)} 기준 계산이에요. 계산 조건은 아래 '자세히 보기'에서 확인할 수 있어요.</p>
+  </section>
 }
 function Pieces({pieces}:{pieces:TextPiece[]}){
   return <>{pieces.map((p,i)=>p.tag?<span key={i} className="fp-src-tag">{p.tag}</span>:<span key={i}>{p.text}</span>)}</>

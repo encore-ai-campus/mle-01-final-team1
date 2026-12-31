@@ -19,6 +19,7 @@ import {
 import ConsultationResult, { ContractSuggestion } from '../components/ConsultationResult'
 import { clearChatSession, getChatSession, saveChatSession } from '../chatSession'
 import ChatProgress from '../components/ChatProgress'
+import { contractSummaryLabel } from '../components/resultDisplay'
 import { agentChipName, initialProgress, progressAgentIds, reduceProgress } from '../api/chatProgress'
 import SavedConsultations from '../components/SavedConsultations'
 import ChecklistRail from '../components/ChecklistRail'
@@ -1133,7 +1134,7 @@ export default function Chat() {
                             <span className="consult-chips-label">입력하신 조건</span>
                             {m.result.response.consultation_summary.map(item => (
                               <span key={item.field} className="consult-chip">
-                                <span>{item.label}</span>
+                                <span>{contractSummaryLabel(item.field, item.value, item.label, m.result?.response.dashboard)}</span>
                                 <b>{confirmationValue(item.field, item.value)}</b>
                               </span>
                             ))}
