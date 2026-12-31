@@ -87,14 +87,6 @@ export async function approveProfileChange(changeId: string) {
   return profileRequest(`/changes/${encodeURIComponent(changeId)}/approve`)
 }
 
-export async function rejectProfileChange(changeId: string) {
-  return profileRequest(`/changes/${encodeURIComponent(changeId)}/reject`)
-}
-
-export async function getProfileChange(changeId: string) {
-  return profileRequest(`/changes/${encodeURIComponent(changeId)}`, undefined, 'GET')
-}
-
 
 export type MyProfileResponse = {
   basic_profile: (Record<string, unknown> & {

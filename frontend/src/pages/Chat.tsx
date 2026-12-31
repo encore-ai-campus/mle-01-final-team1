@@ -19,6 +19,7 @@ import {
 import ConsultationResult, { ContractSuggestion } from '../components/ConsultationResult'
 import { clearChatSession, getChatSession, saveChatSession } from '../chatSession'
 import ChatProgress from '../components/ChatProgress'
+import { contractSummaryLabel } from '../components/resultDisplay'
 import { agentChipName, initialProgress, progressAgentIds, reduceProgress } from '../api/chatProgress'
 import SavedConsultations from '../components/SavedConsultations'
 import ChecklistRail from '../components/ChecklistRail'
@@ -152,10 +153,11 @@ function stageRows(events?: { name: string; elapsed_ms: number; status?: string 
   return [...rows.values()]
 }
 
+// 예시 질문: 조건을 질문에 담아 프로필이 비어 있어도 바로 답할 수 있게 (자체 작성 문구)
 const suggestions = [
-  '세후 월급 300만원 받는 직장인인데 나중에 집 사려면 어떻게 모아야 할까?',
-  '금리 높은 적금 3개 추천해줘',
-  '내 조건으로 받을 수 있는 청년 정책을 알아보고 싶어요.',
+  '세후 250만원 받는 27살이야. 월 50만원씩 1년 모을 적금 추천해줘',
+  '서울 사는 26살 직장인인데, 월 30만원씩 1년 넣을 적금이랑 받을 수 있는 청년 정책 같이 알려줘',
+  '월 30만원씩 넣는 2년 만기 적금(연 3.5%)을 10개월째 넣고 있어. 계속 유지할까, 해지하고 갈아탈까?',
 ]
 
 const uid = () => Math.random().toString(36).slice(2)
@@ -1047,8 +1049,9 @@ export default function Chat() {
                 무엇을 도와드릴까요?
               </h2>
 
-              <p className="muted" style={{ margin: '8px auto 22px', maxWidth: 460 }}>
-                저축·목표·금융상품과 청년 정책을 상담해 보세요.
+              <p className="muted" style={{ margin: '8px auto 22px', maxWidth: 520 }}>
+                적금·청년정책·목표 계산을 한 번에 상담해 보세요.<br />
+                답변을 받은 뒤 “월급 300으로 바꿔서 다시”처럼 이어서 고칠 수 있어요.
               </p>
 
               <div
@@ -1112,33 +1115,6 @@ export default function Chat() {
                   ) ? (
                     <div>
                       {m === msgs[msgs.length - 1] && <div ref={answerStart} />}
-                      {!!m.result.response.consultation_summary?.length && (
-                        <div
-                          className="card-flat stack profile-confirmation"
-                          style={{ marginBottom: 16 }}
-                        >
-                          <div className="card-title">
-                            입력하신 상담 정보
-                          </div>
-
-                          <div className="profile-confirmation-grid">
-                            {m.result.response.consultation_summary.map(item => (
-                              <div
-                                key={item.field}
-                                className="profile-confirmation-item"
-                              >
-                                <span className="small muted">
-                                  {item.label}
-                                </span>
-                                <b>
-                                  {confirmationValue(item.field, item.value)}
-                                </b>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
                       <ConsultationResult
                         result={m.result}
                         busy={busy || !!changes.length}
@@ -1153,6 +1129,17 @@ export default function Chat() {
                         }
                         onRegister={prepareRegistration}
                         profileSaveCard={renderProfileSaveCard(m)}
+                        conditions={!!m.result.response.consultation_summary?.length && (
+                          <div className="consult-chips" aria-label="입력하신 상담 정보">
+                            <span className="consult-chips-label">입력하신 조건</span>
+                            {m.result.response.consultation_summary.map(item => (
+                              <span key={item.field} className="consult-chip">
+                                <span>{contractSummaryLabel(item.field, item.value, item.label, m.result?.response.dashboard)}</span>
+                                <b>{confirmationValue(item.field, item.value)}</b>
+                              </span>
+                            ))}
+                          </div>
+                        )}
                         handled={handled}
                         onApprove={(change_id, action) =>
                           void approve(

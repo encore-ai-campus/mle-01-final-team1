@@ -41,6 +41,14 @@ const compare = [
 ]
 const compareMax = Math.max(...compare.map((c) => c.v))
 
+// 서비스가 잘하는 상담 유형 (질문 예시는 자체 작성)
+const asks = [
+  { tag: '상품 + 정책 같이', q: '매달 40만원씩 2년 모을 건데, 적금이랑 받을 수 있는 청년 지원도 같이 알려줘', a: '적금 후보와 청년정책을 한 답변에서 함께 비교해요.' },
+  { tag: '자격 미리 확인', q: '내 나이랑 소득이면 받을 수 있는 청년 정책 있어?', a: '정책 조건마다 충족 / 추가 확인으로 나눠서 보여줘요.' },
+  { tag: '유지 vs 갈아타기', q: '월 30만원씩 넣는 2년 적금을 10개월째 넣고 있어. 계속 둘까, 갈아탈까?', a: '같은 기간 기준으로 유지·교체·해지 시 받을 금액을 나란히 보여줘요.' },
+  { tag: '이어서 고치기', q: '아까 말한 월급 300 말고 350으로 다시 계산해줘', a: '이미 말한 조건은 다시 묻지 않고, 바뀐 것만 반영해 다시 답해요.' },
+]
+
 const notes = [
   { t: '방금', k: '목표', m: '선택한 적금 계획을 목표에 연결했어요' },
   { t: '2분 전', k: '자격', m: '청년 월세 지원 연령·지역 조건을 충족해요' },
@@ -131,10 +139,10 @@ export default function Landing() {
           <div className="og-phone rv" aria-label="Y:Fin 상담 화면 예시">
             <div className="og-phone-notch" />
             <div className="og-phone-head"><LogoMark size={22} />Y:Fin 상담<span className="og-live">● 분석 완료</span></div>
-            <div className="og-bubble me">세후 월급 300만원인데 나중에 집 사려면 어떻게 모아야 할까?</div>
+            <div className="og-bubble me">매달 40만원씩 2년 모을 건데, 적금이랑 받을 수 있는 청년 지원도 같이 알려줘</div>
             <div className="og-answer">
-              <div className="og-mono">피니 · 주택 마련 적금 상담</div>
-              <p>고객님, <b>월 저축액과 기간</b>만 알려주시면 후보 상품을 만기 금액까지 비교해 드릴게요.</p>
+              <div className="og-mono">피니 · 적금 + 청년정책 상담</div>
+              <p>조건에 맞는 <b>적금 후보와 청년정책</b>을 함께 찾았어요. 만기 예상액을 계산하고, 정책 자격은 <b>충족 / 추가 확인</b>으로 나눠 보여드려요.</p>
             </div>
             <div className="og-stack">
               {insights.map((c, i) => (
@@ -155,6 +163,25 @@ export default function Landing() {
               <li><Sparkles size={16} />이미 말한 정보는 다시 묻지 않아요</li>
               <li><ShieldCheck size={16} />가입 권유가 아닌 정보 제공</li>
             </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* 2-1. 이렇게 물어볼 수 있어요: 서비스가 잘하는 상담 유형 */}
+      <section className="og-dark" id="ask">
+        <div className="og-wrap">
+          <div className="og-section-head rv">
+            <div className="og-mono og-eyebrow">이렇게 물어보세요</div>
+            <h2 className="og-h2 light">검색 대신,<br /><em>상담</em>으로 물어봐요.</h2>
+          </div>
+          <div className="og-asks">
+            {asks.map((a) => (
+              <article key={a.tag} className="og-step og-ask rv">
+                <div className="og-mono">{a.tag}</div>
+                <h3>“{a.q}”</h3>
+                <p>{a.a}</p>
+              </article>
+            ))}
           </div>
         </div>
       </section>
@@ -198,7 +225,7 @@ export default function Landing() {
           <div className="og-grid">
             <div className="og-photo g1 rv"><h3>내 목표를<br /><em>숫자</em>로 봐요.</h3><p>상담에서 고른 적금 계획을 목표에 연결하고, 목표까지 부족한 금액을 바로 보여드려요.</p></div>
             <div className="og-ui rv">
-              <div className="og-mono">목표 · 전세 보증금</div>
+              <div className="og-mono">목표 · 전세 보증금 · 예시</div>
               <div className="og-ui-ring">
                 <Ring value={72} size={132} stroke={11} color="#8fd3ff"><div className="og-ring-v">72<small>%</small></div></Ring>
                 <div>
@@ -242,7 +269,7 @@ export default function Landing() {
                   </div>
                 ))}
               </div>
-              <div className="og-chip">같은 기간 · 세후 예상 이자 기준</div>
+              <div className="og-chip">같은 기간 · 세후 예상 이자 기준 · 예시 수치</div>
             </div>
             <div className="og-photo g4 rv"><h3>유지할지, 바꿀지<br /><em>비교</em>해요.</h3><p>이미 가입한 상품을 계속 둘지, 해지하고 갈아탈지 같은 기간 기준으로 예상 수령액을 나란히 보여드려요.</p></div>
           </div>
