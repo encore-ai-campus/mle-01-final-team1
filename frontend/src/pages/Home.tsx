@@ -7,11 +7,11 @@ import { Notice } from '../components/ui'
 import SavedConsultations from '../components/SavedConsultations'
 
 // 홈 구성 레퍼런스: Copilot Money 대시보드(상단 숫자 한 줄 → 왼쪽 진행 목록 → 오른쪽 다가오는 일정)
+// 예시 질문: 저장된 프로필을 쓰는 상담 유형별로 하나씩 (자체 작성 문구)
 const sampleQuestions = [
-  '1년 적금 중에 금리 높은 상품 알려줘',
-  '내 나이랑 지역으로 받을 수 있는 청년정책 있어?',
-  '전세자금대출 금리 비교해줘',
-  '월급이 300만원으로 올랐어요',
+  { label: '같이 추천', q: '매달 40만원씩 2년 모을 건데, 적금이랑 내가 받을 수 있는 청년 지원 같이 알려줘' },
+  { label: '자격 확인', q: '내 나이랑 소득이면 받을 수 있는 청년 정책 자격 확인해줘' },
+  { label: '갈아타기', q: '월 30만원씩 넣는 2년 만기 적금(연 3.5%)을 10개월째 넣고 있어. 계속 유지할까, 해지하고 갈아탈까?' },
 ]
 
 export default function Home() {
@@ -37,7 +37,7 @@ export default function Home() {
         <input aria-label="상담 질문 입력" value={q} onChange={(e) => setQ(e.target.value)} placeholder="피니에게 물어보세요. 예: 2년 뒤 독립하려면 매달 얼마씩 모아야 해?" />
         <button className="btn btn-blue btn-icon" aria-label="상담 시작" disabled={!q.trim()}><ArrowUp size={18} /></button>
       </form>
-      <div className="q-links">{sampleQuestions.map((c) => <button key={c} type="button" onClick={() => ask(c)}>{c}</button>)}</div>
+      <div className="q-links q-links-labeled">{sampleQuestions.map((c) => <button key={c.label} type="button" onClick={() => ask(c.q)}><span className="q-label">{c.label}</span>{c.q}</button>)}</div>
 
       {dataError && <div style={{ marginTop: 16 }}><Notice tone="danger">{dataError}</Notice></div>}
 

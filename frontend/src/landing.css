@@ -270,3 +270,8 @@
 /* 큰 둥근 모서리 줄이기 */
 .og-panel { border-radius: 24px; background: var(--og-ink-2); }
 .og-phone { border-radius: 36px; }
+
+/* 이렇게 물어보세요: 작동 방식 카드(.og-step)와 같은 글꼴·크기·여백, 2열 */
+.og-asks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.og-ask .og-mono { color: #9fd0ff; }
+@media (max-width: 960px) { .og-asks { grid-template-columns: 1fr; } }

@@ -666,3 +666,9 @@ h1, h2, h3, .page-title, .big-value, .stat-value { color: var(--text); }
 .bot-body > .agent-trace .agent-step { height:22px; padding:0 8px; font-size:11.5px; gap:4px; opacity:.75; }
 .bot-body > .agent-trace .agent-step.trace-review, .bot-body > .agent-trace .agent-step.trace-review > svg { color:var(--text-3); }
 .bot-body > .agent-trace .agent-step.trace-failed { opacity:1; }
+
+/* 홈 예시 질문: 상담 유형 라벨 */
+.q-links-labeled button { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.q-links-labeled button:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* 라벨은 앱 공통 배지(.badge)와 같은 크기 */
+.q-links-labeled .q-label { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-size: var(--fs-label); font-weight: 600; }
