@@ -68,6 +68,12 @@ class FakeNeo4j(n.Neo4jSearcher):
             return out
         if query==n.POLICY_MODEL: return [{'model':n.EMBEDDING_MODEL,'dimensions':n.DIMENSIONS}]
         if query==n.POLICY_VECTOR: return deepcopy([r for r,_ in self.policies][:params['pool']])
+        if query==n.POLICY_NATIONWIDE_VECTOR:
+            # 실제 질의와 같은 기준: 지역 코드가 전국형 기준 이상이거나 없거나, 검증된 전국 정책이거나, 전국 코드에 걸린 정책.
+            def codes(d): return [x.get('region_code') if isinstance(x,dict) else x for x in (d.get('regions') or [])]
+            keep=[r for r,d in self.policies if len(codes(d))>=params['nationwide_min'] or not codes(d)
+                  or r['id'] in params['verified_ids'] or set(codes(d))&set(params['nationwide_codes'])]
+            return deepcopy(keep[:params['pool']])
         if query==n.POLICY_DETAILS: return deepcopy([d for r,d in self.policies if r['id'] in params['ids'] and r['id'] not in self.missing])
         if query==n.POLICY_TARGET: return deepcopy([r for r,d in self.policies if r['id']==params['target_id'] or r['name']==params['target_name']])
         raise AssertionError('unexpected query')

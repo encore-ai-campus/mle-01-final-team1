@@ -22,7 +22,7 @@ from .amount_limits import explicit_limits
 from .catalog_conditions import capture_catalog_conditions
 from .validation import filter_and_order, enrich_policy_benefits
 from .retrieval_stability import (
-    VERIFIED_NATIONWIDE_POLICIES, balanced_pool, known_benefit_conflict, local_only_policy, order_policy_hits,
+    POLICY_NATIONWIDE_REGION_MIN, VERIFIED_NATIONWIDE_POLICIES, balanced_pool, known_benefit_conflict, local_only_policy, order_policy_hits,
     profile_sido, region_info, required_benefits_confirmed, residence_unknown, use_policy_benefit_priority,
     validate_region_codebook,
 )
@@ -95,6 +95,26 @@ RETURN node.policy_id AS id, node.policy_name AS name, node.age_limit_flag AS ag
        node.application_period AS application_period,node.application_method AS application_method,
        node.business_period_note AS business_period_note,
        score ORDER BY score DESC, id
+'''
+# 사는 곳을 모를 때 쓰는 전국형 정책 채널. 지역 한정 정책은 어차피 추천에서 빠지므로(residence_unknown)
+# ANN 상위 후보를 여러 지자체의 같은 이름 정책이 채워 상세 조회 뒤 몇 건만 남는 일을 막는다.
+# 지역 코드가 없는 정책과 검증된 전국 정책, 전국 코드에 걸린 정책도 포함한다(local_only_policy와 같은 기준).
+POLICY_NATIONWIDE_VECTOR = '''
+MATCH (p:YouthPolicy)
+WHERE p.semantic_embedding IS NOT NULL
+  AND (COUNT { (p)-[:APPLIES_TO]->(:Region) } >= $nationwide_min
+       OR NOT EXISTS { (p)-[:APPLIES_TO]->(:Region) }
+       OR p.policy_id IN $verified_ids
+       OR EXISTS { (p)-[:APPLIES_TO]->(r:Region) WHERE r.region_code IN $nationwide_codes })
+WITH p, vector.similarity.cosine(p.semantic_embedding, $vector) AS score
+RETURN p.policy_id AS id, p.policy_name AS name, p.age_limit_flag AS age_limit_flag,
+       p.min_age AS min_age, p.max_age AS max_age,
+       p.application_start_date AS application_start_date, p.application_end_date AS application_end_date,
+       p.application_period_code AS application_period_code,
+       p.business_start_date AS business_start_date, p.business_end_date AS business_end_date,
+       p.application_period AS application_period,p.application_method AS application_method,
+       p.business_period_note AS business_period_note,
+       score ORDER BY score DESC, id LIMIT $pool
 '''
 # 사용자 지역에 걸린 정책 중 전국형(지역 코드가 매우 많은 정책)을 빼고 의미 유사도로 정렬한다.
 # 전체 ANN 상위 후보는 전국 정책이 차지해, 지역 정책은 지역 확인 전에 이미 밀려난다.
@@ -702,8 +722,16 @@ class Neo4jSearcher:
         # 지역 한정 정책을 빼면 같은 수의 상세 조회로 채워지는 후보가 줄어 더 읽는다.
         deeper=has_region or has_constraints or unknown_residence
         compare_benefits=use_policy_benefit_priority(spec)
+        if unknown_residence:
+            # 전국형 채널은 지역 한정 정책을 아예 읽지 않으므로, 후보가 없을 때 '없음'으로 단정하지 않도록 기존 경고를 남긴다.
+            warnings += ['POLICY_NATIONWIDE_CHANNEL', 'POLICY_LOCAL_SKIPPED_RESIDENCE_UNKNOWN']
         for pool in (50,100):
-            rows=self._run(POLICY_VECTOR,index=VECTOR_INDEX,pool=pool,vector=vector)
+            if unknown_residence:
+                rows=self._run(POLICY_NATIONWIDE_VECTOR,vector=vector,pool=pool,nationwide_min=POLICY_NATIONWIDE_REGION_MIN,
+                               verified_ids=sorted(VERIFIED_NATIONWIDE_POLICIES),
+                               nationwide_codes=list((self.region_codebook or {}).get('nationwide_codes',[])))
+            else:
+                rows=self._run(POLICY_VECTOR,index=VECTOR_INDEX,pool=pool,vector=vector)
             row_by_id={}; duplicates=set()
             for row in rows:
                 if not isinstance(row,dict) or not _identity(row.get('id')) or not _identity(row.get('name')) or not number(row.get('score')):
