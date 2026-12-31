@@ -76,7 +76,7 @@ export default function Community() {
               <tr key={p.id} onClick={() => nav(`/community/${p.id}`)}>
                 <td className="c num hide-sm">{p.id}</td>
                 <td><span className="tag-txt">{boardCats[p.cat]}</span></td>
-                <td className="t-title">{p.title}{p.comments.length > 0 && <span style={{ color: 'var(--primary)', fontWeight: 700, marginLeft: 6, fontSize: 13 }}>[{p.comments.length}]</span>}</td>
+                <td className="t-title">{p.title}{p.comments.length > 0 && <span style={{ color: 'var(--primary)', fontWeight: 700, marginLeft: 6, fontSize: 'var(--fs-detail)' }}>[{p.comments.length}]</span>}</td>
                 <td className="muted-cell">{p.author}</td>
                 <td className="num hide-sm">{p.date.slice(5)}</td>
                 <td className="c num hide-sm">{p.views}</td>
@@ -131,8 +131,8 @@ export function CommunityPost() {
           <button className="btn" onClick={() => { post.likes += 1; force((n) => n + 1) }}><ThumbsUp size={15} />추천 {post.likes}</button>
         </div>
         <section style={{ borderTop: '1px solid var(--border)', padding: '6px 24px 20px' }}>
-          <h3 className="row" style={{ fontSize: 15, gap: 6, margin: '14px 0 4px' }}><MessageSquare size={15} />댓글 {post.comments.length}</h3>
-          {post.comments.map((c, k) => <div key={k} className="comment"><div className="row" style={{ gap: 8 }}><b style={{ fontSize: 13.5 }}>{c.author}</b><span className="xs faint">{c.date}</span></div><div style={{ marginTop: 4 }}>{c.text}</div></div>)}
+          <h3 className="row" style={{ fontSize: 'var(--fs-body)', gap: 6, margin: '14px 0 4px' }}><MessageSquare size={15} />댓글 {post.comments.length}</h3>
+          {post.comments.map((c, k) => <div key={k} className="comment"><div className="row" style={{ gap: 8 }}><b style={{ fontSize: 'var(--fs-detail)' }}>{c.author}</b><span className="xs faint">{c.date}</span></div><div style={{ marginTop: 4 }}>{c.text}</div></div>)}
           <form className="row" style={{ marginTop: 14 }} onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; post.comments.push({ author: user?.name ?? '나', date: new Date().toISOString().slice(0, 10), text: text.trim() }); setText(''); force((n) => n + 1) }}>
             <input className="input" placeholder="댓글을 입력하세요" value={text} onChange={(e) => setText(e.target.value)} />
             <button className="btn btn-primary" disabled={!text.trim()}>등록</button>

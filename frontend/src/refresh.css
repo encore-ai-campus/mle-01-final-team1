@@ -354,3 +354,9 @@ body { font-size: var(--fs-body); font-weight: 400; line-height: 1.6; }
 /* 체크리스트 전체 진행 카드: 두 단 배치일 때만 따라오고, 한 단(900px 이하)에서는 목록을 덮지 않게 고정 해제 */
 .checklist-summary { align-self: start; position: sticky; top: 78px; }
 @media (max-width: 900px) { .checklist-summary { position: static; } }
+
+/* 메시지 안 카드 제목은 본문 크기(15px)·굵게(확인 사항, 추가 정보 입력). 계약 제안 상품명은 한 단계 위, 숫자는 결과 KPI 크기 */
+.fp-cautions > b { display:block; font-size:var(--fs-body); font-weight:700; }
+.clarification-card .clarification-title { font-size:var(--fs-body); }
+.cs-title > b { font-size:var(--fs-lead); }
+.cs-figures dd { font-size:var(--fs-kpi); }
