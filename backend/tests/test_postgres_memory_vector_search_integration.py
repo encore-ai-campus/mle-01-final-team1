@@ -11,6 +11,7 @@ from agent.memory.memory_embedding import (
 
 from test_postgres_memory_writer_integration import (
     db as db_fixture,
+    ensure_test_user,
     owner as owner_fixture,
     record,
     save,
@@ -161,10 +162,13 @@ def test_cosine_similarity_order(db, owner, embedding):
 
 
 def test_user_isolation(db, owner, embedding):
+    other_owner = str(uuid4())
+    ensure_test_user(db, other_owner)
+
     store(db, owner, values=vector())
 
     store(
-        db, str(uuid4()),
+        db, other_owner,
         content="Another user's memory",
         values=vector(),
     )

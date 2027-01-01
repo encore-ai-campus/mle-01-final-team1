@@ -7,6 +7,7 @@ import psycopg
 from dotenv import load_dotenv
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
+from services.account_lock import acquire_account_lock
 
 from .contracts import (
     MemorySearchRequest,
@@ -47,6 +48,8 @@ class PostgresMemoryService:
         try:
             with psycopg.connect(**self.connection_config) as conn:
                 with conn.cursor() as cur:
+                    acquire_account_lock(cur, authenticated_user_id)
+
                     # 동일 사용자의 중복 기억 확인
                     cur.execute(
                         """

@@ -5,6 +5,7 @@ import pytest
 
 from test_postgres_memory_writer_integration import (
     db as db_fixture,
+    ensure_test_user,
     owner as owner_fixture,
     record,
     save,
@@ -67,6 +68,7 @@ def test_metadata_search(db, owner):
 
 def test_user_isolation(db, owner):
     other_owner = str(uuid4())
+    ensure_test_user(db, other_owner)
 
     store(db, owner, [
         record(content="Owner A")

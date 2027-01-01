@@ -1,4 +1,4 @@
-﻿from datetime import datetime, timezone, timedelta
+from datetime import date, datetime, timezone, timedelta
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -39,12 +39,31 @@ class SavepointConnection:
         pass
 
 
+def create_test_user(conn, user_id):
+    conn.execute(
+        """
+        INSERT INTO public.users (
+            id, email, nickname, password_hash, birth_date
+        )
+        VALUES (%s, %s, %s, %s, %s)
+        """,
+        (
+            user_id,
+            f"memory-fixture-{user_id}@example.com",
+            "memory-fixture",
+            "test-memory-fixture-hash",
+            date(2000, 1, 1),
+        ),
+    )
+
+
 @pytest.fixture
-def db():
+def db(owner):
     service = PostgresMemoryService()
 
     with psycopg.connect(**service.connection_config) as conn:
         conn.execute("BEGIN")
+        create_test_user(conn, owner)
 
         try:
             with patch(
@@ -59,6 +78,11 @@ def db():
 @pytest.fixture
 def owner():
     return str(uuid4())
+
+
+def ensure_test_user(db, user_id):
+    _, conn = db
+    create_test_user(conn, user_id)
 
 
 def record(
@@ -197,6 +221,7 @@ def test_history_duplicate(db, owner, memory_type):
 
 def test_user_isolation(db, owner):
     other_owner = str(uuid4())
+    ensure_test_user(db, other_owner)
 
     save(db, owner, [record(content="Owner A")])
     save(db, other_owner, [record(content="Owner B")])
@@ -210,6 +235,19 @@ def test_user_isolation(db, owner):
     assert result["status"] == "saved"
     assert rows(db, owner)[0][3] == "Owner A"
     assert rows(db, other_owner)[0][3] == "Updated B"
+
+
+def test_deleted_user_cannot_save_memory(db, owner):
+    _, conn = db
+    conn.execute(
+        "DELETE FROM public.users WHERE id = %s",
+        (owner,),
+    )
+
+    result = save(db, owner, [record()])
+
+    assert result["status"] == "failed"
+    assert rows(db, owner) == []
 
 
 def test_batch_save(db, owner):

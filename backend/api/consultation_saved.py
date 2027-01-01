@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from api.auth import get_current_user
 from api.consultation_sessions import sessions, SessionError
+from services.account_lock import acquire_account_lock
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -185,15 +186,18 @@ def store_saved(user_id, record):
     # Owner scoped lock prevents concurrent check-and-insert duplicates. This uses
     # the existing memories table and its supported user_preference/user_decision types.
     with _connect() as conn, conn.cursor() as cur:
-        cur.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))', ('finpath_saved:' + str(user_id),))
+        acquire_account_lock(cur, user_id)
         cur.execute("SELECT memory_id, metadata, created_at FROM memories WHERE user_id=%s AND source_ref=%s AND metadata->>'origin'=%s LIMIT 1", (str(user_id), record['source_ref'], ORIGIN))
         existing = cur.fetchone()
         if existing: return _public(existing)
         cur.execute("SELECT count(*) AS n FROM memories WHERE user_id=%s AND metadata->>'origin'=%s", (str(user_id), ORIGIN))
         if cur.fetchone()['n'] >= MAX_SAVED: raise ValueError('SAVED_LIMIT')
-        cur.execute('INSERT INTO memories (memory_id,user_id,memory_type,content,source_ref,target_ref,metadata) VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING memory_id,metadata,created_at',
-                    (str(uuid4()), str(user_id), record['memory_type'], record['content'], record['source_ref'], record['target_ref'], Jsonb(record['metadata'])))
-        return _public(cur.fetchone())
+        cur.execute('INSERT INTO memories (memory_id,user_id,memory_type,content,source_ref,target_ref,metadata) SELECT %s,%s,%s,%s,%s,%s,%s WHERE EXISTS (SELECT 1 FROM public.users WHERE id::text=%s) RETURNING memory_id,metadata,created_at',
+                    (str(uuid4()), str(user_id), record['memory_type'], record['content'], record['source_ref'], record['target_ref'], Jsonb(record['metadata']), str(user_id)))
+        inserted = cur.fetchone()
+        if inserted is None:
+            raise ValueError('ACCOUNT_DELETED')
+        return _public(inserted)
 
 
 def list_saved(user_id):

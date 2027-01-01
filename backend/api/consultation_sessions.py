@@ -246,6 +246,13 @@ class ConsultationSessions:
         self.max_sessions=max_sessions;self.ttl_seconds=ttl_seconds;self._lock=RLock();self._sessions={}
     def _prune(self,now):
         for sid in [sid for sid,s in self._sessions.items() if not s.busy and now-s.touched>=self.ttl_seconds]:del self._sessions[sid]
+    def remove_owner(self, owner):
+        with self._lock:
+            removed = 0
+            for sid in [sid for sid, session in self._sessions.items() if session.owner == str(owner)]:
+                del self._sessions[sid]
+                removed += 1
+            return removed
     @contextmanager
     def checkout(self,owner,consultation_id=None):
         with self._lock:

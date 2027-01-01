@@ -8,9 +8,12 @@ import {
   Landmark,
   PiggyBank,
   Wallet,
+  Loader2,
 } from 'lucide-react'
 import { man, useStore } from '../store'
 import { ageFromBirthDate } from '../data/profileMapper'
+import { deleteAccountApi } from '../api/auth'
+import { clearChecklist } from '../data/checklistStorage'
 import { Notice } from '../components/ui'
 import {
   getMyProfile,
@@ -88,7 +91,7 @@ const numFields: {
 ]
 
 export default function ProfilePage() {
-  const { profile, profileHistory, toast, heldProducts, refreshData, user } = useStore()
+  const { profile, profileHistory, toast, heldProducts, refreshData, user, logout } = useStore()
   const nav = useNavigate()
 
   const draft = profile
@@ -98,6 +101,11 @@ export default function ProfilePage() {
   const [dbLoading, setDbLoading] = useState(true)
   const [dbError, setDbError] = useState('')
   const [saveError, setSaveError] = useState('')
+  const [withdrawOpen, setWithdrawOpen] = useState(false)
+  const [withdrawPassword, setWithdrawPassword] = useState('')
+  const [withdrawConfirmed, setWithdrawConfirmed] = useState(false)
+  const [withdrawError, setWithdrawError] = useState('')
+  const [withdrawing, setWithdrawing] = useState(false)
 
   // 실제 Supabase 데이터
   const [dbDraft, setDbDraft] = useState<FinancialDraft | null>(null)
@@ -299,6 +307,30 @@ export default function ProfilePage() {
       )
     } finally {
       setSaving(false)
+    }
+  }
+
+  const closeWithdraw = () => {
+    if (withdrawing) return
+    setWithdrawOpen(false)
+    setWithdrawPassword('')
+    setWithdrawConfirmed(false)
+    setWithdrawError('')
+  }
+
+  const withdrawAccount = async () => {
+    if (withdrawing || !withdrawPassword || !withdrawConfirmed) return
+    setWithdrawing(true)
+    setWithdrawError('')
+    try {
+      await deleteAccountApi(withdrawPassword)
+      clearChecklist(localStorage, user?.id)
+      logout()
+      nav('/login', { replace: true })
+    } catch (error) {
+      setWithdrawError(error instanceof Error ? error.message : '회원탈퇴 요청을 처리하지 못했습니다.')
+    } finally {
+      setWithdrawing(false)
     }
   }
 
@@ -746,6 +778,63 @@ export default function ProfilePage() {
           </div>
         </div>
       </div>
+
+      <div className="card account-danger-card" style={{ marginTop: 16 }}>
+        <div className="card-head">
+          <div>
+            <h3 className="card-title">계정 관리</h3>
+            <p className="small muted" style={{ margin: '6px 0 0' }}>Y:Fin 계정과 저장된 개인정보를 관리합니다.</p>
+          </div>
+          <button className="btn btn-sm" type="button" onClick={() => { setWithdrawOpen(true); setWithdrawError('') }}>
+            회원탈퇴
+          </button>
+        </div>
+      </div>
+
+      {withdrawOpen && (
+        <div className="overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeWithdraw() }}>
+          <div className="modal account-withdraw-modal" role="dialog" aria-modal="true" aria-labelledby="withdraw-title">
+            <div className="card-head">
+              <h2 id="withdraw-title" className="card-title">회원탈퇴</h2>
+              <button className="btn btn-ghost btn-sm" type="button" onClick={closeWithdraw} disabled={withdrawing}>취소</button>
+            </div>
+            <p className="small muted">탈퇴하면 다음 정보가 즉시 삭제되며 복구할 수 없습니다.</p>
+            <ul className="account-withdraw-list">
+              <li>계정 및 개인정보</li>
+              <li>금융 프로필과 저장된 목표</li>
+              <li>상담 기억과 재무계획</li>
+            </ul>
+            <div className="field">
+              <label htmlFor="withdraw-password">현재 비밀번호</label>
+              <input
+                id="withdraw-password"
+                className="input"
+                type="password"
+                autoComplete="current-password"
+                value={withdrawPassword}
+                onChange={(event) => { setWithdrawPassword(event.target.value); setWithdrawError('') }}
+                disabled={withdrawing}
+              />
+            </div>
+            <label className="account-withdraw-confirm">
+              <input
+                type="checkbox"
+                checked={withdrawConfirmed}
+                onChange={(event) => setWithdrawConfirmed(event.target.checked)}
+                disabled={withdrawing}
+              />
+              <span>삭제 내용을 확인했으며, 복구할 수 없다는 점에 동의합니다.</span>
+            </label>
+            {withdrawError && <div className="err-text" role="alert">{withdrawError}</div>}
+            <div className="row" style={{ justifyContent: 'flex-end', marginTop: 16 }}>
+              <button className="btn" type="button" onClick={closeWithdraw} disabled={withdrawing}>취소</button>
+              <button className="btn btn-danger" type="button" onClick={() => void withdrawAccount()} disabled={withdrawing || !withdrawPassword || !withdrawConfirmed}>
+                {withdrawing ? <Loader2 size={16} className="spin" /> : '회원탈퇴'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

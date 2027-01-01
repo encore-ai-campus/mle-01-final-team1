@@ -1,5 +1,5 @@
 
-import { authFetch } from './authFetch'
+import { authFetch, errorMessage } from './authFetch.ts'
 
 export type LoginResponse = {
   message: string
@@ -119,4 +119,19 @@ export async function currentUserApi(): Promise<CurrentUserResponse> {
     throw new Error('사용자 정보를 불러오지 못했습니다.')
   }
   return response.json() as Promise<CurrentUserResponse>
+}
+
+export async function deleteAccountApi(password: string): Promise<void> {
+  const response = await authFetch('/api/users/me', {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password }),
+  })
+
+  if (response.ok) return
+
+  const data = await response.json().catch(() => null)
+  throw new Error(
+    errorMessage(data?.detail, '회원탈퇴 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.')
+  )
 }
