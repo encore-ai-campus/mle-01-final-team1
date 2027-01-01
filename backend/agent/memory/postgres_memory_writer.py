@@ -9,6 +9,7 @@ from .memory_record_validation import (
     validate_memory_owner,
     validate_memory_batch,
 )
+from services.account_lock import acquire_account_lock
 
 
 def _result(status, memories=None):
@@ -55,7 +56,10 @@ def _insert_record(cur, user_id, record, metadata):
             consultation_id, event_id,
             content, source_ref, target_ref, metadata
         )
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+        SELECT %s, %s, %s, %s, %s, %s, %s, %s, %s
+        WHERE EXISTS (
+            SELECT 1 FROM public.users WHERE id::text = %s
+        )
         ON CONFLICT DO NOTHING
         RETURNING memory_id
         """,
@@ -69,6 +73,7 @@ def _insert_record(cur, user_id, record, metadata):
             record["source_ref"],
             record.get("target_ref"),
             Jsonb(metadata),
+            user_id,
         ),
     )
 
@@ -247,6 +252,8 @@ def save_memory_records(
                 cur.execute(
                     "SET LOCAL statement_timeout = '5000ms'"
                 )
+
+                acquire_account_lock(cur, user_id)
 
                 # Serialize automatic writes for the same consultation.
                 cur.execute(

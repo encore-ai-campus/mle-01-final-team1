@@ -6,7 +6,7 @@ from uuid import UUID
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
@@ -18,6 +18,12 @@ from services.auth_service import (
 )
 from services.database import SessionLocal
 from services.models import User
+from services.account_deletion import (
+    AccountNotFoundError,
+    InvalidCurrentPasswordError,
+    delete_user_account,
+)
+from api.consultation_sessions import sessions
 
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
@@ -102,6 +108,12 @@ class UserMeResponse(BaseModel):
     nickname: str
     birth_date: date
     gender: str | None
+
+
+class DeleteAccountRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    password: str = Field(min_length=1, max_length=128)
 
 
 # -------------------------
@@ -237,3 +249,24 @@ def get_current_user(
 @users_router.get("/me", response_model=UserMeResponse)
 def get_my_info(user=Depends(get_current_user)):
     return user
+
+
+@users_router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+def delete_my_account(
+    request: DeleteAccountRequest,
+    current_user=Depends(get_current_user),
+):
+    try:
+        delete_user_account(current_user["user_id"], request.password)
+        sessions.remove_owner(current_user["user_id"])
+    except InvalidCurrentPasswordError:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="현재 비밀번호가 올바르지 않습니다.",
+        ) from None
+    except AccountNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="인증된 사용자를 찾을 수 없습니다.",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from None

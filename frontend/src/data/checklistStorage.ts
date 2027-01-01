@@ -23,6 +23,11 @@ export function saveChecklist(storage: StorageLike, userId: string, groups: Chec
   try { storage.setItem(checklistKey(userId), JSON.stringify(groups)) } catch { /* 저장 공간 부족 등은 무시 */ }
 }
 
+export function clearChecklist(storage: StorageLike, userId: string | null | undefined) {
+  if (!userId) return
+  try { storage.removeItem(checklistKey(userId)) } catch { /* ignore */ }
+}
+
 export function dropLegacyChecklist(storage: StorageLike) {
   try { storage.removeItem(LEGACY_CHECKLIST_KEY) } catch { /* ignore */ }
 }
