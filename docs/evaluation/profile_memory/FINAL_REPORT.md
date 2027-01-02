@@ -1,10 +1,10 @@
-# Profile·Memory Agent 종합 성능 개선 보고서
+# Y:Fin Profile·Memory Agent 종합 성능 개선 보고서
 
 ## 1. 프로젝트 개요
 
 | 항목 | 내용 |
 |---|---|
-| 프로젝트 | YFin — 청년 맞춤형 금융 상담 Multi-Agent 서비스 |
+| 프로젝트 | Y:Fin — 청년 맞춤형 금융 상담 Multi-Agent 서비스 |
 | 담당 영역 | Profile·Memory Agent |
 | 개발 범위 | V0~V6 |
 | 작성일 | 2026.12.24 |
@@ -458,6 +458,10 @@ Profile·Memory Agent의 성능 개선을 위해 V0부터 V6까지 단계적인 
 V0~V6의 개발 및 main 병합을 완료하였으며, 남은 한계는 향후 운영 환경 평가 및 후속 개선 과제로 기록한다.
 
 ## 11. 관련 문서
+
+- [최신 최종 평가 결과](FINAL_EVALUATION_20270101.md)
+- [E2E 통합 테스트 및 후속 Profile·Memory 검증](../../test_and_fix/E2E_통합테스트_20261230.md)
+- [최신 비식별 평가 집계 및 원본 해시](evidence/v7/README.md)
 
 - [`V0_evaluation_review.md`](reports/V0_evaluation_review.md)
 - [`V1_fallback_optimization.md`](reports/V1_fallback_optimization.md)

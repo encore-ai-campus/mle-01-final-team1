@@ -1,0 +1,52 @@
+{
+  "evaluation_commit": "b4fc6ef4e3b3674b888eee934064d60d859a2d5f",
+  "evaluation_contract": "agent_eval.v3",
+  "core_41": {
+    "fixture": {
+      "planned": 41,
+      "approved_pass": 6,
+      "review_required": 35,
+      "mean_latency_seconds": 0.0386,
+      "p95_latency_seconds": 0.0283,
+      "llm_calls": 0
+    },
+    "live": {
+      "planned": 41,
+      "approved_pass": 6,
+      "review_required": 35,
+      "mean_latency_seconds": 0.4971,
+      "p95_latency_seconds": 1.8907,
+      "llm_calls": 20,
+      "total_tokens": 32812
+    },
+    "review_required_is_not_failure": true
+  },
+  "development_40": {
+    "draft_only": true,
+    "raw_f1": 0.96,
+    "usable_f1": 1.0,
+    "evidence_verification_rate": 0.8684210526,
+    "fake_sink_false_write_rate": {
+      "numerator": 0,
+      "denominator": 680,
+      "value": 0.0
+    },
+    "allowed_write_recall": {
+      "numerator": 15,
+      "denominator": 15,
+      "value": 1.0
+    },
+    "db_write_measured": false
+  },
+  "evidence_injection_24": {
+    "draft_only": true,
+    "status_match": "24/24",
+    "evidence_false_acceptance_rate": "0/24",
+    "mode": "offline"
+  },
+  "not_measured": [
+    "Memory search Precision/Recall/F1",
+    "actual PostgreSQL write accuracy for the development 40 set",
+    "extraction consistency over repeated runs"
+  ]
+}
